@@ -1,0 +1,75 @@
+Written after the reference was scored: nothing below carries a verdict.
+
+V3 as scored
+  the whole set: M1 0.938 / 0.864 / 0.093; M2 0.996 / 0.996 / 0.993; M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 0.76, 0.024; M5 +0.163 [+0.111, +0.222]; misses M1, M4
+  1 nm and above: M1 0.874 / 0.705 / 0.093; M2 0.997 / 0.996 / 0.993; M4 0.97, 0.000; 1.00, 0.000; 1.00, 0.000; 0.80, 0.011; M5 +0.138 [+0.052, +0.224]; misses M1, M4
+V3 with one series for the total current (outside the brief)
+  the whole set: M1 0.975 / 0.907 / 0.629; M2 0.996 / 0.996 / 0.993; M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; M5 +0.201 [+0.158, +0.253]; misses none
+  1 nm and above: M1 0.975 / 0.843 / 0.629; M2 0.997 / 0.996 / 0.993; M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; M5 +0.238 [+0.177, +0.309]; misses none
+
+V3 as scored: ln(G/reference), median [least, greatest]
+  over the set: median of the magnitude 0.044, 60% of designs too high
+  G/reference at 0.01 M, R 5, -0.1 C/m2 and L of 4, 6, 12: 0.56, 0.57, 0.58
+  the greatest, 1.69, at 0.01 M, R 0.5, L 4, -0.01 C/m2
+   0.01 M, every charge -0.286 [-0.952, +0.523]
+   0.01 M, -0.1 C/m2    -0.813 [-0.952, -0.541]
+   0.03 M, every charge -0.071 [-0.637, +0.499]
+   0.03 M, -0.1 C/m2    -0.516 [-0.637, -0.397]
+    0.1 M, every charge +0.021 [-0.301, +0.269]
+    0.1 M, -0.1 C/m2    -0.277 [-0.301, -0.203]
+    0.3 M, every charge +0.023 [-0.152, +0.197]
+    0.3 M, -0.1 C/m2    -0.092 [-0.152, -0.025]
+      1 M, every charge +0.030 [-0.030, +0.110]
+      1 M, -0.1 C/m2    +0.004 [-0.030, +0.110]
+One series for the total current: ln(G/reference), median [least, greatest]
+  over the set: median of the magnitude 0.112, 98% of designs too high
+  G/reference at 0.01 M, R 5, -0.1 C/m2 and L of 4, 6, 12: 1.35, 1.37, 1.38
+  the greatest, 3.26, at 0.01 M, R 0.5, L 4, -0.01 C/m2
+   0.01 M, every charge +0.161 [-0.087, +1.182]
+   0.01 M, -0.1 C/m2    +0.054 [-0.087, +0.321]
+   0.03 M, every charge +0.264 [+0.012, +0.924]
+   0.03 M, -0.1 C/m2    +0.258 [+0.106, +0.381]
+    0.1 M, every charge +0.194 [+0.013, +0.605]
+    0.1 M, -0.1 C/m2    +0.308 [+0.195, +0.424]
+    0.3 M, every charge +0.060 [+0.014, +0.405]
+    0.3 M, -0.1 C/m2    +0.181 [+0.087, +0.405]
+      1 M, every charge +0.040 [+0.012, +0.297]
+      1 M, -0.1 C/m2    +0.098 [+0.037, +0.297]
+
+The reference's mouths, the intercept of 1/G through 6 and 12 nm,
+over 1/(2R kappa) with kappa of both ions, and [over 1/(2R kappa+)] of Na+ alone;
+* where t+ is 0.98 or more at all three thicknesses
+  -0.1 C/m2, R of 0.5, 0.75, 1, 2, 3.5, 5
+   0.01 M  0.94 [0.37]*  0.97 [0.38]*  1.01 [0.40]*  1.18 [0.46]*  1.33 [0.52]   1.36 [0.53]
+   0.03 M  1.26 [0.49]*  1.29 [0.50]*  1.33 [0.52]*  1.51 [0.59]   1.51 [0.59]   1.41 [0.55]
+    0.1 M  1.81 [0.70]*  1.81 [0.70]*  1.83 [0.70]*  1.77 [0.68]   1.48 [0.57]   1.30 [0.50]
+    0.3 M  2.55 [0.96]*  2.38 [0.90]*  2.23 [0.84]   1.63 [0.62]   1.28 [0.48]   1.17 [0.44]
+      1 M  3.14 [1.15]   2.25 [0.82]   1.75 [0.64]   1.24 [0.45]   1.12 [0.41]   1.09 [0.40]
+  -0.03 C/m2, R of 0.5, 0.75, 1, 2, 3.5, 5
+   0.01 M  1.96 [0.77]*  1.76 [0.69]*  1.69 [0.66]*  1.67 [0.66]   1.62 [0.64]   1.49 [0.59]
+   0.03 M  2.59 [1.01]*  2.29 [0.89]*  2.17 [0.85]   1.94 [0.75]   1.58 [0.61]   1.35 [0.53]
+    0.1 M  3.44 [1.32]   2.84 [1.09]   2.47 [0.95]   1.66 [0.64]   1.26 [0.49]   1.16 [0.45]
+    0.3 M  3.40 [1.29]   2.27 [0.86]   1.75 [0.66]   1.23 [0.46]   1.12 [0.42]   1.09 [0.41]
+      1 M  1.54 [0.56]   1.28 [0.47]   1.20 [0.44]   1.12 [0.41]   1.09 [0.40]   1.08 [0.39]
+  0 C/m2, R of 0.5, 0.75, 1, 2, 3.5, 5
+   0.01 M  0.97 [0.38]   1.05 [0.41]   1.07 [0.42]   1.07 [0.42]   1.07 [0.42]   1.06 [0.42]
+   0.03 M  1.05 [0.41]   1.10 [0.43]   1.10 [0.43]   1.09 [0.43]   1.08 [0.42]   1.07 [0.42]
+    0.1 M  1.13 [0.43]   1.14 [0.44]   1.13 [0.44]   1.10 [0.42]   1.08 [0.42]   1.07 [0.41]
+    0.3 M  1.17 [0.44]   1.17 [0.44]   1.15 [0.43]   1.11 [0.42]   1.08 [0.41]   1.07 [0.40]
+      1 M  1.19 [0.44]   1.18 [0.43]   1.15 [0.42]   1.11 [0.41]   1.08 [0.40]   1.07 [0.39]
+  over the 17 selective cases: 0.94 to 2.59, median 1.76; [0.37 to 1.01, median 0.69]
+
+What a doubled reservoir moves G by, over the refined pilot's sweeps
+  ion by ion: rms error 0.028 % of G over 59 solves; measured/estimated at t+ of 0.98 or more: median 1.22, 0.94 to 1.32 (16 solves)
+  the total : rms error 0.125 % of G over 59 solves; measured/estimated at t+ of 0.98 or more: median 3.11, 2.36 to 3.36 (16 solves)
+The same estimate, ion by ion, over the 450 designs
+  doubled reservoir : 2 designs beyond 1 %, worst -1.39 % at 0.01 M, R 2, L 12, -0.1 C/m2; those beyond: c0 of [0.01, 0.03] M, sigma of [-0.1] C/m2
+  infinite reservoir: 35 designs beyond 1 %, worst -2.75 % at 0.01 M, R 2, L 12, -0.1 C/m2; those beyond: c0 of [0.01, 0.03, 0.1] M, sigma of [-0.1, -0.03, 0.03] C/m2
+  at 0.01 M, R 2, L 12, -0.1 C/m2, doubled: -1.39 %
+V3, every design so corrected
+  the whole set: M1 0.938 / 0.864 / 0.093; M2 0.996 / 0.996 / 0.993; M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 0.76, 0.025; M5 +0.164 [+0.112, +0.223]; misses M1, M4
+  1 nm and above: M1 0.874 / 0.709 / 0.093; M2 0.997 / 0.996 / 0.993; M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 0.80, 0.011; M5 +0.139 [+0.053, +0.225]; misses M1, M4
+
+The fourth objective, admitting on G/V0 instead of G: mean recall, largest regret
+  the whole set: V1 0.84, 0.000; V2 0.80, 0.738; V3 0.92, 0.000
+  1 nm and above: V1 0.80, 0.723; V2 0.80, 0.713; V3 0.80, 0.202

@@ -1,0 +1,17 @@
+pass  V1            zero charge: G, t+ and Q of Maxwell-Hall                        4.44e-16 (limit 0.01) at c 0.3 M, R 3.5 nm, L 12 nm, sigma 0 C/m2
+pass  V1            wall at 0.05 V_T: the Debye-Hueckel Bessel profile, pointwise   1.54e-03 (limit 0.01) at c 1 M, R 5 nm, L 4 nm, sigma 0 C/m2
+pass  V1            wall at 0.05 V_T, R = 1,000 screening lengths: Smoluchowski's Q  2.00e-03 (limit 0.01) at c 0.3 M, R 0.5 nm, L 4 nm, sigma 0 C/m2
+pass  V2            zero charge: G, t+ and Q of Maxwell-Hall                        4.44e-16 (limit 0.01) at c 0.03 M, R 0.5 nm, L 12 nm, sigma 0 C/m2
+pass  V2            wall at 0.05 V_T: the Debye-Hueckel Bessel profile, pointwise   3.59e-03 (limit 0.01) at c 1 M, R 5 nm, L 4 nm, sigma 0 C/m2
+pass  V2            wall at 0.05 V_T, R = 1,000 screening lengths: Smoluchowski's Q  2.00e-03 (limit 0.01) at c 1 M, R 0.5 nm, L 4 nm, sigma 0 C/m2
+pass  V3, factors off zero charge: G, t+ and Q of Maxwell-Hall                        4.44e-16 (limit 0.01) at c 0.03 M, R 0.5 nm, L 12 nm, sigma 0 C/m2
+pass  V3, factors off wall at 0.05 V_T: the Debye-Hueckel Bessel profile, pointwise   3.59e-03 (limit 0.01) at c 1 M, R 5 nm, L 4 nm, sigma 0 C/m2
+pass  V3, factors off wall at 0.05 V_T, R = 1,000 screening lengths: Smoluchowski's Q  2.00e-03 (limit 0.01) at c 1 M, R 0.5 nm, L 4 nm, sigma 0 C/m2
+pass  V3            zero charge: each g_i, the integral of the wall factor          3.17e-05 (limit 0.01) at c 0.01 M, R 5 nm, L 4 nm, sigma 0 C/m2
+pass  V3            wall at 0.05 V_T: Q at the wall's viscosity, by quadrature      1.33e-03 (limit 0.01) at c 1 M, R 5 nm, L 4 nm, sigma 0 C/m2
+pass  V1            the radial grid doubled: G and Q relative, t+ absolute          5.78e-05 (limit 0.001) at c 1 M, R 2 nm, L 12 nm, sigma -0.1 C/m2
+pass  V2            the radial grid doubled: G and Q relative, t+ absolute          5.61e-05 (limit 0.001) at c 0.3 M, R 5 nm, L 12 nm, sigma 0.03 C/m2
+pass  V3            the radial grid doubled: G and Q relative, t+ absolute          5.48e-05 (limit 0.001) at c 0.01 M, R 5 nm, L 4 nm, sigma 0.03 C/m2
+info  V1            median time of one evaluation on one thread 0.59 ms
+info  V2            median time of one evaluation on one thread 0.65 ms
+info  V3            median time of one evaluation on one thread 0.77 ms

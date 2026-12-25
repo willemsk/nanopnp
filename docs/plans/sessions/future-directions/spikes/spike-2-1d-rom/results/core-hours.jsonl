@@ -1,0 +1,162 @@
+{"tag": "pilot-c0.01-R0.5-L4", "phase": "pilot", "started": 1797957321.7658207, "wall_s": 56.055753231048584, "cpu_s": 55.636509, "exit_codes": [0, 0]}
+{"tag": "pilot-c1-R0.5-L4", "phase": "pilot", "started": 1797957377.830724, "wall_s": 38.78557467460632, "cpu_s": 38.437405000000005, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R5-L4", "phase": "pilot", "started": 1797957321.7888048, "wall_s": 104.64420580863953, "cpu_s": 104.280574, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R0.5-L12", "phase": "pilot", "started": 1797957321.7718143, "wall_s": 149.91759657859802, "cpu_s": 148.411212, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R5-L12", "phase": "pilot", "started": 1797957321.7819898, "wall_s": 171.19894289970398, "cpu_s": 170.16253500000002, "exit_codes": [0, 0]}
+{"tag": "pilot-c1-R5-L4", "phase": "pilot", "started": 1797957426.441039, "wall_s": 80.89228534698486, "cpu_s": 79.82080200000001, "exit_codes": [0, 0]}
+{"tag": "pilot-c1-R0.5-L12", "phase": "pilot", "started": 1797957416.6245039, "wall_s": 97.04848170280457, "cpu_s": 96.01978399999999, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.1-R1-L6", "phase": "pilot", "started": 1797957492.995114, "wall_s": 70.96800708770752, "cpu_s": 70.49655099999998, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.1-R2-L6", "phase": "pilot", "started": 1797957507.3454924, "wall_s": 96.93904566764832, "cpu_s": 96.46895, "exit_codes": [0, 0]}
+{"tag": "pilot-c1-R5-L12", "phase": "pilot", "started": 1797957471.700199, "wall_s": 142.57812333106995, "cpu_s": 141.21679499999996, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R0.5-L4-res2", "phase": "pilot", "started": 1797957615.9679615, "wall_s": 91.38108444213867, "cpu_s": 87.047332, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R0.5-L12-res2", "phase": "pilot", "started": 1797957615.9760752, "wall_s": 222.51404786109924, "cpu_s": 203.570542, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R5-L4-res2", "phase": "pilot", "started": 1797957838.51655, "wall_s": 479.09410881996155, "cpu_s": 297.707401, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R0.5-L4-ladder", "phase": "pilot", "started": 1797957615.9706376, "wall_s": 809.6053564548492, "cpu_s": 556.367646, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R5-L12-res2", "phase": "pilot", "started": 1797958425.603845, "wall_s": 642.1626019477844, "cpu_s": 371.3331519999999, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R5-L4-ladder-q-0.1", "phase": "pilot", "started": 1797957707.3737416, "wall_s": 1646.5769016742706, "cpu_s": 1126.5478259999998, "exit_codes": [0]}
+{"tag": "pilot-c1-R0.5-L4-ladder", "phase": "pilot", "started": 1797959067.7760484, "wall_s": 353.12238240242004, "cpu_s": 349.9667989999999, "exit_codes": [0, 0]}
+{"tag": "pilot-c1-R0.5-L4-res2", "phase": "pilot", "started": 1797959353.960538, "wall_s": 70.05415344238281, "cpu_s": 69.36685200000001, "exit_codes": [0, 0]}
+{"tag": "pilot-c1-R0.5-L12-res2", "phase": "pilot", "started": 1797959424.0285523, "wall_s": 201.60697865486145, "cpu_s": 127.41656400000006, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R0.5-L12-ladder", "phase": "pilot", "started": 1797957615.9709086, "wall_s": 2045.7491221427917, "cpu_s": 1421.299203, "exit_codes": [0, 0]}
+{"tag": "pilot-c1-R5-L4-res2", "phase": "pilot", "started": 1797959661.7396696, "wall_s": 485.69884276390076, "cpu_s": 242.60838399999983, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.01-R5-L12-ladder-q-0.1", "phase": "pilot", "started": 1797958317.6688993, "wall_s": 2263.6460721492767, "cpu_s": 1503.373707, "exit_codes": [0]}
+{"tag": "pilot-c1-R0.5-L12-ladder", "phase": "pilot", "started": 1797959420.9088993, "wall_s": 1250.2384459972382, "cpu_s": 815.5462190000001, "exit_codes": [0, 0]}
+{"tag": "pilot-c1-R5-L12-res2", "phase": "pilot", "started": 1797960581.3267684, "wall_s": 284.40671610832214, "cpu_s": 283.1018700000002, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.1-R1-L6-res2", "phase": "pilot", "started": 1797960865.7413146, "wall_s": 45.85587954521179, "cpu_s": 45.530158999999486, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.1-R1-L6-ladder-q-0.01", "phase": "pilot", "started": 1797960671.1722672, "wall_s": 260.3141212463379, "cpu_s": 259.0204849999999, "exit_codes": [0]}
+{"tag": "pilot-c1-R5-L4-ladder-q-0.1", "phase": "pilot", "started": 1797959625.7158623, "wall_s": 1440.2445714473724, "cpu_s": 1077.8175219999996, "exit_codes": [0]}
+{"tag": "pilot-c0.1-R2-L6-res2", "phase": "pilot", "started": 1797961065.9694083, "wall_s": 93.31721782684326, "cpu_s": 92.66429100000028, "exit_codes": [0, 0]}
+{"tag": "pilot-c0.1-R1-L6-ladder-q-0.03", "phase": "pilot", "started": 1797960911.613272, "wall_s": 270.92053723335266, "cpu_s": 269.1299540000003, "exit_codes": [0]}
+{"tag": "pilot-c0.1-R2-L6-ladder-q-0.01", "phase": "pilot", "started": 1797960931.5032856, "wall_s": 469.0269935131073, "cpu_s": 467.2854100000001, "exit_codes": [0]}
+{"tag": "pilot-c0.1-R2-L6-ladder-q-0.03", "phase": "pilot", "started": 1797961159.309288, "wall_s": 440.51355957984924, "cpu_s": 439.18309100000005, "exit_codes": [0]}
+{"tag": "pilot-c1-R5-L12-ladder-q-0.1", "phase": "pilot", "started": 1797960147.483659, "wall_s": 1583.56143784523, "cpu_s": 1479.134625, "exit_codes": [0]}
+{"tag": "refined-c0.01-R5-L4", "phase": "refined", "started": 1797961747.0372286, "wall_s": 3.406146287918091, "cpu_s": 3.3375969999999997, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R0.5-L4", "phase": "refined", "started": 1797961750.4512928, "wall_s": 70.07421207427979, "cpu_s": 69.05233299999999, "exit_codes": [0, 0]}
+{"tag": "refined-stopped", "phase": "refined", "started": 1797961936.0771906, "wall_s": 210.0, "cpu_s": 210.0, "exit_codes": [143]}
+{"tag": "refined-c0.01-R0.5-L4", "phase": "refined", "started": 1797961965.9326978, "wall_s": 211.76328563690186, "cpu_s": 138.053179, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R0.5-L4", "phase": "refined", "started": 1797962177.7162013, "wall_s": 4.323761224746704, "cpu_s": 2.0656929999999836, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R0.5-L12", "phase": "refined", "started": 1797961965.940012, "wall_s": 466.86430191993713, "cpu_s": 265.013619, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R5-L4", "phase": "refined", "started": 1797961965.9470785, "wall_s": 494.59252429008484, "cpu_s": 279.33216799999997, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R0.5-L12", "phase": "refined", "started": 1797962182.062566, "wall_s": 283.40139865875244, "cpu_s": 141.58967400000003, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R5-L12", "phase": "refined", "started": 1797961965.9466772, "wall_s": 647.8819942474365, "cpu_s": 357.65675100000004, "exit_codes": [0, 0]}
+{"tag": "refined-c0.1-R1-L6", "phase": "refined", "started": 1797962465.5134723, "wall_s": 220.00647282600403, "cpu_s": 109.722668, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R5-L4", "phase": "refined", "started": 1797962432.8402987, "wall_s": 452.85935974121094, "cpu_s": 259.44888399999996, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R5-L12", "phase": "refined", "started": 1797962460.5858839, "wall_s": 485.55500745773315, "cpu_s": 306.767845, "exit_codes": [0, 0]}
+{"tag": "refined-c0.1-R2-L6", "phase": "refined", "started": 1797962613.853168, "wall_s": 457.1087625026703, "cpu_s": 352.0302669999999, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R0.5-L4-res2", "phase": "refined", "started": 1797963072.10736, "wall_s": 504.1636447906494, "cpu_s": 500.408453, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R0.5-L4-ladder", "phase": "refined", "started": 1797963072.1073096, "wall_s": 2498.673756837845, "cpu_s": 2478.898125, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R5-L4-ladder-q-0.1", "phase": "refined", "started": 1797963072.1690235, "wall_s": 2875.6438994407654, "cpu_s": 2857.870289, "exit_codes": [-9]}
+{"tag": "refined-c0.01-R0.5-L12-res2", "phase": "refined", "started": 1797965570.7958722, "wall_s": 763.2639219760895, "cpu_s": 758.304768, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R5-L4-res2", "phase": "refined", "started": 1797966334.075252, "wall_s": 1208.9399635791779, "cpu_s": 1202.0694800000008, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R0.5-L12-ladder", "phase": "refined", "started": 1797963576.2888286, "wall_s": 4300.348086595535, "cpu_s": 4270.50311, "exit_codes": [0, 0]}
+{"tag": "refined-c0.01-R5-L12-ladder-q-0.1", "phase": "refined", "started": 1797963072.1802826, "wall_s": 4965.23987197876, "cpu_s": 4932.562765000001, "exit_codes": [0]}
+{"tag": "refined-c0.01-R5-L12-res2", "phase": "refined", "started": 1797967543.024199, "wall_s": 1119.959634065628, "cpu_s": 1042.2080760000003, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R0.5-L4-res2", "phase": "refined", "started": 1797968662.997152, "wall_s": 166.7620565891266, "cpu_s": 166.0326749999997, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R0.5-L4-ladder", "phase": "refined", "started": 1797967876.6519592, "wall_s": 990.0734071731567, "cpu_s": 913.2645340000006, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R0.5-L12-res2", "phase": "refined", "started": 1797968866.7369401, "wall_s": 285.06082916259766, "cpu_s": 283.8613109999999, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R5-L4-res2", "phase": "refined", "started": 1797969151.8133204, "wall_s": 958.4171438217163, "cpu_s": 954.9394810000002, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R0.5-L12-ladder", "phase": "refined", "started": 1797968829.770239, "wall_s": 1614.9776937961578, "cpu_s": 1608.628478, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R5-L4-ladder-q-0.1", "phase": "refined", "started": 1797965947.8494604, "wall_s": 4595.232901096344, "cpu_s": 4497.610489999999, "exit_codes": [0]}
+{"tag": "refined-c1-R5-L12-res2", "phase": "refined", "started": 1797970110.2389681, "wall_s": 831.5803151130676, "cpu_s": 829.015422999999, "exit_codes": [0, 0]}
+{"tag": "refined-c0.1-R1-L6-ladder-q-0.01", "phase": "refined", "started": 1797970444.7653043, "wall_s": 510.8516011238098, "cpu_s": 509.03999499999964, "exit_codes": [0]}
+{"tag": "refined-c0.1-R1-L6-res2", "phase": "refined", "started": 1797970941.834193, "wall_s": 135.5600655078888, "cpu_s": 134.9283330000004, "exit_codes": [0, 0]}
+{"tag": "refined-c0.1-R1-L6-ladder-q-0.03", "phase": "refined", "started": 1797970955.6368744, "wall_s": 526.881032705307, "cpu_s": 525.3864989999993, "exit_codes": [0]}
+{"tag": "refined-c0.1-R2-L6-res2", "phase": "refined", "started": 1797971482.5272377, "wall_s": 506.9600131511688, "cpu_s": 504.84340800000007, "exit_codes": [0, 0]}
+{"tag": "refined-c1-R5-L12-ladder-q-0.1", "phase": "refined", "started": 1797968037.450315, "wall_s": 5343.012033224106, "cpu_s": 3352.4676039999995, "exit_codes": [-9]}
+{"tag": "refined-c0.1-R2-L6-ladder-q-0.01", "phase": "refined", "started": 1797971077.4129045, "wall_s": 2513.726420879364, "cpu_s": 2505.0114140000005, "exit_codes": [0]}
+{"tag": "refined-c0.1-R2-L6-ladder-q-0.03", "phase": "refined", "started": 1797971989.515142, "wall_s": 2718.8262984752655, "cpu_s": 2709.6015380000013, "exit_codes": [0]}
+{"tag": "refined-c0.01-R5-L4-ladder-q-0.1", "phase": "refined", "started": 1797973405.053702, "wall_s": 2761.83087348938, "cpu_s": 2753.610043, "exit_codes": [0]}
+{"tag": "refined-c1-R5-L12-ladder-q-0.1", "phase": "refined", "started": 1797976168.5220006, "wall_s": 3267.488358974457, "cpu_s": 3256.8340350000003, "exit_codes": [0]}
+{"tag": "factorial-c0.01-R0.5-L4", "phase": "factorial", "started": 1797979456.149891, "wall_s": 85.47893595695496, "cpu_s": 84.5859, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R0.5-L12", "phase": "factorial", "started": 1797979456.1690667, "wall_s": 117.4654905796051, "cpu_s": 116.171181, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R0.75-L4", "phase": "factorial", "started": 1797979456.1650639, "wall_s": 213.2789649963379, "cpu_s": 211.339886, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R0.5-L6", "phase": "factorial", "started": 1797979456.1469011, "wall_s": 323.14118337631226, "cpu_s": 320.357479, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R0.75-L6", "phase": "factorial", "started": 1797979541.6390722, "wall_s": 305.8103094100952, "cpu_s": 303.986175, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R1-L4", "phase": "factorial", "started": 1797979669.4592447, "wall_s": 215.9914631843567, "cpu_s": 214.17009500000003, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R0.75-L12", "phase": "factorial", "started": 1797979573.6614068, "wall_s": 383.69576597213745, "cpu_s": 380.65261899999996, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R1-L6", "phase": "factorial", "started": 1797979779.3086505, "wall_s": 250.8556203842163, "cpu_s": 249.68249400000002, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R1-L12", "phase": "factorial", "started": 1797979847.4611437, "wall_s": 448.87354803085327, "cpu_s": 446.91875, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R2-L12", "phase": "factorial", "started": 1797980030.1828487, "wall_s": 321.40687322616577, "cpu_s": 319.825326, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R2-L6", "phase": "factorial", "started": 1797979957.3658085, "wall_s": 418.7250747680664, "cpu_s": 415.06266100000005, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R2-L4", "phase": "factorial", "started": 1797979885.4767609, "wall_s": 527.2936668395996, "cpu_s": 523.9938750000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R5-L4", "phase": "factorial", "started": 1797980412.780544, "wall_s": 55.46663188934326, "cpu_s": 54.807382999999994, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R3.5-L4", "phase": "factorial", "started": 1797980296.3442748, "wall_s": 514.5269441604614, "cpu_s": 512.7978370000002, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R5-L6", "phase": "factorial", "started": 1797980468.2608426, "wall_s": 366.26060342788696, "cpu_s": 362.9756940000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R3.5-L6", "phase": "factorial", "started": 1797980351.6029058, "wall_s": 507.6894714832306, "cpu_s": 506.05270399999995, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R0.5-L4", "phase": "factorial", "started": 1797980834.534527, "wall_s": 120.19224643707275, "cpu_s": 115.05232699999989, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R3.5-L12", "phase": "factorial", "started": 1797980376.1018755, "wall_s": 603.6568384170532, "cpu_s": 596.6738159999998, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R0.5-L6", "phase": "factorial", "started": 1797980859.3073466, "wall_s": 140.1060483455658, "cpu_s": 135.20974499999988, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.01-R5-L12", "phase": "factorial", "started": 1797980810.8817186, "wall_s": 242.61201238632202, "cpu_s": 238.33623999999995, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R0.75-L4", "phase": "factorial", "started": 1797980979.7760925, "wall_s": 117.17825841903687, "cpu_s": 116.40923800000012, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R0.75-L6", "phase": "factorial", "started": 1797980999.4379609, "wall_s": 142.38904738426208, "cpu_s": 141.91140400000018, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R1-L4", "phase": "factorial", "started": 1797981096.9633791, "wall_s": 80.4160144329071, "cpu_s": 79.98439899999997, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R0.5-L12", "phase": "factorial", "started": 1797980954.7370586, "wall_s": 256.43025636672974, "cpu_s": 255.00453399999998, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R0.75-L12", "phase": "factorial", "started": 1797981053.506485, "wall_s": 204.29657816886902, "cpu_s": 202.9215380000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R1-L6", "phase": "factorial", "started": 1797981141.8375857, "wall_s": 137.1647310256958, "cpu_s": 136.61955300000005, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R1-L12", "phase": "factorial", "started": 1797981177.396434, "wall_s": 217.59460854530334, "cpu_s": 216.7674320000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R2-L12", "phase": "factorial", "started": 1797981279.0164113, "wall_s": 131.24785256385803, "cpu_s": 130.74384799999993, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R2-L4", "phase": "factorial", "started": 1797981211.1756148, "wall_s": 447.56406569480896, "cpu_s": 445.75322400000005, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R2-L6", "phase": "factorial", "started": 1797981257.8168285, "wall_s": 465.88951873779297, "cpu_s": 464.1539889999999, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R3.5-L4", "phase": "factorial", "started": 1797981395.0083153, "wall_s": 450.219699382782, "cpu_s": 447.20853999999986, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R3.5-L6", "phase": "factorial", "started": 1797981410.27991, "wall_s": 497.08455991744995, "cpu_s": 495.24641400000013, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R5-L4", "phase": "factorial", "started": 1797981723.7152338, "wall_s": 483.0974967479706, "cpu_s": 478.2301610000002, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R3.5-L12", "phase": "factorial", "started": 1797981658.7502348, "wall_s": 608.1269865036011, "cpu_s": 605.1362239999997, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R0.5-L4", "phase": "factorial", "started": 1797982206.8313859, "wall_s": 110.46174335479736, "cpu_s": 109.41734300000022, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R5-L6", "phase": "factorial", "started": 1797981845.2549562, "wall_s": 502.03973388671875, "cpu_s": 500.01603400000005, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R0.5-L6", "phase": "factorial", "started": 1797982266.8860502, "wall_s": 92.8918104171753, "cpu_s": 92.44651000000007, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R0.75-L4", "phase": "factorial", "started": 1797982347.3165648, "wall_s": 95.44734263420105, "cpu_s": 95.08600900000016, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R0.5-L12", "phase": "factorial", "started": 1797982317.302182, "wall_s": 140.29384875297546, "cpu_s": 139.5551999999996, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R0.75-L6", "phase": "factorial", "started": 1797982359.7901359, "wall_s": 100.84187054634094, "cpu_s": 100.09847000000039, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.03-R5-L12", "phase": "factorial", "started": 1797981907.3861122, "wall_s": 567.9068853855133, "cpu_s": 565.1594860000002, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R1-L6", "phase": "factorial", "started": 1797982460.649883, "wall_s": 15.84454894065857, "cpu_s": 15.627846000000062, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R1-L4", "phase": "factorial", "started": 1797982457.620346, "wall_s": 100.6141562461853, "cpu_s": 98.73412200000007, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R2-L6", "phase": "factorial", "started": 1797982558.2591138, "wall_s": 32.841962575912476, "cpu_s": 32.66729700000016, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R0.75-L12", "phase": "factorial", "started": 1797982442.7736003, "wall_s": 169.94815278053284, "cpu_s": 167.07171599999992, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R1-L12", "phase": "factorial", "started": 1797982475.3106806, "wall_s": 163.6055452823639, "cpu_s": 161.0713000000002, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R2-L12", "phase": "factorial", "started": 1797982591.113024, "wall_s": 128.53187322616577, "cpu_s": 127.91531699999993, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R2-L4", "phase": "factorial", "started": 1797982476.5090683, "wall_s": 285.9150288105011, "cpu_s": 283.53625699999986, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R3.5-L4", "phase": "factorial", "started": 1797982612.743431, "wall_s": 279.4836630821228, "cpu_s": 278.49452299999996, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R3.5-L6", "phase": "factorial", "started": 1797982638.928583, "wall_s": 284.8154456615448, "cpu_s": 282.6831760000002, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R5-L4", "phase": "factorial", "started": 1797982762.4374657, "wall_s": 269.7671391963959, "cpu_s": 268.8461500000002, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R3.5-L12", "phase": "factorial", "started": 1797982719.6545203, "wall_s": 322.78403973579407, "cpu_s": 321.83312099999955, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R0.5-L4", "phase": "factorial", "started": 1797983032.2147033, "wall_s": 74.78763556480408, "cpu_s": 74.52192299999942, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R0.5-L6", "phase": "factorial", "started": 1797983042.4478128, "wall_s": 85.77011179924011, "cpu_s": 85.30041600000038, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R5-L6", "phase": "factorial", "started": 1797982892.239424, "wall_s": 270.52803468704224, "cpu_s": 269.3730180000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R0.75-L4", "phase": "factorial", "started": 1797983128.2305496, "wall_s": 78.76650047302246, "cpu_s": 78.243423, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.1-R5-L12", "phase": "factorial", "started": 1797982923.761235, "wall_s": 305.59737968444824, "cpu_s": 303.89630499999987, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R0.5-L12", "phase": "factorial", "started": 1797983107.0156474, "wall_s": 128.5429618358612, "cpu_s": 127.92051400000017, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R0.75-L6", "phase": "factorial", "started": 1797983162.777482, "wall_s": 107.35909509658813, "cpu_s": 106.8351100000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R1-L4", "phase": "factorial", "started": 1797983229.37078, "wall_s": 88.53138446807861, "cpu_s": 87.90495900000047, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R1-L6", "phase": "factorial", "started": 1797983235.571492, "wall_s": 105.56236052513123, "cpu_s": 104.68504800000042, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R0.75-L12", "phase": "factorial", "started": 1797983207.0156443, "wall_s": 148.4866943359375, "cpu_s": 147.5173399999999, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R1-L12", "phase": "factorial", "started": 1797983270.1527677, "wall_s": 153.56920409202576, "cpu_s": 152.61897199999981, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R2-L12", "phase": "factorial", "started": 1797983355.5128582, "wall_s": 132.49082446098328, "cpu_s": 131.52183899999986, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R2-L6", "phase": "factorial", "started": 1797983341.1439335, "wall_s": 221.09152245521545, "cpu_s": 220.19307099999992, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R2-L4", "phase": "factorial", "started": 1797983317.9111135, "wall_s": 279.69529485702515, "cpu_s": 278.5693640000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R3.5-L4", "phase": "factorial", "started": 1797983423.7364664, "wall_s": 316.5640947818756, "cpu_s": 314.0447080000002, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R3.5-L6", "phase": "factorial", "started": 1797983488.0195434, "wall_s": 313.78024458885193, "cpu_s": 311.9924980000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R5-L4", "phase": "factorial", "started": 1797983597.618175, "wall_s": 301.0136113166809, "cpu_s": 299.7733109999991, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R0.5-L4", "phase": "factorial", "started": 1797983898.6498532, "wall_s": 14.005735635757446, "cpu_s": 13.811704999999677, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R3.5-L12", "phase": "factorial", "started": 1797983562.2470057, "wall_s": 377.25897121429443, "cpu_s": 375.2428419999994, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R0.5-L12", "phase": "factorial", "started": 1797983939.5238984, "wall_s": 21.05398392677307, "cpu_s": 20.816674000000546, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R0.5-L6", "phase": "factorial", "started": 1797983912.6703918, "wall_s": 114.61270451545715, "cpu_s": 113.82000100000062, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R0.75-L4", "phase": "factorial", "started": 1797983960.5925107, "wall_s": 96.72426533699036, "cpu_s": 95.97389299999946, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R5-L6", "phase": "factorial", "started": 1797983740.3141, "wall_s": 333.9777753353119, "cpu_s": 331.5141399999995, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R0.75-L6", "phase": "factorial", "started": 1797984027.305967, "wall_s": 116.58875894546509, "cpu_s": 115.75509499999956, "exit_codes": [0, 0]}
+{"tag": "factorial-c0.3-R5-L12", "phase": "factorial", "started": 1797983801.8109195, "wall_s": 363.8470754623413, "cpu_s": 361.69720999999936, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R1-L4", "phase": "factorial", "started": 1797984074.3075905, "wall_s": 93.9122462272644, "cpu_s": 93.1076669999999, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R0.75-L12", "phase": "factorial", "started": 1797984057.3271284, "wall_s": 158.38146328926086, "cpu_s": 157.6839870000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R1-L6", "phase": "factorial", "started": 1797984143.9047997, "wall_s": 113.91033673286438, "cpu_s": 112.76815799999963, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R1-L12", "phase": "factorial", "started": 1797984165.6784909, "wall_s": 151.50439143180847, "cpu_s": 150.67060100000032, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R2-L12", "phase": "factorial", "started": 1797984257.8242319, "wall_s": 131.5547432899475, "cpu_s": 130.3633800000007, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R2-L6", "phase": "factorial", "started": 1797984215.7179153, "wall_s": 191.24938344955444, "cpu_s": 190.4552260000001, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R2-L4", "phase": "factorial", "started": 1797984168.2412782, "wall_s": 269.2854676246643, "cpu_s": 267.7196229999998, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R5-L4", "phase": "factorial", "started": 1797984437.5405073, "wall_s": 30.042028665542603, "cpu_s": 29.71383300000076, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R3.5-L4", "phase": "factorial", "started": 1797984317.1937976, "wall_s": 246.73861479759216, "cpu_s": 246.0223640000006, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R5-L12", "phase": "factorial", "started": 1797984563.941731, "wall_s": 38.66787052154541, "cpu_s": 38.46842299999969, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R3.5-L6", "phase": "factorial", "started": 1797984389.392352, "wall_s": 262.96163964271545, "cpu_s": 261.86864499999973, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R3.5-L12", "phase": "factorial", "started": 1797984406.976959, "wall_s": 302.82492208480835, "cpu_s": 301.83820399999945, "exit_codes": [0, 0]}
+{"tag": "factorial-c1-R5-L6", "phase": "factorial", "started": 1797984467.591369, "wall_s": 280.08092761039734, "cpu_s": 278.46127099999933, "exit_codes": [0, 0]}
+{"tag": "factorial-stones-c0.03-R2-L12", "phase": "factorial-stones", "started": 1797984747.755229, "wall_s": 87.29957032203674, "cpu_s": 86.767691, "exit_codes": [0, 0]}
+{"tag": "factorial-stones-c0.3-R2-L12", "phase": "factorial-stones", "started": 1797984747.762337, "wall_s": 91.98470950126648, "cpu_s": 91.613012, "exit_codes": [0, 0]}
+{"tag": "factorial-stones-c0.1-R2-L12", "phase": "factorial-stones", "started": 1797984747.7598572, "wall_s": 92.26741909980774, "cpu_s": 91.650756, "exit_codes": [0, 0]}

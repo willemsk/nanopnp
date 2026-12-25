@@ -1,0 +1,4 @@
+control   R, L, R_res = (1.95, 6.0, 20.0) nm: ['cis', 'cis']
+control   R, L, R_res = (2.0, 6.2, 20.0) nm: ['cis', 'cis']
+geometry  52 distinct R, L and R_res, 0 faulty: []
+mesh      102 meshes behind 1307 solves, 0 whose seams are not 2 R long: []; largest departure 1.6e-15
