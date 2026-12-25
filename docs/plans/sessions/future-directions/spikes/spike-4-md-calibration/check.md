@@ -1,8 +1,8 @@
 # Spike 4 — the independent check of the result
 
 **Status:** record of the parent session, 25 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-4-md-calibration`, in this folder, at `e2bf7780` as checked; this
-file records the check that the [brief](brief.md) asks for before `00-overview.md` links the
+are on the branch `claude/spike-4-md-calibration`, in this folder, at `e2bf7780` as checked and at
+`9d404b20` with the corrections its report took afterwards; this file records the check that the [brief](brief.md) asks for before `00-overview.md` links the
 outcome. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 **The check's verdict: the four statements and every registered class stand as the brief's rules
@@ -105,12 +105,14 @@ Each finding qualifies a statement. None changes a registered mark or class.
    window both do, at 3.0 and 5.9.
 9. **The dilute box: the conclusion is right and its reason is weak.** "`D` of Na⁺ moves the other
    way" rests on a difference of 0.5 standard errors. The better reason is that the box term
-   changes by 0.05 × 10⁻⁹ m²/s between the two boxes, so it would have to be about 85 % wrong to
+   changes by 0.05 × 10⁻⁹ m²/s between the two boxes, so it would have to be 87 % too large to
    give the 0.043 seen. "About one spike in seven" is right, and nearer one in six with the ten
    blocks of the 8 nm run.
 10. **The cost is right, with three notes.** "About 100 compute units" for a state point at each
     concentration adds model M's 12.6 to model O's 86.4; one model alone takes 85 (M) or 98 (O).
-    The friction share is not in it, at about 280 units more for both concentrations. The speeds
+    The friction share is not in it. Its trajectories are longer than the state points' and
+    contain them, so its cost is the whole and not an addition: about 280 units for both
+    concentrations by the worse model at each, and about 260 for either model alone. The speeds
     come from timings of 60 seconds on a T4, no production ran on a T4, and on the L4 production at
     0.1 mol/kg ran about 5 % below its own timing. Of the three classes the report calls certain,
     the nearest to its limit is the state point at 0.1 mol/kg, whose range begins at 55 T4-hours
@@ -155,7 +157,8 @@ share's correlation is gone within about 1 ns, and the error from the replicas i
 
 - **Mode A on rented GPUs** needs a supervisor that runs code in the kernel at each poll, from a
   process that outlives the session. A state point for one model at both concentrations takes 85
-  to 98 compute units, and the friction share about 280 more.
+  to 98 compute units. Runs long enough for the friction share take about 260 in all, and give
+  the state points with it.
 - **Neither force field replaces measured bulk data** at the 10 % level, so v1's fitted
   corrections stay the reference for NaCl. Model M's failure is narrow on one mark and rests on
   the blocks' error on the other; model O's is clear.
@@ -173,3 +176,24 @@ files the four misprinted values, the wall's shares and `d`, the transport numbe
 and excess of 0.0419, the single commit of `analyse.py` and `values.py`, and that `brief.md` is
 unchanged since its approval. It did not repeat the checker's runs with longer blocks. The spike
 session is asked to correct its report on the slips and on findings 1 to 10, in one pass.
+
+## The spike's own answer
+
+The spike's session corrected `report.md` in one commit, `f9167bc8` (head `9d404b20`), which
+touches that file alone. Its last section, *Changes after the independent check*, lists the
+changes. It ran no analysis again, and no result file, window, mark or class changed. The parent
+session read the whole change against this record: every slip and every finding is taken up.
+
+The session checked each number against its own files and corrected this record in two places,
+which now read as it found them.
+
+- **The friction's cost is not on top of the state points'.** This record first said "about 280
+  units more". The 280 is model M's 50.5 at 1 mol/kg and model O's 230.4 at 0.1 mol/kg, the worse
+  model at each, and it is the whole cost of trajectories that contain the state points'. One
+  model alone takes 264 (M) or 261 (O).
+- **The box term would have to be 87 % too large,** 0.0434 over a change of 0.0500 × 10⁻⁹ m²/s,
+  where the checker wrote "about 85".
+
+It also made one point more exact. The timings of 60 seconds are of model M with two jobs at a
+time, on the T4 and on the L4; model O's speeds are those, scaled by timings of two minutes with
+one job at a time.
