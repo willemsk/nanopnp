@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import errno
 import json
@@ -20,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 import yaml
 
+from nanopnp.api.case import Case
 from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
@@ -37,6 +39,7 @@ from nanopnp.core.hashing import (
     decode_floats,
     file_hash,
 )
+from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError, FieldValue, validate_mapping
 from nanopnp.io.case_paths import block_paths, moved_inputs, schema_default
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
@@ -686,6 +689,52 @@ class ProjectRuns:
             for run, member in self._finished(study, read=read).items()
             if self._staleness(_recorded(run), study, member, {}, now).stale
         )
+
+    def standing(self, study: str, *, read: _ReadRecord = held_record) -> Path | None:
+        """Return the newest whole run of a study as its files stand now, None where none is.
+
+        Where :meth:`stale` passes over the values the study sets itself, here every value of the
+        study's case is the one the run recorded, and each input file has the text it had. ``read``
+        reads each run folder's record.
+
+        Raises
+        ------
+        NanopnpError
+            The study forms no case.
+        """
+        case = Case.load(self._folder.path("study", study))
+        body = _dump(case)
+        now = _Now(self._folder)
+        hashes: dict[Path, str] = {}
+
+        def hash_at(root: Path) -> str:
+            # The case's hash with the project's inputs under ``root``, where it once stood.
+            if root not in hashes:
+                there = copy.deepcopy(body)
+                moved_inputs(there, self._folder.root, root, where=self._folder.root)
+                hashes[root] = CaseArtefact(validate_mapping(there, str(root))).hash
+            return hashes[root]
+
+        for run in self.newest_first(study, read=read):
+            record = read(run)
+            if record is None or "solve" not in record.artefacts or run.name.startswith("upto-"):
+                continue
+            try:
+                recorded = _recorded(run)
+            except (NanopnpError, OSError, ValueError):
+                continue
+            if all(
+                hash_at(root) != recorded.case_hash
+                for root in (self._folder.root, *self._earlier(recorded, now))
+            ):
+                continue
+            if all(
+                now.digest(self._place(recorded, path, now)) == digest
+                for role, (path, digest) in recorded.files.items()
+                if role != "case" and not role.startswith("models.")
+            ):
+                return run
+        return None
 
     def rebuild(
         self,
@@ -1367,6 +1416,7 @@ class _Recorded:
     store: Path
     files: Mapping[str, tuple[Path, str]]
     overrides: tuple[str, ...]
+    case_hash: str
 
 
 def _run_stamp(run: Path) -> Hashable:
@@ -1384,6 +1434,7 @@ def _read_recorded(run: Path) -> _Recorded:
         store=Path(record.store or ""),
         files=_files(manifest.inputs),
         overrides=tuple(overrides) if isinstance(overrides, Mapping) else (),
+        case_hash=manifest.case_hash,
     )
 
 
@@ -1409,6 +1460,10 @@ def _manifest_files(manifest: Path) -> dict[str, tuple[Path, str]]:
         return _MANIFEST_FILES(manifest, _read_files)
     except OSError:
         return {}
+
+
+# A file's digest, kept while its stamp stands: a trajectory takes seconds to hash.
+_DIGESTS: Stamped[str] = Stamped()
 
 
 # The project as the runs of one call are compared with it: each model, study and parameter set
@@ -1455,7 +1510,7 @@ class _Now:
     def digest(self, path: Path) -> str | None:
         # A file's digest, None where none stands.
         if path not in self._digests:
-            self._digests[path] = file_hash(path) if path.is_file() else None
+            self._digests[path] = _DIGESTS(path, file_hash) if path.is_file() else None
         return self._digests[path]
 
     def study_paths(self, study: str) -> frozenset[str]:

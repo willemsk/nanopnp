@@ -136,6 +136,9 @@ values of the study now, or the project's place, leaves the run current. A sweep
 its own run. `Project.runs.stale` lists a study's finished runs that are stale, its sweeps' points among them. A sweep is a
 study's where its base is the study's file, whatever the sweep's own `name:`; one over another case, as `Session.sweep`
 writes beside its plan, is the study's whose name it has.
+`Project.runs.standing` gives the newest whole run of a study as its files are now: every value of its case, those the
+study sets itself among them, is the one the run recorded, and each input file has the text it had. The guided route
+takes a run for done by it (FR-36; WP8.17).
 `Project.models.impact` names, before an edit, the model's studies and the finished runs that recorded the model or a
 fork of it and are not stale, whichever models their studies name now; with the values of the edit, only those it
 would make stale. It writes nothing. `Project.models.studies_by_model` and `Project.models.impacts` give every model

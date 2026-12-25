@@ -201,6 +201,28 @@ def test_ver119_b_c_an_edit_leaves_stale_the_runs_it_changes_and_its_impact_name
     assert project.models.impact(kind, model, {path: value}).runs == (), "no run is left to reach"
 
 
+def test_ver126_i_a_study_stands_at_the_newest_run_of_its_case_and_inputs_as_they_are_now(
+    solved: Solved, copied: Solved
+) -> None:
+    # A run is not stale where its study's own value moved, so that alone would show a conductance
+    # of another case as the study's.
+    for found in (solved, copied):
+        for study, name in ((TUBE, "own"), ("forked", "forked"), ("other", "other")):
+            run = found.project.runs.standing(study)
+            assert run == found.project.root / found.runs[name], "a stopped walk is no whole run"
+    project = copied.project
+    own = project.root / copied.runs["own"]
+    project.studies.set_value(TUBE, SALT, 0.4)
+    assert not copied.read("own").stale
+    assert project.runs.standing(TUBE) is None
+    project.studies.set_value(TUBE, SALT, 0.3)
+    assert project.runs.standing(TUBE) == own
+    location = project.root / SET
+    text = location.read_text("utf-8")
+    location.write_text(text + "# corrected\n", "utf-8")
+    assert project.runs.standing(TUBE) is None
+
+
 def test_ver119_c_the_impact_without_values_names_the_studies_and_their_finished_runs(
     copied: Solved,
 ) -> None:
