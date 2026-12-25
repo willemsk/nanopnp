@@ -138,7 +138,9 @@ function ratios(sheet, data, state, words, { x, y: top, wide }) {
     y += size * 0.6;
     sheet.line(x, y, x + wide, y);
     for (const model of models) {
-      const lines = wrapped(words[model], size, ends[0] - x - widthOf(words[1], size) - size * 0.5, { weight: 650 });
+      // A slide's names are long: they need clear of the number alone, on their first line.
+      const taken = widthOf(sheet.bare ? "0.00" : words[1], size);
+      const lines = wrapped(words[model], size, ends[0] - x - taken - size * 0.5, { weight: 650 });
       y += size * 1.5;
       const found = RUNS.map((run) => rows.find((row) => row.run === run && row.model === model));
       const struck = found.map((row) => withdrawn(row, base));

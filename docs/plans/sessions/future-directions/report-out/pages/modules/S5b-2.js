@@ -68,8 +68,8 @@ export default {
           at += tall + size * (high ? 0.1 : 0.2);
         });
         at += size * (high ? 1 : 1.5);
-        // The words at a stalled bar take a second line.
-        if (high && group.paths.some((each) => each.model === model && each.stalled)) at += size * 0.8;
+        // The words at a stalled bar take a second line, in every case, so that the rows line up.
+        if (high && data.groups.some(({ paths }) => paths.some((each) => each.model === model && each.stalled))) at += size * 0.8;
       }
       sheet.line(x0, first - 3, x0, at, { stroke: INK });
       y = axisBelow(sheet, scale, [0, 50, 100, 150, 200], { x0, x1, y: at, title: words.axis }) + size * 0.4;

@@ -67,8 +67,20 @@ export function bound(sheet, words, { x0, x1, y, end = false, below = false }) {
 /** Write the notes that a figure must carry, under the drawing, and return the y below. */
 export function notes(sheet, y, lines) {
   let top = y + sheet.size * 1.2;
-  for (const line of lines) top = sheet.lines(0, top, wrapped(line, sheet.size, sheet.width), { fill: MUTED }) + sheet.size * 0.15;
+  for (const line of lines) top = sheet.lines(0, top, evened(sheet, line), { fill: MUTED }) + sheet.size * 0.15;
   return top;
+}
+
+/** Break a note; on a slide its last line holds more than one word, in no more lines. */
+function evened(sheet, text) {
+  const found = wrapped(text, sheet.size, sheet.width);
+  if (!sheet.bare || found.length < 2 || found.at(-1).includes(" ")) return found;
+  for (let width = sheet.width - sheet.size; width > sheet.width * 0.7; width -= sheet.size) {
+    const tried = wrapped(text, sheet.size, width);
+    if (tried.length > found.length) break;
+    if (tried.at(-1).includes(" ")) return tried;
+  }
+  return found;
 }
 
 /** Return about ``count`` round ticks inside a domain, and two at least, so that the axis has a scale. */

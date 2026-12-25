@@ -122,7 +122,8 @@ export function turned(sheet, data, frame, shown, labels, height) {
   const reach = Math.max(...data.frames.map((one) => sheet.measure(told(one), large) + size * 2.4 + sheet.measure(standing(one))));
   const first = reach < from ? size * 1.2 : title;
   sheet.text(from, first, labels.curve);
-  legend(sheet, lines(shown, labels.names, size * 1.4), from, first + size * 1.65, width - from, 1);
+  // Close enough for all three to share a line, which the words over the plot need below them.
+  legend(sheet, lines(shown, labels.names, size * 1.25), from, first + size * 1.65, width - from, 0.7);
   const [left, foot] = [from + size * 2.4, height - size * 5.6];
   curves(sheet, data, frame, shown, { x0: left, x1: width - size * 0.6, y0: first + size * 3.6, y1: foot, words: "inside the membrane", ends: [-9, 9], above: true });
   // Where the axis's title is wider than its axis, it breaks after its first part.

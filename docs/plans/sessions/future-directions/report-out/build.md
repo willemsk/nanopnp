@@ -498,7 +498,7 @@ reads this list, and any other word on a slide is a finding.
 - `` #, stalled at # C/m², ``
 - `` A path is the raising of the wall charge and then of the voltage to # mV. The totals hide the harder steps, by the independent check. ``
 - `` Concentration ``
-- `` Each panel has its own vertical scale. A negative drop is a current above the empty pore's. The routes count only the part of the analyte inside the ``
+- `` Each panel has its own vertical scale. A negative drop is a current above the empty pore's. The routes count only the part of the analyte inside ``
 - `` Full screen ``
 - `` Illustration solved for the report ``
 - `` Measure ``

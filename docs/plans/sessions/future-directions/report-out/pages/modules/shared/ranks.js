@@ -60,8 +60,12 @@ export function grid(sheet, cells, value, { x, y, cell, tall, floor, hatched, ty
   return below + (columns ? size * 1.2 : 0);
 }
 
-/** Draw the key of the grid's steps, of its outline and of its hatch; return the y below. */
-export function key(sheet, { x, y, width, hatched, floor, unscored = "not scored, its value apart", head = "ρ", under = `under the floor of ${floor?.toFixed(2)}` }) {
+/**
+ * Draw the key of the grid's steps, of its outline and of its hatch; return the y below.
+ *
+ * ``stacked`` gives the key's name, its outline and its hatch a line each.
+ */
+export function key(sheet, { x, y, width, hatched, floor, unscored = "not scored, its value apart", head = "ρ", under = `under the floor of ${floor?.toFixed(2)}`, stacked = false }) {
   const size = sheet.size;
   const names = ["below 0", ...STEPS.slice(1).map((bound, i) => `${number(STEPS[i])} to ${number(bound)}`), "0.9 to 1"];
   const box = size * 1.25;
@@ -78,8 +82,14 @@ export function key(sheet, { x, y, width, hatched, floor, unscored = "not scored
   };
   sheet.text(left, top, head);
   left += head.length > 1 ? sheet.measure(head) + size : size * 1.2;
+  const next = () => {
+    if (stacked && left > x) [left, top] = [x, top + size * 1.75];
+  };
+  next();
   names.forEach((words, i) => put((a, b) => sheet.rect(a, b, box, box, { fill: RAMP[i], stroke: "#c9c5dc", "stroke-width": 0.75 }), words));
+  if (floor !== undefined) next();
   if (floor !== undefined) put((a, b) => sheet.rect(a + 1, b + 1, box - 2, box - 2, { fill: PANEL, stroke: INK, "stroke-width": 2.4 }), under);
+  if (hatched) next();
   if (hatched) put((a, b) => sheet.rect(a, b, box, box, { fill: hatched, stroke: "#c9c5dc" }), unscored);
   return top + size * 0.6;
 }

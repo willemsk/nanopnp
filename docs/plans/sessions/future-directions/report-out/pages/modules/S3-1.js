@@ -53,12 +53,12 @@ export default {
     y += size * 0.8;
     // A slide gives the rows what its height leaves, on one scale for both.
     const total = ROUTES.reduce((sum, [, most]) => sum + most, 0);
-    const unit = high ? (high - y - size * 11) / total : size * 6.7;
+    const unit = high ? (high - y - size * 12) / total : size * 6.7;
     const title = ([bias, charge]) => `+${bias} mV, ${number(charge)} e`;
     if (beside) CONDITIONS.forEach((condition, i) => sheet.text(gutter + i * (wide + gap), y + size * 0.4, title(condition), { weight: 650 }));
     else ROUTES.forEach(([route], i) => sheet.text(gutter + i * (wide + gap), y + size * 0.4, `route ${route}`, { weight: 650 }));
     down.forEach((second) => {
-      const top = y + size * (high ? 2.1 : 3);
+      const top = y + size * (high ? 2.6 : 3);
       const most = beside ? second[1] : 4.7;
       const foot = top + most * unit;
       sheet.text(0, top - size * 0.6, beside ? words[second[0]] : `${title(second)}, kT`, { weight: beside ? undefined : 650 });

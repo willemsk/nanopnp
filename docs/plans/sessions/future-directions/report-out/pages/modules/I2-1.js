@@ -119,7 +119,7 @@ function ranked(data, { model, observable, range }, view) {
   }
   const { under, scored } = data.under_floor;
   const told = range === "whole" ? `${labels.under}: ${under} of ${scored} scored groups` : labels.under;
-  key(sheet, { x, y: y + size * 1.6, width: width - x, hatched: judged && hatched, unscored: labels.unscored, floor: judged ? data.floor : undefined, head: labels.head, under: told });
+  key(sheet, { x, y: y + size * 1.6, width: width - x, hatched: judged && hatched, unscored: labels.unscored, floor: judged ? data.floor : undefined, head: labels.head, under: told, stacked: true });
   sheet.text(width, view.height - 4, "registered", { anchor: "end", fill: MUTED });
   return sheet.finish(view.height);
 }
