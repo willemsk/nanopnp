@@ -1020,3 +1020,40 @@ part. The author is told.
 **Not checked:** the renumbered rows of `deck-sources.md` for the other spikes; the literature
 values against their papers; any built slide or figure, which the builder now builds from
 `fd6a59d6`.
+
+## Spike 4's slot: the built slides, at `49b5d1c6`
+
+**Status:** record of the parent session, 25 December 2026. The builder built Spike 4's part
+from `fd6a59d6` and from the spike's tables at `9d404b20`, at `05f4a439` on
+`claude/report-out-figures` (head `49b5d1c6`): the static figures S4-1, S4-2 and S4-3, the slides
+4-04 to 4-07 with the diagram D4-07, and the changed slides 0-02, C-02, C-03 and C-04. Its own
+checks give 286 checks with none failed and no finding in the browser at 1280×720 and
+1920×1080. It confirmed that the other 65 slides are unchanged, by the built text of each and by
+a picture of each alone, identical to the pixel. It repaired one fault of its own: the small
+reader of I0-1 showed stray asterisks for italics inside bold, which Spike 4's verdict is the
+first to have.
+
+**The parent session's look.** By [ruling 14](ruling-14.md) no further viewer is asked. The
+parent session drew all 73 slides at 1280×720, with no error in the console and no request
+outside the deck's own files, which are the earlier ones and eight new ones for Spike 4. It
+looked at each new or changed slide and compared what 4-04 to 4-06 draw with the spike's tables.
+
+- **4-04:** the eight costs are 10.5 and 10.0, 60 and 72, 42 and 25, and 178 and 192 T4-hours,
+  each with its range at 95 %, against the limits of 50 and 500. The viscosity's line stands
+  under the panel.
+- **4-05:** each of the 22 marks stands where the tables put it, in bands from v1's value, with
+  bars of two standard errors: the scaled-charge ions' share of the current at 1 mol/kg at 1.63
+  bands with its bar ending just outside the band, and the whole-charge ions' conductivity at
+  −3.17.
+- **4-06:** the shares are 0.846, 0.638 and 0.587, the distortion 0.326 at 0.575 nm, and the
+  classes are marks at the eight distances of the spike's table, told by shape with a key.
+- **4-07, 0-02, C-02, C-03 and C-04** read as the storyboard has them.
+
+The builder's choices where an entry left something open are in its `build.md`: a key of three
+shapes for the classes of 4-06, where a word at each distance would not fit; the status of 4-05,
+"registered; the verdict rests on the transport properties"; and closer line spacing in the
+lists of C-02 and C-03. The private artifact holds the 73 slides from that commit.
+
+**Not checked:** the controls of the unchanged slides again; other window sizes and browsers by
+the parent session; a rebuild from a fresh clone, which the builder did not repeat.
+
