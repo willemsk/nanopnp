@@ -1128,3 +1128,9 @@ without ions.
 
 **Not checked:** the simulations and the solves themselves, a browser other than Chromium, and the
 points that each report lists.
+
+**The repairs, at `8592a1cb` on `claude/report-paper`.** The writer applied all 38 findings, and the
+parent session read the whole change and confirms it. One nuance is the writer's: two further ions
+are what a second salt brings where it shares no ion with the first, so that KCl beside NaCl costs
+half a step. Text, figures, scripts and page stand together in [paper/](paper/) on this branch,
+where the page was rebuilt; its own check finds no fault at 1440 and at 390 px.

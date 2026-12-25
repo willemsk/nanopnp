@@ -128,6 +128,10 @@ workaround of four lines in `src/nanopnp/geometry/pore.py`, is not taken.
 The eight spikes are reported out for the replan in [report-out/](report-out/), and
 [report-out/check.md](report-out/check.md) records the checks of each part.
 
+- [paper/report.md](report-out/paper/report.md) is the report rewritten as a paper, with the
+  equations, the methods and 39 figures, under [brief-paper.md](report-out/brief-paper.md).
+  `report-out/paper/page/index.html` is its page. It takes the place of the next item once the
+  author approves it, and the deck follows after that.
 - [report.md](report-out/report.md) is the written report, and
   [report-illustrated.md](report-out/report-illustrated.md) the same text with its figures.
   `report-out/pages/report.html` is that text as a page to read, with its figures drawn live.
