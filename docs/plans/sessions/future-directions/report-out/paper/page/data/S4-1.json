@@ -1,0 +1,28 @@
+{
+ "figure": "S4-1",
+ "classes": {"M": "not calibrated", "O": "not calibrated"},
+ "rows": [
+  {"property": "density", "concentration_mol_kg": 1.0, "model": "M", "off": -0.4734584, "bar": 0.2081996, "band": "0.5 %", "mark": "holds"},
+  {"property": "density", "concentration_mol_kg": 1.0, "model": "O", "off": -0.5971918, "bar": 0.1623398, "band": "0.5 %", "mark": "holds"},
+  {"property": "density", "concentration_mol_kg": 0.1, "model": "M", "off": 0.03405772, "bar": 0.05660328, "band": "0.5 %", "mark": "holds"},
+  {"property": "density", "concentration_mol_kg": 0.1, "model": "O", "off": -0.05394394, "bar": 0.07603557, "band": "0.5 %", "mark": "holds"},
+  {"property": "D Na+", "concentration_mol_kg": 1.0, "model": "M", "off": 0.6929121, "bar": 0.101204, "band": "10 %", "mark": "holds"},
+  {"property": "D Na+", "concentration_mol_kg": 1.0, "model": "O", "off": -2.625311, "bar": 0.06111676, "band": "10 %", "mark": "fails"},
+  {"property": "D Na+", "concentration_mol_kg": 0.1, "model": "M", "off": 1.318057, "bar": 0.196585, "band": "10 %", "mark": "fails"},
+  {"property": "D Na+", "concentration_mol_kg": 0.1, "model": "O", "off": -2.120932, "bar": 0.105268, "band": "10 %", "mark": "fails"},
+  {"property": "D Cl-", "concentration_mol_kg": 1.0, "model": "M", "off": -0.9987239, "bar": 0.08763555, "band": "10 %", "mark": "undecided"},
+  {"property": "D Cl-", "concentration_mol_kg": 1.0, "model": "O", "off": -2.057667, "bar": 0.07793933, "band": "10 %", "mark": "fails"},
+  {"property": "D Cl-", "concentration_mol_kg": 0.1, "model": "M", "off": -0.9625651, "bar": 0.1338586, "band": "10 %", "mark": "undecided"},
+  {"property": "D Cl-", "concentration_mol_kg": 0.1, "model": "O", "off": -1.080032, "bar": 0.1519449, "band": "10 %", "mark": "undecided"},
+  {"property": "conductivity", "concentration_mol_kg": 1.0, "model": "M", "off": -0.2501501, "bar": 0.587756, "band": "10 %", "mark": "holds"},
+  {"property": "conductivity", "concentration_mol_kg": 1.0, "model": "O", "off": -3.167208, "bar": 0.445591, "band": "10 %", "mark": "fails"},
+  {"property": "conductivity", "concentration_mol_kg": 0.1, "model": "M", "off": -0.2194274, "bar": 0.5651824, "band": "15 %", "mark": "holds"},
+  {"property": "conductivity", "concentration_mol_kg": 0.1, "model": "O", "off": -1.166219, "bar": 0.4552788, "band": "15 %", "mark": "undecided"},
+  {"property": "transport number", "concentration_mol_kg": 1.0, "model": "M", "off": 1.627994, "bar": 0.5816962, "band": "0.04", "mark": "fails"},
+  {"property": "transport number", "concentration_mol_kg": 1.0, "model": "O", "off": -0.8556798, "bar": 0.5730675, "band": "0.04", "mark": "undecided"},
+  {"property": "transport number", "concentration_mol_kg": 0.1, "model": "M", "off": 1.294559, "bar": 0.6365913, "band": "0.05", "mark": "undecided"},
+  {"property": "transport number", "concentration_mol_kg": 0.1, "model": "O", "off": -0.9084162, "bar": 0.7009272, "band": "0.05", "mark": "undecided"},
+  {"property": "permittivity", "concentration_mol_kg": 0.1, "model": "M", "off": -2.534047, "bar": 0.08872976, "band": "10 %", "mark": "fails"},
+  {"property": "permittivity", "concentration_mol_kg": 0.1, "model": "O", "off": -0.0734141, "bar": 0.1031542, "band": "10 %", "mark": "holds"}
+ ]
+}

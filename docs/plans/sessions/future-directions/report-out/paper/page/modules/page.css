@@ -1,0 +1,87 @@
+/* The report as a page to read: the text in one column, the contents beside it. */
+:root { --accent: #00607d; --sel: #dff1f6; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1.5rem; }
+body { margin: 0; display: grid; grid-template-columns: 18rem minmax(0, 1fr); background: var(--panel); color: var(--ink); font: 1.0625rem/1.62 var(--sans); }
+a { color: var(--accent); text-underline-offset: 0.16em; text-decoration-thickness: 1px; }
+code { font: 0.88em var(--mono); overflow-wrap: anywhere; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 9; padding: 0.5rem 0.8rem; background: var(--panel); }
+
+nav { position: sticky; top: 0; height: 100vh; padding: 2.4rem 1rem 2rem 1.3rem; overflow-y: auto; background: var(--bg); font-size: 0.9rem; line-height: 1.35; }
+nav summary { display: none; }
+nav ul { margin: 0; padding: 0; list-style: none; }
+nav a { display: block; padding: 0.4rem 0.7rem; border-radius: 6px; color: var(--ink); text-decoration: none; }
+nav > details > ul > li > a { font-weight: 600; }
+nav ul ul { display: none; }
+nav li.open > ul { display: block; margin-bottom: 0.5rem; }
+nav ul ul a { padding-left: 1.5rem; color: var(--muted); }
+nav a:hover { background: var(--panel); }
+nav a[aria-current] { background: var(--sel); color: var(--ink); }
+
+main { width: 100%; max-width: 68rem; padding: 3.2rem 3.5rem 6rem; }
+main > p, main > ul, main > ol, main > h1, main > h2, main > h3, main > h4, main > blockquote { max-width: 46rem; }
+h1 { margin: 0 0 1.4rem; font-size: 2.5rem; line-height: 1.12; letter-spacing: -0.022em; text-wrap: balance; }
+h2 { margin: 4.5rem 0 1.2rem; padding-top: 1.6rem; border-top: 2px solid var(--ink); font-size: 1.85rem; line-height: 1.2; letter-spacing: -0.016em; text-wrap: balance; }
+h3 { margin: 2.8rem 0 0.8rem; font-size: 1.3rem; line-height: 1.3; }
+h4 { margin: 2rem 0 0.6rem; font-size: 1.08rem; }
+p { margin: 0 0 1.05rem; text-wrap: pretty; }
+ul, ol { margin: 0 0 1.4rem; padding-left: 1.5rem; }
+li { margin-bottom: 0.5rem; }
+blockquote { margin: 0 0 1.4rem; padding-left: 1.1rem; border-left: 2px solid var(--edge); }
+.status { color: var(--muted); font-size: 0.94rem; }
+
+/* Equations: the number keeps its place, and a long equation scrolls beside it. */
+.equation { width: fit-content; min-width: min(46rem, 100%); max-width: 100%; display: flex; align-items: center; gap: 1rem; margin: 1.3rem 0 1.5rem; }
+.equation .set { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 0.3rem 0; }
+.equation .katex-display { margin: 0; }
+.equation .number { flex: none; }
+.katex { font-size: 1.1em; }
+.math { white-space: nowrap; }
+.math .katex { white-space: normal; }
+:target { scroll-margin-top: 1.5rem; }
+.equation:target, .figure:target figcaption, .table:target figcaption { background: var(--sel); box-shadow: 0 0 0 0.45rem var(--sel); }
+
+.figure, .table { margin: 2.4rem 0 2.6rem; }
+.frame { overflow-x: auto; }
+.drawing img { display: block; width: 100%; max-width: 960px; height: auto; }
+/* These drawings keep the width that their labels need, and scroll in a narrower window. */
+.broad .drawing { min-width: 54rem; }
+.controls { max-width: 960px; font-size: 0.94rem; }
+.controls:empty { display: none; }
+figcaption { max-width: 48rem; margin-top: 0.9rem; font-size: 0.95rem; line-height: 1.5; }
+.table figcaption { margin: 0 0 0.7rem; }
+.alternative { margin-top: 0.6rem; font-size: 0.93rem; line-height: 1.5; }
+.alternative summary { padding: 0.3rem 0; color: var(--accent); }
+.alternative p { max-width: 48rem; }
+.alternative .rows { max-height: 28rem; overflow: auto; }
+.wide { margin: 0 0 1.6rem; font-size: 0.93rem; line-height: 1.45; }
+.figure > button { margin-top: 0.8rem; }
+.turn { margin-top: 0.8rem; }
+.turn p { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.93rem; }
+.turn canvas { display: block; width: 100%; max-width: 40rem; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; cursor: grab; touch-action: pan-y; }
+.tip { position: fixed; z-index: 20; max-width: 22rem; padding: 0.4rem 0.6rem; border-radius: 5px; background: var(--ink); color: #fff; font-size: 0.85rem; pointer-events: none; }
+
+@media (max-width: 79.9rem) {
+  html { scroll-padding-top: 4rem; }
+  body { display: block; }
+  nav { z-index: 5; height: auto; max-height: 100vh; padding: 0; border-bottom: 1px solid var(--line); }
+  nav summary { display: block; padding: 0.8rem 1.25rem; font-weight: 600; cursor: pointer; }
+  nav > details > ul { padding: 0 0.7rem 1rem; }
+  main { margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  :target { scroll-margin-top: 4rem; }
+}
+@media (max-width: 47rem) {
+  body { font-size: 1rem; }
+  h1 { font-size: 1.9rem; }
+  h2 { margin-top: 3rem; font-size: 1.5rem; }
+  /* A drawing that cannot rearrange itself keeps a readable size and scrolls. */
+  .figure:not([data-figure]) .drawing { width: 46rem; }
+  .katex { font-size: 1.04em; }
+  .equation { gap: 0.5rem; }
+}
+@media print {
+  body { display: block; }
+  nav, .controls, .alternative { display: none; }
+  .figure, .table { break-inside: avoid; }
+}

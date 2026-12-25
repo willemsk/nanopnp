@@ -1,0 +1,12 @@
+task,core_hours
+"base pore, 0.1 M, 0 to +100 mV",0.0074
+"base pore, 1 M, 0 to +100 mV",0.0074
+"base pore, 1 M, 0 to +50 mV",0.0029
+"base pore, 0.1 M, 0 to +50 mV",0.0030
+"1-a, the deformed mesh",0.0003
+"3-b, the open pore",0.0092
+"3-b, the blocked pore",0.0202
+"5b-a, 1 nm at the wall",0.0013
+"5b-a, 0.2 nm at the wall",0.0041
+"5a-b, the consistent model at rest on k1",0.0737
+"5a-b, the consistent model at rest on k2",0.0906

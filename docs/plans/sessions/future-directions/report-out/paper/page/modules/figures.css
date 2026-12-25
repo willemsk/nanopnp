@@ -1,0 +1,85 @@
+/* The look of the figures wherever they stand: the deck and the static export. */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../vendor/inter/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../vendor/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: block;
+}
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --sel: #ece7ff;
+  --line: #d9dce3;
+  --edge: #7c8290;
+  --ink: #16181d;
+  --muted: #4f5563;
+  --accent: #5b3fd6;
+  --sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+.drawing svg { display: block; width: 100%; height: auto; }
+
+/* The controls and the player. */
+.controls { display: flex; flex-wrap: wrap; gap: 0.7em 1.6em; margin-bottom: 0.9em; }
+.controls fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0; padding: 0; border: 0; min-width: 0; }
+.controls legend { float: left; margin-right: 0.5em; padding: 0; font-weight: 600; }
+.controls label { position: relative; }
+.controls label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.controls label span { display: block; padding: 0.3em 0.7em; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); }
+.controls label input:checked + span { background: var(--sel); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.controls label input[type="checkbox"]:checked + span::before { content: "✓ "; }
+.controls label input:disabled { cursor: not-allowed; }
+.controls label input:disabled + span { color: var(--muted); border-style: dashed; background: var(--bg); }
+.controls label input:focus-visible + span,
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.player { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; width: 100%; }
+.player input { flex: 1 1 9em; min-width: 7em; height: 1.8em; accent-color: var(--accent); }
+.player output { min-width: 7em; font-weight: 600; }
+button { font: inherit; color: var(--ink); padding: 0.3em 0.8em; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); cursor: pointer; }
+button:disabled { color: var(--muted); border-style: dashed; cursor: default; }
+
+/* The text alternative and its tables. */
+.alternative summary { width: fit-content; cursor: pointer; font-weight: 600; }
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font-weight: 600; padding: 0.5em 0; }
+th, td { text-align: left; vertical-align: top; padding: 0.35em 0.7em; border-bottom: 1px solid var(--line); }
+th { border-bottom-color: var(--edge); }
+
+/* The cards of I0-1. */
+.waves { line-height: 1.45; color: var(--ink); font-family: var(--sans); }
+.waves .status { margin: 0 0 0.9em; color: var(--muted); }
+.waves .status strong { color: var(--ink); font-weight: 650; }
+.waves .band { margin: 0 0 1.4em; }
+.waves h3 { margin: 0 0 0.5em; padding: 0 0 0.25em; border-bottom: 1.5px solid var(--ink); font-size: 1.15em; font-weight: 650; }
+.waves .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21em), 1fr)); gap: 0.8em; align-items: start; }
+.waves .card { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.waves summary { display: block; padding: 0.8em 0.9em; cursor: pointer; }
+.waves summary::-webkit-details-marker { display: none; }
+.waves summary::after { content: "Open"; display: block; margin-top: 0.7em; font-weight: 600; color: var(--accent); }
+.waves details[open] summary::after { content: "Close"; }
+.waves .item { display: flex; flex-direction: column; gap: 0.1em; margin-bottom: 0.7em; font-weight: 600; }
+.waves .spike { font-weight: 400; color: var(--muted); }
+.waves .field { margin-top: 0.55em; }
+.waves .name { display: block; color: var(--muted); }
+.waves .ruling { padding-left: 0.7em; border-left: 1px solid var(--edge); }
+.waves .more { padding: 0 0.9em 0.9em; }
+.waves .more a { display: inline-block; margin: 0.8em 1em 0 0; color: var(--accent); }
+.waves .open { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 0 2em; padding: 0.9em 1.1em; }
+.waves .open .item { grid-column: 1 / -1; }
+.waves .open .more { padding: 0; }
+.waves .open .verdict, .waves .open .ruling { grid-column: 1; }
+.waves .open .ruling { align-self: start; }
+.waves .open .more { grid-column: 2; grid-row: 2 / span 2; }
+
+.tip { position: fixed; z-index: 20; max-width: 20em; padding: 0.35em 0.6em; border-radius: 4px; background: var(--ink); color: #fff; font: 13px/1.4 var(--sans); pointer-events: none; }

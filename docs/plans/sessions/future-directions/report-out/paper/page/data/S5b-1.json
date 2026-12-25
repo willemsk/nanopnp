@@ -1,0 +1,20 @@
+{
+ "figure": "S5b-1",
+ "bound_over_v1": 1.5,
+ "bound": [
+  {"wall_nm": 0.8, "bias_percent": 15.0351},
+  {"wall_nm": 0.4, "bias_percent": 4.92738},
+  {"wall_nm": 0.2, "bias_percent": 1.249918}
+ ],
+ "rows": [
+  {"model": "A", "wall_nm": 0.8, "bias_percent": 10.0234, "uncertainty_percent": 0.31702, "over_v1": 1.0},
+  {"model": "A", "wall_nm": 0.4, "bias_percent": 3.28492, "uncertainty_percent": 0.0142036, "over_v1": 1.0},
+  {"model": "A", "wall_nm": 0.2, "bias_percent": 0.833279, "uncertainty_percent": 0.000264131, "over_v1": 1.0},
+  {"model": "C+", "wall_nm": 0.8, "bias_percent": 13.7652, "uncertainty_percent": 0.339802, "over_v1": 1.373306},
+  {"model": "C+", "wall_nm": 0.4, "bias_percent": 4.42882, "uncertainty_percent": 0.0166474, "over_v1": 1.348228},
+  {"model": "C+", "wall_nm": 0.2, "bias_percent": 1.10672, "uncertainty_percent": 0.000310575, "over_v1": 1.328151},
+  {"model": "S", "wall_nm": 0.8, "bias_percent": 13.5837, "uncertainty_percent": 0.480359, "over_v1": 1.355199},
+  {"model": "S", "wall_nm": 0.4, "bias_percent": 4.40058, "uncertainty_percent": 0.0244769, "over_v1": 1.339631},
+  {"model": "S", "wall_nm": 0.2, "bias_percent": 1.1058, "uncertainty_percent": 0.000445606, "over_v1": 1.327047}
+ ]
+}
