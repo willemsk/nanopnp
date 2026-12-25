@@ -1,0 +1,255 @@
+{
+  "nanopnp_commit": "a89c64aff263",
+  "tube": [
+    {
+      "ratio": 0.1,
+      "drag_over_stokes": 1.262108493781085,
+      "haberman_sayre": 1.263,
+      "from_haberman_sayre": -0.0007058639896397878
+    },
+    {
+      "ratio": 0.2,
+      "drag_over_stokes": 1.678960580473981,
+      "haberman_sayre": 1.68,
+      "from_haberman_sayre": -0.0006187020988208669
+    },
+    {
+      "ratio": 0.3,
+      "drag_over_stokes": 2.3696669320455253,
+      "haberman_sayre": 2.371,
+      "from_haberman_sayre": -0.0005622386986396943
+    },
+    {
+      "ratio": 0.5,
+      "drag_over_stokes": 5.9466905195981905,
+      "haberman_sayre": 5.97,
+      "from_haberman_sayre": -0.0039044355781925333
+    },
+    {
+      "ratio": 0.7,
+      "drag_over_stokes": 24.67313050617243,
+      "haberman_sayre": 24.955,
+      "from_haberman_sayre": -0.011295110952817766
+    }
+  ],
+  "reciprocal": {
+    "ratio": 0.3,
+    "z_nm": 0.0,
+    "bias_mV": 50.0,
+    "charge_e": -4.0,
+    "F_hd_pN": 1.5256506560483702,
+    "work_pN": 1.5255506059912398,
+    "relative_difference": -6.557861508726948e-05
+  },
+  "henry": [
+    {
+      "kappa_a": 0.01,
+      "f": 1.000000817341016,
+      "2f/3": 0.6666672115606773
+    },
+    {
+      "kappa_a": 1000.0,
+      "f": 1.496268672166947,
+      "2f/3": 0.9975124481112979
+    },
+    {
+      "kappa_a": 0.5,
+      "f": 1.0144408073491364,
+      "2f/3": 0.676293871566091
+    },
+    {
+      "kappa_a": 2.08,
+      "f": 1.0662381508568854,
+      "2f/3": 0.7108254339045903
+    },
+    {
+      "kappa_a": 16.47,
+      "f": 1.3272267758835323,
+      "2f/3": 0.8848178505890215
+    }
+  ],
+  "lone_spheres": [
+    {
+      "ratio": 0.1,
+      "charge_e": -4.0,
+      "mesh": "halved",
+      "zeta_mV": -100.37105461367561,
+      "cloud_charge_e": 3.99967996018821
+    },
+    {
+      "ratio": 0.3,
+      "charge_e": -4.0,
+      "mesh": "halved",
+      "zeta_mV": -17.591522717762743,
+      "cloud_charge_e": 4.000039116307834
+    },
+    {
+      "ratio": 0.5,
+      "charge_e": -4.0,
+      "mesh": "halved",
+      "zeta_mV": -7.214290212692885,
+      "cloud_charge_e": 4.000263355803715
+    },
+    {
+      "ratio": 0.7,
+      "charge_e": -4.0,
+      "mesh": "halved",
+      "zeta_mV": -3.913719586661745,
+      "cloud_charge_e": 4.000586909550456
+    },
+    {
+      "ratio": 0.1,
+      "charge_e": -4.0,
+      "mesh": "base",
+      "zeta_mV": -100.44881731915368,
+      "cloud_charge_e": 3.9989462571964944
+    },
+    {
+      "ratio": 0.3,
+      "charge_e": -4.0,
+      "mesh": "base",
+      "zeta_mV": -17.593154465091402,
+      "cloud_charge_e": 3.9997008984272484
+    },
+    {
+      "ratio": 0.5,
+      "charge_e": -4.0,
+      "mesh": "base",
+      "zeta_mV": -7.214553763939014,
+      "cloud_charge_e": 3.9999900977738685
+    },
+    {
+      "ratio": 0.7,
+      "charge_e": -4.0,
+      "mesh": "base",
+      "zeta_mV": -3.9137894908165904,
+      "cloud_charge_e": 4.000400591844947
+    }
+  ],
+  "resolution": [
+    {
+      "ratio": 0.1,
+      "z_nm": 0.0,
+      "relative_change": {
+        "gamma_over_stokes": 0.00035454052094907595,
+        "O1_pN": -0.0005159139541895952,
+        "O2_pN": -0.0005108807374614166,
+        "flow_O1_pN": 0.0013932871851669582,
+        "flow_O2_pN": 0.0013581805444304873,
+        "charge_pN": -0.0002701180157287375,
+        "charge_diagnostic_pN": -4.120562882969914e-05,
+        "C1": 1.3579576447320107e-05,
+        "C2": 1.3577471668746455e-05
+      },
+      "lost_by_the_transfer": {
+        "flow_rate_lost": [
+          1.4453057284313786e-07,
+          -2.112925083674888e-06
+        ],
+        "lumen_drop_lost": [
+          5.026578532651982e-05,
+          2.0547435324314023e-06
+        ]
+      }
+    },
+    {
+      "ratio": 0.3,
+      "z_nm": 6.5,
+      "relative_change": {
+        "gamma_over_stokes": -2.294371853439614e-05,
+        "O1_pN": 0.04965094344272414,
+        "O2_pN": 0.06943930847810398,
+        "flow_O1_pN": 0.000692101794115052,
+        "flow_O2_pN": 0.000386691609163492,
+        "charge_pN": -0.0003253941780633207,
+        "charge_diagnostic_pN": -0.00039945749235081873,
+        "C1": 1.3523238478585498e-05,
+        "C2": 1.3493165710309896e-05
+      },
+      "lost_by_the_transfer": {
+        "flow_rate_lost": [
+          -2.395176824654399e-06,
+          6.483095393861049e-08
+        ],
+        "lumen_drop_lost": [
+          4.673807988009315e-05,
+          6.651942727753379e-07
+        ]
+      }
+    },
+    {
+      "ratio": 0.5,
+      "z_nm": -4.0,
+      "relative_change": {
+        "gamma_over_stokes": -0.00012393704115121196,
+        "O1_pN": 0.001173906142653447,
+        "O2_pN": 0.001292311591743367,
+        "flow_O1_pN": 0.0004606370693371886,
+        "flow_O2_pN": 0.0005006536111786808,
+        "charge_pN": -0.00011369747455758361,
+        "charge_diagnostic_pN": 0.00021716360303858373,
+        "C1": 1.2958282244346364e-05,
+        "C2": 1.2666645651249198e-05
+      },
+      "lost_by_the_transfer": {
+        "flow_rate_lost": [
+          -9.893721325537896e-07,
+          -1.592952744933207e-06
+        ],
+        "lumen_drop_lost": [
+          1.9211725061918372e-05,
+          -9.823451379231685e-06
+        ]
+      }
+    },
+    {
+      "ratio": 0.7,
+      "z_nm": -6.5,
+      "relative_change": {
+        "gamma_over_stokes": -0.00016689833056926506,
+        "O1_pN": 8.252933449992561e-05,
+        "O2_pN": 0.00036021978429534585,
+        "flow_O1_pN": 2.6192151317383505e-05,
+        "flow_O2_pN": 0.00021244391255703654,
+        "charge_pN": -0.00011323023287546086,
+        "charge_diagnostic_pN": 0.0007406100581390795,
+        "C1": 1.2473480436758777e-05,
+        "C2": 1.1983719623520628e-05
+      },
+      "lost_by_the_transfer": {
+        "flow_rate_lost": [
+          1.156436529425875e-06,
+          5.829764062603715e-07
+        ],
+        "lumen_drop_lost": [
+          9.251115969033386e-05,
+          -8.870682635109262e-07
+        ]
+      }
+    }
+  ],
+  "marks": {
+    "a route equal to the reference holds": true,
+    "six orders and five signs are read": true,
+    "a route of no force fails on a tested ratio": true,
+    "a flat ratio holds, untested": true,
+    "0.95 kT against a mark of 1 kT is undecided": true,
+    "1.05 kT against a mark of 1 kT is undecided": true,
+    "1.11 kT against a mark of 1 kT fails": true,
+    "a step of the wrong sign fails": true,
+    "L3 takes a fifth of 0.1": true,
+    "L3 takes 0.004 of 0.01": true,
+    "a route that fails first has no crossover": true,
+    "an undecided ratio makes a range": true,
+    "a ratio not judged is passed over": true,
+    "27 positions hold the whole sphere": true
+  },
+  "passed": {
+    "tube drag within 2 %": true,
+    "reciprocal force within 2 %": true,
+    "Henry's limits within 1 %": true,
+    "Henry's scaled values to three digits": true,
+    "transfer within 0.5 %": true,
+    "the marks read made-up data as the brief does": true
+  }
+}

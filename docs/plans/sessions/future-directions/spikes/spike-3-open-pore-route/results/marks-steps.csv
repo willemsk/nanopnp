@@ -1,0 +1,93 @@
+route,ratio,reading,reference_kT,route_kT,L2,nanopnp_commit
+O1,0.1,"sign at +50 mV, 0 e",-0.8522368,-0.85268169,holds,a89c64aff263
+O1,0.1,"sign at +50 mV, -4 e",3.7947052,4.1774445,holds,a89c64aff263
+O1,0.1,"sign at +25 mV, -4 e",1.8968171,2.0885398,holds,a89c64aff263
+O1,0.1,"sign at +100 mV, -4 e",7.601081,8.361865,holds,a89c64aff263
+O1,0.1,"+50 mV, 0 e over +50 mV, -4 e",-4.646942,-5.0301262,holds,a89c64aff263
+O1,0.1,"+50 mV, -4 e over +25 mV, -4 e",1.8978881,2.0889047,holds,a89c64aff263
+O1,0.1,"+50 mV, -4 e over +100 mV, -4 e",-3.8063758,-4.1844205,holds,a89c64aff263
+O1,0.1,"+25 mV, -4 e over +100 mV, -4 e",-5.7042639,-6.2733252,holds,a89c64aff263
+O2,0.1,"sign at +50 mV, 0 e",-0.8522368,-0.85220257,holds,a89c64aff263
+O2,0.1,"sign at +50 mV, -4 e",3.7947052,4.1779236,holds,a89c64aff263
+O2,0.1,"sign at +25 mV, -4 e",1.8968171,2.0887784,holds,a89c64aff263
+O2,0.1,"sign at +100 mV, -4 e",7.601081,8.3627651,holds,a89c64aff263
+O2,0.1,"+50 mV, 0 e over +50 mV, -4 e",-4.646942,-5.0301262,holds,a89c64aff263
+O2,0.1,"+50 mV, -4 e over +25 mV, -4 e",1.8978881,2.0891453,holds,a89c64aff263
+O2,0.1,"+50 mV, -4 e over +100 mV, -4 e",-3.8063758,-4.1848415,holds,a89c64aff263
+O2,0.1,"+25 mV, -4 e over +100 mV, -4 e",-5.7042639,-6.2739867,holds,a89c64aff263
+O1,0.2,"sign at +50 mV, 0 e",-2.0049185,-2.0119176,holds,a89c64aff263
+O1,0.2,"sign at +50 mV, -4 e",1.956824,2.1699384,holds,a89c64aff263
+O1,0.2,"sign at +50 mV, -8 e",5.6216433,6.3569786,holds,a89c64aff263
+O1,0.2,"sign at +25 mV, -4 e",0.97717157,1.0838467,holds,a89c64aff263
+O1,0.2,"sign at +100 mV, -4 e",3.9323325,4.3570966,holds,a89c64aff263
+O1,0.2,"+50 mV, 0 e over +50 mV, -4 e",-3.9617426,-4.1818559,holds,a89c64aff263
+O1,0.2,"+50 mV, 0 e over +50 mV, -8 e",-7.6265618,-8.3688962,holds,a89c64aff263
+O1,0.2,"+50 mV, -4 e over +50 mV, -8 e",-3.6648193,-4.1870403,holds,a89c64aff263
+O1,0.2,"+50 mV, -4 e over +25 mV, -4 e",0.97965246,1.0860916,holds,a89c64aff263
+O1,0.2,"+50 mV, -4 e over +100 mV, -4 e",-1.9755085,-2.1871582,holds,a89c64aff263
+O1,0.2,"+25 mV, -4 e over +100 mV, -4 e",-2.9551609,-3.2732499,holds,a89c64aff263
+O2,0.2,"sign at +50 mV, 0 e",-2.0049185,-2.0094732,holds,a89c64aff263
+O2,0.2,"sign at +50 mV, -4 e",1.956824,2.1723828,holds,a89c64aff263
+O2,0.2,"sign at +50 mV, -8 e",5.6216433,6.359423,holds,a89c64aff263
+O2,0.2,"sign at +25 mV, -4 e",0.97717157,1.0850909,holds,a89c64aff263
+O2,0.2,"sign at +100 mV, -4 e",3.9323325,4.3614668,holds,a89c64aff263
+O2,0.2,"+50 mV, 0 e over +50 mV, -4 e",-3.9617426,-4.1818559,holds,a89c64aff263
+O2,0.2,"+50 mV, 0 e over +50 mV, -8 e",-7.6265618,-8.3688962,holds,a89c64aff263
+O2,0.2,"+50 mV, -4 e over +50 mV, -8 e",-3.6648193,-4.1870402,holds,a89c64aff263
+O2,0.2,"+50 mV, -4 e over +25 mV, -4 e",0.97965246,1.0872919,holds,a89c64aff263
+O2,0.2,"+50 mV, -4 e over +100 mV, -4 e",-1.9755085,-2.1890841,holds,a89c64aff263
+O2,0.2,"+25 mV, -4 e over +100 mV, -4 e",-2.9551609,-3.276376,holds,a89c64aff263
+O1,0.3,"sign at +50 mV, 0 e",-3.5819699,-3.6142956,holds,a89c64aff263
+O1,0.3,"sign at +50 mV, -8 e",3.6495278,4.2897239,holds,a89c64aff263
+O1,0.3,"+50 mV, 0 e over +50 mV, -4 e",-3.6674623,-3.9533907,holds,a89c64aff263
+O1,0.3,"+50 mV, 0 e over +50 mV, -8 e",-7.2314977,-7.9040195,holds,a89c64aff263
+O1,0.3,"+50 mV, -4 e over +50 mV, -8 e",-3.5640354,-3.9506288,holds,a89c64aff263
+O2,0.3,"sign at +50 mV, 0 e",-3.5819699,-3.6066777,holds,a89c64aff263
+O2,0.3,"sign at +50 mV, -8 e",3.6495278,4.2973418,holds,a89c64aff263
+O2,0.3,"+50 mV, 0 e over +50 mV, -4 e",-3.6674623,-3.9533907,holds,a89c64aff263
+O2,0.3,"+50 mV, 0 e over +50 mV, -8 e",-7.2314977,-7.9040195,holds,a89c64aff263
+O2,0.3,"+50 mV, -4 e over +50 mV, -8 e",-3.5640354,-3.9506288,holds,a89c64aff263
+O1,0.5,"sign at +50 mV, 0 e",-8.734031,-8.9253288,holds,a89c64aff263
+O1,0.5,"sign at +50 mV, -4 e",-5.193474,-4.6902245,holds,a89c64aff263
+O1,0.5,"sign at +50 mV, -8 e",-1.6727666,-0.44818415,holds,a89c64aff263
+O1,0.5,"sign at +25 mV, -4 e",-2.5992255,-2.3494518,holds,a89c64aff263
+O1,0.5,"sign at +100 mV, -4 e",-10.346703,-9.3106537,holds,a89c64aff263
+O1,0.5,"+50 mV, 0 e over +50 mV, -4 e",-3.5405569,-4.2351043,holds,a89c64aff263
+O1,0.5,"+50 mV, 0 e over +50 mV, -8 e",-7.0612644,-8.4771447,holds,a89c64aff263
+O1,0.5,"+50 mV, -4 e over +50 mV, -8 e",-3.5207075,-4.2420403,holds,a89c64aff263
+O1,0.5,"+50 mV, -4 e over +25 mV, -4 e",-2.5942485,-2.3407727,holds,a89c64aff263
+O1,0.5,"+50 mV, -4 e over +100 mV, -4 e",5.1532294,4.6204292,holds,a89c64aff263
+O1,0.5,"+25 mV, -4 e over +100 mV, -4 e",7.747478,6.9612019,holds,a89c64aff263
+O2,0.5,"sign at +50 mV, 0 e",-8.734031,-8.843105,holds,a89c64aff263
+O2,0.5,"sign at +50 mV, -4 e",-5.193474,-4.6080007,holds,a89c64aff263
+O2,0.5,"sign at +50 mV, -8 e",-1.6727666,-0.36596038,holds,a89c64aff263
+O2,0.5,"sign at +25 mV, -4 e",-2.5992255,-2.3077515,holds,a89c64aff263
+O2,0.5,"sign at +100 mV, -4 e",-10.346703,-9.1563964,holds,a89c64aff263
+O2,0.5,"+50 mV, 0 e over +50 mV, -4 e",-3.5405569,-4.2351043,holds,a89c64aff263
+O2,0.5,"+50 mV, 0 e over +50 mV, -8 e",-7.0612644,-8.4771446,holds,a89c64aff263
+O2,0.5,"+50 mV, -4 e over +50 mV, -8 e",-3.5207075,-4.2420403,holds,a89c64aff263
+O2,0.5,"+50 mV, -4 e over +25 mV, -4 e",-2.5942485,-2.3002492,holds,a89c64aff263
+O2,0.5,"+50 mV, -4 e over +100 mV, -4 e",5.1532294,4.5483957,holds,a89c64aff263
+O2,0.5,"+25 mV, -4 e over +100 mV, -4 e",7.747478,6.8486449,holds,a89c64aff263
+O1,0.7,"sign at +50 mV, 0 e",-18.843079,-19.403726,holds,a89c64aff263
+O1,0.7,"sign at +50 mV, -4 e",-15.036926,-14.059238,holds,a89c64aff263
+O1,0.7,"sign at +50 mV, -8 e",-11.25192,-8.7063037,holds,a89c64aff263
+O1,0.7,"sign at +25 mV, -4 e",-7.5197904,-7.038226,holds,a89c64aff263
+O1,0.7,"sign at +100 mV, -4 e",-30.049571,-27.979414,holds,a89c64aff263
+O1,0.7,"+50 mV, 0 e over +50 mV, -4 e",-3.8061531,-5.3444876,holds,a89c64aff263
+O1,0.7,"+50 mV, 0 e over +50 mV, -8 e",-7.5911589,-10.697422,holds,a89c64aff263
+O1,0.7,"+50 mV, -4 e over +50 mV, -8 e",-3.7850058,-5.3529343,holds,a89c64aff263
+O1,0.7,"+50 mV, -4 e over +25 mV, -4 e",-7.5171358,-7.0210119,holds,a89c64aff263
+O1,0.7,"+50 mV, -4 e over +100 mV, -4 e",15.012645,13.920176,holds,a89c64aff263
+O1,0.7,"+25 mV, -4 e over +100 mV, -4 e",22.52978,20.941188,holds,a89c64aff263
+O2,0.7,"sign at +50 mV, 0 e",-18.843079,-18.253944,holds,a89c64aff263
+O2,0.7,"sign at +50 mV, -4 e",-15.036926,-12.909456,holds,a89c64aff263
+O2,0.7,"sign at +50 mV, -8 e",-11.25192,-7.5565218,holds,a89c64aff263
+O2,0.7,"sign at +25 mV, -4 e",-7.5197904,-6.4611023,holds,a89c64aff263
+O2,0.7,"sign at +100 mV, -4 e",-30.049571,-25.717487,holds,a89c64aff263
+O2,0.7,"+50 mV, 0 e over +50 mV, -4 e",-3.8061531,-5.3444875,holds,a89c64aff263
+O2,0.7,"+50 mV, 0 e over +50 mV, -8 e",-7.5911589,-10.697422,holds,a89c64aff263
+O2,0.7,"+50 mV, -4 e over +50 mV, -8 e",-3.7850058,-5.3529342,holds,a89c64aff263
+O2,0.7,"+50 mV, -4 e over +25 mV, -4 e",-7.5171358,-6.4483537,holds,a89c64aff263
+O2,0.7,"+50 mV, -4 e over +100 mV, -4 e",15.012645,12.808031,holds,a89c64aff263
+O2,0.7,"+25 mV, -4 e over +100 mV, -4 e",22.52978,19.256385,holds,a89c64aff263

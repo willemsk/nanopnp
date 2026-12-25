@@ -1,0 +1,168 @@
+{
+  "nanopnp_commit": "a89c64aff263",
+  "all conditions": {
+    "crossovers": {
+      "O1": "0.2 to 0.3",
+      "O2": "0.2 to 0.3",
+      "C1": "none to 0.1",
+      "C2": "none to 0.1"
+    },
+    "states": {
+      "O1": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "undecided",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "O2": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "undecided",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "C1": {
+        "0.1": "undecided",
+        "0.2": "fails",
+        "0.3": "fails",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "C2": {
+        "0.1": "undecided",
+        "0.2": "fails",
+        "0.3": "fails",
+        "0.5": "undecided",
+        "0.7": "holds"
+      }
+    },
+    "L1 held untested": [],
+    "not judged": []
+  },
+  "+25 mV alone": {
+    "crossovers": {
+      "O1": "0.7",
+      "O2": "0.5 to 0.7",
+      "C1": "0.1 to 0.2",
+      "C2": "0.2 to 0.7"
+    },
+    "states": {
+      "O1": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "holds",
+        "0.5": "holds",
+        "0.7": "holds"
+      },
+      "O2": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "holds",
+        "0.5": "holds",
+        "0.7": "undecided"
+      },
+      "C1": {
+        "0.1": "holds",
+        "0.2": "undecided",
+        "0.3": "fails",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "C2": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "undecided",
+        "0.5": "holds",
+        "0.7": "holds"
+      }
+    },
+    "L1 held untested": [
+      0.2,
+      0.3
+    ],
+    "not judged": []
+  },
+  "+50 mV alone": {
+    "crossovers": {
+      "O1": "0.3",
+      "O2": "0.3",
+      "C1": "0.1",
+      "C2": "0.1"
+    },
+    "states": {
+      "O1": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "holds",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "O2": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "holds",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "C1": {
+        "0.1": "holds",
+        "0.2": "fails",
+        "0.3": "fails",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "C2": {
+        "0.1": "holds",
+        "0.2": "fails",
+        "0.3": "fails",
+        "0.5": "holds",
+        "0.7": "holds"
+      }
+    },
+    "L1 held untested": [],
+    "not judged": []
+  },
+  "+100 mV alone": {
+    "crossovers": {
+      "O1": "0.3 to 0.5",
+      "O2": "0.3",
+      "C1": "none to 0.1",
+      "C2": "none to 0.1"
+    },
+    "states": {
+      "O1": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "holds",
+        "0.5": "undecided",
+        "0.7": "fails"
+      },
+      "O2": {
+        "0.1": "holds",
+        "0.2": "holds",
+        "0.3": "holds",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "C1": {
+        "0.1": "undecided",
+        "0.2": "fails",
+        "0.3": "fails",
+        "0.5": "fails",
+        "0.7": "fails"
+      },
+      "C2": {
+        "0.1": "undecided",
+        "0.2": "fails",
+        "0.3": "fails",
+        "0.5": "undecided",
+        "0.7": "holds"
+      }
+    },
+    "L1 held untested": [
+      0.3
+    ],
+    "not judged": []
+  }
+}
