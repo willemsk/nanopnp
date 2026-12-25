@@ -75,7 +75,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
-from nanopnp.gui.workbench.held import rekey
+from nanopnp.gui.workbench.held import making, rekey
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Text, Upload
 from nanopnp.gui.workbench.suites.served import (
@@ -1074,7 +1074,8 @@ class MolecularSide:
             )
         held = self.edit(model)
         name = str(held["name"] or "").strip()
-        model.project.models.save_variant(model.name, name, staged, copy=bool(held["copy"]))
+        with making(self.opened, model.project):
+            model.project.models.save_variant(model.name, name, staged, copy=bool(held["copy"]))
         model.stage([])
         with self.lock:
             self.edits.pop(self._key(model), None)

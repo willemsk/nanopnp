@@ -259,6 +259,7 @@ def test_ver126_e_the_clean_up_removes_a_deleted_studys_own_and_nothing_else(cop
     project.studies.delete(GONE)
     stored = _entries(project)
     size = project.storage.deleted_bytes()
+    assert set(project.runs.removable()) == copy.own - {shared}, "what the question counts"
     removed = project.storage.clear_deleted()
 
     assert not any(folder.exists() for folder in copy.own - {shared})

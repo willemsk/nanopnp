@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -12,13 +13,23 @@ from nanopnp.gui.web.continuum import move_edits
 from nanopnp.gui.web.molecular import move_drafts
 from nanopnp.gui.web.physics import move_chosen
 from nanopnp.gui.web.queue import LOCK
+from nanopnp.io.models import MODEL_KINDS
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.api.project import Project
     from nanopnp.gui.web.queue import Queue
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.project import ItemKind
 
-__all__ = ["busy_words", "disown_runs", "forget_retry", "move_model", "refuse_busy", "rekey"]
+__all__ = [
+    "busy_words",
+    "disown_runs",
+    "forget_retry",
+    "making",
+    "move_model",
+    "refuse_busy",
+    "rekey",
+]
 
 
 def refuse_busy(queue: Queue, item: str, doing: str) -> None:
@@ -50,7 +61,7 @@ def forget_retry(queue: Queue, item: str) -> None:
 
 
 def disown_runs(queue: Queue, study: str) -> None:
-    """Take a study's ended entries from it, so that a new study of its name lists none of them."""
+    """Take a study's ended entries from it, so that no later study of its name lists them."""
     with LOCK:
         for entry in queue.entries:
             if entry.study == study and entry.ended:
@@ -73,6 +84,17 @@ def move_model(opened: Opened, root: Path, kind: ItemKind, name: str, new: str |
     for moved in opened.followers.get(kind, ()):
         moved(root, name, new)
     forget_retry(opened.queues_for(root), f"{kind}/{name}")
+
+
+@contextmanager
+def making(opened: Opened, project: Project) -> Iterator[None]:
+    """Forget what is held by the name of each model that the block adds to the project."""
+    before = {(kind, name) for kind in MODEL_KINDS for name in project.items(kind)}
+    yield
+    for kind in MODEL_KINDS:
+        for name in project.items(kind):
+            if (kind, name) not in before:
+                move_model(opened, project.root, kind, name, None)
 
 
 def rekey(

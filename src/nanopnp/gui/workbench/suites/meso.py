@@ -221,8 +221,9 @@ class _Held:
 
 
 def _case_text(model: MesoModel) -> str:
+    # Without the model's name, which a rename changes and no outline is measured by.
     case = model.case()
-    return "" if case is None else case.dumps()
+    return "" if case is None else case.model_copy(update={"name": ""}).dumps()
 
 
 class MesoSide:
@@ -1213,7 +1214,7 @@ class MesoSide:
         )
         process.start()
         held.assess, held.folder, held.assessed = process, folder, None
-        held.measuring, held.judged = held.edits, case.dumps()
+        held.measuring, held.judged = held.edits, _case_text(model)
         self._watch_assess(*self._key(model))
 
     def _watch_assess(self, root: str, name: str) -> None:

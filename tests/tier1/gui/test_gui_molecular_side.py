@@ -55,6 +55,7 @@ from nanopnp.io.project import INPUTS_FOLDER, Layer
 from nanopnp.structure.axis import SymmetryGateError
 from tests import TESTS
 from tests.gui.gui_heard import Call, formed, redrawn
+from tests.gui.gui_named import Named
 from tests.gui.gui_record import recorded, unrecorded
 from tests.gui.gui_server import PORE, fixture_project, until
 
@@ -1296,7 +1297,10 @@ def test_ver106_h_an_edit_saved_as_a_linked_variant_moves_the_charge_by_twelve(
     assert row["label"] == "GLU 129: charge change 1"
     assert "staged" in [note["id"] for section in sections for note in section["notes"]]
     assert _value(bench.body(PREPARED), "charge.edits") is None
+    named = Named(bench.opened)
+    assert named.fill(bench.root, "molecular", variant)
     assert bench.set(item, "edit", action="save-variant") == {"select": f"molecular/{variant}"}
+    assert named.held(bench.root, "molecular", variant) == set(), "held of an earlier one"
     body = bench.body(variant)
     assert Path(body["variant_of"]["model"]).stem == PREPARED
     assert set(body) - {"schema", "name", "exposes", "variant_of"} == {"charge"}

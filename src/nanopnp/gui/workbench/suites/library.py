@@ -40,7 +40,7 @@ from nanopnp.gui.workbench.forms import (
     ServedForm,
     TableRow,
 )
-from nanopnp.gui.workbench.held import move_model, refuse_busy
+from nanopnp.gui.workbench.held import making, move_model, refuse_busy
 from nanopnp.gui.workbench.suites.continuum import TOPIC as CONTINUUM
 from nanopnp.gui.workbench.suites.molecular import TOPIC as MOLECULAR
 from nanopnp.gui.workbench.suites.physics import TOPIC as PHYSICS
@@ -50,8 +50,6 @@ from nanopnp.gui.workbench.suites.study import TOPIC as STUDY
 from nanopnp.io.models import MODEL_KINDS, ModelKind
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from pathlib import Path
-
     from nanopnp.api.project import Project
     from nanopnp.api.project.library import ModelSource, Update
     from nanopnp.core.plugins import Handler
@@ -157,7 +155,9 @@ class LibrarySide:
                 if shown.picked == f"project/{item}":
                     shown.picked = None if then is None else f"project/{then}"
                 held = {each for each in shown.unticked if each.partition("|")[0] == item}
-                shown.unticked -= held
+                shown.unticked = {
+                    each for each in shown.unticked if each.partition("|")[0] not in (item, then)
+                }
                 if then is not None:
                     shown.unticked |= {f"{then}{each[len(item) :]}" for each in held}
 
@@ -690,7 +690,7 @@ class LibrarySide:
 
     def _fork(self, context: Context, project: Project, kind: ModelKind, name: str) -> object:
         made = free_name(project, kind, f"{name}-fork")
-        with refused(project, context.look):
+        with refused(project, context.look), making(self.opened, project):
             project.models.fork(kind, name, made)
         return self._made(context, project, kind, made, f"forked {kind}/{name} as {made}")
 
@@ -719,7 +719,7 @@ class LibrarySide:
         model = picked.model
         if model.source == "project":
             raise InvalidValueError("The project already holds this model.")
-        with refused(project, context.look):
+        with refused(project, context.look), making(self.opened, project):
             made = project.library.take(model.source, model.kind, model.name)
         line = f"took {model.kind}/{made} from {_FROM[model.source]}"
         return self._made(context, project, model.kind, made, line)
@@ -745,7 +745,7 @@ class LibrarySide:
         model_kind, from_ = _kind(kind), _source(source)
         _held_study(project, study)
         before = steps_without_ladder(project, study)
-        with refused(project, context.look):
+        with refused(project, context.look), making(self.opened, project):
             if from_ == "project":
                 project.studies.set_value(study, f"models.{model_kind}", name)
                 used = name

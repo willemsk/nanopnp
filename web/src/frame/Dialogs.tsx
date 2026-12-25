@@ -32,6 +32,7 @@ import { Info } from "./Info";
 import { Icon } from "./icons";
 import { PendingButton } from "./PendingButton";
 import { RecentProject } from "./Recent";
+import { copied } from "./RowStates";
 import { plainEntry, store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
 
@@ -444,6 +445,7 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
           ? await store.write<{ select: string }>("new-model", { kind, name })
           : await store.write<{ select: string }>(dialog ?? "", { item: opening, name });
         if (dialog === "rename-model") workspace.forget(opening);
+        if (!making) copied(answer.select, opening);
         const { naming } = store.get();
         store.set({ naming: null });
         if (naming === null) selectItem(answer.select);

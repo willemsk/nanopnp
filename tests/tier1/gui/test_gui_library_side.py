@@ -616,6 +616,28 @@ def test_ver126_h_a_tidy_leaves_nothing_held_of_the_models_it_deletes(bench: Ben
     assert kept == {f"physics/{TUBE}"}, "another model's tick stays"
 
 
+def test_ver126_h_a_model_taken_or_forked_shows_nothing_of_an_earlier_one(bench: Bench) -> None:
+    # Another program had deleted the earlier model while the project was not followed.
+    root, library, named = bench.project.root, bench.library, Named(bench.opened)
+
+    def act(key: str, action: str) -> None:
+        library.pick(bench.context(), bench.root, key)
+        library.act(bench.context(), bench.root, action=action)
+
+    assert named.fill(root, "physics", "pnp-nacl")
+    act("presets/physics/pnp-nacl", "take")
+    assert "pnp-nacl" in bench.project.items("physics")
+    assert named.held(root, "physics", "pnp-nacl") == set()
+    # Taken again, the model is the one the project holds, and keeps what is held of it.
+    before = named.fill(root, "physics", "pnp-nacl")
+    act("presets/physics/pnp-nacl", "take")
+    assert named.held(root, "physics", "pnp-nacl") == before
+    named.fill(root, "physics", f"{TUBE}-fork")
+    act(f"project/physics/{TUBE}", "fork")
+    assert f"{TUBE}-fork" in bench.project.items("physics")
+    assert named.held(root, "physics", f"{TUBE}-fork") == set()
+
+
 def test_ver120_f_a_model_the_library_came_to_hold_is_replaced_only_once_asked(
     bench: Bench,
 ) -> None:

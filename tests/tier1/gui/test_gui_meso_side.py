@@ -19,7 +19,14 @@ import pytest
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.contour import ContourGateError, isolines, smooth_vertices, snap_to_lines
 from nanopnp.geometry.profile import vertices_from_text
-from nanopnp.gui.assess import AssessFailed, AssessProcess, AssessRequest, assess
+from nanopnp.gui.assess import (
+    Assessed,
+    AssessFailed,
+    Assessment,
+    AssessProcess,
+    AssessRequest,
+    assess,
+)
 from nanopnp.gui.geometry import EditorState, ProfileEditor
 from nanopnp.gui.render import CHARGE_ELEMENTS_FILENAME, VIEWER_DIRNAME
 from nanopnp.gui.web import meso as web_meso
@@ -1515,11 +1522,12 @@ def test_ver125_h_a_level_with_another_unit_is_refused(charged: Edited) -> None:
 class _Measuring:
     """A measure under way in no process: it answers once ``running`` is put to False."""
 
-    def __init__(self) -> None:
+    def __init__(self, answer: Assessed | AssessFailed | None = None) -> None:
         self.running, self.terminated = True, False
+        self.answer = answer or AssessFailed(error="ValueError", message="No outline.")
 
-    def drain(self) -> tuple[AssessFailed, ...]:
-        return () if self.running else (AssessFailed(error="ValueError", message="No outline."),)
+    def drain(self) -> tuple[Assessed | AssessFailed, ...]:
+        return () if self.running else (self.answer,)
 
     def terminate(self) -> None:
         self.terminated = True
@@ -1546,3 +1554,33 @@ def test_ver126_h_a_measure_under_way_follows_its_model_and_ends_with_it(
     assert process.terminated
     assert not folder.exists()
     assert not [key for key in meso.kept if key[1] == "renamed"]
+
+
+def test_ver126_h_a_measures_verdict_stays_with_its_model_under_a_new_name(
+    pore_bench: Bench,
+) -> None:
+    # The case it was measured on holds the model's name, so a rename read as a change of it.
+    meso, root, opened = _meso(pore_bench), pore_bench.root, pore_bench.opened
+    verdict = Assessment(record={}, failures=())
+    process = _Measuring(Assessed(verdict))
+    measured = MesoModel(pore_bench.project, PORE, opened.bench.queue)
+    meso.kept[str(root), PORE] = meso_suite._Held(
+        assess=cast("AssessProcess", process), judged=meso_suite._case_text(measured)
+    )
+
+    def renamed(old: str, new: str) -> MesoModel:
+        pore_bench.project.models.rename("continuum", old, new)
+        move_model(opened, root, "continuum", old, new)
+        return MesoModel(pore_bench.project, new, opened.bench.queue)
+
+    model = renamed(PORE, "renamed")
+    process.running = False
+    assert opened.run_due(time.monotonic() + 1.0)
+    assert meso.held(model).assessed is verdict, "renamed while it was measured"
+    model = renamed("renamed", "again")
+    meso.look(Context(project=pore_bench.project), model)
+    assert meso.held(model).assessed is verdict, "renamed once it was measured"
+    pore_bench.project.models.set_value("continuum", "again", ISOLEVEL, 0.3)
+    changed = MesoModel(pore_bench.project, "again", opened.bench.queue)
+    meso.look(Context(project=pore_bench.project), changed)
+    assert meso.held(changed).assessed is None, "a change of the case still ends it"

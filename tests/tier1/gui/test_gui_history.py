@@ -17,6 +17,7 @@ from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.states import Workbench, boot
+from nanopnp.gui.web.study import StudyModel, listed_runs
 from nanopnp.gui.workbench.frame import FrameSide, look
 from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step, value_changed
 from nanopnp.gui.workbench.interface import Context
@@ -825,6 +826,18 @@ def test_ver111_b_prepares_values_and_staged_edits_are_set_back_and_forward(
     _undone_and_redone_held(bench, call)
 
 
+def test_ver126_h_an_imported_case_shows_nothing_of_earlier_items_of_its_names(
+    bench: Bench,
+) -> None:
+    named, case, root = Named(bench.opened), _other_case(bench), str(bench.root)
+    for kind in (*MODEL_KINDS, "study"):
+        assert named.fill(bench.root, kind, "other")
+    bench.frame.import_case(bench.context(), str(case), root=root)
+    for kind in (*MODEL_KINDS, "study"):
+        assert "other" in bench.project.items(kind)
+        assert named.held(bench.root, kind, "other") == set(), kind
+
+
 @pytest.mark.parametrize("kind", [*MODEL_KINDS, "study"])
 def test_ver126_h_an_undone_creation_leaves_nothing_held_of_its_item(
     bench: Bench, kind: ItemKind
@@ -889,12 +902,16 @@ def test_ver126_g_a_deleted_study_comes_back_byte_for_byte_and_off_the_list(benc
     bench.redo()
     assert bench.files() == after
     assert _listed(bench) == [NAME]
-    # The clean-up is no step, and clears none: the study comes back without its runs.
+    # The clean-up is no step, and clears none: the study comes back without its runs, the
+    # queue's entry of one among them.
+    queue = bench.opened.bench.queue
+    queue.entries.append(Entry(0, "run", status="done", study=NAME, counted=True))
     bench.frame.clear_deleted(bench.context(), root)
     assert not run.exists()
     assert _listed(bench) == []
     bench.undo()
     assert bench.files() == before
+    assert listed_runs(StudyModel(bench.project, NAME, queue), queue) == []
     assert bench.undo() == earlier
     bench.redo()
     bench.redo()
@@ -931,7 +948,7 @@ def test_ver126_g_a_study_whose_run_waits_or_runs_is_not_deleted_nor_undone(benc
     assert "twin" in bench.project.items("study")
     entry.status = "done"
     answer = bench.frame.delete_study(bench.context(), "twin", root, check=True)
-    assert answer == {"runs": 0}
+    assert answer == {"runs": 0, "sweeps": 0}
     assert "twin" in bench.project.items("study"), "asked only"
     bench.frame.delete_study(bench.context(), "twin", root)
     assert "twin" not in bench.project.items("study")

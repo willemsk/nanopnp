@@ -103,6 +103,33 @@ test("test_ver126_n_a_models_row_opens_its_first_tool_that_is_not_held", async (
   expect(page.errors).toEqual([]);
 });
 
+test("test_ver126_n_a_fork_and_a_clone_of_a_model_open_the_tool_its_own_row_opens", async () => {
+  // Shown before the tree had read its states, a copy of a PQR model opened on a form that it holds.
+  const tube = `molecular/${TUBE}`;
+  const reads = Object.keys(page.answers).filter((key) => /^molecular\/.*charged-tube/.test(key));
+  const states = page.answers["molecular/states"] as Record<string, unknown>;
+  const made = (name: string) => () => {
+    states[`molecular/${name}`] = states[tube];
+    for (const key of reads) page.answers[key.replaceAll(/charged-tube(?=&|$)/g, name)] ??= page.answers[key];
+    items(page).molecular.push({ name, changed: false, refused: false });
+    queueMicrotask(() => page.changed("frame:project"));
+    return { select: `molecular/${name}` };
+  };
+  page.answers["write/frame/fork-for-study"] = made("forked");
+  page.answers["write/frame/clone-model"] = made("cloned");
+  await unfold(page, TUBE);
+  await press(() => found(`${TREE} [data-item='${tube}'] .np-RowLabel`), "click", "right");
+  await pressed(() => named("[role='menuitem']", "Fork for this study"));
+  await stands(page, "molecular", "molecular/forked", "molecular:view");
+  await page.execute("app:clone-model", { item: tube });
+  await userEvent.fill(await found<HTMLInputElement>("[role='dialog'] input"), "cloned");
+  await button("Clone", "[role='dialog']");
+  await eventually(() => page.state().selection).toBe("molecular/cloned");
+  await found(formOf("molecular:view"));
+  expect(all(formOf("molecular:prepare"))).toHaveLength(0);
+  expect(page.errors).toEqual([]);
+});
+
 test("test_ver126_f_a_pqr_file_dropped_on_an_empty_model_shows_the_tool_its_write_names", async () => {
   const blank = "molecular/blank";
   page.answers["write/molecular/set"] = { select: blank, tool: "molecular:view" };
@@ -358,9 +385,9 @@ test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_en
 });
 
 /** Ask to delete the study at `at` from its row's menu, the server answering that `runs` of its runs stay. */
-async function deleting(at: number, runs: number): Promise<string> {
+async function deleting(at: number, runs: number, sweeps = 0): Promise<string> {
   const { name } = treeOf(page).studies[at];
-  page.answers["write/frame/delete-study"] = { runs };
+  page.answers["write/frame/delete-study"] = { runs, sweeps };
   await press(() => found(`${TREE} [data-item='study/${name}'] .np-StudyName`), "click", "right");
   await pressed(() => named("[role='menuitem']", "Delete…"));
   await found("[role='alertdialog']");
@@ -391,6 +418,14 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   await button("Delete", "[role='alertdialog']");
   await eventually(sent).toEqual([asked, asked, { root: "/project", study: name }]);
   expect(page.errors).toEqual([]);
+});
+
+test("test_ver126_n_delete_on_a_study_whose_sweep_left_no_run_says_that_its_record_stays", async () => {
+  // It read as a study that leaves nothing, though its name stays taken until the clean-up.
+  await deleting(1, 0, 1);
+  const said = first("[role='alertdialog']").textContent;
+  expect(said).toContain("It has no runs. Its sweep's record stays until you remove it in Settings");
+  await button("Cancel", "[role='alertdialog']");
 });
 
 test("test_ver126_n_a_study_that_the_server_keeps_is_not_asked_about", async () => {
