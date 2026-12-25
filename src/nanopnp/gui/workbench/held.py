@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Iterable
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web.builds import move_held
@@ -12,11 +14,11 @@ from nanopnp.gui.web.physics import move_chosen
 from nanopnp.gui.web.queue import LOCK
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.api.project import Project
     from nanopnp.gui.web.queue import Queue
-    from nanopnp.io.models import ModelKind
+    from nanopnp.gui.workbench.opened import Opened
+    from nanopnp.io.project import ItemKind
 
-__all__ = ["forget_retry", "move_model", "refuse_busy"]
+__all__ = ["disown_runs", "forget_retry", "move_model", "refuse_busy", "rekey"]
 
 
 def refuse_busy(queue: Queue, item: str, doing: str) -> None:
@@ -36,13 +38,57 @@ def forget_retry(queue: Queue, item: str) -> None:
                 entry.again = None
 
 
-def move_model(queue: Queue, project: Project, kind: ModelKind, name: str, new: str | None) -> None:
-    """Hold what the server keeps of a model under its new name, or with None forget it."""
-    move_held(project.root, kind, name, new)
+def disown_runs(queue: Queue, study: str) -> None:
+    """Take a study's ended entries from it, so that a new study of its name lists none of them."""
+    with LOCK:
+        for entry in queue.entries:
+            if entry.study == study and entry.ended:
+                entry.study, entry.counted = "", False
+
+
+def move_model(opened: Opened, root: Path, kind: ItemKind, name: str, new: str | None) -> None:
+    """Hold what the server keeps of a model or a study under its new name, or with None forget it.
+
+    It is called with None too where an item is made, since another program may have deleted one of
+    that name, and what is held of it is not the new one's.
+    """
+    move_held(root, kind, name, new)
     if kind == "molecular":
-        move_drafts(project.root, name, new)
+        move_drafts(root, name, new)
     if kind == "continuum":
-        move_edits(project.root, name, new)
+        move_edits(root, name, new)
     if kind == "physics":
-        move_chosen(project.root, name, new)
-    forget_retry(queue, f"{kind}/{name}")
+        move_chosen(root, name, new)
+    for moved in opened.followers.get(kind, ()):
+        moved(root, name, new)
+    forget_retry(opened.queues_for(root), f"{kind}/{name}")
+
+
+def rekey(
+    tables: Iterable[dict[Any, Any] | set[Any]], root: Path, name: str, new: str | None
+) -> None:
+    """Move each entry of ``tables`` held for an item to its new name, or with None drop it.
+
+    A key ends in the project's folder as text and the item's name; what stands before them, as a
+    browser tab, stays.
+    """
+    at, then = (str(root), name), (str(root), new)
+    for table in tables:
+        if new is not None:
+            _drop(table, [key for key in table if key[-2:] == then])
+        found = [key for key in table if key[-2:] == at]
+        if new is not None:
+            for key in found:
+                if isinstance(table, dict):
+                    table[*key[:-1], new] = table[key]
+                else:
+                    table.add((*key[:-1], new))
+        _drop(table, found)
+
+
+def _drop(table: dict[Any, Any] | set[Any], keys: Iterable[Any]) -> None:
+    for key in keys:
+        if isinstance(table, dict):
+            del table[key]
+        else:
+            table.discard(key)

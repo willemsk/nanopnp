@@ -19,9 +19,10 @@ import yaml
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.plugins import plugin_kinds
-from nanopnp.gui.web.builds import dismiss_held, move_held
+from nanopnp.gui.web.builds import dismiss_held
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.queue import LOCK
+from nanopnp.gui.workbench.held import forget_retry, move_model
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
@@ -44,7 +45,6 @@ from nanopnp.io.store import atomic_write_bytes
 from nanopnp.materials.corrections import own_sets
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.gui.web.queue import Queue
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
 
@@ -492,7 +492,7 @@ class History:
                 f"cancel it, before you {'undo' if back else 'redo'} this."
             )
         try:
-            self._set(opened, queue, step, keys, removed, back=back)
+            self._set(opened, step, keys, removed, back=back)
         except BaseException:
             # Set partway, the files match neither side of any step: the history is emptied,
             # and the recording around this undo keeps nothing of it.
@@ -503,7 +503,6 @@ class History:
     def _set(
         self,
         opened: Opened,
-        queue: Queue,
         step: Step,
         keys: dict[str, object],
         removed: list[str],
@@ -533,11 +532,12 @@ class History:
             project.reload()
             for item in removed:
                 project.window.close_item(item)
-        self._forget(queue, step, removed, back=back)
         for name, keyed in step.held.items():
             holder = self.holders.get(name)
             if holder is not None:
                 holder.hold(self.root, {key: _wanted(pair, back) for key, pair in keyed.items()})
+        # Last, since a holder may keep a place for a value it is told to drop.
+        self._forget(opened, step, removed, back=back)
 
     def _emptied(self, context: Context | None) -> None:
         self.clear()
@@ -574,29 +574,27 @@ class History:
                     f"edit, so it is not {verb}. The history is cleared."
                 )
 
-    def _forget(self, queue: Queue, step: Step, removed: list[str], *, back: bool) -> None:
+    def _forget(self, opened: Opened, step: Step, removed: list[str], *, back: bool) -> None:
         changed = [
             item
             for path, pair in step.files.items()
             if _wanted(pair, back) is not None and (item := self.item_of(path)) is not None
         ]
-        forget(self.root, queue, removed, changed)
+        forget(opened, self.root, removed, changed)
 
 
-def forget(root: Path, queue: Queue, removed: list[str], changed: list[str]) -> None:
+def forget(opened: Opened, root: Path, removed: list[str], changed: list[str]) -> None:
     """Forget what the server holds of items whose files went or changed, each ``<kind>/<name>``.
 
-    A removed model's builds go, and a failed build's *Retry* of a removed item; a changed model
-    has its refusal forgotten, as a value's change does.
+    All that is held by a removed model's or study's name goes, and a failed build's *Retry* of a
+    removed item; a changed model has its refusal forgotten, as a value's change does.
     """
     for item in removed:
         kind, name = split_item(item)
-        if is_own_kind(kind) and kind in MODEL_KINDS:
-            move_held(root, kind, name, None)
-        with LOCK:
-            for entry in queue.entries:
-                if entry.item == item:
-                    entry.again = None
+        if is_own_kind(kind) and (kind in MODEL_KINDS or kind == "study"):
+            move_model(opened, root, kind, name, None)
+        else:
+            forget_retry(opened.queues_for(root), item)
     for item in changed:
         kind, name = split_item(item)
         if is_own_kind(kind) and kind in MODEL_KINDS:

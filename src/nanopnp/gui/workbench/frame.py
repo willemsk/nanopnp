@@ -45,7 +45,7 @@ from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model, text_of
 from nanopnp.gui.web.tree import MarksView, TreeView, marks, named_models, project_tree
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
-from nanopnp.gui.workbench.held import forget_retry, move_model, refuse_busy
+from nanopnp.gui.workbench.held import disown_runs, forget_retry, move_model, refuse_busy
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Step, value_changed
 from nanopnp.gui.workbench.interface import Context, Look
@@ -996,6 +996,7 @@ class FrameSide:
         """Import a case file into the project as a study; with ``link`` its inputs are linked."""
         current = _project(context, root)
         name = current.import_case(Case.load(Path(path)), link=link)
+        self._study_new(current.root, name)
         self.opened.bench.queue.say(f"imported {Path(path).name} as study {name}")
         for topic in (*_PROJECT_TOPICS, "frame:log"):
             context.changed(topic)
@@ -1015,7 +1016,7 @@ class FrameSide:
         current = _project(context, root)
         with refused(current, context.look):
             current.studies.new(name, molecular, continuum, physics)
-        made = self._study_made(context, f"created study {name}", name)
+        made = self._study_made(context, current.root, f"created study {name}", name)
         if steps_without_ladder(current, name):
             self.opened.bench.queue.say(ladder_line(name, physics))
         return made
@@ -1027,7 +1028,7 @@ class FrameSide:
         current = _project(context, root)
         with refused(current, context.look):
             current.studies.clone(study, name)
-        return self._study_made(context, f"cloned study {study} as {name}", name)
+        return self._study_made(context, current.root, f"cloned study {study} as {name}", name)
 
     def fork_for_study(
         self, context: Context, study: str, kind: str, name: str = "", root: str | None = None
@@ -1047,6 +1048,7 @@ class FrameSide:
         wanted = name or free_name(current, model_kind, f"{source}-{study}")
         with refused(current, context.look):
             current.models.fork_for_study(study, model_kind, wanted)
+        move_model(self.opened, current.root, model_kind, wanted, None)
         _files_changed(context, "study")
         line = f"forked {kind}/{source} as {wanted} for study {study}"
         return self._model_changed(context, line, f"{kind}/{wanted}", kind)
@@ -1058,7 +1060,13 @@ class FrameSide:
             Project.create(folder, "library")
         return self.switched(context, Project.open(folder))
 
-    def _study_made(self, context: Context, line: str, name: str) -> object:
+    def _study_new(self, root: Path, name: str) -> None:
+        # What is held of an earlier study of the name is not the new one's.
+        move_model(self.opened, root, "study", name, None)
+        disown_runs(self.opened.queues_for(root), name)
+
+    def _study_made(self, context: Context, root: Path, line: str, name: str) -> object:
+        self._study_new(root, name)
         self.opened.bench.queue.say(line)
         for topic in (*_PROJECT_TOPICS, "frame:log"):
             context.changed(topic)
@@ -1106,6 +1114,7 @@ class FrameSide:
             makes = listed([f"a {each}" for each in made], "or")
             raise InvalidValueError(f"The tree makes {makes} model, not a {kind} model.")
         current.models.new(model_kind, name)
+        move_model(self.opened, current.root, model_kind, name, None)
         return self._model_changed(context, f"made {kind} model {name}", f"{kind}/{name}", kind)
 
     def clone_model(
@@ -1120,6 +1129,7 @@ class FrameSide:
             return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}", kind)
         kind, parent = _model_item(current, item)
         current.models.derive(kind, parent, name, {})
+        move_model(self.opened, current.root, kind, name, None)
         return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}", kind)
 
     def rename_model(
@@ -1143,7 +1153,7 @@ class FrameSide:
         kind, old = _model_item(current, item)
         refuse_busy(self.opened.bench.queue, item, "rename")
         current.models.rename(kind, old, name)
-        move_model(self.opened.bench.queue, current, kind, old, name)
+        move_model(self.opened, current.root, kind, old, name)
         # The studies that name the model are written with its new name.
         _files_changed(context, "study")
         return self._model_changed(context, f"renamed {item} to {name}", f"{kind}/{name}", kind)
@@ -1171,7 +1181,7 @@ class FrameSide:
         current.models.delete(kind, name, check=check)
         if check:
             return None
-        move_model(self.opened.bench.queue, current, kind, name, None)
+        move_model(self.opened, current.root, kind, name, None)
         self._model_changed(context, f"deleted {item}", None, kind)
         return None
 

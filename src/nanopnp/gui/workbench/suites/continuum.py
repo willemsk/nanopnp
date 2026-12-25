@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import threading
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
@@ -56,6 +57,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
+from nanopnp.gui.workbench.held import rekey
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
     ITEM_TOPICS,
@@ -155,6 +157,12 @@ class ContinuumSide:
         self.edgeless: set[Key] = set()
         self.probes: dict[Key, tuple[float, float]] = {}
         self.exposing = Exposing("continuum")
+        opened.follows("continuum", self._moved)
+
+    def _moved(self, root: Path, name: str, new: str | None) -> None:
+        held = (self.domain, self.part, self.colour, self.bands, self.element, self.edgeless)
+        with self.lock:
+            rekey((*held, self.probes), root, name, new)
 
     # -- the model a call names ------------------------------------------------------------
 

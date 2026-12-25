@@ -5,6 +5,8 @@ from __future__ import annotations
 import threading
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
@@ -141,6 +143,29 @@ class LibrarySide:
         self.opened = opened
         self._lock = threading.Lock()
         self._shown: dict[tuple[Path, str], _Shown] = {}
+        for kind in MODEL_KINDS:
+            opened.follows(kind, partial(self._moved, kind))
+        opened.follows("study", self._study_moved)
+
+    def _moved(self, kind: ModelKind, root: Path, name: str, new: str | None) -> None:
+        # A tick names a model, ``<kind>/<name>``, or a row of its update, ``<kind>/<name>|<path>``.
+        item, then = f"{kind}/{name}", None if new is None else f"{kind}/{new}"
+        with self._lock:
+            for (folder, _), shown in self._shown.items():
+                if folder != root:
+                    continue
+                if shown.picked == f"project/{item}":
+                    shown.picked = None if then is None else f"project/{then}"
+                held = {each for each in shown.unticked if each.partition("|")[0] == item}
+                shown.unticked -= held
+                if then is not None:
+                    shown.unticked |= {f"{then}{each[len(item) :]}" for each in held}
+
+    def _study_moved(self, root: Path, name: str, new: str | None) -> None:
+        with self._lock:
+            for (folder, _), shown in self._shown.items():
+                if folder == root and shown.study == name:
+                    shown.study = new
 
     # -- Reads -----------------------------------------------------------------------------
 
@@ -752,11 +777,7 @@ class LibrarySide:
         with refused(project, context.look):
             project.models.tidy(listed)
         for kind, name in listed:
-            move_model(queue, project, kind, name, None)
-        shown = self._of(context, project)
-        if shown.picked in {f"project/{item}" for item in models}:
-            shown.picked = None
-        shown.unticked.difference_update(models)
+            move_model(self.opened, project.root, kind, name, None)
         context.named("Tidy unused")
         line = f"deleted {_counted(listed, 'unused model', 'unused models')}: {', '.join(models)}"
         self._changed(context, line, *dict.fromkeys(kind for kind, _ in listed))

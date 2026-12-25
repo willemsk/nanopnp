@@ -11,6 +11,7 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError, Refusal
+from nanopnp.gui.geometry import ProfileEditor
 from nanopnp.gui.web import builds
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.molecular import MolecularModel
@@ -26,6 +27,7 @@ from nanopnp.gui.workbench.suites.molecular import MolecularSide
 from nanopnp.gui.workbench.suites.physics import PhysicsSide
 from nanopnp.gui.workbench.suites.study import StudySide
 from nanopnp.io.case_paths import schema_default
+from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
     FOLDERS,
     ITEM_KINDS,
@@ -34,10 +36,12 @@ from nanopnp.io.project import (
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
+    ItemKind,
     Layer,
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.validation.charged_tube import write_charged_tube
+from tests.gui.gui_named import Named
 from tests.gui.gui_server import fixture_project
 
 NAME = "charged-tube"
@@ -814,3 +818,39 @@ def test_ver111_b_prepares_values_and_staged_edits_are_set_back_and_forward(
         else bench.set("molecular", "prepare", item, action="flip")
     )
     _undone_and_redone_held(bench, call)
+
+
+@pytest.mark.parametrize("kind", [*MODEL_KINDS, "study"])
+def test_ver126_h_an_undone_creation_leaves_nothing_held_of_its_item(
+    bench: Bench, kind: ItemKind
+) -> None:
+    # An item made again under the name, or the creation done again, showed the undone one's looks.
+    named = Named(bench.opened)
+    frame, root = bench.frame, str(bench.root)
+    if kind == "study":
+        bench.written(lambda c: frame.clone_study(c, NAME, "spare", root))
+    else:
+        bench.written(lambda c: frame.new_model(c, kind, "spare", root))
+    assert named.fill(bench.root, kind, "spare")
+    bench.undo()
+    assert named.held(bench.root, kind, "spare") == set()
+    bench.redo()
+    assert named.held(bench.root, kind, "spare") == set()
+
+
+def test_ver126_h_a_deletion_undone_brings_the_outline_back_and_redone_leaves_none(
+    bench: Bench,
+) -> None:
+    # The history sets the held outline back itself, and once left a place for the one it dropped.
+    named = Named(bench.opened)
+    frame, root = bench.frame, str(bench.root)
+    bench.written(lambda c: frame.clone_model(c, f"continuum/{NAME}", "spare", root))
+    named.fill(bench.root, "continuum", "spare")
+    editor = ProfileEditor.from_seed([(1.0, 0.0), (2.0, 0.0), (2.0, 1.0)], digest="", name="seed")
+    ContinuumModel(bench.project, "spare", bench.opened.bench.queue).hold_edit(editor)
+    bench.written(lambda c: frame.delete_model(c, "continuum/spare", root))
+    assert named.held(bench.root, "continuum", "spare") == set()
+    bench.undo()
+    assert "edits" in named.held(bench.root, "continuum", "spare")
+    bench.redo()
+    assert named.held(bench.root, "continuum", "spare") == set()
