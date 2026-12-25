@@ -228,9 +228,11 @@ test("test_ver102_r_enter_then_leaving_the_box_writes_once_and_escape_restores_i
   expect(valuesOf("panes.count")).toEqual(["8"]);
 });
 
-test("test_ver102_r_a_box_left_as_its_write_is_read_back_writes_once_and_shows_the_next_value", async () => {
-  // One row alone: the page draws a value read again and the box's new text one after the other, at times of its own,
-  // and here the box is left between the two.
+/**
+ * One row alone, drawn again by `read` with a value read: the page draws that value and the box's new text one after the
+ * other, at times of its own, and here a test leaves the box between the two.
+ */
+function lone(kind: "number" | "code"): { read: (value: number | string) => void; host: HTMLElement; sent: unknown[] } {
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   onTestFinished(() => {
@@ -238,12 +240,14 @@ test("test_ver102_r_a_box_left_as_its_write_is_read_back_writes_once_and_shows_t
     host.remove();
   });
   const sent: unknown[] = [];
-  const read = (value: number): void => {
-    const set = (each: unknown): void => void sent.push(each);
-    flushSync(() =>
-      root.render(createElement(FieldRow, { field: { id: "z", label: "z", kind: "number", value, set } })),
-    );
-  };
+  const set = (each: unknown): void => void sent.push(each);
+  const read = (value: number | string): void =>
+    flushSync(() => root.render(createElement(FieldRow, { field: { id: "z", label: "z", kind, value, set } })));
+  return { read, host, sent };
+}
+
+test("test_ver102_r_a_box_left_as_its_write_is_read_back_writes_once_and_shows_the_next_value", async () => {
+  const { read, host, sent } = lone("number");
   read(-1);
   const box = host.querySelector("input") as HTMLInputElement;
   await userEvent.fill(box, "-6");
@@ -257,6 +261,22 @@ test("test_ver102_r_a_box_left_as_its_write_is_read_back_writes_once_and_shows_t
   read(4);
   await eventually(() => box.value).toBe("4");
   expect(sent).toEqual(["-6"]);
+});
+
+test("test_ver102_r_a_code_box_left_as_another_value_is_read_sends_nothing_over_it", async () => {
+  const { read, host, sent } = lone("code");
+  read("old");
+  const box = host.querySelector("textarea") as HTMLTextAreaElement;
+  await userEvent.click(box);
+  read("new from elsewhere");
+  expect(box.value).toBe("old"); // the value is read, and not yet drawn
+  box.blur();
+  await eventually(() => box.value).toBe("new from elsewhere");
+  expect(sent).toEqual([]);
+  // A text that is typed still goes once.
+  await userEvent.fill(box, "typed");
+  box.blur();
+  await eventually(() => sent).toEqual(["typed"]);
 });
 
 test("test_ver102_r_a_fields_label_focuses_its_box", async () => {

@@ -30,7 +30,7 @@ from nanopnp.gui.workbench.forms import Action
 from nanopnp.gui.workbench.suites.served import to_field, to_study
 from nanopnp.io.case_paths import value_at
 from nanopnp.io.models import MODEL_KINDS
-from nanopnp.structure.orient import UNREADABLE, placement
+from nanopnp.structure.orient import placement
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
@@ -199,7 +199,7 @@ def _upright(model: MolecularModel) -> bool:
         key = (source, source.stat().st_mtime_ns, chains)
         if key not in _UPRIGHT:
             _UPRIGHT[key] = placement(pore_atoms(source, chains), cis_end="wider").upright
-    except (*REFUSED, *UNREADABLE):
+    except REFUSED:
         # *Save prepared structure* says why the file is refused.
         return False
     return _UPRIGHT[key]

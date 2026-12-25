@@ -8,7 +8,7 @@ the standing rule on a part's review (RUL-p1078-1). Lanes where they pay and a s
 author's answers before planning (RUL-p722-1; RUL-p986-1). It inherits the Phase 8 plan's entry, its criteria 10, 11 and
 12, WB-139, and the review items REV-240 (the safeguards), REV-241 (the PQR), REV-242 (point 2), REV-249, REV-8.08-1 and
 REV-8.08-3. Its rulings are
-[RUL-8.17-1 to RUL-8.17-7](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md).
+[RUL-8.17-1 to RUL-8.17-8](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.17 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -58,7 +58,7 @@ It depends on nothing unmerged: WP8.16 merged as `v0.9.0-alpha.28`. The composer
 | D8. A copy brought in from another project | A full copy that an import or the Library brings in drops the name of the model it was copied from, unless that model is a file of this project | REV-242's point 2; §5.3.1; ruled by the author (RUL-8.17-6; WB-155) |
 | D9. What the server holds of a model | Every state held by a model's or a study's name (staged edits, drafts, looks, picks, ticks, dismissed warnings) is forgotten where the workbench creates or deletes that item, and follows a rename. Each suite registers its own, the Library too, and a test creates, renames and deletes an item against each | REV-8.08-3; decided by the plan |
 | D10. The guide | `docs/guide/workbench.md` stays at its address as the overview: installing, starting, the window, the project, settings, undo. Its suite sections move to pages of their own under `docs/guide/workbench/`, beside a page for the route, and each heading that moves leaves a line and a link, so that every present anchor still leads somewhere. Each page has a current picture, the Library's among them, which has none today | AW3; criterion 12; VER-45; decided by the plan |
-| D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 8: new models and safe deletion), part 2 (items 9 to 16: the first study, the next actions and the route), part 3 (item 22, the author's addition, built first, then items 17 to 21: what is held for a folder where another project is made, the guide, the digest and the records). Each part is reviewed as `stack.md`'s *Reviewing each part as it is built* says (RUL-p1078-1), and what the review of a part below the top leaves open goes to the author once per review (RUL-p1078-2) | Each part passes the gate alone and reads apart; ruled by the author (RUL-p986-1; RUL-8.17-1, superseded by RUL-p1078-1, in the author's words: "Additionally, the plan should review each PR part once its CI turns green.") |
+| D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 8: new models and safe deletion), part 2 (items 9 to 16: the first study, the next actions and the route), part 3 (nine items: 17 to 21 for the guide, the measures, the records and the digest, and the author's additions, 22 to 25, all built before item 20: what is held for a folder where another project is made, and three faults that the reviews found). Each part is reviewed as `stack.md`'s *Reviewing each part as it is built* says (RUL-p1078-1), and what the review of a part below the top leaves open goes to the author once per review (RUL-p1078-2) | Each part passes the gate alone and reads apart; ruled by the author (RUL-p986-1; RUL-8.17-1, superseded by RUL-p1078-1, in the author's words: "Additionally, the plan should review each PR part once its CI turns green.") |
 | D12. Lanes | Serial | About 860 minutes serial against 795 with the one candidate split, inside part 2: the route (items 13 and 14, 155 minutes) beside the next actions (item 11, 80). The 65 saved are under a quarter of the build, 215, and the split fails *Disjoint files*, since both change the recorded answers that the page's tests read. Ruled by the author (RUL-p722-1) and decided by the plan |
 | D13. The digest | One digest, in the top part: the start, the first study, each step's card, the deletion's dialogs, a PQR model, and one empty state a suite | §8.4.4; RUL-P8.3-5; decided by the plan |
 
@@ -435,6 +435,16 @@ notebook server forget it, counts one more clean-up, since `preflight` keeps its
 suite's `Opened.forgets`; and then what `gui/web` holds by the folder: builds, drafts, outline edits, chosen models and
 drawings. The console keeps its count of lines, because a page takes only the lines past the last it shows.
 
+**Items 23 to 25.** Added after part 2's review (RUL-8.17-8). *23:* `CodeControl` tells what is typed from a reference
+set with the text, as `TypedControl` does since `7abde82`. *24:* the readers' bare exceptions become
+`StructureInputError` in `load_universe`, which every caller uses, so `orient.py:UNREADABLE` goes. *25:* the third fault
+was run on `463edaf` over a server of the state `shared`: with the open project's folder emptied and a project made in
+it, the tab did not reload, kept `study/charged-tube` selected, and saved the earlier project's arrangement into the new
+project's file. The server marks each project that it makes with a value of its own, `ProjectView.made`, sent only where
+the server made the project open; the page reloads where the mark is another than the one it laid out, and a tab's kept
+place and route count only under the mark that they were kept with. A server that restarts sends no mark, which reloads
+nothing.
+
 **Item 17.** `docs/guide/workbench/` holds `route.md`, `library.md`, `physics.md`, `continuum.md`, `molecular.md`,
 `meso.md`, `study.md`, `analysis.md` and `python.md` (Python beside the workbench, the console). Each present heading of
 `docs/guide/workbench.md` that moves stays there with its anchor, one sentence and a link.
@@ -505,7 +515,8 @@ Part 2.
   **Executor:** main
 - [x] 16. Close part 2 (D11); done when it lands and its pull request is open. **Executor:** main
 
-Part 3. Item 22 is the author's addition (RUL-8.17-7), so it is built first.
+Part 3. Items 22 to 25 are the author's additions (RUL-8.17-7, RUL-8.17-8). Item 22 is built first, and items 23 to 25
+after the checkpoint, before item 20.
 
 - [x] 22. `gui/workbench/{held,opened,frame,follow,outdated,console,notebooks}.py`, `gui/web/{builds,continuum,meso,
   molecular,physics}.py`, the seven suites, §5.3.5 (D9; RUL-8.17-7); done when VER-126 (p) in
@@ -515,6 +526,15 @@ Part 3. Item 22 is the author's addition (RUL-8.17-7), so it is built first.
 - [x] 18. `docs/guide/workbench/route.md`, the eight pictures of `docs/guide/img/`, the README's two alternative texts,
   `docs/getting-started.md`'s link to the route (D10); done when `uv run just docs` passes. **Executor:** main
 - [x] 19. Compaction checkpoint. **Executor:** main
+- [x] 23. `web/src/frame/Form.tsx:CodeControl` (finding 13 of [part 2's review](../../code_reviews/wp8.17-3.md);
+  RUL-8.17-8); done when VER-102 (r) in `web/tests/frame/robust.test.ts` passes for the code box and fails without the
+  change. **Executor:** main
+- [x] 24. `structure/read.py:load_universe`, `structure/orient.py`, `gui/web/route.py`, §5.2's NOTE on stage 1 (finding
+  15 of the same review; RUL-8.17-8); done when VER-48 in `tests/tier1/structure/test_structure_stage.py` refuses each
+  damaged file in words, and `tests/tier1/api/test_project_first.py` passes. **Executor:** main
+- [ ] 25. `gui/workbench/{opened,frame}.py`, `web/src/main.tsx`, `web/src/frame/{store,places,commands}.ts`, §5.3.5
+  (RUL-8.17-8, over RUL-8.17-7); done when VER-126 (p) in `tests/tier1/gui/test_gui_frame_side.py` and (q) in
+  `tests/gui/frame/test_gui_first_study.py` pass. **Executor:** main
 - [ ] 20. The kit's marks K1, K2, `cut`, `words`, K3 and K11 over the new states, in `docs/design/audit/wp8.17.json`,
   with the walk of WCAG 2.2's criteria that the route's layer meets; the review items of the status line closed;
   `changelog.d/wp8.17.md`; the phase plan's entry and this plan's Outcomes (D13); done when the code and review say so.
