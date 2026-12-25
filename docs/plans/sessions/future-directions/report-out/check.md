@@ -1138,3 +1138,32 @@ where the page was rebuilt; its own check finds no fault at 1440 and at 390 px.
 **The author's approval.** On 25 December 2026 the author read the page and wrote: "Approve the
 report, draft the slides brief". The paper is now the report. The earlier report stays in the folder
 while the present deck rests on it.
+
+## The new slides: the one check of the text, at `58793897`, and the look at the built deck
+
+**Status:** record of the parent session, 25 December 2026, under
+[brief-slides.md](brief-slides.md). The writer wrote [slides/deck.md](slides/deck.md), 48 slides, on
+`claude/report-slides`, and one fresh Opus 5.6 agent at high effort checked it against the report.
+
+**Outcome.** No verdict and no headline number is wrong, and every paragraph *As registered* is word
+for word that of the report's Appendix A. The checker listed 17 findings, six points of wording and
+seven gaps for the builder. The parent session accepted all of them, the writer repaired them at
+`40786f48`, and the parent session read the whole change. The four errors of fact:
+
+- 3-04 said that no size gave a reliable estimate of the current. The estimate works for an uncharged
+  sphere, and for charged ones again at 0.7 of the pore's radius, too large to be useful.
+- 1-03 drew the nine meshed pores on the gradient's straight line. They lie on a slightly bent curve,
+  and the gradient is its tangent at the base pore.
+- The notes of 5c-01 said that nobody works in pure NaCl. The report says "seldom".
+- C-01 called the simulations affordable without supervision. They need a program that visits them.
+
+**The built deck,** from that text, at `bd0b35d28` on `claude/report-paper-figures`, where the
+builder stayed because its session may push there alone. Its own check finds no fault at 1280 by 720
+and 1920 by 1080 px in any state of a control. The parent session looked at all 48 slides at 1280 by
+720 px, at eight other settings and at one panel of notes, and found nothing to repair. The
+builder's departures are accepted: on 2-02 the names *mouth* and *lumen* stand in place of lines to
+the equation, the sliders show their value and not their name, and the resistances of 2-05 are typed
+into its module, because no table holds them.
+
+**Not checked:** a browser other than Chromium, the deck on a phone, and every frame of the
+animations by the parent session.

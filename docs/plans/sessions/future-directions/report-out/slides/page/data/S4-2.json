@@ -1,0 +1,14 @@
+{
+ "figure": "S4-2",
+ "limits": [50, 500],
+ "rows": [
+  {"item": "state point", "concentration_mol_kg": 1.0, "model": "M", "hours": 10.52374, "low": 8.103282, "high": 14.20705, "class": "cheap"},
+  {"item": "state point", "concentration_mol_kg": 1.0, "model": "O", "hours": 9.993621, "low": 7.695088, "high": 13.49139, "class": "cheap"},
+  {"item": "state point", "concentration_mol_kg": 0.1, "model": "M", "hours": 60.20481, "low": 46.35771, "high": 81.2765, "class": "rentable"},
+  {"item": "state point", "concentration_mol_kg": 0.1, "model": "O", "hours": 72.04162, "low": 55.47204, "high": 97.25618, "class": "rentable"},
+  {"item": "friction", "concentration_mol_kg": 1.0, "model": "M", "hours": 42.06244, "low": 32.38808, "high": 56.78429, "class": "cheap"},
+  {"item": "friction", "concentration_mol_kg": 1.0, "model": "O", "hours": 25.16873, "low": 19.37992, "high": 33.97779, "class": "cheap"},
+  {"item": "friction", "concentration_mol_kg": 0.1, "model": "M", "hours": 177.7196, "low": 136.8441, "high": 239.9214, "class": "rentable"},
+  {"item": "friction", "concentration_mol_kg": 0.1, "model": "O", "hours": 192.0065, "low": 147.845, "high": 259.2087, "class": "rentable"}
+ ]
+}

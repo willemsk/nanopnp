@@ -1,0 +1,26 @@
+{
+ "figure": "D2b-07",
+ "second_range_nm": 1,
+ "lower_share": 0.8,
+ "rows": [
+  {
+   "range": "whole",
+   "best": 20,
+   "kept": 17,
+   "near": 1,
+   "recall": "0.90",
+   "needed": 18,
+   "lower": {"best": 20, "kept": 20, "near": 0, "recall": "1.00"}
+  },
+  {
+   "range": "above",
+   "best": 12,
+   "kept": 9,
+   "near": 0,
+   "recall": "0.75",
+   "needed": 11,
+   "lower": {"best": 12, "kept": 12, "near": 0, "recall": "1.00"}
+  }
+ ],
+ "W1": ["1.00", "1.00"]
+}

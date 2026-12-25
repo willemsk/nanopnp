@@ -1,0 +1,130 @@
+/* The look of the deck. One rem is 16 px of a slide of 1280 by 720, at every size of the window. */
+@font-face {
+  font-family: "Inter";
+  src: url("../vendor/inter/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+:root {
+  color-scheme: light;
+  --bg: #e9ebef;
+  --panel: #ffffff;
+  --line: #d9dce3;
+  --edge: #7c8290;
+  --ink: #16181d;
+  --muted: #4f5563;
+  --accent: #00607d;
+  --sel: #dff1f6;
+  --sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { font-size: min(calc(100vw / 80), calc(100vh / 45)); }
+body { margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); font: 1.5rem/1.42 var(--sans); }
+#deck { display: flex; width: 100vw; height: 100vh; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+#deck::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100vw; height: 100vh; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; }
+.sheet { position: relative; display: flex; flex-direction: column; width: 80rem; height: 45rem; padding: 2.1rem 3rem 3.75rem; background: var(--panel); overflow: hidden; }
+p { margin: 0; text-wrap: pretty; }
+
+/* The title states the finding, the text follows it, and the picture carries the slide. */
+h1, h2 { flex: none; margin: 0 0 0.8rem; font-size: 2.25rem; line-height: 1.16; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+.body { flex: 1; min-height: 0; display: flex; gap: 1.6rem; }
+.above .body { flex-direction: column; gap: 1rem; }
+.beside .words { flex: 0 0 19.4rem; padding-top: 0.6rem; }
+.words p + p { margin-top: 0.8em; }
+.visual { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.figure { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.drawing { flex: 1; min-height: 0; position: relative; }
+.drawing > svg, .drawing > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.foot { flex: none; display: flex; justify-content: space-between; margin-top: 0.4rem; color: var(--muted); font-size: 1rem; line-height: 1.2; }
+
+/* The key equation: every term over its label. */
+.equation { flex: none; border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; }
+.pieces { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; justify-content: center; column-gap: 0.45rem; }
+.piece { display: contents; }
+.piece .tex { min-height: 4.4rem; display: grid; place-items: center; padding: 0 0.2rem 0.4rem; font-size: 2rem; white-space: nowrap; }
+.piece .label { justify-self: center; max-width: 11.5rem; min-width: 100%; padding: 0.35rem 0.2rem 0; border-top: 2px solid var(--ink); font-size: 1.125rem; line-height: 1.28; text-align: center; text-wrap: balance; }
+.piece .bare { visibility: hidden; min-width: 0; }
+.row .pieces { column-gap: 0.2rem; }
+.row .piece .tex { font-size: 1.85rem; }
+.row .piece .label { max-width: 8.6rem; }
+.equation .below { margin-top: 0.7rem; font-size: 1.125rem; text-align: center; }
+.equation .over { margin-bottom: 0.6rem; font-size: 1.25rem; font-weight: 650; text-align: center; }
+.equation .source { margin-top: 0.2rem; text-align: right; color: var(--muted); font-size: 1rem; line-height: 1.2; }
+.equation .katex { font-size: 1em; }
+.row .visual { flex-direction: row; gap: 2rem; }
+.row .equation { flex: 0 0 34rem; order: 2; align-self: center; border: 0; }
+
+/* A conclusion: what we found, what may be planned and the reservation, beside a small picture. */
+.conclusion .body { gap: 3rem; align-items: center; }
+.conclusion .visual { flex: 0 0 25rem; align-self: stretch; }
+.conclusion .words { flex: 1; padding: 0; font-size: 1.6rem; line-height: 1.38; }
+.statement { padding: 1.35rem 0; border-top: 1px solid var(--edge); }
+.statement:last-child { border-bottom: 1px solid var(--edge); }
+.statement h3 { margin: 0 0 0.25rem; color: var(--accent); font-size: 1.25rem; font-weight: 650; line-height: 1.3; }
+
+/* The closing slides: a table that fills the slide. */
+.listed .body { flex-direction: column; gap: 1rem; }
+table { width: 100%; border-collapse: collapse; font-size: 1.375rem; line-height: 1.27; }
+th, td { padding: 0.36rem 1.2rem 0.36rem 0; text-align: left; vertical-align: top; }
+td:last-child { padding-right: 0; text-wrap: pretty; }
+td:not(:last-child) { white-space: nowrap; }
+th { font-weight: 650; white-space: nowrap; }
+thead th { padding-top: 0; color: var(--muted); font-size: 1.125rem; font-weight: 600; border-bottom: 2px solid var(--ink); }
+tbody { border-bottom: 1px solid var(--edge); }
+.wide th { white-space: normal; max-width: 27rem; }
+.pick { cursor: pointer; }
+.pick:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+tbody tr + tr td { border-top: 1px solid var(--line); }
+
+/* The controls and the player. */
+.controls { flex: none; display: flex; flex-wrap: wrap; gap: 0.5rem 1.8rem; font-size: 1.125rem; line-height: 1.4; }
+.controls fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.controls legend { float: left; margin-right: 0.5rem; padding: 0; font-weight: 600; }
+.controls label { position: relative; }
+.controls label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.controls label span { display: block; padding: 0.28rem 0.75rem; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); }
+.controls label input:hover + span { background: var(--sel); }
+.controls label input:disabled + span { color: var(--edge); border-color: var(--line); background: var(--panel); cursor: default; }
+.controls label input:checked + span { background: var(--sel); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.controls label input:focus-visible + span,
+button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#deck:focus-visible { outline: none; }
+.player { display: flex; align-items: center; gap: 0.5rem; width: 100%; }
+.player button:first-child { min-width: 5.2rem; font-weight: 600; }
+.player input { flex: 1; min-width: 7rem; height: 1.8rem; accent-color: var(--accent); }
+.player output { min-width: 9.5rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+button { font: inherit; color: var(--ink); padding: 0.28rem 0.75rem; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); cursor: pointer; }
+button:hover:not(:disabled) { background: var(--sel); }
+button:disabled { color: var(--edge); border-color: var(--line); cursor: default; }
+
+/* The notes and the text alternative open over the slide's lower half. */
+.panel { position: absolute; z-index: 5; inset: auto 3rem 3.9rem; max-height: 34rem; padding: 1.4rem 1.8rem; overflow: auto; background: var(--panel); border: 2px solid var(--ink); border-radius: 8px; font-size: 1.375rem; line-height: 1.5; }
+.panel p { max-width: 66rem; }
+.panel p + p { margin-top: 0.7em; }
+.panel .record { margin-top: 1em; padding-top: 0.8em; border-top: 1px solid var(--edge); font-size: 1.125rem; }
+.panel .record b { display: block; }
+.panel .source { color: var(--muted); font-size: 1.125rem; }
+
+/* The bar: where we are, and the ways through the deck. */
+.bar { position: fixed; z-index: 10; left: calc(50vw - 37rem); width: 74rem; bottom: calc(50vh - 21.85rem); display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; line-height: 1.4; }
+.bar button { padding: 0.2rem 0.65rem; }
+.parts { display: flex; gap: 0.2rem; margin: 0 auto 0 0; padding: 0; list-style: none; }
+.parts a { display: block; min-width: 2.1rem; padding: 0.2rem 0.45rem; border-bottom: 3px solid var(--line); color: var(--muted); text-align: center; text-decoration: none; }
+.parts a:hover { color: var(--ink); border-color: var(--edge); }
+.parts a[aria-current] { border-color: var(--accent); color: var(--ink); font-weight: 650; }
+#place { min-width: 4rem; text-align: center; font-variant-numeric: tabular-nums; }
+#back, #on { min-width: 2.4rem; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* The box that can be turned, beside two boxes to one scale. */
+.boxes { position: absolute; inset: 0; display: flex; gap: 1.6rem; font-size: 1.125rem; line-height: 1.35; }
+.boxes .large { position: relative; flex: 0 0 31.6rem; }
+.boxes .turning { display: block; width: 31.6rem; height: 31.6rem; cursor: grab; touch-action: none; }
+.boxes .turning:active { cursor: grabbing; }
+.boxes .key { position: absolute; top: 0; left: 0; display: flex; gap: 1.1rem; font-weight: 600; }
+.boxes .key i { display: inline-block; width: 0.95rem; height: 0.95rem; margin-right: 0.35rem; border: 1px solid var(--ink); border-radius: 50%; vertical-align: -0.1rem; }
+.boxes .hint { display: flex; align-items: center; justify-content: space-between; margin-top: -0.6rem; }
+.boxes .both { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.7rem; }
+.boxes .small { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; text-align: center; }
+.boxes .small p { line-height: 1.3; }

@@ -1,0 +1,55 @@
+{
+ "figure": "S2b-2",
+ "columns": [
+  {"model": "W1", "range": "the whole set"},
+  {"model": "W1", "range": "1 nm and above"},
+  {"model": "W2", "range": "the whole set"},
+  {"model": "W2", "range": "1 nm and above"}
+ ],
+ "rows": [
+  {
+   "error_G": "1 %",
+   "error_t": "0.005",
+   "status": "registered",
+   "classes": [
+    {"class": "pass"},
+    {"class": "pass"},
+    {"class": "pass"},
+    {"class": "fail", "mark": "M4", "value": "0.75"}
+   ]
+  },
+  {
+   "error_G": "0.16 %",
+   "error_t": "0.005",
+   "status": "exploratory",
+   "classes": [
+    {"class": "fail", "mark": "M1", "value": "0.454"},
+    {"class": "fail", "mark": "M1", "value": "0.454"},
+    {"class": "pass"},
+    {"class": "fail", "mark": "M4", "value": "0.75"}
+   ]
+  },
+  {
+   "error_G": "1 %",
+   "error_t": "0.0002",
+   "status": "exploratory",
+   "classes": [
+    {"class": "pass"},
+    {"class": "pass"},
+    {"class": "fail", "mark": "M4", "value": "0.85"},
+    {"class": "fail", "mark": "M4", "value": "0.75"}
+   ]
+  },
+  {
+   "error_G": "0.16 %",
+   "error_t": "0.0002",
+   "status": "exploratory",
+   "classes": [
+    {"class": "fail", "mark": "M1", "value": "0.454"},
+    {"class": "fail", "mark": "M1", "value": "0.454"},
+    {"class": "fail", "mark": "M4", "value": "0.85"},
+    {"class": "fail", "mark": "M4", "value": "0.75"}
+   ]
+  }
+ ]
+}
