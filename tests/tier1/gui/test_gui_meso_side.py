@@ -7,10 +7,11 @@ import math
 import os
 import sys
 import tempfile
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -18,7 +19,7 @@ import pytest
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.contour import ContourGateError, isolines, smooth_vertices, snap_to_lines
 from nanopnp.geometry.profile import vertices_from_text
-from nanopnp.gui.assess import AssessRequest, assess
+from nanopnp.gui.assess import AssessFailed, AssessProcess, AssessRequest, assess
 from nanopnp.gui.geometry import EditorState, ProfileEditor
 from nanopnp.gui.render import CHARGE_ELEMENTS_FILENAME, VIEWER_DIRNAME
 from nanopnp.gui.web import meso as web_meso
@@ -26,6 +27,7 @@ from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import held_edits
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import ROUND_NM
+from nanopnp.gui.workbench.held import move_model
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.suites import meso as meso_suite
 from nanopnp.gui.workbench.suites.meso import LOOK, ONE_RUN, TOPIC, MesoSide
@@ -1508,3 +1510,39 @@ def test_ver125_g_a_residues_charge_column_reads_in_one_unit_under_si(charged: E
 def test_ver125_h_a_level_with_another_unit_is_refused(charged: Edited) -> None:
     with pytest.raises(InvalidValueError, match="A level is a number, not 5 aC"):
         meso_suite._float("5 aC", "A level")
+
+
+class _Measuring:
+    """A measure under way in no process: it answers once ``running`` is put to False."""
+
+    def __init__(self) -> None:
+        self.running, self.terminated = True, False
+
+    def drain(self) -> tuple[AssessFailed, ...]:
+        return () if self.running else (AssessFailed(error="ValueError", message="No outline."),)
+
+    def terminate(self) -> None:
+        self.terminated = True
+
+
+def test_ver126_h_a_measure_under_way_follows_its_model_and_ends_with_it(
+    pore_bench: Bench, tmp_path: Path
+) -> None:
+    # Its poll is held by the model's name, so a rename left the measure unread for good.
+    meso, root, opened = _meso(pore_bench), pore_bench.root, pore_bench.opened
+    folder = tmp_path / "measure"
+    folder.mkdir()
+    process = _Measuring()
+    meso.kept[str(root), PORE] = meso_suite._Held(assess=cast("AssessProcess", process))
+    move_model(opened, root, "continuum", PORE, "renamed")
+    process.running = False
+    assert opened.run_due(time.monotonic() + 1.0)
+    held = meso.kept[str(root), "renamed"]
+    assert (held.assess, held.assessed) == (None, "No outline.")
+
+    process = _Measuring()
+    held.assess, held.folder = cast("AssessProcess", process), folder
+    move_model(opened, root, "continuum", "renamed", None)
+    assert process.terminated
+    assert not folder.exists()
+    assert not [key for key in meso.kept if key[1] == "renamed"]

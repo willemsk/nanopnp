@@ -33,7 +33,9 @@ from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened, pump
 from nanopnp.gui.workbench.suites.library import LibrarySide
+from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.project import PROJECT_FILENAME
+from tests.gui.gui_named import Named
 from tests.gui.gui_server import run_apart, until
 
 
@@ -437,6 +439,55 @@ def test_ver102_r_a_models_writes_answer_the_item_the_tree_selects_and_one_in_us
     assert spare.is_file(), "asked alone, the deletion deletes nothing"
     configured.delete_model(context, "physics/spare", root)
     assert not spare.exists()
+
+
+@pytest.mark.parametrize("kind", MODEL_KINDS)
+def test_ver126_h_nothing_held_of_a_model_shows_on_another_of_its_name(
+    opened: Opened, kind: ModelKind
+) -> None:
+    # A look, a pick, a dismissed warning or a tick held by name stood on the next model of it.
+    side, named, project = FrameSide(opened, stop=lambda: None), Named(opened), opened.project
+    assert project is not None
+    root, at = project.root, str(project.root)
+
+    before = named.fill(root, kind, "first")
+    assert before, "each kind has a value held by its name"
+    side.new_model(_context(opened), kind, "first", at)
+    assert named.held(root, kind, "first") == set(), "made"
+    named.fill(root, kind, "second")
+    side.clone_model(_context(opened), f"{kind}/first", "second", at)
+    assert named.held(root, kind, "second") == set(), "cloned"
+
+    assert named.fill(root, kind, "first") == before
+    # Held of an earlier model that another program deleted: the rename leaves none of it.
+    named.fill(root, kind, "third")
+    named.fill(root, kind, "first")
+    side.rename_model(_context(opened), f"{kind}/first", "third", at)
+    assert named.held(root, kind, "first") == set(), "renamed"
+    assert named.held(root, kind, "third") == before, "carried to the new name"
+    side.delete_model(_context(opened), f"{kind}/third", at)
+    assert named.held(root, kind, "third") == set(), "deleted"
+
+
+def test_ver126_h_nothing_held_of_a_study_shows_on_another_of_its_name(opened: Opened) -> None:
+    side, named, project = FrameSide(opened, stop=lambda: None), Named(opened), opened.project
+    assert project is not None
+    at = str(project.root)
+    models = [project.items(kind)[0] for kind in MODEL_KINDS]
+    queue = opened.bench.queue
+    entry = Entry(0, "again to report", status="failed", study="again", counted=True)
+    entry.item = "study/again"
+    queue.entries.append(entry)
+    for made in (
+        lambda name: side.new_study(_context(opened), name, *models, at),
+        lambda name: side.clone_study(_context(opened), "again", name, at),
+    ):
+        name = "twin" if "again" in project.items("study") else "again"
+        assert named.fill(project.root, "study", name)
+        made(name)
+        assert named.held(project.root, "study", name) == set()
+    model = StudyModel(project, "again", queue)
+    assert listed_runs(model, queue) == [], "a run of an earlier study of the name"
 
 
 def test_ver120_m_a_fork_for_a_study_is_named_in_that_study_alone(configured: FrameSide) -> None:

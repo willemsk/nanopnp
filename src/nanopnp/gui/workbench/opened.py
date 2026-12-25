@@ -23,7 +23,7 @@ from nanopnp.gui.workbench.history import History, Holder
 from nanopnp.gui.workbench.notebooks import Notebooks
 from nanopnp.gui.workbench.outdated import Outdated
 
-__all__ = ["PUMP_S", "QUEUE_TOPICS", "Later", "Opened", "pump"]
+__all__ = ["PUMP_S", "QUEUE_TOPICS", "Later", "Moved", "Opened", "pump"]
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +36,10 @@ which the problems list."""
 
 Later = Callable[[], Iterable[str] | None]
 """A call the pump runs once its delay has passed: it returns the topics it changed, or None."""
+
+Moved = Callable[[Path, str, str | None], None]
+"""A call for an item renamed or gone: the project's folder, the item's name and its new one, None
+where the item is gone, or where one of its name was just made."""
 
 
 class Opened:
@@ -56,6 +60,9 @@ class Opened:
         self.histories: dict[Path, History] = {}
         self.holders: dict[str, Holder] = {}
         """The values the tools hold before saving, by name, which every history reads."""
+        self.followers: dict[str, list[Moved]] = {}
+        """What each suite calls to move or forget the values it holds by an item's name, by the
+        item's kind."""
         self.events: Events | None = None
         """The server's events, which the server sets once it is installed; None without one."""
         self.follow = Follow()
@@ -116,6 +123,14 @@ class Opened:
     def hold(self, name: str, holder: Holder) -> None:
         """Have every history read and set ``holder``'s values, in place of the one of ``name``."""
         self.holders[name] = holder
+
+    def follows(self, kind: str, moved: Moved) -> None:
+        """Call ``moved`` where an item of ``kind`` is renamed, deleted or made.
+
+        A suite registers here each value it holds by the name of a model or of a study, so that an
+        item made under an earlier one's name shows nothing of it.
+        """
+        self.followers.setdefault(kind, []).append(moved)
 
     def queues_for(self, root: Path) -> Queue:
         """Return the queue of the project at ``root``, the open one's where it has none yet."""

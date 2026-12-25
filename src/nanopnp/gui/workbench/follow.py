@@ -346,7 +346,7 @@ class Follow:
                 continue
             (changed if path in now else removed).append(item)
         if removed or changed:
-            forget(project.root, opened.queues_for(project.root), removed, changed)
+            forget(opened, project.root, removed, changed)
         return tuple(topics)
 
     def settle(self, opened: Opened, topics: Sequence[str]) -> None:

@@ -49,6 +49,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
+from nanopnp.gui.workbench.held import rekey
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Look, Upload
 from nanopnp.gui.workbench.suites.served import (
@@ -150,6 +151,23 @@ class PhysicsSide:
         self.meshed: set[tuple[str, str, str]] = set()
         self.exposing = Exposing("physics")
         opened.hold("chosen", Holder("Model chosen", "physics", held_chosen, hold_chosen))
+        opened.follows("physics", self._moved)
+        opened.follows("study", self._study_moved)
+
+    def _moved(self, root: Path, name: str, new: str | None) -> None:
+        with self.lock:
+            rekey((self.shown_in, self.picked, self.meshed), root, name, new)
+
+    def _study_moved(self, root: Path, name: str, new: str | None) -> None:
+        # Each model shown in the study: it is shown in the first again, or in the study renamed.
+        with self.lock:
+            for key, study in list(self.shown_in.items()):
+                if key[1] != str(root) or study != name:
+                    continue
+                if new is None:
+                    del self.shown_in[key]
+                else:
+                    self.shown_in[key] = new
 
     # -- the model a call names ------------------------------------------------------------
 

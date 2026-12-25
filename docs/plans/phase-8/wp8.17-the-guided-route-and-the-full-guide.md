@@ -403,7 +403,7 @@ Part 1.
   **Executor:** main
 - [x] 3. `api/project/transfer.py:_Importer.copy_model`, §5.3.1's NOTE on model files (D8); done when VER-126 (c) in
   `tests/tier1/api/test_project_library.py` and `tests/tier1/api/test_project.py` passes. **Executor:** main
-- [ ] 4. `gui/workbench/opened.py`, `held.py`, `history.py`, `follow.py`, `frame.py`, and the six suites that hold a
+- [x] 4. `gui/workbench/opened.py`, `held.py`, `history.py`, `follow.py`, `frame.py`, and the six suites that hold a
   value by name, `suites/{molecular,continuum,meso,physics,study,library}.py` (D9); done when VER-126 (h), for a model
   made, cloned, renamed, deleted, tidied, undone and removed by another program and for a study made and cloned, in
   `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_history.py`, `test_gui_library_side.py` and `test_gui_follow.py`

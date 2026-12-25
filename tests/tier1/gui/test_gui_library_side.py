@@ -22,10 +22,12 @@ from nanopnp.gui.workbench.suites.library import FORM_TOPICS, TOPICS, LibrarySid
 from nanopnp.gui.workbench.suites.molecular import NO_STRUCTURE, PQR_HELD, SOURCE, MolecularSide
 from nanopnp.gui.workbench.suites.study import StudySide
 from nanopnp.io.manifest import MANIFEST_FILENAME
+from nanopnp.io.models import ModelKind
 from nanopnp.io.runs import read_record
 from nanopnp.io.store import LOCKS
 from tests import TESTS
 from tests.gui.gui_heard import Call, redrawn
+from tests.gui.gui_named import Named
 from tests.gui.gui_server import fixture_project
 
 SALT = "electrolyte.concentration_M"
@@ -597,6 +599,21 @@ def test_ver120_f_tidy_deletes_the_ticked_models_in_one_step(bench: Bench) -> No
     bench.written(lambda context: library.act(context, root, action=tidy))
     assert project.models.unused() == (("physics", "kept"), ("physics", "since"))
     bench.refused(lambda context: library.tidy(context, root, [f"physics/{TUBE}"]), "is used by")
+
+
+def test_ver126_h_a_tidy_leaves_nothing_held_of_the_models_it_deletes(bench: Bench) -> None:
+    project, named = bench.project, Named(bench.opened)
+    gone: list[tuple[ModelKind, str]] = [("molecular", "alone"), ("physics", "spare")]
+    project.models.new("molecular", "alone")
+    for kind, name in gone:
+        assert named.fill(project.root, kind, name)
+    ticks = named.sides[LibrarySide]._shown[project.root, "one"].unticked
+    ticks.add(f"physics/{TUBE}")
+    bench.library.tidy(bench.context(), bench.root, [f"{kind}/{name}" for kind, name in gone])
+    for kind, name in gone:
+        assert named.held(project.root, kind, name) == set(), name
+    kept = named.sides[LibrarySide]._shown[project.root, "one"].unticked
+    assert kept == {f"physics/{TUBE}"}, "another model's tick stays"
 
 
 def test_ver120_f_a_model_the_library_came_to_hold_is_replaced_only_once_asked(

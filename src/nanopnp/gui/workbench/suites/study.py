@@ -138,6 +138,7 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
     ToolState,
 )
+from nanopnp.gui.workbench.held import rekey
 from nanopnp.gui.workbench.interface import Look, Upload
 from nanopnp.gui.workbench.outdated import STALE_TOPIC, STALE_WORD, stale_words
 from nanopnp.gui.workbench.suites.served import (
@@ -432,6 +433,11 @@ class StudySide:
         self.opened = opened
         self.lock = threading.Lock()
         self.kept: dict[Key, _Held] = {}
+        opened.follows(NAME, self._moved)
+
+    def _moved(self, root: Path, name: str, new: str | None) -> None:
+        with self.lock:
+            rekey((self.kept,), root, name, new)
 
     # -- the study a call names ------------------------------------------------------------
 

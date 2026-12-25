@@ -65,6 +65,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
+from nanopnp.gui.workbench.held import rekey
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Context, Look, Text
@@ -239,6 +240,21 @@ class MesoSide:
         self.lock = threading.Lock()
         self.kept: dict[Key, _Held] = {}
         opened.hold("outline", Holder("Outline", "continuum", held_edits, self._hold_outline))
+        opened.follows("continuum", self._moved)
+
+    def _moved(self, root: Path, name: str, new: str | None) -> None:
+        with self.lock:
+            held = self.kept.get((str(root), name))
+            rekey((self.kept,), root, name, new)
+        if held is None or held.assess is None:
+            return
+        if new is None:
+            held.assess.terminate()
+            if held.folder is not None:
+                shutil.rmtree(held.folder, ignore_errors=True)
+            return
+        # The measure under way is read on under the new name.
+        self._watch_assess(str(root), new)
 
     # -- the model a call names ------------------------------------------------------------
 
@@ -1198,7 +1214,9 @@ class MesoSide:
         process.start()
         held.assess, held.folder, held.assessed = process, folder, None
         held.measuring, held.judged = held.edits, case.dumps()
-        root, name = self._key(model)
+        self._watch_assess(*self._key(model))
+
+    def _watch_assess(self, root: str, name: str) -> None:
         self.opened.later(
             (NAME, "assess", root, name), POLL_S, lambda: self._poll_assess(root, name)
         )
@@ -1230,9 +1248,7 @@ class MesoSide:
                 held.assessed = event.message
             ended = True
         if not ended:
-            self.opened.later(
-                (NAME, "assess", root, name), POLL_S, lambda: self._poll_assess(root, name)
-            )
+            self._watch_assess(root, name)
             return ()
         if held.assessed is None:
             held.assessed = "The measure ended with no answer. Measure the outline again."

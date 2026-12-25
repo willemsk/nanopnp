@@ -27,10 +27,11 @@ from nanopnp.gui.workbench.suites import analysis, continuum, meso, molecular, p
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.io.artefact import SWEEP_SCHEMA
-from nanopnp.io.project import COMPARISON_SCHEMA, PROJECT_FILENAME, read_project
+from nanopnp.io.project import COMPARISON_SCHEMA, PROJECT_FILENAME, ItemKind, read_project
 from nanopnp.io.results import RESULTS_FILENAME, Cut, ResultsFile, write_results
 from nanopnp.io.store import Store
 from nanopnp.post.fields import FIELDS_FILENAME
+from tests.gui.gui_named import Named
 from tests.gui.gui_server import fixture_project
 from tests.tier1.gui.test_gui_history import (
     BIAS,
@@ -120,6 +121,23 @@ def test_ver115_c_a_model_another_process_adds_and_removes_is_listed_then_gone(
     assert "spare" not in _items(bench, "continuum")
     # Its held build is forgotten, as an undo that removes it forgets it.
     assert not any(p.item == "continuum/spare" for p in builds.refusals(bench.project))
+
+
+def test_ver126_h_a_model_and_a_study_another_program_removed_leave_nothing_held(
+    bench: Bench,
+) -> None:
+    named = Named(bench.opened)
+    _elsewhere(
+        bench.root,
+        f"project.models.new('physics', 'spare')\nproject.studies.clone('{NAME}', 'twin')",
+    )
+    bench.opened.follow.catch_up(bench.opened)
+    items: tuple[tuple[ItemKind, str], ...] = (("physics", "spare"), ("study", "twin"))
+    for kind, name in items:
+        assert named.fill(bench.root, kind, name)
+        bench.project.path(kind, name).unlink()
+        bench.opened.follow.catch_up(bench.opened)
+        assert named.held(bench.root, kind, name) == set(), name
 
 
 def _rewrite(path: Path, text: str) -> None:
