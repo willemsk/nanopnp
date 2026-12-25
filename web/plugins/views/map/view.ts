@@ -13,6 +13,7 @@ import {
   fileName,
   frame,
   nextButton,
+  nextHeld,
   readout,
   type StripTool,
   saveFile,
@@ -1930,7 +1931,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       blank = found.head.layers.length === 0;
       empty.hidden = !blank;
       emptySaid.textContent = blank ? (found.head.notes[0] ?? "Nothing to draw.") : "";
+      const focus = nextHeld(empty);
       empty.replaceChildren(emptySaid, ...[blank ? onward() : null].filter((each) => each !== null));
+      focus();
       furniture.next = blank ? null : onward();
       tools?.enable(!blank);
       // A scene read after a dragged corner's write draws the outline again; one read during the drag

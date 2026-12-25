@@ -30,7 +30,7 @@ from nanopnp.gui.workbench.forms import Action
 from nanopnp.gui.workbench.suites.served import to_field, to_study
 from nanopnp.io.case_paths import value_at
 from nanopnp.io.models import MODEL_KINDS
-from nanopnp.structure.orient import placement
+from nanopnp.structure.orient import UNREADABLE, placement
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
@@ -62,6 +62,7 @@ STEPS: dict[StepId, str] = {
 BUILDING = "The build is running. Wait until it ends."
 RUNNING = "The run has not ended yet."
 NOT_STARTED = "No run has started. Press Run study first."
+NO_STRUCTURE = "The continuum model gives the pore, so the study reads no structure."
 NO_BIAS = "At 0 V there is no conductance. Set a bias that is not 0."
 
 
@@ -198,7 +199,7 @@ def _upright(model: MolecularModel) -> bool:
         key = (source, source.stat().st_mtime_ns, chains)
         if key not in _UPRIGHT:
             _UPRIGHT[key] = placement(pore_atoms(source, chains), cis_end="wider").upright
-    except REFUSED:
+    except (*REFUSED, *UNREADABLE):
         # *Save prepared structure* says why the file is refused.
         return False
     return _UPRIGHT[key]
@@ -219,13 +220,13 @@ class _Steps:
     cleaned: int
 
     def all(self) -> list[RouteStep]:
-        ran = self.ran
+        ran, passes = self.ran, self.passes
         salt, bias = self.salt_held(), self.bias_held()
         bias_set = bias.why is None
         return [
-            self.structure(ran),
-            self.charges(ran),
-            self.mesh(ran),
+            self.structure(passes),
+            self.charges(passes),
+            self.mesh(passes),
             # The preset's salt is a value like any other, so the bias after it says it was seen.
             self.step(
                 "salt", self.salt_lines(), self.value_at(SALT, "physics:electrolyte"), salt,
@@ -316,6 +317,12 @@ class _Steps:
     def ran(self) -> bool:
         return self.standing is not None or self.entry is not None
 
+    # Whether a run stands, or waits or runs and so builds what is missing. One that failed or was
+    # stopped may have ended before any stage: what it left is asked of the store.
+    @property
+    def passes(self) -> bool:
+        return self.standing is not None or (self.entry is not None and not self.entry.ended)
+
     # -- the builds ----------------------------------------------------------------------------
 
     def built(self, stage: str, model: BuiltModel | None) -> bool:
@@ -323,6 +330,24 @@ class _Steps:
             # A stage the study does not walk, as one whose result a file gives, waits for nothing.
             return stage not in self.planned.builds
         return model is not None and model.states().get(stage) == "built"
+
+    # Whether the study reads what a stage gives; False only where its plan says so.
+    def walks(self, stage: str) -> bool:
+        plan = self.planned
+        return isinstance(plan, str) or stage in plan.builds or stage in plan.reuses
+
+    # Whether the molecular model names neither a structure nor a PQR file.
+    @cached_property
+    def bare(self) -> bool:
+        model = self.molecular
+        if model is None or model.problem() is not None:
+            return False
+        return not model.has_structure() and model.pqr() is None
+
+    # Whether the study's pore comes from its continuum model, which then reads no structure.
+    @cached_property
+    def own_pore(self) -> bool:
+        return self.continuum is not None and self.continuum.own_outline() is not None
 
     # Why a model's stage is not built, ``stages`` those whose refusal is the step's own.
     def unbuilt(self, model: BuiltModel | None, stages: Sequence[str] | None, words: str) -> _Held:
@@ -364,7 +389,28 @@ class _Steps:
     def given(self, id: StepId, line: str, target: RouteTarget) -> RouteStep:
         return self.step(id, [line], target, _Held(), done=True)
 
-    def structure(self, ran: bool) -> RouteStep:
+    # The step of a structure that the molecular model does not name, or whose file is gone; None
+    # where the file is there.
+    def unnamed(self) -> RouteStep | None:
+        model = self.molecular
+        source = None if model is None else model.source()
+        if model is None or not (self.bare or (source is not None and not source.is_file())):
+            return None
+        target = RouteTarget(
+            item=f"molecular/{model.name}", tool="molecular:prepare", field="structure.source.path"
+        )
+        if self.bare and (self.own_pore or self.built("structure", model)):
+            return self.given("structure", NO_STRUCTURE, target)
+        why = "The molecular model names no structure file."
+        if source is not None:
+            why = f"The structure file {source.name} does not exist."
+        lines = [
+            "The study needs a structure file.",
+            "Choose one in the lit field: it becomes the molecular model's structure.",
+        ]
+        return self.step("structure", lines, target, _Held(why), done=False)
+
+    def structure(self, passes: bool) -> RouteStep:
         model, stage = self.molecular, "structure"
         if model is not None and model.pqr() is not None:
             return self.given(
@@ -376,8 +422,16 @@ class _Steps:
                     field="structure.source.path",
                 ),
             )
-        if ran or self.built(stage, model):
+        unnamed = self.unnamed()
+        if unnamed is not None:
+            return unnamed
+        built = self.built(stage, model)
+        if passes or built:
             lines = ["The structure is loaded and stands along the z axis."]
+            if not self.walks(stage):
+                lines = [NO_STRUCTURE]
+            elif not built and self.standing is None:
+                lines = ["The run reads the structure and finds its axis on its way."]
             target = self.tool(model, "molecular:prepare", "build")
             return self.step("structure", lines, target, _Held(), done=True)
         refusal = None if model is None else model.refusal()
@@ -401,7 +455,7 @@ class _Steps:
         target = self.tool(model, "molecular:prepare", "save-prepared" if tilted else "build")
         return self.step("structure", lines, target, held, done=False)
 
-    def charges(self, ran: bool) -> RouteStep:
+    def charges(self, passes: bool) -> RouteStep:
         model = self.molecular
         if model is not None and model.pqr() is not None:
             return self.given(
@@ -411,7 +465,15 @@ class _Steps:
                     item=f"molecular/{model.name}", tool="molecular:protonation", field="charge.ph"
                 ),
             )
-        done = ran or self.built("protonation", model)
+        if model is not None and self.bare and self.own_pore:
+            return self.given(
+                "charges",
+                "The study reads no structure, so there are no charges to build.",
+                RouteTarget(
+                    item=f"molecular/{model.name}", tool="molecular:protonation", field="charge.ph"
+                ),
+            )
+        done = passes or self.built("protonation", model)
         lines = [
             "Press Build molecular model: it gives each residue its charge at the pH shown.",
             "A whole pore takes a minute or two.",
@@ -422,9 +484,9 @@ class _Steps:
         target = self.tool(model, "molecular:protonation", "build")
         return self.step("charges", lines, target, held, done=done)
 
-    def mesh(self, ran: bool) -> RouteStep:
+    def mesh(self, passes: bool) -> RouteStep:
         model = self.continuum
-        done = ran or self.built("mesh", model)
+        done = passes or self.built("mesh", model)
         lines = [
             "Press Build mesh: it draws the pore's outline, the membrane and the reservoirs, and "
             "divides them into triangles.",

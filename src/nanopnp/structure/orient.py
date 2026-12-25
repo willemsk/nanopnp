@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import warnings
+import zlib
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -29,6 +30,7 @@ __all__ = [
     "DEGENERACY",
     "MEMBRANE_OFF_NM",
     "OFF_AXIS_WARNING_NM",
+    "UNREADABLE",
     "Placement",
     "PoreAtoms",
     "PreparationRecord",
@@ -56,6 +58,9 @@ OFF_AXIS_WARNING_NM = 0.1
 
 MEMBRANE_OFF_NM = 0.01
 """How far the registration centroid may lie from the membrane's centre, in nm, before a warning."""
+
+UNREADABLE = (IndexError, RuntimeError, EOFError, zlib.error)
+"""What a structure's reader raises, beside a ValueError or an OSError, for a damaged file."""
 
 _ANGSTROM_PER_NM = 10.0
 
@@ -573,7 +578,14 @@ def chain_group(source: str | Path) -> str:
     try:
         chains = protein_chains(file)
     except (ValueError, OSError) as error:
-        raise InvalidValueError(f"{file.name} does not read as a structure: {error}") from error
+        said = str(error).replace(str(file), file.name)
+        raise InvalidValueError(f"{file.name} does not read as a structure: {said}") from error
+    except UNREADABLE as error:
+        # The readers' words for a file with no atom, two data blocks or a cut end name no cause.
+        raise InvalidValueError(
+            f"{file.name} does not read as a structure: it is empty, cut short or damaged, or it "
+            "does not hold exactly one structure."
+        ) from error
     if not chains:
         raise InvalidValueError(
             f"{file.name} holds no protein chain: a molecular model is a protein's chains."

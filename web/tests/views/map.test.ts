@@ -1444,13 +1444,16 @@ const FIELD = { source: "gallery/field", quantity: "potential" };
 test("test_ver126_m_a_map_that_draws_nothing_leaves_its_reader_no_button_to_what_is_missing", async () => {
   const key = "gallery/field?quantity=potential";
   const { head, arrays } = answers[key] as Arrays;
-  answers[key] = { head: { ...head, layers: [], bars: {}, notes: ["Nothing is built yet."], next: NEXT }, arrays };
+  answers[key] = {
+    head: { ...head, layers: [], bars: {}, notes: ["Nothing is built yet."], next: NEXT, topics: [TOPIC] },
+    arrays,
+  };
   await leadsOn(await mountView("views:map", FIELD, answers), "Nothing is built yet.");
 });
 
 test("test_ver126_m_a_map_of_a_stage_not_built_says_so_beside_its_lines_with_no_button", async () => {
   const key = "gallery/field?quantity=potential";
   const { head, arrays } = answers[key] as Arrays;
-  answers[key] = { head: { ...head, notes: ["The region is not built yet."], next: NEXT }, arrays };
+  answers[key] = { head: { ...head, notes: ["The region is not built yet."], next: NEXT, topics: [TOPIC] }, arrays };
   await leadsOn(await mountView("views:map", FIELD, answers), "The region is not built yet.");
 });

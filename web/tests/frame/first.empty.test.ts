@@ -4,7 +4,7 @@
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent, page as window_ } from "vitest/browser";
-import type { ProjectView, SettingView } from "../../src/frame/store";
+import type { ProjectView, SettingView, store as Store } from "../../src/frame/store";
 import type { Write } from "../answers";
 import { type OpenPage, openPage } from "../page";
 import { all, button, eventually, found, named, pressed } from "./frame";
@@ -13,8 +13,11 @@ const PANEL = "[data-first-study]";
 const ROOT = "/project";
 
 let page: OpenPage;
+let store: typeof Store;
 beforeAll(async () => {
   page = await openPage("project/empty-project");
+  // The page's own module, imported after it, as it reads the tab's storage at its import.
+  ({ store } = await import("../../src/frame/store"));
 });
 beforeEach(() => page.fresh());
 
@@ -81,6 +84,29 @@ test("test_ver126_n_the_example_pore_makes_the_study_and_its_refusal_is_said_in_
   expect(errors).toEqual([]);
 });
 
+test("test_ver126_n_a_first_study_goes_on_and_its_refusal_is_said_where_the_user_left_the_panel", async () => {
+  let refuse = (): void => {};
+  page.answers["write/frame/first-study"] = () =>
+    new Promise((_, refused) => {
+      refuse = () => refused(Object.assign(new Error(), { refusal: "The databank holds no entry 0XXX." }));
+    });
+  await button("Use the example pore", PANEL);
+  await eventually(() => sent().length).toBe(1);
+  store.set({ suite: "library" });
+  await eventually(() => all(PANEL).length).toBe(0);
+  // The work is still shown on the way back, and no second one starts beside it.
+  store.set({ suite: "molecular" });
+  await found(`${PANEL} [data-sending]`);
+  expect((await found<HTMLButtonElement>("[data-first-example]")).disabled).toBe(true);
+  store.set({ suite: "library" });
+  await eventually(() => all(PANEL).length).toBe(0);
+  refuse();
+  const said = "The databank holds no entry 0XXX.";
+  await eventually(() => all(".np-Notice").some((each) => each.textContent?.includes(said))).toBe(true);
+  store.set({ suite: "molecular" });
+  await eventually(() => all(`${PANEL} [role='alert']`).map((each) => each.textContent)).toEqual([said]);
+});
+
 test("test_ver126_n_the_panel_stands_for_the_views_until_the_project_holds_an_item", async () => {
   await found(PANEL);
   const views = await found("[data-region='views']");
@@ -136,5 +162,7 @@ test.each([
     expect(choose.top >= lit.top && choose.bottom <= lit.bottom).toBe(true);
     await pressed("[data-route-leave]");
     await eventually(() => all("[data-route]").length).toBe(0);
+    // The views are hidden under the panel, so the focus goes to it and not to the page's body.
+    expect(document.activeElement?.closest(PANEL)).not.toBeNull();
   },
 );

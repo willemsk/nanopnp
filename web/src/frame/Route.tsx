@@ -28,6 +28,9 @@ const GAP_PX = 12;
 const EDGE_PX = 8;
 /** How long a step's control is looked for before the card stands alone, as it may be on a screen the user left. */
 const LOOK_MS = 10_000;
+/** What a user does that ends the look for the control, and the keys that scroll. */
+const MOVES_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+const SCROLLS = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp"]);
 
 interface Box {
   left: number;
@@ -269,11 +272,20 @@ function Layer() {
         asked = 0;
         measure();
         if (performance.now() < seeking.current) again();
+        else if (seeking.current !== 0) {
+          // Not found in its time: a control found later was not asked for.
+          seeking.current = 0;
+          focusing.current = false;
+        }
       });
     };
-    // A user who scrolls or types has moved on: the control is brought back only by *Show it*.
-    const stop = (): void => {
+    // A user who scrolls, presses or types has moved on: the control is brought back only by *Show it*, and takes no
+    // focus later. On the card only a key that scrolls does so: its buttons and Tab belong to the step.
+    const stop = (event: Event): void => {
+      const own = event.target instanceof Element && event.target.closest("[data-route-card]") !== null;
+      if (own && (event.type === "pointerdown" || (event instanceof KeyboardEvent && !SCROLLS.has(event.key)))) return;
       seeking.current = 0;
+      focusing.current = false;
     };
     const changes = new MutationObserver(again);
     changes.observe(document.body, {
@@ -287,7 +299,7 @@ function Layer() {
     // The drawer slides in, and what slides moves with no change of the document.
     window.addEventListener("animationend", again);
     window.addEventListener("transitionend", again);
-    window.addEventListener("wheel", stop, { passive: true });
+    for (const kind of MOVES_ON) window.addEventListener(kind, stop, { capture: true, passive: true });
     window.addEventListener("np-route-seek", again);
     again();
     return () => {
@@ -297,7 +309,7 @@ function Layer() {
       window.removeEventListener("resize", again);
       window.removeEventListener("animationend", again);
       window.removeEventListener("transitionend", again);
-      window.removeEventListener("wheel", stop);
+      for (const kind of MOVES_ON) window.removeEventListener(kind, stop, { capture: true });
       window.removeEventListener("np-route-seek", again);
     };
   }, [measure]);
@@ -341,9 +353,12 @@ function Layer() {
   };
   const leave = (): void => {
     leaveRoute();
-    // Where the drawer is open, the page behind it takes no focus.
-    const dialog = document.querySelector<HTMLElement>(`${DRAWER} [role='dialog']`);
-    (dialog ?? document.querySelector<HTMLElement>("[data-region='views']"))?.focus();
+    // Where the drawer is open, the page behind it takes no focus; an empty project's panel stands for the views.
+    const next = [`${DRAWER} [role='dialog']`, "[data-region='views']:not([hidden])", "[data-first-study]"];
+    next
+      .map((each) => document.querySelector<HTMLElement>(each))
+      .find((each) => each !== null)
+      ?.focus();
   };
   const last = index === view.steps.length - 1;
   const { link } = step;

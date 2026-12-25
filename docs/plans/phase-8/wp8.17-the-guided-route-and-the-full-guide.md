@@ -405,10 +405,13 @@ menus and dialogs, and moves without animation under `prefers-reduced-motion`.
 
 > **Outcome — what a step reads (item 13).** The library's new `Project.runs.standing` (§5.3.5) says whether a run
 > stands, since a run is not stale where its study's own bias moved. *Next* on step 6 is also refused while no run has
-> started. A failed or stopped run that the queue still lists leaves the route at step 7, with its cause. A salt from
-> 5.3 M up moves the mesh's key, so a refused salt comes before the mesh it would size: the route stands at step 4. A
-> stage that the study does not walk, as one whose result a file gives, counts as done. In a project of models without
-> a study, step 1 lights *New study…*. `route` also takes the look and the store's count of clean-ups.
+> started. A failed or stopped run that the queue still lists leaves the route at step 7, with its cause, where the
+> store holds steps 1 to 3; it may have ended before any stage, so otherwise the route stands at the first of them
+> that is not built. A molecular model that names no structure lights the structure file's field, or counts as done
+> where the continuum model gives the pore. A salt from 5.3 M up moves the mesh's key, so a refused salt comes before
+> the mesh it would size: the route stands at step 4. A stage that the study does not walk, as one whose result a file
+> gives, counts as done. In a project of models without a study, step 1 lights *New study…*. `route` also takes the
+> look and the store's count of clean-ups.
 
 > **Outcome — the layer on the screen (item 14).** The tab keeps with `state.set` that it shows the route, and of which
 > project, not the step: a reload opens at the server's first step not done. The card stands at the window's foot or

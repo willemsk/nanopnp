@@ -18,7 +18,7 @@
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
-import { fileName, frame, nextButton, readout, rules, type StripTool, saveFile, strip } from "../chrome";
+import { fileName, frame, nextButton, nextHeld, readout, rules, type StripTool, saveFile, strip } from "../chrome";
 import { isIcon } from "../icons";
 import { sentence } from "../sentence";
 import { Source } from "../source";
@@ -1082,8 +1082,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     words.textContent = said ?? "";
     const next =
       said === null ? null : nextButton((id, args) => workbench.commands.execute(id, args), line.set, scene?.next);
+    const focus = nextHeld(empty);
     empty.replaceChildren(words, ...(next === null ? [] : [next]));
     empty.hidden = said === null;
+    focus();
     if (said !== null && scene?.drop) empty.dataset.drop = "";
     else delete empty.dataset.drop;
     holder.style.visibility = said === null ? "" : "hidden";

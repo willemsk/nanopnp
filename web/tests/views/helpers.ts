@@ -305,6 +305,12 @@ export async function leadsOn(view: Mounted, said: string): Promise<void> {
   expect(view.element.textContent).toContain(said);
   const buttons = all<HTMLButtonElement>(view, "[data-next]");
   expect(buttons.map((each) => each.textContent)).toEqual([NEXT.label]);
+  // The scene read again draws the button anew: a user who stands on it by the keyboard stays on it.
+  const [stood] = buttons;
+  stood.focus();
+  view.changed(TOPIC);
+  await eventually(() => one(view, "[data-next]") !== stood).toBe(true);
+  expect(document.activeElement).toBe(one(view, "[data-next]"));
   await press(() => one(view, "[data-next]"));
   expect(view.executed).toEqual([{ id: NEXT.command, args: NEXT.args }]);
 }

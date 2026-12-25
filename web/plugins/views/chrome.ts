@@ -466,6 +466,15 @@ export function nextButton(
   return button;
 }
 
+/** What gives the focus back to a view's button to what is missing, where it held it before `holder` was drawn anew. */
+export function nextHeld(holder: Element): () => void {
+  const at = document.activeElement;
+  const held = at !== null && holder.contains(at) && at.matches("[data-next]");
+  return () => {
+    if (held) holder.querySelector<HTMLElement>("[data-next]")?.focus({ preventScroll: true });
+  };
+}
+
 /** How long a copy button says *Copied*, in milliseconds. */
 const COPIED_MS = 2000;
 
