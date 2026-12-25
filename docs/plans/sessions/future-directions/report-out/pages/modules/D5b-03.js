@@ -66,7 +66,7 @@ export default {
       const left = two + wide * 0.62;
       const lines = wrapped(words, size, wide * 0.37, { weight: 600 });
       const pad = size * 0.5;
-      sheet.rect(left - pad, y - size * 1.15, wide * 0.37 + pad, lines.length * size * 1.35 + size * 0.5, { fill: FRAME, opacity: 0.9 });
+      sheet.rect(left - pad, y - size * 1.15, wide * 0.37 + pad, lines.length * size * 1.35 + size * 0.5, { fill: FRAME });
       sheet.lines(left, y, lines, { weight: 600, fill: colour });
       leader(sheet, left - pad, y - size * 0.35, ...to);
     };

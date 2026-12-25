@@ -21,10 +21,11 @@ export default {
     sheet.line(middle + 20, axis, b, axis, look);
     sheet.text(middle, axis - 102, "friction between the ions", { anchor: "middle", weight: 600 });
     leader(sheet, middle, axis - 96, middle, axis - 20);
-    const tag = "stand-in, from v1's fits";
-    const long = sheet.measure(tag, { weight: 600 }) + size * 1.2;
-    sheet.rect(middle - long / 2, axis + 40, long, size * 1.9, { fill: "#fff3cf", stroke: INK, "stroke-width": 1.4, rx: 4 });
-    sheet.text(middle, axis + 40 + size * 1.3, tag, { anchor: "middle", weight: 600 });
+    // Two lines, so that the tag stands between the two lines that pass it.
+    const tag = ["stand-in,", "from v1's fits"];
+    const long = Math.max(...tag.map((each) => sheet.measure(each, { weight: 600 }))) + size;
+    sheet.rect(middle - long / 2, axis + 40, long, size * 3.2, { fill: "#fff3cf", stroke: INK, "stroke-width": 1.4, rx: 4 });
+    sheet.lines(middle, axis + 40 + size * 1.3, tag, { anchor: "middle", weight: 600 });
     leader(sheet, middle, axis + 40, middle, axis + 17);
 
     // The water round each ion.

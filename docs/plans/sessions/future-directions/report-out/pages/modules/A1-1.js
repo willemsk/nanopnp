@@ -118,7 +118,7 @@ export default {
       // Where the curve is cut at the panel's edge the drawing says so.
       if (wide && values.some((value) => Math.abs(value) > most)) {
         const low = values.find((value) => Math.abs(value) > most) < 0;
-        for (const [x, anchor, way] of [[a, "start", 1], [b, "end", -1]]) sheet.text(x + way * size * 2.9, still ? spare : low ? y0 + tall - size * 0.4 : y0 + size * 1.1, "off the scale", { anchor, fill: MUTED });
+        for (const [x, anchor, way] of [[a, "start", 1], [b, "end", -1]]) sheet.text(x + way * size * 2.9, still ? spare : low ? y0 + tall - size * 0.55 : y0 + size * 1.1, "off the scale", { anchor, fill: MUTED, halo: FRAME });
       }
       if (still) sheet.text((x0 + x1) / 2, view.height && panel.cut ? spare : y0 + size * 1.3, "another scale", { anchor: "middle", weight: 600, halo: FRAME });
       if (frame.bias_mV === 0 && i === 0) sheet.text((x0 + x1) / 2, y0 + tall * 0.3, words.zero, { anchor: "middle", weight: 600 });

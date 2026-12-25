@@ -22,7 +22,8 @@ export default {
     // The inset: from the axis at its left edge to the charged wall at its right.
     const box = { x: middle - 165, y: 2, wide: 190, tall: 112 };
     const wall = box.x + box.wide - 26;
-    const spot = { x: middle - 77, y: axis - half, wide: 14, tall: half };
+    // Wide enough for both lines to the inset to pass between the fixed charges.
+    const spot = { x: middle - 88, y: axis - half, wide: 46, tall: half };
     leader(sheet, box.x, box.y + box.tall, spot.x, spot.y);
     leader(sheet, box.x + box.wide, box.y + box.tall, spot.x + spot.wide, spot.y);
     sheet.rect(spot.x, spot.y, spot.wide, spot.tall, { fill: "none", stroke: EDGE, "stroke-width": 1.4 });

@@ -37,7 +37,8 @@ export default {
 
     const top = y0 + size * 1.5;
     sheet.text(middle, top, "where a negative analyte would be", { anchor: "middle", weight: 600 });
-    leader(sheet, middle, top + 6, middle, axis - r - 3);
+    // Beside the middle charge, because a line through a minus reads as a plus.
+    leader(sheet, middle + 30, top + 6, middle + 30, axis - Math.sqrt(r * r - 30 * 30) - 3);
     const foot = y1 + size * 1.7;
     leader(sheet, middle + 16, axis + r - 12, middle + 16, foot - size);
     sheet.text(middle, foot, "blocked volume", { anchor: "middle", weight: 600 });

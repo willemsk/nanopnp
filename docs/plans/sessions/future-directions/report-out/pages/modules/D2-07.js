@@ -32,7 +32,7 @@ export default {
       sheet.group({ opacity: 0.62 }, () => {
         for (const [out, up] of CLOUD) for (const way of [-1, 1]) {
           // The struck-through arrow has its own place above the axis at the right mouth.
-          if (i && way < 0 && up > 10) continue;
+          if (i && way < 0 && (up > 10 || out <= 10)) continue;
           ion(sheet, 1, face + side * out, axis + way * up, 7);
         }
       });

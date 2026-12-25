@@ -35,10 +35,11 @@ export default {
       for (const [a, b] of points) leader(sheet, x, y + (up ? size * 0.4 : -size), middle + a, axis + b);
       sheet.text(x, y, words, { anchor: "middle", weight: 600 });
     };
-    label(middle - 160, true, "Na⁺", [[-160, -46]]);
-    label(middle + 72, true, "Cl⁻", [[63, -50]]);
-    label(middle + 34, false, "further ions", [[34, 51], [-10, -15]]);
-    label(middle - 126, false, "buffer and H⁺", [[-133, 52], [-189, 32]]);
+    // Each name stands where its lines pass between the fixed charges.
+    label(middle - 172, true, "Na⁺", [[-160, -46]]);
+    label(middle + 66, true, "Cl⁻", [[63, -50]]);
+    label(middle + 19, false, "further ions", [[34, 51], [-10, -15]]);
+    label(middle - 116, false, "buffer and H⁺", [[-133, 52], [-189, 32]]);
 
     // Each question is a tag, at the left, over and at the right of the pore.
     const tag = (x, y, wide, [part, asked], anchor = "start") => {

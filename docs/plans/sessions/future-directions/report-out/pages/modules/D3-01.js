@@ -20,9 +20,9 @@ export default {
       for (const x of others) analyte(sheet, x, axis, r);
     });
     analyte(sheet, middle, axis, r);
-    force(sheet, middle, axis, 78);
+    force(sheet, middle, axis, 66);
     sheet.text(middle, axis - r - size * 0.7, "analyte", { anchor: "middle", weight: 600 });
-    sheet.text(middle + 58, axis + size * 1.7, "force", { anchor: "middle", weight: 600 });
+    sheet.text(middle + 57, axis + size * 1.7, "force", { anchor: "middle", weight: 600 });
 
     const line = axis + half + 66;
     sheet.text(106, line, "other positions", { anchor: "middle", weight: 600 });

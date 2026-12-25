@@ -66,7 +66,8 @@ export default {
     sheet.text(inside(0.18), foot, "pore", { anchor: "middle", weight: 600 });
     leader(sheet, inside(0.18), foot - size, inside(0.18), axis + row - 4);
     sheet.text(inside(0.68), foot, "charged wall", { anchor: "middle", weight: 600 });
-    leader(sheet, inside(0.68), foot - size, inside(0.68), axis + half + 1);
+    // The line passes between two fixed charges, so that no sign reads as a plus.
+    leader(sheet, inside(0.636), foot - size, inside(0.636), axis + half + 1);
 
     // What the model returns.
     const from = x1 + size * 2.4;
