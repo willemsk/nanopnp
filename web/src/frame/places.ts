@@ -114,7 +114,7 @@ function keep(): void {
   const root = store.laidOut();
   if (root === null || last === null) return;
   const { trail, shown } = store.get();
-  state.set(OWNER, root, { ...last, trail, shown });
+  state.set(OWNER, root, { ...last, trail, shown, mark: store.mark() });
 }
 
 /**
@@ -124,8 +124,10 @@ function keep(): void {
 export function takeKept(): boolean {
   const root = store.laidOut();
   if (root === null) return false;
-  const kept = state.get(OWNER, root) as (Place & { trail?: Place[]; shown?: Record<string, string> }) | undefined;
-  if (kept === undefined) {
+  const kept = state.get(OWNER, root) as
+    | (Place & { trail?: Place[]; shown?: Record<string, string>; mark?: string | null })
+    | undefined;
+  if (kept === undefined || store.outlived(kept.mark)) {
     state.select(null);
     return false;
   }

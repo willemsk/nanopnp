@@ -43,6 +43,7 @@ from nanopnp.gui.workbench.interface import (
     Upload,
 )
 from nanopnp.gui.workbench.suites import OWN, SIDES
+from nanopnp.gui.workbench.suites.served import ANOTHER_PROJECT
 from nanopnp.io.project import ITEM_KINDS
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -85,6 +86,9 @@ PACKAGE = "nanopnp"
 
 TAB_HEADER = "X-Nanopnp-Tab"
 """The header a page sends its tab's id in with each read and write (``Context.tab``)."""
+MADE_HEADER = "X-Nanopnp-Made"
+"""The header a page names the project it laid out in with each write, by the mark of
+``Opened.made``, or by ``none`` for a project which this server only opened."""
 TAB_MOST = 64
 """The longest tab id taken; a longer one is cut, as a page sends a 36-character UUID."""
 
@@ -313,6 +317,16 @@ def _tab(request: Request) -> str:
     return request.headers.get(TAB_HEADER, "")[:TAB_MOST]
 
 
+def _replaced(opened: Opened, values: dict[str, object], mark: str | None) -> bool:
+    # Whether the page laid out an earlier project of the folder that its write names. A write
+    # that sends no mark, as a script's, names the project by its folder alone; a folder where this
+    # server made no project holds the one that every page laid out.
+    project = opened.project
+    if mark is None or project is None or values.get("root") != str(project.root):
+        return False
+    return opened.made.get(project.root, mark) != mark
+
+
 def _held(request: Request) -> frozenset[str]:
     return frozenset(filter(None, request.headers.get(HELD_HEADER, "").split(",")))
 
@@ -439,12 +453,15 @@ def _write_followed(
     context: Context,
     values: dict[str, object],
     recording: Recording | None,
+    mark: str | None,
 ) -> Response:
     # A change another process made is named before the write, so that the step holds the
     # write's alone; what the write wrote is then taken silently.
     if called[0] == console.PLUGIN:
         # The console's writes write none of the project's files, and an interrupt waits on no
         # other write: its source's changes are another process's, which the follower finds.
+        if _replaced(opened, values, mark):
+            return _refusal(ANOTHER_PROJECT, 422)
         # Its stamps taken first, so that a source run before the pump's first poll is found.
         opened.follow.seen(opened)
         return _call("writes", *called, context, values, recording)
@@ -452,6 +469,9 @@ def _write_followed(
     # The two looks at the project's files take the turn, as a read does; the handler does not,
     # since it may wait on another process.
     with follow.lock:
+        # Asked under the lock, so that no project is made between the question and the write.
+        if _replaced(opened, values, mark):
+            return _refusal(ANOTHER_PROJECT, 422)
         with TURN.taken():
             caught = follow.catch_up(opened)
         if caught:
@@ -564,20 +584,23 @@ def install(
             return _refusal(read, 422)
         values, form = read
         try:
-            return await _write(plugin, name, values, _tab(request))
+            mark = request.headers.get(MADE_HEADER)
+            return await _write(plugin, name, values, _tab(request), mark)
         finally:
             # Each file sent is closed, its spooled copy freed, once the write has returned.
             if form is not None:
                 await form.close()
 
-    async def _write(plugin: str, name: str, values: dict[str, object], tab: str) -> Response:
+    async def _write(
+        plugin: str, name: str, values: dict[str, object], tab: str, mark: str | None
+    ) -> Response:
         host = Host(opened, plugin, events)
         context = Context(opened.project, look=frame.look(opened), host=host, tab=tab)
         # Recorded over the history of the project open when the write arrives.
         history = None if (plugin, name) in frame.UNRECORDED else opened.history()
         recording = None if history is None else history.recording(context, values)
         answer = await run_in_threadpool(
-            _write_followed, opened, events, (plugin, name), context, values, recording
+            _write_followed, opened, events, (plugin, name), context, values, recording, mark
         )
         kept = recording is not None and recording.kept is not None
         # A write refused after it wrote is still a step, and an undo refused after it emptied

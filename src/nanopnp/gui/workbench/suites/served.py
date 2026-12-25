@@ -56,6 +56,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.project import ItemKind
 
 __all__ = [
+    "ANOTHER_PROJECT",
     "EXPOSE",
     "FILE_TOPICS",
     "ITEM_TOPICS",
@@ -252,6 +253,10 @@ def misread_field(model: BuiltModel, path: str, look: Look) -> dict[str, Any]:
     return {**shown, "held": None, "refusal": wrong.at_field(look), "tone": "blocks"}
 
 
+ANOTHER_PROJECT = "This tab shows another project. Reload it."
+"""What a write is refused with whose page laid out another project than the one open."""
+
+
 class Named(Protocol):
     """A model a side reads or writes: its project and its name."""
 
@@ -266,7 +271,7 @@ def project_of(context: Context, root: str | None) -> Project:
         raise InvalidValueError("No project is open. Open or create one first.")
     # A write that names no project cannot be told from a stale tab's, so it is refused too.
     if root != str(current.root):
-        raise InvalidValueError("This tab shows another project. Reload it.")
+        raise InvalidValueError(ANOTHER_PROJECT)
     return current
 
 

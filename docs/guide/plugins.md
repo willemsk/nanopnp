@@ -316,7 +316,8 @@ models under Physics, studies under Study, and a plugin's items under its own su
   `building`, `built`, `stale`, `blocked`) structures directly. Set `held=True` on the state of a
   tool whose form lets no value of the item be set, and selecting the item opens its first tool
   that is not held. Every write receives `root` (the open
-  project directory) so handlers can reject stale browser tabs cleanly, and may return
+  project directory) so handlers can reject stale browser tabs cleanly. The workbench itself refuses
+  a write from a tab that still shows an earlier project of the same folder. A write may return
   `{"select": "<kind>/<name>"}` (optionally with `"tool": "<plugin>:<noun>"`) to jump to another
   item or suite tool. When a queue row opens a tool (such as Study's *Runs*), the next `shown`
   write also carries `entry` (the queue entry index).

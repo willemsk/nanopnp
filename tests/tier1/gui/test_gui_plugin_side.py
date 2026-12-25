@@ -9,6 +9,7 @@ import os
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, cast
 from urllib.parse import urlsplit
 
 import pytest
@@ -90,7 +91,7 @@ def closed(context):
     return KEPT[-1].closed
 
 
-def tab(context, file=None):
+def tab(context, file=None, root=None):
     return context.tab
 
 
@@ -411,6 +412,49 @@ def test_ver118_l_a_read_a_json_write_and_a_file_write_hand_the_tab_to_the_handl
 def test_ver118_l_a_call_sent_without_a_tab_answers_the_empty_tab(served: Served) -> None:
     assert served.read("probe", "tab") == ""
     assert served.write("probe", "tab", {}) == ""
+
+
+def test_ver126_p_a_write_marked_with_an_earlier_project_of_the_folder_is_refused(
+    served: Served, tmp_path: Path
+) -> None:
+    # The folder alone let a tab whose event stream was cut write into the project made in place of
+    # the one it shows. The file route is the browser's upload, which sends its headers apart.
+    def project() -> dict[str, Any]:
+        return cast("dict[str, Any]", served.read("frame", "project"))
+
+    def write(values: dict[str, object], mark: str | None) -> list[tuple[int, object]]:
+        marked = {} if mark is None else {"X-Nanopnp-Made": mark}
+        body, boundary = _multipart(values, "small.bin", b"probe")
+        answers = []
+        for sent, kind in (
+            (json.dumps(values).encode(), "application/json"),
+            (body, f"multipart/form-data; boundary={boundary}"),
+        ):
+            connection = http.client.HTTPConnection(served.host, served.port, timeout=30)
+            headers = {"Cookie": served.cookie, "Content-Type": kind, **marked}
+            connection.request("POST", "/api/write/probe/tab", body=sent, headers=headers)
+            answer = connection.getresponse()
+            answers.append((answer.status, json.loads(answer.read()).get("refusal")))
+            connection.close()
+        return answers
+
+    taken: list[tuple[int, object]] = [(200, None)] * 2
+    refused: list[tuple[int, object]] = [(422, "This tab shows another project. Reload it.")] * 2
+    before = project()
+    root = str(tmp_path / "made")
+    served.write("frame", "new-project", {"path": root})
+    try:
+        mark = project()["made"]
+        assert write({"root": root}, mark) == taken
+        assert write({"root": root}, "0" * 32) == refused
+        assert write({"root": root}, "none") == refused, "a page of a project only opened here"
+        assert write({"root": root}, None) == taken, "a script names the folder alone"
+        assert write({}, "none") == taken, "a write of no project, as one that opens another"
+    finally:
+        served.write("frame", "open-project", {"path": before["root"]})
+    assert "made" not in project()
+    # After a restart the server knows no mark, and the page's project is the one it holds.
+    assert write({"root": before["root"]}, mark) == taken
 
 
 # Kept out of the example's browser tests, so that the push gate finds a copy left behind.

@@ -62,7 +62,7 @@ from nanopnp.gui.workbench.interface import Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites import OWN
 from nanopnp.gui.workbench.suites.molecular import FETCH_OFF, FETCH_SETTING
-from nanopnp.gui.workbench.suites.served import FILE_TOPICS, refused
+from nanopnp.gui.workbench.suites.served import ANOTHER_PROJECT, FILE_TOPICS, refused
 from nanopnp.io.case import said
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
@@ -171,7 +171,14 @@ class ItemView(BaseModel):
 
 
 class ProjectView(BaseModel):
-    """The project open, its items by kind, the current item and the recent projects."""
+    """The project open, its items by kind, the current item and the recent projects.
+
+    Parameters
+    ----------
+    made
+        The mark of a project that this server made, by which a page that shows an earlier one of
+        the same folder reads that it is another; None, and not sent, where it only opened it.
+    """
 
     name: str | None
     root: str | None
@@ -179,6 +186,7 @@ class ProjectView(BaseModel):
     items: dict[str, list[ItemView]]
     current: str | None
     recent: list[str]
+    made: str | None = None
 
 
 class ProblemView(BaseModel):
@@ -404,7 +412,7 @@ def _project(context: Context, root: str | None) -> Project:
         raise InvalidValueError("No project is open. Open or create one first.")
     # A write that names no project cannot be told from a stale tab's, so it is refused too.
     if root != str(current.root):
-        raise InvalidValueError("This tab shows another project. Reload it.")
+        raise InvalidValueError(ANOTHER_PROJECT)
     return current
 
 
@@ -673,6 +681,7 @@ class FrameSide:
             ]
             for kind in _listed_kinds()
         }
+        made = None if current is None else self.opened.made.get(current.root)
         return ProjectView(
             name=None if current is None else current.name,
             root=None if current is None else str(current.root),
@@ -680,7 +689,8 @@ class FrameSide:
             items=items,
             current=None if current is None else current.window.current,
             recent=[str(folder) for folder in recent_projects()],
-        ).model_dump(mode="json")
+            made=made,
+        ).model_dump(mode="json", exclude={"made"} if made is None else None)
 
     def tree(self, context: Context) -> object:
         """Return the project by study: its models, runs and sweep, and the unused count."""

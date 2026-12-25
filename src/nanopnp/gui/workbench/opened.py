@@ -8,6 +8,7 @@ import threading
 import time
 from collections.abc import Callable, Hashable, Iterable
 from pathlib import Path
+from uuid import uuid4
 
 from nanopnp.api.project import Project
 from nanopnp.core.paths import remember_project
@@ -75,6 +76,8 @@ class Opened:
         """What makes the open project's runs out of date, as far as it was asked."""
         self.cleaned = 0
         """How often the open project's store was cleaned, which what a run would build turns on."""
+        self.made: dict[Path, str] = {}
+        """A mark of each project made here, by its folder, which tells it from an earlier one."""
         self.consoles = Consoles()
         """The Python consoles of the bottom panel, one per project, which the server ends."""
 
@@ -145,9 +148,11 @@ class Opened:
     def forget(self, root: Path) -> None:
         """Forget what is held here and by the suites for the project folder ``root``.
 
-        Its queue is stopped, and its console and its notebook server are ended.
+        Its queue is stopped, and its console and its notebook server are ended. The project made
+        in its place gets a mark of its own.
         """
         with self._lock:
+            self.made[root] = uuid4().hex
             queue = self.queues.pop(root, None)
             self.histories.pop(root, None)
             names = (root, str(root))

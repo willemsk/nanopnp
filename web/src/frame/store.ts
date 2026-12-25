@@ -21,6 +21,8 @@ export interface ProjectView {
   items: Record<string, Item[]>;
   current: string | null;
   recent: string[];
+  /** The mark of a project the server made; absent where it only opened it. */
+  made?: string;
 }
 
 export interface Problem {
@@ -404,6 +406,8 @@ const PROJECT_WRITES = new Set([
 // The project this page laid out, by its folder, as the first read of the project found it; undefined before it.
 // The server holds one project for every tab, and refuses a project's write from a page that laid out another.
 let laidOut: string | null | undefined;
+// Its mark, null where the server made no project there: one made since in the same folder has another.
+let laidOutMark: string | null = null;
 
 let current: FrameState = {
   project: null,
@@ -491,10 +495,14 @@ export function restarted(gone: { label: string; job?: boolean }[]): string {
 /** A project's write refused because the server holds another project than the page laid out; a notice told why. */
 export class Stale extends Refused {}
 
+/** Whether `project` is another than this page laid out, in another folder or made since in the same. */
+const another = ({ root, made }: ProjectView): boolean =>
+  (root ?? null) !== (laidOut ?? null) || (made !== undefined && made !== laidOutMark);
+
 // Whether the server holds another project than this page laid out; a failed read says it does not.
 const stale = async (): Promise<boolean> =>
   read<ProjectView>("project").then(
-    (now) => now.root !== laidOut,
+    (now) => another(now),
     () => false,
   );
 
@@ -538,13 +546,23 @@ export const store = {
 
   async project(): Promise<void> {
     await latest<ProjectView>("project", (project) => {
-      if (laidOut === undefined) laidOut = project.root;
+      if (laidOut === undefined) {
+        laidOut = project.root;
+        laidOutMark = project.made ?? null;
+        server.laidOut(laidOutMark);
+      }
       set({ project });
     });
   },
 
   /** The folder of the project this page laid out, null where it laid out none. */
   laidOut: (): string | null => laidOut ?? null,
+  /** Its mark, by which what a tab keeps of it is told from what it kept of an earlier project in the same folder. */
+  mark: (): string | null => laidOutMark,
+  /** Whether what a tab kept with `mark` is an earlier project's; a server that made none in the folder tells of none. */
+  outlived: (mark: string | null | undefined): boolean => laidOutMark !== null && mark !== laidOutMark,
+  /** Whether the server came to hold another project than this page laid out, in another folder or the same. */
+  replaced: (): boolean => (current.project === null ? store.laidOut() !== null : another(current.project)),
   async problems(): Promise<void> {
     await latest<Problem[]>("problems", (problems) => set({ problems }));
   },

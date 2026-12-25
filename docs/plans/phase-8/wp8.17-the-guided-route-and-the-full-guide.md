@@ -8,7 +8,7 @@ the standing rule on a part's review (RUL-p1078-1). Lanes where they pay and a s
 author's answers before planning (RUL-p722-1; RUL-p986-1). It inherits the Phase 8 plan's entry, its criteria 10, 11 and
 12, WB-139, and the review items REV-240 (the safeguards), REV-241 (the PQR), REV-242 (point 2), REV-249, REV-8.08-1 and
 REV-8.08-3. Its rulings are
-[RUL-8.17-1 to RUL-8.17-8](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md).
+[RUL-8.17-1 to RUL-8.17-9](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.17 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -58,7 +58,7 @@ It depends on nothing unmerged: WP8.16 merged as `v0.9.0-alpha.28`. The composer
 | D8. A copy brought in from another project | A full copy that an import or the Library brings in drops the name of the model it was copied from, unless that model is a file of this project | REV-242's point 2; §5.3.1; ruled by the author (RUL-8.17-6; WB-155) |
 | D9. What the server holds of a model | Every state held by a model's or a study's name (staged edits, drafts, looks, picks, ticks, dismissed warnings) is forgotten where the workbench creates or deletes that item, and follows a rename. Each suite registers its own, the Library too, and a test creates, renames and deletes an item against each | REV-8.08-3; decided by the plan |
 | D10. The guide | `docs/guide/workbench.md` stays at its address as the overview: installing, starting, the window, the project, settings, undo. Its suite sections move to pages of their own under `docs/guide/workbench/`, beside a page for the route, and each heading that moves leaves a line and a link, so that every present anchor still leads somewhere. Each page has a current picture, the Library's among them, which has none today | AW3; criterion 12; VER-45; decided by the plan |
-| D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 8: new models and safe deletion), part 2 (items 9 to 16: the first study, the next actions and the route), part 3 (nine items: 17 to 21 for the guide, the measures, the records and the digest, and the author's additions, 22 to 25, all built before item 20: what is held for a folder where another project is made, and three faults that the reviews found). Each part is reviewed as `stack.md`'s *Reviewing each part as it is built* says (RUL-p1078-1), and what the review of a part below the top leaves open goes to the author once per review (RUL-p1078-2) | Each part passes the gate alone and reads apart; ruled by the author (RUL-p986-1; RUL-8.17-1, superseded by RUL-p1078-1, in the author's words: "Additionally, the plan should review each PR part once its CI turns green.") |
+| D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 8: new models and safe deletion), part 2 (items 9 to 16: the first study, the next actions and the route), part 3 (ten items: 17 to 21 for the guide, the measures, the records and the digest, and the author's additions, 22 to 26, all built before item 20 closes: what is held for a folder where another project is made, three faults that the reviews found, and the writes of a tab whose connection was lost). Each part is reviewed as `stack.md`'s *Reviewing each part as it is built* says (RUL-p1078-1), and what the review of a part below the top leaves open goes to the author once per review (RUL-p1078-2) | Each part passes the gate alone and reads apart; ruled by the author (RUL-p986-1; RUL-8.17-1, superseded by RUL-p1078-1, in the author's words: "Additionally, the plan should review each PR part once its CI turns green.") |
 | D12. Lanes | Serial | About 860 minutes serial against 795 with the one candidate split, inside part 2: the route (items 13 and 14, 155 minutes) beside the next actions (item 11, 80). The 65 saved are under a quarter of the build, 215, and the split fails *Disjoint files*, since both change the recorded answers that the page's tests read. Ruled by the author (RUL-p722-1) and decided by the plan |
 | D13. The digest | One digest, in the top part: the start, the first study, each step's card, the deletion's dialogs, a PQR model, and one empty state a suite | §8.4.4; RUL-P8.3-5; decided by the plan |
 
@@ -445,6 +445,13 @@ the server made the project open; the page reloads where the mark is another tha
 place and route count only under the mark that they were kept with. A server that restarts sends no mark, which reloads
 nothing.
 
+**Item 26.** Added at the build of item 20 (RUL-8.17-9). The browser test (q) was run first on `7517338`: with the
+event stream cut, a temperature typed in the tab went into the new project's model of the same name. The page sends
+the mark that it laid out, or `none`, in the header `X-Nanopnp-Made` of every write, a plugin's too, and
+`app.py:_replaced` refuses a write that names the held project's folder under another mark. It asks under the lock that
+orders the writes, before the write is called or recorded. The frame's notice then holds *Reload*, as for a tab that
+shows another folder's project.
+
 **Item 17.** `docs/guide/workbench/` holds `route.md`, `library.md`, `physics.md`, `continuum.md`, `molecular.md`,
 `meso.md`, `study.md`, `analysis.md` and `python.md` (Python beside the workbench, the console). Each present heading of
 `docs/guide/workbench.md` that moves stays there with its anchor, one sentence and a link.
@@ -515,8 +522,8 @@ Part 2.
   **Executor:** main
 - [x] 16. Close part 2 (D11); done when it lands and its pull request is open. **Executor:** main
 
-Part 3. Items 22 to 25 are the author's additions (RUL-8.17-7, RUL-8.17-8). Item 22 is built first, and items 23 to 25
-after the checkpoint, before item 20.
+Part 3. Items 22 to 26 are the author's additions (RUL-8.17-7 to RUL-8.17-9). Item 22 is built first, and items 23 to
+26 after the checkpoint, before item 20 closes.
 
 - [x] 22. `gui/workbench/{held,opened,frame,follow,outdated,console,notebooks}.py`, `gui/web/{builds,continuum,meso,
   molecular,physics}.py`, the seven suites, §5.3.5 (D9; RUL-8.17-7); done when VER-126 (p) in
@@ -532,9 +539,12 @@ after the checkpoint, before item 20.
 - [x] 24. `structure/read.py:load_universe`, `structure/orient.py`, `gui/web/route.py`, §5.2's NOTE on stage 1 (finding
   15 of the same review; RUL-8.17-8); done when VER-48 in `tests/tier1/structure/test_structure_stage.py` refuses each
   damaged file in words, and `tests/tier1/api/test_project_first.py` passes. **Executor:** main
-- [ ] 25. `gui/workbench/{opened,frame}.py`, `web/src/main.tsx`, `web/src/frame/{store,places,commands}.ts`, §5.3.5
+- [x] 25. `gui/workbench/{opened,frame}.py`, `web/src/main.tsx`, `web/src/frame/{store,places,commands}.ts`, §5.3.5
   (RUL-8.17-8, over RUL-8.17-7); done when VER-126 (p) in `tests/tier1/gui/test_gui_frame_side.py` and (q) in
   `tests/gui/frame/test_gui_first_study.py` pass. **Executor:** main
+- [x] 26. `gui/workbench/app.py`, `suites/served.py`, `web/src/platform/server.ts`, `web/src/frame/store.ts`,
+  `docs/guide/plugins.md`, §5.3.5 (RUL-8.17-9); done when VER-126 (p) in `tests/tier1/gui/test_gui_plugin_side.py` and
+  (q) in `tests/gui/frame/test_gui_first_study.py` pass, the second failing without the change. **Executor:** main
 - [ ] 20. The kit's marks K1, K2, `cut`, `words`, K3 and K11 over the new states, in `docs/design/audit/wp8.17.json`,
   with the walk of WCAG 2.2's criteria that the route's layer meets; the review items of the status line closed;
   `changelog.d/wp8.17.md`; the phase plan's entry and this plan's Outcomes (D13); done when the code and review say so.
@@ -554,12 +564,12 @@ file with `NANOPNP_REQUIRE_BROWSER=1`. No assertion has a tolerance: each compar
 | `tests/tier1/api/test_project_first.py`, new | 1 | VER-126 (a) | `pore.py:cut((100, 130))`, also copied under each of the three file names; the tube of `tests/conftest.py:write_tube_pdb` with its residues renamed to water; a PQR file written by hand; the shipped example by `structure_file`, read with `gzip` and by `chain_group`, and given to `first_study`, which builds nothing; the project folder's bytes before and after |
 | `tests/tier1/gui/test_gui_molecular_side.py` | 1 | VER-126 (f) | The state `pore` with an empty model; a PQR file written by hand, whole and broken |
 | `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_history.py`, `test_gui_analysis_side.py`, `test_gui_library_side.py`, `test_gui_follow.py` | 1 | VER-126 (g), (h) | The state `shared`, a queue entry that waits, and a run of its study written by `test_project_deleted.py`'s helper; the files' bytes, the project file's list and the history's steps after each write, undo and redo; the `first-study` write with `example` on an empty project; every callback that `Opened.follows` holds, so a suite that keeps a value and registers none is found by the walk of each side's dictionaries, the Library's `_Shown` among them |
-| `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_library_side.py` | 1 | VER-126 (p) | The state `charged-tube` and a second project, each filled in every place that `tests/gui/gui_named.py` finds by its walk; the first folder removed and made again from the state's case file |
+| `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_library_side.py`, `test_gui_plugin_side.py` | 1 | VER-126 (p) | The state `charged-tube` and a second project, each filled in every place that `tests/gui/gui_named.py` finds by its walk; the first folder removed and made again from the state's case file |
 | `tests/tier1/gui/test_gui_scenes.py` | 1 | VER-126 (j) | The states `empty` and `shared`, and a first study unbuilt; every served form and scene of the seven suites, walked by the tools' list |
 | `tests/tier1/gui/test_gui_route.py`, new | 1 | VER-126 (i), (k) | A project walked by the server's writes over the cut of 2WCD, the store's entries for (i) those of `pore.py:build`, and for the bias set with nothing built the deposited cut with one write of the bias; for (k) a mesh of size scale 5 in a reservoir of 30 nm, about 25 s in all, marked `ci`; the run record's `conductance_S` |
 | `web/tests/frame/{route,first.empty,project,settings}.test.ts` | component | VER-126 (l), (n) | Recorded answers of `project/charged-tube`, `panes/empty` and `project/shared`; the route's answer changed by step in the test; the elements at the lit control's corners by `document.elementFromPoint`; the third removal in the test of the two that stand, with the setting `confirm` off |
 | `web/tests/views/{map,plot,table,molecule}.test.ts` | component | VER-126 (m) | Each view's recorded scene emptied in the test and given a `next` |
-| `tests/gui/frame/test_gui_first_study.py`, new | browser | VER-126 (o) | A server of its own on an empty project; the files read from disk |
+| `tests/gui/frame/test_gui_first_study.py`, new | browser | VER-126 (o), (q) | A server of its own on an empty project, and one of the state `charged-tube` whose folder the test empties; the files read from disk |
 | `docs/` built strictly | none | VER-45 | `uv run just docs` |
 
 (e)'s *no other run* has one assertion for each kind that must stay: another study's run, its sweep's point, a run of a
