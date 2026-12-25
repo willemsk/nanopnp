@@ -1,0 +1,22 @@
+{
+ "title": "This project",
+ "columns": ["Model", "Description", "Used by", "State", "Source"],
+ "rows": [],
+ "notes": ["This project holds no model yet."],
+ "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
+ "keys": [],
+ "picked": [],
+ "filter": true,
+ "writes": {"pick": "library/pick", "edit": null, "paste": null, "fold": null},
+ "context": {"root": "/project"},
+ "groups": [],
+ "tips": [],
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

@@ -1,0 +1,20 @@
+[
+ {
+  "id": "continuum:region",
+  "title": "Region",
+  "paths": ["geometry.membrane.thickness_nm", "geometry.membrane.centre_z_nm", "geometry.reservoir.radius_nm", "charge.exclusion_offset_nm", "geometry.pore.radius_nm"],
+  "topics": ["continuum:model", "frame:queue", "frame:store"]
+ },
+ {
+  "id": "continuum:mesh",
+  "title": "Mesh",
+  "paths": ["numerics.mesh.backend", "numerics.mesh.size_scale", "numerics.mesh.maxh_nm", "numerics.mesh.sizes.protein_nm", "numerics.mesh.sizes.electrolyte_nm", "numerics.mesh.sizes.arc_nm", "numerics.mesh.sizes.axis_in_pore_nm", "numerics.mesh.wall_h_nm"],
+  "topics": ["continuum:model", "frame:queue", "frame:store"]
+ },
+ {
+  "id": "continuum:exposed",
+  "title": "Exposed values",
+  "paths": [],
+  "topics": ["continuum:model", "frame:queue", "frame:store"]
+ }
+]

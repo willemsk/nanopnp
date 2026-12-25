@@ -357,6 +357,10 @@ said in `tests/data/structures/README.md`.
 **Item 10.** While a project holds no model and no study, the view area shows one panel, `FirstStudy.tsx`, in place of
 its views in every suite. The start page's *Guided route* runs `app:new-project` and then `app:route`.
 
+> **Outcome — the panel leaves the Library and a plugin's suite as they are.** An empty project makes its first model,
+> or takes a shipped one, in the Library's views, and a plugin's suite shows the plugin's own items, so the panel stands
+> in the six other suites. The component test reads a recorded folder of its own, `project/empty-project`.
+
 **Item 11.** `suites/served.py:to_tool(item, tool)` stands beside `to_field`. `FormTable`, and in `scenes.py` the map's
 head, `PlotScene`, `TableScene` and `MoleculeScene`, gain `next: Action | None`, drawn as a button under the empty
 sentence by one function of `web/plugins/views/chrome.ts`. The four commands are `app:show-tool`, `app:show-field`,
@@ -435,7 +439,7 @@ Part 2.
   when VER-126 (a) in `tests/tier1/api/test_project_first.py`, new, (g)'s first study and (h) for the items that it
   makes in `test_gui_frame_side.py` and `test_gui_history.py`, and `test_gui_molecular_side.py` pass.
   **Executor:** main
-- [ ] 10. `web/src/frame/FirstStudy.tsx`, new, `ViewArea.tsx`, `commands.ts`, `store.ts`, `writes.json`, the start's and
+- [x] 10. `web/src/frame/FirstStudy.tsx`, new, `ViewArea.tsx`, `commands.ts`, `store.ts`, `writes.json`, the start's and
   the empty project's states of `frame.states.json` (D1, D2); done when VER-126 (n)'s first study, the example pore's
   button with it, in `web/tests/frame/first.empty.test.ts`, new, and
   `tests/gui/states/test_gui_states_empty_refused.py` pass. **Executor:** main

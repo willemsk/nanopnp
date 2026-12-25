@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { Refused, server } from "../platform/server";
+import type { Sending } from "../workbench-api";
 
 export interface Item {
   name: string;
@@ -344,6 +345,7 @@ const PROJECT_WRITES = new Set([
   "workspace",
   "import-case",
   "new-study",
+  "first-study",
   "clone-study",
   "delete-study",
   "fork-for-study",
@@ -474,6 +476,17 @@ const ran = (queue: QueueView): string =>
     .map((entry) => `${entry.number} ${entry.status}`)
     .join("\n");
 
+/** Run a write of the project this page laid out, and say in a notice where the server holds another. */
+async function ofLaidOut<T>(call: (root: string | null) => Promise<T>): Promise<T> {
+  try {
+    return await call(laidOut ?? null);
+  } catch (error) {
+    if (!(error instanceof Refused) || !(await stale())) throw error;
+    notices.notify(OWNER, error.refusal, { label: "Reload", command: "app:reload" });
+    throw new Stale(error.refusal);
+  }
+}
+
 export const store = {
   get: (): FrameState => current,
   set,
@@ -593,13 +606,12 @@ export const store = {
    */
   async write<T>(name: string, values: Record<string, unknown> = {}): Promise<T> {
     if (!PROJECT_WRITES.has(name)) return server.write<T>(OWNER, name, values);
-    try {
-      return await server.write<T>(OWNER, name, { ...values, root: laidOut ?? null });
-    } catch (error) {
-      if (!(error instanceof Refused) || !(await stale())) throw error;
-      notices.notify(OWNER, error.refusal, { label: "Reload", command: "app:reload" });
-      throw new Stale(error.refusal);
-    }
+    return ofLaidOut((root) => server.write<T>(OWNER, name, { ...values, root }));
+  },
+
+  /** Call a write that acts on the project with a file of this computer beside its values, as {@link store.write}. */
+  async upload<T>(name: string, file: File, sending: Sending): Promise<T> {
+    return ofLaidOut(async (root) => (await server.upload<T>(OWNER, name, { root }, { file }, sending)).value);
   },
 
   /** A setting's value, or its default where the settings are not read yet. */
@@ -627,6 +639,13 @@ export function setFrame(patch: Partial<FrameSizes>): void {
     ? { ...frame, rail_folded: true, properties_folded: true, bottom_folded: true, focus: false }
     : frame;
   set({ frame: { ...base, ...patch } });
+}
+
+const ITEM_KINDS = ["molecular", "continuum", "physics", "study"];
+
+/** Whether a project is open that holds no model and no study yet: its first study starts from one structure. */
+export function unstarted(project: ProjectView | null): boolean {
+  return project?.name != null && ITEM_KINDS.every((kind) => (project.items[kind] ?? []).length === 0);
 }
 
 export const useFrame = (): FrameState => useSyncExternalStore(store.subscribe, store.get);

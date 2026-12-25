@@ -154,9 +154,7 @@ def expand(steps: list[Any]) -> list[str | dict[str, Any]]:
 
 
 OPEN_SPLIT = expand(["@open-split"])
-SERVERS: dict[str, tuple[str, bool]] = {
-    name: (server["state"], server["recent"]) for name, server in SPEC["servers"].items()
-}
+SERVERS: tuple[str, ...] = tuple(SPEC["servers"])
 # A state naming its `theme` chooses that theme in its steps, so it is shot in that scheme alone.
 BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]], tuple[str, ...]]] = [
     (

@@ -1,0 +1,32 @@
+[
+ {
+  "id": "analysis:data",
+  "title": "Data",
+  "paths": [],
+  "topics": ["analysis:results", "frame:queue", "frame:store", "study:stale", "analysis:scrub"]
+ },
+ {
+  "id": "analysis:definitions",
+  "title": "Definitions",
+  "paths": [],
+  "topics": ["analysis:results", "frame:queue", "frame:store", "study:stale", "analysis:scrub"]
+ },
+ {
+  "id": "analysis:marks",
+  "title": "Probes and cuts",
+  "paths": [],
+  "topics": ["analysis:results", "frame:queue", "frame:store", "study:stale", "analysis:scrub"]
+ },
+ {
+  "id": "analysis:quantities",
+  "title": "Quantities",
+  "paths": [],
+  "topics": ["analysis:results", "frame:queue", "frame:store", "study:stale", "analysis:scrub"]
+ },
+ {
+  "id": "analysis:group",
+  "title": "Plot group",
+  "paths": [],
+  "topics": ["analysis:results", "frame:queue", "frame:store", "study:stale", "analysis:scrub"]
+ }
+]

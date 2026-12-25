@@ -1,0 +1,130 @@
+{
+ "interface": 0,
+ "plugins": [
+  {
+   "name": "about",
+   "title": "About",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/about/",
+   "api": 0,
+   "module": "index.js",
+   "styles": [],
+   "error": null
+  },
+  {
+   "name": "analysis",
+   "title": "Analysis",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/analysis/",
+   "api": 0,
+   "module": "index.js",
+   "styles": [],
+   "error": null
+  },
+  {
+   "name": "console",
+   "title": "Console",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/console/",
+   "api": 0,
+   "module": "index.js",
+   "styles": ["console.css"],
+   "error": null
+  },
+  {
+   "name": "continuum",
+   "title": "Continuum",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/continuum/",
+   "api": 0,
+   "module": "index.js",
+   "styles": [],
+   "error": null
+  },
+  {
+   "name": "library",
+   "title": "Library",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/library/",
+   "api": 0,
+   "module": "index.js",
+   "styles": ["library.css"],
+   "error": null
+  },
+  {
+   "name": "meso",
+   "title": "Meso",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/meso/",
+   "api": 0,
+   "module": "index.js",
+   "styles": [],
+   "error": null
+  },
+  {
+   "name": "molecular",
+   "title": "Molecular",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/molecular/",
+   "api": 0,
+   "module": "index.js",
+   "styles": [],
+   "error": null
+  },
+  {
+   "name": "physics",
+   "title": "Physics",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/physics/",
+   "api": 0,
+   "module": "index.js",
+   "styles": [],
+   "error": null
+  },
+  {
+   "name": "study",
+   "title": "Study",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/study/",
+   "api": 0,
+   "module": "index.js",
+   "styles": ["study.css"],
+   "error": null
+  },
+  {
+   "name": "views",
+   "title": "Views",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/views/",
+   "api": 0,
+   "module": "index.js",
+   "styles": ["views.css", "map/map.css", "plot/plot.css"],
+   "error": null
+  }
+ ],
+ "suites": [
+  {"id": "library", "plugin": "library", "title": "Library", "group": "library", "icon": "library", "kind": null},
+  {"id": "molecular", "plugin": "molecular", "title": "Molecular", "group": "build", "icon": "molecular", "kind": "molecular"},
+  {"id": "meso", "plugin": "meso", "title": "Meso", "group": "build", "icon": "meso", "kind": "continuum"},
+  {"id": "continuum", "plugin": "continuum", "title": "Continuum", "group": "build", "icon": "continuum", "kind": "continuum"},
+  {"id": "physics", "plugin": "physics", "title": "Physics", "group": "build", "icon": "physics", "kind": "physics"},
+  {"id": "study", "plugin": "study", "title": "Study", "group": "use", "icon": "study", "kind": "study"},
+  {"id": "analysis", "plugin": "analysis", "title": "Analysis", "group": "use", "icon": "analysis", "kind": null}
+ ],
+ "kinds": [
+  {"kind": "molecular", "plugin": "molecular", "title": "Molecular models", "one": "molecular model", "more": "molecular models", "icon": "molecular", "suite": "molecular", "add": "app:new-model", "managed": true},
+  {"kind": "continuum", "plugin": "continuum", "title": "Continuum models", "one": "continuum model", "more": "continuum models", "icon": "continuum", "suite": "continuum", "add": "app:new-model", "managed": true},
+  {"kind": "physics", "plugin": "physics", "title": "Physics models", "one": "physics model", "more": "physics models", "icon": "physics", "suite": "physics", "add": "app:new-model", "managed": true},
+  {"kind": "study", "plugin": "study", "title": "Studies", "one": "study", "more": "studies", "icon": "study", "suite": "study", "add": "app:new-study", "managed": false}
+ ]
+}

@@ -1054,7 +1054,7 @@ class FrameSide:
         example: bool = False,
         root: str | None = None,
     ) -> object:
-        """Make a project's first study of one structure; answer its molecular model, to prepare.
+        """Make a project's first study of one structure; answer it, and its model to prepare.
 
         The structure is a ``file`` sent from the user's computer, the ``path`` of one on the
         workbench's, the entry of a ``pdb_id``, or with ``example`` the shipped pore.
@@ -1087,7 +1087,7 @@ class FrameSide:
                 move_model(self.opened, current.root, kind, model, None)
         self._study_made(context, current.root, f"created study {name} from {structure.name}", name)
         _files_changed(context, *MODEL_KINDS, "input")
-        return {"select": f"molecular/{name}", "tool": "molecular:prepare"}
+        return {"select": f"molecular/{name}", "tool": "molecular:prepare", "study": name}
 
     def clone_study(
         self, context: Context, study: str, name: str, root: str | None = None

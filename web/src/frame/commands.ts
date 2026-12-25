@@ -17,7 +17,7 @@ import { setChangedOnly } from "./ChangedOnly";
 import { LIMITS } from "./PaneHead";
 import { goBack } from "./places";
 import { firstTool } from "./RowStates";
-import { type Dialog, FRAME_DEFAULTS, type FrameSizes, folds, Stale, setFrame, store } from "./store";
+import { type Dialog, FRAME_DEFAULTS, type FrameSizes, folds, Stale, setFrame, store, unstarted } from "./store";
 import { openGlossary } from "./Term";
 
 /** Draw again as the suites or the kinds change, as a refused plugin takes its own away. */
@@ -429,6 +429,18 @@ export function layOutDefault(suite: string): void {
 const SIZE_STEP = 64;
 
 const open = (dialog: Dialog, opening = ""): void => store.set({ dialog, opening });
+/**
+ * The suites that show a project's own models and studies, in whose place an empty project shows how its first study
+ * starts. The Library lists other sources too, and a plugin's suite its own items.
+ */
+export const STARTS_A_STUDY: ReadonlySet<string> = new Set([
+  "molecular",
+  "meso",
+  "continuum",
+  "physics",
+  "study",
+  "analysis",
+]);
 const hasProject = (): boolean => store.get().project?.name != null;
 const frame = setFrame;
 
@@ -625,6 +637,21 @@ const APP: Command[] = [
   },
   { id: "app:new-project", label: "New project…", run: () => open("new-project") },
   { id: "app:new-study", label: "New study…", enabled: hasProject, run: () => open("new-study") },
+  {
+    id: "app:first-study",
+    label: "Start from a structure",
+    hidden: true,
+    enabled: hasProject,
+    run: async () => {
+      // A project that holds something already takes its next study by the dialog.
+      if (!unstarted(store.get().project)) {
+        open("new-study");
+        return;
+      }
+      if (!STARTS_A_STUDY.has(store.get().suite)) await commands.execute("app:suite-molecular");
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-first-choose]")?.focus());
+    },
+  },
   // A branch's + names its kind; a kind a plugin declares makes its items by `app:new-item`, a model by `app:new-model`.
   { id: "app:new-model", label: "New model…", hidden: true, enabled: hasProject, run: newItem },
   { id: "app:new-item", label: "New item…", hidden: true, enabled: hasProject, run: newItem },

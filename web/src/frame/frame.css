@@ -1244,6 +1244,83 @@ code {
   padding: 40px 48px;
 }
 
+/* How an empty project starts: its drop zone is the page's one framed part, and takes the accent under a file. */
+.np-First > * {
+  max-width: 640px;
+}
+
+.np-FirstText {
+  margin: 0 0 20px;
+}
+
+.np-FirstDrop {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  padding: 32px 24px;
+  border: 2px dashed var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  text-align: center;
+}
+
+.np-FirstDrop > p {
+  margin: 0;
+}
+
+.np-First[data-over] > .np-FirstDrop {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
+
+.np-FirstRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--gap);
+}
+
+.np-FirstRow > .np-Button {
+  flex: none;
+}
+
+.np-FirstRow > .np-Text {
+  flex: none;
+  align-items: stretch;
+  width: 12ch;
+}
+
+.np-Input.np-FirstEntry {
+  flex: none;
+  width: 100%;
+}
+
+.np-FirstOthers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 24px 32px;
+  margin: 24px 0;
+}
+
+.np-FirstOther {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+  justify-items: start;
+}
+
+.np-FirstOther > p {
+  margin: 0;
+}
+
+.np-FirstSaid:not(:empty) {
+  margin-bottom: 20px;
+}
+
+.np-First > .np-Refusal {
+  margin-bottom: 20px;
+}
+
 /* An empty tree's note over the area its suite opens no view in, at the width of a form's column. */
 .np-NothingYet {
   padding: 40px 48px 0;
@@ -1310,7 +1387,6 @@ code {
   font-weight: 500;
 }
 
-.np-LaterPhase,
 .np-Banner {
   border-left: 3px solid var(--info);
   background: var(--panel);
