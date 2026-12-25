@@ -27,4 +27,7 @@ from.
 | [Extensions](extensions.md) | Packaging custom physics terms, pore shapes, charge forms, and stages via entry points |
 | [Plugins](plugins.md) | Adding custom views and commands to the browser workbench |
 | [Notebooks](notebooks.md) | Running and editing the six interactive marimo notebooks, and the notebooks the workbench writes |
-| [The workbench](workbench.md) | Installing, launching, remote SSH forwarding, and using the local browser workbench, with Python beside it |
+| [The workbench](workbench.md) | Installing, launching, and remote SSH forwarding; the window, the project, the settings, and undo |
+| [The guided route](workbench/route.md) | Going from a structure to a conductance in the workbench, one step at a time |
+| Its suites: [Library](workbench/library.md), [Molecular](workbench/molecular.md), [Meso](workbench/meso.md), [Continuum](workbench/continuum.md), [Physics](workbench/physics.md), [Study](workbench/study.md), [Analysis](workbench/analysis.md) | What each suite of the workbench does, and how to use its tools |
+| [Python beside the workbench](workbench/python.md) | Carrying on from a view in a script, a marimo notebook, or the console |

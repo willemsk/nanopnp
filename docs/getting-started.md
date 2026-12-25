@@ -37,7 +37,7 @@ on your workflow:
 - `notebook`: run the [interactive marimo notebooks](guide/notebooks.md) and the workbench's
   *Open in Marimo* (includes `plot`)
 - `console`: run IPython's prompt in the workbench's
-  [Python console](guide/workbench.md#the-console), which otherwise runs a plain prompt
+  [Python console](guide/workbench/python.md#the-console), which otherwise runs a plain prompt
 - `examples`: generate plots for the worked examples (includes `plot`)
 - `gmsh`: optional GPL-2+ Gmsh mesher backend (never needed on the default path)
 
@@ -85,6 +85,13 @@ correction files, licence notice, and the active artefact store directory (`$NAN
 command.
 
 ## Your first simulation
+
+There are two ways to start:
+
+- **In your browser:** run `nanopnp gui` and press *From a structure to a conductance…* on the start
+  page. [The guided route](guide/workbench/route.md) then leads you through a first run, from your
+  own structure or from an example pore.
+- **On the command line:** follow Example 01.
 
 [Example 01](_generated/examples/01-quickstart.md) walks through three commands: running a case,
 inspecting its provenance, and verifying that it reproduces. Because the case defines an idealised

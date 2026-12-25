@@ -38,4 +38,4 @@ marimo edit notebooks/potential.py
 
 The notebook finds the project from its own place, two folders up, so it keeps working when you move
 the project folder. The workbench never writes over a notebook you have saved, and exporting the project
-copies the `notebooks/` folder. See [Python beside the workbench](workbench.md#python-beside-the-workbench).
+copies the `notebooks/` folder. See [Python beside the workbench](workbench/python.md).

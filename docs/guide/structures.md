@@ -176,7 +176,7 @@ the whole pore, select its chains when you prepare it: 2WCD, for example, holds 
 dodecamers, and chains A to L make one of them. Where it holds only part of the ring, build the full
 assembly yourself before preparing it. The workbench
 offers the same download in **Prepare structure** once you switch it on
-([The workbench](workbench.md#molecular)).
+([Fetching a structure by its PDB ID](workbench/molecular.md#fetching-a-structure-by-its-pdb-id)).
 
 ## Inspecting and exporting stage 1
 
@@ -192,7 +192,7 @@ $ nanopnp stage structure case.yaml --store store --export aligned.pdb
 This exports the first aligned frame as `aligned.pdb` (alongside `aligned.dcd` containing all
 frames, in ångströms). Any downstream case pointing at `aligned.pdb` can use `symmetry.axis: z`.
 You can also review the preparation record interactively in the workbench's **Molecular** suite
-([The workbench](workbench.md)).
+([Molecular](workbench/molecular.md)).
 
 <!-- bibliography-refs:start -->
 [faller2004]: ../reference/bibliography.md#faller2004

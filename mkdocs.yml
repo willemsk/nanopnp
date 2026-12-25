@@ -136,7 +136,17 @@ nav:
       - Extensions: guide/extensions.md
       - Plugins: guide/plugins.md
       - Notebooks: guide/notebooks.md
-      - The workbench: guide/workbench.md
+      - The workbench:
+          - Overview: guide/workbench.md
+          - The guided route: guide/workbench/route.md
+          - Library: guide/workbench/library.md
+          - Molecular: guide/workbench/molecular.md
+          - Meso: guide/workbench/meso.md
+          - Continuum: guide/workbench/continuum.md
+          - Physics: guide/workbench/physics.md
+          - Study: guide/workbench/study.md
+          - Analysis: guide/workbench/analysis.md
+          - Python beside the workbench: guide/workbench/python.md
   - Examples:
       - examples/index.md
       - 01 Quick start: _generated/examples/01-quickstart.md
