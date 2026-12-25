@@ -119,6 +119,22 @@ independent check of the result.
 | 2b, two repaired mouth terms for the 1D model | [brief](spikes/spike-2b-mouth-terms/brief.md) | **W1: pass on both ranges. W2: pass on the whole set, fail on radii of 1 nm and above. V3, the control: fail on both** (23 December 2026), on 360 cylinders not seen before, each pass carrying *and outside the ranges*. All three passes hold at the brief's nominal reference errors, 1 % of the conductance and 0.005 of the transport number, and at the errors the spike measured none would: W1 ranks the conductance poorly in the two cells of wide pores at 0.6 M (ρ of 0.45 at 5 nm), which the nominal error leaves unscored, and W2 keeps 17 of the 20 best designs of the last objective, the eighteenth being a near-best design within the nominal tolerance. W2 ranks and predicts the conductance better than W1, whose value is too high for every design, and loses designs only at a hard threshold on the conductance. With admission at 0.8 of the model's median, which the brief fixed before any solve and outside the verdict, W2 keeps every best design on both ranges. The author rules that Wave 2 plans the pre-filter with W2 and a tolerant threshold, within the limits of uniformly charged cylinders up to 0.6 M and with a new check when the filter first meets shaped pores | Report on `claude/spike-2b-mouth-terms` at `271764f`; [check](spikes/spike-2b-mouth-terms/check.md) |
 | 4, bulk electrolyte MD on rented GPUs | [brief](spikes/spike-4-md-calibration/brief.md), rulings [1](spikes/spike-4-md-calibration/ruling-1.md), [2](spikes/spike-4-md-calibration/ruling-2.md), [3](spikes/spike-4-md-calibration/ruling-3.md) and [4](spikes/spike-4-md-calibration/ruling-4.md) | **Executor: usable unattended. Cost: cheap at 1 mol/kg, rentable at 0.1 mol/kg. Calibration: both models not calibrated. Wall: distorts** (25 December 2026). Colab holds a runtime only while each poll runs a line in its kernel, from a second session; held so, none was lost in 50.6 hours. A state point of NaCl takes 10.5 T4-hours at 1 mol/kg and 72 at 0.1 mol/kg, and the friction share 42 and 192; in compute units, 85 to 98 for one model's state points at both concentrations, and about 260 for runs long enough to give the friction share with them. The viscosity has no class, because its set-up mark failed 19 % low for a cause not known. TIP4P/2005 with Madrid-Transport gets the conductivity right to 3 % and the split between the ions wrong, and fails narrowly: on the transport number at 1 mol/kg only with the registered blocks of 2 ns, and on the cation's diffusivity at 0.1 mol/kg only with the blocks' error. OPC with unscaled ions fails clearly, 32 % low in conductivity at 1 mol/kg. Neither replaces measured bulk data, so v1's fitted corrections stay the reference for NaCl. At a lattice wall of whole charges the scaled ions within 0.575 nm compensate 33 ± 1 % more of the wall's charge than at a wall of the same charge in scaled sites; the class holds while the ions are counted to about 0.8 nm, and the wall is a lattice of point charges, not a protein. The spike used 139.1 of 240 compute units | Report on `claude/spike-4-md-calibration` at `9d404b20`; [check](spikes/spike-4-md-calibration/check.md) |
 
+Each spike's folder under [spikes/](spikes/) holds its report, scripts and result files as they
+stood on the spike's branch at the commit named above. One source change of Spike 1's branch, a
+workaround of four lines in `src/nanopnp/geometry/pore.py`, is not taken.
+
+### The report-out
+
+The eight spikes are reported out for the replan in [report-out/](report-out/), and
+[report-out/check.md](report-out/check.md) records the checks of each part.
+
+- [report.md](report-out/report.md) is the written report, and
+  [report-illustrated.md](report-out/report-illustrated.md) the same text with its figures.
+- [deck.md](report-out/deck.md) is the storyboard of a deck of 73 slides, and
+  `report-out/pages/slides.html` the built deck, which opens from a local web server.
+- [figures.md](report-out/figures.md) specifies every figure, and `report-out/scripts/` rebuilds
+  the figures and the deck from the spikes' result files.
+
 [^willems2020]: K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia,
 and P. Van Dorpe, *Accurate modeling of a biological nanopore with an extended continuum framework*,
 *Nanoscale* **12**, 16775–16795 (2020), `https://doi.org/10.1039/D0NR03114C`.
