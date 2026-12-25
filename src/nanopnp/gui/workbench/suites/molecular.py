@@ -76,7 +76,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
-from nanopnp.gui.workbench.held import making, rekey
+from nanopnp.gui.workbench.held import forget_folder, making, rekey
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Text, Upload
 from nanopnp.gui.workbench.suites.served import (
@@ -245,10 +245,15 @@ class MolecularSide:
         opened.hold("prepare", Holder("Prepare's values", "molecular", held_drafts, hold_drafts))
         opened.hold("staged", Holder("Staged edits", "molecular", held_staged, hold_staged))
         opened.follows("molecular", self._moved)
+        opened.forgets(self._forget)
 
     def _moved(self, root: Path, name: str, new: str | None) -> None:
         with self.lock:
             rekey((self.looks, self.edits, self.dismissed), root, name, new)
+
+    def _forget(self, root: Path) -> None:
+        with self.lock:
+            forget_folder((self.looks, self.edits, self.dismissed), root)
 
     # -- the model a call names ------------------------------------------------------------
 

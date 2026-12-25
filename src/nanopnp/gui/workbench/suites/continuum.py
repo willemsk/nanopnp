@@ -57,7 +57,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
-from nanopnp.gui.workbench.held import rekey
+from nanopnp.gui.workbench.held import forget_folder, rekey
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
     ITEM_TOPICS,
@@ -159,11 +159,19 @@ class ContinuumSide:
         self.probes: dict[Key, tuple[float, float]] = {}
         self.exposing = Exposing("continuum")
         opened.follows("continuum", self._moved)
+        opened.forgets(self._forget)
 
     def _moved(self, root: Path, name: str, new: str | None) -> None:
-        held = (self.domain, self.part, self.colour, self.bands, self.element, self.edgeless)
         with self.lock:
-            rekey((*held, self.probes), root, name, new)
+            rekey(self._tables(), root, name, new)
+
+    def _forget(self, root: Path) -> None:
+        with self.lock:
+            forget_folder(self._tables(), root)
+
+    def _tables(self) -> tuple[dict[Any, Any] | set[Any], ...]:
+        held = (self.domain, self.part, self.colour, self.bands, self.element, self.edgeless)
+        return (*held, self.probes)
 
     # -- the model a call names ------------------------------------------------------------
 

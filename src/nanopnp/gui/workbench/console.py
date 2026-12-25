@@ -167,6 +167,17 @@ class Console:
         with self._lock:
             self._send([self._add("note", "Restarted: no name set before is kept.")], self._state())
 
+    def forget(self) -> None:
+        """End the process and drop every line kept: another project was made in the folder."""
+        self.end()
+        with self._lock:
+            if not self._lines:
+                return
+            self._lines.clear()
+            # The count goes on, so that a page that shows the earlier lines takes the next ones.
+            said = "Another project was made in this folder: no name set before is kept."
+            self._send([self._add("note", said)], self._state())
+
     def end(self) -> None:
         """End the process and every process it started, each within :data:`STOP_S`."""
         with self._lock:
@@ -317,6 +328,13 @@ class Consoles:
                 found = self._held[root] = Console(root, events, prompt=self.prompt)
             found.events = events
             return found
+
+    def forget(self, root: Path) -> None:
+        """End the console of the project at ``root``, where one is held, and drop its lines."""
+        with self._lock:
+            held = self._held.get(root)
+        if held is not None:
+            held.forget()
 
     def stop(self) -> None:
         """End every console's process, and what each started, each within :data:`STOP_S`."""

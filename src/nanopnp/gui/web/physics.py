@@ -134,6 +134,12 @@ def move_chosen(root: Path, name: str, new: str | None) -> None:
         _CHOSEN[(root, new)] = found
 
 
+def forget_chosen(root: Path) -> None:
+    """Forget every last change of model held for a project."""
+    for key in [key for key in _CHOSEN if key[0] == root]:
+        del _CHOSEN[key]
+
+
 @dataclass(frozen=True)
 class Card:
     """What a refusal of the shown case says: its tone, its title and the field it names."""

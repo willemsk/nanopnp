@@ -638,6 +638,21 @@ def test_ver126_h_a_model_taken_or_forked_shows_nothing_of_an_earlier_one(bench:
     assert named.held(root, "physics", f"{TUBE}-fork") == set()
 
 
+def test_ver126_p_a_library_a_save_makes_keeps_nothing_held_of_an_earlier_one(
+    bench: Bench, tmp_path: Path
+) -> None:
+    folder, named = (tmp_path / "library").resolve(), Named(bench.opened)
+    assert named.fill(folder, "physics", TUBE)
+    assert named.fill(bench.project.root, "physics", TUBE)
+    bench.library.pick(bench.context(), bench.root, f"project/physics/{TUBE}")
+    bench.library.act(bench.context(), bench.root, action="save")
+    assert named.of_folder(folder) == set()
+    assert named.of_folder(bench.project.root), "the open project keeps what is held for it"
+    assert named.fill(folder, "physics", TUBE)
+    bench.library.act(bench.context(), bench.root, action="save|replace")
+    assert named.of_folder(folder), "the library stands, and what is held of it"
+
+
 def test_ver120_f_a_model_the_library_came_to_hold_is_replaced_only_once_asked(
     bench: Bench,
 ) -> None:

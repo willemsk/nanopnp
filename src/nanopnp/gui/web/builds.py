@@ -344,6 +344,15 @@ def move_held(root: Path, kind: ItemKind, name: str, new: str | None) -> None:
                 _MODELS[(root, key[1], new)] = held
 
 
+def forget_held(root: Path) -> None:
+    """Forget every build and refusal of a project's models; the queue has stopped the builds."""
+    with LOCK:
+        for key in [key for key in _MODELS if key[0] == root]:
+            build = _MODELS.pop(key).build
+            if build is not None:
+                shutil.rmtree(build.folder, ignore_errors=True)
+
+
 def dismiss_held(root: Path, kind: ItemKind, name: str) -> None:
     """Forget the last build's refusal of a model, as a value's change does, in every slot."""
     with LOCK:

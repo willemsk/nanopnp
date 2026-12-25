@@ -8,7 +8,7 @@ the standing rule on a part's review (RUL-p1078-1). Lanes where they pay and a s
 author's answers before planning (RUL-p722-1; RUL-p986-1). It inherits the Phase 8 plan's entry, its criteria 10, 11 and
 12, WB-139, and the review items REV-240 (the safeguards), REV-241 (the PQR), REV-242 (point 2), REV-249, REV-8.08-1 and
 REV-8.08-3. Its rulings are
-[RUL-8.17-1 to RUL-8.17-6](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md).
+[RUL-8.17-1 to RUL-8.17-7](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.17 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -58,7 +58,7 @@ It depends on nothing unmerged: WP8.16 merged as `v0.9.0-alpha.28`. The composer
 | D8. A copy brought in from another project | A full copy that an import or the Library brings in drops the name of the model it was copied from, unless that model is a file of this project | REV-242's point 2; §5.3.1; ruled by the author (RUL-8.17-6; WB-155) |
 | D9. What the server holds of a model | Every state held by a model's or a study's name (staged edits, drafts, looks, picks, ticks, dismissed warnings) is forgotten where the workbench creates or deletes that item, and follows a rename. Each suite registers its own, the Library too, and a test creates, renames and deletes an item against each | REV-8.08-3; decided by the plan |
 | D10. The guide | `docs/guide/workbench.md` stays at its address as the overview: installing, starting, the window, the project, settings, undo. Its suite sections move to pages of their own under `docs/guide/workbench/`, beside a page for the route, and each heading that moves leaves a line and a link, so that every present anchor still leads somewhere. Each page has a current picture, the Library's among them, which has none today | AW3; criterion 12; VER-45; decided by the plan |
-| D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 8: new models and safe deletion), part 2 (items 9 to 16: the first study, the next actions and the route), part 3 (items 17 to 21: the guide, the digest and the records). Each part is reviewed as `stack.md`'s *Reviewing each part as it is built* says (RUL-p1078-1), and what the review of a part below the top leaves open goes to the author once per review (RUL-p1078-2) | Each part passes the gate alone and reads apart; ruled by the author (RUL-p986-1; RUL-8.17-1, superseded by RUL-p1078-1, in the author's words: "Additionally, the plan should review each PR part once its CI turns green.") |
+| D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 8: new models and safe deletion), part 2 (items 9 to 16: the first study, the next actions and the route), part 3 (item 22, the author's addition, built first, then items 17 to 21: what is held for a folder where another project is made, the guide, the digest and the records). Each part is reviewed as `stack.md`'s *Reviewing each part as it is built* says (RUL-p1078-1), and what the review of a part below the top leaves open goes to the author once per review (RUL-p1078-2) | Each part passes the gate alone and reads apart; ruled by the author (RUL-p986-1; RUL-8.17-1, superseded by RUL-p1078-1, in the author's words: "Additionally, the plan should review each PR part once its CI turns green.") |
 | D12. Lanes | Serial | About 860 minutes serial against 795 with the one candidate split, inside part 2: the route (items 13 and 14, 155 minutes) beside the next actions (item 11, 80). The 65 saved are under a quarter of the build, 215, and the split fails *Disjoint files*, since both change the recorded answers that the page's tests read. Ruled by the author (RUL-p722-1) and decided by the plan |
 | D13. The digest | One digest, in the top part: the start, the first study, each step's card, the deletion's dialogs, a PQR model, and one empty state a suite | §8.4.4; RUL-P8.3-5; decided by the plan |
 
@@ -427,6 +427,14 @@ menus and dialogs, and moves without animation under `prefers-reduced-motion`.
 > through both presses of step 1, so that the reload opens at step 2. `tests/ci_tests.txt` also gains (i)'s walk (9 s)
 > and (j) (19 s with its state `shared`), added by hand: the whole list is recorded on four idle cores.
 
+**Item 22.** Added at the review of part 1 (its finding 11; RUL-8.17-7). `held.py:forget_project(opened, root)` is
+called where the workbench makes a project: `frame.py:_created`, for *New project* and *My library*, and
+`suites/library.py:_save`, whose first save makes the library. It calls `Opened.forget`, which stops and drops the
+folder's queue, drops its history and its delayed calls, has the follower, the staleness watch, the console and the
+notebook server forget it, counts one more clean-up, since `preflight` keeps its answers by that count, and calls each
+suite's `Opened.forgets`; and then what `gui/web` holds by the folder: builds, drafts, outline edits, chosen models and
+drawings. The console keeps its count of lines, because a page takes only the lines past the last it shows.
+
 **Item 17.** `docs/guide/workbench/` holds `route.md`, `library.md`, `physics.md`, `continuum.md`, `molecular.md`,
 `meso.md`, `study.md`, `analysis.md` and `python.md` (Python beside the workbench, the console). Each present heading of
 `docs/guide/workbench.md` that moves stays there with its anchor, one sentence and a link.
@@ -491,8 +499,11 @@ Part 2.
   **Executor:** main
 - [x] 16. Close part 2 (D11); done when it lands and its pull request is open. **Executor:** main
 
-Part 3.
+Part 3. Item 22 is the author's addition (RUL-8.17-7), so it is built first.
 
+- [x] 22. `gui/workbench/{held,opened,frame,follow,outdated,console,notebooks}.py`, `gui/web/{builds,continuum,meso,
+  molecular,physics}.py`, the seven suites, §5.3.5 (D9; RUL-8.17-7); done when VER-126 (p) in
+  `tests/tier1/gui/test_gui_frame_side.py` and `test_gui_library_side.py` passes. **Executor:** main
 - [ ] 17. `docs/guide/workbench.md`, `docs/guide/workbench/` but the route's page, `mkdocs.yml`, `docs/guide/index.md`
   (D10); done when `uv run just docs` and `uv run .claude/scripts/links.py --anchors` pass. **Executor:** main
 - [ ] 18. `docs/guide/workbench/route.md`, the eight pictures of `docs/guide/img/`, the README's two alternative texts,
@@ -517,6 +528,7 @@ file with `NANOPNP_REQUIRE_BROWSER=1`. No assertion has a tolerance: each compar
 | `tests/tier1/api/test_project_first.py`, new | 1 | VER-126 (a) | `pore.py:cut((100, 130))`, also copied under each of the three file names; the tube of `tests/conftest.py:write_tube_pdb` with its residues renamed to water; a PQR file written by hand; the shipped example by `structure_file`, read with `gzip` and by `chain_group`, and given to `first_study`, which builds nothing; the project folder's bytes before and after |
 | `tests/tier1/gui/test_gui_molecular_side.py` | 1 | VER-126 (f) | The state `pore` with an empty model; a PQR file written by hand, whole and broken |
 | `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_history.py`, `test_gui_analysis_side.py`, `test_gui_library_side.py`, `test_gui_follow.py` | 1 | VER-126 (g), (h) | The state `shared`, a queue entry that waits, and a run of its study written by `test_project_deleted.py`'s helper; the files' bytes, the project file's list and the history's steps after each write, undo and redo; the `first-study` write with `example` on an empty project; every callback that `Opened.follows` holds, so a suite that keeps a value and registers none is found by the walk of each side's dictionaries, the Library's `_Shown` among them |
+| `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_library_side.py` | 1 | VER-126 (p) | The state `charged-tube` and a second project, each filled in every place that `tests/gui/gui_named.py` finds by its walk; the first folder removed and made again from the state's case file |
 | `tests/tier1/gui/test_gui_scenes.py` | 1 | VER-126 (j) | The states `empty` and `shared`, and a first study unbuilt; every served form and scene of the seven suites, walked by the tools' list |
 | `tests/tier1/gui/test_gui_route.py`, new | 1 | VER-126 (i), (k) | A project walked by the server's writes over the cut of 2WCD, the store's entries for (i) those of `pore.py:build`, and for the bias set with nothing built the deposited cut with one write of the bias; for (k) a mesh of size scale 5 in a reservoir of 30 nm, about 25 s in all, marked `ci`; the run record's `conductance_S` |
 | `web/tests/frame/{route,first.empty,project,settings}.test.ts` | component | VER-126 (l), (n) | Recorded answers of `project/charged-tube`, `panes/empty` and `project/shared`; the route's answer changed by step in the test; the elements at the lit control's corners by `document.elementFromPoint`; the third removal in the test of the two that stand, with the setting `confirm` off |

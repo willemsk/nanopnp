@@ -40,7 +40,13 @@ from nanopnp.gui.workbench.forms import (
     ServedForm,
     TableRow,
 )
-from nanopnp.gui.workbench.held import making, move_model, refuse_busy
+from nanopnp.gui.workbench.held import (
+    forget_folder,
+    forget_project,
+    making,
+    move_model,
+    refuse_busy,
+)
 from nanopnp.gui.workbench.suites.continuum import TOPIC as CONTINUUM
 from nanopnp.gui.workbench.suites.molecular import TOPIC as MOLECULAR
 from nanopnp.gui.workbench.suites.physics import TOPIC as PHYSICS
@@ -53,6 +59,7 @@ from nanopnp.gui.workbench.suites.served import (
 from nanopnp.gui.workbench.suites.study import RUN_TOPIC
 from nanopnp.gui.workbench.suites.study import TOPIC as STUDY
 from nanopnp.io.models import MODEL_KINDS, ModelKind
+from nanopnp.io.project import PROJECT_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
@@ -149,6 +156,7 @@ class LibrarySide:
         for kind in MODEL_KINDS:
             opened.follows(kind, partial(self._moved, kind))
         opened.follows("study", self._study_moved)
+        opened.forgets(self._forget)
 
     def _moved(self, kind: ModelKind, root: Path, name: str, new: str | None) -> None:
         # A tick names a model, ``<kind>/<name>``, or a row of its update, ``<kind>/<name>|<path>``.
@@ -171,6 +179,10 @@ class LibrarySide:
             for (folder, _), shown in self._shown.items():
                 if folder == root and shown.study == name:
                     shown.study = new
+
+    def _forget(self, root: Path) -> None:
+        with self._lock:
+            forget_folder((self._shown,), root)
 
     # -- Reads -----------------------------------------------------------------------------
 
@@ -717,8 +729,13 @@ class LibrarySide:
                 f"My library now holds a {ONE[kind]} named {name}. Nothing was saved. Save it "
                 "again to choose whether to replace that one."
             )
+        folder = library_root().resolve()
+        made = not (folder / PROJECT_FILENAME).is_file()
         with refused(project, context.look):
             project.library.save(kind, name, replace=replace)
+        if made:
+            # The library is a project: one opened here before, since emptied, is not this one.
+            forget_project(self.opened, folder)
         self._changed(context, f"saved {kind}/{name} to my library", kind)
         return None
 

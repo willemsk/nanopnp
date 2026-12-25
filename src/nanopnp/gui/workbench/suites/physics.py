@@ -50,7 +50,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
-from nanopnp.gui.workbench.held import rekey
+from nanopnp.gui.workbench.held import forget_folder, rekey
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Look, Upload
 from nanopnp.gui.workbench.suites.served import (
@@ -159,6 +159,7 @@ class PhysicsSide:
         opened.hold("chosen", Holder("Model chosen", "physics", held_chosen, hold_chosen))
         opened.follows("physics", self._moved)
         opened.follows("study", self._study_moved)
+        opened.forgets(self._forget)
 
     def _moved(self, root: Path, name: str, new: str | None) -> None:
         with self.lock:
@@ -174,6 +175,10 @@ class PhysicsSide:
                     del self.shown_in[key]
                 else:
                     self.shown_in[key] = new
+
+    def _forget(self, root: Path) -> None:
+        with self.lock:
+            forget_folder((self.shown_in, self.picked, self.meshed), root)
 
     # -- the model a call names ------------------------------------------------------------
 

@@ -197,6 +197,13 @@ class Outdated:
         self._put_off = None
         return True
 
+    def forget(self, root: Path) -> None:
+        """Forget every run asked for of the project at ``root``."""
+        with self._lock:
+            for held in (self._kept, self._wanted, self._told):
+                held.pop(root, None)
+            self._moved.discard(root)
+
     def _forget(self, root: Path, run: Path) -> None:
         with self._lock:
             for held in (self._kept, self._wanted, self._told):

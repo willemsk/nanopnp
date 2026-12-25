@@ -170,6 +170,9 @@ that another study's sweep names stays, and so does a stored result that nothing
 workbench's history holds the list in no step: an undo or a redo that takes a study away or brings one back relists it,
 and the clean-up is no step and empties no history, so the study still comes back after it, without its runs. The
 workbench refuses to delete a study, or to undo its creation, while a run of it waits or runs in its queue.
+A project that the workbench makes in a folder, the user's library included, starts with nothing that it held for an
+earlier project there: that project's queue is stopped and dropped with its log, its undo history, its console and its
+notebook server go, and so does each value held for the folder or by an item's name (RUL-8.17-7; VER-126; WP8.17).
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
 with `--yes` (QR-13).

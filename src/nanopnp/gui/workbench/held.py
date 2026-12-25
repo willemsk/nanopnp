@@ -8,10 +8,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.web.builds import move_held
-from nanopnp.gui.web.continuum import move_edits
-from nanopnp.gui.web.molecular import move_drafts
-from nanopnp.gui.web.physics import move_chosen
+from nanopnp.gui.web.builds import forget_held, move_held
+from nanopnp.gui.web.continuum import forget_edits, move_edits
+from nanopnp.gui.web.meso import forget_renders
+from nanopnp.gui.web.molecular import forget_drafts, move_drafts
+from nanopnp.gui.web.physics import forget_chosen, move_chosen
 from nanopnp.gui.web.queue import LOCK
 from nanopnp.io.models import MODEL_KINDS
 
@@ -24,6 +25,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "busy_words",
     "disown_runs",
+    "forget_folder",
+    "forget_project",
     "forget_retry",
     "making",
     "move_model",
@@ -95,6 +98,28 @@ def making(opened: Opened, project: Project) -> Iterator[None]:
         for name in project.items(kind):
             if (kind, name) not in before:
                 move_model(opened, project.root, kind, name, None)
+
+
+def forget_project(opened: Opened, root: Path) -> None:
+    """Forget everything held for the folder of an earlier project, where another is made in it.
+
+    What still waits or runs for the earlier one is stopped.
+    """
+    opened.forget(root)
+    forget_held(root)
+    forget_drafts(root)
+    forget_edits(root)
+    forget_chosen(root)
+    forget_renders(root)
+
+
+def forget_folder(tables: Iterable[dict[Any, Any] | set[Any]], root: Path) -> None:
+    """Drop each entry of ``tables`` whose key names the project's folder just before its last part.
+
+    The folder is a path or its text.
+    """
+    for table in tables:
+        _drop(table, [key for key in table if key[-2] in (root, str(root))])
 
 
 def rekey(
