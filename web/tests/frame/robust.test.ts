@@ -1,9 +1,13 @@
 // VER-102 (r), on the page's side: how often the page reads, the tree's one plus, a model's clone, rename and deletion,
 // what a box sends and shows, the palette, a dialog's Enter, and the log's search and copy.
 
-import { beforeAll, beforeEach, expect, test } from "vitest";
+import { createElement } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
 import { userEvent } from "vitest/browser";
-import { clipboard } from "../browser";
+import { FieldRow } from "../../src/frame/Form";
+import { clipboard, frames } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
 import {
@@ -222,6 +226,37 @@ test("test_ver102_r_enter_then_leaving_the_box_writes_once_and_escape_restores_i
   await userEvent.keyboard("{Tab}");
   await page.quiet();
   expect(valuesOf("panes.count")).toEqual(["8"]);
+});
+
+test("test_ver102_r_a_box_left_as_its_write_is_read_back_writes_once_and_shows_the_next_value", async () => {
+  // One row alone: the page draws a value read again and the box's new text one after the other, at times of its own,
+  // and here the box is left between the two.
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  onTestFinished(() => {
+    root.unmount();
+    host.remove();
+  });
+  const sent: unknown[] = [];
+  const read = (value: number): void => {
+    const set = (each: unknown): void => void sent.push(each);
+    flushSync(() =>
+      root.render(createElement(FieldRow, { field: { id: "z", label: "z", kind: "number", value, set } })),
+    );
+  };
+  read(-1);
+  const box = host.querySelector("input") as HTMLInputElement;
+  await userEvent.fill(box, "-6");
+  await userEvent.keyboard("{Enter}");
+  await eventually(() => sent).toEqual(["-6"]);
+  await frames(5); // the write is answered, and its row drawn
+  read(-6);
+  expect(box.value).toBe("-6"); // the text typed, not yet the number read, whose minus is U+2212
+  box.blur();
+  await eventually(() => box.value).toBe("\u22126");
+  read(4);
+  await eventually(() => box.value).toBe("4");
+  expect(sent).toEqual(["-6"]);
 });
 
 test("test_ver102_r_a_fields_label_focuses_its_box", async () => {
