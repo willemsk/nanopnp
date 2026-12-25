@@ -709,23 +709,31 @@ function TypedControl({
   const number = field.kind === "number";
   const given = number ? shownNumber(field.value, field.digits) : field.value === null ? "" : String(field.value);
   const [typed, setTyped] = useState(given);
+  // The box's text as last set, which `typed` holds only from the next draw: a box left between the two is told from
+  // this, or the text sent would look typed anew, be sent twice, and hold the box against every later value.
+  const text = useRef(given);
+  const put = (next: string): void => {
+    text.current = next;
+    setTyped(next);
+  };
   const sent = useRef(given);
   // The value the box last took; one read while it keeps its text, or while what is typed is not yet sent, is taken
   // once neither holds.
   const taken = useRef(given);
   // biome-ignore lint/correctness/useExhaustiveDependencies: text typed and not sent is read as it stands
   useEffect(() => {
-    if (keep || typed !== sent.current || given === taken.current) return;
+    if (keep || text.current !== sent.current || given === taken.current) return;
     taken.current = given;
-    setTyped(given);
+    put(given);
     sent.current = given;
   }, [given, keep]);
   const done = (): void => {
-    if (typed === sent.current) return;
-    sent.current = typed;
-    if (typed === given) kept();
-    else if (!number) commit(withUnit(typed, field.reads, true));
-    else commit(typed.trim() === "" ? null : withUnit(typed.replace(/\u2212/g, "-"), field.reads, false));
+    const now = text.current;
+    if (now === sent.current) return;
+    sent.current = now;
+    if (now === given) kept();
+    else if (!number) commit(withUnit(now, field.reads, true));
+    else commit(now.trim() === "" ? null : withUnit(now.replace(/\u2212/g, "-"), field.reads, false));
   };
   return (
     <TextField
@@ -733,12 +741,12 @@ function TypedControl({
       className={number ? "np-Text np-Number" : "np-Text"}
       value={typed}
       isDisabled={Boolean(field.held)}
-      onChange={setTyped}
+      onChange={put}
       onBlur={done}
       onKeyDown={(event) => {
         if (event.key === "Enter") done();
-        else if (event.key === "Escape" && typed !== given) {
-          setTyped(given);
+        else if (event.key === "Escape" && text.current !== given) {
+          put(given);
           sent.current = given;
           kept();
         } else event.continuePropagation();
