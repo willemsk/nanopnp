@@ -1,0 +1,9 @@
+Checks on solves: K1, 0.1 M, +50 mV from zero bias, the working mesh, tolerance 1e-8
+  pass  C with its changes switched off, against B: current_A 0.00e+00, transport_number 0.00e+00, eof_m3_s 0.00e+00
+  pass  C with its changes and the switch off, against A: current_A 0.00e+00, transport_number 0.00e+00, eof_m3_s 0.00e+00
+  pass  C with change 1 alone switched off, against B: current_A 0.00e+00, transport_number 0.00e+00, eof_m3_s 0.00e+00
+  pass  The log branch's C in the primitive branch, against C: current_A 5.03e-16, transport_number 2.59e-16, eof_m3_s 4.37e-16
+Checks on the operator: K2, a manufactured state, no solve
+  pass  C's flux is mu_i c_i grad(mu~_i), the measure's potential differenced: median Na+ 9.85e-11, Cl- 1.35e-09
+  pass  C's dielectric force is sum_i mu_i^diel grad(c_i): 2.75e-14; C_S's differs by 2.47e+02
+All checks pass.

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nanopnp-spike5a"
+version = "0.1.0"
+description = "Spike 5a: v1's closures in the variational structure, as variants of epnp-ns."
+# nanopnp is on no package index, so `uv run --with-editable` takes it from the project itself.
+dependencies = []
+
+[project.entry-points."nanopnp.extensions"]
+spike5a = "nanopnp_spike5a:register"
+
+[tool.setuptools]
+py-modules = ["nanopnp_spike5a"]

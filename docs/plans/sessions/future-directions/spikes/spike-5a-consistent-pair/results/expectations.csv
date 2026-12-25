@@ -1,0 +1,71 @@
+expectation,where,value,held
+A's spread exceeds S1's ceiling,k1 0.1 M working Na+,0.318978,True
+A's spread exceeds S1's ceiling,k1 0.1 M level1 Na+,0.319898,True
+A's spread exceeds S1's ceiling,k1 0.1 M level2 Na+,0.319305,True
+A's spread exceeds S1's ceiling,k1 0.1 M level3 Na+,0.318962,True
+A's spread exceeds S1's ceiling,k1 0.1 M level4 Na+,0.319266,True
+E's does,k1 0.1 M working Na+,0.0219569,True
+E's does,k1 0.1 M level1 Na+,0.0213395,True
+E's does,k1 0.1 M level2 Na+,0.021829,True
+E's does,k1 0.1 M level3 Na+,0.021974,True
+E's does,k1 0.1 M level4 Na+,0.0220487,True
+A's spread does not fall with the mesh (last level over first),k1 0.1 M Na+,0.998027,True
+A's spread exceeds S1's ceiling,k1 0.1 M working Cl-,0.249598,True
+A's spread exceeds S1's ceiling,k1 0.1 M level1 Cl-,0.248648,True
+A's spread exceeds S1's ceiling,k1 0.1 M level2 Cl-,0.249533,True
+A's spread exceeds S1's ceiling,k1 0.1 M level3 Cl-,0.249608,True
+A's spread exceeds S1's ceiling,k1 0.1 M level4 Cl-,0.249953,True
+E's does,k1 0.1 M working Cl-,0.0219497,True
+E's does,k1 0.1 M level1 Cl-,0.0210488,True
+E's does,k1 0.1 M level2 Cl-,0.0217921,True
+E's does,k1 0.1 M level3 Cl-,0.0219584,True
+E's does,k1 0.1 M level4 Cl-,0.0220401,True
+A's spread does not fall with the mesh (last level over first),k1 0.1 M Cl-,1.00525,True
+A's spread exceeds S1's ceiling,k1 1 M working Na+,0.133918,True
+A's spread exceeds S1's ceiling,k1 1 M level1 Na+,0.134242,True
+A's spread exceeds S1's ceiling,k1 1 M level2 Na+,0.134067,True
+A's spread exceeds S1's ceiling,k1 1 M level3 Na+,0.133915,True
+A's spread exceeds S1's ceiling,k1 1 M level4 Na+,0.134099,True
+E's does,k1 1 M working Na+,0.0177109,True
+E's does,k1 1 M level1 Na+,0.017443,True
+E's does,k1 1 M level2 Na+,0.017677,True
+E's does,k1 1 M level3 Na+,0.0177149,True
+E's does,k1 1 M level4 Na+,0.0177561,True
+A's spread does not fall with the mesh (last level over first),k1 1 M Na+,0.998931,True
+A's spread exceeds S1's ceiling,k1 1 M working Cl-,0.104495,True
+A's spread exceeds S1's ceiling,k1 1 M level1 Cl-,0.104308,True
+A's spread exceeds S1's ceiling,k1 1 M level2 Cl-,0.104529,True
+A's spread exceeds S1's ceiling,k1 1 M level3 Cl-,0.1045,True
+A's spread exceeds S1's ceiling,k1 1 M level4 Cl-,0.104668,True
+E's does,k1 1 M working Cl-,0.0177095,True
+E's does,k1 1 M level1 Cl-,0.0176016,True
+E's does,k1 1 M level2 Cl-,0.0176905,True
+E's does,k1 1 M level3 Cl-,0.0177136,True
+E's does,k1 1 M level4 Cl-,0.0177548,True
+A's spread does not fall with the mesh (last level over first),k1 1 M Cl-,1.00346,True
+A's spread exceeds S1's ceiling,k2 0.1 M level3 Na+,0.316481,True
+A's spread exceeds S1's ceiling,k2 0.1 M level4 Na+,0.316782,True
+E's does,k2 0.1 M level3 Na+,0.0246587,True
+E's does,k2 0.1 M level4 Na+,0.0247573,True
+A's spread does not fall with the mesh (last level over first),k2 0.1 M Na+,1.00095,True
+A's spread exceeds S1's ceiling,k2 0.1 M level3 Cl-,0.250428,True
+A's spread exceeds S1's ceiling,k2 0.1 M level4 Cl-,0.250761,True
+E's does,k2 0.1 M level3 Cl-,0.0246638,True
+E's does,k2 0.1 M level4 Cl-,0.0247499,True
+A's spread does not fall with the mesh (last level over first),k2 0.1 M Cl-,1.00133,True
+A's spread exceeds S1's ceiling,k2 1 M level3 Na+,0.131711,True
+A's spread exceeds S1's ceiling,k2 1 M level4 Na+,0.131873,True
+E's does,k2 1 M level3 Na+,0.0214603,True
+E's does,k2 1 M level4 Na+,0.0215734,True
+A's spread does not fall with the mesh (last level over first),k2 1 M Na+,1.00123,True
+A's spread exceeds S1's ceiling,k2 1 M level3 Cl-,0.107242,True
+A's spread exceeds S1's ceiling,k2 1 M level4 Cl-,0.107422,True
+E's does,k2 1 M level3 Cl-,0.0215081,True
+E's does,k2 1 M level4 Cl-,0.0215778,True
+A's spread does not fall with the mesh (last level over first),k2 1 M Cl-,1.00168,True
+C_S's rest norm on K2 is more than three times A's,k2 0.1 M level3,10.7968,True
+C_S's rest norm on K2 is more than three times A's,k2 0.1 M level4,21.1638,True
+B's rest norm on K2 does not fall with the mesh (level4 over level3),k2 0.1 M,1.05391,True
+C_S's rest norm on K2 is more than three times A's,k2 1 M level3,11.4036,True
+C_S's rest norm on K2 is more than three times A's,k2 1 M level4,26.2104,True
+B's rest norm on K2 does not fall with the mesh (level4 over level3),k2 1 M,0.957806,False

@@ -1,0 +1,124 @@
+{
+ "solved": {
+  "C": {
+   "model": "C",
+   "wall_s": 109.32257866099997,
+   "cpu_s": 109.01421680099999,
+   "manifest": "b1cc5f4d256add01d423c963f977fca5905ef0daf87d5459a19a48882c401d04",
+   "warm_start": "warm",
+   "current_A": 7.701382587329432e-11,
+   "transport_number": 0.8587624557245123,
+   "eof_m3_s": 4.407954380373529e-19
+  },
+  "C_L-primitive": {
+   "model": "C_L-primitive",
+   "wall_s": 68.64076271600004,
+   "cpu_s": 68.380790281,
+   "manifest": "182457d5671fd4c3861e09e617d6552690e1b205807ee515a15a2f5ad7d4444c",
+   "warm_start": "warm",
+   "current_A": 7.701382587329436e-11,
+   "transport_number": 0.8587624557245125,
+   "eof_m3_s": 4.4079543803735305e-19
+  },
+  "C-off": {
+   "model": "C-off",
+   "wall_s": 63.52061509600003,
+   "cpu_s": 63.141834550000006,
+   "manifest": "12b74a51d0124b7c2bef18932fe2de0aa7db5662e8cde0a4dcc5bc516dd3bfaa",
+   "warm_start": "warm",
+   "current_A": 7.699516762374315e-11,
+   "transport_number": 0.8713269422763056,
+   "eof_m3_s": 4.621169996218474e-19
+  },
+  "C-no-relation": {
+   "model": "C-no-relation",
+   "wall_s": 56.57052355600001,
+   "cpu_s": 56.069727299,
+   "manifest": "809224f3b62f2e340bf473832db795049af3f1e36d950895f99ce5f84b9a8fc5",
+   "warm_start": "warm",
+   "current_A": 7.699516762374315e-11,
+   "transport_number": 0.8713269422763056,
+   "eof_m3_s": 4.621169996218474e-19
+  },
+  "B": {
+   "model": "B",
+   "wall_s": 59.5308770229999,
+   "cpu_s": 59.421323425000004,
+   "manifest": "8917e8629ab20b50c3b12505b464ce5a3ca36da98ecf91ff82d73434b6472143",
+   "warm_start": "warm",
+   "current_A": 7.699516762374315e-11,
+   "transport_number": 0.8713269422763056,
+   "eof_m3_s": 4.621169996218474e-19
+  },
+  "C-off-switch-off": {
+   "model": "C-off-switch-off",
+   "wall_s": 15.408820909999918,
+   "cpu_s": 15.277964019,
+   "manifest": "9b21623aa5910f229dd9b9e647987a4b7cbf956fd3c8e3832afd75a69eb1aef6",
+   "warm_start": "warm",
+   "current_A": 7.713029503406373e-11,
+   "transport_number": 0.8693022454295276,
+   "eof_m3_s": 4.595856926236664e-19
+  },
+  "A": {
+   "model": "A",
+   "wall_s": 11.491758599000036,
+   "cpu_s": 11.372310261,
+   "manifest": "ca06a7b2b5037f9279bba123471156f2bd3e9dd99564e1a66608b96a54ef04c0",
+   "warm_start": "warm",
+   "current_A": 7.713029503406373e-11,
+   "transport_number": 0.8693022454295276,
+   "eof_m3_s": 4.595856926236664e-19
+  }
+ },
+ "compared": [
+  {
+   "check": "C with its changes switched off, against B",
+   "error": null,
+   "relative": {
+    "current_A": 0.0,
+    "transport_number": 0.0,
+    "eof_m3_s": 0.0
+   },
+   "passed": true
+  },
+  {
+   "check": "C with its changes and the switch off, against A",
+   "error": null,
+   "relative": {
+    "current_A": 0.0,
+    "transport_number": 0.0,
+    "eof_m3_s": 0.0
+   },
+   "passed": true
+  },
+  {
+   "check": "C with change 1 alone switched off, against B",
+   "error": null,
+   "relative": {
+    "current_A": 0.0,
+    "transport_number": 0.0,
+    "eof_m3_s": 0.0
+   },
+   "passed": true
+  },
+  {
+   "check": "The log branch's C in the primitive branch, against C",
+   "error": null,
+   "relative": {
+    "current_A": 5.034692248274431e-16,
+    "transport_number": 2.5856347520188096e-16,
+    "eof_m3_s": 4.369214783534201e-16
+   },
+   "passed": true
+  }
+ ],
+ "flux": {
+  "Na+": 9.85338588494518e-11,
+  "Cl-": 1.3507553285161224e-09
+ },
+ "force": {
+  "C": 2.746927259514223e-14,
+  "C_S": 247.4452074878706
+ }
+}
