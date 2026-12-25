@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import shutil
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, Refusal
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web.molecular import Draft, MolecularModel, save_prepared
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.web.route import BIAS, NO_BIAS, NOT_STARTED, RUNNING, SALT, STEPS
+from nanopnp.gui.web.route import BIAS, BUILDING, NO_BIAS, NOT_STARTED, RUNNING, SALT, STEPS
 from nanopnp.gui.web.states import SHARED, Workbench
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look
@@ -228,6 +229,105 @@ def test_ver126_i_a_finished_run_leads_to_its_conductance_until_the_study_change
     assert found["steps"][-1]["held"] == NOT_STARTED
     project.path("study", study).write_bytes(before)
     assert project.runs.standing(study) == run
+
+
+class Walked:
+    """A server's route, walked by the write that each step's own control sends."""
+
+    def __init__(self, served: gui_server.Served) -> None:
+        assert served.root is not None
+        self.served, self.root = served, served.root
+        self.sent: list[tuple[str, str]] = []
+
+    def read(self) -> dict[str, Any]:
+        """Read the route over the project's first study."""
+        found = gui_server.get(self.served, "frame", "route")
+        assert isinstance(found, dict)
+        return found
+
+    def step(self, step: str) -> dict[str, Any]:
+        """Return the step ``step`` as the route stands now."""
+        return next(each for each in self.read()["steps"] if each["id"] == step)
+
+    def write(self, item: str, tool: str, **values: Any) -> None:  # noqa: ANN401 - a form's own
+        """Send a form's write, as the page does."""
+        suite = tool.partition(":")[0]
+        sent = {"root": str(self.root), "item": item, "tool": tool, **values}
+        gui_server.post(self.served, suite, "set", sent)
+
+    def use(self, step: str, value: object = None) -> None:
+        """Press the control the step lights, or type ``value`` in the field it lights."""
+        target = self.step(step)["target"]
+        given = (
+            {"action": target["action"]}
+            if target["field"] is None
+            else {"field": target["field"], "value": value}
+        )
+        self.sent.append((step, target["field"] or target["action"]))
+        self.write(target["item"], target["tool"], **given)
+
+    def reaches(self, step: str, timeout_s: float) -> None:
+        """Wait until the route stands at ``step``; fail with what the step before it says."""
+
+        def there() -> bool:
+            found = self.read()
+            at = next(each for each in found["steps"] if each["id"] == found["at"])
+            assert at["held"] in {None, BUILDING, RUNNING} or found["at"] == step, at["held"]
+            return bool(found["at"] == step)
+
+        gui_server.until(there, f"the route at {step}", timeout_s)
+
+
+@pytest.mark.ci
+def test_ver126_k_the_route_leads_from_a_clean_project_to_its_runs_conductance(
+    tmp_path_factory: pytest.TempPathFactory, ring: Path
+) -> None:
+    # A step whose control writes what the next one does not see strands a new user half-way.
+    servers = gui_server.Servers(tmp_path_factory)
+    with servers.private(gui_server.EMPTY_PROJECT) as served:
+        walk = Walked(served)
+        assert walk.step("structure")["target"]["panel"] == "first-study"
+        first = {"root": str(walk.root), "path": str(ring)}
+        gui_server.post(served, "frame", "first-study", first)
+
+        walk.use("structure")
+        gui_server.until(
+            lambda: walk.step("structure")["target"]["action"] == "build", "the prepared structure"
+        )
+        walk.use("structure")
+        walk.reaches("charges", 60)
+        walk.use("charges")
+        walk.reaches("mesh", 120)
+        # No step asks for it: the published mesh is too fine for a test.
+        mesh = walk.step("mesh")["target"]
+        for field, value in (("geometry.reservoir.radius_nm", 30), ("numerics.mesh.size_scale", 5)):
+            walk.write(mesh["item"], mesh["tool"], field=field, value=value)
+        walk.use("mesh")
+        walk.reaches("salt", 120)
+        # The preset's salt stands, so *Next* goes on with nothing typed.
+        assert walk.step("salt")["held"] is None
+        walk.use("bias", 0.05)
+        walk.reaches("run", 30)
+        walk.use("run")
+        walk.reaches("conductance", 300)
+
+        assert walk.sent == [
+            ("structure", "save-prepared"),
+            ("structure", "build"),
+            ("charges", "build"),
+            ("mesh", "build"),
+            ("bias", BIAS),
+            ("run", "run"),
+        ]
+        last = walk.step("conductance")
+        assert last["held"] is None
+        record = held_record(walk.root / last["target"]["run"])
+        assert record is not None
+        conductance = record.quantities["conductance_S"]
+        assert isinstance(conductance, float)
+        assert math.isfinite(conductance) and conductance > 0
+        shown = f"{conductance * 1e9:.4g}"
+        assert _said(last["lines"][0]) == f"The conductance is {shown} nS, at 50 mV."
 
 
 def test_ver126_i_a_project_of_models_and_no_study_leads_to_new_study(clean: Route) -> None:

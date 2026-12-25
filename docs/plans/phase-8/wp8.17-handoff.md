@@ -1,42 +1,42 @@
 # WP8.17 hand-off
 
-**Step.** Implement: part 1 (items 1 to 8) is closed. In part 2, items 9 to 11 are built, and item 12 is this checkpoint.
+**Step.** Implement: parts 1 (items 1 to 8) and 2 (items 9 to 16) are built. Part 1 is reviewed; part 2 awaits its review.
 
 **Done.**
 
-- `a128cca`, item 9: `Project.first_study` in `api/project/first.py`, the write `frame/first-study`, and the shipped
-  `data/structures/clya-2wcd.pdb.gz`.
-- `417324e`, item 10: the panel `FirstStudy.tsx`, the command `app:first-study`, and the recorded folder
-  `project/empty-project`.
-- Item 11: `next` on `FormTable` and the four scenes, its buttons from `suites/served.py` (`to_tool`, `to_box`,
-  `to_build`, `to_study`, `to_run`, `to_blocked`, `to_cause`), drawn by `chrome.ts:nextButton`. A second commit corrects
-  the molecule view's probe, whose `empty` had taken in the button's text.
+- `b808c1c`: `first_study` in `frame.py` forgets what is held through `making`, the helper of part 1's review fixes.
+- `13b1e19`, item 13: `gui/web/route.py`, the read `frame/route` and `Project.runs.standing`.
+- `33ca9b0`, item 14: `web/src/frame/Route.tsx`, the command `app:route`, the start page's and the Help menu's
+  *Guided route*, eleven `route-` states in `frame.states.json`, and the design document's section.
+- `f7f686c`, item 15: VER-126 (k) and (o), FR-36's row, and two lines in `tests/ci_tests.txt`.
 
-**Measured.** After item 11, on a machine shared with part 1's review:
+**Measured.** On one core:
 
-- `test_gui_scenes.py`: 57 passed in 20 s, of which VER-126 (j)'s state `shared` takes 17 s where it is not built yet.
-- The seven suites' Tier 1 files pass, the slowest `test_gui_molecular_side.py` and `test_gui_study_side.py` in about
-  50 s and `test_gui_analysis_side.py` in 65 s.
-- All component tests: 390 passed and 1 failed in 522 s. The failure, an action's id shared by two buttons, is corrected,
-  and `study.test.ts` passes again whole.
-- Browser: `tests/gui/states/`, `suites/`, `views/` and `test_gui_{tree,frame,plugins}.py` of `frame/` pass, one file at a
-  time. The rest of `tests/gui/frame/` was not run.
+- `test_gui_route.py` and `tests/gui/frame/test_gui_first_study.py`: 6 passed in 83 s, of which (k) takes 40 s.
+- `web/tests/frame/route.test.ts`: 18 passed. The other files run of `web/tests/frame/` pass.
+- `test_gui_frame_side.py` and `test_gui_frame.py` pass. The rest of the browser suite was not run.
+- The kit over nine of the `route-` states: K1 0 of 18, K2 0 of 36 and `cut` 0 of 36 runs with a finding.
 
-**Decided.** The plan's Outcomes under *Item 10* and *Item 11* hold what differs from its text.
+**Decided.** The plan's Outcomes under *Items 13 and 14* hold what differs from its text.
 
 **Open.**
 
-- The render's K2 check of `new-model` in `molecular.states.json` marks one hovered fold button's fill at 1.07:1. The
-  pointer rests on it where the step before pressed a button. Item 11 changes neither the button nor its place, but
-  the state was not rendered at the base, so whether it failed there is not known.
+- The K2 check of `new-model` in `molecular.states.json` marks one hovered fold button's fill at 1.07:1. The state was
+  not rendered at the base, so whether it failed there is not known.
+- `tests/ci_tests.txt` gained its two lines by hand. `just ci-tests` records the whole list on four idle cores.
 
-**Next.**
+**Next.** Part 3, on the branch that the main session makes from part 2's landed head.
 
-1. Item 13: `gui/web/route.py`, new, and `frame.py`'s read `route`, after VER-126 (i) and *Items 13 and 14* of the plan.
-2. In item 14, the start page's *Guided route* (`ViewArea.tsx`) must also run `app:route`: it runs `app:new-project`
-   alone now. The panel needs a button for each step that is not done, for which `served.py`'s helpers serve.
-3. Item 15 owns `tests/ci_tests.txt`: weigh VER-126 (j)'s state `shared` for it.
-4. Before a browser test, set `NANOPNP_CHROMIUM` to the `chrome-headless-shell` under `/opt/pw-browsers/` and run
+1. First write the author's added item into the plan as item 22, with its ruling in
+   `specification/history/wp8.17-the-guided-route-and-the-full-guide.md`: the fix of finding 11 of
+   `docs/code_reviews/wp8.17-2.md`. *New project* from a case file (`frame.py`), in a folder where the same server had an
+   earlier project open that was since emptied, keeps what is held by that folder and its items' names. A project made in a
+   folder must forget everything held for that folder. The author ruled on 25 December 2026 to fix it in part 3
+   (pull request #1084). Place the item before items 17 to 21, and correct D11's count of part 3's items.
+2. Build item 22, then start at item 17.
+3. Item 18's page on the route: the start page opens *New project…* and then the route; the Help menu and the palette open
+   it too. Its pictures can come from the `route-` states.
+4. Item 20 runs K3 and K11, and the states not measured yet: `route-charges`, `route-salt`.
+5. Before a browser test, set `NANOPNP_CHROMIUM` to the `chrome-headless-shell` under `/opt/pw-browsers/` and run
    `uv run just web`. `render_workbench.py --kit` also needs `npm ci` in `.claude/scripts/gui/` and `NODE_PATH` set to
-   `web/node_modules`; the project of its `pore` server takes some minutes to build.
-5. Part 1's review fixes reach part 2 between two builders: read `git log` before item 13.
+   `web/node_modules`. It has no `--help`: it takes that word as its output folder.

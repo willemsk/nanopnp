@@ -275,8 +275,16 @@ class _Steps:
         name = named_model(self.model, "continuum")
         return None if name is None else ContinuumModel(self.model.project, name, self.queue)
 
+    # The kinds of the study's models that build, asked once a read and before the plan: a build
+    # that ended between the two would read as neither running nor built.
+    @cached_property
+    def building(self) -> frozenset[str]:
+        models = (self.molecular, self.continuum)
+        return frozenset(each.kind for each in models if each is not None and each.building)
+
     @cached_property
     def planned(self) -> Preflight | str:
+        _ = self.building
         ended = sum(entry.ended for entry in self.queue.entries)
         return preflight(self.model, ended, self.cleaned)
 
@@ -320,7 +328,7 @@ class _Steps:
     def unbuilt(self, model: BuiltModel | None, stages: Sequence[str] | None, words: str) -> _Held:
         if model is None:
             return _Held(words)
-        if model.building:
+        if model.kind in self.building:
             return _Held(BUILDING)
         problem = model.problem()
         if problem is not None:
