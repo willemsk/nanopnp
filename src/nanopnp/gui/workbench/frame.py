@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 import threading
 import time
 from collections.abc import Callable, Hashable
@@ -22,6 +23,7 @@ from nanopnp.core.paths import (
     LIBRARY_VARIABLE,
     library_root,
     recent_projects,
+    structure_file,
 )
 from nanopnp.core.plugins import (
     WORKBENCH_PLUGINS,
@@ -54,9 +56,10 @@ from nanopnp.gui.workbench.held import (
 )
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Step, value_changed
-from nanopnp.gui.workbench.interface import Context, Look
+from nanopnp.gui.workbench.interface import Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites import OWN
+from nanopnp.gui.workbench.suites.molecular import FETCH_OFF, FETCH_SETTING
 from nanopnp.gui.workbench.suites.served import FILE_TOPICS, refused
 from nanopnp.io.case import said
 from nanopnp.io.defaults import Change
@@ -72,6 +75,7 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.store import StoreError
 from nanopnp.io.variables import typed_number
+from nanopnp.structure.fetch import fetch_structure
 
 __all__ = [
     "NAME",
@@ -142,6 +146,9 @@ project, Quit stops the workbench, a clean-up removes stored results a run rebui
 deleted studies, which nothing brings back, a notebook written is the user's own file, which no
 undo takes back once Marimo has it, and the console's code runs in a process of its own, whose
 changes the follower finds as another program's."""
+
+EXAMPLE_PORE = "clya-2wcd.pdb.gz"
+"""The shipped structure of *Use the example pore*: one ring of the deposited ClyA pore."""
 
 LIBRARY_HELD = f"The environment variable {LIBRARY_VARIABLE} names the folder in use."
 """Why the setting of the library's folder cannot be changed while the variable is set."""
@@ -1038,6 +1045,50 @@ class FrameSide:
             self.opened.bench.queue.say(ladder_line(name, physics))
         return made
 
+    def first_study(
+        self,
+        context: Context,
+        file: object = None,
+        path: str = "",
+        pdb_id: str = "",
+        example: bool = False,
+        root: str | None = None,
+    ) -> object:
+        """Make a project's first study of one structure; answer its molecular model, to prepare.
+
+        The structure is a ``file`` sent from the user's computer, the ``path`` of one on the
+        workbench's, the entry of a ``pdb_id``, or with ``example`` the shipped pore.
+        """
+        current = _project(context, root)
+        if sum(map(bool, (file, path, pdb_id.strip(), example))) != 1:
+            raise InvalidValueError(
+                "A first study is made of one structure: a file, a PDB ID or the example pore."
+            )
+        if pdb_id and self.opened.settings.value(FETCH_SETTING) is not True:
+            raise InvalidValueError(FETCH_OFF)
+        with (
+            tempfile.TemporaryDirectory(prefix="nanopnp-first-") as folder,
+            refused(current, context.look),
+        ):
+            # Sent or fetched beside the project, so that a file refused leaves nothing in it.
+            if isinstance(file, Upload):
+                structure = file.save(Path(folder) / file.name)
+            elif file:
+                raise InvalidValueError(
+                    "A file from this computer is sent as a part of the write, not as a value."
+                )
+            elif pdb_id:
+                structure = fetch_structure(pdb_id.strip(), folder)
+            else:
+                structure = structure_file(EXAMPLE_PORE) if example else Path(path)
+            name = current.first_study(structure)
+        for kind in MODEL_KINDS:
+            for model in current.items(kind):
+                move_model(self.opened, current.root, kind, model, None)
+        self._study_made(context, current.root, f"created study {name} from {structure.name}", name)
+        _files_changed(context, *MODEL_KINDS, "input")
+        return {"select": f"molecular/{name}", "tool": "molecular:prepare"}
+
     def clone_study(
         self, context: Context, study: str, name: str, root: str | None = None
     ) -> object:
@@ -1433,6 +1484,7 @@ class FrameSide:
             "new-project": self.new_project,
             "import-case": self.import_case,
             "new-study": self.new_study,
+            "first-study": self.first_study,
             "clone-study": self.clone_study,
             "delete-study": self.delete_study,
             "fork-for-study": self.fork_for_study,

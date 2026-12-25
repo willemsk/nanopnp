@@ -7,8 +7,8 @@ import shlex
 from pathlib import Path
 
 from nanopnp.api.case import Case
+from nanopnp.api.project import first, transfer
 from nanopnp.api.project import problems as _problems
-from nanopnp.api.project import transfer
 from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
@@ -204,6 +204,28 @@ class Project:
             case than the one given.
         """
         return transfer.import_case(self._folder, self.inputs, case, name, link=link)
+
+    def first_study(self, structure: str | Path, *, name: str | None = None) -> str:
+        """Make a study from a structure file, in a project of no model and no study yet.
+
+        The file is copied into ``inputs/``. The study is made of a molecular model of the file,
+        whose point group is C*n* of its *n* protein chains, a continuum model of the defaults
+        and the shipped ePNP-NS model in NaCl. The study and the first two models are named
+        after the file, or ``name``. Return that name.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds a model or a study, the file is absent or a PQR file, the name
+            is not an item name or is a deleted study's whose runs are kept, or a different file
+            has an input's name; nothing is then written.
+        StructureInputError
+            If the file is no structure file by its suffix; nothing is then written.
+        InvalidValueError
+            If the file does not read as a structure, or holds no protein chain; nothing is then
+            written.
+        """
+        return first.first_study(self, structure, name=name)
 
     def export(self, destination: str | Path, *, store: bool = False) -> Path:
         """Copy the project, as readable files, to a missing or empty folder.

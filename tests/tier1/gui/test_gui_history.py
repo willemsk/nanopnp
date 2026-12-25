@@ -959,3 +959,24 @@ def test_ver126_h_a_deleted_study_leaves_nothing_held(bench: Bench) -> None:
     assert named.fill(bench.root, "study", NAME)
     bench.written(lambda c: bench.frame.delete_study(c, NAME, str(bench.root)))
     assert named.held(bench.root, "study", NAME) == set()
+
+
+def test_ver126_g_one_undo_takes_a_first_studys_four_files_away(tmp_path: Path) -> None:
+    # A step an item would leave a study without its models, or models no study names.
+    bench = Bench(Project.create(tmp_path / "project").root)
+    before, root = bench.files(), str(bench.root)
+    step = bench.written(lambda c: bench.frame.first_study(c, example=True, root=root))
+    assert step is not None
+    made = {
+        "models/molecular/clya-2wcd.yaml",
+        "models/continuum/clya-2wcd.yaml",
+        "models/physics/epnp-ns-nacl.yaml",
+        "studies/clya-2wcd.yaml",
+    }
+    after = bench.files()
+    assert set(after) - set(before) == made
+    bench.undo()
+    assert bench.files() == before
+    bench.redo()
+    assert bench.files() == after
+    assert bench.project.studies.case("clya-2wcd").name == "clya-2wcd"

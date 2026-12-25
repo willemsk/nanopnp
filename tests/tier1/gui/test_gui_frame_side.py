@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -23,20 +24,25 @@ from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.numbers import size_text
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_run
-from nanopnp.gui.web.states import boot
+from nanopnp.gui.web.settings import Settings
+from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.web.study import StudyModel, listed_runs
 from nanopnp.gui.web.tree import MarksView
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench import opened as opened_module
 from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.frame import FrameSide
-from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.interface import Context, Upload
 from nanopnp.gui.workbench.opened import Opened, pump
 from nanopnp.gui.workbench.suites.library import LibrarySide
+from nanopnp.gui.workbench.suites.molecular import FETCH_OFF
 from nanopnp.io.models import MODEL_KINDS, ModelKind
-from nanopnp.io.project import PROJECT_FILENAME
+from nanopnp.io.project import PROJECT_FILENAME, ItemKind
+from tests.conftest import write_tube_pdb
 from tests.gui.gui_named import Named
 from tests.gui.gui_server import run_apart, until
+from tests.tier1.structure.test_structure_fetch import databank
 
 
 def _idle() -> None:
@@ -488,6 +494,58 @@ def test_ver126_h_nothing_held_of_a_study_shows_on_another_of_its_name(opened: O
         assert named.held(project.root, "study", name) == set()
     model = StudyModel(project, "again", queue)
     assert listed_runs(model, queue) == [], "a run of an earlier study of the name"
+
+
+def test_ver126_h_nothing_held_of_an_item_shows_on_a_first_studys(tmp_path: Path) -> None:
+    # A project emptied of its models keeps what was held of them, by the names it may use again.
+    opened = Opened(Workbench("", project=Project.create(tmp_path / "project")))
+    side, named, project = FrameSide(opened, stop=lambda: None), Named(opened), opened.project
+    assert project is not None
+    made = {"molecular": "clya-2wcd", "continuum": "clya-2wcd", "physics": "epnp-ns-nacl"}
+    items: dict[ItemKind, str] = {**dict.fromkeys(MODEL_KINDS, ""), "study": "clya-2wcd"}
+    for kind in items:
+        items[kind] = made.get(kind, "clya-2wcd")
+        assert named.fill(project.root, kind, items[kind])
+    context = _context(opened)
+    answer = side.first_study(context, example=True, root=str(project.root))
+    assert answer == {"select": "molecular/clya-2wcd", "tool": "molecular:prepare"}
+    assert {kind: project.items(kind) for kind in items} == {k: (v,) for k, v in items.items()}
+    for kind, name in items.items():
+        assert named.held(project.root, kind, name) == set(), kind
+    assert {"frame:project", *TOPICS_OF["study"], *TOPICS_OF["input"]} <= set(context.topics)
+
+
+def test_ver126_g_a_first_study_is_made_of_one_structure_sent_named_or_fetched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A file refused, or a fetch switched off, once left its copy among the inputs.
+    opened = Opened(Workbench("", project=Project.create(tmp_path / "project")))
+    side, project = FrameSide(opened, stop=lambda: None), opened.project
+    assert project is not None
+    root = str(project.root)
+
+    def refusal(words: str, **values: object) -> None:
+        with pytest.raises(InvalidValueError, match=words):
+            side.first_study(_context(opened), root=root, **cast(Any, values))
+        assert not any((project.root / "inputs").glob("*"))
+        assert project.items("study") == ()
+
+    text = write_tube_pdb(tmp_path / "tube.pdb").read_bytes()
+    refusal("made of one structure")
+    refusal("made of one structure", example=True, path=str(tmp_path / "tube.pdb"))
+    refusal("sent as a part of the write", file="tube.pdb")
+    refusal("gives no outline", file=Upload("pore.pqr", len(text), io.BytesIO(text)))
+    with databank(monkeypatch) as bank:
+        opened.settings = Settings().with_user("fetch_structures", False)
+        refusal(FETCH_OFF, pdb_id="2wcd")
+        assert bank.asked == []
+        opened.settings = Settings().with_user("fetch_structures", True)
+        refusal("no entry 0XXX", pdb_id="0XXX")
+    side.first_study(
+        _context(opened), file=Upload("tube.pdb", len(text), io.BytesIO(text)), root=root
+    )
+    assert project.items("study") == ("tube",)
+    assert (project.root / "inputs" / "tube.pdb").read_bytes() == text
 
 
 def test_ver120_m_a_fork_for_a_study_is_named_in_that_study_alone(configured: FrameSide) -> None:

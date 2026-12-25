@@ -13,3 +13,7 @@ is never rewritten: its sha256 enters the stage-1 artefact key, which is why `.g
 PDB entry 2WCD is the cytolysin A (ClyA) dodecamer of Mueller et al., *Nature* **459**, 726–730
 (2009). Its asymmetric unit holds two dodecamers, chains A–L and M–X. The wwPDB distributes its
 archive under CC0 1.0 (<https://www.wwpdb.org/about/usage-policies>).
+
+The install ships one ring of this entry as its example pore, `data/structures/clya-2wcd.pdb.gz`: the ATOM records
+of chains A–L of `2wcd.pdb.gz`, as deposited, under two `REMARK` lines that name the entry, the licence and the
+chains. `uv run python .claude/scripts/gui/pore.py --example data/structures/clya-2wcd.pdb.gz` writes it.

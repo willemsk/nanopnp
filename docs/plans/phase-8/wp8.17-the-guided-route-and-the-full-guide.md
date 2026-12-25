@@ -430,7 +430,7 @@ Part 1.
 
 Part 2.
 
-- [ ] 9. `api/project/first.py`, `api/project/__init__.py`, `structure/orient.py`, `suites/molecular.py:_first_group`,
+- [x] 9. `api/project/first.py`, `api/project/__init__.py`, `structure/orient.py`, `suites/molecular.py:_first_group`,
   `frame.py`'s write, `data/structures/clya-2wcd.pdb.gz`, §5.3.5 on the first study (D1, D2); done
   when VER-126 (a) in `tests/tier1/api/test_project_first.py`, new, (g)'s first study and (h) for the items that it
   makes in `test_gui_frame_side.py` and `test_gui_history.py`, and `test_gui_molecular_side.py` pass.

@@ -98,7 +98,15 @@ value: `Project.studies.set_value` sets a key the study owns, an override of a v
 by its value or its expression, with its unit; `None` removes each. Each writes the study only when it
 reads as a case, so a refused value leaves the file's bytes. A file written by hand may hold two refused values: a study
 already refused at the path set is written where only another path is refused after, so that each is corrected in turn.
-A value its models cannot run with is written and listed among the problems at its path. `Project.studies.values` lists what the Study suite
+A value its models cannot run with is written and listed among the problems at its path. `Project.first_study` makes
+the first study of one structure file, in a project that holds no model and no study (WB-139, WB-151; RUL-8.17-2;
+WP8.17; VER-126 (a)): the file copied into `inputs/`, a molecular model of it with the point group C*n* of its *n*
+protein chains, a continuum model of the defaults, the shipped physics model `epnp-ns-nacl` taken as from the Library, and
+the study of the three. The study and the first two models take the file's name less a final `.gz` and its last suffix, each
+character that no item name admits written `-`, cut to begin at its first letter or digit and to hold at most 64
+characters, or `structure` where none is left. It is one change, and it SHALL be refused with nothing written over a
+project that holds a model or a study, a file that does not read as a structure or holds no protein chain, a PQR file,
+which gives no outline, and the name of a deleted study whose runs are kept. `Project.studies.values` lists what the Study suite
 shows: each model's exposed values in model order, then each key the study sets, then each other
 override, each with its owner, unit, range, the model's value and the study's. `Project.studies.preflight` says what a
 run of a study would do (WP8.28; VER-121 (c)): the stages it would build and those the store holds, by the keys a run

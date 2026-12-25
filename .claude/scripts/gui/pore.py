@@ -1,6 +1,7 @@
 """The pore's project, Molecular's fixture (WP8.08's D13): chains A to L of the 2WCD file.
 
     uv run python .claude/scripts/gui/pore.py <folder> [--residues 100:130]
+    uv run python .claude/scripts/gui/pore.py --example data/structures/clya-2wcd.pdb.gz
 
 ``build(folder, residues=None)`` writes a project ``pore`` into ``folder``, a missing or empty
 folder, and returns it. It cuts the ATOM records of chains A to L of
@@ -65,6 +66,14 @@ def cut(residues: tuple[int, int] | None = None) -> str:
             and (residues is None or residues[0] <= int(line[22:26]) <= residues[1])
         ]
     return "\n".join([*kept, "END", ""])
+
+
+def example() -> str:
+    """Return the structure that the install ships as ``data/structures/clya-2wcd.pdb.gz``."""
+    return (
+        "REMARK   1 PDB ENTRY 2WCD (CLYA, DOI 10.1038/NATURE08026), CHAINS A TO L.\n"
+        "REMARK   1 FROM THE WWPDB ARCHIVE, CC0 1.0. THE ATOM RECORDS ARE AS DEPOSITED.\n" + cut()
+    )
 
 
 def frames(prepared: Path) -> str:
@@ -132,9 +141,15 @@ def build(folder: str | Path, residues: tuple[int, int] | None = None) -> Path:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("folder", type=Path, help="A missing or empty folder.")
+    parser.add_argument("folder", type=Path, nargs="?", help="A missing or empty folder.")
+    parser.add_argument("--example", type=Path, help="Write the shipped example here instead.")
     parser.add_argument("--residues", default=None, help="The first and last residue, as 100:130.")
     args = parser.parse_args(argv)
+    if args.example is not None:
+        args.example.write_bytes(gzip.compress(example().encode("ascii"), mtime=0))
+        return 0
+    if args.folder is None:
+        parser.error("name a folder")
     residues = None
     if args.residues is not None:
         first, _, last = args.residues.partition(":")
