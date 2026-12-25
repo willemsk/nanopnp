@@ -1,5 +1,6 @@
 // VER-102 (h), (q) and (w), on the page's side, over the recorded answers of the workbench with no project: the settings
-// on a small page, those set away from their defaults listed alone, and the glossary's markers.
+// on a small page, those set away from their defaults listed alone, and the glossary's markers. VER-126 (l): the guided
+// route asked for with no project.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { page as window_ } from "vitest/browser";
@@ -56,4 +57,19 @@ test("test_ver102_w_modified_only_lists_the_setting_set_away_from_its_default_al
 test("test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry_with_no_project", async () => {
   markersNamed(page, "the workbench with no project");
   await openedByItsMarker();
+});
+
+test("test_ver126_l_the_guided_route_asked_for_with_no_project_asks_for_a_new_one_first", async () => {
+  page.answers["frame/folders"] = { path: "/files", parent: null, folders: [], files: [] };
+  await pressed(
+    () =>
+      all("[data-start] button").find((each) =>
+        each.textContent?.includes("From a structure to a conductance"),
+      ) as Element,
+  );
+  await found("[role='dialog'] input");
+  expect(all("[data-route]").length).toBe(0);
+  // The tab keeps the asking, so that the page of the project made goes on with the route.
+  const { state } = await import("../../src/platform/state");
+  expect(state.get("frame", "route")).toEqual({ root: null });
 });

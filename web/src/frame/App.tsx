@@ -16,6 +16,7 @@ import { Palette } from "./Palette";
 import { LIMITS } from "./PaneHead";
 import { Properties } from "./Properties";
 import { Rail } from "./Rail";
+import { Route } from "./Route";
 import { Settings } from "./Settings";
 import { FRAME_DEFAULTS, type FrameSizes, folds, store, useFrame } from "./store";
 import { TitleBar } from "./TitleBar";
@@ -244,6 +245,7 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
       {!folded.bottom && <Separator size="bottom_px" label="Resize the bottom panel" vertical={false} sign={-1} />}
       <BottomPanel />
       <Notices />
+      <Route />
       <Palette />
       <Settings />
       <Help />

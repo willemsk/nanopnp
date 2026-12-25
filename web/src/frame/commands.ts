@@ -468,6 +468,37 @@ export const STARTS_A_STUDY: ReadonlySet<string> = new Set([
   "study",
   "analysis",
 ]);
+/** The key of the tab's own values that holds the project whose route this tab shows. */
+const ROUTE = "route";
+
+/** Show the guided route in this tab; with no project open, once the new project it asks for is. */
+export function openRoute(): void {
+  const root = store.laidOut();
+  state.set("frame", ROUTE, { root });
+  if (root === null) {
+    open("new-project");
+    return;
+  }
+  store.set({ route: true });
+}
+
+export function leaveRoute(): void {
+  state.set("frame", ROUTE, null);
+  store.set({ route: false });
+}
+
+/**
+ * Show the route again where this tab showed it before the page loaded, in the project open. One asked for before
+ * there was a project goes on in the empty project made for it, and in no other.
+ */
+export function keptRoute(): void {
+  const kept = state.get("frame", ROUTE) as { root: string | null } | null | undefined;
+  const root = store.laidOut();
+  if (kept == null || root === null) return;
+  if (kept.root === root || (kept.root === null && unstarted(store.get().project))) openRoute();
+  else leaveRoute();
+}
+
 const hasProject = (): boolean => store.get().project?.name != null;
 const frame = setFrame;
 
@@ -532,6 +563,7 @@ async function step(back: boolean): Promise<void> {
 const APP: Command[] = [
   { id: "app:palette", label: "Command palette", keys: ["Accel K"], run: () => open("palette") },
   { id: "app:settings", label: "Settings", keys: ["Accel Alt S"], run: () => open("settings") },
+  { id: "app:route", label: "Guided route", run: openRoute },
   { id: "app:help", label: "Help", keys: ["F1"], run: () => open("help") },
   {
     id: "app:glossary",

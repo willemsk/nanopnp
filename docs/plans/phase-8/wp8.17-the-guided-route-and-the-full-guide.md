@@ -410,6 +410,14 @@ menus and dialogs, and moves without animation under `prefers-reduced-motion`.
 > stage that the study does not walk, as one whose result a file gives, counts as done. In a project of models without
 > a study, step 1 lights *New study…*. `route` also takes the look and the store's count of clean-ups.
 
+> **Outcome — the layer on the screen (item 14).** The tab keeps with `state.set` that it shows the route, and of which
+> project, not the step: a reload opens at the server's first step not done. The card stands at the window's foot or
+> head under 768 px, where the regions stand in one column, and not under 720 px. Where a lit field, form or tab has no
+> room beside the card, its box or its tab's name alone is lit. From 768 to 960 px the drawer's button is lit first, and
+> the layer stands over the open drawer. *Next* never moves by itself. A model from a PQR file builds nothing, so steps
+> 1 and 2 count as done and light the field that the file sets (`route.py`). *Guided route* on the start page opens
+> *New project…* first, and the route goes on in the project made.
+
 **Item 17.** `docs/guide/workbench/` holds `route.md`, `library.md`, `physics.md`, `continuum.md`, `molecular.md`,
 `meso.md`, `study.md`, `analysis.md` and `python.md` (Python beside the workbench, the console). Each present heading of
 `docs/guide/workbench.md` that moves stays there with its anchor, one sentence and a link.
@@ -465,7 +473,7 @@ Part 2.
 - [x] 12. Compaction checkpoint. **Executor:** main
 - [x] 13. `gui/web/route.py`, new, `frame.py`'s read `route` (D3); done when VER-126 (i) in
   `tests/tier1/gui/test_gui_route.py`, new, passes. **Executor:** main
-- [ ] 14. `web/src/frame/Route.tsx`, new, `App.tsx`, `ViewArea.tsx`, `TitleBar.tsx`'s Help menu, `commands.ts`,
+- [x] 14. `web/src/frame/Route.tsx`, new, `App.tsx`, `ViewArea.tsx`, `TitleBar.tsx`'s Help menu, `commands.ts`,
   `frame.css`, a state a step in `frame.states.json`, `docs/design/workbench.md`'s *The guided route*, its steps 4 and 6
   (D3); done when VER-126 (l) in `web/tests/frame/route.test.ts`, new, and `tests/gui/frame/test_gui_frame.py` pass.
   **Executor:** main

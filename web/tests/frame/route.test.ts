@@ -1,0 +1,264 @@
+// VER-126 (l): the guided route's layer over the charged tube's recorded project, whose study has all but its run.
+
+import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
+import { userEvent, page as window_ } from "vitest/browser";
+import type { RouteStep, RouteView } from "../../src/frame/store";
+import { type OpenPage, openPage } from "../page";
+import { still } from "../views/helpers";
+import { all, button, eventually, first, focused, found, pressed, settled } from "./frame";
+
+const CARD = "[data-route-card]";
+const RING = "[data-route-ring]";
+const READS = ["frame/route?study=", "frame/route?study=charged-tube"];
+/** The control each step names, as the page draws it. */
+const LIT: Record<string, string> = {
+  structure: "[data-tool='molecular:prepare'] [data-field='structure.source.path']",
+  charges: "[data-tool='molecular:protonation'] [data-field='charge.ph']",
+  mesh: "[data-tool='continuum:mesh'] [data-action='build']",
+  salt: "[data-tool='physics:electrolyte'] [data-field='electrolyte.concentration_M']",
+  bias: "[data-tool='study:setup'] [data-field='boundary_conditions.bias_V']",
+  run: "[data-tool='study:runs'] [data-action='run']",
+  queue: "[data-region='bottom']",
+  conductance: "[data-region='bottom']",
+};
+const STEPS = Object.keys(LIT);
+
+let page: OpenPage;
+let recorded: RouteView;
+beforeAll(async () => {
+  page = await openPage("project/charged-tube");
+  recorded = structuredClone(page.answers[READS[0]]) as RouteView;
+});
+beforeEach(async () => {
+  answer(() => ({}));
+  await page.fresh();
+  await userEvent.click(document.body, { position: { x: 1, y: 1 } });
+});
+
+/** Answer the route with each step changed as `change` says, the first step not done being the one it stands at. */
+function answer(change: (step: RouteStep) => Partial<RouteStep>): void {
+  const steps = recorded.steps.map((step) => ({ ...step, ...change(step) }));
+  const at = steps.find((step) => !step.done)?.id ?? "conductance";
+  for (const read of READS) page.answers[read] = { ...recorded, at, steps };
+}
+/** Answer the route as it stands at `id`: each step before it done, each from it on not, and none held but by `held`. */
+const standing = (id: string, held: string | null = null): void =>
+  answer((step) => ({
+    done: STEPS.indexOf(step.id) < STEPS.indexOf(id),
+    held: step.id === id ? held : null,
+  }));
+
+const step = (): string | undefined => all("[data-route]")[0]?.dataset.route;
+const box = (selector: string): DOMRect => first(selector).getBoundingClientRect();
+
+async function opened(): Promise<void> {
+  await page.execute("app:route");
+  await found(CARD);
+  await settled(page);
+}
+
+/** The lit box, once the ring and the page stand still. */
+async function lit(): Promise<DOMRect> {
+  await found(RING);
+  const { x, y, width, height } = JSON.parse(await still(() => JSON.stringify(box(RING)))) as DOMRect;
+  return new DOMRect(x + 4, y + 4, width - 8, height - 8);
+}
+
+const within = (inner: DOMRect, outer: DOMRect): boolean =>
+  inner.left >= outer.left - 1 &&
+  inner.top >= outer.top - 1 &&
+  inner.right <= outer.right + 1 &&
+  inner.bottom <= outer.bottom + 1;
+
+const RINGED = "test_ver126_l_the_ring_stands_round_the_control_that_the_step_names[%s]";
+/** The steps whose screens draw a molecule, slower than the others'. */
+const DRAWN = ["structure", "charges"];
+
+test.each(DRAWN)(RINGED, { tags: ["ci"] }, (id) => ringed(id));
+test.each(STEPS.filter((id) => !DRAWN.includes(id)))(RINGED, (id) => ringed(id));
+
+async function ringed(id: string): Promise<void> {
+  standing(id);
+  await opened();
+  expect(step()).toBe(id);
+  const ring = await lit();
+  const control = box(LIT[id]);
+  expect(within(ring, control), `${JSON.stringify(ring)} in ${JSON.stringify(control)}`).toBe(true);
+  // A form's control is lit whole; of the bottom panel, its shown tab.
+  if (id !== "queue" && id !== "conductance") expect(within(control, ring)).toBe(true);
+  expect(first(CARD).getAttribute("role")).toBe("dialog");
+  expect(first(CARD).textContent).toContain(`step ${STEPS.indexOf(id) + 1} of 8`);
+}
+
+test.each([
+  [1440, 900],
+  [900, 700],
+  [720, 450],
+  [320, 256],
+])("test_ver126_l_the_card_never_covers_the_lit_control[%i by %i]", { tags: ["ci"] }, async (width, height) => {
+  await window_.viewport(width, height);
+  for (const id of STEPS) {
+    standing(id);
+    await opened();
+    const ring = await lit();
+    const card = box(CARD);
+    // Its buttons show at once, however short the window is.
+    for (const each of all("button", first(".np-RouteActions"))) {
+      const own = each.getBoundingClientRect();
+      expect(within(own, card), `${id}: ${each.textContent} at ${JSON.stringify(own)}`).toBe(true);
+    }
+    const said = `${id}: ring ${JSON.stringify(ring)}, card ${JSON.stringify(card)}`;
+    expect(within(ring, new DOMRect(0, 0, width, height)), said).toBe(true);
+    expect(within(card, new DOMRect(0, 0, width, height)), said).toBe(true);
+    for (const x of [ring.left + 1, (ring.left + ring.right) / 2, ring.right - 1])
+      for (const y of [ring.top + 1, (ring.top + ring.bottom) / 2, ring.bottom - 1])
+        expect(document.elementFromPoint(x, y)?.closest("[data-route]"), said).toBeNull();
+    await pressed("[data-route-leave]");
+    await eventually(step).toBeUndefined();
+  }
+});
+
+test("test_ver126_l_every_control_of_the_page_stays_usable_by_the_pointer_and_the_keyboard", async () => {
+  await opened();
+  await lit();
+  const card = first(CARD);
+  const over = all("button, input, a[href], [role='tab'], [role='treeitem'], [role='row']").filter((control) => {
+    if (card.contains(control) || !control.checkVisibility()) return false;
+    const { left, top, width, height } = control.getBoundingClientRect();
+    const at = document.elementFromPoint(left + width / 2, top + height / 2);
+    return at?.closest("[data-route-ring]") != null;
+  });
+  expect(over).toEqual([]);
+  expect(all("[inert], [aria-hidden='true'] button").length).toBe(0);
+
+  // A dimmed control takes a real press, and the card stays.
+  await pressed("[data-region='views'] [role='tab']");
+  await button("Help", ".np-TitleBar");
+  await eventually(() => all("[role='menu']").length).toBe(1);
+  // The menu stands over the dimmed page and the card.
+  const menu = box("[role='menu']");
+  expect(document.elementFromPoint(menu.left + 20, menu.top + 20)?.closest("[role='menu']")).not.toBeNull();
+  await userEvent.keyboard("{Escape}");
+  await eventually(() => all("[role='menu']").length).toBe(0);
+  expect(step()).toBe("run");
+
+  // The focus is held in no part: Tab from the card's last button leaves it, and Shift+Tab from its first does.
+  await focused("[data-route-leave]");
+  await userEvent.tab();
+  expect(document.activeElement?.closest(CARD)).toBeNull();
+  await focused("[data-route-back]");
+  await userEvent.tab({ shift: true });
+  await userEvent.tab({ shift: true });
+  expect(document.activeElement?.closest(CARD)).toBeNull();
+});
+
+test("test_ver126_l_the_drawers_button_is_lit_and_then_the_control_in_the_open_drawer", async () => {
+  await window_.viewport(900, 700);
+  await opened();
+  await lit();
+  expect(within(box("[data-drawer]"), box(RING))).toBe(true);
+  expect(first(CARD).textContent).toContain("Open Project and properties first");
+  await pressed("[data-route-show]");
+  await eventually(() => document.activeElement === first("[data-drawer]")).toBe(true);
+  await pressed("[data-drawer]");
+  await found(`.np-DrawerOverlay ${LIT.run}`);
+  await still(() => JSON.stringify(box(LIT.run)));
+  await eventually(() => all(RING).length > 0 && within(box(LIT.run), box(RING))).toBe(true);
+  // Both stand over the drawer, the control still pressed through the ring.
+  const [control, card] = [box(LIT.run), box(CARD)];
+  const at = (each: DOMRect): Element | null =>
+    document.elementFromPoint(each.left + each.width / 2, each.top + each.height / 2);
+  expect(at(control)?.closest("[data-action='run']")).not.toBeNull();
+  expect(at(card)?.closest(CARD)).not.toBeNull();
+  // The card is used with the drawer open: the next control is lit in it.
+  await pressed("[data-route-back]");
+  await eventually(step).toBe("bias");
+  await found(`.np-DrawerOverlay ${LIT.bias}`);
+  await eventually(() => within(box(RING), box(".np-Drawer"))).toBe(true);
+  await pressed("[data-route-leave]");
+  await eventually(step).toBeUndefined();
+  await userEvent.keyboard("{Escape}");
+  await eventually(() => all(".np-DrawerOverlay").length).toBe(0);
+});
+
+test("test_ver126_l_next_is_held_with_the_refusals_words_until_the_project_answers_otherwise", async () => {
+  const words = "No concentration is set. Type one: 0 < c ≤ 5.3 M.";
+  standing("salt", words);
+  await opened();
+  const next = first<HTMLButtonElement>("[data-route-next]");
+  expect(next.disabled).toBe(true);
+  expect(first("[data-route-held]").textContent).toBe(words);
+  // The words are said as they come, and name why the button waits.
+  expect(first("[data-route-held]").closest("[role='status']")).not.toBeNull();
+  expect(next.getAttribute("aria-describedby")).toBe(first("[data-route-held]").id);
+
+  answer((each) => ({ done: STEPS.indexOf(each.id) <= STEPS.indexOf("salt"), held: null }));
+  page.changed("study:study");
+  await eventually(() => first<HTMLButtonElement>("[data-route-next]").disabled).toBe(false);
+  // What is done moves no card by itself: the user goes on by *Next*.
+  expect(step()).toBe("salt");
+  await pressed("[data-route-next]");
+  await eventually(step).toBe("bias");
+  await eventually(() => document.activeElement === first(CARD)).toBe(true);
+  await pressed("[data-route-back]");
+  await eventually(step).toBe("salt");
+});
+
+test("test_ver126_l_the_refusals_button_leads_where_its_words_say", async () => {
+  answer((each) => ({
+    held: each.id === "run" ? "The study has no mesh." : each.held,
+    link:
+      each.id === "run"
+        ? ({
+            label: "Open Mesh",
+            command: "app:show-tool",
+            args: { item: "continuum/charged-tube", tool: "continuum:mesh" },
+          } as RouteStep["link"])
+        : null,
+  }));
+  await opened();
+  await lit();
+  await pressed("[data-route-link]");
+  await found("[data-region='properties'] [data-tool='continuum:mesh']");
+  // The user who went elsewhere is left there; *Show it* leads back and gives the control the focus.
+  await settled(page);
+  expect(all(LIT.run).length).toBe(0);
+  expect(step()).toBe("run");
+  await pressed("[data-route-show]");
+  await found(LIT.run);
+  await eventually(() => document.activeElement?.closest("[data-action='run']") != null).toBe(true);
+});
+
+test("test_ver126_l_the_route_is_left_at_any_step", { tags: ["ci"] }, async () => {
+  for (const id of STEPS) {
+    standing(id);
+    await opened();
+    expect(step()).toBe(id);
+    if (STEPS.indexOf(id) % 2 === 0) await pressed("[data-route-leave]");
+    else {
+      await focused(CARD);
+      await userEvent.keyboard("{Escape}");
+    }
+    await eventually(step).toBeUndefined();
+    expect(all(RING).length).toBe(0);
+  }
+  // The last step's own button ends it too.
+  standing("conductance");
+  await opened();
+  expect(first("[data-route-next]").textContent).toBe("Finish");
+  await pressed("[data-route-next]");
+  await eventually(step).toBeUndefined();
+});
+
+test("test_ver126_l_the_help_menu_opens_the_route_and_a_reload_keeps_it", async () => {
+  await button("Help", ".np-TitleBar");
+  await pressed(() => all("[role='menuitem']").find((each) => each.textContent?.includes("Guided route")) as Element);
+  await eventually(step).toBe("run");
+  const kept = (): unknown =>
+    JSON.parse(window.sessionStorage.getItem("nanopnp/workbench/v0") ?? "{}").plugins?.frame?.route;
+  expect(kept()).toEqual({ root: "/project" });
+  await pressed("[data-route-leave]");
+  await eventually(step).toBeUndefined();
+  expect(kept()).toBeNull();
+  onTestFinished(() => page.execute("app:route").then(() => pressed("[data-route-leave]")));
+});

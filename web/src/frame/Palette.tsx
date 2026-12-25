@@ -36,7 +36,7 @@ const AREAS: [string, RegExp][] = [
     /^(app:(toggle-[a-z]+|focus|changed-only|bottom-[a-z]+|show-(changes|problems|queue|log))|workspace:(?!show-plugins$).+)$/,
   ],
   ["Go to a suite", /^app:(suite-.+|back)$/],
-  ["Help", /^(app:(help|glossary)|workspace:show-plugins)$/],
+  ["Help", /^(app:(help|route|glossary)|workspace:show-plugins)$/],
 ];
 const PLUGINS = "Plugins";
 const SETTINGS = "Settings";

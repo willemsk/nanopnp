@@ -294,14 +294,23 @@ adjacent instruction card (*Back*, *Next*, *Leave the route*), fills defaults, a
 blocks advancement when a required value is missing or out of range, stating the valid range. The mockup route
 (`docs/design/mockups/a/00-guided-route.html`) steps through:
 
-1. Load and prepare 2WCD in Molecular › Prepare structure.
+1. Load a structure—a file, a PDB entry or the example pore (WB-151)—and prepare it in Molecular › Prepare structure.
+   Loading it makes the study and its three models (WB-139).
 2. Build the molecular model with defaults (pH 7.5 via PROPKA) in Molecular › Protonation.
 3. Build the continuum model with defaults (reference mesh size) in Continuum › Mesh.
-4. Set the salt concentration (which has no default) in Physics › Electrolyte.
+4. Check the salt concentration in Physics › Electrolyte: the box holds the preset's 0.15 M, which *Next* accepts.
 5. Set the voltage bias (the study override) in Study › Study setup.
-6. Pair the models in a study and start the run.
+6. Start the run in Study › Runs; the study has paired its models since step 1.
 7. Monitor progress in the run queue.
 8. Read the conductance in Analysis, in the bottom panel's *Quantities* tab (WB-59).
+
+The server reads from the project which steps are done, each step's control and why *Next* waits, so a reload opens the
+route at the first step not done; the page holds only the step its card shows, which only the user moves. The dimming
+takes no pointer, so every other control stays usable, and *Show it* leads back to the step's screen and gives its
+control the focus. The card stands beside the control, under 768 px of width at the window's foot or head, and never
+over it; where a field has no room beside the card, its box alone is lit. From 768 to 960 px the drawer's button is lit
+first (WB-104). A model from a PQR file has nothing to prepare or build, so steps 1 and 2 light the field that the file
+sets.
 
 ## Later tools
 

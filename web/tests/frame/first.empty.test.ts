@@ -3,7 +3,7 @@
 // answers is shown.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { userEvent, page as window_ } from "vitest/browser";
 import type { ProjectView, SettingView } from "../../src/frame/store";
 import type { Write } from "../answers";
 import { type OpenPage, openPage } from "../page";
@@ -117,3 +117,24 @@ test("test_ver126_m_the_tree_and_the_matrix_of_a_project_with_no_study_lead_nowh
   await pressed(".np-library-matrix [data-next]");
   await eventually(chosen).toBe(true);
 });
+
+test.each([
+  [1440, 900],
+  [720, 450],
+  [320, 256],
+])(
+  "test_ver126_l_the_route_of_an_empty_project_lights_the_ways_to_give_a_structure[%i by %i]",
+  async (width, height) => {
+    await window_.viewport(width, height);
+    await page.execute("app:route");
+    const card = (await found("[data-route-card]")).getBoundingClientRect.bind(await found("[data-route-card]"));
+    const ring = await found("[data-route-ring]");
+    expect(document.querySelector<HTMLElement>("[data-route]")?.dataset.route).toBe("structure");
+    const [lit, own] = [ring.getBoundingClientRect(), card()];
+    expect(own.right <= lit.left || own.left >= lit.right || own.bottom <= lit.top || own.top >= lit.bottom).toBe(true);
+    const choose = (await found("[data-first-choose]")).getBoundingClientRect();
+    expect(choose.top >= lit.top && choose.bottom <= lit.bottom).toBe(true);
+    await pressed("[data-route-leave]");
+    await eventually(() => all("[data-route]").length).toBe(0);
+  },
+);

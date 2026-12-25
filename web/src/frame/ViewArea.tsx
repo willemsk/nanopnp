@@ -49,9 +49,9 @@ function StartPage() {
           <h2 className="np-SubHead">Guided route</h2>
           <ul className="np-StartList">
             {action(
-              "app:new-project",
-              "From a structure to a current…",
-              "A new project, then your own structure or the example pore.",
+              "app:route",
+              "From a structure to a conductance…",
+              "A new project, then each step in turn, from your own structure or the example pore.",
             )}
           </ul>
         </div>
