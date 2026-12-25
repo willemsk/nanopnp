@@ -1,6 +1,6 @@
 // VER-126 (l): the guided route's layer over the charged tube's recorded project, whose study has all but its run.
 
-import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
+import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent, page as window_ } from "vitest/browser";
 import type { RouteStep, RouteView } from "../../src/frame/store";
 import { type OpenPage, openPage } from "../page";
@@ -179,6 +179,40 @@ test("test_ver126_l_the_drawers_button_is_lit_and_then_the_control_in_the_open_d
   await eventually(step).toBeUndefined();
   await userEvent.keyboard("{Escape}");
   await eventually(() => all(".np-DrawerOverlay").length).toBe(0);
+});
+
+test("test_ver126_l_the_card_takes_no_press_before_it_has_its_place", async () => {
+  // The step's screen is answered only once its card has stood for ten frames. The clock stands still meanwhile, so
+  // that a slow computer never reaches the time after which the card shows without its control.
+  const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now());
+  onTestFinished(() => clock.mockRestore());
+  const form = "study/pane?item=study/charged-tube&tool=study:runs";
+  const answered = page.answers[form];
+  expect(answered).toBeDefined();
+  let answerForm = (): void => {};
+  const asking = new Promise<void>((done) => {
+    answerForm = done;
+  });
+  page.answers[form] = () => asking.then(() => answered);
+  const places = new Set<string>();
+  let unplaced = 0;
+  const look = (): void => {
+    const [leave] = all("[data-route-leave]");
+    if (leave !== undefined) {
+      const { left, top, width, height } = leave.getBoundingClientRect();
+      if (all(LIT.run).length === 0) unplaced += 1;
+      if (unplaced === 10) answerForm();
+      if (leave.contains(document.elementFromPoint(left + width / 2, top + height / 2))) places.add(`${left}, ${top}`);
+    }
+    asked = requestAnimationFrame(look);
+  };
+  let asked = requestAnimationFrame(look);
+  onTestFinished(() => cancelAnimationFrame(asked));
+  await opened();
+  await lit();
+  expect(unplaced).toBeGreaterThanOrEqual(10);
+  await eventually(() => places.size).toBeGreaterThan(0);
+  expect([...places]).toHaveLength(1);
 });
 
 test("test_ver126_l_next_is_held_with_the_refusals_words_until_the_project_answers_otherwise", async () => {
