@@ -28,10 +28,11 @@ from nanopnp.api.project.folder import (
 from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.api.project.window import without_views
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.io import case as schema
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
 from nanopnp.io.case_paths import UnknownCasePathError, field_at, rebase_inputs, schema_default
+from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.models import (
     EARLIER_MODEL_SCHEMAS,
     EXPOSED,
@@ -68,6 +69,7 @@ __all__ = [
     "ProjectModels",
     "SentBack",
     "own_outline",
+    "read_corrections",
 ]
 
 # What a model lacks of a whole case, so that it validates and walks alone. No stage up to a
@@ -471,7 +473,10 @@ class ProjectModels:
 
     @_changing
     def new(self, kind: ModelKind, name: str) -> Path:
-        """Create a model that holds no value yet and exposes its kind's list; return its file.
+        """Create a model that exposes its kind's list; return its file.
+
+        A physics model holds the validated corrections, since a correction that no file sets is
+        off, and no other value; any other model holds no value yet.
 
         Raises
         ------
@@ -480,9 +485,11 @@ class ProjectModels:
         """
         self._folder.free_name(kind, name)
         exposes = [{"name": label, "path": path} for label, path in EXPOSED[kind]]
-        return self._folder.write_item(
-            kind, name, {"schema": SCHEMAS[kind], "name": name, "exposes": exposes}
-        )
+        body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name, "exposes": exposes}
+        if kind == "physics":
+            for path, value in VALIDATED_CORRECTIONS.items():
+                _put(body, path, value)
+        return self._folder.write_item(kind, name, body)
 
     @_changing
     def rename(self, kind: ModelKind, old: str, new: str) -> Path:
@@ -817,7 +824,9 @@ class ProjectModels:
             holds the default itself; where there is no default, it follows its source again.
         resets
             Paths returned as ``defaults`` are, but that a fork which holds a value of its own at
-            one loses that value and follows its source again.
+            one loses that value and follows its source again, and that a correction which the
+            model reads takes its validated value, written into the file, since one that no file
+            sets is off.
 
         Raises
         ------
@@ -863,25 +872,38 @@ class ProjectModels:
             beside = self._folder.path(kind, name).parent
             source = read_model_file(kind, beside / body["variant_of"]["model"], rebase=False).body
             self._cover(kind, name, body, source, values)
+            validated = _validated(kind, merge_layers([source, _without_header(body)]), resets)
             for path in defaults:
-                if not _holds(source, path) or (path in resets and path in own):
+                if path in resets and path in own:
                     continue
-                has_default, default = schema_default(path)
-                if has_default:
-                    _put(body, path, to_jsonable_python(default))
-                elif path not in own:
-                    raise ProjectError(
-                        f"{kind} {name!r} reads {path} from its source, "
-                        f"{Path(body['variant_of']['model']).stem}, and the value has no default. "
-                        "Set it here, or change it in the source.",
-                        case_paths=(path,),
-                    )
+                if path in validated:
+                    _put(body, path, validated[path])
+                elif _holds(source, path):
+                    self._put_default(kind, name, body, path, own)
             for leaf, value in list(leaves(body)):
                 if any(
                     leaf == path or leaf.startswith(f"{path}.") for path in (*values, *defaults)
                 ) and _same_as_source(source, leaf, value):
                     _delete(body, leaf)
+        else:
+            for path, value in _validated(kind, body, resets).items():
+                _put(body, path, value)
         return body
+
+    def _put_default(
+        self, kind: ModelKind, name: str, body: dict[str, Any], path: str, own: set[str]
+    ) -> None:
+        # A fork holds the default of a value that its source sets, else it would read that one.
+        has_default, default = schema_default(path)
+        if has_default:
+            _put(body, path, to_jsonable_python(default))
+        elif path not in own:
+            raise ProjectError(
+                f"{kind} {name!r} reads {path} from its source, "
+                f"{Path(body['variant_of']['model']).stem}, and the value has no default. "
+                "Set it here, or change it in the source.",
+                case_paths=(path,),
+            )
 
     def _cover(
         self,
@@ -1415,6 +1437,24 @@ class ProjectModels:
 def own_outline(body: Mapping[str, Any]) -> str | None:
     """Return the value of :data:`OWN_OUTLINE` a continuum model's body sets, or None."""
     return next((path for path in OWN_OUTLINE if _holds(body, path)), None)
+
+
+def read_corrections(body: Mapping[str, Any]) -> Mapping[str, str]:
+    """Return each validated correction that the equations of a physics model's body read."""
+    model = str(_value_in(body, "physics.model") or schema_default("physics.model")[1])
+    try:
+        unread = declaration(model).unread
+    except UnknownNameError:  # the body is refused for its model, and nothing else is known of it
+        return {}
+    return {path: value for path, value in VALIDATED_CORRECTIONS.items() if path not in unread}
+
+
+def _validated(kind: ModelKind, body: Mapping[str, Any], paths: Iterable[str]) -> dict[str, str]:
+    # The validated value of each path that is a correction the body's equations read.
+    if kind != "physics":
+        return {}
+    read = read_corrections(body)
+    return {path: read[path] for path in paths if path in read}
 
 
 def _own_layer(body: Mapping[str, Any], location: Path) -> dict[str, Any]:

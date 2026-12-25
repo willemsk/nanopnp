@@ -391,7 +391,7 @@ menus and dialogs, and moves without animation under `prefers-reduced-motion`.
 
 Part 1.
 
-- [ ] 1. `io/defaults.py`, `api/project/models.py`, `api/project/problems.py`, `suites/physics.py`, the recorded
+- [x] 1. `io/defaults.py`, `api/project/models.py`, `api/project/problems.py`, `suites/physics.py`, the recorded
   answers of `project/shared` and `library/shared`, §5.3.5 on a new model, `Project.changes` and `Project.reset` (D7);
   done when VER-126 (b) in `tests/tier1/api/test_models.py` and `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/api/test_project.py`, `tests/tier1/gui/test_gui_answers.py` and `web/tests/suites/library.test.ts` pass.

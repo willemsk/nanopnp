@@ -305,7 +305,9 @@ without its unit, and it replaces the text in the file; you can undo this like a
   the box saves it. A text the parameter file reader refuses is not saved, and its message says why.
   Each save is one step you can undo. The folded *Parameter set* table summarises the set's ions,
   solvent, temperature, fitted range, and solid permittivities. *All corrections* switches on every
-  correction the model reads, and *No corrections* switches them off.
+  correction the model reads, and *No corrections* switches them off. A new physics model starts
+  with the published corrections switched on. A correction that is off counts as a changed value,
+  and its *Reset* switches the published one on again.
 - A section of a form whose values the chosen model does not read opens folded, with one sentence
   saying so; click its title to see its controls, which stay disabled. A correction's *Bulk* and
   *Wall* switches beside `none` are off and disabled. The Electrolyte plot always shows the set's

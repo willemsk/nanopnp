@@ -70,6 +70,7 @@ from nanopnp.gui.workbench.suites.served import (
     write_value,
 )
 from nanopnp.io.case import said
+from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.models import owner_of
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.io.store import atomic_write_bytes
@@ -405,7 +406,9 @@ class PhysicsSide:
         elif field in (PARAMETERS, SET_FILE, SET_TEXT):
             self._set_write(context, model, field, value)
         elif field in _paths():
-            if value is None and model.own(field) is None:
+            # An unset correction that the model reads is off, so its reset still writes.
+            settable = field in VALIDATED_CORRECTIONS and not model.unread(field)
+            if value is None and model.own(field) is None and not settable:
                 return
             write_value(
                 model.project, "physics", model.name, field, typed(field, value, context.look)
@@ -621,6 +624,9 @@ class _Form:
         except (*REFUSED, OSError):
             listed = ()
         self.changes = {change.path: change.kind for change in listed}
+        self.corrections = {
+            path: value for path, value in VALIDATED_CORRECTIONS.items() if not model.unread(path)
+        }
         self.fork = fork_of(look, model.project, "physics", model.name, listed)
         problem = model.problem()
         self.problem = problem
@@ -760,14 +766,15 @@ class _Form:
             value=value,
             unit=spec.unit or None,
             choices=choices,
-            default=shown_default(path),
+            # A reset gives a correction its validated value, and not the schema's ``none``.
+            default=self.corrections.get(path, shown_default(path)),
             changed=self.changes.get(path),
             terms=TERMS.get(path),
             hint=hint,
             help=spec.help or None,
             held=held,
             aside=model.aside(path, self.look),
-            resets=own is not None,
+            resets=own is not None or (path in self.corrections and path in self.changes),
             **self.refusal(path),
         )
         if self.fork is not None:

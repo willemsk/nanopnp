@@ -61,7 +61,7 @@
      "id": "problem",
      "tone": "warning",
      "title": "Preview blocked",
-     "lines": ["2 problems in the case document\n  (The named models and the keys of the study do not form a case. A model cannot be used alone. The files are: models/molecular/charged-tube.yaml, models/continuum/charged-tube.yaml, models/physics/spare.yaml.)\n  Electrolyte: Field required.\n  Boundary conditions: Field required."],
+     "lines": ["Type the ions. It has no default.", "3 problems in the case document\n  (The named models and the keys of the study do not form a case. A model cannot be used alone. The files are: models/molecular/charged-tube.yaml, models/continuum/charged-tube.yaml, models/physics/spare.yaml.)\n  Ions: Field required. [from models/physics/spare.yaml]\n  Concentration: Field required. [from models/physics/spare.yaml]\n  Boundary conditions: Field required."],
      "list": null,
      "terms": null,
      "actions": [],
