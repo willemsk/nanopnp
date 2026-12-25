@@ -199,8 +199,9 @@ class Project:
         Raises
         ------
         ProjectError
-            If the name is not an item name, a different file has an input's name, or the items
-            written would resolve to another case than the one given.
+            If the name is not an item name, a deleted study of the name still has runs, a
+            different file has an input's name, or the items written would resolve to another
+            case than the one given.
         """
         return transfer.import_case(self._folder, self.inputs, case, name, link=link)
 

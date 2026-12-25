@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -22,7 +22,8 @@ from nanopnp.api.project.folder import (
     _delete,
     _text,
 )
-from nanopnp.api.project.runs import ProjectRuns
+from nanopnp.api.project.runs import DeletedStudy, ProjectRuns
+from nanopnp.api.project.window import ProjectWindow
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import NanopnpError, UnknownNameError
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, current
@@ -141,11 +142,13 @@ class ProjectStudies:
         Raises
         ------
         ProjectError
-            If the name is not an item name or is taken, or the project holds no such model.
+            If the name is not an item name or is taken, a deleted study of the name still has
+            runs, or the project holds no such model.
         CaseValidationError
             If the three models form no case; nothing is written.
         """
         self._folder.free_name("study", name)
+        ProjectRuns(self._folder).refuse_deleted(name)
         named = dict(zip(MODEL_KINDS, (molecular, continuum, physics), strict=True))
         paths = {kind: self._model_path(kind, model) for kind, model in named.items()}
         body = {"schema": SCHEMA, "name": name, "models": paths}
@@ -160,8 +163,9 @@ class ProjectStudies:
         Raises
         ------
         ProjectError
-            If the project holds no such study, the new name is no item name or is taken, or
-            the sweep's file does not read; nothing is written.
+            If the project holds no such study, the new name is no item name or is taken, a
+            deleted study of the new name still has runs, or the sweep's file does not read;
+            nothing is written.
         CaseValidationError
             If the study is refused; nothing is written.
         """
@@ -174,6 +178,7 @@ class ProjectStudies:
             try:
                 with folder.changing():
                     folder.free_name("study", name)
+                    ProjectRuns(folder).refuse_deleted(name)
                     if study not in folder.names("study"):
                         raise ProjectError(f"The project holds no study {study!r}.")
                     body = {**_body(folder.path("study", study)), "name": name}
@@ -201,6 +206,53 @@ class ProjectStudies:
                 elif sweep is not None and stood is not None:
                     atomic_write_bytes(sweep, stood)
                 raise
+
+    def delete(self, name: str, *, check: bool = False) -> DeletedStudy:
+        """Delete a study, and return the runs and sweeps of its own, which all stay.
+
+        Its file and its sweep's file go, and it leaves the open items, the current one and the
+        saved dock. While runs of its own are kept, the project file lists it among the deleted
+        ones, whose name no other study takes. ``ProjectStorage.clear_deleted`` removes the runs.
+        With ``check``, nothing is deleted.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such study.
+        """
+        if check:
+            return self._deleting(name)
+        folder = self._folder
+        with folder.changing() as file:
+            kept = self._deleting(name)
+            ProjectWindow(folder).close_item(f"study/{name}")
+            folder.names("study").remove(name)
+            folder.gone(folder.path("study", name))
+            folder.gone(folder.sweep_file(name))
+            if kept and name not in file.deleted:
+                file.deleted.append(name)
+        return kept
+
+    def _deleting(self, name: str) -> DeletedStudy:
+        if name not in self._folder.names("study"):
+            raise ProjectError(f"The project holds no study {name!r}.")
+        return ProjectRuns(self._folder).kept_of(name)
+
+    @_changing
+    def relist(self, gone: Iterable[str] = ()) -> None:
+        """Bring the list of deleted studies in line with the studies the project holds.
+
+        A name that is a study again leaves it, and each name of ``gone`` that is none and whose
+        runs are kept joins it. It writes nothing where the list stands.
+        """
+        runs, file = ProjectRuns(self._folder), self._folder.file
+        listed = [name for name in file.deleted if not runs.is_study(name)]
+        listed += [
+            name
+            for name in dict.fromkeys(gone)
+            if name not in listed and not runs.is_study(name) and runs.kept_of(name)
+        ]
+        file.deleted = listed
 
     @_changing
     def set_value(self, name: str, path: str, value: FieldValue) -> None:

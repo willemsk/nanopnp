@@ -14,7 +14,7 @@ import shutil
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, TYPE_CHECKING
@@ -447,6 +447,15 @@ class Store:
                 chosen.append(item.entry)
                 total -= item.entry.size_bytes
             return tuple(self._remove(chosen))
+
+    def evict_only(self, digests: Collection[str]) -> tuple[StaleEntry, ...]:
+        """Remove the entries with those digests, and return them.
+
+        It takes no lock: the caller holds :meth:`cleaning`, so that it reads what the digests
+        are and removes their entries with no walk between.
+        """
+        chosen = [item.entry for item in self._entries() if item.entry.hash in digests]
+        return tuple(self._remove(chosen))
 
     def inputs_closure(self, digests: Iterable[str]) -> frozenset[str]:
         """Return ``digests`` with every stored entry their records name as inputs, transitively."""
