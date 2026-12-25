@@ -28,6 +28,8 @@ const GAP_PX = 12;
 const EDGE_PX = 8;
 /** How long a step's control is looked for before the card stands alone, as it may be on a screen the user left. */
 const LOOK_MS = 10_000;
+/** How long a step's card waits unseen for its control, so that it takes no press at a place it is about to leave. */
+const PLACE_MS = 1_000;
 /** What a user does that ends the look for the control, and the keys that scroll. */
 const MOVES_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 const SCROLLS = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp"]);
@@ -147,6 +149,10 @@ function bring(element: Element): void {
 }
 
 interface Drawn {
+  /** The target this was measured for, as text: what was measured for the step before places no card. */
+  spot: string;
+  /** Whether the card still waits for its place. */
+  waits: boolean;
   lit: Box | null;
   card: { left: number; top: number } | null;
   /** Whether the lit box is the button of the drawer that holds the control, closed. */
@@ -154,7 +160,7 @@ interface Drawn {
   /** Whether that drawer is open: the layer then stands over it and not under it. */
   over: boolean;
 }
-const NOWHERE: Drawn = { lit: null, card: null, drawer: false, over: false };
+const NOWHERE: Drawn = { spot: "", waits: true, lit: null, card: null, drawer: false, over: false };
 
 const same = (a: Drawn, b: Drawn): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -162,7 +168,7 @@ function Layer() {
   const { study, frame } = useFrame();
   const [view, setView] = useState<RouteView | null>(null);
   const [id, setId] = useState<string | null>(null);
-  const [drawn, setDrawn] = useState<Drawn>(NOWHERE);
+  const [measured, setMeasured] = useState<Drawn>(NOWHERE);
   const card = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   // The study whose route is read; undefined before the first answer.
@@ -170,6 +176,8 @@ function Layer() {
   // Until when the control is brought into sight, and whether it then takes the focus, as *Show it* asks.
   const seeking = useRef(0);
   const focusing = useRef(false);
+  // Until when the card of a new target waits for its control.
+  const placing = useRef(0);
   // Whether the drawer that holds the control was closed at the last look.
   const closed = useRef(false);
   // The step whose card takes the focus once it is drawn.
@@ -212,6 +220,7 @@ function Layer() {
   const spot = target === null ? "" : JSON.stringify(target);
   const latest = useRef<RouteTarget | null>(null);
   latest.current = target;
+  const drawn = measured.spot === spot ? measured : NOWHERE;
 
   const measure = useCallback((): void => {
     const now = latest.current;
@@ -226,15 +235,16 @@ function Layer() {
     if (over && closed.current) seeking.current = performance.now() + LOOK_MS;
     closed.current = false;
     const seeks = performance.now() < seeking.current;
+    const spot = JSON.stringify(now);
     const found = parts(now);
-    let next: Drawn = { ...NOWHERE, over };
+    let next: Drawn = { ...NOWHERE, spot, waits: seeks && performance.now() < placing.current, over };
     for (const elements of found) {
       const [first] = elements.filter(shows);
       const lit = boxOf(elements);
       if (first === undefined || lit === null) continue;
       const at = inSight(first, lit) ? placed(lit, own.offsetWidth, own.offsetHeight) : null;
       if (at === null) continue;
-      next = { lit, card: at, drawer: false, over };
+      next = { spot, waits: false, lit, card: at, drawer: false, over };
       if (seeks && focusing.current) {
         focusing.current = false;
         const control = first.matches("button, input")
@@ -256,11 +266,12 @@ function Layer() {
           focusing.current = false;
           (drawer as HTMLElement).focus();
         }
-        next = { lit, card: lit && placed(lit, own.offsetWidth, own.offsetHeight), drawer: true, over };
+        const at = lit && placed(lit, own.offsetWidth, own.offsetHeight);
+        next = { spot, waits: false, lit, card: at, drawer: true, over };
         closed.current = true;
       } else if (seeks && whole !== undefined) bring(whole);
     }
-    setDrawn((was) => (same(was, next) ? was : next));
+    setMeasured((was) => (same(was, next) ? was : next));
   }, []);
 
   // The control is looked for each frame while it is sought, then again as the page is drawn, scrolled or sized anew.
@@ -331,7 +342,9 @@ function Layer() {
     if (screen !== "") show();
   }, [screen, show]);
   useEffect(() => {
-    if (spot !== "") seek();
+    if (spot === "") return;
+    placing.current = performance.now() + PLACE_MS;
+    seek();
   }, [spot, seek]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a pane folded or sized moves the control
   useEffect(() => measure(), [frame, view, id, measure]);
@@ -394,6 +407,7 @@ function Layer() {
         className="np-RouteCard"
         data-route-card=""
         data-alone={drawn.card === null || undefined}
+        data-waits={drawn.waits || undefined}
         style={drawn.card ?? undefined}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;

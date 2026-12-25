@@ -3283,6 +3283,12 @@ td > .np-Progress {
   bottom: 8px;
 }
 
+/* Its control is not drawn yet: the card keeps the focus, unseen, and takes no press where it will not stay. */
+.np-RouteCard[data-waits] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Over the open drawer, which holds the control, and still under the menus. */
 .np-Route[data-over] > * {
   z-index: 101;

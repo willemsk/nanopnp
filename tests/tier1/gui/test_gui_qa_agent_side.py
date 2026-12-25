@@ -21,7 +21,8 @@ import pytest
 import yaml
 
 from nanopnp.gui.web.background import process_started
-from nanopnp.gui.web.states import SOLVED, STATES
+from nanopnp.gui.web.states import SOLVED, STATES, Workbench
+from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites import analysis, console
 from tests import REPOSITORY
 
@@ -399,7 +400,7 @@ def test_every_write_that_runs_code_is_one_the_agents_browser_refuses(
     def refused(plugin: str, name: str) -> bool:
         return tool.session.CODE.search(f"http://127.0.0.1:1/api/write/{plugin}/{name}") is not None
 
-    opened: Any = None
+    opened = Opened(Workbench(""))
     assert all(refused(console.NAME, name) for name in console.ConsoleSide(opened).writes())
     assert "notebook" in analysis.AnalysisSide(opened).writes()
     assert refused("analysis", "notebook")
