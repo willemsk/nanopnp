@@ -35,6 +35,7 @@ __all__ = [
     "SourceFile",
     "angles_of_axis",
     "axis_of_angles",
+    "chain_group",
     "orient_pore",
     "placement",
     "prepared_pore",
@@ -549,6 +550,30 @@ def protein_chains(source: str | Path) -> tuple[str, ...]:
     protein = read.load_universe(Path(source)).select_atoms("protein")
     keys, _ = read.chain_keys(protein)
     return tuple(dict.fromkeys(keys))
+
+
+def chain_group(source: str | Path) -> str:
+    """Return the point group C*n* of a structure file's *n* protein chains.
+
+    It is the group of a ring of like chains, which the user corrects where the file holds others.
+
+    Raises
+    ------
+    StructureInputError
+        If the file is absent or is no structure file by its suffix.
+    InvalidValueError
+        If the file does not read as a structure, or holds no protein chain.
+    """
+    file = Path(source)
+    try:
+        chains = protein_chains(file)
+    except (ValueError, OSError) as error:
+        raise InvalidValueError(f"{file.name} does not read as a structure: {error}") from error
+    if not chains:
+        raise InvalidValueError(
+            f"{file.name} holds no protein chain: a molecular model is a protein's chains."
+        )
+    return f"C{len(chains)}"
 
 
 def prepared_pore(

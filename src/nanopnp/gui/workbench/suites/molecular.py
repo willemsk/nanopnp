@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlencode
 
+from nanopnp.api.project.first import PQR_NO_OUTLINE
 from nanopnp.charge.pqr import parse_pqr
 from nanopnp.charge.titration import averaged_net_charge, titrated_groups
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
@@ -99,7 +100,7 @@ from nanopnp.gui.workbench.suites.served import (
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.pipeline.checks import options_at
 from nanopnp.structure.fetch import fetched_name
-from nanopnp.structure.orient import protein_chains
+from nanopnp.structure.orient import chain_group
 from nanopnp.structure.protonated import parent_residue
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -116,6 +117,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "EMPTY_ELSEWHERE",
     "EMPTY_MOLECULE",
+    "FETCH_OFF",
+    "FETCH_SETTING",
     "LAYERS_TOPIC",
     "NAME",
     "SCENE_TOPICS",
@@ -164,10 +167,6 @@ UNBUILT_RMSD = "Build the ensemble to see each frame's RMSD."
 PQR_RMSD = "A PQR file holds one frame: there is no RMSD to show."
 ONE_FRAME = "The ensemble holds one frame."
 PQR_GROUPS = "No titratable groups."
-PQR_NO_OUTLINE = (
-    "It gives no outline of the pore, so a study of this model needs a continuum model with an "
-    "idealised pore or an outline file."
-)
 PQR_BUILT = "Nothing to build."
 FETCH_SETTING = "fetch_structures"
 FETCH_ID = "fetch.id"
@@ -1136,20 +1135,11 @@ class MolecularSide:
     def _first_group(self, model: MolecularModel, file: Path) -> str | None:
         """Return the point group a model's first structure file is written with, else None.
 
-        C*n*, *n* the count of the file's protein chains, which the user corrects with the
-        chains. A file absent is left to the copy, which refuses it.
+        A file absent is left to the copy, which refuses it.
         """
         if model.has_structure() or not file.is_file():
             return None
-        try:
-            chains = protein_chains(file)
-        except (ValueError, OSError) as error:
-            raise InvalidValueError(f"{file.name} does not read as a structure: {error}") from error
-        if not chains:
-            raise InvalidValueError(
-                f"{file.name} holds no protein chain: a molecular model is a protein's chains."
-            )
-        return f"C{len(chains)}"
+        return chain_group(file)
 
     def _source(
         self, context: Context, model: MolecularModel, copied: Path, group: str | None

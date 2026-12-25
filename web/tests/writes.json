@@ -30,6 +30,7 @@
  "frame/delete-study": {"required": ["study"], "optional": ["root", "check"], "others": false},
  "frame/drop": {"required": ["entry"], "optional": [], "others": false},
  "frame/export": {"required": ["path"], "optional": ["store", "root"], "others": false},
+ "frame/first-study": {"required": [], "optional": ["file", "path", "pdb_id", "example", "root"], "others": false},
  "frame/fork-for-study": {"required": ["study", "kind"], "optional": ["name", "root"], "others": false},
  "frame/import-case": {"required": ["path"], "optional": ["link", "root"], "others": false},
  "frame/new-model": {"required": ["kind", "name"], "optional": ["root"], "others": false},
