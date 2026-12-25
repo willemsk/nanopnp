@@ -22,8 +22,8 @@ governs.
 - **A check** is a number of the report that the drawn data must return. Where it does not, stage 2
   stops and reports, and corrects nothing.
 
-Spike 4 is an open slot. Its figures are specified when the slot is filled, and stage 2 builds none
-for it before then.
+Spike 4's three static figures were added on 25 December 2026, under ruling 15, when its slot was
+filled. The spike has no interactive figure and no animation.
 
 ## The front part
 
@@ -37,11 +37,9 @@ for it before then.
   phases*, with one card for each row. A card shows the item, the spike and the verdict in its
   registered words and, set apart from the verdict, the author's ruling on it with its date, or
   "none". Opening a card shows the other three columns and links to the spike's section.
-- **What the reader must read off.** Which items may be planned, which failed as registered, and
-  which are still open slots.
+- **What the reader must read off.** Which items may be planned, and which failed as registered.
 - **What would mislead.** A colour or a mark that ranks a verdict beyond its words; a ruling shown
-  in place of a registered verdict; a failure drawn smaller than a pass; a slot shown as anything
-  but *Result: not yet checked*.
+  in place of a registered verdict; a failure drawn smaller than a pass.
 - **Caption.** The items of the replan, wave by wave, with the verdict each spike registered. A
   ruling stands beside its verdict and never replaces it.
 - **Text alternative.** The front table of the report, read row by row.
@@ -82,15 +80,16 @@ The files are in `spike-5a-consistent-pair/` on `claude/spike-5a-consistent-pair
 ### S5a-2 — the spread of the potential
 
 - **Spike and claim.** Spike 5a; the prototype's potentials are constant at rest and v1's are not.
-- **Kind and status.** Static; registered, marks S1 and S2.
+- **Kind and status.** Static; registered, mark S1.
 - **Data.** `results/runs.csv`: rows with `case` = `k1`, `bias_V` = 0, `model` in `A`, `E`, `C`,
   every `mesh`; the column `spread Na+`.
 - **Axes.** The wall's element size in nm, logarithmic, with the working mesh as a marked point. The
   spread in units of RT, logarithmic, with the registered ceiling of 0.01 as a line.
 - **What the reader must read off.** v1's spread near 0.32 at every level, the control's near 0.022,
   and C's between 0.005 and 0.007 on the meshes of S1.
-- **What would mislead.** The first level drawn without the note that S1 leaves it out, where C's
-  spread is close to the ceiling; the figure read as a test of the decrement, which the check says
+- **What would mislead.** The first and the second level drawn without the note that S1 leaves them
+  out: the brief registers S1 on the working mesh and the two finest levels. At the first level C's
+  spread is close to the ceiling. The figure read as a test of the decrement, which the check says
   S1 tests less sharply than the Einstein relation.
 - **A check.** 0.32, 0.022 and 0.005 to 0.007 for Na⁺ at 0.1 M.
 - **Caption.** The spread of the Na⁺ potential on case K1 against the wall's element size, for v1,
@@ -145,8 +144,9 @@ The files are in `spike-5b-coupled-flux/` on `claude/spike-5b-coupled-flux` at `
 
 - **Spike and claim.** Spike 5b; the rescue was shown at one configuration, and the streamline term
   alone is the more robust.
-- **Kind and status.** Static. The first configuration is registered, mark T2; the other two are
-  exploratory, run after the independent check.
+- **Kind and status.** Static. The first configuration is registered: mark T2 judges the mode with
+  the crosswind term, and the bars of the streamline term are what the brief orders to be reported
+  beside it. The other two configurations are exploratory, run after the independent check.
 - **Data.**
   - `results/rescue.csv`, for the pinned configuration: the columns `model`, `mode`, `status`,
     `last_wall_charge_C_m2` and `iterations`.
@@ -260,8 +260,8 @@ The files are in `spike-5c-species-buffer-cost/` on `claude/spike-5c-species-buf
 - **Caption.** The time of one Newton step against its reference, with each registered bound: with
   one and two tracers and one and two further ions against the two-ion step, under both solvers, and
   for the clean build of the consistent model against v1 and against v1 with its dielectric pair.
-- **Text alternative.** Bars of cost ratios, each below its bound. The closest are two further ions
-  at 2.33 against 2.6 and the consistent model at 2.70 against 3.
+- **Text alternative.** Bars of cost ratios, each below its bound. The closest are one tracer on the
+  finest mesh, at 1.26 against 1.4, and the consistent model, at 2.70 against 3.
 
 ### S5c-2 — the pH along the axis, for three models of the buffer
 
@@ -276,7 +276,8 @@ The files are in `spike-5c-species-buffer-cost/` on `claude/spike-5c-species-buf
 - **Axes.** z along the axis in nm, with the membrane's faces marked. The pH, linear. One panel for
   each bias.
 - **What the reader must read off.** The reacting species at the published rate lie beside the model
-  with no reaction, and both lie away from the reduction, by up to 0.152 in pH.
+  with no reaction, and both lie away from the reduction: the reacting species by up to 0.152 in pH,
+  and the model with no reaction by up to 0.165.
 - **What would mislead.** A title that says equilibrium is not reached in a pore of this length: the
   statement holds for this buffer, total, pH and pore alone. The Tris-like buffer drawn beside it
   without the note that it cannot show the difference.
@@ -285,7 +286,8 @@ The files are in `spike-5c-species-buffer-cost/` on `claude/spike-5c-species-buf
   acetate-like buffer at pH 4, for the reduction, for four reacting species at the published rate
   and for no reaction.
 - **Text alternative.** Three curves of pH through the pore at each bias. Two of them, the reacting
-  species and no reaction, nearly coincide. The reduction's curve differs from them by up to 0.15.
+  species and no reaction, nearly coincide. The reduction's curve differs from the reacting species'
+  by up to 0.152 and from the curve with no reaction by up to 0.165.
 
 ### I5c-1 — the reacting species against the reduction, as the rate rises
 
@@ -630,8 +632,9 @@ The files are in `spike-1-adjoint/` on `claude/spike-1-adjoint` at `3dbeea8`.
 - **What would mislead.** The thickness's 0.16 % shown alone: by a cubic fit the gap is 0.57 %, and
   the check puts the mark's resolution there at about 1 %.
 - **A check.** 110.08 pA/nm for the adjoint's gradient along the radius.
-- **Caption.** The current through nine freshly meshed pores against the change of the radius and of
-  the membrane's thickness, with the quadratic fit of mark M1 and the adjoint's tangent at the base.
+- **Caption.** The current through freshly meshed pores, nine for the radius and nine for the
+  membrane's thickness, 17 in all with the base shared, with M1's quadratic fit and the adjoint's
+  tangent at the base.
 - **Text alternative.** Nine points on a gentle curve in each panel, with a straight tangent at the
   middle point that matches the curve's slope there.
 
@@ -682,9 +685,120 @@ The files are in `spike-1-adjoint/` on `claude/spike-1-adjoint` at `3dbeea8`.
   wall's normal displacement and to its charge, along the wall, as the bias changes. An illustration
   solved for the report, not the spike's own data. At the rims the nodal gradient is the mesh's as
   much as the pore's.
-- **Text alternative.** Two curves along the pore's wall change as the bias goes from −100 to
-  +100 mV. Both are largest near the two rims at every bias.
+- **Text alternative.** Two curves along the pore's wall change as the bias goes from −100 to +100
+  mV. The sensitivity to the wall's shape is largest near the two rims at every bias but zero. That
+  to the wall's charge is, at 0.1 M, large near one rim and smaller near the other, and the larger
+  rim changes with the sign of the bias; at 1 M it is large near both. At 0 mV both are zero. The
+  values are those of Spike 1's reported wall files, `results/reported-wall-<state>.json`, and of
+  the new frames.
 
-## Spike 4, a slot
+## Spike 4
 
-No figure is specified. When the slot is filled, its static and interactive figures are added here.
+The files are in `spike-4-md-calibration/` on `claude/spike-4-md-calibration` at `9d404b2`. The
+check is `check.md` of that folder on `claude/festive-allen-gqh2w1` at `5c3efe9`.
+
+### S4-1 — the calibration, each property against its band
+
+- **Spike and claim.** Spike 4; neither force field is calibrated, model M narrowly and model O
+  clearly.
+- **Kind and status.** Static, two panels; registered, the marks of the calibration.
+- **Data.** `results/analysis/calibration-M.json` and `calibration-O.json`: under `marks`, one entry
+  for each property and concentration (`b1` for 1 mol/kg, `b01` for 0.1 mol/kg), with `value`, `se`,
+  `target`, `band` and `mark`. A point is `value` less `target`, over `band`, and its bar is two
+  `se` over `band` each way.
+- **Axes.** One panel for each concentration. The difference from the target in bands, linear, from
+  −4 to +3, with zero as a line and the band from −1 to +1 shaded. One row for each property, in the
+  order density, `D` of Na⁺, `D` of Cl⁻, conductivity, transport number and permittivity, and in
+  each row model M's point above model O's, told apart by shape as well as colour. The permittivity
+  stands at 0.1 mol/kg alone.
+- **Labels.** Beside each property its band: 0.5 %; 10 %; 10 %; 10 % at 1 mol/kg and 15 % at
+  0.1 mol/kg; 0.04 and 0.05; 10 %. Beside each point its mark: *holds*, *fails* or *undecided*.
+- **What the reader must read off.** Model O lies far outside the band in both diffusivities and the
+  conductivity at 1 mol/kg. Model M fails on the transport number at 1 mol/kg, where the end of its
+  bar almost touches the band, and on `D` of Na⁺ at 0.1 mol/kg.
+- **What would mislead.** The permittivity's failure in model M drawn as one that decides the class:
+  *not calibrated* rests on the transport properties, and the permittivity divides the calibrated
+  classes alone. The near miss at 1 mol/kg shown without the note that the mark reads *undecided*
+  with blocks longer than the registered 2 ns, by the check's finding 1. Model M's conductivity
+  shown without the note that it is scored with whole charges, as the brief says: with the charges
+  as simulated it is 4.62 ± 0.14 S/m at 1 mol/kg, for a target of 8.41.
+- **A check.** Model M's transport number at 1 mol/kg is 0.4316 for 0.3664, 1.63 bands off, with a
+  bar of 0.58. Model O's conductivity at 1 mol/kg is 3.17 bands low.
+- **Caption.** Each bulk property of the two models at the two concentrations, as its difference
+  from v1's corrections file over the band registered for it, with two standard errors.
+- **Text alternative.** Two panels of points around a shaded band. At 1 mol/kg model M holds the
+  density, the cation's diffusivity and the conductivity, sits on the band's edge with the anion's
+  diffusivity and fails narrowly on the transport number; model O fails on both diffusivities and
+  the conductivity. At 0.1 mol/kg both fail on the cation's diffusivity, and model M on the
+  permittivity too.
+
+### S4-2 — the cost, in T4-hours
+
+- **Spike and claim.** Spike 4; a state point and the friction share are *cheap* at 1 mol/kg and
+  *rentable* at 0.1 mol/kg.
+- **Kind and status.** Static, one panel; registered, the classes of the cost model.
+- **Data.** `results/analysis/cost-M.json` and `cost-O.json`: `state point_h` and `friction_h` under
+  `b1` and `b01`. The limits of 50 and 500 and the factors 0.77 and 1.35 are the brief's, *The cost
+  model*.
+- **Axes.** T4-hours, logarithmic, from 5 to 1,000, with the limits of 50 and 500 as lines and the
+  classes *cheap*, *rentable* and *cluster* named between them. Four rows: a state point and the
+  friction share, each at 1 and at 0.1 mol/kg. In each row one point for each model with its value
+  printed, and a thin line from 0.77 to 1.35 times that value, which is its range at 95 % from the
+  averaging blocks alone.
+- **What the reader must read off.** 10.5 and 10.0 hours for a state point at 1 mol/kg, 60 and 72 at
+  0.1 mol/kg; 42 and 25 for the friction share, and 178 and 192. The worse model gives each class:
+  model M's line for a state point at 0.1 mol/kg runs from 46 to 81 hours and crosses 50, and the
+  class follows model O's, which begins at 55.
+- **What would mislead.** The friction's class at 1 mol/kg read as certain: its line runs from 32 to
+  57 hours, across the limit of 50. A line read as all of the uncertainty: if the errors at
+  0.1 mol/kg are low by the scatter between replicas, the check's finding 7, the two costs there are
+  120 and 320 hours, still *rentable*, and both lie past the ends of their lines. The viscosity left
+  out without a word: it has no class, because its set-up mark failed, and a note under the panel
+  says so.
+- **A check.** 10.5, 72, 42 and 192, the four that decide the classes, and 55 for the lower end of
+  model O's line for a state point at 0.1 mol/kg.
+- **Caption.** The T4-hours that a state point and the friction share need, for each model and
+  concentration, against the limits of the classes *cheap* and *rentable*.
+- **Text alternative.** Four rows of two points on a scale of hours. The two rows at 1 mol/kg lie
+  below 50 hours, with the friction share's 42 close to the limit. The two rows at 0.1 mol/kg lie
+  between 50 and 500.
+
+### S4-3 — the wall, and how far the ions are counted
+
+- **Spike and claim.** Spike 4; whole wall charges distort the layer of scaled ions, by a class that
+  holds only while the ions are counted to about 0.8 nm.
+- **Kind and status.** Static, two panels. Registered for the three shares and for the distortion at
+  0.575 nm; the distortion at every other distance is exploratory, read after the result.
+- **Data.**
+  - `results/analysis/wall.json`: `share`, each with its standard error; `each replica`;
+    `distortion`, `distortion_se` and `range_nm`.
+  - `results/analysis/wall-profiles.csv`: `distance_nm` and, for `W1` and `W2p`, the columns `Na+`
+    and `Cl-`. The distortion at a distance is the sum of `Na+` less `Cl-` over the rows up to it,
+    in W1 over W2p, less one.
+- **Axes.** Left panel: the compensated share, linear from 0 to 1, for W1, W2′ and W2, each as a bar
+  with its five replicas as points and its sites named. The bars carry no error bars: their standard
+  errors, 0.004, 0.005 and 0.009, hardly show at this scale, and a note under the panel gives them.
+  Right panel: the distortion, linear from 0 to 0.5, against the distance counted, from 0.45 to
+  1.5 nm, as one curve; a line at the threshold of 0.15; and the registered 0.575 nm as an upright
+  line, with its point and two standard errors.
+- **Labels.** Along the right panel's top, the class by the same rule, as a mark at each distance
+  for which the spike's report gives one: *distorts* at 0.45, 0.50, 0.575, 0.70 and 0.80 nm,
+  *undecided* at 0.85 nm, and *does not distort at this charge* at 1.0 and 1.5 nm. The gaps between
+  the marks carry no label. A note reads "a class counts two standard errors either way": the curve
+  is still above 0.15 at 0.85 nm, where the class is *undecided*. The marks are the table of the
+  report's section *The wall*, ll. 189–192 at `9d404b2`, because no result file holds a standard
+  error away from 0.575 nm.
+- **What the reader must read off.** Shares of 0.846, 0.638 and 0.587, and a distortion of 0.326 at
+  0.575 nm. The curve falls under 0.15 before 1.0 nm.
+- **What would mislead.** The registered distance left unmarked, or the curve drawn as if every
+  point of it were registered. W2 read as the partner of the distortion: that is W2′, which carries
+  the same face charge as W1.
+- **A check.** 0.326 at 0.575 nm, and 0.45, 0.40, 0.24, 0.19, 0.12 and 0.05 at 0.45, 0.50, 0.70,
+  0.80, 1.0 and 1.5 nm.
+- **Caption.** The share of its face's charge that the nearby ions compensate at the three walls,
+  and the distortion against the distance to which the ions are counted, with the registered
+  0.575 nm marked. The distortion at every other distance was read after the result.
+- **Text alternative.** Three bars: at the wall of whole charges the ions near it compensate 0.85 of
+  its charge, at the wall of the same charge in scaled sites 0.64, and at the wall scaled throughout
+  0.59. Beside them a curve falls from 0.45 to 0.05 as the ions are counted from 0.45 to 1.5 nm, and
+  crosses the threshold of 0.15 between 0.8 and 1.0 nm.

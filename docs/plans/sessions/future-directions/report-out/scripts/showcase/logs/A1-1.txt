@@ -1,0 +1,21 @@
+2026-12-23 17:36:59,213 showcase A1-1 starts in a worktree at 3dbeea8
+2026-12-23 17:37:01,575 nanopnp.mesh.ingest ingested mesh.msh: 2890 elements, 1471 vertices, min SICN 0.6805, min gamma 0.5964, domains electrolyte, trans, cis, membrane
+2026-12-23 17:37:01,576 nanopnp.mesh.generate generated mesh (netgen 6.2.2608): 2890 elements, wall 0.0500 nm (auto), wall segments mean 1.062 and max 1.115 x the target
+2026-12-23 17:37:35,325 showcase 0.1M-100mV: {'iterations_per_bias': [31, 6, 6], 'last_updates': [1.4086939278079844e-15], 'mesh_hash': 'c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d'}
+2026-12-23 17:37:35,773 nanopnp.mesh.ingest ingested mesh.msh: 2890 elements, 1471 vertices, min SICN 0.6805, min gamma 0.5964, domains electrolyte, trans, cis, membrane
+2026-12-23 17:37:35,774 nanopnp.mesh.generate generated mesh (netgen 6.2.2608): 2890 elements, wall 0.0500 nm (auto), wall segments mean 1.062 and max 1.115 x the target
+2026-12-23 17:38:05,355 showcase 0.1M-50mV: {'iterations_per_bias': [31, 6], 'last_updates': [2.6177587817938208e-15], 'mesh_hash': 'c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d'}
+2026-12-23 17:38:05,788 nanopnp.mesh.ingest ingested mesh.msh: 2890 elements, 1471 vertices, min SICN 0.6805, min gamma 0.5964, domains electrolyte, trans, cis, membrane
+2026-12-23 17:38:05,789 nanopnp.mesh.generate generated mesh (netgen 6.2.2608): 2890 elements, wall 0.0500 nm (auto), wall segments mean 1.062 and max 1.115 x the target
+2026-12-23 17:38:31,734 showcase 0.1M+0mV: {'iterations_per_bias': [31], 'last_updates': [1.9818503360258675e-13], 'mesh_hash': 'c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d'}
+2026-12-23 17:38:32,183 nanopnp.mesh.ingest ingested mesh.msh: 2890 elements, 1471 vertices, min SICN 0.6805, min gamma 0.5964, domains electrolyte, trans, cis, membrane
+2026-12-23 17:38:32,184 nanopnp.mesh.generate generated mesh (netgen 6.2.2608): 2890 elements, wall 0.0500 nm (auto), wall segments mean 1.062 and max 1.115 x the target
+2026-12-23 17:39:01,037 showcase 0.1M+50mV: {'iterations_per_bias': [31, 6], 'last_updates': [2.5519233687211674e-15], 'mesh_hash': 'c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d'}
+2026-12-23 17:39:01,468 nanopnp.mesh.ingest ingested mesh.msh: 2890 elements, 1471 vertices, min SICN 0.6805, min gamma 0.5964, domains electrolyte, trans, cis, membrane
+2026-12-23 17:39:01,469 nanopnp.mesh.generate generated mesh (netgen 6.2.2608): 2890 elements, wall 0.0500 nm (auto), wall segments mean 1.062 and max 1.115 x the target
+2026-12-23 17:39:34,657 showcase 0.1M+100mV: {'iterations_per_bias': [31, 6, 6], 'last_updates': [1.4360825494710467e-15], 'mesh_hash': 'c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d'}
+2026-12-23 17:39:35,070 nanopnp.mesh.ingest ingested mesh.msh: 2890 elements, 1471 vertices, min SICN 0.6805, min gamma 0.5964, domains electrolyte, trans, cis, membrane
+2026-12-23 17:39:35,071 nanopnp.mesh.generate generated mesh (netgen 6.2.2608): 2890 elements, wall 0.0500 nm (auto), wall segments mean 1.062 and max 1.115 x the target
+2026-12-23 17:40:07,457 showcase 1M+100mV: {'iterations_per_bias': [31, 6, 6], 'last_updates': [7.042820450298989e-16], 'mesh_hash': 'c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d'}
+2026-12-23 17:40:07,458 showcase A1-1 states and gradients: 186.5 s of wall time on 1 core
+2026-12-23 17:40:07,503 showcase wrote 6 frames

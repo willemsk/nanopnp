@@ -1,0 +1,8 @@
+{
+ "figure": "D5b-04",
+ "bars": [
+  {"model": "v1", "share": 100.0, "shift": 0.0},
+  {"model": "diagonal law", "share": 78.0844, "shift": -21.9156},
+  {"model": "coupled law", "share": 100.0099, "shift": 0.00988865}
+ ]
+}

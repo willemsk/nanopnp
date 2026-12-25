@@ -1,0 +1,19 @@
+{
+ "figure": "D2b-05",
+ "sets": [
+  {
+   "spike": "2",
+   "pores": 450,
+   "concentration_M": [0.01, 0.03, 0.1, 0.3, 1.0],
+   "radius_nm": [0.5, 0.75, 1.0, 2.0, 3.5, 5.0]
+  },
+  {
+   "spike": "2b",
+   "pores": 360,
+   "concentration_M": [0.02, 0.06, 0.2, 0.6],
+   "radius_nm": [0.6, 0.85, 1.5, 2.5, 4.0, 5.0]
+  }
+ ],
+ "second_range_nm": 1,
+ "block": {"pores": 48, "thickness_nm": 20, "wall_charge_C_m2": -0.15}
+}

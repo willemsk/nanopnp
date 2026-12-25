@@ -1,0 +1,31 @@
+{
+ "figure": "S2b-1",
+ "floor": 0.5,
+ "models": ["W1", "W2", "V3"],
+ "cells": [
+  {"concentration_M": 0.02, "radius_nm": 0.6, "scored": true, "range_over_error": 233.4, "W1": 0.9821429, "W2": 0.9392857, "V3": 0.8321429},
+  {"concentration_M": 0.02, "radius_nm": 0.85, "scored": true, "range_over_error": 213.8, "W1": 0.9857143, "W2": 0.9392857, "V3": 0.8464286},
+  {"concentration_M": 0.02, "radius_nm": 1.5, "scored": true, "range_over_error": 170.3, "W1": 0.9857143, "W2": 0.925, "V3": 0.7928571},
+  {"concentration_M": 0.02, "radius_nm": 2.5, "scored": true, "range_over_error": 115.9, "W1": 0.9714286, "W2": 0.95, "V3": 0.6714286},
+  {"concentration_M": 0.02, "radius_nm": 4.0, "scored": true, "range_over_error": 66.91, "W1": 0.9107143, "W2": 0.9535714, "V3": 0.5714286},
+  {"concentration_M": 0.02, "radius_nm": 5.0, "scored": true, "range_over_error": 51.52, "W1": 0.8857143, "W2": 0.8535714, "V3": 0.1642857},
+  {"concentration_M": 0.06, "radius_nm": 0.6, "scored": true, "range_over_error": 212.5, "W1": 0.9928571, "W2": 0.9928571, "V3": 0.9142857},
+  {"concentration_M": 0.06, "radius_nm": 0.85, "scored": true, "range_over_error": 180.5, "W1": 0.9857143, "W2": 0.9892857, "V3": 0.9214286},
+  {"concentration_M": 0.06, "radius_nm": 1.5, "scored": true, "range_over_error": 134.0, "W1": 0.9821429, "W2": 0.9857143, "V3": 0.9071429},
+  {"concentration_M": 0.06, "radius_nm": 2.5, "scored": true, "range_over_error": 80.46, "W1": 0.9285714, "W2": 0.9714286, "V3": 0.7464286},
+  {"concentration_M": 0.06, "radius_nm": 4.0, "scored": true, "range_over_error": 44.32, "W1": 0.8785714, "W2": 0.9642857, "V3": 0.2964286},
+  {"concentration_M": 0.06, "radius_nm": 5.0, "scored": true, "range_over_error": 33.16, "W1": 0.85, "W2": 0.9392857, "V3": 0.03571429},
+  {"concentration_M": 0.2, "radius_nm": 0.6, "scored": true, "range_over_error": 156.9, "W1": 0.9857143, "W2": 1.0, "V3": 0.9857143},
+  {"concentration_M": 0.2, "radius_nm": 0.85, "scored": true, "range_over_error": 121.4, "W1": 0.9714286, "W2": 0.9928571, "V3": 0.975},
+  {"concentration_M": 0.2, "radius_nm": 1.5, "scored": true, "range_over_error": 70.49, "W1": 0.8571429, "W2": 0.975, "V3": 0.9535714},
+  {"concentration_M": 0.2, "radius_nm": 2.5, "scored": true, "range_over_error": 35.88, "W1": 0.8571429, "W2": 0.9785714, "V3": 0.5642857},
+  {"concentration_M": 0.2, "radius_nm": 4.0, "scored": true, "range_over_error": 19.11, "W1": 0.7178571, "W2": 0.9464286, "V3": -0.07142857},
+  {"concentration_M": 0.2, "radius_nm": 5.0, "scored": true, "range_over_error": 14.18, "W1": 0.7178571, "W2": 0.9214286, "V3": -0.1464286},
+  {"concentration_M": 0.6, "radius_nm": 0.6, "scored": true, "range_over_error": 69.42, "W1": 0.8857143, "W2": 0.9321429, "V3": 0.9642857},
+  {"concentration_M": 0.6, "radius_nm": 0.85, "scored": true, "range_over_error": 45.35, "W1": 0.8714286, "W2": 0.9857143, "V3": 0.9857143},
+  {"concentration_M": 0.6, "radius_nm": 1.5, "scored": true, "range_over_error": 18.28, "W1": 0.7714286, "W2": 0.9321429, "V3": 0.9071429},
+  {"concentration_M": 0.6, "radius_nm": 2.5, "scored": true, "range_over_error": 8.075, "W1": 0.7392857, "W2": 0.8964286, "V3": 0.2321429},
+  {"concentration_M": 0.6, "radius_nm": 4.0, "scored": false, "range_over_error": 4.092, "W1": 0.5607143, "W2": 0.7428571, "V3": 0.1285714},
+  {"concentration_M": 0.6, "radius_nm": 5.0, "scored": false, "range_over_error": 3.134, "W1": 0.4535714, "W2": 0.6428571, "V3": 0.1535714}
+ ]
+}

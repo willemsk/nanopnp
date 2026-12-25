@@ -1,0 +1,44 @@
+{
+ "figure": "S5b-2",
+ "groups": [
+  {
+   "wall_nm": 1.0,
+   "charge_C_m2": -0.12,
+   "status": "registered",
+   "paths": [
+    {"model": "A", "mode": "sl", "iterations": 81, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "A", "mode": "slcw", "iterations": 86, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "C+", "mode": "sl", "iterations": 93, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "C+", "mode": "slcw", "iterations": 122, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "S", "mode": "sl", "iterations": 92, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "S", "mode": "slcw", "iterations": 121, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null}
+   ]
+  },
+  {
+   "wall_nm": 1.0,
+   "charge_C_m2": -0.16,
+   "status": "exploratory",
+   "paths": [
+    {"model": "A", "mode": "sl", "iterations": 119, "stalled": false, "reached_C_m2": -0.16, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "A", "mode": "slcw", "iterations": 152, "stalled": false, "reached_C_m2": -0.16, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "C+", "mode": "sl", "iterations": 135, "stalled": false, "reached_C_m2": -0.16, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "C+", "mode": "slcw", "iterations": 182, "stalled": false, "reached_C_m2": -0.16, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "S", "mode": "sl", "iterations": 132, "stalled": false, "reached_C_m2": -0.16, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "S", "mode": "slcw", "iterations": 180, "stalled": false, "reached_C_m2": -0.16, "reached_mV": 50.0, "stalled_at_C_m2": null}
+   ]
+  },
+  {
+   "wall_nm": 1.2,
+   "charge_C_m2": -0.12,
+   "status": "exploratory",
+   "paths": [
+    {"model": "A", "mode": "sl", "iterations": 91, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "A", "mode": "slcw", "iterations": 63, "stalled": true, "reached_C_m2": -0.1, "reached_mV": 0.0, "stalled_at_C_m2": -0.12},
+    {"model": "C+", "mode": "sl", "iterations": 112, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "C+", "mode": "slcw", "iterations": 143, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "S", "mode": "sl", "iterations": 108, "stalled": false, "reached_C_m2": -0.12, "reached_mV": 50.0, "stalled_at_C_m2": null},
+    {"model": "S", "mode": "slcw", "iterations": 54, "stalled": true, "reached_C_m2": -0.08, "reached_mV": 0.0, "stalled_at_C_m2": -0.1}
+   ]
+  }
+ ]
+}

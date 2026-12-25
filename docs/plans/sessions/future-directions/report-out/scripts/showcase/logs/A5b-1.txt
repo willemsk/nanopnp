@@ -1,0 +1,172 @@
+2026-12-23 17:39:47,303 showcase A5b-1 starts in a worktree at 08427d0
+2026-12-23 17:39:48,466 nanopnp.pipeline.run stage case 00c2e2787b86 computed in 0.004 s
+2026-12-23 17:39:48,551 nanopnp.pipeline.run stage region 7313d209fec1 computed in 0.085 s
+2026-12-23 17:39:48,561 nanopnp.mesh.generate The wall size 1.0000 nm is coarser than lambda_D/5 = 0.0859 nm. The run records it and goes on.
+2026-12-23 17:39:49,084 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:49,085 nanopnp.mesh.generate generated mesh (netgen 6.2.2608): 313 elements, wall 1.0000 nm (explicit), wall segments mean 1.083 and max 1.138 x the target
+2026-12-23 17:39:49,091 nanopnp.pipeline.run stage mesh b2f1eecef901 computed in 0.540 s
+2026-12-23 17:39:49,095 nanopnp.pipeline.run stage materials c24500d88e6a computed in 0.004 s
+2026-12-23 17:39:49,123 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:49,166 nanopnp.solve.continuation rung target-spike5b-s             stage 1    0.03 s   0 iterations  damping >= 1.000
+2026-12-23 17:39:49,286 nanopnp.numerics.gates cell Peclet diagnostic: max Pe_K = 5.336e-15 for Na+ over 2688 fluid samples, below 1
+2026-12-23 17:39:49,301 nanopnp.pipeline.run stage solve 48339e8e35c5 computed in 0.205 s
+2026-12-23 17:39:49,332 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-none' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-none-upto-solve-f7fccb698f66
+2026-12-23 17:39:49,339 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:49,459 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:49,481 showcase none {'bias_V': 0.0, 'wall_charge_C_m2': -0.0}: {'status': 'ok', 'iterations': 0, 'warm_start': 'cold', 'gates': 'passed'}
+2026-12-23 17:39:49,502 nanopnp.pipeline.run stage case 6f56b85375d9 computed in 0.003 s
+2026-12-23 17:39:49,503 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:39:49,505 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:39:49,506 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.001 s
+2026-12-23 17:39:49,512 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:50,796 nanopnp.solve.continuation rung target-spike5b-s             stage 1    1.26 s   6 iterations  damping >= 0.200
+2026-12-23 17:39:50,920 nanopnp.numerics.gates cell Peclet diagnostic: max Pe_K = 0.7125 for Cl- over 2688 fluid samples, below 1
+2026-12-23 17:39:50,936 nanopnp.pipeline.run stage solve 164ef2ac763e computed in 1.430 s
+2026-12-23 17:39:50,960 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-none' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-none-upto-solve-d9e9147959cc
+2026-12-23 17:39:50,983 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:51,092 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:51,113 showcase none {'bias_V': 0.0, 'wall_charge_C_m2': -0.02}: {'status': 'ok', 'iterations': 6, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:39:51,142 nanopnp.pipeline.run stage case ee552bd9bf7b computed in 0.011 s
+2026-12-23 17:39:51,143 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:39:51,145 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:39:51,146 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.001 s
+2026-12-23 17:39:51,151 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:52,455 nanopnp.solve.continuation rung target-spike5b-s             stage 1    1.28 s   6 iterations  damping >= 0.200
+2026-12-23 17:39:52,571 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 1.503 for Cl- at r = 2 nm, z = -5.459 nm, over 48 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:39:52,589 nanopnp.pipeline.run stage solve 9f0d64ce8411 computed in 1.443 s
+2026-12-23 17:39:52,610 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-none' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-none-upto-solve-ac706fce7d1c
+2026-12-23 17:39:52,627 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:52,740 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:52,765 showcase none {'bias_V': 0.0, 'wall_charge_C_m2': -0.04}: {'status': 'ok', 'iterations': 6, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:39:52,790 nanopnp.pipeline.run stage case f9a7f36c4fbc computed in 0.003 s
+2026-12-23 17:39:52,791 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:39:52,793 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:39:52,793 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.000 s
+2026-12-23 17:39:52,798 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:53,867 nanopnp.solve.continuation rung target-spike5b-s             stage 1    1.06 s   6 iterations  damping >= 0.200
+2026-12-23 17:39:53,977 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 2.374 for Cl- at r = 2 nm, z = -5.459 nm, over 118 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:39:53,992 nanopnp.pipeline.run stage solve 01bde868ecf0 computed in 1.199 s
+2026-12-23 17:39:54,011 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-none' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-none-upto-solve-7195a18544f6
+2026-12-23 17:39:54,030 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:54,131 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:54,148 showcase none {'bias_V': 0.0, 'wall_charge_C_m2': -0.06}: {'status': 'ok', 'iterations': 6, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:39:54,164 nanopnp.pipeline.run stage case 947b26929fb2 computed in 0.002 s
+2026-12-23 17:39:54,165 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.000 s
+2026-12-23 17:39:54,167 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:39:54,167 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.000 s
+2026-12-23 17:39:54,172 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:54,602 nanopnp.solve.continuation The continuation failed on rung 'target-spike5b-s' (stage 1, model 'spike5b-s').
+2026-12-23 17:39:54,603 nanopnp.solve.stage The solve from the warm start 01bde868ecf0 failed, and the ladder climbs cold: The concentration positivity gate fails: Cl- = -7.25171 at r = 1.99997 nm, z = -5.45906 nm.
+2026-12-23 17:39:55,239 nanopnp.solve.continuation The continuation failed on rung 'target-spike5b-s' (stage 1, model 'spike5b-s').
+2026-12-23 17:39:55,289 showcase none {'bias_V': 0.0, 'wall_charge_C_m2': -0.08}: {'status': 'aborted', 'gate': 'The concentration positivity gate fails: Cl- = -7.25171 at r = 1.99997 nm, z = -5.45906 nm.'}
+2026-12-23 17:39:55,291 showcase A5b-1 path under none: 6.9 s of wall time on 1 core
+2026-12-23 17:39:55,311 nanopnp.pipeline.run stage case cd310bff55dc computed in 0.003 s
+2026-12-23 17:39:55,312 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:39:55,320 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:39:55,321 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.000 s
+2026-12-23 17:39:55,325 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:55,388 nanopnp.solve.continuation rung target-spike5b-s             stage 1    0.05 s   0 iterations  damping >= 1.000
+2026-12-23 17:39:55,473 nanopnp.numerics.gates cell Peclet diagnostic: max Pe_K = 5.336e-15 for Na+ over 2688 fluid samples, below 1
+2026-12-23 17:39:55,488 nanopnp.pipeline.run stage solve 316e1fc430c9 computed in 0.167 s
+2026-12-23 17:39:55,509 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-ee16968df198
+2026-12-23 17:39:55,526 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:55,642 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:39:55,664 showcase sl {'bias_V': 0.0, 'wall_charge_C_m2': -0.0}: {'status': 'ok', 'iterations': 0, 'warm_start': 'cold', 'gates': 'passed'}
+2026-12-23 17:39:55,684 nanopnp.pipeline.run stage case 4a94f9fb0bad computed in 0.007 s
+2026-12-23 17:39:55,684 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:39:55,687 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:39:55,687 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.000 s
+2026-12-23 17:39:55,692 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:01,372 nanopnp.solve.continuation rung target-spike5b-s             stage 1    5.66 s   7 iterations  damping >= 0.200
+2026-12-23 17:40:01,494 nanopnp.numerics.gates cell Peclet diagnostic: max Pe_K = 0.7323 for Cl- over 2688 fluid samples, below 1
+2026-12-23 17:40:01,513 nanopnp.pipeline.run stage solve e6512060d744 computed in 5.826 s
+2026-12-23 17:40:01,533 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-2a72add3753b
+2026-12-23 17:40:01,546 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:01,714 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:01,746 showcase sl {'bias_V': 0.0, 'wall_charge_C_m2': -0.02}: {'status': 'ok', 'iterations': 7, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:40:01,772 nanopnp.pipeline.run stage case f70b176d3164 computed in 0.006 s
+2026-12-23 17:40:01,773 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:40:01,775 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:40:01,776 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.001 s
+2026-12-23 17:40:01,786 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:08,154 nanopnp.solve.continuation rung target-spike5b-s             stage 1    6.35 s   8 iterations  damping >= 0.200
+2026-12-23 17:40:08,262 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 1.585 for Cl- at r = 2 nm, z = -5.459 nm, over 54 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:40:08,283 nanopnp.pipeline.run stage solve 52a5fc477e5c computed in 6.506 s
+2026-12-23 17:40:08,305 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-d00e474a15a4
+2026-12-23 17:40:08,313 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:08,493 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:08,535 showcase sl {'bias_V': 0.0, 'wall_charge_C_m2': -0.04}: {'status': 'ok', 'iterations': 8, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:40:08,554 nanopnp.pipeline.run stage case 0e9d8f724ee7 computed in 0.003 s
+2026-12-23 17:40:08,555 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:40:08,557 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:40:08,559 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.000 s
+2026-12-23 17:40:08,564 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:16,464 nanopnp.solve.continuation rung target-spike5b-s             stage 1    7.88 s  11 iterations  damping >= 0.200
+2026-12-23 17:40:16,571 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 2.478 for Cl- at r = 2 nm, z = -5.459 nm, over 134 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:40:16,592 nanopnp.pipeline.run stage solve ee4caee59e83 computed in 8.033 s
+2026-12-23 17:40:16,616 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-e7a98afb9e07
+2026-12-23 17:40:16,627 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:16,787 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:16,816 showcase sl {'bias_V': 0.0, 'wall_charge_C_m2': -0.06}: {'status': 'ok', 'iterations': 11, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:40:16,844 nanopnp.pipeline.run stage case 3516acc18df0 computed in 0.011 s
+2026-12-23 17:40:16,845 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:40:16,847 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:40:16,848 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.000 s
+2026-12-23 17:40:16,853 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:26,056 nanopnp.solve.continuation rung target-spike5b-s             stage 1    9.19 s  12 iterations  damping >= 0.200
+2026-12-23 17:40:26,167 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 3.403 for Cl- at r = 2 nm, z = -5.459 nm, over 185 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:40:26,188 nanopnp.pipeline.run stage solve 0746bbfcf6d2 computed in 9.340 s
+2026-12-23 17:40:26,215 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-cbea7dad36b5
+2026-12-23 17:40:26,235 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:26,406 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:26,441 showcase sl {'bias_V': 0.0, 'wall_charge_C_m2': -0.08}: {'status': 'ok', 'iterations': 12, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:40:26,468 nanopnp.pipeline.run stage case 5856f80b99e5 computed in 0.009 s
+2026-12-23 17:40:26,469 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:40:26,471 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:40:26,472 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.001 s
+2026-12-23 17:40:26,478 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:35,641 nanopnp.solve.continuation rung target-spike5b-s             stage 1    9.14 s  13 iterations  damping >= 0.200
+2026-12-23 17:40:35,724 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 4.354 for Cl- at r = 2 nm, z = -5.459 nm, over 233 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:40:35,740 nanopnp.pipeline.run stage solve 010c37a61f15 computed in 9.268 s
+2026-12-23 17:40:35,763 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-ba91c0a15a3b
+2026-12-23 17:40:35,782 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:35,902 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:35,927 showcase sl {'bias_V': 0.0, 'wall_charge_C_m2': -0.1}: {'status': 'ok', 'iterations': 13, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:40:35,949 nanopnp.pipeline.run stage case a75e45f2a23d computed in 0.008 s
+2026-12-23 17:40:35,950 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:40:35,952 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:40:35,952 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.000 s
+2026-12-23 17:40:35,957 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:46,707 nanopnp.solve.continuation rung target-spike5b-s             stage 1   10.73 s  15 iterations  damping >= 0.200
+2026-12-23 17:40:46,773 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 5.33 for Cl- at r = 2 nm, z = -5.459 nm, over 263 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:40:46,788 nanopnp.pipeline.run stage solve 76b66684576c computed in 10.835 s
+2026-12-23 17:40:46,802 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-0f5e1cd546a3
+2026-12-23 17:40:46,822 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:46,948 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:46,970 showcase sl {'bias_V': 0.0, 'wall_charge_C_m2': -0.12}: {'status': 'ok', 'iterations': 15, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:40:46,988 nanopnp.pipeline.run stage case a88cfa1cf9ee computed in 0.005 s
+2026-12-23 17:40:46,988 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:40:46,993 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.005 s
+2026-12-23 17:40:46,994 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.001 s
+2026-12-23 17:40:47,000 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:55,651 nanopnp.solve.continuation rung target-spike5b-s             stage 1    8.63 s  13 iterations  damping >= 0.200
+2026-12-23 17:40:55,718 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 5.343 for Cl- at r = 2 nm, z = -5.459 nm, over 265 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:40:55,732 nanopnp.pipeline.run stage solve ac8c2652b7cc computed in 8.737 s
+2026-12-23 17:40:55,747 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-ece2b04f4595
+2026-12-23 17:40:55,762 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:56,036 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:40:56,064 showcase sl {'bias_V': 0.025, 'wall_charge_C_m2': -0.12}: {'status': 'ok', 'iterations': 13, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:40:56,088 nanopnp.pipeline.run stage case fb3a95274799 computed in 0.008 s
+2026-12-23 17:40:56,089 nanopnp.pipeline.run stage region 7313d209fec1 from the store in 0.001 s
+2026-12-23 17:40:56,091 nanopnp.pipeline.run stage mesh b2f1eecef901 from the store in 0.002 s
+2026-12-23 17:40:56,091 nanopnp.pipeline.run stage materials c24500d88e6a from the store in 0.000 s
+2026-12-23 17:40:56,096 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:41:04,738 nanopnp.solve.continuation rung target-spike5b-s             stage 1    8.62 s  13 iterations  damping >= 0.200
+2026-12-23 17:41:04,850 nanopnp.numerics.gates cell Peclet diagnostic: Pe_K = 5.358 for Cl- at r = 2 nm, z = -5.459 nm, over 264 of 2688 fluid samples at or above 1. The mesh does not resolve the double layer there at the rate of the wall size. The transport operator is under-resolved. The positivity gate fails if it has become inadmissible. The diagnostic evaluates ||b_i|| h_K / (2 D_i), b_i = L_ii / c_i z_i grad(phi~) + L_ii / c_i beta_i - Pe u~ + L_ii / c_i grad(mu~_ex,i) + L_ij / c_i grad(mu~_j).
+2026-12-23 17:41:04,867 nanopnp.pipeline.run stage solve d06e905ae319 computed in 8.776 s
+2026-12-23 17:41:04,893 nanopnp.pipeline.run run 'spike5b-p-0p5m-wall-1-charge0p12-s-sl' written to /tmp/claude-0/s/402727187392/scratchpad/a5b1/store-p/runs/spike5b-p-0p5m-wall-1-charge0p12-s-sl-upto-solve-93ccb9e0c62c
+2026-12-23 17:41:04,907 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:41:05,199 nanopnp.mesh.ingest ingested mesh.msh: 313 elements, 178 vertices, min SICN 0.7462, min gamma 0.6745, domains electrolyte, trans, membrane, cis
+2026-12-23 17:41:05,230 showcase sl {'bias_V': 0.05, 'wall_charge_C_m2': -0.12}: {'status': 'ok', 'iterations': 13, 'warm_start': 'warm', 'gates': 'passed'}
+2026-12-23 17:41:05,231 showcase A5b-1 path under sl: 69.9 s of wall time on 1 core
+2026-12-23 17:41:05,277 showcase wrote {'none': 5, 'sl': 9}

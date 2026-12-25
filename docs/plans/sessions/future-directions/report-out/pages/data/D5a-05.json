@@ -1,0 +1,8 @@
+{
+ "figure": "D5a-05",
+ "current_within": 0.8,
+ "flow_low_salt": [-4, -6],
+ "flow_high_salt": -12,
+ "share_by": 0.01,
+ "salt_uncharged": -24
+}

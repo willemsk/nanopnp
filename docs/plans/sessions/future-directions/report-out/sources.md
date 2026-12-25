@@ -2,8 +2,11 @@
 
 **Status:** stage 1 of the report-out, written on 23 December 2026 with [report.md](report.md) under
 the [brief](brief.md) and its ruling 1. It traces every number of the report to a committed file,
-lists what the report leaves out under mark R3, and records where sources disagree. Planning only,
-not normative requirements: `SPECIFICATION.md` always governs.
+lists what the report leaves out under mark R3, and records where sources disagree. The rows of
+Spike 2b's *Why W2* follow the corrections of rulings 11 and 13, and the rows that name ruling 12
+its three corrections. Spike 4's rows were written on 25 December 2026 under ruling 15, at `aa7bff5`
+on `claude/festive-allen-gqh2w1`. Planning only, not normative requirements: `SPECIFICATION.md`
+always governs.
 
 ## How to read the tables
 
@@ -15,8 +18,8 @@ not normative requirements: `SPECIFICATION.md` always governs.
   commit of the brief's table of sources. Its `brief.md`, `check.md` and rulings are read on this
   branch at `7c190b1`, the revision the writer started from, and so are the overview and the two
   notes. For Spike 2b, `check.md`, the overview's row and the report-out's `ruling-1.md` are read on
-  `claude/festive-allen-gqh2w1` at `3c4d132`, by `git show`, and nothing is merged. The review notes
-  are read on `main` at `854cc02`.
+  `claude/festive-allen-gqh2w1` at `3c4d132`, by `git show`, and nothing is merged. Spike 4's
+  `check.md` is read the same way at `5c3efe9`. The review notes are read on `main` at `854cc02`.
 - **The place** is a heading and line numbers of the file at that commit (`l.` for one line, `ll.`
   for a range).
 - **Derived** marks a number that the writer computed as a sum, a difference or a ratio of two
@@ -59,6 +62,10 @@ The spikes' folders are named in each row.
 | 0.6 M | Table, 2b, caveat | `spikes/spike-2b-mouth-terms/check.md` | `3c4d132` | *The author's ruling*, ll. 213–215 | — |
 | Neither term has earned an unqualified pass | Table, 2b, caveat | `spikes/spike-2b-mouth-terms/check.md` | `3c4d132` | *The parent session's reading*, l. 151 | — |
 | W1's conductance is not a prediction; W2's is more than 20 % off for 9 % of the whole set | Table, 2b, caveat | `spikes/spike-2b-mouth-terms/check.md`; `report.md` of that folder | `3c4d132`; `271764f` | Check, *What a plan should carry*, l. 136; report, *The errors in value*, ll. 153–154 | — |
+| 50 and 500 hours of a T4; the state point; the friction share | The definitions | `spikes/spike-4-md-calibration/brief.md` | `7c190b1` | *The cost model*, ll. 249–252; *The measures*, ll. 162–168; the friction in Spike 5b's law, ll. 164–166 | A state point holds `D`, the conductivity, the transport number and the permittivity |
+| Four statements, each word for word; 1 and 0.1 mol/kg | Table, 4, verdict; the section's verdict | `report-out/ruling-15.md` | `aa7bff5` | *The registered words*, ll. 32–41 | The spike's report at `9d404b2`, ll. 13–31; the check, ll. 8–14 |
+| Bulk boxes under a supervisor; v1's fits stay the reference | Table, 4, the plan | `spikes/spike-4-md-calibration/check.md` | `5c3efe9` | *What a plan should carry*, ll. 158–164 | — |
+| Blocks of 2 ns; about 0.8 nm | Table, 4, the caveat | `spikes/spike-4-md-calibration/check.md` | `5c3efe9` | Verdict, ll. 12–14; findings 1 and 2, ll. 54–58 and 69–74 | The two narrow classes that ruling 15 names. The 2 ns are the registered blocks |
 | "one pore" | Table, 1 | `00-overview.md` | `7c190b1` | *Spike outcomes*, l. 116 | — |
 | 0.67 of a solve | Table, 1, the plan | `spikes/spike-1-adjoint/check.md` | `7c190b1` | Caveat 3, ll. 84–87; *The spike's own answer*, ll. 132–133 | Against an undamped solve; good to about a tenth |
 | −2.5 × 10⁻⁹ | Decision 1 | `spikes/spike-5c-species-buffer-cost/report.md` | `542fe70` | Opening, ll. 10–12; *Where Q3 fails*, l. 128 | The check gives −2.498 × 10⁻⁹: `check.md`, l. 19 |
@@ -72,9 +79,12 @@ The spikes' folders are named in each row.
 | 4 to 12 %; one charged cylinder; ClyA unmeasured; less than 1 %; about 0.01 | Decision 7 | `spikes/spike-5a-consistent-pair/report.md` | `b7869d9` | *The shift from v1*, ll. 120–122; *K4*, ll. 155–160; *For the decision log's row*, ll. 298–303 | — |
 | 3 times v1's step, withdrawn; 1.25 times | Decision 8 | `spikes/spike-5c-species-buffer-cost/report.md` | `542fe70` | *Part III: Y2 holds with a thin margin*, ll. 551–553 | Withdraws *For Rung 5*, l. 440. The 1.25 is of B's step; B is v1 with its dielectric gradient forces switched on, "v1 with its pair" in `spikes/spike-5a-consistent-pair/brief.md`, l. 31: `brief.md` of that folder at `7c190b1`, ll. 14 and 169 |
 | Coarser walls | Decision 9 | `spikes/spike-5b-coupled-flux/ruling-1.md` | `7c190b1` | *A finding beside the spike*, ll. 59–61 | The ruling calls it "a question for v1's numerics, not for this spike" |
-| Entries 1 to 5; entry 6; entries 7 to 9 | Decisions, the lead | The files of the nine entries' rows | — | — | The list's own numbers. That no one is named for entries 7 to 9 is a stated absence: the places of their rows name no one who decides, and the report-out's check at `d266786` found no source that does for the first of them |
-| 2 to 4 times; about 6 times; 0.8 of the median, tested once; Madrid-Transport and 110 T4-hours; 240 compute units | *The author's rulings* | `spikes/spike-5b-coupled-flux/check.md`; `spikes/spike-5b-coupled-flux/ruling-1.md`; `spikes/spike-5c-species-buffer-cost/check.md`; `spikes/spike-1-adjoint/check.md`; `spikes/spike-2b-mouth-terms/check.md`; `spikes/spike-4-md-calibration/ruling-4.md` | `7c190b1`; Spike 2b's at `3c4d132` | 5b, ll. 117–120, and ruling 1, ll. 29–33; 5c, ll. 69–73; Spike 1, ll. 139–141; Spike 2b, ll. 211–215; Spike 4's brief, ll. 3–4, and its ruling 4, ll. 10–16 | What each ruling settles, in the source's words |
+| The source of a viscosity and the friction's size | Decision 10 | `spikes/spike-4-md-calibration/check.md` | `5c3efe9` | *What a plan should carry*, ll. 168–170 | — |
+| A simulated wall's charges beside scaled ions; a wall closer to a protein | Decision 11 | `spikes/spike-4-md-calibration/check.md` | `5c3efe9` | *What a plan should carry*, ll. 165–167 | "A plan for Mode B should test the wall's charges" |
+| Entries 1 to 5; entry 6; entry 11; entries 7 to 10 | Decisions, the lead | The files of the eleven entries' rows | — | — | The list's own numbers. That no one is named for entries 7 to 10 is a stated absence: the places of their rows name no one who decides, and the report-out's check at `d266786` found no source that does for the first of them |
+| 2 to 4 times; about 6 times; 0.8 of the median, tested once; 240 compute units | *The author's rulings* | `spikes/spike-5b-coupled-flux/check.md`; `spikes/spike-5b-coupled-flux/ruling-1.md`; `spikes/spike-5c-species-buffer-cost/check.md`; `spikes/spike-1-adjoint/check.md`; `spikes/spike-2b-mouth-terms/check.md`; `spikes/spike-4-md-calibration/ruling-4.md` | `7c190b1`; Spike 2b's at `3c4d132` | 5b, ll. 117–120, and ruling 1, ll. 29–33; 5c, ll. 69–73; Spike 1, ll. 139–141; Spike 2b, ll. 211–215; Spike 4's brief, ll. 3–4, and its ruling 4, ll. 10–16 | What each ruling settles, in the source's words |
 | Not to be multiplied; 1.2 to 1.4 times the consistent model's step | *The author's rulings*, the last paragraph | `spikes/spike-5b-coupled-flux/report.md` | `08427d0` | *The cost of a step is a range*, ll. 552–557 | S's step over C⁺'s, and over v1's. C⁺ is the consistent model's clean build. The consistent model's own cost against v1: `spikes/spike-5c-species-buffer-cost/check.md`, ll. 101–104 |
+| Spike 4 tested Spike 5b's friction | *What no spike tested* | `spikes/spike-4-md-calibration/check.md` | `5c3efe9` | Finding 8, ll. 101–105; *What a plan should carry*, ll. 169–170 | — |
 | 2 M | *What no spike tested* | `spikes/spike-4-md-calibration/brief.md` | `7c190b1` | *What the pilot leaves out*, l. 359 | — |
 
 ## Spike 5a
@@ -111,7 +121,7 @@ The folder is `spikes/spike-5a-consistent-pair/`. `report.md` is at `b7869d9`; `
 | 20 to 30 % | Caveat 4 | `check.md` | `7c190b1` | Caveat 4, ll. 57–60 | Disagrees with the next row |
 | 22 to 30 % | Caveat 4 | `report.md` | `b7869d9` | *After the independent check*, point 4, ll. 417–418 | Disagrees with the row above; the overview quotes neither |
 | 12 to 19 %; 5 to 6 times | The check | `check.md` | `7c190b1` | *The spike's own answer*, ll. 71–74 | The report: *After the independent check*, point 2, ll. 402–404 |
-| One radius; one wall charge; two salts; 150 mV | Limits | `report.md` | `b7869d9` | *What the spike does not show*, l. 307 | — |
+| One radius; one wall charge; one salt at two concentrations; 150 mV | Limits | `report.md`; `brief.md` | `b7869d9`; `7c190b1` | *What the spike does not show*, l. 307; brief, *The cases, the meshes and the measures*, ll. 72–73 | The spike's report says "two salts": it is NaCl at 0.1 and at 1 M. Corrected in the report under ruling 12 |
 | One point | Limits | `report.md` | `b7869d9` | *What the spike does not show*, ll. 309–310 | — |
 | 8 × 10⁻⁴; +50 mV | What it means | `report.md` | `b7869d9` | *For step 3 of Phase A*, ll. 280–282 | The mark's own value is 8.2 × 10⁻⁴: *The marks*, l. 27 |
 | 4 to 12 % | What it means | `report.md` | `b7869d9` | *For the decision log's row*, ll. 297–299 | — |
@@ -166,6 +176,7 @@ The folder is `spikes/spike-5c-species-buffer-cost/`. `report.md` is at `542fe70
 | Number in the report | Where | File | Commit | Place in the source | Correction or note |
 |---|---|---|---|---|---|
 | A third and a fourth species; three parts | The question | `brief.md` | `7c190b1` | *The question*, l. 21 | — |
+| Parts I and II on K1; Part III on K1 and on ClyA | What was done | `brief.md` | `7c190b1` | Part I, *The measures*, l. 59; Part II, marks, ll. 132–137; Part III, *The measures*, ll. 178–179 | Part II's scan over thickness has K1's pore at 13 and 30 nm, l. 163: *Limits*. Corrected in the report under ruling 12 |
 | Two species; one and two tracers; one and two ions of a mixture | What was done, Part I | `brief.md` | `7c190b1` | Part I, table of models, ll. 34–38; the two kinds, ll. 40–46 | — |
 | The corrections' driver; half the sum of the ions' concentrations | What was done, Part I | `brief.md` | `7c190b1` | Part I, ll. 46–49 | "An open point of step 1" |
 | 1.4; 1.8; 1.8; 2.6 | What was done, X1; the table | `brief.md` | `7c190b1` | Part I, marks, l. 68 | — |
@@ -359,7 +370,7 @@ text above it, by ruling 1 of the report-out. `development.md` is not quoted.
 | The whole set: 20 %, 9 %, 1.68 at 0.6 nm; 1 nm and above: 2 %; the block: none; 0.051 on the transport number | The result, the values; what it means | `report.md` | `271764f` | *The errors in value*, ll. 153–158 | `check.md`, ll. 136–138, has it as within 20 % for 98 % of the designs at 1 nm and above. The report-out's ruling 2 at `2125b12` records the checker's own count, 97.5 %, and 90.6 % for the whole set |
 | 360; 15 %; 2.1 | The result, the values | `report.md` | `271764f` | *In brief*, ll. 23–24 | `check.md`, l. 136 |
 | 35 designs; 1 % | The check, the two errors | `spikes/spike-2-1d-rom/check.md` | `7c190b1` | Caveat 3, ll. 68–75 | Spike 2's reference, uncorrected |
-| 0.05 %; 0.16 %; two ladders; 0.00005; 0.0002 | The check, the two errors | `report.md` | `271764f` | ll. 189–190; *After the independent check*, ll. 381–383 | `check.md`, ll. 13–16 and ll. 85–88 |
+| 0.05 %; 0.16 %; two ladders; 0.00005; 0.0002 | The check, the two errors | `report.md` | `271764f` | ll. 189–190; the reservoir doubled, ll. 288–294; *After the independent check*, ll. 381–383 | `check.md`, ll. 13–16 and ll. 85–88; the 0.00005 is the reservoir's, and the ladders give 0.00001 and 0.00002, `report.md`, ll. 103–106 |
 | The classes by the errors in the rule; 0.454; 0.85; 0.75 | The check, the table | `check.md` | `3c4d132` | *The spike's own answer*, ll. 172–180 | The report: ll. 386–390 |
 | 0.627 %; 0.0031 | The check | `check.md` | `3c4d132` | *The spike's own answer*, ll. 182–183 | — |
 | Which to believe; "a real, if small, failure"; no unqualified pass | The check; what it means | `check.md` | `3c4d132` | *The parent session's reading*, ll. 144–156 | — |
@@ -379,7 +390,12 @@ text above it, by ruling 1 of the report-out. `development.md` is not quoted.
 | 0.02 M; 0.26 to 0.46; one flow | Limits | `check.md`; `report.md` | `3c4d132`; `271764f` | Check, l. 139; report, ll. 91–93 | — |
 | Two findings; five points | Limits | This file | — | *Left out under mark R3* | A count of that list |
 | W2 on the whole set, W1 on 1 nm and above; nested ranges | What it means | `report.md` | `271764f` | *What it means for Tier B's Level 1*, ll. 207–214 | — |
-| Why W2 | What it means | `check.md` | `3c4d132` | *The parent session's reading*, ll. 151–155 | — |
+| Why W2; one failed mark; 0.8 | What it means | `check.md` | `3c4d132` | *The parent session's reading*, ll. 151–155 | "On every measure but one" is corrected there at `bed88d1`, ll. 158–167, and in the report under ruling 11 |
+| W2 ahead on G over its bulk value: pooled, median, lowest cell | What it means | `report.md` | `271764f` | *The marks*, ll. 47–48 and 59–60 | 0.991, 0.952, 0.854 against 0.980, 0.898, 0.718 on the whole set |
+| 1.00 at the hard threshold, both ranges | What it means | `report.md` | `271764f` | ll. 47 and 59 | A recall, not every best design kept: W1 loses one of the 20, which a near-best design covers, ll. 427–428 |
+| W1 leads or ties on the other marks | What it means | `check.md`; `ruling-13.md` | `28ba859` | Check: the correction of 23 December 2026, ll. 158–167; ruling: *What should be repaired*, l. 45 | The words are ruling 13's |
+| 0.001 to 0.004 | What it means | `check.md` | `bed88d1` | The correction, ll. 158–167 | `report.md` at `271764f`, ll. 47–48 and 59–60: 0.998, 0.996, 0.993 against 0.997, 0.993, 0.989 on both ranges |
+| 0.74 ms; 0.80 ms; 50 ms; the flow alike | What it means | `report.md` | `271764f` | ll. 46–48 | — |
 | No hard threshold; 0.02 and 0.06 M | What it means | `check.md` | `3c4d132` | *What a plan should carry*, ll. 132–133 | — |
 | A tolerance drawn from the errors; 20 %; 98 %; 1 nm; 1.68 | What it means | `brief.md`; `check.md` | `7c190b1`; `3c4d132` | Brief, ll. 261–263; check, ll. 137–138 | — |
 | The index loses nothing | What it means | `check.md` | `3c4d132` | *What a plan should carry*, l. 140 | The report: ll. 227–228 |
@@ -398,7 +414,8 @@ at `7c190b1`.
 | Five shape parameters; six charge parameters | What was done | `brief.md` | `7c190b1` | Tables of parameters, ll. 153–176 | — |
 | An order of at least 1.9; 10⁻⁶ | What was done, C1 and S1; caption S1-1 | `brief.md` | `7c190b1` | *The tests*, ll. 205–207; marks, ll. 257–258 | — |
 | 10⁻³ | What was done, N1 | `brief.md` | `7c190b1` | Marks, l. 260 | — |
-| 2 %; 9 pores | What was done, M1; caption S1-2 | `brief.md` | `7c190b1` | Marks, l. 263 | — |
+| 2 %; 9 pores | What was done, M1; caption S1-2 | `brief.md` | `7c190b1` | Marks, l. 263 | Nine for each of the two parameters |
+| 17 pores in all | Caption S1-2 | `check.md` | `7c190b1` | *The marks*, l. 26 | The base is shared. Corrected in the report under ruling 12 |
 | One solve | What was done, K1 | `brief.md` | `7c190b1` | Marks, l. 264 | — |
 | Two measures | What was done | `check.md` | `7c190b1` | *The reading of D2*, ll. 52–53 | — |
 | D2: a smoothed variant of the distance chain; the identity to 10⁻¹⁰ | What was done | `brief.md`; `check.md` | `7c190b1` | Brief, diagnostic D2, ll. 288–289; check, *The reading of D2*, ll. 48–50 | The variant has the mollifying pass |
@@ -424,20 +441,64 @@ at `7c190b1`.
 | About half; 0.1 M; 17 %; within 0.5 nm of a rim | What it means | `report.md` | `3dbeea8` | *For Wave 2b*, point 4, l. 405 | The measured shares: ll. 245–250. "A smoothing metric or a rounded rim": l. 251 |
 | Two decisions | Rulings | `check.md` | `7c190b1` | *The author's confirmation*, ll. 139–141 | — |
 
-## Spike 4, a slot
+## Spike 4
 
-The folder is `spikes/spike-4-md-calibration/`. `brief.md` and the four rulings are read, at
-`7c190b1`. No measurement of a ruling is quoted.
+The folder is `spikes/spike-4-md-calibration/`. `brief.md` and the four rulings are read at
+`7c190b1`, `report.md` and `results/analysis/` on `claude/spike-4-md-calibration` at `9d404b2`, and
+`check.md` on `claude/festive-allen-gqh2w1` at `5c3efe9`. The report is the
+one corrected after the check, and the two agree.
 
 | Number in the report | Where | File | Commit | Place in the source | Correction or note |
 |---|---|---|---|---|---|
+| The four statements | Verdict | `report-out/ruling-15.md` | `aa7bff5` | *The registered words*, ll. 32–41 | Quoted word for word |
 | 0.1 and 1 mol/kg | The question | `brief.md` | `7c190b1` | Opening, ll. 15–17 | — |
 | Four things | The question | `brief.md` | `7c190b1` | *The question*, ll. 21–27 | — |
 | Two force fields | The question | `brief.md` | `7c190b1` | *The question*, l. 25 | — |
+| Five replicas of 40 ns | What was done | `brief.md` | `7c190b1` | *The systems*, ll. 129–136 | — |
+| 0.75 of a charge; −0.05 C/m²; 18 whole charges, 24 sites and 18 sites of 0.75 | What was done | `brief.md` | `7c190b1` | *The wall*, ll. 296–306 | Model M's charges: `report.md` at `9d404b2`, l. 78; model O's are unscaled: brief, ll. 108–111 |
+| Every production run on an L4; costs in T4-hours | What was done | `report.md` | `9d404b2` | *The runtimes*, ll. 268–270; *The cost*, ll. 102–104 | The L4 is 1.6 to 2.3 times as fast: ll. 124–125 |
 | 2 hours | Marks, G0 | `brief.md` | `7c190b1` | Stage 0, l. 77 | — |
 | 50; 500 | Marks, the cost | `brief.md` | `7c190b1` | *The cost model*, ll. 249–252 | — |
+| The worse of the two models; a state point; the friction share | Marks, the cost | `brief.md` | `7c190b1` | *The cost model*, ll. 249–252; *The measures*, ll. 162–166 | — |
 | 0.5 %; 10 %; 10 % and 15 %; 0.04 and 0.05; 10 % | Marks, the calibration | `brief.md` | `7c190b1` | *The calibration*, table, ll. 264–268 | The conductivity's 10 % and the transport number's 0.04 are at 1 mol/kg, the 15 % and 0.05 at 0.1 mol/kg; the last 10 % is the permittivity's, at 0.1 mol/kg alone |
+| Two standard errors | Marks, the calibration | `brief.md` | `7c190b1` | *Marks*, ll. 198–199 | — |
 | 0.15 | Marks, the wall | `brief.md` | `7c190b1` | *The wall*, ll. 314–316 | — |
+| The distortion | Marks, the wall | `brief.md` | `7c190b1` | *The wall*, ll. 309–314 | W1's share less W2′'s, over W2′'s |
+| Two runtimes of two; 50.6 hours; one GPU runtime at a time | The result, the executor | `report.md` | `9d404b2` | Statement 1, ll. 13–16 | The check has 50.55, ll. 45–46 |
+| G1 for both models; G2 for model M alone | The result, the set-up | `report.md` | `9d404b2` | *Stage 0, G1 and G2*, ll. 230–250 | G2 is registered on model M: `brief.md`, l. 215 |
+| 19 %; 15 % | The result, the set-up | `report.md` | `9d404b2` | *Stage 0, G1 and G2*, ll. 242–246 | The check confirms the failure, ll. 141–142. The 0.855 mPa·s is the published value for model M's water: `brief.md`, ll. 152–153 and 211–213 |
+| 10.5, 10.0, 60 and 72; 42, 25, 178 and 192 | The result, the cost, the table | `report.md` | `9d404b2` | *The cost*, table, ll. 115–116 | `results/analysis/cost-M.json` and `cost-O.json`; the check, ll. 29–30 |
+| 0.77 and 1.35; 95 %; 32 to 57 hours | The result, the cost | `report.md` | `9d404b2` | *The cost*, ll. 118–120 | The factors, from a hundred blocks, at 95 %: `brief.md`, ll. 237–238 |
+| 8 nm; 72, 165 and 233 ns a day; the G4 | The result, the cost | `report.md` | `9d404b2` | *The size of the dilute box*, ll. 158–159 | One job at a time, with sampling |
+| 1033.4, 1032.7, 1001.2 and 1000.7; 1035.8 and 1001.0 | The result, the calibration, the table | `results/analysis/calibration-M.json`; `calibration-O.json` | `9d404b2` | `density, b1` and `density, b01` under `marks` | The spike's report first printed three of them wrongly: `check.md`, ll. 123–126 |
+| +7, −26, +13 and −21 %; −10, −21, −10 and −11 %; −3, −32 and −3 %; −25 and −1 % | The result, the calibration, the table | `report.md` | `9d404b2` | *Calibration*, table, ll. 49–60 | The same two files; the first −3 % and the text's "right to 3 %" are both ll. 51 and 58 |
+| Whole charges; 4.62 ± 0.14 S/m; 8.41 | The result, the calibration | `report.md` | `9d404b2` | *Calibration*, l. 43; table, l. 51; l. 78 | `brief.md`, ll. 168–169 |
+| −17 % | The result, the calibration, the table | `check.md` | `5c3efe9` | *Slips*, ll. 124–126 | The spike's report first had −18 % |
+| 0.432 for 0.366; 0.332; 0.450 for 0.385; 0.340 | The result, the calibration, the table | `report.md` | `9d404b2` | *Calibration*, table, ll. 52 and 59 | — |
+| Model M's split between the ions; model O too slow | The result, the calibration | `report.md` | `9d404b2` | *Calibration*, ll. 62–75 | — |
+| 0.575 nm; 0.846, 0.638 and 0.587; 0.326 ± 0.012; a third | The result, the wall; caption S4-3 | `report.md` | `9d404b2` | *The wall*, ll. 163–175 | `results/analysis/wall.json`; the check, ll. 29–31. "33 ± 1 % more" stands as relative: ll. 138–139 |
+| 0.097 ± 0.047 and 0.251 ± 0.036 for 0.255; 0.072 ± 0.055 and 0.112 ± 0.057 for 0.125 | The result, the friction share | `report.md` | `9d404b2` | *The cost*, table, ll. 138–140 | — |
+| Three densities; the conductivity | The check | `check.md` | `5c3efe9` | *Slips*, ll. 123–126 | — |
+| Ten findings | The check | `check.md` | `5c3efe9` | *What the check found*, ll. 54–119 | The spike's corrected report takes up each: its last section, ll. 356–373 |
+| 2 ns; 0.042 for 0.040; 4 to 40 ns; 0.029 to 0.038; 20 ns; 40 ns; 5 to 50 ps; 0.429 ± 0.004 | Finding 1 | `check.md` | `5c3efe9` | Finding 1, ll. 54–68 | — |
+| 0.80 nm; 0.85 nm; 1.0 nm; 0.575 nm | Finding 2 | `check.md` | `5c3efe9` | Finding 2, ll. 69–74 | — |
+| 0.75; 44 %; 1.92 times | Finding 3 | `check.md` | `5c3efe9` | Finding 3, ll. 75–79 | — |
+| "Mode B must not put scaled ions against an unscaled wall"; a third | Finding 4 | `check.md` | `5c3efe9` | Finding 4, ll. 80–85 | The sentence is of the report before its correction, at `e2bf778`, ll. 34–35; withdrawn: `report.md` at `9d404b2`, ll. 364–366 |
+| 18.7 to 63.6 minutes; 18.8 to 36.6; one pair of runs | Finding 5 | `check.md` | `5c3efe9` | Finding 5, ll. 86–90 | The corrected report has the same: ll. 221–225 of `report.md` at `9d404b2` |
+| 12 minutes; about 100 minutes; five scheduled tasks | Finding 6 | `check.md` | `5c3efe9` | Finding 6, ll. 91–94 | — |
+| 1.68; 0.006; 120 and 320 T4-hours | Finding 7 | `check.md` | `5c3efe9` | Finding 7, ll. 95–100 | A ratio of variances: `report.md` at `9d404b2`, ll. 84–86 |
+| 0.00 to 0.19; 0.18 to 0.32; 5 to 50 ps | Finding 8 | `check.md` | `5c3efe9` | Finding 8, ll. 101–105 | — |
+| One spike in seven; 87 % | Finding 9 | `check.md` | `5c3efe9` | Finding 9, ll. 106–110 | — |
+| One test of three; 2.5 %; 8 nm | Finding 9 | `report.md` | `9d404b2` | *The size of the dilute box*, ll. 142–156 | — |
+| 60 seconds; about 5 %; 55 T4-hours for a limit of 50 | Finding 10 | `check.md` | `5c3efe9` | Finding 10, ll. 111–119 | — |
+| Two lost runtimes; 19 % | Not checked | `check.md` | `5c3efe9` | *What was not checked*, ll. 146–154 | — |
+| A state point at the same concentration; 0.1 to 1 mol/kg; 1.3 times; below 0.1 mol/kg | Limits | `report.md` | `9d404b2` | *What this pilot does not show*, ll. 344–349 | — |
+| 8 nm; 20 ns | Limits | `report.md` | `9d404b2` | *What this pilot does not show*, ll. 350–351 | — |
+| One charge; model M alone; the two viscosities | Limits | `report.md` | `9d404b2` | *What this pilot does not show*, ll. 352–354 | "Indicates the size of the effect": ll. 330–331, and the check, ll. 80–85 |
+| 85 to 98 compute units; about 260; 280 | What it means | `check.md` | `5c3efe9` | *What a plan should carry*, ll. 158–160 | Finding 10, ll. 111–116. One model alone takes 264 (M) or 261 (O): *The spike's own answer*, ll. 189–192 |
+| 10 %; model M narrow, model O clear | What it means | `check.md` | `5c3efe9` | *What a plan should carry*, ll. 162–164 | — |
+| The wall; the viscosity, 19 %; the friction at 1 mol/kg | What it means | `check.md` | `5c3efe9` | *What a plan should carry*, ll. 165–170 | — |
+| Three points left out | Not checked | This file | — | *Left out under mark R3* | A count of that list |
 | 110 T4-hours | Rulings | `brief.md` | `7c190b1` | Status, ll. 3–4; l. 66 | The T4 is a GPU: l. 67 |
 | A third survival try | Rulings | `ruling-1.md` | `7c190b1` | *The ruling*, ll. 34–35 | — |
 | One GPU at a time | Rulings | `ruling-2.md` | `7c190b1` | Title, l. 1; *The ruling*, ll. 35–39 | — |
@@ -468,7 +529,9 @@ Each row names its folder under `spikes/`.
 | 12 core-hours | Table, 2b | `spike-2b-mouth-terms/brief.md` | `7c190b1` | *Rules of the spike*, l. 309 | — |
 | 7.00 | Table, 2b | `spike-2b-mouth-terms/report.md` | `271764f` | *How it was run*, ll. 263–264 | — |
 | About 0.8 | Table, 2b | `spike-2b-mouth-terms/check.md` | `3c4d132` | Verdict, l. 18 | — |
-| 110 T4-hours; 132 compute units; 240 | Table, 4; below the table | `spike-4-md-calibration/brief.md`; `ruling-2.md`, `ruling-3.md` and `ruling-4.md` of the same folder | `7c190b1` | Brief, ll. 66–69; ruling 2, ll. 40–41; ruling 3, l. 30; ruling 4, ll. 14–16 | The figures are not a sum: ruling 2 counts the budget in compute units at the T4's rate, ruling 3 has it as 132, and ruling 4 raises it to 240 |
+| 139.1 compute units; 78.2 T4-hours as the brief counts | Table, 4 | `spike-4-md-calibration/report.md` | `9d404b2` | *The runtimes*, table, ll. 254–262 | The brief counts an L4's hour as 1.5 of a T4's: 22.36 hours are 33.54, l. 259. The check confirms both totals, ll. 45–46 |
+| No molecular dynamics | Table, 4 | `spike-4-md-calibration/check.md` | `5c3efe9` | Verdict, ll. 16–17 | The check names no hours |
+| 110 T4-hours; 132 compute units; 240 | Table, 4 | `spike-4-md-calibration/brief.md`; `ruling-2.md`, `ruling-3.md` and `ruling-4.md` of the same folder | `7c190b1` | Brief, ll. 66–69; ruling 2, ll. 40–41; ruling 3, l. 30; ruling 4, ll. 14–16 | The figures are not a sum: ruling 2 counts the budget in compute units at the T4's rate, ruling 3 has it as 132, and ruling 4 raises it to 240 |
 | About 20 core-hours; 23 | Below the table | `spike-2-1d-rom/report.md` | `9e12d25` | *Departures from the brief*, 1, ll. 254–256 | It rests on the session's word: `check.md`, ll. 100–101 |
 | "Twice" | The protocol | Each closed spike's `brief.md` | `7c190b1` | Status, ll. 3–5 | A first draft's review, then the reviewer's second pass |
 | "Were to be committed"; "was to be measured once" | The protocol | Each closed spike's `brief.md` | `7c190b1` | *Rules of the spike* | A rule of the briefs. For Spike 2 the check could not confirm that the marks ran once: `spike-2-1d-rom/check.md`, ll. 100–101 |
@@ -570,6 +633,15 @@ reads for this spike.
 |---|---|---|
 | Caveat 5: one sentence of the report claimed too much, because a shared function was edited after the marks | `check.md`, ll. 91–94 | Gradients run again equal the stored ones, so nothing moved |
 
+**Spike 4.** Three of the check's smaller points. Its ten findings, its items not checked and the
+limits of the spike's *What this pilot does not show* are all given.
+
+| Left out | Place in the source | Why it changes nothing, and why a planner would not use it |
+|---|---|---|
+| W2′'s profile of Na⁺ has a small earlier peak that the registered smoothing removes, and its main minimum is flat from 0.55 to 0.60 nm | `check.md` at `5c3efe9`, ll. 127–130 | The distortion runs from about 0.34 to 0.31 there, far above the threshold, and finding 2 gives how the class depends on the distance |
+| Three small departures, which the report first did not list and now does | `check.md`, ll. 131–133 | Finding 10 gives the timings' 60 seconds; the others are points of the record |
+| A hand-run of model M at 1 mol/kg before G1 overlapped the commit of the analysis | `check.md`, ll. 134–136; `report.md` at `9d404b2`, ll. 274–276 | The check finds nothing that shows it steered a choice |
+
 The writer read *caveat* as an entry under a check's heading *The caveats* or *Caveats*. A check's
 *Smaller points* are carried only where a section needs them.
 
@@ -598,6 +670,9 @@ The writer read *caveat* as an entry under a check's heading *The caveats* or *C
 | Spike 2b: the count of best designs that W2 keeps | 18 of 20 in the report's *In brief*; 17 and one near-best design in `check.md` and the report's last section | Uses the corrected count and labels the first as withdrawn |
 | Spike 2b: whether every class holds at the measured error | "At that size every class holds" in the report, ll. 190–191; nothing passes, in `check.md` and the report's last section | Uses the corrected reading; the first sentence is not quoted |
 | Spike 2b: the trials with a random error | 63 and 87 in `check.md`, 70 and 90 in the report; 47 in `check.md`, 54 and 59 in the report | Left out under mark R3 |
+| Spike 4: three densities and model O's conductivity at 0.1 mol/kg | 1033.0, 1001.0 and 1001.0 kg/m³ and −18 % in the report at `e2bf778`; 1032.7, 1001.2 and 1000.7 and −17 % in `check.md`, ll. 123–126 | Follows the check. The report was corrected at `9d404b2`, and the two agree |
+| Spike 4: when the two runtimes were lost | 19 to 37 minutes after the last call in the report at `e2bf778`; 18.7 to 63.6 and 18.8 to 36.6 in `check.md` | Follows the check, as the report does at `9d404b2` |
+| Spike 4: the friction share at 1 mol/kg | "Somewhere between 0.1 and 0.3" in the report at `e2bf778`; 0.00 to 0.19 and 0.18 to 0.32 in `check.md` | Follows the check, as the report does at `9d404b2` |
 | Spike 5c: the overview's rounding | 1.6 and 2.3 in the overview for 1.49 to 1.56 and 2.24 to 2.33; "about 2.8" for 2.70 and 2.83 | Gives the report's numbers. The overview's roundings are not quoted |
 
 ## Departures from the brief
@@ -608,8 +683,8 @@ The writer read *caveat* as an entry under a check's heading *The caveats* or *C
 2. **The four animations have captions in the report,** beside the static figures', so that the
    author approves their wording with the text. The interactive figures have captions in
    [figures.md](figures.md) alone, because they draw the same tables as the static ones.
-3. **The open slot's section holds its rulings** as well as its question and its registered marks,
-   each by its date and what it decides.
+3. **Spike 4's section gives each ruling** by its date and what it decides, as it did while the
+   section was an open slot.
 4. **The row *v1's own phases* names its verdicts by reference** to the rows of Spikes 1 and 3.
 5. **Counts of words include headings and bold labels,** which is stricter than mark R5 asks.
 6. **No sentence is marked *The writer's reading:*.** The writer drew no consequence that a source
@@ -630,3 +705,7 @@ The writer read *caveat* as an entry under a check's heading *The caveats* or *C
     order of the section's parts is the brief's.
 12. **Spike 2b's *Rulings* also gives the author's answer at the brief's approval,** "Keep Spike 2's
     mark", because the tolerant admission stands outside the verdict by it.
+13. **The sub-part *What the spikes found beside their questions* is a section of its own,** after
+    Spike 4's, where the brief has it in the front part. Not a word of it changed. The front part
+    stood one word under its ceiling of 2,000, and Spike 4's row and its two decisions needed the
+    room.

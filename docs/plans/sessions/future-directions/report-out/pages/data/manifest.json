@@ -1,0 +1,378 @@
+{
+ "tables": {
+  "A1-1": {
+   "written_by": "scripts/showcase/",
+   "sources": [
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/kit.py", "sha256": "f6a0c79ff433286373e91ece9b354b98a7aa645af5dd22b29f8111aa5fd23654"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/reported.py", "sha256": "44ee64746f4c44e806c9aaacc14e00f8672f14e016d0a4badfb1e3d1c1e97e7c"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/adjoint.py", "sha256": "422e4a100ba59bffb399ea86541493abd67e9bcaf9389dd4e46a4820e6793f0a"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/shape.py", "sha256": "d9c5a60c67e18c660e082b226bb504fdc66db4a7f33cc7a2b7412b9239cac285"}
+   ],
+   "sha256": "e982d79a3e563e9678cab16b529b68a0b20566a27c14aae91be282b5a446569a"
+  },
+  "A2-1": {
+   "written_by": "scripts/showcase/",
+   "sources": [
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/spike2/reference.py", "sha256": "ababedfc1d89165ea12c1b765cc06500ae899d0eeef587bf667471967b2af0ca"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/spike2/rom.py", "sha256": "1ca8f1281b02a81bb09dadb5d505905b6e466de933016d5764cc4d23965cd601"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/terms.py", "sha256": "855d2ed72930e5f79bbda81600c581737f657b8b8172c86a83f50120b41ab634"}
+   ],
+   "sha256": "c7f169ab8b123b68455c7e3a10ea8033475260195065531da444428c456a5582"
+  },
+  "A5b-1": {
+   "written_by": "scripts/showcase/",
+   "sources": [
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/scripts/run.py", "sha256": "acbce1c65fb36090dfc4c4bc10801965c91879a86850a861b5ac7a8e8f0b9f79"},
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/scripts/lab.py", "sha256": "fa117e9b6693e696f106888991b87a820acbde37920ac714ed7cfe4f4a8c4322"},
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/extension/nanopnp_spike5b.py", "sha256": "c6f1e289dabf33f144af16de851b482bac2076288fe8743bddd43068b608c37c"},
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/cases/p.case.yaml", "sha256": "f10153ab295615d4a0977018bc099b318359112ea3d39655b9c0a9c31b61bdbb"}
+   ],
+   "sha256": "cb3423a62ea3395181df9df204028c6a509437a2a682a0cc6feaafe352f5453c"
+  },
+  "A5c-1": {
+   "written_by": "scripts/showcase/",
+   "sources": [
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/scripts/buffer.py", "sha256": "4c6aa4ef1c2748a20bbc3b0ea0e9abcc0003e44b7dfe2a92701fdfc9b1a7b615"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/scripts/lab.py", "sha256": "2551749096b1ef34b2f284ed2f079e1a863739c85153ba7e378096648e63e6f8"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/extension/nanopnp_spike5c.py", "sha256": "63012d71371a71b1dc8d775782b93e33cbda23b9a8bf8b71670cd256abbb8881"}
+   ],
+   "sha256": "6ca566394a1548c05b442fe40ac66e0f274d94744a6ad2fd3b530c90a7039137"
+  },
+  "D2-03": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/brief.md", "sha256": "747f79acc633001ea8a82fe6cdb71761ad306f323f95146f6a9a079cf9b333d5"}
+   ],
+   "sha256": "ad1b67fa42cb847492ac043157994e0aa70cb5906df067c4420812b5d9e4d166"
+  },
+  "D2-08": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/brief.md", "sha256": "747f79acc633001ea8a82fe6cdb71761ad306f323f95146f6a9a079cf9b333d5"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/report.md", "sha256": "7c903c1c51e0a7364ba3f09df5d8c213bb8f441e0b005d3f6f16d02b6c0a9574"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/after-check.txt", "sha256": "ab7a52295dd2352a7425dfb0eb043cafc0759577aa55d07e457df78891bf1d6b"}
+   ],
+   "sha256": "af039e623eecee86f7a2582b1f2965fdcdb024fe7e69189a4b2689d7c33c15e2"
+  },
+  "D2b-05": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/brief.md", "sha256": "747f79acc633001ea8a82fe6cdb71761ad306f323f95146f6a9a079cf9b333d5"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/brief.md", "sha256": "b3f17dff564e418b837bea33894e47dbf97fc974b2a73f6aeca0a1965b0a8fea"}
+   ],
+   "sha256": "2db9d6f0cc14fecebe2b577d00c3b8e9f59deb9b2a3a0bdb0e83651c120d1582"
+  },
+  "D2b-07": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/brief.md", "sha256": "b3f17dff564e418b837bea33894e47dbf97fc974b2a73f6aeca0a1965b0a8fea"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/designs.py", "sha256": "8f0b19992b5831ec36305ba8fb9d046af796638da856331dd463e183e4906565"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/reference.csv", "sha256": "93728db2422d42008cad1ccafdcdc96287536f143d03de8fbb5d97b46c370f55"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/rom.csv", "sha256": "713fe4ca228810b7e947ee80e5eae96aa7151080d28177e971916ee8f0f1132b"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/score.py", "sha256": "154bf18525e7fe91b579b4d5e8916be19c29e5768d2c706e352fef2ef90dbf0e"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/spike2/rom.py", "sha256": "1ca8f1281b02a81bb09dadb5d505905b6e466de933016d5764cc4d23965cd601"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/terms.py", "sha256": "855d2ed72930e5f79bbda81600c581737f657b8b8172c86a83f50120b41ab634"}
+   ],
+   "sha256": "6e5400b08e237f6c8d242ade4737b02a615984a6cd524001e0df3e85758b9951"
+  },
+  "D2b-10": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/brief.md", "sha256": "b3f17dff564e418b837bea33894e47dbf97fc974b2a73f6aeca0a1965b0a8fea"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/report.md", "sha256": "54e8eb8ae79bd978810978f6ca464cba72ea259e90a5989d6f4ff94aff230330"}
+   ],
+   "sha256": "ded14279d58b3f972d6ab0c1c295490eb674643e98f230f71e753d3cba7ad3d3"
+  },
+  "D3-03": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-3-open-pore-route", "commit": "87110b6", "path": "docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/brief.md", "sha256": "fd07e27e36d0a8a2b392b1716d5cc39527b831ada07f61548567249b651c3e6d"}
+   ],
+   "sha256": "e3a8c67553817f7f63a9c9f6b6651d8678cb8a3f1ddffc7a39c35bb5a19006d1"
+  },
+  "D4-07": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/report.md", "sha256": "3cc5c0ab84694ae68e985d9718b88f9aab3c0e0de5969ac6d2a5fc842aed74c8"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/calibration-M.json", "sha256": "1152f70fafe64a7bb707f4ddf850dd7ba726b9967c6609d4e383ef356ace3e0c"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/calibration-O.json", "sha256": "6cf018018102a97f018a7f053dd9eeabb15049219f2a9f461fa5ba615f043c61"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/cost-M.json", "sha256": "adda77cdf7c1ba8cb41d20e9180577cf29986bd8a3ed6551a213962972224fa6"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/cost-O.json", "sha256": "17c7bfff6dce254a30178fdcbd2a570f261685760d3f4af4f40b6042af79e242"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/wall.json", "sha256": "6cde865a8f6883c9af1c23329268149eec021b38e06841743f73de51d9133a1c"}
+   ],
+   "sha256": "cb6d4c8df5bd274e1e2495bbeb3756fb60e16b84f0e6392c203b02652764bbee"
+  },
+  "D5a-05": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/report.md", "sha256": "c86f212faa19b53c71c0cdb2eb723b6e3c1cf7952c6917d9c07a6818c3e2d2dd"},
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/shift.csv", "sha256": "2864319dd04674889f7c5008a614d59cadc64d96b2e75dc654871187d1e7fb1a"}
+   ],
+   "sha256": "f95e87e55f2d204c011a44db7189ba756dd021fad2076aeff1956d30b4c7f1f5"
+  },
+  "D5b-04": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/report.md", "sha256": "44b755d3ecb0dff36e38ebf45403b1f3c565726b43d6afb1c07c098726ba1f51"},
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/k3.csv", "sha256": "05c8fa750d8f1a09f1ffbe29088e189d54dda6b1e204957318cdaec5878b06ed"}
+   ],
+   "sha256": "96cf6cc8fda8bdcd133887d057cd5b976e566ce46cd9d618ec96931c1ed09e94"
+  },
+  "I0-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/report-out", "commit": "fd6a59d", "path": "docs/plans/sessions/future-directions/report-out/report.md", "sha256": "dd32ba8b57bc181c047a93cbae4c59b7ef1eff906cd0b533885723c5eb0026ba"}
+   ],
+   "sha256": "8a5015e38542d607c81c6b12f47f0ed1748f16b88e1a7a62f84f3be95eca6440"
+  },
+  "I1-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/reported-wall-0.1M+100mV.json", "sha256": "7d1c3bfcd0c0d83cd6240096e6c329f9b437485f2404b309eb0064aaa2048dd2"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/reported-wall-0.1M-100mV.json", "sha256": "35937b94e637f98a94ef26b39251c584456525075c48b24bd0a30b053df47aed"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/reported-wall-1M+100mV.json", "sha256": "aad26f7d2997ce022dfd31b7907c2b766f5479f5d110b4c13a10e0f27465d106"}
+   ],
+   "sha256": "b1f6d15e83189d9c71dd680c3cc9472838e76e5adb07adde53d88c6cd55d2ce7"
+  },
+  "I2-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/brief.md", "sha256": "747f79acc633001ea8a82fe6cdb71761ad306f323f95146f6a9a079cf9b333d5"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/after-check.txt", "sha256": "ab7a52295dd2352a7425dfb0eb043cafc0759577aa55d07e457df78891bf1d6b"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/reference.csv", "sha256": "abd051fa0473fac31b7d5bee393eaf1d5a5d0f6b8b54b531b565c7e9a832a69e"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/rom.csv", "sha256": "87ccc1c400f3d0ab6d0d321be1255d9b609eef38d73b0458520271bf36b46dc0"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/rom.py", "sha256": "1ca8f1281b02a81bb09dadb5d505905b6e466de933016d5764cc4d23965cd601"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/score.py", "sha256": "c7c053b45329e62d2a062917acf27e5d50d73edc95262c3576a47c162114b8fc"}
+   ],
+   "sha256": "82d8304ebfe6bb8753c9eae0f38f2f9a0f0fff7bf0eb5f3fea67711d39ae9400"
+  },
+  "I2b-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/brief.md", "sha256": "b3f17dff564e418b837bea33894e47dbf97fc974b2a73f6aeca0a1965b0a8fea"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/designs.py", "sha256": "8f0b19992b5831ec36305ba8fb9d046af796638da856331dd463e183e4906565"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/reference.csv", "sha256": "93728db2422d42008cad1ccafdcdc96287536f143d03de8fbb5d97b46c370f55"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/rom.csv", "sha256": "713fe4ca228810b7e947ee80e5eae96aa7151080d28177e971916ee8f0f1132b"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/score.py", "sha256": "154bf18525e7fe91b579b4d5e8916be19c29e5768d2c706e352fef2ef90dbf0e"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/spike2/rom.py", "sha256": "1ca8f1281b02a81bb09dadb5d505905b6e466de933016d5764cc4d23965cd601"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/terms.py", "sha256": "855d2ed72930e5f79bbda81600c581737f657b8b8172c86a83f50120b41ab634"}
+   ],
+   "sha256": "d37aa1d62fa4afe5a199785a4d6cfb976aee2feefdb10e988aea781057c4d263"
+  },
+  "I3-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-3-open-pore-route", "commit": "87110b6", "path": "docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/results/marks-landscape.csv", "sha256": "3bb23c7a47ad4bd49ed00c32db0b02e4ae5fbc6036595d098f28775bc47e495c"},
+    {"branch": "claude/spike-3-open-pore-route", "commit": "87110b6", "path": "docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/results/reference.csv", "sha256": "4cf1ab3b3634a32e56f8aca8980b04b24942741a7b1bc8c12be2acf398eed61b"},
+    {"branch": "claude/spike-3-open-pore-route", "commit": "87110b6", "path": "docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/results/routes.csv", "sha256": "482b30035510be51d834cdd201c37ea0b7a5fbf4c5e97d8cf5e051ca0c706d5f"}
+   ],
+   "sha256": "05fe25391528eeeeedb81a87f6d61949c39c4f7b29be840f56c744b0d4458204"
+  },
+  "I5a-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/after-check.csv", "sha256": "04765abcfc8788f5a82b3b80cfb4f65da69801e3cefa42a62d53af4f0a3a595b"},
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/runs.csv", "sha256": "9cbf36a8dc8c8566f369c56c2304af98e1e16d2b72d9617a218c163b237e5865"}
+   ],
+   "sha256": "56a135977f0f61513a0ae397369578891310c818d3efb7dc53b2aaabfc650462"
+  },
+  "I5b-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/festive-allen-gqh2w1", "commit": "412391b", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/check.md", "sha256": "47209678c0438cd285073737986346aae322aa2dc0991bb2297fa6532fe6f0d2"},
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/after-check-step-times.csv", "sha256": "5a8a484ae0c30a9bd6b56474ce7eef41136fc5ff97db3738d18c960e732da7de"}
+   ],
+   "sha256": "66abff05510a097c97e5430d4a54a8b4d7cab92c10cca5581550d5f6bf4bb54d"
+  },
+  "I5c-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/buffer/limit-acetate-like-minus100mV.json", "sha256": "2387c9a0402f3b0c7088dd74914c399ad728835ff11c59a7de6045e48eab337d"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/buffer/limit-acetate-like-plus100mV.json", "sha256": "227c605325f5f6be2d2658c6947e1f6c0a080aca2238491d1ac3b1158d871814"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/buffer/limit-tris-like-minus100mV.json", "sha256": "1163e0cfcf9e5d4a8516cf69710f19d9a94613b905ef8045b66d2366e2dd16fa"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/buffer/limit-tris-like-plus100mV.json", "sha256": "fd1ebe45fb4bf0456b1add39f1e49334b40b38be59706552692010754dfaf338"}
+   ],
+   "sha256": "071a6f7ea171a3aec0826b089a966e0aa7c3743613f410e12b2e10edc00b3fbf"
+  },
+  "S1-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/festive-allen-gqh2w1", "commit": "412391b", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/check.md", "sha256": "539f6509d9ae3bd951223e998dc601616085864ddde358503e59bb82ff948d61"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/brief.md", "sha256": "6a787597600022d710b09900562c3a727d575fd84ba02762f63271fda03c86c4"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks.json", "sha256": "e37b4962fa96b2784ff438bd8696feb526a28d6678cf6eae052f0d81337f3b08"}
+   ],
+   "sha256": "b8e3297b6731e980f8e3bdf4e82bcee4c030e2612d6c1367bd64d512d0ee83f2"
+  },
+  "S1-2": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/festive-allen-gqh2w1", "commit": "412391b", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/check.md", "sha256": "539f6509d9ae3bd951223e998dc601616085864ddde358503e59bb82ff948d61"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/brief.md", "sha256": "6a787597600022d710b09900562c3a727d575fd84ba02762f63271fda03c86c4"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1--0.02.json", "sha256": "b6c9991ac06d981633ce917705392e9508a021786200d5dbd0dda93ea8a6ecb1"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1--0.05.json", "sha256": "9064adc46aed0d8c5874425fc2350df381b3934b27978a5bfc907c814acae652"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1--0.1.json", "sha256": "213226aa2d3cfb41b5300a9d81f959422d9ba568045835a73cd00ffb772e52ba"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1--0.2.json", "sha256": "0b73bb3d1c702252c0dfb0f810b49832816c79448b8eec42a0edb546b3473901"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1-0.02.json", "sha256": "07d0875e37598086bea8193990baa7af4424a82083e29d3a329a6d3376662ac7"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1-0.05.json", "sha256": "d025f16e4185aa7e0317130f45a632192fa54fd6a3d23d63e47b7d49fab6527d"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1-0.1.json", "sha256": "eb9da67a2cbb9a01ac961eff0014bf78d7040e3ce350fd9126161d2573eb17c9"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1-0.2.json", "sha256": "6299889c01edecf62fc7a7e84fd4fcf4342891d10b83d749c95f082b57c8021a"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s1-0.json", "sha256": "d2bfc918e33adf01a375781f5c6cdea1205d4acf3750d7cb2e6b512e93e449e5"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s5--0.02.json", "sha256": "93220c52cc3aea9770217da3eab7b89ec11b10649dc567c1965f0c8ef8a51228"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s5--0.05.json", "sha256": "2c3ed8cd199e776f764b02cf046c812036433f9f9354d6d4093470529986968f"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s5--0.1.json", "sha256": "4adee60f2b72b3ea30dd128affdb1f71b08ba40de4ed6797259c02b82ee785df"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s5--0.2.json", "sha256": "adb4846064b6780d6ae1e573d74e836ae2af33a6d02585f9b4b52085743fc6ce"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s5-0.02.json", "sha256": "9dffcf2f5849b594e9e29557a8b17de4ec9c8f824c18d9e92c2a7a0f35128628"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s5-0.05.json", "sha256": "c368ee25e1ef4cfa7de30cc235a858ddafc5950aeb2822131a58f02d4ee87dc0"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s5-0.1.json", "sha256": "3a08d785115a5b3a021158f69184fd2cc24f9182aec093ca523827a135f1cb8f"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks-m1-s5-0.2.json", "sha256": "c5fdb10f96a9f1b8edb92757f9202c4c149530ed93ba1884896cbbd33656f1b3"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks.json", "sha256": "e37b4962fa96b2784ff438bd8696feb526a28d6678cf6eae052f0d81337f3b08"},
+    {"branch": "claude/spike-1-adjoint", "commit": "3dbeea8", "path": "docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/reported-gradients-0.1M+100mV-working.json", "sha256": "fb8cce99692f8c8d3cb46baf63f1ef7605a58250dfd9c7c31648cef2dd8be526"}
+   ],
+   "sha256": "4fc79415a653cbede455026cfdd5e7be8ce63132ced691627e91817e6285e1d7"
+  },
+  "S2-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/brief.md", "sha256": "747f79acc633001ea8a82fe6cdb71761ad306f323f95146f6a9a079cf9b333d5"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/reference.csv", "sha256": "abd051fa0473fac31b7d5bee393eaf1d5a5d0f6b8b54b531b565c7e9a832a69e"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/rom.csv", "sha256": "87ccc1c400f3d0ab6d0d321be1255d9b609eef38d73b0458520271bf36b46dc0"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/rom.py", "sha256": "1ca8f1281b02a81bb09dadb5d505905b6e466de933016d5764cc4d23965cd601"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/score.py", "sha256": "c7c053b45329e62d2a062917acf27e5d50d73edc95262c3576a47c162114b8fc"}
+   ],
+   "sha256": "6fb47bdcb15a7e93300a217754b59b9f110ced8e16aa184ec4f9db55a2823234"
+  },
+  "S2-2": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/reference.csv", "sha256": "abd051fa0473fac31b7d5bee393eaf1d5a5d0f6b8b54b531b565c7e9a832a69e"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/rom.csv", "sha256": "87ccc1c400f3d0ab6d0d321be1255d9b609eef38d73b0458520271bf36b46dc0"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/rom.py", "sha256": "1ca8f1281b02a81bb09dadb5d505905b6e466de933016d5764cc4d23965cd601"},
+    {"branch": "claude/spike-2-1d-rom", "commit": "9e12d25", "path": "docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/score.py", "sha256": "c7c053b45329e62d2a062917acf27e5d50d73edc95262c3576a47c162114b8fc"}
+   ],
+   "sha256": "42c33dcb586dba4c39d3bce679e305253cfae5307e73e6b380db008f65e99caf"
+  },
+  "S2b-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/brief.md", "sha256": "b3f17dff564e418b837bea33894e47dbf97fc974b2a73f6aeca0a1965b0a8fea"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/designs.py", "sha256": "8f0b19992b5831ec36305ba8fb9d046af796638da856331dd463e183e4906565"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/reference.csv", "sha256": "93728db2422d42008cad1ccafdcdc96287536f143d03de8fbb5d97b46c370f55"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/rom.csv", "sha256": "713fe4ca228810b7e947ee80e5eae96aa7151080d28177e971916ee8f0f1132b"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/score.py", "sha256": "154bf18525e7fe91b579b4d5e8916be19c29e5768d2c706e352fef2ef90dbf0e"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/spike2/rom.py", "sha256": "1ca8f1281b02a81bb09dadb5d505905b6e466de933016d5764cc4d23965cd601"},
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/terms.py", "sha256": "855d2ed72930e5f79bbda81600c581737f657b8b8172c86a83f50120b41ab634"}
+   ],
+   "sha256": "e38bc1139b2d5b23c6cf4fa894c25cda5620661f18f4db47150f91f67859a950"
+  },
+  "S2b-2": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-2b-mouth-terms", "commit": "271764f", "path": "docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/report.md", "sha256": "54e8eb8ae79bd978810978f6ca464cba72ea259e90a5989d6f4ff94aff230330"}
+   ],
+   "sha256": "6e7eda973681b45ff59d0eea8adef2e873ec2141bd3fc870f92763324b97c6d5"
+  },
+  "S3-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-3-open-pore-route", "commit": "87110b6", "path": "docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/brief.md", "sha256": "fd07e27e36d0a8a2b392b1716d5cc39527b831ada07f61548567249b651c3e6d"},
+    {"branch": "claude/spike-3-open-pore-route", "commit": "87110b6", "path": "docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/results/marks-landscape.csv", "sha256": "3bb23c7a47ad4bd49ed00c32db0b02e4ae5fbc6036595d098f28775bc47e495c"}
+   ],
+   "sha256": "e29a4fe98ea58d3fe2d4ef69cbe061e37c22b47c2610921f8aadf1888e9c22aa"
+  },
+  "S3-2": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-3-open-pore-route", "commit": "87110b6", "path": "docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/results/reference.csv", "sha256": "4cf1ab3b3634a32e56f8aca8980b04b24942741a7b1bc8c12be2acf398eed61b"},
+    {"branch": "claude/spike-3-open-pore-route", "commit": "87110b6", "path": "docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/results/routes.csv", "sha256": "482b30035510be51d834cdd201c37ea0b7a5fbf4c5e97d8cf5e051ca0c706d5f"}
+   ],
+   "sha256": "eaaf9293690fa19ffe9eae72f29339d3d5497f6ec5583f9519caf342095899ac"
+  },
+  "S4-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/brief.md", "sha256": "41e6c9833996f934cc85eba04db43c681c4c9cd2207639e6bc12a352ec76f72b"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/calibration-M.json", "sha256": "1152f70fafe64a7bb707f4ddf850dd7ba726b9967c6609d4e383ef356ace3e0c"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/calibration-O.json", "sha256": "6cf018018102a97f018a7f053dd9eeabb15049219f2a9f461fa5ba615f043c61"}
+   ],
+   "sha256": "0ea4eac6c065c4821e09a1dde7e71bd49a6fc9f335a50fc183562614cb8fa6bb"
+  },
+  "S4-2": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/brief.md", "sha256": "41e6c9833996f934cc85eba04db43c681c4c9cd2207639e6bc12a352ec76f72b"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/cost-M.json", "sha256": "adda77cdf7c1ba8cb41d20e9180577cf29986bd8a3ed6551a213962972224fa6"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/cost-O.json", "sha256": "17c7bfff6dce254a30178fdcbd2a570f261685760d3f4af4f40b6042af79e242"}
+   ],
+   "sha256": "b27a9add4af98fa3b2a38720a6f2f6e7aed7029874b5f8c47d1bf99671123ca1"
+  },
+  "S4-3": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/brief.md", "sha256": "41e6c9833996f934cc85eba04db43c681c4c9cd2207639e6bc12a352ec76f72b"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/report.md", "sha256": "3cc5c0ab84694ae68e985d9718b88f9aab3c0e0de5969ac6d2a5fc842aed74c8"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/wall-profiles.csv", "sha256": "e393b407c3e5e7dde2816c901525ff951ffcaa4a98936ac69a1fda31588a2099"},
+    {"branch": "claude/spike-4-md-calibration", "commit": "9d404b2", "path": "docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/results/analysis/wall.json", "sha256": "6cde865a8f6883c9af1c23329268149eec021b38e06841743f73de51d9133a1c"}
+   ],
+   "sha256": "5821ae1abfbe1909d36761c4fa56d1fadf1c6426f17a086c9eaa1e91975c490f"
+  },
+  "S5a-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/brief.md", "sha256": "727f202743792a36dfe8fbb9df82588dec101844c25086bfef50f21a5c9819e9"},
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/after-check.csv", "sha256": "04765abcfc8788f5a82b3b80cfb4f65da69801e3cefa42a62d53af4f0a3a595b"},
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/runs.csv", "sha256": "9cbf36a8dc8c8566f369c56c2304af98e1e16d2b72d9617a218c163b237e5865"}
+   ],
+   "sha256": "80d6aa5cf0dd95efdcbb000256c5d04d2e9edaa08c2feb262a3bee1976d7fddf"
+  },
+  "S5a-2": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/brief.md", "sha256": "727f202743792a36dfe8fbb9df82588dec101844c25086bfef50f21a5c9819e9"},
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/after-check.csv", "sha256": "04765abcfc8788f5a82b3b80cfb4f65da69801e3cefa42a62d53af4f0a3a595b"},
+    {"branch": "claude/spike-5a-consistent-pair", "commit": "b7869d9", "path": "docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/runs.csv", "sha256": "9cbf36a8dc8c8566f369c56c2304af98e1e16d2b72d9617a218c163b237e5865"}
+   ],
+   "sha256": "79a379651460054d9602b6f2e34a88748c5f9d5783fdd2172b2414c9e68a419e"
+  },
+  "S5b-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/brief.md", "sha256": "d110c3fc649b9654f7c7e24d0246abf838899a7e2bb4699b45cf0471296661b5"},
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/modes.csv", "sha256": "c3af6c5c3c457b67d45b4bc76c0db9222893d70688f88e80387786a54b680a08"}
+   ],
+   "sha256": "ee039119c051525707028cf745ea7069066110aeb35c9c8244641d486f3a4431"
+  },
+  "S5b-2": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/after-check-rescue.csv", "sha256": "c44f5b179479cb383670ebadedb5b1fb13adc6ada8a2bbd929427d296201d3b7"},
+    {"branch": "claude/spike-5b-coupled-flux", "commit": "08427d0", "path": "docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/rescue.csv", "sha256": "aef5b17ee776f16dc33fcb5ec2af97e68f4362683f74abd093ada5c65ce78efa"}
+   ],
+   "sha256": "69aaa1bd479008c337d93249bb88deb409d9bf5923c481e7c8fc05fe1dbb6efa"
+  },
+  "S5c-1": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/festive-allen-gqh2w1", "commit": "412391b", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/check.md", "sha256": "0b780913bc0806b0d2fe330b49b1408db9cf167d1ba7f4cd5235fb8aa53750a7"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/consistent-times-clya-Y1.csv", "sha256": "dabc4fe9125452a90552b71eb1e0019b34c87ef6766ec592f02ab620feef61b4"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/consistent-times-clya.csv", "sha256": "8447593f898ef6097f4b4190574ad2d41c797fb648f63e6cad28faeb8092c7ff"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/consistent-times-level4.csv", "sha256": "332896ddf076143043e247980b6bbca29d2837dc6e1bc8272107903fa37b4305"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/consistent-times-working.csv", "sha256": "51459cd9f5c07116a3e266a5fe26805788bb9ea1cfd9962e9c74bdb103d9d6da"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/marks-consistent.csv", "sha256": "d155d74beb351c5ccb7658d24de1038d5db59b914c86284f57c7f8e4aeef1673"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/marks-species.csv", "sha256": "0051abff53273acedd78820ad80c0694095e42b69b3e6c58810263c93b838d46"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/species-times-level4.csv", "sha256": "1ad22ad042564d92846fe9850bff38aa7bbc986ec0149555b3748bf5fe2419f0"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/species-times-working.csv", "sha256": "c658743d8f10cf444747f1d2f81abd18ba168a31e7a398c13fdbc3def8234feb"}
+   ],
+   "sha256": "63d6f5e2f35622c61f03c23896cd9eac5685c8e41e0f54b0ed396ce0b51cb339"
+  },
+  "S5c-2": {
+   "written_by": "scripts/extract.py",
+   "sources": [
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/brief.md", "sha256": "6d975d21e52205b0bdd314bab1db4f309d1f81cebca4014e3a5ec7be83e05336"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/buffer/limit-acetate-like-minus100mV.json", "sha256": "2387c9a0402f3b0c7088dd74914c399ad728835ff11c59a7de6045e48eab337d"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/buffer/limit-acetate-like-plus100mV.json", "sha256": "227c605325f5f6be2d2658c6947e1f6c0a080aca2238491d1ac3b1158d871814"},
+    {"branch": "claude/spike-5c-species-buffer-cost", "commit": "542fe70", "path": "docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/scripts/lab.py", "sha256": "2551749096b1ef34b2f284ed2f079e1a863739c85153ba7e378096648e63e6f8"}
+   ],
+   "sha256": "bd7617d29a629229d4f49085aae99804adb6a3c42b855d96fe143b428099a30e"
+  }
+ }
+}

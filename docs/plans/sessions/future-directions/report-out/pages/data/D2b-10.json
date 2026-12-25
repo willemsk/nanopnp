@@ -1,0 +1,31 @@
+{
+ "figure": "D2b-10",
+ "second_range_nm": 1,
+ "rows": [
+  {
+   "model": "W1",
+   "classes": [
+    {"class": "pass"},
+    {"class": "pass"}
+   ]
+  },
+  {
+   "model": "W2",
+   "classes": [
+    {"class": "pass"},
+    {"class": "fail", "mark": "M4"}
+   ]
+  },
+  {
+   "model": "V3",
+   "classes": [
+    {"class": "fail"},
+    {"class": "fail"}
+   ]
+  }
+ ],
+ "measured": [
+  {"model": "W1", "mark": "M1"},
+  {"model": "W2", "mark": "M4"}
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "figure": "S5c-1",
+ "species": [
+  {"mesh": "working", "solver": "umfpack", "entry": "A3", "bound": 1.4, "ratio": 1.2443, "first_quartile": 1.210132, "third_quartile": 1.290569},
+  {"mesh": "working", "solver": "umfpack", "entry": "A4", "bound": 1.8, "ratio": 1.4889, "first_quartile": 1.463143, "third_quartile": 1.533552},
+  {"mesh": "working", "solver": "umfpack", "entry": "A3m", "bound": 1.8, "ratio": 1.5121, "first_quartile": 1.485947, "third_quartile": 1.610839},
+  {"mesh": "working", "solver": "umfpack", "entry": "A4m", "bound": 2.6, "ratio": 2.329, "first_quartile": 2.273587, "third_quartile": 2.522083},
+  {"mesh": "working", "solver": "split", "entry": "A3", "bound": null, "ratio": 1.2516, "first_quartile": 1.237383, "third_quartile": 1.281353},
+  {"mesh": "working", "solver": "split", "entry": "A4", "bound": null, "ratio": 1.5884, "first_quartile": 1.570379, "third_quartile": 1.618724},
+  {"mesh": "working", "solver": "split", "entry": "A3m", "bound": null, "ratio": 1.5344, "first_quartile": 1.513756, "third_quartile": 1.554231},
+  {"mesh": "working", "solver": "split", "entry": "A4m", "bound": null, "ratio": 2.2514, "first_quartile": 2.22197, "third_quartile": 2.326563},
+  {"mesh": "level4", "solver": "umfpack", "entry": "A3", "bound": 1.4, "ratio": 1.2617, "first_quartile": 1.173738, "third_quartile": 1.52798},
+  {"mesh": "level4", "solver": "umfpack", "entry": "A4", "bound": 1.8, "ratio": 1.5561, "first_quartile": 1.460938, "third_quartile": 1.809185},
+  {"mesh": "level4", "solver": "umfpack", "entry": "A3m", "bound": 1.8, "ratio": 1.5482, "first_quartile": 1.460343, "third_quartile": 1.691498},
+  {"mesh": "level4", "solver": "umfpack", "entry": "A4m", "bound": 2.6, "ratio": 2.24, "first_quartile": 2.145472, "third_quartile": 2.633682},
+  {"mesh": "level4", "solver": "split", "entry": "A3", "bound": null, "ratio": 1.3029, "first_quartile": 1.286831, "third_quartile": 1.328426},
+  {"mesh": "level4", "solver": "split", "entry": "A4", "bound": null, "ratio": 1.7116, "first_quartile": 1.689954, "third_quartile": 1.75067},
+  {"mesh": "level4", "solver": "split", "entry": "A3m", "bound": null, "ratio": 1.5822, "first_quartile": 1.51316, "third_quartile": 1.603059},
+  {"mesh": "level4", "solver": "split", "entry": "A4m", "bound": null, "ratio": 2.269, "first_quartile": 2.242061, "third_quartile": 2.348998}
+ ],
+ "consistent": [
+  {"mesh": "working", "over": "A", "bound": 3.0, "ratio": 2.6998, "first_quartile": 2.678358, "third_quartile": 2.712175},
+  {"mesh": "level4", "over": "A", "bound": 3.0, "ratio": 2.698, "first_quartile": 2.228225, "third_quartile": 3.512381},
+  {"mesh": "clya", "over": "A", "bound": 3.0, "ratio": 2.2412, "first_quartile": 1.996959, "third_quartile": 2.359245},
+  {"mesh": "working", "over": "B", "bound": 1.25, "ratio": 1.0102, "first_quartile": 1.0022, "third_quartile": 1.014854},
+  {"mesh": "level4", "over": "B", "bound": 1.25, "ratio": 0.9927, "first_quartile": 0.8198779, "third_quartile": 1.292384},
+  {"mesh": "clya", "over": "B", "bound": 1.25, "ratio": 1.0189, "first_quartile": 0.9211044, "third_quartile": 1.156145}
+ ],
+ "check": {"mesh": "working", "A": 2.83, "B": 1.015}
+}

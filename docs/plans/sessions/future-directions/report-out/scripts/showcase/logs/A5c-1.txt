@@ -1,0 +1,37 @@
+2026-12-23 17:11:08,577 showcase A5c-1 starts in a worktree at 542fe70
+2026-12-23 17:11:10,354 nanopnp.pipeline.run stage case 94524d63702e computed in 0.006 s
+2026-12-23 17:11:13,840 nanopnp.pipeline.run stage region 5aba7b7772ec computed in 3.486 s
+2026-12-23 17:11:16,298 nanopnp.mesh.ingest ingested mesh.msh: 2890 elements, 1471 vertices, min SICN 0.6805, min gamma 0.5964, domains electrolyte, trans, cis, membrane
+2026-12-23 17:11:16,300 nanopnp.mesh.generate generated mesh (netgen 6.2.2608): 2890 elements, wall 0.0500 nm (auto), wall segments mean 1.062 and max 1.115 x the target
+2026-12-23 17:11:16,311 nanopnp.pipeline.run stage mesh ded571fa597e computed in 2.471 s
+2026-12-23 17:11:16,315 nanopnp.pipeline.run stage materials b5f0e704e544 computed in 0.003 s
+2026-12-23 17:11:16,328 nanopnp.mesh.ingest ingested mesh.msh: 2890 elements, 1471 vertices, min SICN 0.6805, min gamma 0.5964, domains electrolyte, trans, cis, membrane
+2026-12-23 17:11:20,863 spike5c BufferModel +0.000 V: 6 iterations, 4.4 s
+2026-12-23 17:11:25,634 showcase Bf +25 mV: 6 iterations
+2026-12-23 17:11:30,455 showcase Bf +50 mV: 6 iterations
+2026-12-23 17:11:35,720 showcase Bf +75 mV: 6 iterations
+2026-12-23 17:11:40,946 showcase Bf +100 mV: 6 iterations
+2026-12-23 17:11:50,588 showcase Bf -25 mV: 6 iterations
+2026-12-23 17:12:00,516 showcase Bf -50 mV: 6 iterations
+2026-12-23 17:12:06,859 showcase Bf -75 mV: 6 iterations
+2026-12-23 17:12:12,277 showcase Bf -100 mV: 6 iterations
+2026-12-23 17:12:35,435 spike5c ReactingModel +0.000 V: 20 iterations, 23.1 s
+2026-12-23 17:12:41,790 showcase s=1 +25 mV: 6 iterations
+2026-12-23 17:12:48,046 showcase s=1 +50 mV: 6 iterations
+2026-12-23 17:12:55,595 showcase s=1 +75 mV: 6 iterations
+2026-12-23 17:13:01,638 showcase s=1 +100 mV: 6 iterations
+2026-12-23 17:13:08,020 showcase s=1 -25 mV: 6 iterations
+2026-12-23 17:13:14,217 showcase s=1 -50 mV: 6 iterations
+2026-12-23 17:13:23,064 showcase s=1 -75 mV: 6 iterations
+2026-12-23 17:13:31,610 showcase s=1 -100 mV: 6 iterations
+2026-12-23 17:13:52,047 spike5c ReactingModel +0.000 V: 20 iterations, 20.4 s
+2026-12-23 17:13:57,746 showcase s=0 +25 mV: 6 iterations
+2026-12-23 17:14:04,902 showcase s=0 +50 mV: 6 iterations
+2026-12-23 17:14:13,134 showcase s=0 +75 mV: 6 iterations
+2026-12-23 17:14:19,342 showcase s=0 +100 mV: 6 iterations
+2026-12-23 17:14:25,180 showcase s=0 -25 mV: 6 iterations
+2026-12-23 17:14:32,592 showcase s=0 -50 mV: 6 iterations
+2026-12-23 17:14:40,738 showcase s=0 -75 mV: 6 iterations
+2026-12-23 17:14:47,886 showcase s=0 -100 mV: 6 iterations
+2026-12-23 17:14:47,914 showcase A5c-1 sweep: 217.7 s of wall time on 1 core
+2026-12-23 17:14:47,959 showcase wrote 9 frames

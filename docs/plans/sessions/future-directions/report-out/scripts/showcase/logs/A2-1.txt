@@ -1,0 +1,176 @@
+2026-12-23 17:13:00,079 showcase A2-1 starts in a worktree at 271764f
+2026-12-23 17:15:19,911 showcase A2-1 sweep: 135.9 s of wall time on 1 core
+2026-12-23 17:15:19,911 showcase the sweep's exits: [0, 0]
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:06,469 INFO    nanopnp.api.sweep: forecast: 9 case, 1 region, 1 mesh, 1 materials, 9 solve, 9 qoi, 9 report builds of 9 point(s)
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:06,470 INFO    nanopnp.api.sweep: wave 0: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:06,476 INFO    nanopnp.api.sweep: point 0/9 (ae296abe0617, wave 0) cold
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:06,479 INFO    nanopnp.pipeline.run: stage case 2142833ad1a9 computed in 0.003 s
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:06,569 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 computed in 0.089 s
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:07,301 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:07,301 INFO    nanopnp.mesh.generate: generated mesh (netgen 6.2.2608): 4732 elements, wall 0.0500 nm (auto), wall segments mean 1.081 and max 1.126 x the target
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:07,310 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 computed in 0.741 s
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:07,312 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 computed in 0.002 s
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:07,328 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:07,522 INFO    nanopnp.solve.continuation: rung 1-pb-linear                  stage 1    0.04 s   0 iterations  damping >= 1.000
+2026-12-23 17:15:19,911 showcase nanopnp: 2026-12-23 17:13:07,528 INFO    nanopnp.solve.continuation: rung 2-pb                         stage 2    0.00 s   0 iterations  damping >= 1.000
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:07,859 INFO    nanopnp.solve.continuation: rung 3-equilibrium-pnp            stage 3    0.31 s   1 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:08,839 INFO    nanopnp.solve.continuation: rung 5-ramp-bias-+10mV            stage 5    0.98 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:09,792 INFO    nanopnp.solve.continuation: rung 5-ramp-bias-+20mV            stage 5    0.95 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:10,798 INFO    nanopnp.solve.continuation: rung 5-ramp-bias-+30mV            stage 5    1.00 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:11,800 INFO    nanopnp.solve.continuation: rung 5-ramp-bias-+40mV            stage 5    1.00 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:13,084 INFO    nanopnp.solve.continuation: rung 5-ramp-bias-+50mV            stage 5    1.28 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:17,388 INFO    nanopnp.solve.continuation: rung 6-flow                       stage 6    4.26 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:24,090 INFO    nanopnp.solve.continuation: rung 7-corrections                stage 7    6.69 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:31,446 INFO    nanopnp.solve.continuation: rung 8-steric                     stage 8    7.34 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:37,696 INFO    nanopnp.solve.continuation: rung 9-salt-0.03344M              stage 9    6.23 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:42,350 INFO    nanopnp.solve.continuation: rung 9-salt-0.02236M              stage 9    4.64 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:49,265 INFO    nanopnp.solve.continuation: rung 9-salt-0.01495M              stage 9    6.90 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:55,013 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9    5.73 s   5 iterations  damping >= 0.200
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,021 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.03502 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,070 INFO    nanopnp.pipeline.run: stage solve 941169ae5b79 computed in 49.758 s
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,092 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,112 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,136 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,967 INFO    nanopnp.pipeline.run: stage qoi 3d4621b26073 computed in 0.896 s
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,971 INFO    nanopnp.pipeline.run: stage report 6a3ae7df7876 computed in 0.004 s
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,994 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-ae296abe0617' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-ae296abe0617-b79e1221432f
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:57,996 INFO    nanopnp.api.sweep: wave 1: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:58,005 INFO    nanopnp.api.sweep: point 1/9 (73f74c74e195, wave 1) warm from 941169ae5b79
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:58,008 INFO    nanopnp.pipeline.run: stage case c71d715aeec9 computed in 0.002 s
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:58,009 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 from the store in 0.000 s
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:58,010 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 from the store in 0.001 s
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:58,010 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 from the store in 0.000 s
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:13:58,026 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:14:09,846 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9   11.65 s   9 iterations  damping >= 0.080
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:14:12,089 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.1642 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,912 showcase nanopnp: 2026-12-23 17:14:12,139 INFO    nanopnp.pipeline.run: stage solve f24d90093654 computed in 14.129 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:12,160 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:12,182 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:12,203 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,059 INFO    nanopnp.pipeline.run: stage qoi fa2e4037b0f6 computed in 0.920 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,063 INFO    nanopnp.pipeline.run: stage report 98f11f269795 computed in 0.004 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,077 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-73f74c74e195' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-73f74c74e195-0a64d17acef1
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,078 INFO    nanopnp.api.sweep: wave 2: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,087 INFO    nanopnp.api.sweep: point 2/9 (17121459bd8a, wave 2) warm from f24d90093654
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,089 INFO    nanopnp.pipeline.run: stage case d94ade90a0da computed in 0.002 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,090 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 from the store in 0.000 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,091 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 from the store in 0.001 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,092 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 from the store in 0.000 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:13,106 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:22,008 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9    8.67 s   8 iterations  damping >= 0.160
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,092 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.2417 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,124 INFO    nanopnp.pipeline.run: stage solve 0b18cd774f97 computed in 10.032 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,139 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,154 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,170 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,640 INFO    nanopnp.pipeline.run: stage qoi 1ac0a8e5bb84 computed in 0.515 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,641 INFO    nanopnp.pipeline.run: stage report 088906a74800 computed in 0.002 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,655 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-17121459bd8a' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-17121459bd8a-d6b9c257e1d7
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,657 INFO    nanopnp.api.sweep: wave 3: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,666 INFO    nanopnp.api.sweep: point 3/9 (d4121258fa4c, wave 3) warm from 0b18cd774f97
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,668 INFO    nanopnp.pipeline.run: stage case a9351b6fc9dc computed in 0.002 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,669 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 from the store in 0.000 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,670 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 from the store in 0.001 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,670 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 from the store in 0.000 s
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:23,685 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:30,576 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9    6.72 s   6 iterations  damping >= 0.200
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:32,602 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.2947 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,913 showcase nanopnp: 2026-12-23 17:14:32,652 INFO    nanopnp.pipeline.run: stage solve e03db8db953c computed in 8.981 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:32,667 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:32,683 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:32,698 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,167 INFO    nanopnp.pipeline.run: stage qoi a31be25638ed computed in 0.515 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,169 INFO    nanopnp.pipeline.run: stage report b39a4d809a2f computed in 0.002 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,183 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-d4121258fa4c' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-d4121258fa4c-08d9a34beac6
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,186 INFO    nanopnp.api.sweep: wave 4: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,203 INFO    nanopnp.api.sweep: point 4/9 (44c9512d1cd7, wave 4) warm from e03db8db953c
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,206 INFO    nanopnp.pipeline.run: stage case 9ae19db98ee3 computed in 0.003 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,207 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 from the store in 0.001 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,209 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 from the store in 0.002 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,209 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 from the store in 0.000 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:33,229 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:42,539 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9    9.01 s   6 iterations  damping >= 0.200
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:43,644 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.3346 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:43,676 INFO    nanopnp.pipeline.run: stage solve d77d4405e21f computed in 10.467 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:43,691 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:43,706 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:43,722 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,173 INFO    nanopnp.pipeline.run: stage qoi d5146dcc8eb8 computed in 0.497 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,175 INFO    nanopnp.pipeline.run: stage report 98a2fe00e4fb computed in 0.002 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,189 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-44c9512d1cd7' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-44c9512d1cd7-3f204ab0680d
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,192 INFO    nanopnp.api.sweep: wave 5: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,202 INFO    nanopnp.api.sweep: point 5/9 (78324166d526, wave 5) warm from d77d4405e21f
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,205 INFO    nanopnp.pipeline.run: stage case 817259b40a67 computed in 0.003 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,206 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 from the store in 0.000 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,208 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 from the store in 0.002 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,209 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 from the store in 0.000 s
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:44,230 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:51,706 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9    7.23 s   6 iterations  damping >= 0.200
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:53,461 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.4155 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,914 showcase nanopnp: 2026-12-23 17:14:53,494 INFO    nanopnp.pipeline.run: stage solve 12d1484fc859 computed in 9.285 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:53,517 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:53,539 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:53,560 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,345 INFO    nanopnp.pipeline.run: stage qoi c3ed46313b52 computed in 0.851 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,348 INFO    nanopnp.pipeline.run: stage report c03c23a0e164 computed in 0.003 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,368 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-78324166d526' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-78324166d526-be6d52230765
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,370 INFO    nanopnp.api.sweep: wave 6: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,384 INFO    nanopnp.api.sweep: point 6/9 (2d50fb8e4a39, wave 6) warm from 12d1484fc859
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,387 INFO    nanopnp.pipeline.run: stage case 0f47b93309aa computed in 0.003 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,388 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 from the store in 0.000 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,390 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 from the store in 0.002 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,390 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 from the store in 0.001 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:14:54,412 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:01,259 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9    6.60 s   6 iterations  damping >= 0.200
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,374 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.4939 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,404 INFO    nanopnp.pipeline.run: stage solve a98ff08e7362 computed in 8.013 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,418 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,433 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,447 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,899 INFO    nanopnp.pipeline.run: stage qoi d068edfe87a1 computed in 0.495 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,901 INFO    nanopnp.pipeline.run: stage report 16f951ae1a15 computed in 0.001 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,914 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-2d50fb8e4a39' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-2d50fb8e4a39-717f2c57768f
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,916 INFO    nanopnp.api.sweep: wave 7: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,926 INFO    nanopnp.api.sweep: point 7/9 (9fe23b963b08, wave 7) warm from a98ff08e7362
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,928 INFO    nanopnp.pipeline.run: stage case 230be0b2197a computed in 0.002 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,929 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 from the store in 0.000 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,930 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 from the store in 0.001 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,931 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 from the store in 0.000 s
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:02,946 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:09,401 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9    6.29 s   6 iterations  damping >= 0.200
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:11,382 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.57 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,915 showcase nanopnp: 2026-12-23 17:15:11,428 INFO    nanopnp.pipeline.run: stage solve 2c5350b9a6ae computed in 8.497 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,443 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,458 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,472 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,944 INFO    nanopnp.pipeline.run: stage qoi 4b25e274ac97 computed in 0.515 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,945 INFO    nanopnp.pipeline.run: stage report 2eb8720b33ae computed in 0.002 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,959 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-9fe23b963b08' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-9fe23b963b08-fb16da626b10
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,961 INFO    nanopnp.api.sweep: wave 8: 1 point(s) on 1 worker(s)
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,970 INFO    nanopnp.api.sweep: point 8/9 (59273ae29108, wave 8) warm from 2c5350b9a6ae
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,972 INFO    nanopnp.pipeline.run: stage case 1c23a9b29449 computed in 0.002 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,973 INFO    nanopnp.pipeline.run: stage region 2ced3fd83610 from the store in 0.001 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,975 INFO    nanopnp.pipeline.run: stage mesh 014bdeb92036 from the store in 0.002 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,976 INFO    nanopnp.pipeline.run: stage materials 37ba82b983e0 from the store in 0.000 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:11,991 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:17,776 INFO    nanopnp.solve.continuation: rung 9-salt-0.01M                 stage 9    5.61 s   6 iterations  damping >= 0.200
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:18,999 INFO    nanopnp.numerics.gates: cell Peclet diagnostic: max Pe_K = 0.6452 for Cl- over 45976 fluid samples, below 1
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,036 INFO    nanopnp.pipeline.run: stage solve 1b1d919ced41 computed in 7.060 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,053 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,068 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,085 INFO    nanopnp.mesh.ingest: ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,671 INFO    nanopnp.pipeline.run: stage qoi 6444841c566c computed in 0.635 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,673 INFO    nanopnp.pipeline.run: stage report fa16809213c8 computed in 0.002 s
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,688 INFO    nanopnp.pipeline.run: run 'factorial-c0.01-R1-L6-59273ae29108' written to /tmp/claude-0/s/402727187392/scratchpad/a21/store/runs/factorial-c0.01-R1-L6-59273ae29108-547d084fdbb8
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,693 INFO    nanopnp.sweep.collect: collected 9 point(s) into /tmp/claude-0/s/402727187392/scratchpad/a21/sweeps/factorial-c0.01-R1-L6/run/dataset.json: 9 ok
+2026-12-23 17:15:19,916 showcase nanopnp: 2026-12-23 17:15:19,694 INFO    nanopnp.sweep.collect: wrote /tmp/claude-0/s/402727187392/scratchpad/a21/sweeps/factorial-c0.01-R1-L6/run/dataset.csv
+2026-12-23 17:15:20,274 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:22,425 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:25,723 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:29,056 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:32,446 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:34,908 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:36,927 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:40,219 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:43,497 nanopnp.mesh.ingest ingested mesh.msh: 4732 elements, 2446 vertices, min SICN 0.7760, min gamma 0.7203, domains electrolyte, trans, membrane, cis
+2026-12-23 17:15:46,731 showcase A2-1 samples: 26.8 s of wall time on 1 core

@@ -1,0 +1,75 @@
+{
+ "figure": "I0-1",
+ "columns": ["Item of the replan", "Spike", "Verdict as registered", "The author's ruling", "What the replan may now plan", "The caveat that matters most", "Decision open"],
+ "bands": [
+  {
+   "band": "Wave 1",
+   "rows": [
+    {
+     "cells": ["Wave 1, Phase A: the free-energy model", "5a", "**\"sound\"**", "none", "Phase A's free-energy model on the kernel's present formulation", "Its bound on the flow at rest, 3 times v1's, holds on the brief's meshes and would probably fail one or two levels finer, because of the permittivity's decrement at the mouths' sharp rims", "2, 7"],
+     "sections": ["spike-5a"]
+    },
+    {
+     "cells": ["Wave 1, step 3: the coupled flux", "5b", "**\"stabilised per species\"**", "23 December 2026: \"Acceptable, plan a cost item\"", "The coupled flux on v1's per-species operators, with the streamline term as the rescue to rely on and a work item to cut its cost", "The rescue is registered at one under-resolved configuration; two more, run after the check, are exploratory. All rest on an exact wall distance that the program does not have. The friction is a stand-in, so no parameterisation is tested", "9"],
+     "sections": ["spike-5b"]
+    },
+    {
+     "cells": ["Wave 1, step 1: further species", "5c, Part I", "**\"Scales\"**", "none", "Further species, planned by their kind: about a quarter of a step more for a dilute species that no correction reads, about half for a further ion of a salt", "The case and the corrections file cannot state them", "4"],
+     "sections": ["spike-5c"]
+    },
+    {
+     "cells": ["Wave 1, step 2: the buffer", "5c, Part II", "**\"Not sound, by the brief's rule\"**; after the check, **\"not sound, as registered, on Q3 alone\"**", "23 December 2026: \"Sound for planning\"", "The buffer's two equations, with a rule for the gate on a trace species at or near zero", "In the case run the buffer does not reach equilibrium: the reacting species lie within 1.4 % of no reaction at all", "1, 3"],
+     "sections": ["spike-5c"]
+    },
+    {
+     "cells": ["Wave 1, Rung 5: assembling the consistent model", "5c, Part III", "**\"Bounded\"**", "none", "Its assembly, counted at about three times v1's", "Medians of 2.70 (the session) and 2.83 (the checker) against a bound of 3; the checker's ratio of minima is 3.04", "8"],
+     "sections": ["spike-5c"]
+    },
+    {
+     "cells": ["Wave 1, BD-1: the open pore's fields", "3", "**\"Force: up to a ratio of 0.2, undecided at 0.3. Current: at no ratio\"**", "none", "The force from the open pore up to a ratio of 0.2, by the simpler of the two routes tested: the flow's part widely, the charge's part for weakly charged analytes at low bias. Beyond that, and for a charged analyte's current, blocked-pore tables from Phase 11's sweep", "Provisional until Phase 11 validates the forces; the 0.2 belongs to this pore, salt and wall charge and is not a size limit; the wall's charge was not varied, so a trend with pH is untested. \"At no ratio\" is the lower end of the current routes' range, none to 0.1: undecided at 0.1, failing at 0.2", "5"],
+     "sections": ["spike-3"]
+    }
+   ]
+  },
+  {
+   "band": "Wave 2",
+   "rows": [
+    {
+     "cells": ["Wave 2, Level 1: the 1D pre-filter", "2", "**\"fail\"** on both ranges, **\"the whole set and the radii of 1 nm and above\"**", "none", "Level 1 without the pre-filter, on this evidence; the row below supersedes it", "The failure lies in V3's mouth term, a series for each ion that lacks the double layer's conduction near the mouths, and not in 1D models in general", "None"],
+     "sections": ["spike-2"]
+    },
+    {
+     "cells": ["Wave 2, Level 1: the pre-filter with a repaired mouth term", "2b", "W1: **\"pass\"**, **\"and outside the ranges\"**, on both ranges. W2: **\"pass\"**, **\"and outside the ranges\"**, on the whole set, and **\"fail\"**, **\"on M4's fourth objective\"**, on radii of 1 nm and above. V3, the control: **\"fail\"** on both. \"The passes hold at the registered nominal reference error; at the measured error W1 misses M1's floor and W2 misses M4.\"", "23 December 2026: \"W2, tolerant threshold\"", "The pre-filter with W2, for ranking and for a value with a stated tolerance, with no hard threshold on a conductance", "Uniformly charged cylinders up to 0.6 M; a new check when the filter first meets shaped pores; neither term has earned an unqualified pass. W1's conductance is not a prediction, and W2's is more than 20 % off for 9 % of the whole set", "None"],
+     "sections": ["spike-2b"]
+    }
+   ]
+  },
+  {
+   "band": "Wave 2b",
+   "rows": [
+    {
+     "cells": ["Wave 2b, Level 2: the adjoint gradient", "1", "**\"feasible. Level 2 may be planned\"**", "none", "Level 2, for the wall's shape and its charge, in the default mode, `none`; a gradient costs an optimiser about 0.67 of a solve", "Shown on one pore, in that mode, with affine elements; not shown: a curved or real wall, a free contour's rims, meshing within a loop", "6"],
+     "sections": ["spike-1"]
+    }
+   ]
+  },
+  {
+   "band": "Wave 3",
+   "rows": [
+    {
+     "cells": ["Wave 3, MD-2: bulk electrolyte MD", "4", "**\"Colab is usable unattended (G0 passes), held by a kernel call at each poll\"**. **\"A state point: *cheap* at 1 mol/kg, *rentable* at 0.1 mol/kg. The friction share: *cheap* at 1 mol/kg, *rentable* at 0.1 mol/kg. The viscosity: no class, because its set-up mark failed\"**. **\"Model M, TIP4P/2005 with Madrid-Transport: *not calibrated*. Model O, OPC with unscaled ions: *not calibrated*\"**. Wall: **\"*distorts*\"**. All *held by a kernel call at each poll*", "none", "Bulk boxes on rented GPUs under a supervisor; v1's fits stay NaCl's reference", "Narrow classes: model M fails at 1 mol/kg only with 2 ns blocks, the wall *distorts* only with ions counted to about 0.8 nm", "10, 11"],
+     "sections": ["spike-4"]
+    }
+   ]
+  },
+  {
+   "band": "*v1's own phases*",
+   "rows": [
+    {
+     "cells": ["*v1's own phases*", "1, 3", "As in their rows", "none", "Phase 9: `FR-47`'s state adjoint took no change to the kernel. Phase 11: its sweep supplies BD-1's blocked-pore tables", "No atom's charge was differentiated", "None"],
+     "sections": ["spike-1", "spike-3"]
+    }
+   ]
+  }
+ ]
+}

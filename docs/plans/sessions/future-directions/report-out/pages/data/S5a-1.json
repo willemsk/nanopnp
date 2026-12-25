@@ -1,0 +1,26 @@
+{
+ "figure": "S5a-1",
+ "bound": 3.0,
+ "rows": [
+  {"concentration_M": 0.1, "mesh": "level1", "wall_nm": 0.2, "model": "A", "status": "registered", "rest_norm": 0.000949856, "over_v1": 1.0},
+  {"concentration_M": 0.1, "mesh": "level1", "wall_nm": 0.2, "model": "C", "status": "registered", "rest_norm": 0.00117916, "over_v1": 1.241409},
+  {"concentration_M": 0.1, "mesh": "level2", "wall_nm": 0.1, "model": "A", "status": "registered", "rest_norm": 0.000437344, "over_v1": 1.0},
+  {"concentration_M": 0.1, "mesh": "level2", "wall_nm": 0.1, "model": "C", "status": "registered", "rest_norm": 0.000537509, "over_v1": 1.22903},
+  {"concentration_M": 0.1, "mesh": "level3", "wall_nm": 0.05, "model": "A", "status": "registered", "rest_norm": 0.000189626, "over_v1": 1.0},
+  {"concentration_M": 0.1, "mesh": "level3", "wall_nm": 0.05, "model": "C", "status": "registered", "rest_norm": 0.000274836, "over_v1": 1.449358},
+  {"concentration_M": 0.1, "mesh": "level4", "wall_nm": 0.025, "model": "A", "status": "registered", "rest_norm": 0.000101969, "over_v1": 1.0},
+  {"concentration_M": 0.1, "mesh": "level4", "wall_nm": 0.025, "model": "C", "status": "registered", "rest_norm": 0.000182272, "over_v1": 1.787524},
+  {"concentration_M": 1.0, "mesh": "level1", "wall_nm": 0.2, "model": "A", "status": "registered", "rest_norm": 0.00191123, "over_v1": 1.0},
+  {"concentration_M": 1.0, "mesh": "level1", "wall_nm": 0.2, "model": "C", "status": "registered", "rest_norm": 0.00241731, "over_v1": 1.264793},
+  {"concentration_M": 1.0, "mesh": "level2", "wall_nm": 0.1, "model": "A", "status": "registered", "rest_norm": 0.000330046, "over_v1": 1.0},
+  {"concentration_M": 1.0, "mesh": "level2", "wall_nm": 0.1, "model": "C", "status": "registered", "rest_norm": 0.000400172, "over_v1": 1.212473},
+  {"concentration_M": 1.0, "mesh": "level3", "wall_nm": 0.05, "model": "A", "status": "registered", "rest_norm": 9.64478e-05, "over_v1": 1.0},
+  {"concentration_M": 1.0, "mesh": "level3", "wall_nm": 0.05, "model": "C", "status": "registered", "rest_norm": 0.000132525, "over_v1": 1.374059},
+  {"concentration_M": 1.0, "mesh": "level4", "wall_nm": 0.025, "model": "A", "status": "registered", "rest_norm": 4.45853e-05, "over_v1": 1.0},
+  {"concentration_M": 1.0, "mesh": "level4", "wall_nm": 0.025, "model": "C", "status": "registered", "rest_norm": 6.90902e-05, "over_v1": 1.549618},
+  {"concentration_M": 0.1, "mesh": "level5", "wall_nm": 0.0125, "model": "C", "status": "exploratory", "rest_norm": 0.000110226, "over_v1": 2.626442},
+  {"concentration_M": 1.0, "mesh": "level5", "wall_nm": 0.0125, "model": "C", "status": "exploratory", "rest_norm": 4.15181e-05, "over_v1": 1.341847},
+  {"concentration_M": 0.1, "mesh": "level5", "wall_nm": 0.0125, "model": "A", "status": "exploratory", "rest_norm": 4.19678e-05, "over_v1": 1.0},
+  {"concentration_M": 1.0, "mesh": "level5", "wall_nm": 0.0125, "model": "A", "status": "exploratory", "rest_norm": 3.0941e-05, "over_v1": 1.0}
+ ]
+}

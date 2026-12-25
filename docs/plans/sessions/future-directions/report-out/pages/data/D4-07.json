@@ -1,0 +1,6 @@
+{
+ "figure": "D4-07",
+ "cost": {"1": "cheap", "0.1": "rentable"},
+ "calibration": {"M": "not calibrated", "O": "not calibrated"},
+ "wall": "distorts"
+}
