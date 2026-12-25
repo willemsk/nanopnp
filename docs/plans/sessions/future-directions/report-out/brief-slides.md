@@ -125,18 +125,18 @@ and an animation is called an illustration.
 - **The figures are the report's** in style, names and colours: Na⁺ and Cl⁻ are the only purple and
   orange things, and each model keeps its colour. The present deck's drawings are brought to the
   same style. A figure made for a page is redrawn for a slide where its labels are too small: fewer
-  panels, larger text, the same data. G2, G3, 1-a, 3-a, 3-b, 5a-a, 5a-b and 5b-a draw solved fields or
-  meshes from the builder's cache. Where the cache is gone, the scripts in `paper/scripts/solves/` may
-  be run again unchanged (0.22 core-hours in all).
+  panels, larger text, the same data. G2, G3, 1-a, 3-a, 3-b, 5a-a, 5a-b and 5b-a draw solved fields
+  or meshes from the builder's cache. Where the cache is gone, the scripts in
+  `paper/scripts/solves/` may be run again unchanged (0.22 core-hours in all).
 - **All four animations** are used (A1-1, A2-1, A5b-1, A5c-1), and the 1 mol/kg box can be turned by
   hand. An interactive figure stays where a viewer would ask "what if", with at most two of its
   controls; the others are fixed.
 - **Text on a slide** is at least 22 px and a label at least 16 px, on a slide of 1280 by 720 px.
 - **A small line in a corner** says *Schematic* for a drawing not to scale, and *Illustration solved
   for the report* where that holds. The word *registered* is dropped.
-- **Data tables are copied unchanged** from `pages/data/` or `paper/page/data/`, and a check compares
-  their hashes. A number in a slide's text or in a fixed label is the report's, and a value that a
-  control or an animation shows is the table's.
+- **Data tables are copied unchanged** from `pages/data/` or `paper/page/data/`, and a check
+  compares their hashes. A number in a slide's text or in a fixed label is the report's, and a
+  value that a control or an animation shows is the table's.
 
 ## Who does what
 
@@ -151,14 +151,14 @@ and an animation is called an illustration.
   because only this branch has the repairs of the layout pass.
 - **`slides/deck.md`** holds one entry for each slide: identifier, title, text, visual (its figure,
   what is left out, its opening state, the controls that stay with their options, its labels where
-  they change), equation where there is one, a text alternative, notes, and *From*: the section, table or figure of the report that holds each
-  statement and number. The report is the only source, so there is no separate list of sources. The
-  deck says nothing that the report does not. If the writer finds the report wrong, that goes to the
-  parent session.
+  they change), equation where there is one, a text alternative, notes, and *From*: the section,
+  table or figure of the report that holds each statement and number. The report is the only
+  source, so there is no separate list of sources. The deck says nothing that the report does not.
+  If the writer finds the report wrong, that goes to the parent session.
 - **The page** is one HTML file with the present deck's frame: arrow keys and buttons, an address
-  for each slide, a panel for the notes and one for the text alternative, full screen. The words come
-  from `deck.md` by script. It loads nothing from outside its own folder. The equations are set at
-  build time, as on the report's page.
+  for each slide, a panel for the notes and one for the text alternative, full screen. The words
+  come from `deck.md` by script. It loads nothing from outside its own folder. The equations are
+  set at build time, as on the report's page.
 - Neither session opens a pull request, edits this brief or uses any cloud credential.
 
 ## The steps
