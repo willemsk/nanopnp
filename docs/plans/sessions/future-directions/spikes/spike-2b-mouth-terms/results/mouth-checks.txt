@@ -1,0 +1,6 @@
+control   R, L, R_res = (1.95, 6.0, 20.0) nm: ['cis', 'cis']
+control   R, L, R_res = (2.0, 6.2, 20.0) nm: ['cis', 'cis']
+geometry  factorial: 25 distinct, 0 faulty: []
+geometry  pilot at twice the reservoir: 4 distinct, 0 faulty: []
+geometry  block and its ladders: 9 distinct, 0 faulty: []
+mesh      38 meshes behind 663 solves, 0 whose seams are not 2 R long: []; largest departure 2.2e-15

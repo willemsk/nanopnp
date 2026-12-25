@@ -1,0 +1,31 @@
+pass  1    spike2/rom.py is the blob e9169355806a                                          0.00e+00 (limit 0)
+pass  1    spike2/score.py is the blob e5b109e1ed77                                        0.00e+00 (limit 0)
+pass  1    spike2/reference.py is the blob 03b7fe4f5c00                                    0.00e+00 (limit 0)
+pass  1    spike2/results/reference.csv is the blob 3086760b91f0                           0.00e+00 (limit 0)
+pass  1    spike2/results/rom.csv is the blob be560177406b                                 0.00e+00 (limit 0)
+pass  1    spike2/results/rom-checks.txt is the blob a4c9a92cd664                          0.00e+00 (limit 0)
+pass  1    rom.py's own 14 checks: lines unlike Spike 2's                                  0.00e+00 (limit 0)
+pass  2    zero charge, 72 designs of the factorial: G of W1 over V3's                     2.22e-16 (limit 1e-09)
+pass  2    zero charge, 72 designs of the factorial: G of W2 over V3's                     2.22e-16 (limit 1e-09)
+pass  2    zero charge, 72 designs of the factorial: t+ of W2 less V3's                    1.11e-16 (limit 1e-09)
+pass  2    zero charge, 6 designs of the block: G of W1 over V3's                          2.22e-16 (limit 1e-09)
+pass  2    zero charge, 6 designs of the block: G of W2 over V3's                          1.11e-16 (limit 1e-09)
+pass  2    zero charge, 6 designs of the block: t+ of W2 less V3's                         5.55e-17 (limit 1e-09)
+pass  3    bulk salt's flow, q1 of 0.3 pi R^2 mu+: each ion, 408 designs                   2.37e-16 (limit 1e-12)
+pass  3    bulk salt's flow, q1 of -2 pi R^2 mu+: each ion, 408 designs                    2.70e-16 (limit 1e-12)
+pass  3    bulk salt's flow, q1 of 40 pi R^2 mu+: each ion, 408 designs                    3.28e-16 (limit 1e-12)
+pass  4    f at an enrichment of 1                                                         0.00e+00 (limit 1e-05)
+pass  4    f at an enrichment of 100: 0.506228 against 0.506228                            2.66e-07 (limit 1e-05)
+pass  4    f at an enrichment of 0.01: 3.266831 against 3.266831                           1.85e-07 (limit 1e-05)
+pass  4    f with the intervals doubled, both ions of 408 designs                          1.67e-07 (limit 0.0001)
+pass  5    development.md's 80 printed numbers                                             0.00e+00 (limit 0.002)
+pass  5    G over V3's on Spike 2's 90 uncharged designs                                   3.33e-16 (limit 0.002)
+note  5    W1 the whole set: M1 0.975 / 0.907 / 0.629, M2 0.996 / 0.996 / 0.993, M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 1.00, 0.000, M5 +0.201 [+0.158, +0.253]
+note  5    W1 1 nm and above: M1 0.975 / 0.843 / 0.629, M2 0.997 / 0.996 / 0.993, M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 1.00, 0.000, M5 +0.238 [+0.177, +0.309]
+note  5    W1 ln(G/reference): median magnitude 0.112, 95th percentile 0.573, least -0.087, greatest +1.182, too high 98%; t+ error, 95th percentile 0.065
+note  5    W2 the whole set: M1 0.983 / 0.959 / 0.811, M2 0.995 / 0.996 / 0.993, M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 0.84, 0.004, M5 +0.209 [+0.164, +0.264]
+note  5    W2 1 nm and above: M1 0.987 / 0.943 / 0.811, M2 0.996 / 0.996 / 0.993, M4 1.00, 0.000; 1.00, 0.000; 1.00, 0.000; 0.80, 0.011, M5 +0.250 [+0.188, +0.326]
+note  5    W2 ln(G/reference): median magnitude 0.043, 95th percentile 0.399, least -0.208, greatest +1.012, too high 88%; t+ error, 95th percentile 0.073
+info       V3: median time of one evaluation on one thread 0.48 ms
+info       W1: median time of one evaluation on one thread 0.64 ms
+info       W2: median time of one evaluation on one thread 0.70 ms

@@ -1,0 +1,317 @@
+--- spike2/score.py
++++ score.py
+@@ -1 +1 @@
+-"""The marks of Spike 2: each 1D model's ranking against the 2D reference, and the verdict.
++"""The marks of Spike 2b: each 1D model's ranking against the 2D reference, and the verdicts.
+@@ -2,0 +3 @@
++A copy of ``spike2/score.py``, changed for the six things its brief names and nothing else.
+@@ -4 +5 @@
+-standard output as Markdown. Run from the repository's root, after ``rom.py evaluate`` and
++standard output as Markdown. Run from the repository's root, after ``terms.py evaluate`` and
+@@ -19 +20 @@
+-from dataclasses import dataclass
++from dataclasses import dataclass, replace
+@@ -21,0 +23 @@
++import designs
+@@ -23 +25 @@
+-import rom
++import terms
+@@ -33 +35 @@
+-VARIANTS = ("V1", "V2", "V3")
++VARIANTS = terms.NAMES
+@@ -41,0 +44,8 @@
++# The two references: corrected to an unbounded reservoir, which gives the verdict, and as solved.
++REFERENCES = {
++    "corrected": ("conductance_unbounded_S", "transport_number_unbounded"),
++    "uncorrected": ("conductance_S", "transport_number"),
++}
++TOLERANCE = 1e-9  # on each limit of the marks
++ADMITTED_SHARE = 0.8  # of a model's own median, in the fourth objective beside the marks
++
+@@ -71,2 +81,3 @@
+-def load() -> Table:
+-    """Read the two files and join them design by design."""
++def load(against: str = "corrected", phase: str = "factorial") -> Table:
++    """Read the two files and join them design by design, on one of the two references."""
++    conductance, transport = REFERENCES[against]
+@@ -81 +92 @@
+-        if row["phase"] == "factorial" and row["scored"] == "yes"
++        if row["phase"] == phase and row["scored"] == "yes"
+@@ -83 +94 @@
+-    predicted = _read(RESULTS / "rom.csv")
++    predicted = [row for row in _read(RESULTS / "rom.csv") if row["phase"] == phase]
+@@ -118,3 +129,3 @@
+-            "G": reference("conductance_S"),
+-            "G/V0": reference("conductance_S") / bulk,
+-            "t+": reference("transport_number"),
++            "G": reference(conductance),
++            "G/V0": reference(conductance) / bulk,
++            "t+": reference(transport),
+@@ -148,0 +160,3 @@
++Turned = tuple[str, float, float]  # a cell by its observable, concentration and radius
++
++
+@@ -151 +165,4 @@
+-    """One concentration and one radius on one observable."""
++    """One concentration and one radius on one observable.
++
++    ``turned`` reverses the rule of five reference errors, to give a class both ways.
++    """
+@@ -157,0 +175 @@
++    turned: bool = False
+@@ -162 +180 @@
+-        return self.feasible >= 10 and self.ratio >= 5.0
++        return self.feasible >= 10 and (self.ratio >= 5.0) != self.turned
+@@ -165 +183 @@
+-def cells(table: Table, observable: str, within: Flags) -> list[Cell]:
++def cells(table: Table, observable: str, within: Flags, turned: Turned | None = None) -> list[Cell]:
+@@ -180 +198,2 @@
+-            found.append(Cell(float(c), float(radius), int(chosen.sum()), ratio, rho))
++            here_turned = turned == (observable, float(c), float(radius))
++            found.append(Cell(float(c), float(radius), int(chosen.sum()), ratio, rho, here_turned))
+@@ -184 +203,3 @@
+-def coverage(table: Table, within: Flags) -> tuple[bool, dict[str, int], int]:
++def coverage(
++    table: Table, within: Flags, turned: Turned | None = None
++) -> tuple[bool, dict[str, int], int]:
+@@ -188 +209 @@
+-        found = cells(table, observable, within)
++        found = cells(table, observable, within, turned)
+@@ -223 +244,6 @@
+-    table: Table, model: str, observable: str, admitted: bool, within: Flags
++    table: Table,
++    model: str,
++    observable: str,
++    admitted: bool,
++    within: Flags,
++    share: float = 1.0,
+@@ -236 +262 @@
+-            by_model = g_model >= np.median(g_model)
++            by_model = g_model >= share * np.median(g_model)
+@@ -299,2 +325,4 @@
+-def marks(table: Table, model: str, within: Flags, seconds: float) -> Marks:
+-    """Return the model's marks on the range."""
++def ranking(
++    table: Table, model: str, within: Flags, turned: Turned | None = None
++) -> tuple[dict[str, str], dict[str, bool]]:
++    """Return the numbers and the passes of M1 to M3, the marks that read cells."""
+@@ -305 +333 @@
+-        scored = [c for c in cells(table, observable, within) if c.scored]
++        scored = [c for c in cells(table, observable, within, turned) if c.scored]
+@@ -310 +338 @@
+-        passed[mark] = rho >= over_all and median >= per_cell
++        passed[mark] = rho >= over_all - TOLERANCE and median >= per_cell - TOLERANCE
+@@ -312 +340,7 @@
+-            passed[mark] &= least >= 0.50
++            passed[mark] &= least >= 0.50 - TOLERANCE
++    return numbers, passed
++
++
++def marks(table: Table, model: str, within: Flags, seconds: float) -> Marks:
++    """Return the model's marks on the range."""
++    numbers, passed = ranking(table, model, within)
+@@ -318 +352 @@
+-        met = recall >= 0.90 and regret <= 0.05
++        met = recall >= 0.90 - TOLERANCE and regret <= 0.05 + TOLERANCE
+@@ -327,2 +361,2 @@
+-            passed[mark] = difference >= 0.03 and low > 0.0
+-        numbers["M6"], passed["M6"] = f"{1e3 * seconds:.2f} ms", seconds <= 0.050
++            passed[mark] = difference >= 0.03 - TOLERANCE and low > 0.0
++        numbers["M6"], passed["M6"] = f"{1e3 * seconds:.2f} ms", seconds <= 0.050 + TOLERANCE
+@@ -404 +438 @@
+-SALTS = ("#84b9f3", "#519ced", "#257de0", "#1757ac", "#0e3d7e")
++SALTS = ("#84b9f3", "#519ced", "#257de0", "#1757ac")
+@@ -411 +445 @@
+-    line. The mouths' share is the reference's at 6 nm.
++    line. The mouths' share is the reference's at the middle one.
+@@ -413 +447 @@
+-    middle, thick = rom.THICKNESSES_NM[1:]
++    thin, middle, thick = designs.THICKNESSES_NM
+@@ -419 +452,0 @@
+-        thin = rom.THICKNESSES_NM[0]
+@@ -422,2 +455,2 @@
+-    lines = [_row(["c₀ (M)", *(f"{radius:g} nm" for radius in rom.RADII_NM)])]
+-    lines.append(_rule(len(rom.RADII_NM) + 1))
++    lines = [_row(["c₀ (M)", *(f"{radius:g} nm" for radius in designs.RADII_NM)])]
++    lines.append(_rule(len(designs.RADII_NM) + 1))
+@@ -425 +458 @@
+-    for c in rom.CONCENTRATIONS_M:
++    for c in designs.CONCENTRATIONS_M:
+@@ -427 +460 @@
+-        for radius in rom.RADII_NM:
++        for radius in designs.RADII_NM:
+@@ -436 +469,5 @@
+-    return [*lines, "", f"The reference leaves its line by {bend:.1%} at most at 4 nm."]
++    return [
++        *lines,
++        "",
++        f"The reference leaves its line by {bend:.1%} at most at {thin:g} nm.",
++    ]
+@@ -457 +494 @@
+-            grid = grid.reshape(len(rom.CONCENTRATIONS_M), len(rom.RADII_NM))
++            grid = grid.reshape(len(designs.CONCENTRATIONS_M), len(designs.RADII_NM))
+@@ -470,2 +507,2 @@
+-            panel.set_xticks(np.arange(6) + 0.5, [f"{r:g}" for r in rom.RADII_NM])
+-            panel.set_yticks(np.arange(5) + 0.5, [f"{c:g}" for c in rom.CONCENTRATIONS_M])
++            panel.set_xticks(np.arange(6) + 0.5, [f"{r:g}" for r in designs.RADII_NM])
++            panel.set_yticks(np.arange(4) + 0.5, [f"{c:g}" for c in designs.CONCENTRATIONS_M])
+@@ -491 +528 @@
+-        for c, colour in zip(rom.CONCENTRATIONS_M, SALTS, strict=True):
++        for c, colour in zip(designs.CONCENTRATIONS_M, SALTS, strict=True):
+@@ -517,0 +555,101 @@
++def judge(
++    table: Table, within: Flags, seconds: dict[str, float]
++) -> tuple[list[str], dict[str, str]]:
++    """Return one range's tables against one reference, and each model's class."""
++    judged, counts, total = coverage(table, within)
++    lines = [
++        f"Designs {int(within.sum())}, infeasible {int((within & ~table.feasible).sum())}. "
++        f"Cells scored of {total}: "
++        + ", ".join(f"{count} on {name}" for name, count in counts.items())
++        + f". Coverage: {'met' if judged else 'NOT met'}."
++    ]
++    found = [marks(table, name, within, seconds.get(name, math.nan)) for name in MODELS]
++    lines += ["", *marks_table(found), ""]
++    classes = {
++        entry.model: entry.verdict if judged else "inconclusive"
++        for entry in found
++        if entry.model in VARIANTS
++    }
++    lines += [f"Classes: {', '.join(f'{k} {v}' for k, v in classes.items())}.", ""]
++    lines += both_ways(table, within, found, classes)
++    lines += ["", "Recall and regret at each concentration:", ""]
++    lines += [_row(["Objective", "Model", *(f"{c:g} M" for c in designs.CONCENTRATIONS_M)])]
++    lines += [_rule(2 + len(designs.CONCENTRATIONS_M))]
++    tolerant = f"{OBJECTIVES[-1][0]}, the model at {ADMITTED_SHARE:g} of its own"
++    means = []
++    for name, observable, admitted, share in (
++        *((*objective, 1.0) for objective in OBJECTIVES),
++        (tolerant, "t+", True, ADMITTED_SHARE),
++    ):
++        for model in MODELS:
++            outcomes = filtered(table, model, observable, admitted, within, share)
++            shown = [f"{o.recall:.2f}, {o.regret:.3f}" for o in outcomes]
++            lines.append(_row([name, model, *shown]))
++            if share != 1.0:
++                mean = float(np.mean([o.recall for o in outcomes]))
++                means.append(f"{model} {mean:.2f}, {max(o.regret for o in outcomes):.3f}")
++    lines += ["", f"The last objective, mean recall and largest regret: {'; '.join(means)}."]
++    lines += ["", "Errors, median and 95th percentile of the magnitude of ln(model/reference):"]
++    return [*lines, "", *error_table(table, within), ""], classes
++
++
++def both_ways(
++    table: Table, within: Flags, found: Sequence[Marks], classes: dict[str, str]
++) -> list[str]:
++    """Name each cell of four to six reference errors, and any class that turns on it."""
++    lines = []
++    for observable in ("G/V0", "t+"):
++        for cell in cells(table, observable, within):
++            if cell.feasible < 10 or not 4.0 <= cell.ratio <= 6.0:
++                continue
++            turned = (observable, cell.concentration_M, cell.radius_nm)
++            judged, _, _ = coverage(table, within, turned)
++            changed = []
++            for entry in found:
++                if entry.model not in VARIANTS:
++                    continue
++                passed = {**entry.passed, **ranking(table, entry.model, within, turned)[1]}
++                other = replace(entry, passed=passed).verdict if judged else "inconclusive"
++                if other != classes[entry.model]:
++                    changed.append(f"{entry.model} is {other} the other way")
++            lines.append(
++                f"- The cell at {cell.concentration_M:g} M and {cell.radius_nm:g} nm on "
++                f"{observable} spans {cell.ratio:.2f} reference errors and is "
++                f"{'scored' if cell.scored else 'not scored'}: "
++                f"{', '.join(changed) or 'no class turns on it'}."
++            )
++    return lines or ["No cell's range lies between four and six reference errors."]
++
++
++def outside(table: Table) -> list[str]:
++    """Return rho on the block outside at each concentration, and which models hold there."""
++    if any(row["met"] != "yes" for row in _read(RESULTS / "ladders.csv")):
++        return ["NOT RESOLVED: a mesh ladder misses a reference error, so nothing is scored."]
++    lines = [_row(["Model", "c₀ (M)", "Feasible", "G/V0", "t₊"]), _rule(5)]
++    enough, least = True, dict.fromkeys(MODELS, math.inf)
++    for c in np.unique(table.concentration_M):
++        chosen = table.feasible & (table.concentration_M == c)
++        enough &= int(chosen.sum()) >= 20
++        for model in MODELS:
++            rho = [
++                spearman(table.models[model][o][chosen], table.reference[o][chosen])
++                for o in ("G/V0", "t+")
++            ]
++            least[model] = min(least[model], *(-1.0 if math.isnan(x) else x for x in rho))
++            lines.append(_row([model, f"{c:g}", int(chosen.sum()), *(f"{x:.3f}" for x in rho)]))
++    holds = [name for name in VARIANTS if least[name] >= 0.80 - TOLERANCE]
++    lines += ["", f"Holds outside: {', '.join(holds) or 'none'}."]
++    return lines if enough else [*lines, "NOT RESOLVED: fewer than 20 designs are feasible."]
++
++
++def verdicts(classes: dict[str, dict[str, dict[str, str]]]) -> list[str]:
++    """Return each model's verdict on each range, inconclusive where the references differ."""
++    lines = [_row(["Range", "Model", *REFERENCES, "Verdict"]), _rule(5)]
++    for title, found in classes.items():
++        for model in VARIANTS:
++            each = [found[against][model] for against in REFERENCES]
++            verdict = each[0] if len(set(each)) == 1 else "inconclusive, by the reservoir"
++            lines.append(_row([title, model, *each, verdict]))
++    return lines
++
++
+@@ -530,3 +668,4 @@
+-        for charge in (-0.1, -0.03, 0.0):
+-            log.info("V3 over the reference at %g C/m2: lumen, mouths (mouths' share)\n", charge)
+-            log.info("%s\n", "\n".join(series_table(table, "V3", charge)))
++        for charge in (-0.1, -0.06, 0.0):
++            for name in VARIANTS:
++                log.info("%s over the reference at %g C/m2: lumen, mouths (share)\n", name, charge)
++                log.info("%s\n", "\n".join(series_table(table, name, charge)))
+@@ -534,2 +673,2 @@
+-    sample = rom.designs()
+-    seconds = {v.name: rom.seconds_per_evaluation(v, sample) for v in rom.VARIANTS}
++    sample = designs.factorial()
++    seconds = {name: terms.seconds_per_evaluation(name, sample) for name in VARIANTS}
+@@ -537,0 +677 @@
++    tables = {against: load(against) for against in REFERENCES}
+@@ -538,0 +679 @@
++    classes: dict[str, dict[str, dict[str, str]]] = {}
+@@ -540,27 +681,5 @@
+-        judged, counts, total = coverage(table, within)
+-        lines += [f"## {title}", ""]
+-        lines.append(
+-            f"Designs {int(within.sum())}, infeasible {int((within & ~table.feasible).sum())}. "
+-            f"Cells scored of {total}: "
+-            + ", ".join(f"{count} on {name}" for name, count in counts.items())
+-            + f". Coverage: {'met' if judged else 'NOT met'}."
+-        )
+-        found = [marks(table, name, within, seconds.get(name, math.nan)) for name in MODELS]
+-        lines += ["", *marks_table(found), ""]
+-        order = ("fail", "pass without advantage", "pass")
+-        classes = {entry.model: entry.verdict for entry in found if entry.model in VARIANTS}
+-        best = max(classes.values(), key=order.index)
+-        first = next(name for name in VARIANTS if classes[name] == best)
+-        lines.append(f"Classes: {', '.join(f'{k} {v}' for k, v in classes.items())}.")
+-        lines.append(f"Verdict: {f'{best}, by {first}' if judged else 'inconclusive'}.")
+-        lines += ["", "Recall and regret at each concentration:", ""]
+-        lines += [_row(["Objective", "Model", *(f"{c:g} M" for c in rom.CONCENTRATIONS_M)])]
+-        lines += [_rule(2 + len(rom.CONCENTRATIONS_M))]
+-        for name, observable, admitted in OBJECTIVES:
+-            for model in MODELS:
+-                outcomes = filtered(table, model, observable, admitted, within)
+-                shown = [f"{o.recall:.2f}, {o.regret:.3f}" for o in outcomes]
+-                lines.append(_row([name, model, *shown]))
+-        lines += ["", "Errors, median and 95th percentile of the magnitude of ln(model/reference):"]
+-        lines += ["", *error_table(table, within), ""]
+-    lines += ["## The cells", ""]
++        classes[title] = {}
++        for against, solved in tables.items():
++            shown, classes[title][against] = judge(solved, within, seconds)
++            lines += [f"## {title}, against the {against} reference", "", *shown]
++    lines += ["## The cells, against the corrected reference", ""]
+@@ -571,0 +691,4 @@
++    lines += ["## The block outside", ""]
++    for against in REFERENCES:
++        lines += [f"Against the {against} reference:", "", *outside(load(against, "block")), ""]
++    lines += ["## The verdicts", "", *verdicts(classes)]
