@@ -128,15 +128,16 @@ workaround of four lines in `src/nanopnp/geometry/pore.py`, is not taken.
 The eight spikes are reported out for the replan in [report-out/](report-out/), and
 [report-out/check.md](report-out/check.md) records the checks of each part.
 
-- [paper/report.md](report-out/paper/report.md) is the report rewritten as a paper, with the
-  equations, the methods and 39 figures, under [brief-paper.md](report-out/brief-paper.md).
-  `report-out/paper/page/index.html` is its page. It takes the place of the next item once the
-  author approves it, and the deck follows after that.
-- [report.md](report-out/report.md) is the written report, and
-  [report-illustrated.md](report-out/report-illustrated.md) the same text with its figures.
-  `report-out/pages/report.html` is that text as a page to read, with its figures drawn live.
-- [deck.md](report-out/deck.md) is the storyboard of a deck of 73 slides, and
-  `report-out/pages/slides.html` the built deck, which opens from a local web server.
+- [paper/report.md](report-out/paper/report.md) is **the report**: a paper with one chapter for each
+  spike, the equations, the methods and 39 figures, under
+  [brief-paper.md](report-out/brief-paper.md). The author approved it on 25 December 2026.
+  `report-out/paper/page/index.html` is its page.
+- A deck of slides that follows it is planned in [brief-slides.md](report-out/brief-slides.md).
+- [report.md](report-out/report.md) is the earlier report, with
+  [report-illustrated.md](report-out/report-illustrated.md) and `report-out/pages/report.html`, and
+  [deck.md](report-out/deck.md) the storyboard of the present deck of 73 slides,
+  `report-out/pages/slides.html`, which is built and checked against it. Both are superseded once the
+  new deck is approved.
 - [figures.md](report-out/figures.md) specifies every figure, and `report-out/scripts/` rebuilds
   the figures and the deck from the spikes' result files.
 

@@ -1134,3 +1134,7 @@ parent session read the whole change and confirms it. One nuance is the writer's
 are what a second salt brings where it shares no ion with the first, so that KCl beside NaCl costs
 half a step. Text, figures, scripts and page stand together in [paper/](paper/) on this branch,
 where the page was rebuilt; its own check finds no fault at 1440 and at 390 px.
+
+**The author's approval.** On 25 December 2026 the author read the page and wrote: "Approve the
+report, draft the slides brief". The paper is now the report. The earlier report stays in the folder
+while the present deck rests on it.
