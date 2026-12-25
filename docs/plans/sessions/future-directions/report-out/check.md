@@ -1057,3 +1057,39 @@ lists of C-02 and C-03. The private artifact holds the 73 slides from that commi
 **Not checked:** the controls of the unchanged slides again; other window sizes and browsers by
 the parent session; a rebuild from a fresh clone, which the builder did not repeat.
 
+
+## The deck's layout: one pass over every slide, at `396e7c00`
+
+**Status:** record of the parent session, 25 December 2026. The author asked for a Sonnet agent at
+high effort "to go over each slide to judge the layout and fix anything overlapping, out of place,
+or unclear". The agent looked at each of the 73 slides as an image at 1280×720, at the options of
+2-05, 2b-07, 2b-08, 5a-04 and 5b-07, at a part of those of 3-05, and at the first, a middle and
+the last frame of each animated slide. It drew the deck at 1024×768 and 1920×1080 too, and looked
+at a few slides there.
+
+**What it repaired**, in three commits on this branch and not on the builder's:
+
+- **Lines that ran through a fixed charge**, so that a minus read as a plus: 0-01, 2-02, 3-02 and
+  5c-01.
+- **Marks that touched or overlapped:** the strike through a cation on 2-07, which one cation less
+  now clears; the force's arrow on 3-01; the tag on 5b-02; the mesh behind two labels on 5b-03;
+  and *off the scale* on a grid line on 1-05.
+- **Keys and tables:** the key of 2-05 has a line for each kind of entry, that of 2b-04 stands on
+  one line, the rows of 5b-06 line up across its three panels, and the ratios of 5b-07 have one
+  line each. The heads of 3-04 stand clear of the first row.
+- **Line breaks:** most sentences no longer end in one word alone, and the eleven notes of C-03
+  start on a line each.
+
+**The parent session's look.** It read the whole change, drew the deck again and compared the 34
+slides that differ with their earlier pictures. The text of every slide is the same but for its
+breaks, the deck loads the same files, and no table, number or scale of values changed. The checks
+give 286 with none failed, and the agent's run of the browser's checks has no finding. A new export
+of the figures changes no file, so the illustrated report is as it was.
+
+**Left as it is:** the dashed line of 1-02 that crosses one arrow, and the close lines under the
+panels of 5b-06. On 5a-01 the curve of Na⁺ is orange, which is v1's colour on every slide of
+Spike 5a, and not that of Cl⁻.
+
+**Not checked:** every combination of the controls, every frame, and a browser other than
+Chromium. The even line breaks need a browser that knows `text-wrap: pretty`. A later change of the
+drawing starts from this branch, because `claude/report-out-figures` lacks these repairs.
