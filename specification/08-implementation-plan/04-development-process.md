@@ -126,9 +126,8 @@ and a change to either changes both in one commit.
     lower part is reviewed, and its checks and its screen review cover the whole stack. (RUL-p1078-1;
     `.claude/workflow/stack.md`, *Reviewing each part as it is built*)
   * Each agent that may commit works in a worktree of its own, based on the main checkout's head or, in a
-    stack, on the head of its own part, and
-    the main session cherry-picks its commits before it lands them, so that the checkout stays clean
-    while an agent runs. (RUL-p817-2)
+    stack, on the head of its own part, and the main session cherry-picks its commits before it lands
+    them, so that the checkout stays clean while an agent runs. (RUL-p817-2)
   * Between two stretches of a build, the next builder or a worker starts from the committed head while
     the land runs. A failure of that land that a commit can fix goes to the builder then running; any
     other failed land goes to a fresh `np-builder` with its log. (RUL-p827-1; RUL-p988-2)
