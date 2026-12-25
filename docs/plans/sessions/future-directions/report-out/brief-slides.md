@@ -1,9 +1,10 @@
 # Report-out — the slides, told from the new report: brief
 
-**Status:** draft of the parent session, 25 December 2026, awaiting the author's approval. An
-independent review (Opus 5.6 at high effort, the same day) found eight errors, five omissions and a
-few smaller points, all applied here; none changed a decision of the author. Planning only, not
-normative requirements: `SPECIFICATION.md` always governs.
+**Status:** approved by the author on 25 December 2026, with "Approve and launch". An independent
+review (Opus 5.6 at high effort, the same day) had found eight errors, five omissions and a few
+smaller points, all applied before the approval; none changed a decision of the author. This commit
+precedes the work, and the file is not edited afterwards: later rulings go in `ruling-N.md` beside
+it. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 The author approved [the new report](paper/report.md) on 25 December 2026 and asked for the slides
 to follow it. This brief asks for a new, shorter deck that tells the report's story in its language
