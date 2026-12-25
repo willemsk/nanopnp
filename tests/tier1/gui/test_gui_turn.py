@@ -197,7 +197,7 @@ def test_ver124_p_a_served_write_looks_at_the_files_in_its_turn_and_runs_beside_
     monkeypatch.setattr(app, "_call", noted("write"))
     opened = cast("Opened", SimpleNamespace(project=None, follow=followed))
     context = cast("Any", SimpleNamespace(topics=()))
-    app._write_followed(opened, cast("Any", None), ("study", "set"), context, {}, None)
+    app._write_followed(opened, cast("Any", None), ("study", "set"), context, {}, None, None)
     assert held == {"catch-up": True, "write": False, "settle": True}
     assert not turn.TURN.held
 

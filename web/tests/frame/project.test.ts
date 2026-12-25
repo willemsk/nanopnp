@@ -85,7 +85,7 @@ test("test_ver120_i_a_model_in_no_study_stands_at_the_foot_while_it_is_selected"
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver126_n_a_models_row_opens_its_first_tool_that_is_not_held", async () => {
+test("test_ver126_n_a_models_row_opens_its_first_tool_that_is_not_held", { tags: ["ci"] }, async () => {
   // A model that reads a PQR file holds every form before View, and opened on the first of them.
   const states = page.answers["molecular/states"] as Record<string, Record<string, { held?: boolean }>>;
   const tube = `molecular/${TUBE}`;
@@ -103,7 +103,7 @@ test("test_ver126_n_a_models_row_opens_its_first_tool_that_is_not_held", async (
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver126_n_a_fork_and_a_clone_of_a_model_open_the_tool_its_own_row_opens", async () => {
+test("test_ver126_n_a_fork_and_a_clone_of_a_model_open_the_tool_its_own_row_opens", { tags: ["ci"] }, async () => {
   // Shown before the tree had read its states, a copy of a PQR model opened on a form that it holds.
   const tube = `molecular/${TUBE}`;
   const reads = Object.keys(page.answers).filter((key) => /^molecular\/.*charged-tube/.test(key));
@@ -130,7 +130,9 @@ test("test_ver126_n_a_fork_and_a_clone_of_a_model_open_the_tool_its_own_row_open
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver126_f_a_pqr_file_dropped_on_an_empty_model_shows_the_tool_its_write_names", async () => {
+test("test_ver126_f_a_pqr_file_dropped_on_an_empty_model_shows_the_tool_its_write_names", {
+  tags: ["ci"],
+}, async () => {
   const blank = "molecular/blank";
   page.answers["write/molecular/set"] = { select: blank, tool: "molecular:view" };
   await page.execute("app:show-item", { item: blank });
