@@ -408,7 +408,7 @@ Part 1.
   made, cloned, renamed, deleted, tidied, undone and removed by another program and for a study made and cloned, in
   `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_history.py`, `test_gui_library_side.py` and `test_gui_follow.py`
   pass. **Executor:** main
-- [ ] 5. `io/project.py`, `io/store.py:evict_only`, `api/project/{studies,runs,storage,transfer}.py`, §5.3.5 on a
+- [x] 5. `io/project.py`, `io/store.py:evict_only`, `api/project/{studies,runs,storage,transfer}.py`, §5.3.5 on a
   study's deletion (D6); done when VER-126 (d) and (e) in `tests/tier1/api/test_project_deleted.py`, new, and
   `tests/tier1/api/test_store.py` pass. **Executor:** main
 - [ ] 6. `gui/workbench/frame.py`, `history.py`, `suites/analysis.py`, `web/src/frame/{commands,store}.ts`, `Rail.tsx`,

@@ -13,7 +13,8 @@ its upgrade, and holds the item index, the open items, the current item,
 the workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
 is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), each molecular model's
 layers where they were set (`layers`, one to eight a model, which a rename carries, a deletion drops, an export
-holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), and no physics; a `layout`,
+holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), each study that is gone while runs of its own are kept (`deleted`, below, written only where
+it holds a name), and no physics; a `layout`,
 the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
 written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
@@ -143,6 +144,18 @@ its points stay the source's. A study made over,
 or given, a physics model that admits no ladder, and which sets no `numerics.continuation`, is given `none` with it,
 since it could not run otherwise, also where another value of it is refused. No later change of model removes that key; `Project.studies.ladder_off` says where a
 study sets `none` under a model that admits the default ladder (RUL-8.32-5).
+A study is **deleted** apart from its runs (WP8.17; RUL-8.17-4; WB-153). `Project.studies.delete` removes the study's
+file, its sweep's file and its place among the open items, and leaves every run, sweep and stored result. A run is a
+study's own where its manifest names the study's file as its case, and a sweep where its plan varies that file, each
+known by its last two parts, `studies/<name>.yaml`, since a project may have moved; the points of such a sweep are
+among the study's runs. A run of another case, and a sweep of one, a library's sweep of a case held in memory
+included, are no study's own, whatever name they bear. While a run or a sweep of its own is kept, the project file's
+`deleted` names the study. `Project.studies.relist` takes off a name that is a study again and lists a study whose file
+went by another way, as an undo's; `Project.runs.deleted` gives each listed study with what it keeps, and
+`Project.runs.kept_of` the same of any name. A new study, a clone and an imported case are each refused a listed name,
+since the runs would show as theirs. `Project.storage.clear_deleted` removes the listed studies' own runs and sweeps
+and the stored results that nothing else names, holding the store as every clean-up does, and frees the names. A run
+that another study's sweep names stays, and so does a stored result that nothing named before (VER-126).
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
 with `--yes` (QR-13).

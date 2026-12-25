@@ -291,7 +291,22 @@ class ProjectFile(_Strict):
     """The molecular model each continuum model is built alone over, where one was chosen."""
     layers: dict[str, LayerList] = Field(default_factory=dict)
     """Each molecular model's layers, where they were set; one cartoon of everything elsewhere."""
+    deleted: list[str] = Field(default_factory=list)
+    """Each study that is gone while runs of its own are kept, written only where there is one."""
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    @field_validator("deleted")
+    @classmethod
+    def _studies(cls, value: list[str]) -> list[str]:
+        # A clean-up removes the folders these names lead to, so none may lead out of the project.
+        return Library._names(value)
+
+    @model_serializer(mode="wrap")
+    def _without_deleted(self, write: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        written: dict[str, Any] = write(self)
+        if not self.deleted:
+            written.pop("deleted", None)
+        return written
 
     def names(self, kind: str) -> list[str]:
         """Return the indexed names of one kind, the library's or a plugin's.

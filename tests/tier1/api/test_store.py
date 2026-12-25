@@ -284,6 +284,20 @@ def test_fr27_a_project_clean_keeps_what_its_runs_and_its_window_hold(tmp_path: 
     assert project.storage.kept() <= _hashes(session.store)
 
 
+def test_ver126_e_only_the_entries_named_are_removed_under_the_callers_lock(tmp_path: Path) -> None:
+    # A clean-up that already holds the store has no second lock to take: it would refuse itself.
+    store = Store(tmp_path / "store")
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    a, b, c = (_put(store, "nanopnp/stage/x/v0.8", scratch, name) for name in "abc")
+    with store.cleaning():
+        removed = store.evict_only(frozenset({a.hash, c.hash, "none"}))
+    assert {entry.hash for entry in removed} == {a.hash, c.hash}
+    assert _hashes(store) == {b.hash}
+    with store.cleaning():
+        assert store.evict_only(frozenset()) == ()
+
+
 def test_fr27_a_walk_in_another_program_stops_a_clean_up(tmp_path: Path) -> None:
     store = Store(tmp_path / "store")
     scratch = tmp_path / "scratch"

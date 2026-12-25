@@ -86,8 +86,9 @@ def import_case(
     Raises
     ------
     ProjectError
-        If the name is not an item name, a different file has an input's name, or the items
-        written would resolve to another case than the one given.
+        If the name is not an item name, a deleted study of the name still has runs, a different
+        file has an input's name, or the items written would resolve to another case than the
+        one given.
     """
     label = name if name is not None else case.name
     if not valid_name(label):
@@ -96,6 +97,7 @@ def import_case(
         staging(folder, () if link else _case_files(case)) as copies,
         importing(folder, inputs, copies, link=link) as importer,
     ):
+        ProjectRuns(folder).refuse_deleted(label)
         record = case.models_record
         study = importer.split(case, label) if record is None else importer.carry(case, label)
         _verify(case, study, label)

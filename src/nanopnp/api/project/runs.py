@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import errno
 import json
+import logging
 import os
 import re
 import secrets
@@ -24,6 +25,7 @@ from nanopnp.api.project.folder import (
     ProjectFolder,
     _body,
     _holds,
+    _json_object,
     _json_opened,
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
@@ -97,7 +99,15 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.sweep.plan import Point
     from nanopnp.sweep.run import MemberResult
 
-__all__ = ["AdoptedRuns", "PointStatus", "ProjectRuns", "RunState", "Staleness", "SweepPoint"]
+__all__ = [
+    "AdoptedRuns",
+    "DeletedStudy",
+    "PointStatus",
+    "ProjectRuns",
+    "RunState",
+    "Staleness",
+    "SweepPoint",
+]
 
 RunState = Literal["solved", "removed", "unsolved"]
 """A run's solve: in the store, recorded but cleaned from the store, or never reached."""
@@ -110,6 +120,8 @@ _POINT_STATUS: Mapping[str, PointStatus] = {
     "failed": "failed",
     "cancelled": "cancelled",
 }
+
+logger = logging.getLogger(__name__)
 
 type _Change = tuple[ModelKind, str, str, FieldValue, FieldValue]
 
@@ -164,6 +176,26 @@ class Staleness:
 
 
 @dataclass(frozen=True)
+class DeletedStudy:
+    """A study's name, with the runs and the sweeps of its own that the project keeps.
+
+    Parameters
+    ----------
+    runs
+        Its run folders, its sweeps' points among them.
+    sweeps
+        Its sweeps' folders.
+    """
+
+    name: str
+    runs: tuple[Path, ...] = ()
+    sweeps: tuple[Path, ...] = ()
+
+    def __bool__(self) -> bool:
+        return bool(self.runs or self.sweeps)
+
+
+@dataclass(frozen=True)
 class SweepPoint:
     """One point of a sweep's plan and what its member's file says it did.
 
@@ -198,6 +230,9 @@ _STRAY = re.compile(
 
 _MOVED = ".moved"
 # The suffix of a run's old folder while it is deleted, on a store that lies on another disk.
+
+_REMOVED = ".removed"
+# The suffix of a deleted study's run or sweep while it is deleted.
 
 _PARTIAL = ".partial"
 # The suffix of a run's hidden copy beside its place, from a store that lies on another disk.
@@ -266,6 +301,96 @@ class ProjectRuns:
                 if (folder / PLAN_FILENAME).is_file() and _swept_by(folder / PLAN_FILENAME) == study
             )
         )
+
+    def kept_of(self, name: str, *, read: _ReadRecord = held_record) -> DeletedStudy:
+        """Return the runs and sweeps of a study's own, whether or not the study exists.
+
+        A run is a study's own where its record names the study's file, and a sweep where it
+        varies that file, each read by the file's place, since a project may have moved. A run of
+        another case under the study's name, and a sweep of one, is none of them. ``read`` reads
+        a run folder's record.
+        """
+        sweeps = tuple(
+            sweep for sweep in self.sweeps(name) if _varied(sweep / PLAN_FILENAME) == name
+        )
+        runs = {run: None for run in self.of(name, read=read) if _solved_study(run) == name}
+        base = self._folder.root / RUNS_FOLDER
+        for sweep in sweeps:
+            for run in self._named_by(sweep, read):
+                # A run outside runs/ is no run of the project's, whatever names it.
+                own = run.parent.parent == base and _solved_study(run) in (name, None)
+                if own and read(run) is not None:
+                    runs[run] = None
+        return DeletedStudy(name, tuple(sorted(runs)), sweeps)
+
+    def deleted(self, *, read: _ReadRecord = held_record) -> tuple[DeletedStudy, ...]:
+        """Return each study that is gone while runs of its own are kept, with those runs."""
+        found = (
+            self.kept_of(name, read=read)
+            for name in self._folder.file.deleted
+            if not self.is_study(name)
+        )
+        return tuple(each for each in found if each)
+
+    def is_study(self, name: str) -> bool:
+        """Return whether the project holds a study of that name."""
+        return name in self._folder.names("study") or self._folder.path("study", name).is_file()
+
+    def refuse_deleted(self, name: str) -> None:
+        """Refuse a name for a study whose runs would then show as the new study's.
+
+        Raises
+        ------
+        ProjectError
+            If the name is that of a deleted study whose runs are kept.
+        """
+        if any(each.name == name for each in self.deleted()):
+            raise ProjectError(
+                f"The runs of the deleted study {name} are still kept. Restore the study from "
+                "the Edit menu, remove its runs in Settings, or choose another name."
+            )
+
+    def remove_deleted(self) -> tuple[str, ...]:
+        """Remove the runs and sweeps of each deleted study; return the names that are done with.
+
+        A run that a sweep which stays names is that sweep's point, and stays. A study is not
+        done with where a folder of its could not be removed. The caller holds the project and
+        its store, so that no walk writes a run meanwhile.
+        """
+        gone, root = self.deleted(), self._folder.root
+        base = root / SWEEPS_FOLDER
+        for left in (*base.glob(f".*{_REMOVED}"), *root.glob(f"{RUNS_FOLDER}/*/.*{_REMOVED}")):
+            shutil.rmtree(left, ignore_errors=True)  # an earlier removal that stopped partway
+        removed = {sweep for each in gone for sweep in each.sweeps}
+        stay = [
+            sweep
+            for sweep in (base.iterdir() if base.is_dir() else ())
+            if sweep not in removed and (sweep / PLAN_FILENAME).is_file()
+        ]
+        named = {run.resolve() for sweep in stay for run in self._named_by(sweep)}
+        for each in gone:
+            for run in each.runs:
+                if run.resolve() not in named:
+                    _removed(run)
+            for sweep in each.sweeps:
+                _removed(sweep)
+            # A point's run lies in a folder of its own, beside the study's.
+            for folder in {run.parent for run in each.runs} | {root / RUNS_FOLDER / each.name}:
+                with suppress(OSError):  # it holds another run, or was never there
+                    folder.rmdir()
+        kept = {
+            each.name
+            for each in self.deleted()
+            if each.sweeps or any(run.resolve() not in named for run in each.runs)
+        }
+        return tuple(name for name in self._folder.file.deleted if name not in kept)
+
+    def _named_by(self, sweep: Path, read: _ReadRecord = held_record) -> Iterator[Path]:
+        # Each run folder a sweep's members name; a member that does not read names none.
+        for member in sorted((sweep / MEMBERS_DIRNAME).glob("*.json")):
+            directory = _json_object(member).get("directory")
+            if isinstance(directory, str):
+                yield Path(os.path.normpath(self.member(sweep, directory, read=read)))
 
     def sweep_points(
         self, sweep: str | Path, *, read: _ReadRecord = held_record
@@ -1065,6 +1190,47 @@ def _swept_by(plan: Path) -> object:
         return _SWEPT(plan, lambda path: _swept_study(_json_opened(path)))
     except OSError:
         return None
+
+
+_VARIED: Stamped[str | None] = Stamped()
+
+
+def _varied(plan: Path) -> str | None:
+    # The study whose file a sweep varies, None where it varies another case.
+    try:
+        return _VARIED(plan, _varied_study)
+    except OSError:
+        return None
+
+
+def _varied_study(plan: Path) -> str | None:
+    base = _json_opened(plan).get("base")
+    return _study_at(base.get("path")) if isinstance(base, dict) else None
+
+
+def _solved_study(run: Path) -> str | None:
+    # The study whose file a run's record names as its case, None where it names another file.
+    case = _manifest_files(run / MANIFEST_FILENAME).get("case")
+    return None if case is None else _study_at(str(case[0]))
+
+
+def _study_at(path: object) -> str | None:
+    named = Path(str(path or ""))
+    return named.stem if named.parent.name == FOLDERS["study"] else None
+
+
+def _removed(folder: Path) -> None:
+    # Hidden first, in one step, so that a stop partway leaves no run half read. A folder kept
+    # elsewhere by a link loses the link alone.
+    try:
+        if folder.is_symlink():
+            folder.unlink()
+        else:
+            hidden = folder.with_name(f".{folder.name}{_REMOVED}")
+            folder.rename(hidden)
+            shutil.rmtree(hidden, ignore_errors=True)
+    except OSError as error:
+        logger.warning("%s was not removed: %s", folder, error)
 
 
 def _swept_study(plan: Mapping[str, Any]) -> object:

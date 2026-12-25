@@ -38,6 +38,12 @@ class ProjectStorage:
         Each comes with its inputs. ``holding`` adds the digests of a walk no record names, such
         as the one a window shows.
         """
+        return self._kept(holding)
+
+    def _kept(
+        self, holding: frozenset[str], without: frozenset[Path] = frozenset()
+    ) -> frozenset[str]:
+        # ``without``: run and sweep folders read as though they were gone.
         folder = self._folder
         named: set[str] = set(holding)
         for kind, upto in BUILD_UPTO.items():
@@ -57,11 +63,15 @@ class ProjectStorage:
             if not place.is_dir():
                 continue
             for path in place.rglob(RUN_RECORD_FILENAME):
+                if not without.isdisjoint(path.parents):
+                    continue
                 # A record this version does not read names nothing: its run is treated as absent.
                 record = held_record(path.parent)
                 if record is not None:
                     named.update(entry.hash for entry in record.artefacts.values())
             for member in place.rglob(f"{MEMBERS_DIRNAME}/*.json"):
+                if not without.isdisjoint(member.parents):
+                    continue
                 solution = _json_object(member).get("solution")
                 if isinstance(solution, str):
                     named.add(solution)
@@ -92,6 +102,32 @@ class ProjectStorage:
         if everything:
             return store.evict(keep=frozenset())
         return store.evict(keep=self.kept(holding), to_bytes=cap_bytes)
+
+    def clear_deleted(self, *, holding: frozenset[str] = frozenset()) -> tuple[StaleEntry, ...]:
+        """Remove the deleted studies' runs and sweeps, and the stored results they alone kept.
+
+        Returns the stored results that went. A run that names no deleted study's file stays, and
+        so does a run that another study's sweep names and a stored result that nothing named
+        before. The names leave the project's list, so that a study may take them. Raises
+        StoreBusy, removing nothing, while a walk in any program holds the store.
+        """
+        folder, runs = self._folder, ProjectRuns(self._folder)
+        store = folder.store()
+        with folder.changing() as file, store.cleaning():
+            before = self.kept(holding)
+            emptied = runs.remove_deleted()
+            file.deleted = [name for name in file.deleted if name not in emptied]
+            return store.evict_only(before - self.kept(holding))
+
+    def deleted_bytes(self, holding: frozenset[str] = frozenset()) -> int:
+        """Return what :meth:`clear_deleted` would free: the folders, and the results they keep."""
+        found = ProjectRuns(self._folder).deleted()
+        folders = frozenset(path for each in found for path in (*each.runs, *each.sweeps))
+        if not folders:
+            return 0
+        alone = self._kept(holding) - self._kept(holding, folders)
+        files = (file for path in folders for file in path.rglob("*") if file.is_file())
+        return self._folder.store().usage(alone).kept_bytes + sum(f.stat().st_size for f in files)
 
     def _built_stages(self, kind: ModelKind, name: str, upto: str, case: Case) -> frozenset[str]:
         # Keying stage 1 hashes the structure, so the identities are held until the model's
