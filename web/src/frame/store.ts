@@ -249,6 +249,34 @@ export interface HistoryView {
   redo: string | null;
 }
 
+/** Where the control of a step of the guided route stands, as the server's `RouteTarget`. */
+export interface RouteTarget {
+  item: string;
+  tool: string;
+  field: string | null;
+  action: string | null;
+  panel: string | null;
+  run: string | null;
+}
+
+/** A step of the guided route: what its card says, whether it is done, and why *Next* waits, with what leads there. */
+export interface RouteStep {
+  id: string;
+  title: string;
+  lines: string[];
+  target: RouteTarget;
+  done: boolean;
+  held: string | null;
+  link: { label: string; command: string | null; args: Record<string, string> | null } | null;
+}
+
+/** The guided route over one study: its steps in their order, and the first one not done, `at`. */
+export interface RouteView {
+  study: string | null;
+  at: string;
+  steps: RouteStep[];
+}
+
 export interface FrameState {
   project: ProjectView | null;
   problems: Problem[];
@@ -275,6 +303,8 @@ export interface FrameState {
   /** Whether the tree and the form show the changed values alone (WB-36). */
   changedOnly: boolean;
   dialog: Dialog;
+  /** Whether this tab shows the guided route over the workbench. */
+  route: boolean;
   /** The question the `confirm` dialog shows. */
   asking: Asking | null;
   /** The file field the `file` dialog chooses for. */
@@ -386,6 +416,7 @@ let current: FrameState = {
   trail: [],
   changedOnly: false,
   dialog: null,
+  route: false,
   asking: null,
   choosing: null,
   naming: null,
@@ -543,6 +574,9 @@ export const store = {
   async history(): Promise<void> {
     await latest<HistoryView>("history", (history) => set({ history }));
   },
+
+  /** Read the guided route over `study`, else over the project's first. */
+  route: (study: string | null): Promise<RouteView> => read<RouteView>("route", { study: study ?? "" }),
 
   /** Read everything once, then again on each topic a write names. */
   async start(): Promise<void> {

@@ -6,7 +6,7 @@ import "./host.css";
 import "./frame/frame.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
-import { layOutDefault, registerHostCommands } from "./frame/commands";
+import { keptRoute, layOutDefault, registerHostCommands } from "./frame/commands";
 import { takeKept, trackPlaces } from "./frame/places";
 import { FRAME_DEFAULTS, type FrameSizes, Stale, store } from "./frame/store";
 import { commands } from "./platform/commands";
@@ -201,6 +201,8 @@ async function start(): Promise<void> {
       window.location.reload();
     }
   });
+
+  keptRoute();
 
   nanopnp.ready = true;
   document.body.dataset.ready = "true";

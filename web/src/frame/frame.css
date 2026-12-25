@@ -3239,3 +3239,119 @@ td > .np-Progress {
   flex: 1;
   min-height: 0;
 }
+
+/* The guided route: a ring round one control whose shadow dims the rest, and its card. Under the menus and dialogs. */
+.np-RouteRing {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: calc(var(--radius) + 2px);
+  outline: 2px solid var(--panel);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.25);
+}
+
+.np-RouteCard {
+  position: fixed;
+  z-index: 61;
+  box-sizing: border-box;
+  width: min(336px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: 12px 14px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+}
+
+/* What the step says scrolls where the window is short, so that the buttons always show. */
+.np-RouteBody {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  gap: var(--gap);
+}
+
+/* No control stands lit: the card waits at the window's foot. */
+.np-RouteCard[data-alone] {
+  right: 8px;
+  bottom: 8px;
+}
+
+/* Over the open drawer, which holds the control, and still under the menus. */
+.np-Route[data-over] > * {
+  z-index: 101;
+}
+
+.np-RouteCard p {
+  margin: 0;
+}
+
+.np-RouteCount {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.np-RouteTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.np-RouteText {
+  display: grid;
+  gap: 4px;
+}
+
+.np-RouteDone {
+  color: var(--ok);
+}
+
+.np-RouteLink {
+  justify-self: start;
+}
+
+.np-RouteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (width < 768px) {
+  .np-RouteCard {
+    width: min(480px, calc(100vw - 16px));
+    max-height: 55vh;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .np-RouteHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+}
+
+@media (height < 400px) {
+  /* Why *Next* waits shows first, with no scroll. */
+  .np-RouteState {
+    order: -1;
+  }
+
+  .np-RouteTitle {
+    font-size: var(--text-md);
+  }
+
+  .np-RouteActions {
+    gap: 4px;
+  }
+
+  .np-RouteActions .np-Button {
+    padding-inline: 5px;
+  }
+}

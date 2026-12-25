@@ -84,7 +84,7 @@ class RouteTarget(_Part):
     panel
         What is lit outside a form: ``first-study``, the panel that starts an empty project;
         ``new-study``, the button that makes a study; or a tab of the bottom panel, ``queue`` or
-        ``analysis/quantities``.
+        ``analysis:quantities``.
     run
         The run that Analysis shows first, its folder relative to the project's.
     """
@@ -352,8 +352,22 @@ class _Steps:
             return RouteTarget(item=self.item, tool=SETUP_TOOL)
         return RouteTarget(item=f"{model.kind}/{model.name}", tool=tool, action=action)
 
+    # A step whose result the model's PQR file gives: its form has no button to press.
+    def given(self, id: StepId, line: str, target: RouteTarget) -> RouteStep:
+        return self.step(id, [line], target, _Held(), done=True)
+
     def structure(self, ran: bool) -> RouteStep:
         model, stage = self.molecular, "structure"
+        if model is not None and model.pqr() is not None:
+            return self.given(
+                "structure",
+                "A PQR file gives the atoms where they stand: there is nothing to prepare.",
+                RouteTarget(
+                    item=f"molecular/{model.name}",
+                    tool="molecular:prepare",
+                    field="structure.source.path",
+                ),
+            )
         if ran or self.built(stage, model):
             lines = ["The structure is loaded and stands along the z axis."]
             target = self.tool(model, "molecular:prepare", "build")
@@ -381,6 +395,14 @@ class _Steps:
 
     def charges(self, ran: bool) -> RouteStep:
         model = self.molecular
+        if model is not None and model.pqr() is not None:
+            return self.given(
+                "charges",
+                "The PQR file gives each atom its charge: there is nothing to build.",
+                RouteTarget(
+                    item=f"molecular/{model.name}", tool="molecular:protonation", field="charge.ph"
+                ),
+            )
         done = ran or self.built("protonation", model)
         lines = [
             "Press Build molecular model: it gives each residue its charge at the pH shown.",
@@ -524,7 +546,7 @@ class _Steps:
         run = self.standing
         if run is None:
             held = _Held(RUNNING if self.ran else NOT_STARTED)
-            target = RouteTarget(panel="analysis/quantities")
+            target = RouteTarget(panel="analysis:quantities")
             return self.step("conductance", [], target, held, done=False)
         record = record_of(run)
         quantities: Mapping[str, Any] = {} if record is None else record.quantities
@@ -535,7 +557,7 @@ class _Steps:
         else:
             lines.insert(0, "The run records no conductance.")
         folder = run.relative_to(self.model.project.root).as_posix()
-        target = RouteTarget(panel="analysis/quantities", run=folder)
+        target = RouteTarget(panel="analysis:quantities", run=folder)
         return self.step("conductance", lines, target, _Held(), done=False)
 
     def recorded(self, quantities: Mapping[str, Any], name: str) -> str:

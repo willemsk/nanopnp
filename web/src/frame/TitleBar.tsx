@@ -50,7 +50,7 @@ const MENUS: [string, NonNullable<Command["menu"]>, string[]][] = [
   ],
   // *Back*, then the suites' commands, in the bar's order, as the listing declares them.
   ["Go", "go", []],
-  ["Help", "help", ["app:help", "app:glossary", "workspace:show-plugins"]],
+  ["Help", "help", ["app:help", "app:route", "app:glossary", "workspace:show-plugins"]],
 ];
 
 // The history's commands, each named in the menu with the step it would undo or redo (WB-107).

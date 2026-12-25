@@ -1,0 +1,78 @@
+{
+ "study": "charged-tube",
+ "at": "run",
+ "steps": [
+  {
+   "id": "structure",
+   "title": "Load a structure",
+   "lines": ["A PQR file gives the atoms where they stand: there is nothing to prepare."],
+   "target": {"item": "molecular/charged-tube", "tool": "molecular:prepare", "field": "structure.source.path", "action": null, "panel": null, "run": null},
+   "done": true,
+   "held": null,
+   "link": null
+  },
+  {
+   "id": "charges",
+   "title": "Give it its charges",
+   "lines": ["The PQR file gives each atom its charge: there is nothing to build."],
+   "target": {"item": "molecular/charged-tube", "tool": "molecular:protonation", "field": "charge.ph", "action": null, "panel": null, "run": null},
+   "done": true,
+   "held": null,
+   "link": null
+  },
+  {
+   "id": "mesh",
+   "title": "Build the mesh",
+   "lines": ["Press Build mesh: it draws the pore's outline, the membrane and the reservoirs, and divides them into triangles.", "Each size starts at the reference model's."],
+   "target": {"item": "continuum/charged-tube", "tool": "continuum:mesh", "field": null, "action": "build", "panel": null, "run": null},
+   "done": true,
+   "held": null,
+   "link": null
+  },
+  {
+   "id": "salt",
+   "title": "Set the salt",
+   "lines": ["The study takes 1 M. Keep it, or type another. The corrections hold for 0 < c ≤ 5.3 M."],
+   "target": {"item": "physics/charged-tube", "tool": "physics:electrolyte", "field": "electrolyte.concentration_M", "action": null, "panel": null, "run": null},
+   "done": true,
+   "held": null,
+   "link": null
+  },
+  {
+   "id": "bias",
+   "title": "Set the bias",
+   "lines": ["Type the voltage across the pore, such as 0.05 V. It is set for this study alone."],
+   "target": {"item": "study/charged-tube", "tool": "study:setup", "field": "boundary_conditions.bias_V", "action": null, "panel": null, "run": null},
+   "done": true,
+   "held": null,
+   "link": null
+  },
+  {
+   "id": "run",
+   "title": "Start the run",
+   "lines": ["Press Run study. A whole pore at the published mesh can take tens of minutes.", "The run goes on if you close this page."],
+   "target": {"item": "study/charged-tube", "tool": "study:runs", "field": null, "action": "run", "panel": null, "run": null},
+   "done": false,
+   "held": "No run has started. Press Run study first.",
+   "link": null
+  },
+  {
+   "id": "queue",
+   "title": "Follow the run",
+   "lines": ["The queue shows the run and how far it is.", "You can go on working in the project meanwhile."],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": "queue", "run": null},
+   "done": false,
+   "held": "No run has started. Press Run study first.",
+   "link": null
+  },
+  {
+   "id": "conductance",
+   "title": "Read the conductance",
+   "lines": [],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": "analysis:quantities", "run": null},
+   "done": false,
+   "held": "No run has started. Press Run study first.",
+   "link": null
+  }
+ ]
+}

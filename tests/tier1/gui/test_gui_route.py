@@ -205,7 +205,7 @@ def test_ver126_i_a_finished_run_leads_to_its_conductance_until_the_study_change
     last = found["steps"][-1]
     assert last["held"] is None
     assert last["target"]["run"] == run.relative_to(project.root).as_posix()
-    assert last["target"]["panel"] == "analysis/quantities"
+    assert last["target"]["panel"] == "analysis:quantities"
     record = held_record(run)
     assert record is not None
     conductance = record.quantities["conductance_S"]
@@ -213,6 +213,11 @@ def test_ver126_i_a_finished_run_leads_to_its_conductance_until_the_study_change
     shown = f"{conductance * 1e9:.3g}"
     assert _said(last["lines"][0]) == f"The conductance is {shown} nS, at 50 mV."
     assert all(step["done"] for step in found["steps"][:-1])
+    # A model from a PQR file has no button to build with, but the field that the file sets.
+    model = "molecular/charged-tube"
+    prepare = (model, "molecular:prepare", "structure.source.path")
+    assert _lit(found["steps"][0]) == prepare
+    assert _lit(found["steps"][1]) == (model, "molecular:protonation", "charge.ph")
 
     before = project.path("study", study).read_bytes()
     project.studies.set_value(study, BIAS, 0.1)

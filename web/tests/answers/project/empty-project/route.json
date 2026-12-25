@@ -1,0 +1,78 @@
+{
+ "study": null,
+ "at": "structure",
+ "steps": [
+  {
+   "id": "structure",
+   "title": "Load a structure",
+   "lines": ["Drop a structure file, choose one, fetch one by its PDB ID, or use the example pore.", "It makes a study and the three models that the study pairs."],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": "first-study", "run": null},
+   "done": false,
+   "held": "The project holds no study yet.",
+   "link": null
+  },
+  {
+   "id": "charges",
+   "title": "Give it its charges",
+   "lines": [],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
+   "done": false,
+   "held": "The project holds no study yet.",
+   "link": null
+  },
+  {
+   "id": "mesh",
+   "title": "Build the mesh",
+   "lines": [],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
+   "done": false,
+   "held": "The project holds no study yet.",
+   "link": null
+  },
+  {
+   "id": "salt",
+   "title": "Set the salt",
+   "lines": [],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
+   "done": false,
+   "held": "The project holds no study yet.",
+   "link": null
+  },
+  {
+   "id": "bias",
+   "title": "Set the bias",
+   "lines": [],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
+   "done": false,
+   "held": "The project holds no study yet.",
+   "link": null
+  },
+  {
+   "id": "run",
+   "title": "Start the run",
+   "lines": [],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
+   "done": false,
+   "held": "The project holds no study yet.",
+   "link": null
+  },
+  {
+   "id": "queue",
+   "title": "Follow the run",
+   "lines": [],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
+   "done": false,
+   "held": "The project holds no study yet.",
+   "link": null
+  },
+  {
+   "id": "conductance",
+   "title": "Read the conductance",
+   "lines": [],
+   "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
+   "done": false,
+   "held": "The project holds no study yet.",
+   "link": null
+  }
+ ]
+}
