@@ -1,0 +1,22 @@
+{
+ "job": {
+  "id": "time-M-stress",
+  "kind": "timing",
+  "model": "M",
+  "system": "water",
+  "stress": true,
+  "alone": true,
+  "needs": []
+ },
+ "found": {
+  "system": "water",
+  "model": "M",
+  "particles": 5720,
+  "bare_ns_per_day": 389.8985851233548,
+  "sampled_ns_per_day": 139.37257433829555
+ },
+ "seconds": 124.63323283195496,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "T4"
+}

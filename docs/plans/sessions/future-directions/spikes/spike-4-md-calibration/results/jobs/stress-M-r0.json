@@ -1,0 +1,21 @@
+{
+ "job": {
+  "id": "stress-M-r0",
+  "kind": "stress",
+  "model": "M",
+  "system": "water",
+  "replica": 0,
+  "to_ns": 5,
+  "needs": [
+   "equil-M-water"
+  ]
+ },
+ "found": {
+  "resumed": "start",
+  "ns_per_day": 158.90082459840022
+ },
+ "seconds": 2758.3297097682953,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

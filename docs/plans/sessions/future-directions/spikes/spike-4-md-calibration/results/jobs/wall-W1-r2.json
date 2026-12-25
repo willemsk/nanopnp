@@ -1,0 +1,18 @@
+{
+ "job": {
+  "id": "wall-W1-r2",
+  "kind": "wall",
+  "variant": "W1",
+  "replica": 2,
+  "to_ns": 10,
+  "needs": []
+ },
+ "found": {
+  "resumed": "start",
+  "ns_per_day": 197.06580354469338
+ },
+ "seconds": 4473.724682331085,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

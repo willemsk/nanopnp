@@ -1,0 +1,22 @@
+{
+ "job": {
+  "id": "L4-mps0-wall-W1",
+  "kind": "timing",
+  "model": "M",
+  "system": "wall-W1",
+  "waters": 7600,
+  "seconds": 60,
+  "needs": []
+ },
+ "found": {
+  "system": "wall-W1",
+  "model": "M",
+  "particles": 32216,
+  "bare_ns_per_day": 200.8218501869183,
+  "sampled_ns_per_day": 199.836242905778
+ },
+ "seconds": 70.56978559494019,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

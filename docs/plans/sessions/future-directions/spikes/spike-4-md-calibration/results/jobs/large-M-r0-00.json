@@ -1,0 +1,22 @@
+{
+ "job": {
+  "id": "large-M-r0-00",
+  "kind": "bulk",
+  "model": "M",
+  "system": "large",
+  "replica": 0,
+  "from_ns": 0,
+  "to_ns": 10,
+  "needs": [
+   "equil-M-large"
+  ]
+ },
+ "found": {
+  "resumed": "start",
+  "ns_per_day": 128.02492953247554
+ },
+ "seconds": 6899.957066774368,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

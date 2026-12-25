@@ -1,0 +1,17 @@
+{
+ "job": {
+  "id": "equil-O-water",
+  "kind": "equilibrate",
+  "model": "O",
+  "system": "water",
+  "needs": []
+ },
+ "found": {
+  "edge_nm": 3.501071184148853,
+  "ns_per_day": 622.497548273409
+ },
+ "seconds": 282.55426502227783,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

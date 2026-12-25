@@ -1,0 +1,21 @@
+{
+ "job": {
+  "id": "time-M-water",
+  "kind": "timing",
+  "model": "M",
+  "system": "water",
+  "alone": true,
+  "needs": []
+ },
+ "found": {
+  "system": "water",
+  "model": "M",
+  "particles": 5720,
+  "bare_ns_per_day": 175.46350193138235,
+  "sampled_ns_per_day": 249.0942438878797
+ },
+ "seconds": 122.19054961204529,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "T4"
+}

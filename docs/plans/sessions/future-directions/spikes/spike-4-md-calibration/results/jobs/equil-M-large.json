@@ -1,0 +1,17 @@
+{
+ "job": {
+  "id": "equil-M-large",
+  "kind": "equilibrate",
+  "model": "M",
+  "system": "large",
+  "needs": []
+ },
+ "found": {
+  "edge_nm": 7.940272677256861,
+  "ns_per_day": 118.91295660128534
+ },
+ "seconds": 1460.4083423614502,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

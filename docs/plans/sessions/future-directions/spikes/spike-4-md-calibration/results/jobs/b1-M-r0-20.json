@@ -1,0 +1,24 @@
+{
+ "job": {
+  "id": "b1-M-r0-20",
+  "kind": "bulk",
+  "model": "M",
+  "system": "b1",
+  "replica": 0,
+  "from_ns": 20,
+  "to_ns": 40,
+  "needs": [
+   "equil-M-b1",
+   "b1-M-r0-00"
+  ],
+  "resume": "b1-M-r0-00"
+ },
+ "found": {
+  "resumed": "checkpoint",
+  "ns_per_day": 488.3128991963103
+ },
+ "seconds": 3539.1262941360474,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

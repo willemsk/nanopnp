@@ -1,0 +1,24 @@
+{
+ "job": {
+  "id": "pair1-b1",
+  "kind": "timing",
+  "model": "M",
+  "system": "b1",
+  "waters": 7600,
+  "seconds": 60,
+  "needs": [
+   "again-M-water"
+  ]
+ },
+ "found": {
+  "system": "b1",
+  "model": "M",
+  "particles": 4480,
+  "bare_ns_per_day": 206.47478914656176,
+  "sampled_ns_per_day": 204.87506211530746
+ },
+ "seconds": 62.229777097702026,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "T4"
+}

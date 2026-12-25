@@ -1,0 +1,22 @@
+{
+ "job": {
+  "id": "mps0-b01",
+  "kind": "timing",
+  "model": "M",
+  "system": "b01",
+  "waters": 7600,
+  "seconds": 60,
+  "needs": []
+ },
+ "found": {
+  "system": "b01",
+  "model": "M",
+  "particles": 17780,
+  "bare_ns_per_day": 101.94081897262929,
+  "sampled_ns_per_day": 101.18008228526887
+ },
+ "seconds": 64.08900046348572,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "T4"
+}

@@ -1,0 +1,24 @@
+{
+ "job": {
+  "id": "large-M-r0-10",
+  "kind": "bulk",
+  "model": "M",
+  "system": "large",
+  "replica": 0,
+  "from_ns": 10,
+  "to_ns": 20,
+  "needs": [
+   "equil-M-large",
+   "large-M-r0-00"
+  ],
+  "resume": "large-M-r0-00"
+ },
+ "found": {
+  "resumed": "checkpoint",
+  "ns_per_day": 155.85426311104047
+ },
+ "seconds": 5547.656100988388,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

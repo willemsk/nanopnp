@@ -1,0 +1,21 @@
+{
+ "job": {
+  "id": "time-A100-large",
+  "kind": "timing",
+  "model": "M",
+  "system": "large",
+  "alone": true,
+  "needs": []
+ },
+ "found": {
+  "system": "large",
+  "model": "M",
+  "particles": 66660,
+  "bare_ns_per_day": 252.5057642796802,
+  "sampled_ns_per_day": 232.53313768847732
+ },
+ "seconds": 140.40604257583618,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "A100"
+}

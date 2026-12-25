@@ -1,0 +1,22 @@
+{
+ "job": {
+  "id": "water-M-r0-00",
+  "kind": "bulk",
+  "model": "M",
+  "system": "water",
+  "replica": 0,
+  "from_ns": 0,
+  "to_ns": 10,
+  "needs": [
+   "equil-M-water"
+  ]
+ },
+ "found": {
+  "resumed": "start",
+  "ns_per_day": 458.8879429223855
+ },
+ "seconds": 1921.057207107544,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

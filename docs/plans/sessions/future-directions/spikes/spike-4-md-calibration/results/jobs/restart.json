@@ -1,0 +1,24 @@
+{
+ "job": {
+  "id": "restart",
+  "kind": "restart",
+  "model": "M",
+  "needs": [],
+  "resume": "survival",
+  "alone": true
+ },
+ "found": {
+  "from_ns": 6,
+  "temperature_K": 300.1924098390288,
+  "how": "checkpoint",
+  "bit_for_bit": {
+   "positions": true,
+   "velocities": true,
+   "box": true
+  }
+ },
+ "seconds": 229.22738766670227,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "T4"
+}

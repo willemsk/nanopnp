@@ -1,0 +1,638 @@
+{
+ "runtimes": {},
+ "closed": [
+  {
+   "name": "nanopnp-s4-dev",
+   "accelerator": "T4",
+   "created": 1797979002.2350352,
+   "deleted": 1797981824.316851,
+   "how": "deleted by the session"
+  },
+  {
+   "name": "nanopnp-s4-surv",
+   "accelerator": "T4",
+   "created": 1797981824.4508932,
+   "deleted": 1797985948.1064267,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-surv2",
+   "accelerator": "T4",
+   "created": 1797986064.4576824,
+   "deleted": 1797988292.2030466,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-surv3",
+   "accelerator": "T4",
+   "created": 1797988905.2306318,
+   "deleted": 1797996519.1293087,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-wd1",
+   "accelerator": "T4",
+   "created": 1797996519.7382598,
+   "deleted": 1797997181.9372637,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-wd2",
+   "accelerator": "T4",
+   "created": 1797997182.0321512,
+   "deleted": 1797997479.148844,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-wd3",
+   "accelerator": "T4",
+   "created": 1797997486.2118213,
+   "deleted": 1797997563.9327831,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-gl4",
+   "accelerator": "L4",
+   "created": 1797997564.054553,
+   "deleted": 1797997864.7742124,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-ga100",
+   "accelerator": "A100",
+   "created": 1797998418.7067916,
+   "deleted": 1797998651.3011534,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-l4gate",
+   "accelerator": "L4",
+   "created": 1797999174.728572,
+   "deleted": 1797999545.526039,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-prod1",
+   "accelerator": "L4",
+   "created": 1798008698.0824869,
+   "deleted": 1798089187.2157602,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-prod2",
+   "accelerator": "L4",
+   "created": 1798089187.327028,
+   "deleted": 1798159812.735019,
+   "how": "released itself or was reclaimed"
+  },
+  {
+   "name": "nanopnp-s4-prod3",
+   "accelerator": "L4",
+   "created": 1798159823.4687612,
+   "deleted": 1798183088.1583595,
+   "how": "released itself or was reclaimed"
+  }
+ ],
+ "jobs": {
+  "smoke": {
+   "state": "lost",
+   "runtime": null,
+   "done_ns": null,
+   "lost": true
+  },
+  "check": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "time-M-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-M-b1-file": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-O-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-M-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-O-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-M-water": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-O-water": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-M-wall": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-M-stress": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "time-M-large": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "again-M-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "again-O-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "again-M-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "again-O-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "again-M-water": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "pair0-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "pair1-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "mps0-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "mps1-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "mps0-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "mps1-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev"
+  },
+  "mps0-wall-W1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "mps1-wall-W1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-dev",
+   "done_ns": null
+  },
+  "survival": {
+   "state": "lost",
+   "runtime": null,
+   "done_ns": 6,
+   "lost": true
+  },
+  "survival-2": {
+   "state": "lost",
+   "runtime": null,
+   "done_ns": 5,
+   "lost": true
+  },
+  "survival-3": {
+   "state": "done",
+   "runtime": "nanopnp-s4-surv3",
+   "done_ns": 29
+  },
+  "restart": {
+   "state": "done",
+   "runtime": "nanopnp-s4-wd2",
+   "done_ns": null
+  },
+  "idle": {
+   "state": "lost",
+   "runtime": null,
+   "done_ns": 1,
+   "lost": true
+  },
+  "time-L4-large": {
+   "state": "done",
+   "runtime": "nanopnp-s4-gl4",
+   "done_ns": null
+  },
+  "time-A100-large": {
+   "state": "done",
+   "runtime": "nanopnp-s4-ga100",
+   "done_ns": null
+  },
+  "L4-mps0-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-l4gate",
+   "done_ns": null
+  },
+  "L4-mps1-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-l4gate",
+   "done_ns": null
+  },
+  "L4-mps0-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-l4gate",
+   "done_ns": null
+  },
+  "L4-mps1-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-l4gate",
+   "done_ns": null
+  },
+  "L4-mps0-wall-W1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-l4gate"
+  },
+  "L4-mps1-wall-W1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-l4gate"
+  },
+  "equil-M-water": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": null
+  },
+  "equil-O-water": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": null
+  },
+  "water-M-r0-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 1
+  },
+  "water-M-r1-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 1
+  },
+  "water-M-r2-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "water-O-r0-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "water-O-r1-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "water-O-r2-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "equil-M-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": null
+  },
+  "equil-O-b1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": null
+  },
+  "b1-M-r0-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 9
+  },
+  "b1-O-r0-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 9
+  },
+  "b1-M-r1-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b1-O-r1-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b1-M-r2-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 2
+  },
+  "b1-O-r2-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 2
+  },
+  "b1-M-r3-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 17
+  },
+  "b1-O-r3-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 16
+  },
+  "b1-M-r4-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b1-O-r4-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b1-M-r0-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 31
+  },
+  "b1-O-r0-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 31
+  },
+  "b1-M-r1-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b1-O-r1-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b1-M-r2-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 26
+  },
+  "b1-O-r2-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 26
+  },
+  "b1-M-r3-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b1-O-r3-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b1-M-r4-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 21
+  },
+  "b1-O-r4-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 21
+  },
+  "stress-M-r0": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": null
+  },
+  "stress-M-r1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": null
+  },
+  "stress-M-r2": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "equil-O-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b01-O-r0-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 16
+  },
+  "b01-O-r1-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 11
+  },
+  "b01-O-r2-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 7
+  },
+  "b01-O-r3-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 18
+  },
+  "equil-M-b01": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "equil-wall-W2p": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "b01-M-r0-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 5
+  },
+  "b01-M-r1-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 16
+  },
+  "b01-M-r2-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 12
+  },
+  "b01-M-r3-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": 7
+  },
+  "equil-wall-W1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1"
+  },
+  "equil-wall-W2": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod1",
+   "done_ns": null
+  },
+  "b01-M-r4-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 15
+  },
+  "b01-O-r4-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 15
+  },
+  "b01-M-r0-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 30
+  },
+  "b01-O-r0-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 30
+  },
+  "b01-M-r1-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 26
+  },
+  "b01-O-r1-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 26
+  },
+  "b01-M-r2-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 37
+  },
+  "b01-O-r2-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 37
+  },
+  "b01-M-r3-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 32
+  },
+  "b01-O-r3-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 32
+  },
+  "b01-M-r4-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 28
+  },
+  "b01-O-r4-20": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 28
+  },
+  "wall-W2p-r0": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 3
+  },
+  "wall-W2p-r1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 3
+  },
+  "wall-W2p-r2": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 7
+  },
+  "wall-W2p-r3": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 7
+  },
+  "wall-W2p-r4": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2"
+  },
+  "wall-W1-r0": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2"
+  },
+  "wall-W1-r1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": null
+  },
+  "wall-W1-r2": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": null
+  },
+  "wall-W1-r3": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 4
+  },
+  "wall-W1-r4": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod2",
+   "done_ns": 4
+  },
+  "wall-W2-r0": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod3"
+  },
+  "wall-W2-r1": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod3"
+  },
+  "wall-W2-r2": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod3",
+   "done_ns": 3
+  },
+  "wall-W2-r3": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod3",
+   "done_ns": 3
+  },
+  "wall-W2-r4": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod3",
+   "done_ns": 5
+  },
+  "equil-M-large": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod3"
+  },
+  "large-M-r0-00": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod3",
+   "done_ns": 6
+  },
+  "large-M-r0-10": {
+   "state": "done",
+   "runtime": "nanopnp-s4-prod3"
+  }
+ },
+ "t4_hours": 78.212,
+ "units": 139.141
+}

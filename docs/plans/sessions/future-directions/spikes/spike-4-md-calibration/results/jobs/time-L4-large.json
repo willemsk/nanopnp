@@ -1,0 +1,21 @@
+{
+ "job": {
+  "id": "time-L4-large",
+  "kind": "timing",
+  "model": "M",
+  "system": "large",
+  "alone": true,
+  "needs": []
+ },
+ "found": {
+  "system": "large",
+  "model": "M",
+  "particles": 66660,
+  "bare_ns_per_day": 173.49050364716697,
+  "sampled_ns_per_day": 165.00474240442787
+ },
+ "seconds": 143.1970353126526,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

@@ -1,0 +1,22 @@
+{
+ "job": {
+  "id": "L4-mps1-b01",
+  "kind": "timing",
+  "model": "M",
+  "system": "b01",
+  "waters": 7600,
+  "seconds": 60,
+  "needs": []
+ },
+ "found": {
+  "system": "b01",
+  "model": "M",
+  "particles": 17780,
+  "bare_ns_per_day": 231.72289991399933,
+  "sampled_ns_per_day": 233.72159371927359
+ },
+ "seconds": 68.63635730743408,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

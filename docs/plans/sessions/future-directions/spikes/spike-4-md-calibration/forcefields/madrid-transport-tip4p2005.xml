@@ -1,0 +1,69 @@
+<ForceField>
+ <!--
+  Model M of Spike 4: TIP4P/2005 water with the Madrid-Transport Na+ and Cl- (charges of 0.75 e).
+
+  Water. Abascal and Vega, J. Chem. Phys. 123, 234505 (2005): O-H 0.09572 nm, H-O-H 104.52 degrees,
+  O-M 0.01546 nm, sigma 0.31589 nm, epsilon/k_B 93.2 K, q_H 0.5564 e. Read here from Table I of Tazi
+  et al., arXiv 1204.2501 (geometry, sigma and charge; epsilon 0.1852 kcal/mol), and from Table I of
+  Blazquez, Conde and Vega, arXiv 2512.22571 (sigma, epsilon 0.7749 kJ/mol and the charges).
+  The virtual site's weight is 0.01546/(2 cos(104.52/2 degrees) 0.09572).
+
+  Ions. Blazquez, Conde and Vega, arXiv 2512.22571 (J. Chem. Phys. 158, 054505 (2023)), Table II,
+  the rows "Model q = 0.75 (Madrid-Transport)", repeated in its Table X. The paper gives each ion's
+  own sigma and epsilon, its terms with the water's oxygen, and the Na-Cl term. No pair is left to
+  the Lorentz-Berthelot rule: all six are written out below, because OpenMM applies the rule to a
+  pair left out and says nothing.
+ -->
+ <AtomTypes>
+  <Type name="tip4p2005-O" class="OW" element="O" mass="15.9994"/>
+  <Type name="tip4p2005-H" class="HW" element="H" mass="1.008"/>
+  <Type name="tip4p2005-M" class="MW" mass="0"/>
+  <Type name="madrid-Na" class="Na" element="Na" mass="22.98977"/>
+  <Type name="madrid-Cl" class="Cl" element="Cl" mass="35.453"/>
+ </AtomTypes>
+ <Residues>
+  <Residue name="HOH">
+   <Atom name="O" type="tip4p2005-O" charge="0"/>
+   <Atom name="H1" type="tip4p2005-H" charge="0.5564"/>
+   <Atom name="H2" type="tip4p2005-H" charge="0.5564"/>
+   <Atom name="M" type="tip4p2005-M" charge="-1.1128"/>
+   <VirtualSite type="average3" siteName="M" atomName1="O" atomName2="H1" atomName3="H2" weight1="0.7361244636169074" weight2="0.1319377681915463" weight3="0.1319377681915463"/>
+   <Bond atomName1="O" atomName2="H1"/>
+   <Bond atomName1="O" atomName2="H2"/>
+  </Residue>
+  <Residue name="NA">
+   <Atom name="NA" type="madrid-Na" charge="0.75"/>
+  </Residue>
+  <Residue name="CL">
+   <Atom name="CL" type="madrid-Cl" charge="-0.75"/>
+  </Residue>
+ </Residues>
+ <!-- The water is rigid: the two forces below give the constraints their lengths and nothing else. -->
+ <HarmonicBondForce>
+  <Bond class1="OW" class2="HW" length="0.09572" k="462750.4"/>
+ </HarmonicBondForce>
+ <HarmonicAngleForce>
+  <Angle class1="HW" class2="OW" class3="HW" angle="1.8242181341844732" k="836.8"/>
+ </HarmonicAngleForce>
+ <NonbondedForce coulomb14scale="1.0" lj14scale="1.0">
+  <UseAttributeFromResidue name="charge"/>
+  <Atom type="tip4p2005-O" sigma="1" epsilon="0"/>
+  <Atom type="tip4p2005-H" sigma="1" epsilon="0"/>
+  <Atom type="tip4p2005-M" sigma="1" epsilon="0"/>
+  <Atom type="madrid-Na" sigma="1" epsilon="0"/>
+  <Atom type="madrid-Cl" sigma="1" epsilon="0"/>
+ </NonbondedForce>
+ <LennardJonesForce lj14scale="1.0" useDispersionCorrection="True">
+  <Atom type="tip4p2005-O" sigma="0.31589" epsilon="0.7749"/>
+  <Atom type="tip4p2005-H" sigma="1" epsilon="0"/>
+  <Atom type="tip4p2005-M" sigma="1" epsilon="0"/>
+  <Atom type="madrid-Na" sigma="0.221737" epsilon="1.472356"/>
+  <Atom type="madrid-Cl" sigma="0.469906" epsilon="0.076923"/>
+  <NBFixPair type1="tip4p2005-O" type2="tip4p2005-O" sigma="0.31589" epsilon="0.7749"/>
+  <NBFixPair type1="madrid-Na" type2="madrid-Na" sigma="0.221737" epsilon="1.472356"/>
+  <NBFixPair type1="madrid-Cl" type2="madrid-Cl" sigma="0.469906" epsilon="0.076923"/>
+  <NBFixPair type1="madrid-Na" type2="tip4p2005-O" sigma="0.238725" epsilon="0.793388"/>
+  <NBFixPair type1="madrid-Cl" type2="tip4p2005-O" sigma="0.407631" epsilon="0.061983"/>
+  <NBFixPair type1="madrid-Na" type2="madrid-Cl" sigma="0.258012" epsilon="1.438894"/>
+ </LennardJonesForce>
+</ForceField>

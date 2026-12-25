@@ -1,0 +1,18 @@
+{
+ "b1": {
+  "ns_per_t4_hour": 26.28927741542238,
+  "state point_h": 9.993621418920346,
+  "state point": "cheap",
+  "decided by": "transport number",
+  "friction_h": 25.168730847015887,
+  "friction": "cheap"
+ },
+ "b01": {
+  "ns_per_t4_hour": 8.52456873456707,
+  "state point_h": 72.041615325481,
+  "state point": "rentable",
+  "decided by": "transport number",
+  "friction_h": 192.00646758156307,
+  "friction": "rentable"
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "Onsager: mean and spread of (estimate - exact)/SE over 12 states": {
+  "conductivity": [
+   -0.2596935225192105,
+   0.9618623690545611
+  ],
+  "transport number": [
+   -0.4008062651903197,
+   1.016533255606832
+  ],
+  "salt diffusion": [
+   0.3661270652033873,
+   0.6924120671082228
+  ],
+  "friction share": [
+   0.5445897936810945,
+   0.7459320332845599
+  ],
+  "L++": [
+   -0.11021021219455211,
+   0.6739848029413041
+  ],
+  "L--": [
+   0.3044600216087554,
+   1.1998983502590022
+  ],
+  "L+-": [
+   0.525306651506829,
+   0.7170354332317994
+  ]
+ },
+ "v1's friction share, by the law and by the estimator": [
+  0.25636557599941445,
+  0.25636557599941434
+ ],
+ "permittivity, exact 57": [
+  58.23119995354371,
+  0.9273508498277319
+ ],
+ "peak, exact 0.2934 nm": 0.29340258462991825,
+ "first minimum of a double layer near 0.35 nm": 0.34500000000000003,
+ "marks": [
+  "holds",
+  "fails",
+  "undecided"
+ ],
+ "targets at 0, 0.1 and 1 M": [
+  {
+   "density": 997.0,
+   "viscosity": 0.0008904,
+   "permittivity": 78.15,
+   "conductivity": 0.0,
+   "transport number": NaN,
+   "D Na+": 1.334e-09,
+   "D Cl-": 2.032e-09
+  },
+  {
+   "density": 1001.0287284469998,
+   "viscosity": 0.0008995519208770591,
+   "permittivity": 77.00039471491102,
+   "conductivity": 1.0671664050141072,
+   "transport number": 0.38495558120845635,
+   "D Na+": 1.2826787448308189e-09,
+   "D Cl-": 1.9474781218779737e-09
+  },
+  {
+   "density": 1036.7355347,
+   "viscosity": 0.0009774482642399998,
+   "permittivity": 67.02648408110956,
+   "conductivity": 8.588118105855564,
+   "transport number": 0.36619442160693544,
+   "D Na+": 1.2295384161628076e-09,
+   "D Cl-": 1.7701890408572177e-09
+  }
+ ]
+}

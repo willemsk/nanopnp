@@ -1,0 +1,17 @@
+{
+ "job": {
+  "id": "equil-O-b01",
+  "kind": "equilibrate",
+  "model": "O",
+  "system": "b01",
+  "needs": []
+ },
+ "found": {
+  "edge_nm": 5.1113162377807715,
+  "ns_per_day": 323.26451862214054
+ },
+ "seconds": 538.2454159259796,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

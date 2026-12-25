@@ -1,0 +1,20 @@
+{
+ "blocks": 75,
+ "off-diagonals": [
+  0.000713383810412337,
+  2.2782534411169583e-05
+ ],
+ "normal-stress differences": [
+  0.000669023700924539,
+  2.2453318535042425e-05
+ ],
+ "five components": [
+  0.000695639766617218,
+  1.6207899634193895e-05
+ ],
+ "mean of the two families": 0.000691203755668438,
+ "families agree": true,
+ "within 15 %": false,
+ "t*_ns": 3.2571362525209318,
+ "valid": false
+}

@@ -1,0 +1,21 @@
+{
+ "job": {
+  "id": "again-O-b01",
+  "kind": "timing",
+  "model": "O",
+  "system": "b01",
+  "alone": true,
+  "needs": []
+ },
+ "found": {
+  "system": "b01",
+  "model": "O",
+  "particles": 17780,
+  "bare_ns_per_day": 177.95783698616734,
+  "sampled_ns_per_day": 176.96092044974435
+ },
+ "seconds": 122.41328287124634,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "T4"
+}

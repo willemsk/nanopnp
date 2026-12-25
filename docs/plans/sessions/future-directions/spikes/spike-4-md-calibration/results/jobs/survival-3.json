@@ -1,0 +1,19 @@
+{
+ "job": {
+  "id": "survival-3",
+  "kind": "survival",
+  "model": "M",
+  "seconds": 7200,
+  "alone": true,
+  "needs": []
+ },
+ "found": {
+  "resumed": "start",
+  "ns": 33,
+  "ns_per_day": 393.6094475013794
+ },
+ "seconds": 7256.18510389328,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "T4"
+}

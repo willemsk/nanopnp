@@ -1,0 +1,25 @@
+{
+ "job": {
+  "id": "equil-wall-W1",
+  "kind": "wall-equilibrate",
+  "variant": "W1",
+  "waters_from": "W2p",
+  "fixed": true,
+  "needs": [
+   "equil-M-water",
+   "equil-M-b1",
+   "equil-M-b01",
+   "equil-wall-W2p"
+  ]
+ },
+ "found": {
+  "waters": 7508,
+  "density": 1007.3268039426077,
+  "wanted": 1004.7130659407401,
+  "molality": 0.1988132851332689
+ },
+ "seconds": 638.3052875995636,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

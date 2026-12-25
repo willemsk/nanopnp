@@ -1,0 +1,21 @@
+{
+ "job": {
+  "id": "b01-O-r2-20",
+  "kind": "bulk",
+  "model": "O",
+  "system": "b01",
+  "replica": 2,
+  "from_ns": 20,
+  "to_ns": 40,
+  "needs": [],
+  "resume": "b01-O-r2-00"
+ },
+ "found": {
+  "resumed": "checkpoint",
+  "ns_per_day": 220.23562117051642
+ },
+ "seconds": 7846.940078258514,
+ "openmm": "8.6.1.dev-b399af4",
+ "platform": "CUDA",
+ "gpu": "L4"
+}

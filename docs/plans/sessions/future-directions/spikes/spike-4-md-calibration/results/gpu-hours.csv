@@ -1,0 +1,15 @@
+runtime,accelerator,created_utc,until_utc,hours,t4_hours,units,ended
+nanopnp-s4-dev,T4,2026-12-22T22:36:42Z,2026-12-22T23:23:44Z,0.784,0.784,0.941,deleted by the session
+nanopnp-s4-surv,T4,2026-12-22T23:23:44Z,2026-12-23T00:32:28Z,1.145,1.145,1.375,released itself or was reclaimed
+nanopnp-s4-surv2,T4,2026-12-23T00:34:24Z,2026-12-23T01:11:32Z,0.619,0.619,0.743,released itself or was reclaimed
+nanopnp-s4-surv3,T4,2026-12-23T01:21:45Z,2026-12-23T03:28:39Z,2.115,2.115,2.538,released itself or was reclaimed
+nanopnp-s4-wd1,T4,2026-12-23T03:28:39Z,2026-12-23T03:39:41Z,0.184,0.184,0.221,released itself or was reclaimed
+nanopnp-s4-wd2,T4,2026-12-23T03:39:42Z,2026-12-23T03:44:39Z,0.083,0.083,0.099,released itself or was reclaimed
+nanopnp-s4-wd3,T4,2026-12-23T03:44:46Z,2026-12-23T03:46:03Z,0.022,0.022,0.026,released itself or was reclaimed
+nanopnp-s4-gl4,L4,2026-12-23T03:46:04Z,2026-12-23T03:51:04Z,0.084,0.125,0.228,released itself or was reclaimed
+nanopnp-s4-ga100,A100,2026-12-23T04:00:18Z,2026-12-23T04:04:11Z,0.065,0.323,0.452,released itself or was reclaimed
+nanopnp-s4-l4gate,L4,2026-12-23T04:12:54Z,2026-12-23T04:19:05Z,0.103,0.154,0.281,released itself or was reclaimed
+nanopnp-s4-prod1,L4,2026-12-23T06:51:38Z,2026-12-24T05:13:07Z,22.358,33.537,61.038,released itself or was reclaimed
+nanopnp-s4-prod2,L4,2026-12-24T05:13:07Z,2026-12-25T00:50:12Z,19.618,29.427,53.558,released itself or was reclaimed
+nanopnp-s4-prod3,L4,2026-12-25T00:50:23Z,2026-12-25T07:18:08Z,6.462,9.694,17.642,released itself or was reclaimed
+total,,,,,78.212,139.141,
