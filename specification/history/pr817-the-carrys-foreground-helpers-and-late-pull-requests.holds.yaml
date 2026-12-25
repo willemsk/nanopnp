@@ -1,2 +1,2 @@
 RUL-p817-1: '§8.4.4; `.claude/skills/np-carry/SKILL.md` §1, §3, §4 and §5; `.claude/workflow/helper.md`; `.claude/skills/np-implement/SKILL.md`, *Finishing*'
-RUL-p817-2: '§8.4.4; `.claude/skills/np-carry/SKILL.md` §2, §3, §4 and §5; `.claude/workflow/helper.md`; `.claude/workflow/lanes.md`, *The fan-out*; its rule that no land overlaps a helper amended by RUL-p988-2'
+RUL-p817-2: '§8.4.4; `.claude/skills/np-carry/SKILL.md` §2, §3, §4 and §5; `.claude/workflow/helper.md`; `.claude/workflow/lanes.md`, *The fan-out*; its rule that no land overlaps a helper amended by RUL-p988-2, and its one helper at a time by RUL-p1078-1 for a stack'

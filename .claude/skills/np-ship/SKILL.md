@@ -55,7 +55,7 @@ Land every pre-review commit, then write the PR's base and head SHAs (a stack pa
 gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=<head branch> -f 'inputs[early]=true'
 ```
 
-**The hunt** (§8.2.61 BK1, BK2): With the recorded head checked out, invoke the skill directly from this session, never inside an `Agent`, because the skill starts agents of its own, and inside a helper these would lie below the two layers that `.claude/settings.json` allows. Name the two recorded SHAs, not the branch, so that a later push cannot change what the hunt reads. Its two `--include` options keep the minor findings and those in older code, which the skill otherwise leaves out without saying so (RUL-p1078-3, RUL-p1078-4). Keep its findings exactly as returned, each with `file:line` and its claim, or `none`.
+**The hunt** (§8.2.61 BK1, BK2): Invoke the skill directly from this session, never inside an `Agent`, because the skill starts agents of its own, and inside a helper these would lie below the two layers that `.claude/settings.json` allows. Name the two recorded SHAs, not the branch, so that a later push cannot change what the hunt reads. Its two `--include` options keep the minor findings and those in older code, which the skill otherwise leaves out without saying so (RUL-p1078-3, RUL-p1078-4). Keep its findings exactly as returned, each with `file:line` and its claim, or `none`.
 
 ```
 Skill(skill="code-review", args="high --max-findings all --include-nits --include-pre-existing <base sha>...<head sha> -- Report only: edit, commit and write nothing. Static review: run no tests, benchmark, sweep, gate.sh or pytest --nightly.")
