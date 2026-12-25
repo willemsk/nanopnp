@@ -965,3 +965,58 @@ private artifact holds the complete deck of 70 slides from that commit.
 
 **Not checked:** the storyboard against the spikes' reports again; every combination of
 controls; other window sizes and browsers; a screen reader.
+
+## Spike 4's slot: the one check of the new text, at `52ed9d3b`
+
+**Status:** record of the parent session, 25 December 2026, under [ruling 15](ruling-15.md). The
+writer filled Spike 4's slot at `40bd4190` and `8c8d90e8` on `claude/report-out` (head
+`52ed9d3b`): the report stood at 16,921 words with 1,999 in *In brief*, and the deck at 73 slides,
+with 4-04 to 4-07 and the static figures S4-1, S4-2 and S4-3 new. One fresh checker on Opus 5.6
+at high effort, in its own worktree, read the new and changed text alone against Spike 4's report
+at `9d404b20` and its check at `5c3efe95`.
+
+**The result: every number and every registered word is right, and nine places said more than
+their source or left a builder to guess.** Each numeral traces to a source with its value, unit,
+sign, model and error. The four statements are word for word in the report's section, the front
+table, the notes of 4-07 and the notes of C-02, each *held by a kernel call at each poll*. No
+ruling of the author on the result is invented. Nothing stale remains. Every limit holds. The
+checker redid the arithmetic from the committed files: 84.9 and 98.4 compute units for the state
+points, 263.7, 260.6 and 280.9 for the friction, which is nowhere given as an addition, and 87 %
+for the box term.
+
+| Place | What the checker found |
+|---|---|
+| Report, *Limits* | "Lengths differ by at most 1.3 times" had lost "at the same concentration, for the state point"; the friction's differ by 1.6 |
+| Report, 4-05, S4-1 | "The conductivity is right to 3 %" did not say that it is scored with whole charges; with the charges as simulated it is 4.62 S/m for 8.41 |
+| 4-04, title | "No cost is beyond renting", where the viscosity has no class and nothing below 0.1 mol/kg is classed |
+| 4-04, 4-07, C-02 | "Rented GPUs" in general, where the registered statement and the evidence are Colab, on one account |
+| 4-04, S4-2, report | The range of a cost was "by the statistics"; it is the range at 95 % from the blocks alone, and finding 7 puts two costs outside it |
+| Report, finding 1 | The window of 5 to 50 ps, which is the evidence for "probably real", was missing |
+| Report, *The author's rulings* | Spike 4's line had lost what its rulings decide, cut for the 2,000 words |
+| C-03, notes | Entries 10 and 11 had no detail |
+| S4-3 and 4-06 | The classes along the curve had no distances between 0.85 and 1.0 nm, and no file holds a standard error away from 0.575 nm |
+
+Thirteen smaller points went with them: a line too long, "every bulk property" for a state
+point, "Neither model fails G1 or G2" where one model took G2, the 19 % without "against the
+model's published value", "check" used for a poll, and the like.
+
+**The repairs.** The writer repaired all but one in one pass, at `fd6a59d6`: the report has
+16,989 words, *In brief* 1,999, and the deck 73 slides. The parent session read the whole change
+of `report.md`, `deck.md` and `figures.md` against the list, and it holds. The point left is the
+checker's eighteenth: 4-06 keeps its words, at 38 of 40, and says in its notes that the spike
+does not show which wall is nearer to a real one.
+
+**What the repairs cost elsewhere.** To keep the limits the writer shortened checked text: in
+*In brief*, the lines of the rulings on Spikes 5b and 5c and the sentence before the rulings; in
+the notes of C-03, entries 1 to 9, which lost that the gate "only took note", that Spike 5b
+supplied the exact distance, and the word "withdrew" in entry 8; and in the notes of 4-05, what
+blocks longer than 2 ns do. The parent session read each and found no fact changed.
+
+**A departure the parent session allowed.** *What the spikes found beside their questions* moved,
+word for word, out of *In brief* to a section of its own after Spike 4's, because *In brief*
+would otherwise pass the 2,000 words of [ruling 3](ruling-3.md). The brief puts it in the front
+part. The author is told.
+
+**Not checked:** the renumbered rows of `deck-sources.md` for the other spikes; the literature
+values against their papers; any built slide or figure, which the builder now builds from
+`fd6a59d6`.
