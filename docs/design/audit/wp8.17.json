@@ -1,0 +1,227 @@
+{
+  "about": "The workbench's states measured against the Phase 8 plan's criterion 4 (WP8.17, item 20), on 25 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores: 197 states of eight states files, at 1440 x 900 unless a state names its own size. The frame's file holds the new ones: the guided route a step each, at 1440 x 900, 900 x 700 and 320 x 256, the first study's panel, the start page, and a study's deletion with its clean-up. The suites' files were run again because their empty tables, plots, maps and molecules gained a button. render_workbench.py --kit <r> --states <copy without measures> --json --only k1,k2,cut,words,k3,k11 --shots <r>/shots over each file. The Library's, Physics', Continuum's and Meso's runs read commit 7517338 and the others dfb6feb, which changes in those four screens nothing but the mark that a write carries; the frame's run stood one style of the empty project map before it, and its one state with that map, deleted-ask, was run again there. The shared views' own file was not run: the package gives a view its button alone, which the suites' states show. K4 is the walk (wp8.17-criteria.md).",
+  "marks": {
+    "K1": {
+      "met": true,
+      "failing": 0,
+      "runs": {
+        "frame": 118,
+        "library": 22,
+        "physics": 30,
+        "continuum": 28,
+        "meso": 42,
+        "molecular": 40,
+        "study": 70,
+        "analysis": 42
+      }
+    },
+    "K2": {
+      "met": true,
+      "failing": 0,
+      "runs": {
+        "frame": 236,
+        "library": 44,
+        "physics": 60,
+        "continuum": 56,
+        "meso": 84,
+        "molecular": 80,
+        "study": 140,
+        "analysis": 84
+      },
+      "note": "Molecular's new-model failed 2 of 4 runs before its script was changed, at the compact density: 1.07:1 and 1.1:1 for the fold button of Chains. It is the hover fill, which the pointer drew where the state's click had left it; with the pointer rested there, the code before this package (9b80261) reads the same two numbers. A hover fill names no control and no state, so it needs no 3:1. The state now presses its button by Enter, as three others do since WP8.16."
+    },
+    "cut": {
+      "met": true,
+      "failing": 0,
+      "runs": {
+        "frame": 236,
+        "library": 44,
+        "physics": 60,
+        "continuum": 56,
+        "meso": 84,
+        "molecular": 80,
+        "study": 140,
+        "analysis": 84
+      },
+      "listed": [
+        "differences: Diff with",
+        "file-dialog: File"
+      ]
+    },
+    "words": {
+      "met": true,
+      "failing": 0,
+      "runs": {
+        "frame": 60,
+        "library": 11,
+        "physics": 15,
+        "continuum": 14,
+        "meso": 21,
+        "molecular": 20,
+        "study": 35,
+        "analysis": 21
+      }
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "frame": {
+          "light": "32 of 32",
+          "dark": "32 of 32"
+        },
+        "library": {
+          "light": "19 of 19",
+          "dark": "19 of 19"
+        },
+        "physics": {
+          "light": "20 of 20",
+          "dark": "20 of 20"
+        },
+        "continuum": {
+          "light": "17 of 17",
+          "dark": "17 of 17"
+        },
+        "meso": {
+          "light": "26 of 26",
+          "dark": "26 of 26"
+        },
+        "molecular": {
+          "light": "22 of 22",
+          "dark": "22 of 22"
+        },
+        "study": {
+          "light": "35 of 35",
+          "dark": "35 of 35"
+        },
+        "analysis": {
+          "light": "14 of 14",
+          "dark": "14 of 14"
+        }
+      },
+      "regions": "the six reached both ways in each file and theme",
+      "presses": {
+        "frame": {
+          "light": [
+            25,
+            26
+          ],
+          "dark": [
+            25,
+            26
+          ]
+        },
+        "library": {
+          "light": [
+            19,
+            20
+          ],
+          "dark": [
+            19,
+            20
+          ]
+        },
+        "physics": {
+          "light": [
+            36,
+            36
+          ],
+          "dark": [
+            36,
+            36
+          ]
+        },
+        "continuum": {
+          "light": [
+            47,
+            47
+          ],
+          "dark": [
+            47,
+            47
+          ]
+        },
+        "meso": {
+          "light": [
+            61,
+            62
+          ],
+          "dark": [
+            61,
+            62
+          ]
+        },
+        "molecular": {
+          "light": [
+            65,
+            55
+          ],
+          "dark": [
+            53,
+            55
+          ]
+        },
+        "study": {
+          "light": [
+            67,
+            73
+          ],
+          "dark": [
+            67,
+            73
+          ]
+        },
+        "analysis": {
+          "light": [
+            51,
+            52
+          ],
+          "dark": [
+            51,
+            52
+          ]
+        }
+      },
+      "note": "The frame's keys gained four, over the guided route: opened from the palette, stepped back from the run to the bias, its box reached by Show it, and left by Escape."
+    },
+    "K4": {
+      "met": true,
+      "pass": 45,
+      "fail": 0,
+      "not_applicable": 10,
+      "walk": "wp8.17-criteria.md"
+    },
+    "K11": {
+      "met": true,
+      "files": "all eight"
+    }
+  },
+  "dimming": {
+    "about": "The page stays in use under the route's ring, whose shadow dims it, and the kit reads each colour as set. The ratios are computed from docs/design/tokens.css under black of the opacity given, over the text colours on --panel, --bg and --sel and over --control-edge on --panel and --bg; web/tests/frame/route.test.ts holds them (VER-126 (l)).",
+    "before, 25 %": {
+      "least text": {
+        "light": 4.1,
+        "dark": 4.09
+      },
+      "least control edge": {
+        "light": 3.15,
+        "dark": 2.51
+      }
+    },
+    "now, 12 %": {
+      "least text": {
+        "light": 4.64,
+        "dark": 5.09
+      },
+      "least control edge": {
+        "light": 3.41,
+        "dark": 3.04
+      }
+    }
+  },
+  "faults_fixed": [
+    "The guided route dimmed the page by a quarter, which took text on a selected row under 4.5:1 and a control's edge in the dark theme under 3:1. It dims by 12 %.",
+    "After the shown study was deleted, Study kept a blank view area. The project map opens in its place.",
+    "The button of the project map without a study was drawn as plain text at the far edge. It has the shared button's edge and stands beside its sentence."
+  ],
+  "page_errors": 0
+}

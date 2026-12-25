@@ -1,0 +1,602 @@
+{
+ "title": "WP8.17 The guided route",
+ "lede": "A new user can now start from a structure and be led, one step at a time, to a conductance. Every empty screen has a button that leads to what is missing, and a study can be deleted. The screens are of a charged tube and of the example pore, at 1440 by 900 pixels. Two cards show the same part as it was before this package. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, the guided route",
+ "earlier": {
+  "render": "docs/design/route/round-1/earlier",
+  "label": "Before this package"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-*-320-light"
+  ],
+  "why": "The dark screens and the narrow ones were measured for contrast, targets, cut text and scrolling, and hold no choice of their own.",
+  "members": [
+   "frame-deleted-ask-dark",
+   "frame-deleted-tree-dark",
+   "frame-empty-analysis-dark",
+   "frame-empty-continuum-dark",
+   "frame-empty-library-dark",
+   "frame-empty-map-dark",
+   "frame-empty-meso-dark",
+   "frame-empty-molecular-dark",
+   "frame-empty-physics-dark",
+   "frame-empty-runs-dark",
+   "frame-empty-study-dark",
+   "frame-example-made-dark",
+   "frame-first-study-320-dark",
+   "frame-first-study-320-light",
+   "frame-first-study-dark",
+   "frame-new-model-dark",
+   "frame-pqr-dark",
+   "frame-route-bias-dark",
+   "frame-route-charges-dark",
+   "frame-route-conductance-dark",
+   "frame-route-mesh-dark",
+   "frame-route-queue-dark",
+   "frame-route-run-900-dark",
+   "frame-route-run-dark",
+   "frame-route-salt-320-dark",
+   "frame-route-salt-320-light",
+   "frame-route-salt-dark",
+   "frame-route-structure-320-dark",
+   "frame-route-structure-320-light",
+   "frame-route-structure-dark",
+   "frame-start-first-dark",
+   "frame-store-dark",
+   "frame-study-delete-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "start",
+   "kind": "feel",
+   "shot": "frame-first-study-light",
+   "stands_for": [
+    "frame-first-study-light",
+    "frame-route-structure-light"
+   ],
+   "title": "An empty project",
+   "question": "This is what a new project shows. Is it clear what to do first?",
+   "hint": "One structure makes the study and its three models at once. The example pore needs no file of your own.",
+   "record": "D1, D2; WB-139, WB-151; RUL-8.17-2; VER-126 (a), (n).",
+   "file": "shots/frame-first-study-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-first-study-light",
+    "frame-route-structure-light"
+   ]
+  },
+  {
+   "id": "step",
+   "kind": "feel",
+   "shot": "frame-route-bias-light",
+   "stands_for": [
+    "frame-route-bias-light",
+    "frame-route-charges-light",
+    "frame-route-mesh-light",
+    "frame-route-salt-light"
+   ],
+   "title": "A step of the route",
+   "question": "The step lights one control, and its card says what to do. Is the lit control easy to find, and is the card in a good place?",
+   "hint": "The rest of the window is dimmed only a little, because you can still use and read all of it.",
+   "record": "D3; WB-08; VER-126 (l); the measure of 1.4.3 under the dimming.",
+   "file": "shots/frame-route-bias-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-route-bias-light",
+    "frame-route-charges-light",
+    "frame-route-mesh-light",
+    "frame-route-salt-light"
+   ]
+  },
+  {
+   "id": "end",
+   "kind": "feel",
+   "shot": "frame-route-conductance-light",
+   "stands_for": [
+    "frame-route-conductance-light",
+    "frame-route-queue-light"
+   ],
+   "title": "The end of the route",
+   "question": "The last card gives the conductance and lights the table that holds it. Does the route end well here?",
+   "hint": "The area above the table stays empty until you open a plot. On this step Finish and Leave the route do the same.",
+   "record": "D3; FR-36, QR-10; VER-126 (i), (k).",
+   "file": "shots/frame-route-conductance-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-route-conductance-light",
+    "frame-route-queue-light"
+   ]
+  },
+  {
+   "id": "unbuilt",
+   "kind": "feel",
+   "shot": "frame-empty-molecular-light",
+   "stands_for": [
+    "frame-empty-molecular-light",
+    "frame-example-made-light"
+   ],
+   "title": "A study with nothing built",
+   "question": "Each empty table and plot says what is missing and has one button that leads there. Does the screen read well with several of them?",
+   "hint": "The buttons here all lead to the same tool, whose Build is on the left.",
+   "record": "D4; WB-52, WB-75; VER-126 (j), (m).",
+   "file": "shots/frame-empty-molecular-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-empty-molecular-light",
+    "frame-example-made-light"
+   ]
+  },
+  {
+   "id": "start-page",
+   "kind": "detail",
+   "shot": "frame-start-first-light",
+   "stands_for": [
+    "frame-start-first-light"
+   ],
+   "title": "The route on the start page",
+   "question": "The guided route can now be started here. Would you find it, below the three other ways to begin?",
+   "hint": "It opens New project… first, and goes on in the project you make. It is in the Help menu too.",
+   "region": [
+    480,
+    50,
+    520,
+    460
+   ],
+   "record": "D3; RUL-8.17-2; WB-151.",
+   "before": {
+    "shot": "frame-start-first-light",
+    "region": [
+     480,
+     50,
+     520,
+     460
+    ],
+    "crop": [
+     468,
+     38,
+     544,
+     484
+    ],
+    "file": "cards/start-page-before.png"
+   },
+   "file": "shots/frame-start-first-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    468,
+    38,
+    544,
+    484
+   ],
+   "after": "cards/start-page-after.png",
+   "where": "cards/start-page-where.png",
+   "members": [
+    "frame-start-first-light"
+   ]
+  },
+  {
+   "id": "held",
+   "kind": "detail",
+   "shot": "frame-route-run-light",
+   "stands_for": [
+    "frame-route-run-light",
+    "frame-route-run-900-light"
+   ],
+   "title": "A step that waits",
+   "question": "Next cannot be pressed until the run has started, and the line above the buttons says why. Is that clear?",
+   "hint": "The lit button is the one to press.",
+   "region": [
+    250,
+    310,
+    460,
+    250
+   ],
+   "record": "D3; VER-126 (i), (l).",
+   "file": "shots/frame-route-run-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    238,
+    298,
+    484,
+    274
+   ],
+   "after": "cards/held-after.png",
+   "where": "cards/held-where.png",
+   "members": [
+    "frame-route-run-900-light",
+    "frame-route-run-light"
+   ]
+  },
+  {
+   "id": "molecule",
+   "kind": "detail",
+   "shot": "frame-new-model-light",
+   "stands_for": [
+    "frame-new-model-light"
+   ],
+   "title": "An empty molecule",
+   "question": "The sentence now has a button under it. Is it useful, beside the file boxes on the left?",
+   "hint": "You can still drop a file anywhere in the dashed box.",
+   "region": [
+    720,
+    400,
+    480,
+    140
+   ],
+   "record": "D4; WB-126; VER-126 (j), (m).",
+   "before": {
+    "shot": "frame-new-model-light",
+    "region": [
+     720,
+     400,
+     480,
+     140
+    ],
+    "crop": [
+     708,
+     388,
+     504,
+     164
+    ],
+    "file": "cards/molecule-before.png"
+   },
+   "file": "shots/frame-new-model-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    708,
+    388,
+    504,
+    164
+   ],
+   "after": "cards/molecule-after.png",
+   "where": "cards/molecule-where.png",
+   "members": [
+    "frame-new-model-light"
+   ]
+  },
+  {
+   "id": "meso",
+   "kind": "detail",
+   "shot": "frame-empty-meso-light",
+   "stands_for": [
+    "frame-empty-meso-light"
+   ],
+   "title": "Meso before the density",
+   "question": "The molecule, the map and the residues each have the button. Is one a view right, or would one for the screen be enough?",
+   "hint": "All three lead to Build density in the form.",
+   "region": [
+    480,
+    40,
+    955,
+    560
+   ],
+   "record": "D4; VER-126 (j).",
+   "file": "shots/frame-empty-meso-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    468,
+    28,
+    972,
+    584
+   ],
+   "after": "cards/meso-after.png",
+   "where": "cards/meso-where.png",
+   "members": [
+    "frame-empty-meso-light"
+   ]
+  },
+  {
+   "id": "mesh",
+   "kind": "detail",
+   "shot": "frame-empty-continuum-light",
+   "stands_for": [
+    "frame-empty-continuum-light",
+    "frame-empty-physics-light"
+   ],
+   "title": "Continuum before the mesh",
+   "question": "Does the button on the empty map lead you on well?",
+   "hint": "Go to Mesh moves to the form's main button, Build mesh. Physics has the same button, which goes to Region in Continuum.",
+   "region": [
+    480,
+    40,
+    955,
+    420
+   ],
+   "record": "D4; VER-126 (j), (m).",
+   "file": "shots/frame-empty-continuum-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    468,
+    28,
+    972,
+    444
+   ],
+   "after": "cards/mesh-after.png",
+   "where": "cards/mesh-where.png",
+   "members": [
+    "frame-empty-continuum-light",
+    "frame-empty-physics-light"
+   ]
+  },
+  {
+   "id": "sweep",
+   "kind": "detail",
+   "shot": "frame-empty-study-light",
+   "stands_for": [
+    "frame-empty-study-light",
+    "frame-empty-runs-light"
+   ],
+   "title": "A study without a sweep",
+   "question": "Is Add an axis the right next step here?",
+   "hint": "Runs has a button too, which leads to Run study.",
+   "region": [
+    245,
+    40,
+    520,
+    200
+   ],
+   "record": "D4; VER-126 (j).",
+   "file": "shots/frame-empty-study-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    28,
+    544,
+    224
+   ],
+   "after": "cards/sweep-after.png",
+   "where": "cards/sweep-where.png",
+   "members": [
+    "frame-empty-runs-light",
+    "frame-empty-study-light"
+   ]
+  },
+  {
+   "id": "matrix",
+   "kind": "detail",
+   "shot": "frame-empty-library-light",
+   "stands_for": [
+    "frame-empty-library-light",
+    "frame-empty-map-light"
+   ],
+   "title": "The Library without a study",
+   "question": "The matrix shows which study uses which model. With no study, is New study… the button you would want?",
+   "hint": "The project map has the same button when no study is left.",
+   "region": [
+    480,
+    40,
+    480,
+    270
+   ],
+   "record": "D4; WB-138; VER-126 (j).",
+   "file": "shots/frame-empty-library-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    468,
+    28,
+    504,
+    294
+   ],
+   "after": "cards/matrix-after.png",
+   "where": "cards/matrix-where.png",
+   "members": [
+    "frame-empty-library-light",
+    "frame-empty-map-light"
+   ]
+  },
+  {
+   "id": "no-results",
+   "kind": "detail",
+   "shot": "frame-empty-analysis-light",
+   "stands_for": [
+    "frame-empty-analysis-light"
+   ],
+   "title": "Analysis without a result",
+   "question": "Is it clear where to go for a first result?",
+   "hint": "Open Runs leads to the study's Run study button.",
+   "region": [
+    480,
+    40,
+    520,
+    160
+   ],
+   "record": "D4; VER-126 (j).",
+   "file": "shots/frame-empty-analysis-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    468,
+    28,
+    544,
+    184
+   ],
+   "after": "cards/no-results-after.png",
+   "where": "cards/no-results-where.png",
+   "members": [
+    "frame-empty-analysis-light"
+   ]
+  },
+  {
+   "id": "delete",
+   "kind": "detail",
+   "shot": "frame-study-delete-light",
+   "stands_for": [
+    "frame-study-delete-light"
+   ],
+   "title": "Deleting a study",
+   "question": "Does the question tell you enough before you press Delete?",
+   "hint": "Undo brings the study back. This question is always asked, whatever your settings say.",
+   "region": [
+    440,
+    50,
+    560,
+    190
+   ],
+   "record": "D6; WB-153; RUL-8.17-4; REV-240; VER-126 (n).",
+   "file": "shots/frame-study-delete-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    428,
+    38,
+    584,
+    214
+   ],
+   "after": "cards/delete-after.png",
+   "where": "cards/delete-where.png",
+   "members": [
+    "frame-study-delete-light"
+   ]
+  },
+  {
+   "id": "clean-up",
+   "kind": "detail",
+   "shot": "frame-store-light",
+   "stands_for": [
+    "frame-store-light",
+    "frame-deleted-ask-light"
+   ],
+   "title": "Removing what cannot come back",
+   "question": "None of these removals can be undone. Is it clear which button does what?",
+   "hint": "Remove the runs of deleted studies… asks first, and says how many runs go and how much space that frees.",
+   "region": [
+    500,
+    445,
+    700,
+    85
+   ],
+   "record": "D6; WB-153; REV-240; VER-126 (d), (e).",
+   "file": "shots/frame-store-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    488,
+    433,
+    724,
+    109
+   ],
+   "after": "cards/clean-up-after.png",
+   "where": "cards/clean-up-where.png",
+   "members": [
+    "frame-deleted-ask-light",
+    "frame-store-light"
+   ]
+  },
+  {
+   "id": "deleted",
+   "kind": "detail",
+   "shot": "frame-deleted-tree-light",
+   "stands_for": [
+    "frame-deleted-tree-light"
+   ],
+   "title": "The runs of a deleted study",
+   "question": "The runs stay in this tree under Study charged-tube, deleted. At this width the word deleted is cut off. Is that good enough?",
+   "hint": "Pointing at the row shows its whole name, and a wider pane does too.",
+   "region": [
+    52,
+    40,
+    190,
+    260
+   ],
+   "record": "D6; WB-84, WB-153; VER-126 (e).",
+   "file": "shots/frame-deleted-tree-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    28,
+    214,
+    284
+   ],
+   "after": "cards/deleted-after.png",
+   "where": "cards/deleted-where.png",
+   "members": [
+    "frame-deleted-tree-light"
+   ]
+  },
+  {
+   "id": "pqr",
+   "kind": "detail",
+   "shot": "frame-pqr-light",
+   "stands_for": [
+    "frame-pqr-light"
+   ],
+   "title": "A model from a PQR file",
+   "question": "A file of atoms with charges now starts a model of its own. Does the note say plainly what such a model can and cannot do?",
+   "hint": "It opens on View, since there is nothing to prepare or build.",
+   "region": [
+    52,
+    40,
+    425,
+    360
+   ],
+   "record": "D5; WB-152; RUL-8.17-3; REV-241, REV-8.08-1; VER-126 (f).",
+   "file": "shots/frame-pqr-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    28,
+    449,
+    384
+   ],
+   "after": "cards/pqr-after.png",
+   "where": "cards/pqr-where.png",
+   "members": [
+    "frame-pqr-light"
+   ]
+  }
+ ],
+ "total": 60
+}

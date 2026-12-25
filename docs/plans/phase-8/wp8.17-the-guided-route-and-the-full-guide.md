@@ -1,6 +1,6 @@
 # WP8.17 — The guided route and the full guide
 
-**Status: planned, not started, 25 December 2026.** Written by Opus 5.6 at xhigh, for speed: the author's pick over the
+**Status: delivered, 25 December 2026.** Written by Opus 5.6 at xhigh, for speed: the author's pick over the
 recommended Fable 5.2 at high (RUL-p927-1, RUL-p927-2). One helper drafted and finished it, resumed twice with the
 author's answers; a fresh helper on Fable 5.2 at high, the author's pick, fixed the eleven findings of its review
 ([the report](../../code_reviews/wp8.17.md)), and one on Sonnet 5.6 at high, the author's pick, brought it in line with
@@ -9,6 +9,16 @@ author's answers before planning (RUL-p722-1; RUL-p986-1). It inherits the Phase
 12, WB-139, and the review items REV-240 (the safeguards), REV-241 (the PQR), REV-242 (point 2), REV-249, REV-8.08-1 and
 REV-8.08-3. Its rulings are
 [RUL-8.17-1 to RUL-8.17-9](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md).
+
+**Delivered.** An empty project starts from a structure (FR-36; WB-151): `Project.first_study` makes the study and its
+three models at once, and the guided route leads through eight steps, each read from the project, to a conductance. Every
+empty table, plot, map and molecule holds the button of its next action. A PQR file starts a model (WB-152), a study is
+deleted with its runs kept until a clean-up (WB-153), a new physics model holds the published corrections (WB-154), and
+a copy brought into another project forgets its parent (WB-155). The guide has a page for each suite and one for the
+route. VER-126 (a) to (q) hold in the files under *Verification*, and the states meet every mark of criterion 4
+([the audit](../../design/audit/wp8.17.json); [the criteria](../../design/audit/wp8.17-criteria.md)). Parts 1 and 2 are
+reviewed ([part 1's report](../../code_reviews/wp8.17-2.md); [part 2's](../../code_reviews/wp8.17-3.md)). Every review
+item of the status line is fixed. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.17 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -452,6 +462,16 @@ the mark that it laid out, or `none`, in the header `X-Nanopnp-Made` of every wr
 orders the writes, before the write is called or recorded. The frame's notice then holds *Reload*, as for a tab that
 shows another folder's project.
 
+**Item 20.** The kit found no fault in the new states.
+
+> **Outcome — what the measures found (item 20).** Two faults, both fixed. The route dimmed the page by a quarter, so
+> text on a selected row fell to 4.1:1 and a box's edge to 2.5:1 in the dark theme, while every control stays in use;
+> the kit reads each colour as set and did not see it. The dimming is now 12 %, which a test holds (VER-126 (l)). And
+> after the shown study was deleted, *Study* kept a blank view area; the project map now opens there (VER-126 (n)). The
+> 1.07:1 of a fold button in Molecular's state `new-model` is the pointer's hover fill, drawn the same at `9b80261`:
+> since this package the state's own click leaves the pointer there. The state now presses its button by Enter, as three
+> others do since WP8.16. The frame's keys gained the route's four actions.
+
 **Item 17.** `docs/guide/workbench/` holds `route.md`, `library.md`, `physics.md`, `continuum.md`, `molecular.md`,
 `meso.md`, `study.md`, `analysis.md` and `python.md` (Python beside the workbench, the console). Each present heading of
 `docs/guide/workbench.md` that moves stays there with its anchor, one sentence and a link.
@@ -545,7 +565,7 @@ Part 3. Items 22 to 26 are the author's additions (RUL-8.17-7 to RUL-8.17-9). It
 - [x] 26. `gui/workbench/app.py`, `suites/served.py`, `web/src/platform/server.ts`, `web/src/frame/store.ts`,
   `docs/guide/plugins.md`, §5.3.5 (RUL-8.17-9); done when VER-126 (p) in `tests/tier1/gui/test_gui_plugin_side.py` and
   (q) in `tests/gui/frame/test_gui_first_study.py` pass, the second failing without the change. **Executor:** main
-- [ ] 20. The kit's marks K1, K2, `cut`, `words`, K3 and K11 over the new states, in `docs/design/audit/wp8.17.json`,
+- [x] 20. The kit's marks K1, K2, `cut`, `words`, K3 and K11 over the new states, in `docs/design/audit/wp8.17.json`,
   with the walk of WCAG 2.2's criteria that the route's layer meets; the review items of the status line closed;
   `changelog.d/wp8.17.md`; the phase plan's entry and this plan's Outcomes (D13); done when the code and review say so.
   **Executor:** main

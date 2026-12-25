@@ -3,8 +3,8 @@ id: REV-8.08-1
 title: A PQR model opens on Prepare, whose form is held
 area: interface
 severity: low
-status: deferred
-ruling: 'a finding of WP8.08''s measures whose fix moves WB-75, deferred to WP8.17, which owns the PQR model and the first structure (RUL-P8.3-4)'
+status: fixed
+ruling: 'a finding of WP8.08''s measures whose fix moves WB-75, deferred to WP8.17, which owns the PQR model and the first structure (RUL-P8.3-4); fixed in WP8.17'
 ---
 
 # REV-8.08-1: A PQR model opens on Prepare, whose form is held
@@ -23,3 +23,6 @@ state, so either needs the host to read the tools' states before it lays out the
 
 *Recommendation:* WP8.17, which gives a PQR model its *Open structure…* and a first structure, settles which tool a
 model with no structure opens on, and amends WB-75 or D3 with it.
+
+**Fixed** (RUL-8.17-3; WP8.17, 25 December 2026). An item's row opens its first tool whose form is not held, which
+amends WB-75: a PQR model opens on View (WB-152; VER-126 (f), (n)).
