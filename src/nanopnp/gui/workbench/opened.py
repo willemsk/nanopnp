@@ -63,6 +63,8 @@ class Opened:
         self.followers: dict[str, list[Moved]] = {}
         """What each suite calls to move or forget the values it holds by an item's name, by the
         item's kind."""
+        self.forgetters: list[Callable[[Path], None]] = []
+        """What each suite calls to forget all it holds for a project's folder."""
         self.events: Events | None = None
         """The server's events, which the server sets once it is installed; None without one."""
         self.follow = Follow()
@@ -131,6 +133,37 @@ class Opened:
         item made under an earlier one's name shows nothing of it.
         """
         self.followers.setdefault(kind, []).append(moved)
+
+    def forgets(self, forget: Callable[[Path], None]) -> None:
+        """Call ``forget`` with a folder where a project is made in it.
+
+        A suite registers here everything it holds by a project's folder, so that a project made
+        where an earlier one was shows nothing of it.
+        """
+        self.forgetters.append(forget)
+
+    def forget(self, root: Path) -> None:
+        """Forget what is held here and by the suites for the project folder ``root``.
+
+        Its queue is stopped, and its console and its notebook server are ended.
+        """
+        with self._lock:
+            queue = self.queues.pop(root, None)
+            self.histories.pop(root, None)
+            names = (root, str(root))
+            for key in list(self._later):
+                if isinstance(key, tuple) and any(name in key for name in names):
+                    del self._later[key]
+        if queue is not None:
+            queue.stop()
+        self.follow.forget(root)
+        self.outdated.forget(root)
+        self.consoles.forget(root)
+        self.notebooks.forget(root)
+        # The earlier project's store is gone, and what a run would build may be kept from it.
+        self.cleaned += 1
+        for forget in self.forgetters:
+            forget(root)
 
     def queues_for(self, root: Path) -> Queue:
         """Return the queue of the project at ``root``, the open one's where it has none yet."""

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import shutil
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -39,6 +40,7 @@ from nanopnp.gui.workbench.suites.library import LibrarySide
 from nanopnp.gui.workbench.suites.molecular import FETCH_OFF
 from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.project import PROJECT_FILENAME, ItemKind
+from nanopnp.validation.charged_tube import write_charged_tube
 from tests.conftest import write_tube_pdb
 from tests.gui.gui_named import Named
 from tests.gui.gui_server import run_apart, until
@@ -514,6 +516,55 @@ def test_ver126_h_nothing_held_of_an_item_shows_on_a_first_studys(tmp_path: Path
     for kind, name in items.items():
         assert named.held(project.root, kind, name) == set(), kind
     assert {"frame:project", *TOPICS_OF["study"], *TOPICS_OF["input"]} <= set(context.topics)
+
+
+def test_ver126_p_a_project_made_where_an_earlier_one_was_keeps_nothing_held_for_it(
+    opened: Opened, tmp_path: Path
+) -> None:
+    # The server holds values by the folder: a project made in one that was emptied showed the
+    # looks, the queue, the undo steps and the built stages of the project that stood there.
+    side, named, project = FrameSide(opened, stop=lambda: None), Named(opened), opened.project
+    assert project is not None
+    root, case = project.root, write_charged_tube(tmp_path / "case")
+    items: list[ItemKind] = [*MODEL_KINDS, "study"]
+    before = {kind: project.items(kind) for kind in items}
+    queue, history = opened.bench.queue, opened.history()
+    assert history is not None
+    with history.recording(None):
+        side.new_model(_context(opened), "continuum", "spare", str(root))
+    assert history.next_undo() is not None
+    other = Project.create(tmp_path / "other")
+    for held in (root, other.root):
+        for kind in items:
+            assert named.fill(held, kind, "charged-tube")
+        named.fill_results(held)
+    assert named.of_folder(root) == named.of_folder(other.root) != set()
+    queue.add("charged-tube run", start=_idle).study = "charged-tube"
+    opened.consoles.of(root, None)._add("out", "said in the earlier project")
+    opened.later(("study", str(root), "charged-tube"), 0.0, lambda: ("late",))
+    opened.later(("study", str(other.root), "charged-tube"), 0.0, lambda: ("other",))
+
+    opened.switch(other)
+    shutil.rmtree(root)
+    cleaned = opened.cleaned
+    side.new_project(_context(opened), str(root), case=str(case))
+
+    made = opened.project
+    assert made is not None and made.root == root
+    assert {kind: made.items(kind) for kind in items} == before
+    assert named.of_folder(root) == set()
+    assert named.of_folder(other.root), "another project keeps what is held for it"
+    assert opened.bench.queue is not queue
+    assert not opened.bench.queue.entries
+    assert queue.entries[-1].word == "stopped"
+    now = opened.history()
+    assert now is not None
+    assert now.next_undo() is None
+    assert opened.run_due() == ("other",)
+    # A page takes the lines past the last it shows, so the count goes on.
+    lines = opened.consoles.of(root, None).lines()
+    assert [(line["n"], line["kind"]) for line in lines] == [(2, "note")]
+    assert opened.cleaned > cleaned, "what a run would build is asked of the empty store"
 
 
 def test_ver126_g_a_first_study_is_made_of_one_structure_sent_named_or_fetched(

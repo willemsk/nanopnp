@@ -6,8 +6,9 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from nanopnp.gui.web import builds, continuum, molecular, physics
+from nanopnp.gui.web import builds, continuum, meso, molecular, physics
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
 from nanopnp.gui.workbench.suites.library import LibrarySide
 from nanopnp.gui.workbench.suites.library import _Shown as Shown
@@ -30,10 +31,14 @@ KEYED: dict[type, dict[str, frozenset[str]]] = {
     PhysicsSide: {"physics": frozenset({"shown_in", "picked", "meshed"})},
     StudySide: {"study": frozenset({"kept"})},
     LibrarySide: {},
+    AnalysisSide: {},
 }
 """Each side's dictionaries and sets keyed by an item's name, by the item's kind."""
-OTHERWISE: dict[type, frozenset[str]] = {LibrarySide: frozenset({"_shown"})}
-"""Those keyed otherwise, whose values name an item."""
+OTHERWISE: dict[type, frozenset[str]] = {
+    LibrarySide: frozenset({"_shown"}),
+    AnalysisSide: frozenset({"unfolded", "scrubbed", "columns"}),
+}
+"""Those keyed otherwise: the Library's values name an item, Analysis's keys a run or a group."""
 BY_TAB = frozenset({"shown_in", "picked", "meshed"})
 """Those whose key starts with the browser tab."""
 
@@ -111,8 +116,40 @@ class Named:
         ticks = {each for each in shown.unticked if each.partition("|")[0] == f"{kind}/{name}"}
         return found | {f"Library.unticked:{each.partition('|')[2]}" for each in ticks}
 
+    def fill_results(self, root: Path) -> None:
+        """Hold a value in each of Analysis's places, which are keyed by a run or a group."""
+        side, key = self.sides[AnalysisSide], (str(root), "held")
+        side.unfolded.add(key)
+        side.scrubbed[key] = 1
+        side.columns[key] = {}
+
+    def of_folder(self, root: Path) -> set[str]:
+        """Return each table, of the suites and of ``gui.web``, with a key that names the folder."""
+        tables: dict[str, Any] = {
+            f"{kind.__name__}.{name}": table
+            for kind, side in self.sides.items()
+            for name, table in vars(side).items()
+            if isinstance(table, dict | set)
+        }
+        for module in (builds, continuum, meso, molecular, physics):
+            for name, table in vars(module).items():
+                if isinstance(table, dict) and name.isupper():
+                    tables[f"{module.__name__}.{name}"] = table
+        return {
+            where
+            for where, table in tables.items()
+            if any(isinstance(key, tuple) and _in_folder(key, root) for key in table)
+        }
+
     def _shown(self, root: Path) -> Any:  # noqa: ANN401 - the Library's own record of a tab
         return self.sides[LibrarySide]._shown.setdefault((root, TAB), Shown())
+
+
+def _in_folder(key: tuple[Any, ...], root: Path) -> bool:
+    return any(
+        part == str(root) or (isinstance(part, Path) and root in (part, *part.parents))
+        for part in key
+    )
 
 
 def _value(where: str) -> Any:  # noqa: ANN401 - a stand-in for what the place holds

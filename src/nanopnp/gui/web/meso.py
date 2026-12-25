@@ -1459,6 +1459,12 @@ def render_of(model: MesoModel, quantity: ChargeQuantity = "charge") -> RenderPr
     return None if record is None else _RENDERS.get((record, quantity))
 
 
+def forget_renders(root: Path) -> None:
+    """End and forget every drawing of a run record of the project at ``root``."""
+    for key in [key for key in _RENDERS if key[0].is_relative_to(root)]:
+        _RENDERS.pop(key).terminate()
+
+
 def cancel_render(model: MesoModel, quantity: ChargeQuantity = "charge") -> bool:
     """End the drawing of the model's record and forget it; say whether one was held.
 

@@ -123,6 +123,12 @@ def move_edits(root: Path, name: str, new: str | None) -> None:
         _EDITS[(root, new)] = found
 
 
+def forget_edits(root: Path) -> None:
+    """Drop every outline edit held for a project."""
+    for key in [key for key in _EDITS if key[0] == root]:
+        del _EDITS[key]
+
+
 @dataclass
 class ContinuumModel(BuiltModel):
     """One continuum model of a project: each stage's state, its build and what it built."""

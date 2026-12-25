@@ -50,6 +50,7 @@ from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.held import (
     disown_runs,
+    forget_project,
     forget_retry,
     making,
     move_model,
@@ -1009,7 +1010,7 @@ class FrameSide:
         The case's inputs are copied into the project, or with ``link`` left where they lie.
         """
         loaded = Case.load(Path(case)) if case else None
-        project = Project.create(path, name or None)
+        project = self._created(path, name or None)
         try:
             study = None if loaded is None else project.import_case(loaded, link=link)
         except BaseException:
@@ -1022,6 +1023,12 @@ class FrameSide:
             self.opened.bench.queue.say(f"imported {Path(case).name} as study {study}")
             context.changed("frame:log")
         return root
+
+    def _created(self, folder: str | Path, name: str | None) -> Project:
+        project = Project.create(folder, name)
+        # The folder was empty: what is held of an earlier project there is not the new one's.
+        forget_project(self.opened, project.root)
+        return project
 
     def import_case(
         self, context: Context, path: str, link: bool = False, root: str | None = None
@@ -1153,7 +1160,7 @@ class FrameSide:
         """Open the user's library of models as the project, made empty where there is none."""
         folder = library_root()
         if not (folder / PROJECT_FILENAME).is_file():
-            Project.create(folder, "library")
+            self._created(folder, "library")
         return self.switched(context, Project.open(folder))
 
     def _study_new(self, root: Path, name: str) -> None:

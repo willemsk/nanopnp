@@ -68,6 +68,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
+from nanopnp.gui.workbench.held import forget_folder
 from nanopnp.gui.workbench.interface import Arrays, Look, Upload
 from nanopnp.gui.workbench.notebooks import MARIMO_MISSING, marimo_installed, require_marimo
 from nanopnp.gui.workbench.outdated import STALE_TOPIC, stale_words
@@ -356,6 +357,11 @@ class AnalysisSide:
         # A measured file's columns as each global group's form maps them, by project folder and
         # group: what the next file sent is read by, which no file holds until it is added.
         self.columns: dict[tuple[str, str], dict[str, str]] = {}
+        opened.forgets(self._forget)
+
+    def _forget(self, root: Path) -> None:
+        with self.lock:
+            forget_folder((self.unfolded, self.scrubbed, self.columns), root)
 
     # -- the project and its results ---------------------------------------------------------
 

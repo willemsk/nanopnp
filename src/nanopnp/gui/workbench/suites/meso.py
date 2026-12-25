@@ -286,6 +286,7 @@ class MesoSide:
         self.kept: dict[Key, _Held] = {}
         opened.hold("outline", Holder("Outline", "continuum", held_edits, self._hold_outline))
         opened.follows("continuum", self._moved)
+        opened.forgets(self._forget)
 
     def _moved(self, root: Path, name: str, new: str | None) -> None:
         with self.lock:
@@ -300,6 +301,12 @@ class MesoSide:
             return
         # The measure under way is read on under the new name.
         self._watch_assess(str(root), new)
+
+    def _forget(self, root: Path) -> None:
+        with self.lock:
+            names = [name for folder, name in self.kept if folder == str(root)]
+        for name in names:
+            self._moved(root, name, None)
 
     # -- the model a call names ------------------------------------------------------------
 

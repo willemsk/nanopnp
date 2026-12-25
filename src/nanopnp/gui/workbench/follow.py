@@ -317,6 +317,13 @@ class Follow:
                 self._stamps[root] = now
                 self._root = root
 
+    def forget(self, root: Path) -> None:
+        """Forget the stamps of the project at ``root``: its files are taken anew as they are."""
+        with self.lock, self._guard:
+            self._stamps.pop(root, None)
+            if self._folders is not None and self._folders.root == root / STORE_FOLDER:
+                self._folders = None
+
     def _named(
         self,
         opened: Opened,

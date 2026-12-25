@@ -103,6 +103,13 @@ class Notebooks:
                 self._served[root] = served
         return f"http://{HOST}:{served.port}/?file={quote(name)}&access_token={served.token}"
 
+    def forget(self, root: Path) -> None:
+        """End the notebook server of the project at ``root``, where one runs."""
+        with self._lock:
+            served = self._served.pop(root, None)
+        if served is not None:
+            _end(served.process)
+
     def stop(self) -> None:
         """End every notebook server and what it started, each within :data:`STOP_S`."""
         with self._lock:
