@@ -173,6 +173,12 @@ workbench refuses to delete a study, or to undo its creation, while a run of it 
 A project that the workbench makes in a folder, the user's library included, starts with nothing that it held for an
 earlier project there: that project's queue is stopped and dropped with its log, its undo history, its console and its
 notebook server go, and so does each value held for the folder or by an item's name (RUL-8.17-7; VER-126; WP8.17).
+The server marks each project that it makes, and a browser tab that shows an earlier project of the folder reloads where
+it reads another mark: it then shows nothing that the tab kept of the earlier one, and saves nothing of it into the new
+project (RUL-8.17-8). Each write of a page also carries the mark of the project that the page shows, so a tab that has
+heard of no change, as one whose connection was lost, writes nothing into the new project: the server refuses the write
+before it starts, with "This tab shows another project. Reload it.", and what was typed stays in its box (RUL-8.17-9).
+A write without a mark, as a script's, names its project by the folder alone.
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
 with `--yes` (QR-13).

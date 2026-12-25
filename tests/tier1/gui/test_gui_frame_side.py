@@ -544,10 +544,16 @@ def test_ver126_p_a_project_made_where_an_earlier_one_was_keeps_nothing_held_for
     opened.later(("study", str(root), "charged-tube"), 0.0, lambda: ("late",))
     opened.later(("study", str(other.root), "charged-tube"), 0.0, lambda: ("other",))
 
+    # A page tells the new project from the one it shows by a mark: one only opened has none.
+    marks = [side.project(_context(opened)).get("made")]
     opened.switch(other)
+    marks.append(side.project(_context(opened)).get("made"))
     shutil.rmtree(root)
     cleaned = opened.cleaned
     side.new_project(_context(opened), str(root), case=str(case))
+    marks.append(side.project(_context(opened)).get("made"))
+    assert marks[:2] == [None, None]
+    assert marks[2]
 
     made = opened.project
     assert made is not None and made.root == root

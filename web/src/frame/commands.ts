@@ -474,7 +474,7 @@ const ROUTE = "route";
 /** Show the guided route in this tab; with no project open, once the new project it asks for is. */
 export function openRoute(): void {
   const root = store.laidOut();
-  state.set("frame", ROUTE, { root });
+  state.set("frame", ROUTE, { root, mark: store.mark() });
   if (root === null) {
     open("new-project");
     return;
@@ -498,10 +498,11 @@ export function dropAskedRoute(): void {
  * there was a project goes on in the empty project made for it, and in no other.
  */
 export function keptRoute(): void {
-  const kept = state.get("frame", ROUTE) as { root: string | null } | null | undefined;
+  const kept = state.get("frame", ROUTE) as { root: string | null; mark?: string | null } | null | undefined;
   const root = store.laidOut();
   if (kept == null || root === null) return;
-  if (kept.root === root || (kept.root === null && unstarted(store.get().project))) openRoute();
+  if ((kept.root === root && !store.outlived(kept.mark)) || (kept.root === null && unstarted(store.get().project)))
+    openRoute();
   else leaveRoute();
 }
 

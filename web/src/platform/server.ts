@@ -23,6 +23,16 @@ const TAB_HEADER = "X-Nanopnp-Tab";
 /** Where the tab's id stands in its session storage, which a reload keeps and a new tab does not share. */
 const TAB_KEY = "nanopnp/workbench/tab";
 
+/**
+ * The header naming the project this page laid out, by the mark the server gave it: a write names its project by the
+ * folder too, where another may have been made since.
+ */
+const MADE_HEADER = "X-Nanopnp-Made";
+/** What is sent of a project that the server only opened. */
+const UNMADE = "none";
+/** The mark sent with each write; undefined before the page has laid out a project, when none is sent. */
+let made: string | undefined;
+
 let tabId: string | null = null;
 
 /** A fresh id: `crypto.randomUUID` where the page is a secure context, as the workbench's own address is. */
@@ -259,7 +269,7 @@ export const server = {
       const response = await answer(
         await sent(route("write", owner, name), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(made === undefined ? {} : { [MADE_HEADER]: made }) },
           body: JSON.stringify(values),
         }),
       );
@@ -293,6 +303,7 @@ export const server = {
       }
       request.open("POST", route("write", owner, name));
       request.setRequestHeader(TAB_HEADER, tab());
+      if (made !== undefined) request.setRequestHeader(MADE_HEADER, made);
       request.responseType = "text";
       request.upload.onprogress = (event) => {
         if (event.lengthComputable && event.total > 0) sending.progress?.(event.loaded / event.total);
@@ -317,6 +328,11 @@ export const server = {
     }).finally(() => {
       inFlight -= 1;
     });
+  },
+
+  /** Have each write from now on carry the mark of the project this page laid out, null where the server made none. */
+  laidOut(mark: string | null): void {
+    made = mark ?? UNMADE;
   },
 
   /** Listen for the topic of a write; returns the function that stops listening. */

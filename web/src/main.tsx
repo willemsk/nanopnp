@@ -115,9 +115,12 @@ let saving: number | undefined;
 /** Whether the workspace's save waits on its timer. */
 let saveArmed = false;
 let lastSaved = "";
+/** Whether the page starts again on another project: a save would write this one's arrangement into it. */
+let leaving = false;
 
 // Save the workspace: in the project's file where one is open, else in this tab.
 function save(): void {
+  if (leaving) return;
   window.clearTimeout(saving);
   saveArmed = true;
   saving = window.setTimeout(() => {
@@ -195,8 +198,10 @@ async function start(): Promise<void> {
       frame = now.frame;
       save();
     }
-    // Another project opened: the page starts again on its workspace, and saves nothing of this one into it.
-    if ((now.project?.root ?? null) !== opened) {
+    // Another project opened, or made in this one's folder: the page starts again on its workspace, and saves nothing
+    // of this one into it.
+    if (store.replaced()) {
+      leaving = true;
       window.clearTimeout(saving);
       window.location.reload();
     }
