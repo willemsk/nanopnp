@@ -418,6 +418,12 @@ menus and dialogs, and moves without animation under `prefers-reduced-motion`.
 > 1 and 2 count as done and light the field that the file sets (`route.py`). *Guided route* on the start page opens
 > *New project…* first, and the route goes on in the project made.
 
+> **Outcome — the route walked (item 15).** (k) runs on a server of its own over an empty project and sends what each
+> step's lit control sends, 40 s on one core. It found one fault: a build that ended while the route was read gave one
+> answer that called the step *not built*; `route.py` now asks what builds once a read, before the plan. (o) goes on
+> through both presses of step 1, so that the reload opens at step 2. `tests/ci_tests.txt` also gains (i)'s walk (9 s)
+> and (j) (19 s with its state `shared`), added by hand: the whole list is recorded on four idle cores.
+
 **Item 17.** `docs/guide/workbench/` holds `route.md`, `library.md`, `physics.md`, `continuum.md`, `molecular.md`,
 `meso.md`, `study.md`, `analysis.md` and `python.md` (Python beside the workbench, the console). Each present heading of
 `docs/guide/workbench.md` that moves stays there with its anchor, one sentence and a link.
@@ -477,10 +483,10 @@ Part 2.
   `frame.css`, a state a step in `frame.states.json`, `docs/design/workbench.md`'s *The guided route*, its steps 4 and 6
   (D3); done when VER-126 (l) in `web/tests/frame/route.test.ts`, new, and `tests/gui/frame/test_gui_frame.py` pass.
   **Executor:** main
-- [ ] 15. The route walked, FR-36's row of the traceability matrix, `tests/ci_tests.txt` (D3); done when VER-126 (k) in
+- [x] 15. The route walked, FR-36's row of the traceability matrix, `tests/ci_tests.txt` (D3); done when VER-126 (k) in
   `tests/tier1/gui/test_gui_route.py`, marked `ci`, and (o) in `tests/gui/frame/test_gui_first_study.py`, new, pass.
   **Executor:** main
-- [ ] 16. Close part 2 (D11); done when it lands and its pull request is open. **Executor:** main
+- [x] 16. Close part 2 (D11); done when it lands and its pull request is open. **Executor:** main
 
 Part 3.
 
