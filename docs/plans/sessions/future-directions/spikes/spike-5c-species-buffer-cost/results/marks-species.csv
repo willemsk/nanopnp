@@ -1,0 +1,257 @@
+mark,where,value,bound,holds
+null,"working, umfpack: a second A2 over A2, less 1",0.010999999999999899,0.05,True
+null,"working, split: a second A2 over A2, less 1",0.015900000000000025,0.05,True
+X1,"working, A2: direct solves not converged",0,0,True
+X2,"working, A2: split solves not converged",0,0,True
+X2,"working, A2, +0.00 V: Newton iterations' gap",0,1,True
+X3,"working, A2, +0.00 V: potential",2.268019308727316e-16,1e-08,True
+X3,"working, A2, +0.00 V: c_Na+",2.3951703911382185e-16,1e-08,True
+X3,"working, A2, +0.00 V: c_Cl-",3.4507868179043517e-16,1e-08,True
+X3,"working, A2, +0.00 V: velocity",2.1728526016110026e-13,1e-08,True
+X3,"working, A2, +0.00 V: pressure",2.939731966125584e-16,1e-08,True
+X2,"working, A2, +0.05 V: Newton iterations' gap",0,1,True
+X3,"working, A2, +0.05 V: potential",2.7813935226313075e-16,1e-08,True
+X3,"working, A2, +0.05 V: c_Na+",2.436308387906291e-16,1e-08,True
+X3,"working, A2, +0.05 V: c_Cl-",3.061958512860235e-16,1e-08,True
+X3,"working, A2, +0.05 V: velocity",1.8117958631722636e-15,1e-08,True
+X3,"working, A2, +0.05 V: pressure",2.7016013285549727e-16,1e-08,True
+X2,"working, A2, +0.10 V: Newton iterations' gap",0,1,True
+X3,"working, A2, +0.10 V: potential",2.473436331545873e-16,1e-08,True
+X3,"working, A2, +0.10 V: c_Na+",2.318958581665598e-16,1e-08,True
+X3,"working, A2, +0.10 V: c_Cl-",2.9721030238215616e-16,1e-08,True
+X3,"working, A2, +0.10 V: velocity",9.880971415511302e-16,1e-08,True
+X3,"working, A2, +0.10 V: pressure",2.2937433733747673e-16,1e-08,True
+X1,"working, A3: direct solves not converged",0,0,True
+X2,"working, A3: split solves not converged",0,0,True
+X2,"working, A3, +0.00 V: Newton iterations' gap",0,1,True
+X3,"working, A3, +0.00 V: potential",2.2133916946798564e-16,1e-08,True
+X3,"working, A3, +0.00 V: c_Na+",2.4592164114206806e-16,1e-08,True
+X3,"working, A3, +0.00 V: c_Cl-",3.1848649635850985e-16,1e-08,True
+X3,"working, A3, +0.00 V: c_N0",2.0658600369568256e-16,1e-08,True
+X3,"working, A3, +0.00 V: velocity",2.0593146709178994e-13,1e-08,True
+X3,"working, A3, +0.00 V: pressure",2.439614869759993e-16,1e-08,True
+X2,"working, A3, +0.05 V: Newton iterations' gap",0,1,True
+X3,"working, A3, +0.05 V: potential",2.6726682720776823e-16,1e-08,True
+X3,"working, A3, +0.05 V: c_Na+",2.2561030123554425e-16,1e-08,True
+X3,"working, A3, +0.05 V: c_Cl-",3.01362857860718e-16,1e-08,True
+X3,"working, A3, +0.05 V: c_N0",1.905640138688942e-16,1e-08,True
+X3,"working, A3, +0.05 V: velocity",1.851123625939634e-15,1e-08,True
+X3,"working, A3, +0.05 V: pressure",2.422089431103625e-16,1e-08,True
+X2,"working, A3, +0.10 V: Newton iterations' gap",0,1,True
+X3,"working, A3, +0.10 V: potential",2.5555501770622576e-16,1e-08,True
+X3,"working, A3, +0.10 V: c_Na+",2.228073768180647e-16,1e-08,True
+X3,"working, A3, +0.10 V: c_Cl-",3.0562998642847347e-16,1e-08,True
+X3,"working, A3, +0.10 V: c_N0",2.09947375133712e-16,1e-08,True
+X3,"working, A3, +0.10 V: velocity",9.942709665716938e-16,1e-08,True
+X3,"working, A3, +0.10 V: pressure",2.333359273654375e-16,1e-08,True
+X1,"working, A3: step over A2's",1.2443,1.4,True
+X2,"working, A3: mean GMRES iterations over A2's",1.0,1.15,True
+X1,"working, A4: direct solves not converged",0,0,True
+X2,"working, A4: split solves not converged",0,0,True
+X2,"working, A4, +0.00 V: Newton iterations' gap",0,1,True
+X3,"working, A4, +0.00 V: potential",2.456550417230881e-16,1e-08,True
+X3,"working, A4, +0.00 V: c_Na+",2.3823275148333384e-16,1e-08,True
+X3,"working, A4, +0.00 V: c_Cl-",3.5716259202866063e-16,1e-08,True
+X3,"working, A4, +0.00 V: c_N0",2.0991031836589883e-16,1e-08,True
+X3,"working, A4, +0.00 V: c_T+",4.174951125418699e-16,1e-08,True
+X3,"working, A4, +0.00 V: velocity",2.474380721037947e-13,1e-08,True
+X3,"working, A4, +0.00 V: pressure",4.0465750515953485e-16,1e-08,True
+X2,"working, A4, +0.05 V: Newton iterations' gap",0,1,True
+X3,"working, A4, +0.05 V: potential",3.013825210824002e-16,1e-08,True
+X3,"working, A4, +0.05 V: c_Na+",2.335262192223588e-16,1e-08,True
+X3,"working, A4, +0.05 V: c_Cl-",3.126086485564819e-16,1e-08,True
+X3,"working, A4, +0.05 V: c_N0",2.1589460190253297e-16,1e-08,True
+X3,"working, A4, +0.05 V: c_T+",3.20369772684184e-16,1e-08,True
+X3,"working, A4, +0.05 V: velocity",1.6824569783026355e-15,1e-08,True
+X3,"working, A4, +0.05 V: pressure",2.602270189299079e-16,1e-08,True
+X2,"working, A4, +0.10 V: Newton iterations' gap",0,1,True
+X3,"working, A4, +0.10 V: potential",2.9532843842218953e-16,1e-08,True
+X3,"working, A4, +0.10 V: c_Na+",2.80931702148123e-16,1e-08,True
+X3,"working, A4, +0.10 V: c_Cl-",3.5062970186212337e-16,1e-08,True
+X3,"working, A4, +0.10 V: c_N0",2.0093312199803422e-16,1e-08,True
+X3,"working, A4, +0.10 V: c_T+",4.083079531989002e-16,1e-08,True
+X3,"working, A4, +0.10 V: velocity",9.693543648763112e-16,1e-08,True
+X3,"working, A4, +0.10 V: pressure",2.442395661332628e-16,1e-08,True
+X1,"working, A4: step over A2's",1.4889,1.8,True
+X2,"working, A4: mean GMRES iterations over A2's",1.0,1.15,True
+X1,"working, A3m: direct solves not converged",0,0,True
+X2,"working, A3m: split solves not converged",0,0,True
+X2,"working, A3m, +0.00 V: Newton iterations' gap",0,1,True
+X3,"working, A3m, +0.00 V: potential",2.2709573187609465e-16,1e-08,True
+X3,"working, A3m, +0.00 V: c_Na+",2.3302171290313255e-16,1e-08,True
+X3,"working, A3m, +0.00 V: c_Cl-",3.325197816308354e-16,1e-08,True
+X3,"working, A3m, +0.00 V: c_M+",2.4013475982188906e-16,1e-08,True
+X3,"working, A3m, +0.00 V: velocity",2.0025768467850947e-13,1e-08,True
+X3,"working, A3m, +0.00 V: pressure",2.8938738293451295e-16,1e-08,True
+X2,"working, A3m, +0.05 V: Newton iterations' gap",0,1,True
+X3,"working, A3m, +0.05 V: potential",2.6523476706729505e-16,1e-08,True
+X3,"working, A3m, +0.05 V: c_Na+",2.1997469494512348e-16,1e-08,True
+X3,"working, A3m, +0.05 V: c_Cl-",3.102806470556634e-16,1e-08,True
+X3,"working, A3m, +0.05 V: c_M+",2.4032380279653216e-16,1e-08,True
+X3,"working, A3m, +0.05 V: velocity",1.6564898272104094e-15,1e-08,True
+X3,"working, A3m, +0.05 V: pressure",2.3275295655800867e-16,1e-08,True
+X2,"working, A3m, +0.10 V: Newton iterations' gap",0,1,True
+X3,"working, A3m, +0.10 V: potential",2.676864110138125e-16,1e-08,True
+X3,"working, A3m, +0.10 V: c_Na+",2.28198042135248e-16,1e-08,True
+X3,"working, A3m, +0.10 V: c_Cl-",3.210710417920408e-16,1e-08,True
+X3,"working, A3m, +0.10 V: c_M+",3.075940353600611e-16,1e-08,True
+X3,"working, A3m, +0.10 V: velocity",9.5334593252448e-16,1e-08,True
+X3,"working, A3m, +0.10 V: pressure",2.170317427642151e-16,1e-08,True
+X1,"working, A3m: step over A2's",1.5121,1.8,True
+X2,"working, A3m: mean GMRES iterations over A2's",1.0026455026455028,1.15,True
+X1,"working, A4m: direct solves not converged",0,0,True
+X2,"working, A4m: split solves not converged",0,0,True
+X2,"working, A4m, +0.00 V: Newton iterations' gap",0,1,True
+X3,"working, A4m, +0.00 V: potential",2.317163013928222e-16,1e-08,True
+X3,"working, A4m, +0.00 V: c_Na+",2.2439127453046087e-16,1e-08,True
+X3,"working, A4m, +0.00 V: c_Cl-",3.2031334012358553e-16,1e-08,True
+X3,"working, A4m, +0.00 V: c_M+",2.31960820789063e-16,1e-08,True
+X3,"working, A4m, +0.00 V: c_X-",3.135524318831432e-16,1e-08,True
+X3,"working, A4m, +0.00 V: velocity",1.9047381305766496e-13,1e-08,True
+X3,"working, A4m, +0.00 V: pressure",2.1127006377223976e-16,1e-08,True
+X2,"working, A4m, +0.05 V: Newton iterations' gap",0,1,True
+X3,"working, A4m, +0.05 V: potential",2.6940926003527427e-16,1e-08,True
+X3,"working, A4m, +0.05 V: c_Na+",2.1852269427337956e-16,1e-08,True
+X3,"working, A4m, +0.05 V: c_Cl-",3.019500100243087e-16,1e-08,True
+X3,"working, A4m, +0.05 V: c_M+",2.5334136235070245e-16,1e-08,True
+X3,"working, A4m, +0.05 V: c_X-",3.1334357399046894e-16,1e-08,True
+X3,"working, A4m, +0.05 V: velocity",1.7320117027407538e-15,1e-08,True
+X3,"working, A4m, +0.05 V: pressure",2.28380067132676e-16,1e-08,True
+X2,"working, A4m, +0.10 V: Newton iterations' gap",0,1,True
+X3,"working, A4m, +0.10 V: potential",2.513447198153408e-16,1e-08,True
+X3,"working, A4m, +0.10 V: c_Na+",2.1831617315194462e-16,1e-08,True
+X3,"working, A4m, +0.10 V: c_Cl-",3.0680146081000973e-16,1e-08,True
+X3,"working, A4m, +0.10 V: c_M+",2.9219529272993245e-16,1e-08,True
+X3,"working, A4m, +0.10 V: c_X-",3.006493221151941e-16,1e-08,True
+X3,"working, A4m, +0.10 V: velocity",9.577468876933407e-16,1e-08,True
+X3,"working, A4m, +0.10 V: pressure",2.2549870984242094e-16,1e-08,True
+X1,"working, A4m: step over A2's",2.329,2.6,True
+X2,"working, A4m: mean GMRES iterations over A2's",1.003968253968254,1.15,True
+null,"level4, umfpack: a second A2 over A2, less 1",0.01869999999999994,0.05,True
+null,"level4, split: a second A2 over A2, less 1",0.0004999999999999449,0.05,True
+X1,"level4, A2: direct solves not converged",0,0,True
+X2,"level4, A2: split solves not converged",0,0,True
+X2,"level4, A2, +0.00 V: Newton iterations' gap",0,1,True
+X3,"level4, A2, +0.00 V: potential",1.9737792219711537e-16,1e-08,True
+X3,"level4, A2, +0.00 V: c_Na+",2.0822588315958725e-16,1e-08,True
+X3,"level4, A2, +0.00 V: c_Cl-",1.9881382912730001e-16,1e-08,True
+X3,"level4, A2, +0.00 V: velocity",3.5163266290888315e-13,1e-08,True
+X3,"level4, A2, +0.00 V: pressure",2.580753934510946e-16,1e-08,True
+X2,"level4, A2, +0.05 V: Newton iterations' gap",0,1,True
+X3,"level4, A2, +0.05 V: potential",2.0224360086984396e-16,1e-08,True
+X3,"level4, A2, +0.05 V: c_Na+",2.0398384680847051e-16,1e-08,True
+X3,"level4, A2, +0.05 V: c_Cl-",1.9018051665416945e-16,1e-08,True
+X3,"level4, A2, +0.05 V: velocity",1.4633050453345447e-15,1e-08,True
+X3,"level4, A2, +0.05 V: pressure",2.2128266369850654e-16,1e-08,True
+X2,"level4, A2, +0.10 V: Newton iterations' gap",0,1,True
+X3,"level4, A2, +0.10 V: potential",1.8780395099257755e-16,1e-08,True
+X3,"level4, A2, +0.10 V: c_Na+",2.0568250878289608e-16,1e-08,True
+X3,"level4, A2, +0.10 V: c_Cl-",1.9122097992531585e-16,1e-08,True
+X3,"level4, A2, +0.10 V: velocity",8.464173108426166e-16,1e-08,True
+X3,"level4, A2, +0.10 V: pressure",2.231005128982539e-16,1e-08,True
+X1,"level4, A3: direct solves not converged",0,0,True
+X2,"level4, A3: split solves not converged",0,0,True
+X2,"level4, A3, +0.00 V: Newton iterations' gap",0,1,True
+X3,"level4, A3, +0.00 V: potential",2.073439314185241e-16,1e-08,True
+X3,"level4, A3, +0.00 V: c_Na+",2.1320072202029616e-16,1e-08,True
+X3,"level4, A3, +0.00 V: c_Cl-",2.0145481586886814e-16,1e-08,True
+X3,"level4, A3, +0.00 V: c_N0",1.8147230792958941e-16,1e-08,True
+X3,"level4, A3, +0.00 V: velocity",3.7610915741231777e-13,1e-08,True
+X3,"level4, A3, +0.00 V: pressure",2.548071119508767e-16,1e-08,True
+X2,"level4, A3, +0.05 V: Newton iterations' gap",0,1,True
+X3,"level4, A3, +0.05 V: potential",1.990247648839623e-16,1e-08,True
+X3,"level4, A3, +0.05 V: c_Na+",2.0328068602054666e-16,1e-08,True
+X3,"level4, A3, +0.05 V: c_Cl-",1.862904934301725e-16,1e-08,True
+X3,"level4, A3, +0.05 V: c_N0",1.7117445543993396e-16,1e-08,True
+X3,"level4, A3, +0.05 V: velocity",1.4987875753895601e-15,1e-08,True
+X3,"level4, A3, +0.05 V: pressure",1.9675144048829253e-16,1e-08,True
+X2,"level4, A3, +0.10 V: Newton iterations' gap",0,1,True
+X3,"level4, A3, +0.10 V: potential",1.9265890953524867e-16,1e-08,True
+X3,"level4, A3, +0.10 V: c_Na+",2.039862730632576e-16,1e-08,True
+X3,"level4, A3, +0.10 V: c_Cl-",1.928837534291987e-16,1e-08,True
+X3,"level4, A3, +0.10 V: c_N0",1.7020580871568046e-16,1e-08,True
+X3,"level4, A3, +0.10 V: velocity",8.268600865851381e-16,1e-08,True
+X3,"level4, A3, +0.10 V: pressure",2.437945501140132e-16,1e-08,True
+X1,"level4, A3: step over A2's",1.2617,1.4,True
+X2,"level4, A3: mean GMRES iterations over A2's",1.0,1.15,True
+X1,"level4, A4: direct solves not converged",0,0,True
+X2,"level4, A4: split solves not converged",0,0,True
+X2,"level4, A4, +0.00 V: Newton iterations' gap",0,1,True
+X3,"level4, A4, +0.00 V: potential",2.1847360368003262e-16,1e-08,True
+X3,"level4, A4, +0.00 V: c_Na+",2.0815472955396168e-16,1e-08,True
+X3,"level4, A4, +0.00 V: c_Cl-",2.0611426044404096e-16,1e-08,True
+X3,"level4, A4, +0.00 V: c_N0",1.7798556586926377e-16,1e-08,True
+X3,"level4, A4, +0.00 V: c_T+",2.373494749946996e-16,1e-08,True
+X3,"level4, A4, +0.00 V: velocity",4.997510670813461e-13,1e-08,True
+X3,"level4, A4, +0.00 V: pressure",3.1920302186954635e-16,1e-08,True
+X2,"level4, A4, +0.05 V: Newton iterations' gap",0,1,True
+X3,"level4, A4, +0.05 V: potential",2.0222285633534382e-16,1e-08,True
+X3,"level4, A4, +0.05 V: c_Na+",1.9616317801239586e-16,1e-08,True
+X3,"level4, A4, +0.05 V: c_Cl-",1.8780588940148816e-16,1e-08,True
+X3,"level4, A4, +0.05 V: c_N0",1.7091257241431e-16,1e-08,True
+X3,"level4, A4, +0.05 V: c_T+",3.1320388808105165e-16,1e-08,True
+X3,"level4, A4, +0.05 V: velocity",1.4458319745475387e-15,1e-08,True
+X3,"level4, A4, +0.05 V: pressure",2.2020438947819448e-16,1e-08,True
+X2,"level4, A4, +0.10 V: Newton iterations' gap",0,1,True
+X3,"level4, A4, +0.10 V: potential",1.8683895957853522e-16,1e-08,True
+X3,"level4, A4, +0.10 V: c_Na+",2.5277100136923014e-16,1e-08,True
+X3,"level4, A4, +0.10 V: c_Cl-",1.9274733865677135e-16,1e-08,True
+X3,"level4, A4, +0.10 V: c_N0",1.7284850803120578e-16,1e-08,True
+X3,"level4, A4, +0.10 V: c_T+",3.4261054516330985e-16,1e-08,True
+X3,"level4, A4, +0.10 V: velocity",8.281844543415335e-16,1e-08,True
+X3,"level4, A4, +0.10 V: pressure",2.480356006735521e-16,1e-08,True
+X1,"level4, A4: step over A2's",1.5561,1.8,True
+X2,"level4, A4: mean GMRES iterations over A2's",1.0064683053040104,1.15,True
+X1,"level4, A3m: direct solves not converged",0,0,True
+X2,"level4, A3m: split solves not converged",0,0,True
+X2,"level4, A3m, +0.00 V: Newton iterations' gap",0,1,True
+X3,"level4, A3m, +0.00 V: potential",1.9808282339025272e-16,1e-08,True
+X3,"level4, A3m, +0.00 V: c_Na+",2.066215526750689e-16,1e-08,True
+X3,"level4, A3m, +0.00 V: c_Cl-",2.0879423150361133e-16,1e-08,True
+X3,"level4, A3m, +0.00 V: c_M+",2.0543670788002774e-16,1e-08,True
+X3,"level4, A3m, +0.00 V: velocity",3.606268703647257e-13,1e-08,True
+X3,"level4, A3m, +0.00 V: pressure",2.6175437387033325e-16,1e-08,True
+X2,"level4, A3m, +0.05 V: Newton iterations' gap",0,1,True
+X3,"level4, A3m, +0.05 V: potential",2.0337188053167018e-16,1e-08,True
+X3,"level4, A3m, +0.05 V: c_Na+",2.0594547946095497e-16,1e-08,True
+X3,"level4, A3m, +0.05 V: c_Cl-",1.9431102715213873e-16,1e-08,True
+X3,"level4, A3m, +0.05 V: c_M+",2.033283923139126e-16,1e-08,True
+X3,"level4, A3m, +0.05 V: velocity",1.4244065562829926e-15,1e-08,True
+X3,"level4, A3m, +0.05 V: pressure",2.1506323852469849e-16,1e-08,True
+X2,"level4, A3m, +0.10 V: Newton iterations' gap",0,1,True
+X3,"level4, A3m, +0.10 V: potential",1.9072301175931618e-16,1e-08,True
+X3,"level4, A3m, +0.10 V: c_Na+",2.0145431391381807e-16,1e-08,True
+X3,"level4, A3m, +0.10 V: c_Cl-",1.9080485356009017e-16,1e-08,True
+X3,"level4, A3m, +0.10 V: c_M+",2.0952476521533655e-16,1e-08,True
+X3,"level4, A3m, +0.10 V: velocity",8.111999717483318e-16,1e-08,True
+X3,"level4, A3m, +0.10 V: pressure",2.2018395229831697e-16,1e-08,True
+X1,"level4, A3m: step over A2's",1.5482,1.8,True
+X2,"level4, A3m: mean GMRES iterations over A2's",1.0025873221216042,1.15,True
+X1,"level4, A4m: direct solves not converged",0,0,True
+X2,"level4, A4m: split solves not converged",0,0,True
+X2,"level4, A4m, +0.00 V: Newton iterations' gap",0,1,True
+X3,"level4, A4m, +0.00 V: potential",1.9955440982314436e-16,1e-08,True
+X3,"level4, A4m, +0.00 V: c_Na+",2.0828916748266383e-16,1e-08,True
+X3,"level4, A4m, +0.00 V: c_Cl-",1.9603637421189718e-16,1e-08,True
+X3,"level4, A4m, +0.00 V: c_M+",2.1242650664109894e-16,1e-08,True
+X3,"level4, A4m, +0.00 V: c_X-",1.711906475406614e-16,1e-08,True
+X3,"level4, A4m, +0.00 V: velocity",3.6687028588416396e-13,1e-08,True
+X3,"level4, A4m, +0.00 V: pressure",2.326843910518639e-16,1e-08,True
+X2,"level4, A4m, +0.05 V: Newton iterations' gap",0,1,True
+X3,"level4, A4m, +0.05 V: potential",2.0191638695854737e-16,1e-08,True
+X3,"level4, A4m, +0.05 V: c_Na+",2.050681679034509e-16,1e-08,True
+X3,"level4, A4m, +0.05 V: c_Cl-",1.8851897340529058e-16,1e-08,True
+X3,"level4, A4m, +0.05 V: c_M+",2.9545400071953277e-16,1e-08,True
+X3,"level4, A4m, +0.05 V: c_X-",1.6469974177282135e-16,1e-08,True
+X3,"level4, A4m, +0.05 V: velocity",1.4492352889121994e-15,1e-08,True
+X3,"level4, A4m, +0.05 V: pressure",2.2999507794355227e-16,1e-08,True
+X2,"level4, A4m, +0.10 V: Newton iterations' gap",0,1,True
+X3,"level4, A4m, +0.10 V: potential",1.951895725145077e-16,1e-08,True
+X3,"level4, A4m, +0.10 V: c_Na+",2.0096078049405197e-16,1e-08,True
+X3,"level4, A4m, +0.10 V: c_Cl-",1.876334755057879e-16,1e-08,True
+X3,"level4, A4m, +0.10 V: c_M+",1.9502849254539718e-16,1e-08,True
+X3,"level4, A4m, +0.10 V: c_X-",1.6732745809669398e-16,1e-08,True
+X3,"level4, A4m, +0.10 V: velocity",8.057446207313976e-16,1e-08,True
+X3,"level4, A4m, +0.10 V: pressure",2.1727356320798807e-16,1e-08,True
+X1,"level4, A4m: step over A2's",2.24,2.6,True
+X2,"level4, A4m: mean GMRES iterations over A2's",1.0025873221216042,1.15,True

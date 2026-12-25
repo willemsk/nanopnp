@@ -1,0 +1,7 @@
+case,model,bias_V,exit_code,elements,mesh_hash,same_mesh_in_the_run
+"K1, working",epnp-ns,0.0,0,2890,c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d,True
+"K1, third level",epnp-ns,0.0,0,4251,0cae5a948a765da4a955bb6cf3d4cc4959ac0ae1c179bac4856237fd6c98eacd,True
+"K1, finest",epnp-ns,0.0,0,12145,df71d66460e8fa8486d7c235d0a7fa4c0a7b3fbe6344c26c97665869c504949d,True
+"K1 at 13 nm, working",epnp-ns,0.0,0,5869,a1ca2811fb93826faa33bf4117a0d5d6adca51fe46f02e9b0198dcd61b84a049,True
+"K1 at 30 nm, working",epnp-ns,0.0,0,13182,ac06eed49afbe800e634b65bd5ee16f44b4866357375a27b1cc07daa482d3eab,True
+"K2, third level",epnp-ns,0.0,0,4251,0cae5a948a765da4a955bb6cf3d4cc4959ac0ae1c179bac4856237fd6c98eacd,True

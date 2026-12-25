@@ -1,0 +1,30 @@
+{
+ "commit": "1e8432ab3347",
+ "script": "scripts/consistent.py whole",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "model": "B",
+ "peclet_diagnostic": "shipped",
+ "run_s": 19.99180390699985,
+ "newton_s": 8.385025683999629,
+ "iterations": 6,
+ "warm_start": "warm",
+ "peclet": {
+  "exceeding": 0,
+  "exceeding_fraction": 0.0,
+  "expression": "||b_i|| h_K / (2 D_i), b_i = z_i mu_i grad(phi~) + D_i beta_i - Pe u~ + D_i grad(mu~_ex,i)",
+  "location_nm": [
+   1.999998203266,
+   -2.999998192228
+  ],
+  "maximum": 0.91279831731499,
+  "per_species": {
+   "Cl-": 0.5718570302420936,
+   "Na+": 0.91279831731499
+  },
+  "samples": 22414,
+  "species": "Na+"
+ },
+ "current_A": 7.699516762374315e-11,
+ "manifest": "0d0bbaf703a5c1d7e4016532184680603838dc13e92df3efc4a9bcc03e644a72"
+}

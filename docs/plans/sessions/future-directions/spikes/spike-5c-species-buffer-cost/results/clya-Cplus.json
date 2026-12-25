@@ -1,0 +1,30 @@
+{
+ "commit": "1e8432ab3347",
+ "script": "scripts/consistent.py clya",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "clya",
+ "mesh_hash": "0a339c9d1c59548f679cdfcf46e7a0ca6c2608b7f1cd9d836739191c6885615a",
+ "elements": 44316,
+ "vertices": 22478,
+ "wall_distance": {
+  "minimum_nm": 3.378618746549155e-07,
+  "location_nm": [
+   2.149998719686,
+   0.050002965725
+  ],
+  "negative_fraction": 0.0,
+  "samples": 250341
+ },
+ "model": "C+",
+ "bias_V": 0.05,
+ "unknowns": 419053,
+ "free_unknowns": 394152,
+ "converged": true,
+ "iterations": 6,
+ "final_update": 1.1402476585312501e-14,
+ "residual": 1.7646104638907974e-11,
+ "forced_steps": 0,
+ "minimum_damping": 0.2,
+ "seconds": 267.94028788300056
+}

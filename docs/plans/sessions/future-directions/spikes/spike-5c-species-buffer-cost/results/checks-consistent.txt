@@ -1,0 +1,10 @@
+Part III's checks: C+ against Spike 5a's C, relative, tolerance 1e-8
+K1, 0.1 M, the working mesh
+  pass  +50 mV: velocity_l2 3.1e-16, current_A 1.7e-16, transport_number 2.6e-16, eof_m3_s 2.2e-16
+  pass  0 mV: velocity_l2 1.2e-13, current_A 1.4e-13, eof_m3_s 5.0e-12, current_Na+_A 1.8e-13
+K2, 0.1 M, the third level, 0 mV: the blend's force in play
+  pass  0 mV, K2: velocity_l2 6.2e-15, spread_Na+ 2.6e-14, spread_Cl- 1.6e-14
+This session's own: C through the library against C through the program
+  pass  C, K1, +50 mV: current_A 3.4e-07, transport_number 5.3e-07, eof_m3_s 9.9e-07, velocity_l2 7.8e-07 (bound 5e-06)
+  pass  C, K2, 0 mV: velocity_l2 2.9e-06, spread_Na+ 1.4e-06, spread_Cl- 1.8e-06 (bound 5e-06)
+All checks pass.

@@ -1,0 +1,83 @@
+{
+ "commit": "7c32a0d54225",
+ "script": "scripts/buffer.py checks",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "found": {
+  "1. Bf without buffer at pH 7 is v1, the main ions at +50 mV": {
+   "gaps": {
+    "current_A": 1.4970268804947293e-07,
+    "transport_number": 2.517960856788856e-07,
+    "eof_m3_s": 1.0074474669143808e-08
+   },
+   "bound": 5e-06,
+   "passed": true
+  },
+  "2. Bf at rest beside an uncharged wall is uniform, tris-like": {
+   "gaps": {
+    "pH": 7.993605777301127e-15,
+    "T": 1.1102230246251565e-15
+   },
+   "bound": 1e-08,
+   "passed": true
+  },
+  "2. Bf at rest beside an uncharged wall is uniform, acetate-like": {
+   "gaps": {
+    "pH": 6.217248937900877e-15,
+    "T": 1.1102230246251565e-15
+   },
+   "bound": 1e-08,
+   "passed": true
+  },
+  "3a. Bf-R with pK_s -10 is Bf at sigma_0, +50 mV": {
+   "gaps": {
+    "current": 2.7175991184962042e-14,
+    "lumen's mean pH": 2.0341922628900398e-14
+   },
+   "bound": 1e-08,
+   "passed": true
+  },
+  "3b. Bf with Bf-R's converged charge frozen on the wall is Bf-R, +50 mV": {
+   "gaps": {
+    "current": 0.0,
+    "lumen's mean pH": 0.0
+   },
+   "bound": 1e-08,
+   "passed": true
+  },
+  "4. F4 at s = 0 is Part I's four tracers in v1's rows, +25 mV": {
+   "gaps": {
+    "main ions' current": 0.0,
+    "flow": 0.0,
+    "flux of H+": 3.430625238909118e-11,
+    "flux of OH-": 3.430524428957549e-11,
+    "flux of Ac-": 3.4305578819099435e-11
+   },
+   "bound": 1e-06,
+   "passed": true
+  },
+  "5. Bf's gradients are its values', by central differences over 200 elements": {
+   "gaps": {
+    "H+": 1.3011451077386341e-09,
+    "OH-": 4.824273578543232e-09,
+    "HAc": 4.737955733811196e-07,
+    "Ac-": 2.846176574777481e-09
+   },
+   "bound": 1e-06,
+   "passed": true
+  }
+ }
+}

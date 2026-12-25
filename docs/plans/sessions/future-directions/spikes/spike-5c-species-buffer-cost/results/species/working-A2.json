@@ -1,0 +1,170 @@
+{
+ "commit": "eb7a1e337998",
+ "script": "scripts/species.py path",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "model": "A2",
+ "reservoir_M": {
+  "Na+": 0.15,
+  "Cl-": 0.15
+ },
+ "direct": [
+  {
+   "bias_V": 0.0,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 3.637418103535591e-05,
+   "residual": 3.0079625246004337e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 6.926366209999969
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 8.31297258062818e-09,
+   "residual": 6.174866784724777e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 5.4822830529999464,
+   "current_A": 1.0380129261752808e-10,
+   "transport_number": 0.8102547779351987,
+   "eof_m3_s": 5.16503450024207e-19,
+   "current_Na+_A": 8.41054932992018e-11,
+   "current_Cl-_A": 1.9695799318326286e-11
+  },
+  {
+   "bias_V": 0.1,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 4.984158288994441e-09,
+   "residual": 8.760020357596501e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 6.774375738000117,
+   "current_A": 2.061543855501166e-10,
+   "transport_number": 0.8052701046834738,
+   "eof_m3_s": 1.0097940622190449e-18,
+   "current_Na+_A": 1.660099636328996e-10,
+   "current_Cl-_A": 4.014442191721698e-11
+  }
+ ],
+ "split": [
+  {
+   "bias_V": 0.0,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 3.637417661732196e-05,
+   "residual": 3.003325774146914e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 8.862956490999977,
+   "gmres": [
+    21,
+    41,
+    42,
+    43,
+    45,
+    44
+   ],
+   "gmres_mean": 39.333333333333336
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 8.31296941753271e-09,
+   "residual": 5.825232983170217e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 9.091212132999999,
+   "gmres": [
+    43,
+    42,
+    42,
+    42,
+    45,
+    46
+   ],
+   "gmres_mean": 43.333333333333336,
+   "current_A": 1.0380129261752816e-10,
+   "transport_number": 0.8102547779351988,
+   "eof_m3_s": 5.16503450024207e-19,
+   "current_Na+_A": 8.410549329920187e-11,
+   "current_Cl-_A": 1.9695799318326282e-11
+  },
+  {
+   "bias_V": 0.1,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 4.984158404934769e-09,
+   "residual": 8.557318339780424e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 7.3086165910001455,
+   "gmres": [
+    43,
+    42,
+    42,
+    42,
+    45,
+    46
+   ],
+   "gmres_mean": 43.333333333333336,
+   "current_A": 2.061543855501165e-10,
+   "transport_number": 0.8052701046834737,
+   "eof_m3_s": 1.0097940622190449e-18,
+   "current_Na+_A": 1.660099636328995e-10,
+   "current_Cl-_A": 4.014442191721699e-11
+  }
+ ],
+ "differences": [
+  {
+   "potential": 2.268019308727316e-16,
+   "c_Na+": 2.3951703911382185e-16,
+   "c_Cl-": 3.4507868179043517e-16,
+   "velocity": 2.1728526016110026e-13,
+   "pressure": 2.939731966125584e-16
+  },
+  {
+   "potential": 2.7813935226313075e-16,
+   "c_Na+": 2.436308387906291e-16,
+   "c_Cl-": 3.061958512860235e-16,
+   "velocity": 1.8117958631722636e-15,
+   "pressure": 2.7016013285549727e-16
+  },
+  {
+   "potential": 2.473436331545873e-16,
+   "c_Na+": 2.318958581665598e-16,
+   "c_Cl-": 2.9721030238215616e-16,
+   "velocity": 9.880971415511302e-16,
+   "pressure": 2.2937433733747673e-16
+  }
+ ]
+}

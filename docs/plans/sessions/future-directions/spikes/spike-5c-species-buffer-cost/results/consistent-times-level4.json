@@ -1,0 +1,28 @@
+{
+ "commit": "d929ce082bc8",
+ "script": "scripts/consistent.py time",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "level4",
+ "mesh_hash": "df71d66460e8fa8486d7c235d0a7fa4c0a7b3fbe6344c26c97665869c504949d",
+ "elements": 12145,
+ "vertices": 6189,
+ "wall_distance": {
+  "minimum_nm": 5.964699941020207e-07,
+  "location_nm": [
+   1.999999403524,
+   0.573341270313
+  ],
+  "negative_fraction": 0.0,
+  "samples": 61222
+ },
+ "state_V": 0.05,
+ "iterations": {
+  "A": 6,
+  "B": 6,
+  "C+": 6,
+  "A-copy": 6,
+  "B-copy": 6,
+  "C": 6
+ }
+}

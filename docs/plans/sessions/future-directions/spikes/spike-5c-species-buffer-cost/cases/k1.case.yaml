@@ -1,0 +1,39 @@
+# K1: a charged cylinder under the sharp split (Spike 5a's brief). The scripts set the salt, the
+# mesh, the model, the membrane and the bias of each run on this case; the stored values are v1
+# at 0.15 M on the working mesh at rest.
+schema: nanopnp/case/v0.8
+name: spike5c-k1
+
+geometry:
+  pore: {shape: cylinder, radius_nm: 2}
+  membrane: {thickness_nm: 6}
+  reservoir: {radius_nm: 20}
+
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 0.15
+  temperature_K: 298.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity:  {model: willems2020_nacl}
+    mobility:     {model: willems2020_nacl}
+    viscosity:    {model: willems2020_nacl}
+    permittivity: {model: willems2020_nacl}
+    density:      {model: willems2020_nacl}
+    steric:       {model: borukhov}
+
+boundary_conditions:
+  bias_V: 0.0
+  ground: cis
+  wall_charge_C_m2: -0.05
+
+physics:
+  model: epnp-ns
+  solid_permittivities: {membrane: 3.2}
+
+numerics:
+  continuation: none
+  stabilisation: none
+  mesh: {maxh_nm: 4, wall_h_nm: auto}
+
+outputs: [current, transport_numbers, eof_rate]

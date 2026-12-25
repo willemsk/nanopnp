@@ -1,0 +1,186 @@
+{
+ "commit": "eb7a1e337998",
+ "script": "scripts/species.py path",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "model": "A4",
+ "reservoir_M": {
+  "Na+": 0.15,
+  "Cl-": 0.16499999999999998,
+  "N0": 0.015,
+  "T+": 0.015
+ },
+ "direct": [
+  {
+   "bias_V": 0.0,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 5.5302461235021835e-05,
+   "residual": 3.041807154418826e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 5.14268967299995
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 1.883989486255435e-08,
+   "residual": 6.387835240109602e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 4.84374703200001,
+   "current_A": 1.1126640525351038e-10,
+   "transport_number": 0.7827458304388011,
+   "eof_m3_s": 5.139423601072497e-19,
+   "current_Na+_A": 7.994896709032565e-11,
+   "current_Cl-_A": 2.4173090473411222e-11,
+   "current_N0_A": 0.0,
+   "current_T+_A": 7.144347689773508e-12
+  },
+  {
+   "bias_V": 0.1,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 3.1647424684588494e-08,
+   "residual": 1.0810272106596782e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 5.945706863000169,
+   "current_A": 2.2107887156251523e-10,
+   "transport_number": 0.7796363111608916,
+   "eof_m3_s": 1.009002567450811e-18,
+   "current_Na+_A": 1.5926835409366634e-10,
+   "current_Cl-_A": 4.871775566190331e-11,
+   "current_N0_A": 0.0,
+   "current_T+_A": 1.3092761806945567e-11
+  }
+ ],
+ "split": [
+  {
+   "bias_V": 0.0,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 5.530248783994084e-05,
+   "residual": 3.0524009294976195e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 11.220385106000094,
+   "gmres": [
+    21,
+    41,
+    43,
+    44,
+    43,
+    44
+   ],
+   "gmres_mean": 39.333333333333336
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 1.883989380838618e-08,
+   "residual": 6.86308976620164e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 13.075738301000001,
+   "gmres": [
+    43,
+    43,
+    42,
+    42,
+    44,
+    45
+   ],
+   "gmres_mean": 43.166666666666664,
+   "current_A": 1.1126640525351034e-10,
+   "transport_number": 0.782745830438801,
+   "eof_m3_s": 5.139423601072496e-19,
+   "current_Na+_A": 7.994896709032561e-11,
+   "current_Cl-_A": 2.4173090473411216e-11,
+   "current_N0_A": 0.0,
+   "current_T+_A": 7.144347689773506e-12
+  },
+  {
+   "bias_V": 0.1,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 3.164742316306202e-08,
+   "residual": 1.1039079263089636e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 14.805000544999984,
+   "gmres": [
+    44,
+    43,
+    42,
+    43,
+    45,
+    44
+   ],
+   "gmres_mean": 43.5,
+   "current_A": 2.2107887156251513e-10,
+   "transport_number": 0.7796363111608915,
+   "eof_m3_s": 1.009002567450811e-18,
+   "current_Na+_A": 1.5926835409366624e-10,
+   "current_Cl-_A": 4.8717755661903306e-11,
+   "current_N0_A": 0.0,
+   "current_T+_A": 1.3092761806945572e-11
+  }
+ ],
+ "differences": [
+  {
+   "potential": 2.456550417230881e-16,
+   "c_Na+": 2.3823275148333384e-16,
+   "c_Cl-": 3.5716259202866063e-16,
+   "c_N0": 2.0991031836589883e-16,
+   "c_T+": 4.174951125418699e-16,
+   "velocity": 2.474380721037947e-13,
+   "pressure": 4.0465750515953485e-16
+  },
+  {
+   "potential": 3.013825210824002e-16,
+   "c_Na+": 2.335262192223588e-16,
+   "c_Cl-": 3.126086485564819e-16,
+   "c_N0": 2.1589460190253297e-16,
+   "c_T+": 3.20369772684184e-16,
+   "velocity": 1.6824569783026355e-15,
+   "pressure": 2.602270189299079e-16
+  },
+  {
+   "potential": 2.9532843842218953e-16,
+   "c_Na+": 2.80931702148123e-16,
+   "c_Cl-": 3.5062970186212337e-16,
+   "c_N0": 2.0093312199803422e-16,
+   "c_T+": 4.083079531989002e-16,
+   "velocity": 9.693543648763112e-16,
+   "pressure": 2.442395661332628e-16
+  }
+ ]
+}

@@ -1,0 +1,111 @@
+# Spike 5c's trace species, equilibria and rates, at 25 degrees C. Nothing here is fitted.
+#
+# `status` says how far this session could check a number:
+#   abstract    the number stands in the primary paper's own abstract, which was read;
+#   derived     computed here from numbers of that kind, by the arithmetic `note` gives;
+#   secondary   read in a table or a text that quotes it; the primary paper named could not be opened;
+#   standard    a handbook value named from general knowledge, consistent with every table read;
+#   assumed     no published value was found.
+# D0 = R T lambda / F^2 for an ion of valence 1 (Nernst), R 8.314463, F 96485.33, T 298.15 K.
+water:
+  pK_w:
+    value: 14.0
+    status: secondary
+    source: >-
+      A. V. Bandura and S. N. Lvov, J. Phys. Chem. Ref. Data 35, 15 (2006), 13.99 at 25 degrees C as
+      tabulated by Wikipedia, Self-ionization of water. Rounded to 14.0, so that pH 7 is neutral.
+  hydrogen:
+    name: H+
+    z: 1
+    D0_m2_s:
+      value: 9.311e-9
+      status: standard
+      source: >-
+        P. Vanysek, Ionic conductivity and diffusion at infinite dilution, CRC Handbook of Chemistry
+        and Physics. The limiting conductivity 349.8 S cm2/mol, read in Wikipedia's table, gives 9.31e-9.
+  hydroxide:
+    name: OH-
+    z: -1
+    D0_m2_s:
+      value: 5.273e-9
+      status: standard
+      source: >-
+        P. Vanysek, as for H+. The limiting conductivity 198 S cm2/mol, read in Wikipedia's table, gives
+        5.27e-9.
+  recombination_per_M_s:
+    value: 1.09e11
+    status: secondary
+    source: >-
+      W. C. Natzle and C. B. Moore, J. Phys. Chem. 89, 2605 (1985).
+    note: >-
+      From their Arrhenius parameters, 14.6 kJ/mol and 3.94e13 per M per s, as quoted by M. Roussel,
+      Chemistry 2740 assignment 3, University of Lethbridge (2022). The paper itself could not be
+      opened. Textbooks give 1.3e11 to 1.4e11 after Eigen and De Maeyer (1955).
+buffers:
+  tris-like:
+    pK_a:
+      value: 8.07
+      status: secondary
+      source: >-
+        R. G. Bates and H. B. Hetzer, J. Phys. Chem. 65, 667 (1961), 8.072 as quoted by P. Schindler,
+        R. A. Robinson and R. G. Bates, J. Res. Natl. Bur. Stand. A 72A, 141 (1968). The brief gives 8.07.
+    acid:
+      name: TrisH+
+      z: 1
+      D0_m2_s:
+        value: 7.91e-10
+        status: derived
+        source: >-
+          S. D. Klein and R. G. Bates, J. Solution Chem. 9, 289 (1980): 106.07 S cm2/mol for Tris.HCl.
+        note: Less chloride's 76.35 S cm2/mol (R. A. Robinson and R. H. Stokes) leaves 29.72.
+    base:
+      name: Tris0
+      z: 0
+      D0_m2_s:
+        value: 7.91e-10
+        status: assumed
+        source: No measurement was found. The protonated form's value is taken for the neutral one.
+    dissociation_per_s:
+      value: 340.0
+      status: assumed
+      source: >-
+        No measurement was found. K_a times a recombination at 4e10 per M per s, the size of a
+        diffusion-controlled protonation (acetate's, below). It enters reported numbers alone, no mark.
+  acetate-like:
+    pK_a:
+      value: 4.76
+      status: secondary
+      source: >-
+        R. N. Goldberg, N. Kishore and R. M. Lennen, J. Phys. Chem. Ref. Data 31, 231 (2002), 4.756 as
+        tabulated by Wikipedia, Acetic acid. The brief gives 4.76.
+    acid:
+      name: HAc
+      z: 0
+      D0_m2_s:
+        value: 1.21e-9
+        status: secondary
+        source: >-
+          V. Vitagliano and P. A. Lyons, J. Am. Chem. Soc. 78, 4538 (1956), determines the undissociated
+          acid's limiting value and could not be opened. The number is a tabulated diffusion coefficient
+          of acetic acid in water, 12.1e-6 cm2/s (biofilm textbook, table 4-1).
+        note: >-
+          L. A. Dunn and R. H. Stokes, Aust. J. Chem. 18, 285 (1965), abstract: the undissociated
+          molecule's limiting mobility is above its anion's, which 1.21e-9 against 1.089e-9 respects.
+    base:
+      name: Ac-
+      z: -1
+      D0_m2_s:
+        value: 1.089e-9
+        status: standard
+        source: >-
+          P. Vanysek, as for H+. The limiting conductivity 40.9 S cm2/mol, read in Wikipedia's table,
+          gives 1.089e-9.
+    dissociation_per_s:
+      value: 7.8e5
+      status: abstract
+      source: >-
+        L. G. Jackopin and E. Yeager, J. Acoust. Soc. Am. 52, 831 (1972), ultrasonic relaxation at 25
+        degrees C.
+      note: >-
+        They give 4.4e10 per M per s for the recombination, which with 7.8e5 per s is a pK_a of 4.75. The
+        spike takes the dissociation alone; the recombination follows from K_a, 4.5e10 per M per s.

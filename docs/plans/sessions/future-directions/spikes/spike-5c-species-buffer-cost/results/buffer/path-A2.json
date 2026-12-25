@@ -1,0 +1,156 @@
+{
+ "commit": "39382ff22aee",
+ "script": "scripts/buffer.py path",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "model": "A2",
+ "points": [
+  {
+   "bias_V": 0.0,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 3.637418103535591e-05,
+   "residual": 3.0079625246004337e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 4.477275367000402,
+   "main": {
+    "current_A": 9.759340805477187e-16,
+    "transport_number": null,
+    "eof_m3_s": 5.207698867263749e-24,
+    "current_Na+_A": 1.300863436750941e-15,
+    "current_Cl-_A": -3.2492935620322233e-16
+   }
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 8.31297258062818e-09,
+   "residual": 6.174866784724777e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 4.155746078999073,
+   "main": {
+    "current_A": 1.0380129261752808e-10,
+    "transport_number": 0.8102547779351987,
+    "eof_m3_s": 5.16503450024207e-19,
+    "current_Na+_A": 8.41054932992018e-11,
+    "current_Cl-_A": 1.9695799318326286e-11
+   }
+  },
+  {
+   "bias_V": 0.1,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 4.984158288994441e-09,
+   "residual": 8.760020357596501e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 3.6483465149995027,
+   "main": {
+    "current_A": 2.061543855501166e-10,
+    "transport_number": 0.8052701046834738,
+    "eof_m3_s": 1.0097940622190449e-18,
+    "current_Na+_A": 1.660099636328996e-10,
+    "current_Cl-_A": 4.014442191721698e-11
+   }
+  },
+  {
+   "bias_V": 0.15,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 2.4108661460404336e-09,
+   "residual": 1.030653929732439e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 3.9091925200009427,
+   "main": {
+    "current_A": 3.056328573531543e-10,
+    "transport_number": 0.7979704922156645,
+    "eof_m3_s": 1.4628998185478803e-18,
+    "current_Na+_A": 2.4388600161937654e-10,
+    "current_Cl-_A": 6.174685573377779e-11
+   }
+  },
+  {
+   "bias_V": -0.05,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 7.782795259469596e-09,
+   "residual": 8.40830057336268e-14,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 3.4855509709996113,
+   "main": {
+    "current_A": -1.0379497764915354e-10,
+    "transport_number": 0.8102526146314531,
+    "eof_m3_s": -5.164860428371576e-19,
+    "current_Na+_A": -8.41001520258399e-11,
+    "current_Cl-_A": -1.9694825623313632e-11
+   }
+  },
+  {
+   "bias_V": -0.1,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 4.59154251352985e-09,
+   "residual": 1.0941488207446995e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 3.7688682269999845,
+   "main": {
+    "current_A": -2.0613582907947692e-10,
+    "transport_number": 0.8052795249250508,
+    "eof_m3_s": -1.0097574896457006e-18,
+    "current_Na+_A": -1.6599696251115265e-10,
+    "current_Cl-_A": -4.013886656832428e-11
+   }
+  },
+  {
+   "bias_V": -0.15,
+   "unknowns": 23190,
+   "free_unknowns": 19567,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 2.192070670844137e-09,
+   "residual": 1.574878301424655e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 4.43684403899897,
+   "main": {
+    "current_A": -3.0559658791880993e-10,
+    "transport_number": 0.797986820691753,
+    "eof_m3_s": -1.4628377196411246e-18,
+    "current_Na+_A": -2.438620496075789e-10,
+    "current_Cl-_A": -6.173453831123103e-11
+   }
+  }
+ ],
+ "aborts": []
+}

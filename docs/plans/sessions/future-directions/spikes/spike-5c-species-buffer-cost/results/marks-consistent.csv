@@ -1,0 +1,13 @@
+mark,where,value,bound,holds
+null,"working: a second A over A, less 1",0.0012999999999999678,0.05,True
+null,"working: a second B over B, less 1",0.0025999999999999357,0.05,True
+Y1,working: C+ over B,1.0102,1.25,True
+Y2,working: C+ over A,2.6998,3.0,True
+null,"level4: a second A over A, less 1",0.03259999999999996,0.05,True
+null,"level4: a second B over B, less 1",0.019500000000000073,0.05,True
+Y1,level4: C+ over B,0.9927,1.25,True
+Y2,level4: C+ over A,2.698,3.0,True
+null,"clya: a second A over A, less 1",0.026599999999999957,0.05,True
+null,"clya: a second B over B, less 1",0.01980000000000004,0.05,True
+Y1,clya: C+ over B,1.0189,1.25,True
+Y2,clya: C+ over A,2.2412,3.0,True

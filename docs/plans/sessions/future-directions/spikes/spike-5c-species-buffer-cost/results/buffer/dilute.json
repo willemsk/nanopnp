@@ -1,0 +1,220 @@
+{
+ "commit": "39382ff22aee",
+ "script": "scripts/buffer.py dilute",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "points": [
+  {
+   "bias_V": 0.0,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 3.5280380840163436e-05,
+   "residual": 3.1775822983690913e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 6.622650070999953,
+   "conserved_mol_s": {
+    "Na+": {
+     "cis": 1.3483823140699127e-20,
+     "trans": -1.3483823145335365e-20
+    },
+    "Cl-": {
+     "cis": 3.3861449178240416e-21,
+     "trans": -3.3861449257857657e-21
+    },
+    "total buffer": {
+     "cis": 7.43866057765663e-23,
+     "trans": -7.438660588496912e-23
+    },
+    "proton excess": {
+     "cis": 7.060912035737028e-23,
+     "trans": -7.060912077859072e-23
+    }
+   },
+   "lumen_mean_pH": 3.3548462031347297,
+   "total_M": 0.01,
+   "counts": false
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 8.267217888093958e-09,
+   "residual": 1.1033578427252772e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 7.19119343499915,
+   "main": {
+    "current_A": 1.0432969132830275e-10,
+    "transport_number": 0.8099448161672748,
+    "eof_m3_s": 5.172265579589307e-19,
+    "current_Na+_A": 8.450129266369069e-11,
+    "current_Cl-_A": 1.9828398664612057e-11
+   },
+   "trace_current_A": 7.762469714841717e-13,
+   "whole_current_A": 1.0510593829978692e-10,
+   "trace_flux_mol_s": {
+    "H+": 7.550960358748424e-18,
+    "OH-": -2.0802339743640434e-25,
+    "HAc": 3.2600785576739307e-18,
+    "Ac-": -4.942723655469885e-19
+   },
+   "conserved_by_indicator_mol_s": {
+    "total buffer": 2.7658061921269422e-18,
+    "proton excess": 1.0811039124445752e-17
+   },
+   "free_proton_share": 0.6984490826302081,
+   "conserved_mol_s": {
+    "Na+": {
+     "cis": 8.757942120006478e-16,
+     "trans": -8.757942120006495e-16
+    },
+    "Cl-": {
+     "cis": -2.0550687253393596e-16,
+     "trans": 2.0550687253394844e-16
+    },
+    "total buffer": {
+     "cis": 2.765806154401771e-18,
+     "trans": -2.7658061544016427e-18
+    },
+    "proton excess": {
+     "cis": 1.0811039549217532e-17,
+     "trans": -1.081103954921747e-17
+    }
+   },
+   "lumen_mean_pH": 3.3401783276142787,
+   "total_M": 0.01,
+   "counts": true
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 9.884937970607462e-07,
+   "residual": 6.753901446711772e-12,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 7.136147744000482,
+   "main": {
+    "current_A": 1.0380535658486914e-10,
+    "transport_number": 0.8100500790161866,
+    "eof_m3_s": 5.16484978302553e-19,
+    "current_Na+_A": 8.408753730387667e-11,
+    "current_Cl-_A": 1.9717819280992464e-11
+   },
+   "trace_current_A": 5.382595986313477e-13,
+   "whole_current_A": 1.0434361618350049e-10,
+   "trace_flux_mol_s": {
+    "H+": 5.541600151832693e-18,
+    "OH-": -1.6566963206343301e-25,
+    "HAc": 2.8068909004697743e-19,
+    "Ac-": -3.706730778440872e-20
+   },
+   "conserved_by_indicator_mol_s": {
+    "total buffer": 2.436217822625687e-19,
+    "proton excess": 5.822289407549303e-18
+   },
+   "free_proton_share": 0.9517905696421304,
+   "conserved_mol_s": {
+    "Na+": {
+     "cis": 8.715059397463077e-16,
+     "trans": -8.71505939746309e-16
+    },
+    "Cl-": {
+     "cis": -2.043607979869145e-16,
+     "trans": 2.0436079798691866e-16
+    },
+    "total buffer": {
+     "cis": 2.4362177777476496e-19,
+     "trans": -2.4362177777477502e-19
+    },
+    "proton excess": {
+     "cis": 5.822289743417899e-18,
+     "trans": -5.822289743417424e-18
+    }
+   },
+   "lumen_mean_pH": 3.362778068105193,
+   "total_M": 0.001,
+   "counts": true
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 5.558398161267995e-10,
+   "residual": 1.2974623036450356e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 6.208772342999509,
+   "main": {
+    "current_A": 1.0379732612158459e-10,
+    "transport_number": 0.80997332013116,
+    "eof_m3_s": 5.164965051395749e-19,
+    "current_Na+_A": 8.407306485943665e-11,
+    "current_Cl-_A": 1.972426126214794e-11
+   },
+   "trace_current_A": 5.03024198193223e-13,
+   "whole_current_A": 1.0430035031977781e-10,
+   "trace_flux_mol_s": {
+    "H+": 5.209935239818245e-18,
+    "OH-": -1.602581498227015e-25,
+    "HAc": 2.7235860162906043e-20,
+    "Ac-": -3.54303362323643e-21
+   },
+   "conserved_by_indicator_mol_s": {
+    "total buffer": 2.3692826539669614e-20,
+    "proton excess": 5.237171260239301e-18
+   },
+   "free_proton_share": 0.9947994787514717,
+   "conserved_mol_s": {
+    "Na+": {
+     "cis": 8.713559434247178e-16,
+     "trans": -8.713559434247163e-16
+    },
+    "Cl-": {
+     "cis": -2.0442756441804747e-16,
+     "trans": 2.0442756441804362e-16
+    },
+    "total buffer": {
+     "cis": 2.3692826076643603e-20,
+     "trans": -2.3692826076647587e-20
+    },
+    "proton excess": {
+     "cis": 5.237171579862924e-18,
+     "trans": -5.237171579863108e-18
+    }
+   },
+   "lumen_mean_pH": 3.3699682862026563,
+   "total_M": 0.0001,
+   "counts": true
+  },
+  {
+   "converged": false,
+   "abort": "The total buffer gate fails: T over the salt = -2.49809e-09 at r = 2 nm, z = -2.33456 nm.",
+   "bias_V": 0.05,
+   "total_M": 0.0,
+   "counts": true
+  }
+ ]
+}

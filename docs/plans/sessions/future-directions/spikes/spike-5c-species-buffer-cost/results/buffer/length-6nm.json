@@ -1,0 +1,69 @@
+{
+ "commit": "39382ff22aee",
+ "script": "scripts/buffer.py length",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "rows": [
+  {
+   "length_nm": 6.0,
+   "elements": 2890,
+   "bias_V": 0.025,
+   "axis_pH_gap": 0.031398831958250994,
+   "axis_pH_gap_from_ratio": 0.05622881970387672,
+   "wall_pH_gap": 0.03359544856355123,
+   "total buffer_less_1": 0.18737912217350305,
+   "proton excess_less_1": -0.08919909986614294,
+   "iterations_F4": 6,
+   "iterations_Bf": 6
+  },
+  {
+   "length_nm": 6.0,
+   "elements": 2890,
+   "bias_V": 0.05,
+   "axis_pH_gap": 0.06997278546967944,
+   "axis_pH_gap_from_ratio": 0.11784574690781024,
+   "wall_pH_gap": 0.07260585753720195,
+   "total buffer_less_1": 0.18694220607345846,
+   "proton excess_less_1": -0.10690167549855134,
+   "iterations_F4": 6,
+   "iterations_Bf": 6
+  },
+  {
+   "length_nm": 6.0,
+   "elements": 2890,
+   "bias_V": 0.1,
+   "axis_pH_gap": 0.15246072531860833,
+   "axis_pH_gap_from_ratio": 0.25474898139474655,
+   "wall_pH_gap": 0.1522727956517973,
+   "total buffer_less_1": 0.18979794542752693,
+   "proton excess_less_1": -0.1589959718823437,
+   "iterations_F4": 6,
+   "iterations_Bf": 6
+  },
+  {
+   "length_nm": 6.0,
+   "elements": 2890,
+   "bias_V": 0.15,
+   "axis_pH_gap": 0.22315316690382625,
+   "axis_pH_gap_from_ratio": 0.39380988180071963,
+   "wall_pH_gap": 0.2192377016531366,
+   "total buffer_less_1": 0.20546102629305474,
+   "proton excess_less_1": -0.21050836914925464,
+   "iterations_F4": 6,
+   "iterations_Bf": 6
+  }
+ ]
+}

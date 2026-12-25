@@ -1,0 +1,12 @@
+expectation,value,from,to,held
+"working, tris-like, 0 mV: the reservoir's pH less the lumen's mean",0.5965745977499761,0.4,0.9,True
+"working, acetate-like, 0 mV: the reservoir's pH less the lumen's mean",0.6451537968652703,0.4,0.9,True
+"level3, tris-like, 0 mV: the reservoir's pH less the lumen's mean",0.5965760369704194,0.4,0.9,True
+"level3, acetate-like, 0 mV: the reservoir's pH less the lumen's mean",0.6451534755558326,0.4,0.9,True
+"Bf-R, pH 4.5, +50 mV: the wall over sigma_0",0.3092820444273123,0.25,0.4,True
+"plus100mV, s 1: total buffer against Bf's",0.18979794542752848,0.1,inf,True
+"plus100mV, s 1: proton excess against Bf's",0.15899597188234327,0.1,inf,True
+"plus100mV, s 1: pH along the axis against Bf's",0.15246072531860833,0.1,inf,True
+"minus100mV, s 1: total buffer against Bf's",0.18994285589474136,0.1,inf,True
+"minus100mV, s 1: proton excess against Bf's",0.1589916896522272,0.1,inf,True
+"minus100mV, s 1: pH along the axis against Bf's",0.15201552170253452,0.1,inf,True

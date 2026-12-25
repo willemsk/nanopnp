@@ -1,0 +1,61 @@
+{
+ "commit": "39382ff22aee",
+ "script": "scripts/buffer.py rest",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "buffer": "acetate-like",
+ "bias_V": 0.0,
+ "unknowns": 31134,
+ "free_unknowns": 26303,
+ "converged": true,
+ "iterations": 6,
+ "final_update": 3.5280380840163436e-05,
+ "residual": 3.1775822983690913e-13,
+ "forced_steps": 0,
+ "minimum_damping": 0.2,
+ "seconds": 7.257509296998251,
+ "conserved_mol_s": {
+  "Na+": {
+   "cis": 1.3483823140699127e-20,
+   "trans": -1.3483823145335365e-20
+  },
+  "Cl-": {
+   "cis": 3.3861449178240416e-21,
+   "trans": -3.3861449257857657e-21
+  },
+  "total buffer": {
+   "cis": 7.43866057765663e-23,
+   "trans": -7.438660588496912e-23
+  },
+  "proton excess": {
+   "cis": 7.060912035737028e-23,
+   "trans": -7.060912077859072e-23
+  }
+ },
+ "lumen_mean_pH": 3.3548462031347297,
+ "samples": 11207,
+ "worst_pH_error": 2.9822569019843925e-06,
+ "worst_pH_at_nm": [
+  1.999997942159,
+  2.999998291721
+ ],
+ "worst_total_error": 0.00020363307827331312,
+ "worst_total_at_nm": [
+  1.999996453606,
+  3.000002851847
+ ],
+ "reservoir_pH": 4.0
+}

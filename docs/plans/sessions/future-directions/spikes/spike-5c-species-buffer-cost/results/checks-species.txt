@@ -1,0 +1,6 @@
+Part I, this session's own checks: K1, 0.15 M, the working mesh
+  pass  +50 mV, Na+ split into two ions of a mixture is v1: current_A 1.2e-16, transport_number 0.0e+00, eof_m3_s 1.9e-16
+  pass  +50 mV, both ions split in two is v1: current_A 1.2e-16, transport_number 0.0e+00, eof_m3_s 1.9e-16
+  pass  +50 mV, v1 beside a neutral tracer at 50 mM is v1: current_A 3.7e-16, transport_number 0.0e+00, eof_m3_s 0.0e+00
+  pass  0 mV, a cation tracer at 30 mM is at Boltzmann's distribution: ln(c/c_res) + phi~ at most 2.3e-03 over the fluid (bound 5e-3)
+All checks pass.

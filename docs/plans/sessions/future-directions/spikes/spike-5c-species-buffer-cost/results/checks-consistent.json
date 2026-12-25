@@ -1,0 +1,115 @@
+{
+ "commit": "eb7a1e337998",
+ "script": "scripts/consistent.py checks",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "K1": {
+  "mesh": "working",
+  "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+  "elements": 2890,
+  "vertices": 1471,
+  "wall_distance": {
+   "minimum_nm": 1.2237456566227433e-06,
+   "location_nm": [
+    1.999998776032,
+    -0.504770780587
+   ],
+   "negative_fraction": 0.0,
+   "samples": 11207
+  }
+ },
+ "K2": {
+  "mesh": "level3",
+  "mesh_hash": "0cae5a948a765da4a955bb6cf3d4cc4959ac0ae1c179bac4856237fd6c98eacd",
+  "elements": 4251,
+  "vertices": 2187,
+  "wall_distance": {
+   "minimum_nm": 1.2237456566936766e-06,
+   "location_nm": [
+    1.999998776032,
+    -0.504770780587
+   ],
+   "negative_fraction": 0.0,
+   "samples": 19551
+  }
+ },
+ "found": {
+  "+50 mV": {
+   "C+": {
+    "velocity_l2": 0.35327027400309935,
+    "current_A": 7.70138258732944e-11,
+    "transport_number": 0.8587624557245124,
+    "eof_m3_s": 4.407954380373527e-19
+   },
+   "C": {
+    "velocity_l2": 0.35327027400309924,
+    "current_A": 7.701382587329441e-11,
+    "transport_number": 0.8587624557245126,
+    "eof_m3_s": 4.407954380373526e-19
+   },
+   "relative": {
+    "velocity_l2": 3.1427015130500806e-16,
+    "current_A": 1.6782307494248082e-16,
+    "transport_number": 2.5856347520188087e-16,
+    "eof_m3_s": 2.184607391767102e-16
+   },
+   "passed": true
+  },
+  "0 mV": {
+   "C+": {
+    "velocity_l2": 0.0002909478752809325,
+    "current_A": -3.14951534018741e-14,
+    "eof_m3_s": -3.684766415954109e-23,
+    "current_Na+_A": -3.297459403619716e-14
+   },
+   "C": {
+    "velocity_l2": 0.00029094787528089654,
+    "current_A": -3.1495153401878473e-14,
+    "eof_m3_s": -3.6847664159358633e-23,
+    "current_Na+_A": -3.2974594036203045e-14
+   },
+   "relative": {
+    "velocity_l2": 1.23531756274882e-13,
+    "current_A": 1.3886088449038774e-13,
+    "eof_m3_s": 4.951585394227528e-12,
+    "current_Na+_A": 1.7856346586420717e-13
+   },
+   "passed": true
+  },
+  "0 mV, K2": {
+   "C+": {
+    "velocity_l2": 0.0001669704796943415,
+    "spread_Na+": 0.0015640178052080027,
+    "spread_Cl-": 0.0015962371216857911
+   },
+   "C": {
+    "velocity_l2": 0.00016697047969434253,
+    "spread_Na+": 0.001564017805208043,
+    "spread_Cl-": 0.001596237121685816
+   },
+   "relative": {
+    "velocity_l2": 6.168707580805546e-15,
+    "spread_Na+": 2.578763533391861e-14,
+    "spread_Cl-": 1.5622146376868206e-14
+   },
+   "passed": true
+  },
+  "C, K1, +50 mV, recorded": {
+   "relative": {
+    "current_A": 3.359566001750061e-07,
+    "transport_number": 5.306761507511568e-07,
+    "eof_m3_s": 9.937439229964845e-07,
+    "velocity_l2": 7.756194957550779e-07
+   },
+   "passed": true
+  },
+  "C, K2, 0 mV, recorded": {
+   "relative": {
+    "velocity_l2": 2.8729373091935853e-06,
+    "spread_Na+": 1.4033017205033191e-06,
+    "spread_Cl-": 1.8031838470413554e-06
+   },
+   "passed": true
+  }
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "commit": "56d4aed26522+changes",
+ "script": "scripts/species.py checks",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "found": {
+  "v1": {
+   "current_A": 1.0380129261752808e-10,
+   "transport_number": 0.8102547779351987,
+   "eof_m3_s": 5.16503450024207e-19,
+   "current_Na+_A": 8.41054932992018e-11,
+   "current_Cl-_A": 1.9695799318326286e-11
+  },
+  "Na+ split into two ions of a mixture is v1": {
+   "quantities": {
+    "current_A": 1.0380129261752807e-10,
+    "transport_number": 0.8102547779351987,
+    "eof_m3_s": 5.165034500242069e-19,
+    "current_Na+_A": 4.205274664960092e-11,
+    "current_Cl-_A": 1.9695799318326282e-11,
+    "current_M+_A": 4.2052746649600866e-11
+   },
+   "relative": {
+    "current_A": 1.2451383547567277e-16,
+    "transport_number": 0.0,
+    "eof_m3_s": 1.8643921393912984e-16
+   },
+   "passed": true
+  },
+  "both ions split in two is v1": {
+   "quantities": {
+    "current_A": 1.038012926175281e-10,
+    "transport_number": 0.8102547779351987,
+    "eof_m3_s": 5.165034500242071e-19,
+    "current_Na+_A": 4.20527466496009e-11,
+    "current_Cl-_A": 9.847899659163143e-12,
+    "current_M+_A": 4.2052746649600905e-11,
+    "current_X-_A": 9.847899659163144e-12
+   },
+   "relative": {
+    "current_A": 1.2451383547567277e-16,
+    "transport_number": 0.0,
+    "eof_m3_s": 1.8643921393912984e-16
+   },
+   "passed": true
+  },
+  "v1 beside a neutral tracer at 50 mM is v1": {
+   "quantities": {
+    "current_A": 1.0380129261752812e-10,
+    "transport_number": 0.8102547779351987,
+    "eof_m3_s": 5.16503450024207e-19,
+    "current_Na+_A": 8.410549329920184e-11,
+    "current_Cl-_A": 1.969579931832629e-11,
+    "current_N0_A": 0.0
+   },
+   "relative": {
+    "current_A": 3.735415064270183e-16,
+    "transport_number": 0.0,
+    "eof_m3_s": 0.0
+   },
+   "passed": true
+  },
+  "boltzmann": {
+   "worst_log": 0.0022913907322402727,
+   "passed": true
+  }
+ }
+}

@@ -1,0 +1,157 @@
+{
+ "commit": "39382ff22aee",
+ "script": "scripts/buffer.py diagnose",
+ "models_sha256": "63012d71371a71b1",
+ "threads": 1,
+ "mesh": "working",
+ "mesh_hash": "c350f24637754a8112de736e6b64b3491e6d406005ce27ce18b32065a1b8c22d",
+ "elements": 2890,
+ "vertices": 1471,
+ "wall_distance": {
+  "minimum_nm": 1.2237456566227433e-06,
+  "location_nm": [
+   1.999998776032,
+   -0.504770780587
+  ],
+  "negative_fraction": 0.0,
+  "samples": 11207
+ },
+ "cold at zero": [
+  {
+   "bias_V": 0.0,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 3.608886512871455e-05,
+   "residual": 3.1853587521038904e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 6.044536899000377
+  },
+  {
+   "bias_V": 0.05,
+   "unknowns": 31134,
+   "free_unknowns": 26303,
+   "converged": true,
+   "iterations": 6,
+   "final_update": 8.31560571881379e-09,
+   "residual": 1.354835613313474e-13,
+   "forced_steps": 0,
+   "minimum_damping": 0.2,
+   "seconds": 8.858236869999018
+  }
+ ],
+ "the step without its gate": {
+  "bias_V": 0.05,
+  "unknowns": 31134,
+  "free_unknowns": 26303,
+  "converged": true,
+  "iterations": 5,
+  "final_update": 0.0033361332804562483,
+  "residual": 1.3721173877588919e-13,
+  "forced_steps": 0,
+  "minimum_damping": 0.2,
+  "seconds": 6.819232991998433,
+  "total_minimum_over_salt": [
+   2.2130098275459302e-08,
+   1.770408255880016e-08,
+   1.062245460113057e-08,
+   2.1244946011979343e-09,
+   -2.4980925166113997e-09,
+   -1.0435972365442454e-17
+  ],
+  "damping": [
+   0.2,
+   0.4,
+   0.8,
+   1.0,
+   1.0
+  ],
+  "updates": [
+   1.0001845156844082,
+   1.0001487029319602,
+   1.0000904652055616,
+   1.0000187561791398,
+   0.0033361332804562483
+  ],
+  "against_cold": {
+   "current_A": 3.73548946809507e-16,
+   "transport_number": 2.7414296996441795e-16,
+   "eof_m3_s": 1.8643962151463845e-16
+  },
+  "largest_pH_gap_from_cold": 5.728750807065808e-14
+ },
+ "more totals": [
+  [
+   {
+    "total_M": 0.01,
+    "iterations": 6
+   },
+   {
+    "total_M": 0.001,
+    "iterations": 6
+   },
+   {
+    "total_M": 0.0001,
+    "iterations": 6
+   },
+   {
+    "total_M": 1e-05,
+    "iterations": 5
+   },
+   {
+    "total_M": 0.0,
+    "abort": "The total buffer gate fails: T over the salt = -2.45094e-11 at r = 2 nm, z = -2.33456 nm."
+   }
+  ],
+  [
+   {
+    "total_M": 0.01,
+    "iterations": 6
+   },
+   {
+    "total_M": 0.001,
+    "iterations": 6
+   },
+   {
+    "total_M": 0.0001,
+    "iterations": 6
+   },
+   {
+    "total_M": 1e-06,
+    "iterations": 5
+   },
+   {
+    "total_M": 0.0,
+    "iterations": 5
+   }
+  ],
+  [
+   {
+    "total_M": 0.01,
+    "iterations": 6
+   },
+   {
+    "total_M": 0.001,
+    "iterations": 6
+   },
+   {
+    "total_M": 0.0001,
+    "iterations": 6
+   },
+   {
+    "total_M": 1e-05,
+    "iterations": 5
+   },
+   {
+    "total_M": 1e-06,
+    "iterations": 5
+   },
+   {
+    "total_M": 0.0,
+    "iterations": 5
+   }
+  ]
+ ]
+}

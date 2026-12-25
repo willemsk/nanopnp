@@ -1,0 +1,134 @@
+mark,where,value,kind,bound,holds
+Q1,"working, tris-like: worst pH error",0.00017438426248761463,at most,0.002,True
+Q1,"working, tris-like: worst T error",0.002196007518532661,at most,0.005,True
+Q1,"working, acetate-like: worst pH error",2.9822569019843925e-06,at most,0.002,True
+Q1,"working, acetate-like: worst T error",0.00020363307827331312,at most,0.005,True
+Q1,"level3, tris-like: worst pH error",0.00016690497698002016,at most,0.002,True
+Q1,"level3, tris-like: worst T error",0.0019802090185365717,at most,0.005,True
+Q1,"level3, acetate-like: worst pH error",2.6485350961280574e-06,at most,0.002,True
+Q1,"level3, acetate-like: worst T error",0.00017103380309058114,at most,0.005,True
+Q2,"tris-like: points not converged, of 7",0,at most,0,True
+Q2,tris-like: Newton iterations over A2's 42,1.0714285714285714,at most,1.5,True
+Q2,tris-like: aborts beyond A2's,0,at most,0,True
+Q2,"tris-like, +0.05 V: balance of Na+",1.1547035950105034e-14,at most,1e-08,True
+Q2,"tris-like, +0.05 V: balance of Cl-",7.292507103711624e-14,at most,1e-08,True
+Q2,"tris-like, +0.05 V: balance of total buffer",1.0669374803945989e-14,at most,1e-08,True
+Q2,"tris-like, +0.05 V: balance of proton excess",1.2654556164402843e-14,at most,1e-08,True
+Q2,"tris-like, +0.10 V: balance of Na+",4.739274286192014e-15,at most,1e-08,True
+Q2,"tris-like, +0.10 V: balance of Cl-",2.2930575397684438e-14,at most,1e-08,True
+Q2,"tris-like, +0.10 V: balance of total buffer",3.700588149790241e-15,at most,1e-08,True
+Q2,"tris-like, +0.10 V: balance of proton excess",4.158073261636293e-15,at most,1e-08,True
+Q2,"tris-like, +0.15 V: balance of Na+",1.6035235475105239e-16,at most,1e-08,True
+Q2,"tris-like, +0.15 V: balance of Cl-",1.3173234630646729e-14,at most,1e-08,True
+Q2,"tris-like, +0.15 V: balance of total buffer",2.0973083276062774e-15,at most,1e-08,True
+Q2,"tris-like, +0.15 V: balance of proton excess",1.3311517777043292e-15,at most,1e-08,True
+Q2,"tris-like, -0.05 V: balance of Na+",3.063683012434933e-15,at most,1e-08,True
+Q2,"tris-like, -0.05 V: balance of Cl-",1.6183592283462267e-14,at most,1e-08,True
+Q2,"tris-like, -0.05 V: balance of total buffer",3.2832452130564526e-15,at most,1e-08,True
+Q2,"tris-like, -0.05 V: balance of proton excess",6.538897992377958e-15,at most,1e-08,True
+Q2,"tris-like, -0.10 V: balance of Na+",4.1471782656386665e-15,at most,1e-08,True
+Q2,"tris-like, -0.10 V: balance of Cl-",2.6383829773740116e-14,at most,1e-08,True
+Q2,"tris-like, -0.10 V: balance of total buffer",3.1402608604938034e-15,at most,1e-08,True
+Q2,"tris-like, -0.10 V: balance of proton excess",1.0396410570635048e-15,at most,1e-08,True
+Q2,"tris-like, -0.15 V: balance of Na+",6.414718300700352e-16,at most,1e-08,True
+Q2,"tris-like, -0.15 V: balance of Cl-",2.528682020947976e-15,at most,1e-08,True
+Q2,"tris-like, -0.15 V: balance of total buffer",9.681006839786164e-16,at most,1e-08,True
+Q2,"tris-like, -0.15 V: balance of proton excess",2.1633755125022262e-15,at most,1e-08,True
+Q2,"acetate-like: points not converged, of 7",0,at most,0,True
+Q2,acetate-like: Newton iterations over A2's 42,1.0,at most,1.5,True
+Q2,acetate-like: aborts beyond A2's,0,at most,0,True
+Q2,"acetate-like, +0.05 V: balance of Na+",1.9140677120544924e-15,at most,1e-08,True
+Q2,"acetate-like, +0.05 V: balance of Cl-",6.069803364725258e-14,at most,1e-08,True
+Q2,"acetate-like, +0.05 V: balance of total buffer",4.637596676544143e-14,at most,1e-08,True
+Q2,"acetate-like, +0.05 V: balance of proton excess",5.700632019688811e-15,at most,1e-08,True
+Q2,"acetate-like, +0.10 V: balance of Na+",3.4218028693104295e-15,at most,1e-08,True
+Q2,"acetate-like, +0.10 V: balance of Cl-",1.1293692152709824e-14,at most,1e-08,True
+Q2,"acetate-like, +0.10 V: balance of total buffer",7.683309152647036e-15,at most,1e-08,True
+Q2,"acetate-like, +0.10 V: balance of proton excess",4.269969156620843e-14,at most,1e-08,True
+Q2,"acetate-like, +0.15 V: balance of Na+",3.880411448960908e-15,at most,1e-08,True
+Q2,"acetate-like, +0.15 V: balance of Cl-",4.1266158871563304e-14,at most,1e-08,True
+Q2,"acetate-like, +0.15 V: balance of total buffer",8.308581481585126e-15,at most,1e-08,True
+Q2,"acetate-like, +0.15 V: balance of proton excess",2.27735068039292e-14,at most,1e-08,True
+Q2,"acetate-like, -0.05 V: balance of Na+",7.206357247739444e-15,at most,1e-08,True
+Q2,"acetate-like, -0.05 V: balance of Cl-",2.195313530066284e-14,at most,1e-08,True
+Q2,"acetate-like, -0.05 V: balance of total buffer",8.356851303354218e-15,at most,1e-08,True
+Q2,"acetate-like, -0.05 V: balance of proton excess",1.6105078875733796e-14,at most,1e-08,True
+Q2,"acetate-like, -0.10 V: balance of Na+",2.395448628472846e-15,at most,1e-08,True
+Q2,"acetate-like, -0.10 V: balance of Cl-",3.553297443621899e-14,at most,1e-08,True
+Q2,"acetate-like, -0.10 V: balance of total buffer",5.0599716463419684e-14,at most,1e-08,True
+Q2,"acetate-like, -0.10 V: balance of proton excess",3.220244528566015e-15,at most,1e-08,True
+Q2,"acetate-like, -0.15 V: balance of Na+",6.364497189261443e-15,at most,1e-08,True
+Q2,"acetate-like, -0.15 V: balance of Cl-",2.5834701469510404e-14,at most,1e-08,True
+Q2,"acetate-like, -0.15 V: balance of total buffer",1.5996308587734933e-14,at most,1e-08,True
+Q2,"acetate-like, -0.15 V: balance of proton excess",1.7265923916351285e-14,at most,1e-08,True
+Q3,T 10 mM: not converged,0,at most,0,True
+Q3,T 10 mM: Newton iterations,6,at most,12,True
+Q3,T 1 mM: not converged,0,at most,0,True
+Q3,T 1 mM: Newton iterations,6,at most,12,True
+Q3,T 0.1 mM: not converged,0,at most,0,True
+Q3,T 0.1 mM: Newton iterations,6,at most,12,True
+Q3,T 0 mM: not converged,1,at most,0,False
+Q4,"pH 7, +0 mV: not converged",0,at most,0,True
+Q4,"pH 7, +0 mV: Newton iterations",9,at most,12,True
+Q4,"pH 7, +50 mV: not converged",0,at most,0,True
+Q4,"pH 7, +50 mV: Newton iterations",6,at most,12,True
+Q4,"pH 6, +50 mV: not converged",0,at most,0,True
+Q4,"pH 6, +50 mV: Newton iterations",6,at most,12,True
+Q4,"pH 5, +50 mV: not converged",0,at most,0,True
+Q4,"pH 5, +50 mV: Newton iterations",6,at most,12,True
+Q4,"pH 4.5, +50 mV: not converged",0,at most,0,True
+Q4,"pH 4.5, +50 mV: Newton iterations",6,at most,12,True
+Q4,"pH 4, +50 mV: not converged",0,at most,0,True
+Q4,"pH 4, +50 mV: Newton iterations",6,at most,12,True
+Q4,"pH 3.5, +50 mV: not converged",0,at most,0,True
+Q4,"pH 3.5, +50 mV: Newton iterations",6,at most,12,True
+Q6,plus100mV: the highest s reached,1000000.0,at least,100000.0,True
+Q6,"plus100mV, s 1e+06: total buffer against Bf's",8.457039290643564e-06,at most,0.002,True
+Q6,"plus100mV, s 1e+06: proton excess against Bf's",2.310939595218109e-05,at most,0.002,True
+Q6,"plus100mV, s 1e+06: Na+ against Bf's",4.069541925666442e-08,at most,0.002,True
+Q6,"plus100mV, s 1e+06: Cl- against Bf's",1.811641763271865e-07,at most,0.002,True
+Q6,"plus100mV, s 1e+06: pH along the axis against Bf's",0.00036850605224270083,at most,0.002,True
+Q6,"plus100mV, s 0: the flux furthest from Bf's",0.19721247450101687,at least,0.05,True
+Q6,minus100mV: the highest s reached,1000000.0,at least,100000.0,True
+Q6,"minus100mV, s 1e+06: total buffer against Bf's",1.0184694374082426e-05,at most,0.002,True
+Q6,"minus100mV, s 1e+06: proton excess against Bf's",3.283712418511442e-05,at most,0.002,True
+Q6,"minus100mV, s 1e+06: Na+ against Bf's",3.440969997825505e-08,at most,0.002,True
+Q6,"minus100mV, s 1e+06: Cl- against Bf's",1.7481117886575248e-07,at most,0.002,True
+Q6,"minus100mV, s 1e+06: pH along the axis against Bf's",0.00042421620603549925,at most,0.002,True
+Q6,"minus100mV, s 0: the flux furthest from Bf's",0.197366374142669,at least,0.05,True
+null,"working: a second A4 over A4, less 1",0.044499999999999984,at most,0.05,True
+Q5,"working: step over A4's, direct",1.0861,at most,1.3,True
+Q5,working: split solves not converged,0,at most,0,True
+Q5,working: mean GMRES iterations over A4's,0.968080808080808,at most,1.2,True
+Q5,"working, 0 mV: potential, split against direct",2.337785258931431e-16,at most,1e-08,True
+Q5,"working, 0 mV: c_Na+, split against direct",2.091899704209713e-16,at most,1e-08,True
+Q5,"working, 0 mV: c_Cl-, split against direct",3.0743725398271217e-16,at most,1e-08,True
+Q5,"working, 0 mV: c_buffer_total, split against direct",2.7932018216063375e-16,at most,1e-08,True
+Q5,"working, 0 mV: pH, split against direct",1.3999149703833364e-16,at most,1e-08,True
+Q5,"working, 0 mV: velocity, split against direct",1.7517685704432073e-13,at most,1e-08,True
+Q5,"working, 0 mV: pressure, split against direct",2.184408916621919e-16,at most,1e-08,True
+Q5,"working, 50 mV: potential, split against direct",2.830597005610031e-16,at most,1e-08,True
+Q5,"working, 50 mV: c_Na+, split against direct",2.2582634600198857e-16,at most,1e-08,True
+Q5,"working, 50 mV: c_Cl-, split against direct",3.405314510396631e-16,at most,1e-08,True
+Q5,"working, 50 mV: c_buffer_total, split against direct",2.8275910066600104e-16,at most,1e-08,True
+Q5,"working, 50 mV: pH, split against direct",1.9424098452878998e-16,at most,1e-08,True
+Q5,"working, 50 mV: velocity, split against direct",1.7250941568384098e-15,at most,1e-08,True
+Q5,"working, 50 mV: pressure, split against direct",2.34397771378974e-16,at most,1e-08,True
+null,"level4: a second A4 over A4, less 1",0.03980000000000006,at most,0.05,True
+Q5,"level4: step over A4's, direct",1.1075,at most,1.3,True
+Q5,level4: split solves not converged,0,at most,0,True
+Q5,level4: mean GMRES iterations over A4's,0.958102766798419,at most,1.2,True
+Q5,"level4, 0 mV: potential, split against direct",1.9975539928835882e-16,at most,1e-08,True
+Q5,"level4, 0 mV: c_Na+, split against direct",1.5055035141935043e-16,at most,1e-08,True
+Q5,"level4, 0 mV: c_Cl-, split against direct",1.595463460278274e-16,at most,1e-08,True
+Q5,"level4, 0 mV: c_buffer_total, split against direct",2.261380801292234e-16,at most,1e-08,True
+Q5,"level4, 0 mV: pH, split against direct",1.3745907829972117e-16,at most,1e-08,True
+Q5,"level4, 0 mV: velocity, split against direct",2.414693899364464e-13,at most,1e-08,True
+Q5,"level4, 0 mV: pressure, split against direct",2.0362737964991884e-16,at most,1e-08,True
+Q5,"level4, 50 mV: potential, split against direct",2.0629978843930206e-16,at most,1e-08,True
+Q5,"level4, 50 mV: c_Na+, split against direct",2.177720461436055e-16,at most,1e-08,True
+Q5,"level4, 50 mV: c_Cl-, split against direct",2.0067854722662383e-16,at most,1e-08,True
+Q5,"level4, 50 mV: c_buffer_total, split against direct",2.81586030467052e-16,at most,1e-08,True
+Q5,"level4, 50 mV: pH, split against direct",1.796953039603679e-16,at most,1e-08,True
+Q5,"level4, 50 mV: velocity, split against direct",1.4321788780880748e-15,at most,1e-08,True
+Q5,"level4, 50 mV: pressure, split against direct",2.6095989456495694e-16,at most,1e-08,True

@@ -1,0 +1,10 @@
+Part II's checks: K1, the working mesh
+  pass  1. Bf without buffer at pH 7 is v1, the main ions at +50 mV: current_A 1.5e-07, transport_number 2.5e-07, eof_m3_s 1.0e-08 (bound 5e-06)
+  pass  2. Bf at rest beside an uncharged wall is uniform, tris-like: pH 8.0e-15, T 1.1e-15 (bound 1e-08)
+  pass  2. Bf at rest beside an uncharged wall is uniform, acetate-like: pH 6.2e-15, T 1.1e-15 (bound 1e-08)
+  pass  3a. Bf-R with pK_s -10 is Bf at sigma_0, +50 mV: current 2.7e-14, lumen's mean pH 2.0e-14 (bound 1e-08)
+  pass  3b. Bf with Bf-R's converged charge frozen on the wall is Bf-R, +50 mV: current 0.0e+00, lumen's mean pH 0.0e+00 (bound 1e-08)
+This session's own, on a composition no mark uses
+  pass  4. F4 at s = 0 is Part I's four tracers in v1's rows, +25 mV: main ions' current 0.0e+00, flow 0.0e+00, flux of H+ 3.4e-11, flux of OH- 3.4e-11, flux of Ac- 3.4e-11 (bound 1e-06)
+  pass  5. Bf's gradients are its values', by central differences over 200 elements: H+ 1.3e-09, OH- 4.8e-09, HAc 4.7e-07, Ac- 2.8e-09 (bound 1e-06)
+All checks pass.
