@@ -1,0 +1,546 @@
+"""The guided route: its eight steps from a structure to a conductance, read from the project."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from nanopnp.api.project.studies import Preflight
+from nanopnp.core.quantities import unit_of
+from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, blocked_by, study_blocked
+from nanopnp.gui.web.builds import REFUSED, BuiltModel
+from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.fields import label_of, plain
+from nanopnp.gui.web.molecular import Draft, MolecularModel, pore_atoms, prepare_choices
+from nanopnp.gui.web.study import (
+    StudyModel,
+    listed,
+    named_model,
+    own_path,
+    path_symbol,
+    preflight,
+    record_of,
+)
+from nanopnp.gui.workbench.forms import Action
+from nanopnp.gui.workbench.suites.served import to_field, to_study
+from nanopnp.io.case_paths import value_at
+from nanopnp.io.models import MODEL_KINDS
+from nanopnp.structure.orient import placement
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.api.project import Project
+    from nanopnp.gui.web.queue import Entry, Queue
+    from nanopnp.gui.workbench.interface import Look
+
+__all__ = ["BIAS", "SALT", "STEPS", "RouteStep", "RouteTarget", "RouteView", "StepId", "route"]
+
+SALT = "electrolyte.concentration_M"
+"""The case path of the salt's concentration."""
+
+BIAS = "boundary_conditions.bias_V"
+"""The case path of the bias."""
+
+StepId = Literal["structure", "charges", "mesh", "salt", "bias", "run", "queue", "conductance"]
+
+STEPS: dict[StepId, str] = {
+    "structure": "Load a structure",
+    "charges": "Give it its charges",
+    "mesh": "Build the mesh",
+    "salt": "Set the salt",
+    "bias": "Set the bias",
+    "run": "Start the run",
+    "queue": "Follow the run",
+    "conductance": "Read the conductance",
+}
+"""The route's steps in their order, each with its title."""
+
+BUILDING = "The build is running. Wait until it ends."
+RUNNING = "The run has not ended yet."
+NOT_STARTED = "No run has started. Press Run study first."
+NO_BIAS = "At 0 V there is no conductance. Set a bias that is not 0."
+
+
+class _Part(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+
+class RouteTarget(_Part):
+    """Where the control of a step stands, for the page to show it and light it.
+
+    Parameters
+    ----------
+    item, tool
+        The item and the tool, ``<suite>:<id>``, whose form holds the control; empty for a control
+        that stands in no form.
+    field
+        The case path of the field lit.
+    action
+        The id of the form's button lit.
+    panel
+        What is lit outside a form: ``first-study``, the panel that starts an empty project;
+        ``new-study``, the button that makes a study; or a tab of the bottom panel, ``queue`` or
+        ``analysis/quantities``.
+    run
+        The run that Analysis shows first, its folder relative to the project's.
+    """
+
+    item: str = ""
+    tool: str = ""
+    field: str | None = None
+    action: str | None = None
+    panel: str | None = None
+    run: str | None = None
+
+
+class RouteStep(_Part):
+    """One step: what its card says, whether it is done, and why *Next* waits.
+
+    Parameters
+    ----------
+    held
+        Why the route does not go on from the step yet; None where it does.
+    link
+        The button that leads to what ``held`` names, where that is not the step's own control.
+    """
+
+    id: StepId
+    title: str
+    lines: list[str]
+    target: RouteTarget
+    done: bool
+    held: str | None = None
+    link: Action | None = None
+
+
+class RouteView(_Part):
+    """The route over one study: its steps in their order, and the first one not done, ``at``."""
+
+    study: str | None
+    at: StepId
+    steps: list[RouteStep]
+
+
+def route(
+    project: Project, queue: Queue, study: str | None, look: Look, *, cleaned: int = 0
+) -> RouteView:
+    """Return the route's steps as the project, its store and its queue stand.
+
+    Parameters
+    ----------
+    study
+        The study the route follows; the project's first where it names none of the project's.
+    cleaned
+        How often the store was cleaned, as :func:`~nanopnp.gui.web.study.preflight` takes it.
+    """
+    studies = project.items("study")
+    if not studies:
+        return _unstarted(project)
+    name = study if study in studies else studies[0]
+    model = StudyModel(project, name, queue)
+    with model.keyed_once():
+        steps = _Steps(model, queue, look, cleaned).all()
+    return RouteView(study=name, at=_first(steps), steps=steps)
+
+
+# The first step not done. A salt that is refused comes before the mesh, which is sized for it.
+def _first(steps: Sequence[RouteStep]) -> StepId:
+    at = next((step.id for step in steps if not step.done), steps[-1].id)
+    salt = next(step for step in steps if step.id == "salt")
+    return "salt" if at == "mesh" and salt.held is not None else at
+
+
+def _unstarted(project: Project) -> RouteView:
+    empty = not any(project.items(kind) for kind in MODEL_KINDS)
+    first = RouteStep(
+        id="structure",
+        title=STEPS["structure"],
+        lines=[
+            "Drop a structure file, choose one, fetch one by its PDB ID, or use the example pore.",
+            "It makes a study and the three models that the study pairs.",
+        ]
+        if empty
+        else ["The project holds models and no study. Make a study that pairs three of them."],
+        target=RouteTarget(panel="first-study" if empty else "new-study"),
+        done=False,
+        held="The project holds no study yet.",
+        link=None if empty else to_study(project),
+    )
+    later = [
+        RouteStep(
+            id=each,
+            title=title,
+            lines=[],
+            target=RouteTarget(),
+            done=False,
+            held="The project holds no study yet.",
+        )
+        for each, title in STEPS.items()
+        if each != "structure"
+    ]
+    return RouteView(study=None, at="structure", steps=[first, *later])
+
+
+# Whether a structure file stands along z as stage 1 asks, by its path, its time and its chains.
+_UPRIGHT: dict[tuple[Path, int, str], bool] = {}
+
+
+def _upright(model: MolecularModel) -> bool:
+    source = model.source()
+    if source is None or not source.is_file():
+        return False
+    try:
+        chains = prepare_choices(model, Draft(), typed=False)["chains"]
+        key = (source, source.stat().st_mtime_ns, chains)
+        if key not in _UPRIGHT:
+            _UPRIGHT[key] = placement(pore_atoms(source, chains), cis_end="wider").upright
+    except REFUSED:
+        # *Save prepared structure* says why the file is refused.
+        return False
+    return _UPRIGHT[key]
+
+
+# Why a step is not done, and the button to what is wrong.
+@dataclass(frozen=True)
+class _Held:
+    why: str | None = None
+    link: Action | None = None
+
+
+@dataclass
+class _Steps:
+    model: StudyModel
+    queue: Queue
+    look: Look
+    cleaned: int
+
+    def all(self) -> list[RouteStep]:
+        ran = self.ran
+        salt, bias = self.salt_held(), self.bias_held()
+        bias_set = bias.why is None
+        return [
+            self.structure(ran),
+            self.charges(ran),
+            self.mesh(ran),
+            # The preset's salt is a value like any other, so the bias after it says it was seen.
+            self.step(
+                "salt", self.salt_lines(), self.value_at(SALT, "physics:electrolyte"), salt,
+                done=bias_set and (salt.why is None or ran),
+            ),
+            self.step(
+                "bias",
+                [
+                    "Type the voltage across the pore, such as 0.05 V. It is set for this study "
+                    "alone.",
+                ],
+                self.value_at(BIAS, SETUP_TOOL),
+                bias,
+                done=bias_set,
+            ),
+            self.run(),
+            self.followed(),
+            self.conductance(),
+        ]  # fmt: skip
+
+    def step(
+        self, id: StepId, lines: list[str], target: RouteTarget, held: _Held, *, done: bool
+    ) -> RouteStep:
+        return RouteStep(
+            id=id,
+            title=STEPS[id],
+            lines=lines,
+            target=target,
+            done=done,
+            held=held.why,
+            link=held.link,
+        )
+
+    # -- what the project holds ----------------------------------------------------------------
+
+    @cached_property
+    def item(self) -> str:
+        return f"study/{self.model.name}"
+
+    @cached_property
+    def molecular(self) -> MolecularModel | None:
+        name = named_model(self.model, "molecular")
+        return None if name is None else MolecularModel(self.model.project, name, self.queue)
+
+    @cached_property
+    def continuum(self) -> ContinuumModel | None:
+        name = named_model(self.model, "continuum")
+        return None if name is None else ContinuumModel(self.model.project, name, self.queue)
+
+    @cached_property
+    def planned(self) -> Preflight | str:
+        ended = sum(entry.ended for entry in self.queue.entries)
+        return preflight(self.model, ended, self.cleaned)
+
+    @cached_property
+    def blocked(self) -> Blocked | None:
+        return study_blocked(self.model, self.look)
+
+    @cached_property
+    def standing(self) -> Path | None:
+        try:
+            return self.model.project.runs.standing(self.model.name, read=record_of)
+        except (*REFUSED, TypeError):
+            return None
+
+    # The study's last run that the queue still shows, where none that finished stands.
+    @cached_property
+    def entry(self) -> Entry | None:
+        if self.standing is not None:
+            return None
+        mine = [e for e in self.queue.entries if e.counted and e.study == self.model.name]
+        last = mine[-1] if mine else None
+        if last is None or last.cleared or last.status == "done":
+            # A run done that does not stand was of the study as it was before a change.
+            return None
+        return last
+
+    # Whether a run waits, runs, stands, or failed with its cause to correct.
+    @property
+    def ran(self) -> bool:
+        return self.standing is not None or self.entry is not None
+
+    # -- the builds ----------------------------------------------------------------------------
+
+    def built(self, stage: str, model: BuiltModel | None) -> bool:
+        if isinstance(self.planned, Preflight):
+            # A stage the study does not walk, as one whose result a file gives, waits for nothing.
+            return stage not in self.planned.builds
+        return model is not None and model.states().get(stage) == "built"
+
+    # Why a model's stage is not built, ``stages`` those whose refusal is the step's own.
+    def unbuilt(self, model: BuiltModel | None, stages: Sequence[str] | None, words: str) -> _Held:
+        if model is None:
+            return _Held(words)
+        if model.building:
+            return _Held(BUILDING)
+        problem = model.problem()
+        if problem is not None:
+            return self.refused(model, problem.message, model.refused_path(problem))
+        last = model.refusal()
+        if last is not None and (stages is None or last[0] in stages):
+            return self.refused(model, last[1].message, model.refused_path(last[1]))
+        if isinstance(self.planned, str):
+            found = self.blocked
+            if found is None:
+                return _Held(plain(self.planned, self.look))
+            return _Held(found.reason, next(iter(to_field(found)), None))
+        return _Held(words)
+
+    def refused(self, model: BuiltModel, message: str, path: str | None) -> _Held:
+        said = plain(message, self.look, () if path is None else (path,))
+        if path is None:
+            return _Held(said)
+        return _Held(said, self.to_value(f"{model.kind}/{model.name}", path))
+
+    def to_value(self, item: str, path: str) -> Action:
+        args = {"item": item, "path": path}
+        label = f"Go to {label_of(path)}"
+        return Action(id="to-field", label=label, command="app:show-field", args=args)
+
+    def tool(self, model: BuiltModel | None, tool: str, action: str) -> RouteTarget:
+        if model is None:
+            # The model is outside the project: Study setup is where another is named.
+            return RouteTarget(item=self.item, tool=SETUP_TOOL)
+        return RouteTarget(item=f"{model.kind}/{model.name}", tool=tool, action=action)
+
+    def structure(self, ran: bool) -> RouteStep:
+        model, stage = self.molecular, "structure"
+        if ran or self.built(stage, model):
+            lines = ["The structure is loaded and stands along the z axis."]
+            target = self.tool(model, "molecular:prepare", "build")
+            return self.step("structure", lines, target, _Held(), done=True)
+        refusal = None if model is None else model.refusal()
+        refused = refusal is not None and refusal[0] == stage
+        # A prepared file is not prepared again, whatever its build was refused for.
+        tilted = model is not None and model.record() is None and (refused or not _upright(model))
+        held = self.unbuilt(
+            model,
+            (stage,),
+            "The structure is not prepared yet." if tilted else "The ensemble is not built yet.",
+        )
+        lines = [
+            "The structure stands along the z axis.",
+            "Press Build ensemble: it reads the chains and finds the symmetry axis.",
+        ]
+        if tilted:
+            lines = [
+                "The pore of this file does not stand along the z axis yet.",
+                "Press Save prepared structure: it turns the pore, and keeps your file as it is.",
+            ]
+        target = self.tool(model, "molecular:prepare", "save-prepared" if tilted else "build")
+        return self.step("structure", lines, target, held, done=False)
+
+    def charges(self, ran: bool) -> RouteStep:
+        model = self.molecular
+        done = ran or self.built("protonation", model)
+        lines = [
+            "Press Build molecular model: it gives each residue its charge at the pH shown.",
+            "A whole pore takes a minute or two.",
+        ]
+        held = _Held()
+        if not done:
+            held = self.unbuilt(model, ("protonation",), "The charges are not built yet.")
+        target = self.tool(model, "molecular:protonation", "build")
+        return self.step("charges", lines, target, held, done=done)
+
+    def mesh(self, ran: bool) -> RouteStep:
+        model = self.continuum
+        done = ran or self.built("mesh", model)
+        lines = [
+            "Press Build mesh: it draws the pore's outline, the membrane and the reservoirs, and "
+            "divides them into triangles.",
+            "Each size starts at the reference model's.",
+        ]
+        held = _Held() if done else self.unbuilt(model, None, "The mesh is not built yet.")
+        target = self.tool(model, "continuum:mesh", "build")
+        return self.step("mesh", lines, target, held, done=done)
+
+    # -- the values ----------------------------------------------------------------------------
+
+    def value(self, path: str) -> float | None:
+        case = self.model.case()
+        try:
+            found: Any = None if case is None else value_at(case, path)
+        except KeyError:
+            return None
+        return float(found) if isinstance(found, int | float) else None
+
+    # The field that sets a value: the study's where it sets it or its form lists it, else the
+    # physics model's.
+    def value_at(self, path: str, tool: str) -> RouteTarget:
+        own = own_path(self.model, path)
+        lists = tool == SETUP_TOOL and any(each.path == path for each in listed(self.model))
+        name = named_model(self.model, "physics")
+        if own is not None or lists or name is None:
+            return RouteTarget(item=self.item, tool=SETUP_TOOL, field=own or path)
+        held = "physics:conditions" if tool == SETUP_TOOL else tool
+        return RouteTarget(item=f"physics/{name}", tool=held, field=path)
+
+    # The concentrations the study may take: those its corrections were fitted over, within the
+    # range its physics model gives the value where it gives one.
+    @cached_property
+    def salts(self) -> tuple[float, float | None]:
+        resolved = self.model.resolved()
+        low, high = (0.0, None) if resolved is None else resolved.electrolyte.validity_M
+        for each in listed(self.model):
+            if each.path == SALT:
+                low = low if each.low is None else max(low, each.low)
+                ends = [end for end in (high, each.high) if end is not None]
+                high = min(ends) if ends else None
+        return low, high
+
+    def salt_range(self) -> str:
+        symbol = path_symbol(SALT)
+        unit = self.look.unit(symbol)[0]
+        low, high = self.salts
+        least = f"{self.look.converted(low, symbol):g}"
+        if high is None:
+            return f"c {'≥' if low > 0 else '>'} {least} {unit}"
+        most = f"{self.look.converted(high, symbol):g}"
+        return f"{least} {'≤' if low > 0 else '<'} c ≤ {most} {unit}"
+
+    def salt_lines(self) -> list[str]:
+        value = self.value(SALT)
+        now = "" if value is None else self.look.text(value, path_symbol(SALT))
+        kept = f"The study takes {now}. Keep it, or type another." if now else "Type a value."
+        return [f"{kept} The corrections hold for {self.salt_range()}."]
+
+    def salt_held(self) -> _Held:
+        value = self.value(SALT)
+        low, high = self.salts
+        if value is None:
+            found = self.blocked
+            why = "The salt has no value." if found is None else found.reason
+            return _Held(f"{why} Set {self.salt_range()}.")
+        if value > 0 and value >= low and (high is None or value <= high):
+            return _Held()
+        said = self.look.text(value, path_symbol(SALT))
+        return _Held(f"{said} is outside the range of the corrections. Set {self.salt_range()}.")
+
+    def bias_held(self) -> _Held:
+        value = self.value(BIAS)
+        if value is None:
+            return _Held("The bias has no value. Set one that is not 0.")
+        return _Held(NO_BIAS) if value == 0 else _Held()
+
+    # -- the run -------------------------------------------------------------------------------
+
+    def run(self) -> RouteStep:
+        blocked = self.blocked
+        if self.ran:
+            held = _Held()
+        elif blocked is not None:
+            held = _Held(blocked.reason, next(iter(to_field(blocked)), None))
+        elif isinstance(self.planned, str):
+            held = _Held(plain(self.planned, self.look))
+        else:
+            held = _Held(NOT_STARTED)
+        lines = [
+            "Press Run study. A whole pore at the published mesh can take tens of minutes.",
+            "The run goes on if you close this page.",
+        ]
+        target = RouteTarget(item=self.item, tool="study:runs", action="run")
+        return self.step("run", lines, target, held, done=self.ran)
+
+    def followed(self) -> RouteStep:
+        entry, link = self.entry, None
+        if self.standing is not None:
+            why = None
+        elif entry is None:
+            why = NOT_STARTED
+        elif not entry.ended:
+            why = RUNNING
+        else:
+            why, link = self.failure(entry)
+        lines = [
+            "The queue shows the run and how far it is.",
+            "You can go on working in the project meanwhile.",
+        ]
+        if entry is not None and entry.ended:
+            lines = ["The run ended without a result.", "Press Retry in the queue once it can run."]
+        held = _Held(why, link)
+        target = RouteTarget(panel="queue")
+        return self.step("queue", lines, target, held, done=self.standing is not None)
+
+    def failure(self, entry: Entry) -> tuple[str, Action | None]:
+        if entry.word == "stopped":
+            return "The run was stopped before it ended.", None
+        refusal = None if entry.run is None else entry.run.refusal
+        if refusal is None:
+            return "The run failed. The log says why.", None
+        cause = blocked_by(self.model, refusal, self.look)
+        return f"The run failed. {cause.reason}", next(iter(to_field(cause)), None)
+
+    def conductance(self) -> RouteStep:
+        run = self.standing
+        if run is None:
+            held = _Held(RUNNING if self.ran else NOT_STARTED)
+            target = RouteTarget(panel="analysis/quantities")
+            return self.step("conductance", [], target, held, done=False)
+        record = record_of(run)
+        quantities: Mapping[str, Any] = {} if record is None else record.quantities
+        lines = ["Quantities lists the current and the conductance of the run."]
+        said = [self.recorded(quantities, name) for name in ("conductance_S", "bias_V")]
+        if all(said):
+            lines.insert(0, f"The conductance is {said[0]}, at {said[1]}.")
+        else:
+            lines.insert(0, "The run records no conductance.")
+        folder = run.relative_to(self.model.project.root).as_posix()
+        target = RouteTarget(panel="analysis/quantities", run=folder)
+        return self.step("conductance", lines, target, _Held(), done=False)
+
+    def recorded(self, quantities: Mapping[str, Any], name: str) -> str:
+        value = quantities.get(name)
+        if not isinstance(value, int | float):
+            return ""
+        symbol, factor = self.look.display(unit_of(name))
+        return self.look.text(float(value) * factor, symbol)

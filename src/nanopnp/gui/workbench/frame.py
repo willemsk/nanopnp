@@ -43,6 +43,7 @@ from nanopnp.gui.web.library import free_name, ladder_line, steps_without_ladder
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import Style, Units, size_text, typeset
 from nanopnp.gui.web.queue import Entry
+from nanopnp.gui.web.route import route
 from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model, text_of
 from nanopnp.gui.web.tree import MarksView, TreeView, marks, named_models, project_tree
 from nanopnp.gui.workbench.events import Events
@@ -692,6 +693,15 @@ class FrameSide:
         look = context.look
         found = self._once(f"marks {look}", lambda: marks(context.project, look))
         return cast("MarksView", found).model_dump(mode="json")
+
+    def route(self, context: Context, study: str = "") -> object:
+        """Return the guided route over ``study``, else over the project's first: its steps."""
+        current = context.project
+        if current is None:
+            raise InvalidValueError("No project is open. Open or create one first.")
+        held = self.opened
+        found = route(current, held.bench.queue, study, context.look, cleaned=held.cleaned)
+        return found.model_dump(mode="json")
 
     def problems(self, context: Context) -> object:
         """Return the project's problems, and the refusal of the walk it opened with."""
@@ -1467,6 +1477,7 @@ class FrameSide:
             "glossary": self.glossary,
             "folders": self.folders,
             "history": self.history,
+            "route": self.route,
         }
 
     def writes(self) -> dict[str, Handler]:

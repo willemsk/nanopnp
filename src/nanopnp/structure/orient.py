@@ -20,7 +20,7 @@ from nanopnp.core.errors import ComputedValueError, InvalidValueError, worded
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.io.resolved import parse_chains
 from nanopnp.structure import cavity
-from nanopnp.structure.axis import SymmetryGateError
+from nanopnp.structure.axis import ORIENTATION_LIMIT_DEG, SymmetryGateError
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -288,6 +288,11 @@ class Placement:
     method: Literal["covariance", "channel", "typed"]
     off_axis_nm: float
     warnings: tuple[str, ...]
+
+    @property
+    def upright(self) -> bool:
+        """Whether the file already stands as stage 1 asks: its axis within the limit of z."""
+        return self.tilt_deg <= ORIENTATION_LIMIT_DEG
 
     def record(self, source: SourceFile) -> PreparationRecord:
         """Return the record a preparation of ``source`` writes for this placement."""

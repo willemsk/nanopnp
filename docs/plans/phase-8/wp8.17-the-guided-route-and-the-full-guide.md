@@ -403,6 +403,13 @@ control by its hook after `showTool` or `showField`, and draws a ring whose shad
 foot under 720 px; *Show it* focuses the lit control, and Escape in the card leaves the route. The layer stands under the
 menus and dialogs, and moves without animation under `prefers-reduced-motion`.
 
+> **Outcome — what a step reads (item 13).** The library's new `Project.runs.standing` (§5.3.5) says whether a run
+> stands, since a run is not stale where its study's own bias moved. *Next* on step 6 is also refused while no run has
+> started. A failed or stopped run that the queue still lists leaves the route at step 7, with its cause. A salt from
+> 5.3 M up moves the mesh's key, so a refused salt comes before the mesh it would size: the route stands at step 4. A
+> stage that the study does not walk, as one whose result a file gives, counts as done. In a project of models without
+> a study, step 1 lights *New study…*. `route` also takes the look and the store's count of clean-ups.
+
 **Item 17.** `docs/guide/workbench/` holds `route.md`, `library.md`, `physics.md`, `continuum.md`, `molecular.md`,
 `meso.md`, `study.md`, `analysis.md` and `python.md` (Python beside the workbench, the console). Each present heading of
 `docs/guide/workbench.md` that moves stays there with its anchor, one sentence and a link.
@@ -456,7 +463,7 @@ Part 2.
   in `web/tests/views/{map,plot,table,molecule}.test.ts`, `test_gui_answers.py`, `web/tests/suites/` and
   `tests/gui/states/` pass. **Executor:** main
 - [x] 12. Compaction checkpoint. **Executor:** main
-- [ ] 13. `gui/web/route.py`, new, `frame.py`'s read `route` (D3); done when VER-126 (i) in
+- [x] 13. `gui/web/route.py`, new, `frame.py`'s read `route` (D3); done when VER-126 (i) in
   `tests/tier1/gui/test_gui_route.py`, new, passes. **Executor:** main
 - [ ] 14. `web/src/frame/Route.tsx`, new, `App.tsx`, `ViewArea.tsx`, `TitleBar.tsx`'s Help menu, `commands.ts`,
   `frame.css`, a state a step in `frame.states.json`, `docs/design/workbench.md`'s *The guided route*, its steps 4 and 6
