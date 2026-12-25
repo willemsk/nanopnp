@@ -1,0 +1,54 @@
+{
+ "commit": "8da668ca961d3afb0455b85c1bb9ae5f3b54c084",
+ "pairs": {
+  "I along q1": {
+   "adjoint": -2.1040133609460168e-12,
+   "tangent": -2.1040133609506374e-12,
+   "relative_difference": 2.196078831384062e-12,
+   "gradient_by_the_transposed_route": -2.1040133609460297e-12,
+   "derivative_by_the_tangent": -2.1040133609506374e-12,
+   "relative_difference_of_the_whole": 2.1899359535340366e-12
+  },
+  "I_Na along q1": {
+   "adjoint": -1.5071050435734523e-10,
+   "tangent": -1.5071050435734903e-10,
+   "relative_difference": 2.521298004487887e-14,
+   "gradient_by_the_transposed_route": -1.5071050435734523e-10,
+   "derivative_by_the_tangent": -1.5071050435734903e-10,
+   "relative_difference_of_the_whole": 2.521298004487887e-14
+  },
+  "Q along q1": {
+   "adjoint": -7.969150996009918e-19,
+   "tangent": -7.969150996009896e-19,
+   "relative_difference": 2.7792413986813243e-15,
+   "gradient_by_the_transposed_route": -7.969150996009919e-19,
+   "derivative_by_the_tangent": -7.969150996009896e-19,
+   "relative_difference_of_the_whole": 2.9000779812326862e-15
+  },
+  "I along s1": {
+   "adjoint": 9.014856972806628e-10,
+   "tangent": 9.014856972806627e-10,
+   "relative_difference": 1.1469685751091549e-16,
+   "gradient_by_the_transposed_route": 9.438406217522278e-10,
+   "derivative_by_the_tangent": 9.438406217522283e-10,
+   "relative_difference_of_the_whole": 4.3819930690065936e-16
+  },
+  "I_Na along s1": {
+   "adjoint": 4.2998978064597086e-10,
+   "tangent": 4.299897806459718e-10,
+   "relative_difference": 2.16418675747166e-15,
+   "gradient_by_the_transposed_route": 4.496092497711013e-10,
+   "derivative_by_the_tangent": 4.496092497711035e-10,
+   "relative_difference_of_the_whole": 4.8294137833177e-15
+  },
+  "Q along s1": {
+   "adjoint": -1.1585336053268036e-19,
+   "tangent": -1.158533605326803e-19,
+   "relative_difference": 4.1559647806762647e-16,
+   "gradient_by_the_transposed_route": 8.448854160307215e-19,
+   "derivative_by_the_tangent": 8.448854160307192e-19,
+   "relative_difference_of_the_whole": 2.7354193709749787e-15
+  }
+ },
+ "worst": 2.196078831384062e-12
+}

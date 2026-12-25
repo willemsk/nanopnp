@@ -1,0 +1,54 @@
+{
+ "commit": "8da668ca961d3afb0455b85c1bb9ae5f3b54c084",
+ "pairs": {
+  "I along q1": {
+   "adjoint": 4.246613654533736e-11,
+   "tangent": 4.2466136545336954e-11,
+   "relative_difference": 9.587120253011302e-15,
+   "gradient_by_the_transposed_route": 4.246613654533736e-11,
+   "derivative_by_the_tangent": 4.2466136545336954e-11,
+   "relative_difference_of_the_whole": 9.587120253011302e-15
+  },
+  "I_Na along q1": {
+   "adjoint": 6.145369082024809e-11,
+   "tangent": 6.145369082024944e-11,
+   "relative_difference": 2.1872868455213382e-14,
+   "gradient_by_the_transposed_route": 6.145369082024809e-11,
+   "derivative_by_the_tangent": 6.145369082024944e-11,
+   "relative_difference_of_the_whole": 2.1872868455213382e-14
+  },
+  "Q along q1": {
+   "adjoint": 4.0717599782747563e-19,
+   "tangent": 4.0717599782747308e-19,
+   "relative_difference": 6.267209241037704e-15,
+   "gradient_by_the_transposed_route": 4.071759978274755e-19,
+   "derivative_by_the_tangent": 4.0717599782747308e-19,
+   "relative_difference_of_the_whole": 5.912461548148778e-15
+  },
+  "I along s1": {
+   "adjoint": -1.0691084189947104e-10,
+   "tangent": -1.06910841899471e-10,
+   "relative_difference": 3.6267688594092935e-16,
+   "gradient_by_the_transposed_route": -1.1349566055008504e-10,
+   "derivative_by_the_tangent": -1.134956605500845e-10,
+   "relative_difference_of_the_whole": 4.782890150662419e-15
+  },
+  "I_Na along s1": {
+   "adjoint": -7.82047273001636e-11,
+   "tangent": -7.820472730016335e-11,
+   "relative_difference": 3.140081844530224e-15,
+   "gradient_by_the_transposed_route": -8.369784799486599e-11,
+   "derivative_by_the_tangent": -8.369784799486527e-11,
+   "relative_difference_of_the_whole": 8.64757043727459e-15
+  },
+  "Q along s1": {
+   "adjoint": -1.4672073987732457e-19,
+   "tangent": -1.4672073987732537e-19,
+   "relative_difference": 5.414681678431958e-15,
+   "gradient_by_the_transposed_route": -1.253300467790728e-18,
+   "derivative_by_the_tangent": -1.2533004677907292e-18,
+   "relative_difference_of_the_whole": 9.220119167986234e-16
+  }
+ },
+ "worst": 2.1872868455213382e-14
+}

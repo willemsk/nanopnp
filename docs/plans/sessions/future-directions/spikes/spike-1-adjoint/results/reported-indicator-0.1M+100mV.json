@@ -1,0 +1,38 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "s1": {
+  "gradient_held": 1.2507791630477746e-18,
+  "relative_difference": {
+   "the base's own band": 6.929028725282282e-12,
+   "a band that follows the membrane": 6.929028725282282e-12
+  }
+ },
+ "s2": {
+  "gradient_held": -9.63655701507324e-20,
+  "relative_difference": {
+   "the base's own band": -1.9985664396264648e-11,
+   "a band that follows the membrane": -1.9985664396264648e-11
+  }
+ },
+ "s3": {
+  "gradient_held": 2.18548497679222e-19,
+  "relative_difference": {
+   "the base's own band": 4.406184359166929e-12,
+   "a band that follows the membrane": 4.406184359166929e-12
+  }
+ },
+ "s4": {
+  "gradient_held": 3.060322127805497e-19,
+  "relative_difference": {
+   "the base's own band": -3.146613107961099e-12,
+   "a band that follows the membrane": -3.146613107961099e-12
+  }
+ },
+ "s5": {
+  "gradient_held": -1.0739384051029277e-19,
+  "relative_difference": {
+   "the base's own band": -3.252410639882357e-05,
+   "a band that follows the membrane": -8.96666855024452e-12
+  }
+ }
+}

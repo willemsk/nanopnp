@@ -1,0 +1,170 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "s1": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 7.098798042585881e-10,
+    "lumen": 5.21514725021954e-11
+   },
+   "0.0001": {
+    "fluid": 6.055569460514682e-09,
+    "lumen": 2.8597712312797446e-10
+   },
+   "0.003": {
+    "fluid": 0.010674741115266848,
+    "lumen": 2.5616661451631036e-07
+   },
+   "0.01": {
+    "fluid": 0.014364002836161183,
+    "lumen": 2.8465102551578092e-06
+   },
+   "0.1": {
+    "fluid": 0.035273692630575976,
+    "lumen": 0.0002870460851298058
+   }
+  },
+  "identity": 7.619485612975547e-14,
+  "identity_product_over_the_norms": 8.591549009689858e-05,
+  "identity_of_the_quantities": {
+   "I": 1.4216740315254082e-14,
+   "Q": 1.651703588631158e-14
+  },
+  "identity_over_twelve_draws_of_the_norms": 9.403586481757121e-17,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s2": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 9.686874273343578e-10,
+    "lumen": 1.0587252097700719e-10
+   },
+   "0.0001": {
+    "fluid": 4.230737154558893e-09,
+    "lumen": 3.628752312654507e-10
+   },
+   "0.003": {
+    "fluid": 0.013139529584176277,
+    "lumen": 3.256368226625354e-07
+   },
+   "0.01": {
+    "fluid": 0.017563954990840718,
+    "lumen": 3.6181680959406266e-06
+   },
+   "0.1": {
+    "fluid": 0.05406474899700103,
+    "lumen": 0.00036160734004015414
+   }
+  },
+  "identity": 6.731121443669142e-15,
+  "identity_product_over_the_norms": 0.005265323197227139,
+  "identity_of_the_quantities": {
+   "I": 7.321544027914796e-15,
+   "Q": 2.0991507608453866e-14
+  },
+  "identity_over_twelve_draws_of_the_norms": 8.414150361740351e-17,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s3": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 2.331744085166834e-09,
+    "lumen": 1.36426201330143e-10
+   },
+   "0.0001": {
+    "fluid": 1.649855210629925e-09,
+    "lumen": 1.6171358913319835e-09
+   },
+   "0.003": {
+    "fluid": 1.4143881272536906e-06,
+    "lumen": 1.4567878805156553e-06
+   },
+   "0.01": {
+    "fluid": 0.0006360938044779286,
+    "lumen": 1.6185730916781308e-05
+   },
+   "0.1": {
+    "fluid": 0.009361037510099746,
+    "lumen": 0.0016099011159211602
+   }
+  },
+  "identity": 7.205248118698123e-15,
+  "identity_product_over_the_norms": 0.01376920483926095,
+  "identity_of_the_quantities": {
+   "I": 4.223336836969492e-14,
+   "Q": 1.5469187416446195e-15
+  },
+  "identity_over_twelve_draws_of_the_norms": 7.787788384148345e-17,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s4": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 1.268484817636117e-09,
+    "lumen": 1.756879344597135e-10
+   },
+   "0.0001": {
+    "fluid": 1.5915721312578353e-09,
+    "lumen": 1.6692484493879605e-09
+   },
+   "0.003": {
+    "fluid": 0.01968793892776183,
+    "lumen": 1.5037359466044195e-06
+   },
+   "0.01": {
+    "fluid": 0.026126568816248003,
+    "lumen": 1.6707291269889434e-05
+   },
+   "0.1": {
+    "fluid": 0.039230249371896765,
+    "lumen": 0.0016611426132682712
+   }
+  },
+  "identity": 1.241569059126179e-15,
+  "identity_product_over_the_norms": 0.008057070969990678,
+  "identity_of_the_quantities": {
+   "I": 7.56156130319274e-15,
+   "Q": 6.148577209602401e-16
+  },
+  "identity_over_twelve_draws_of_the_norms": 5.737654226021809e-17,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s5": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 1.6473434468231105e-08,
+    "lumen": 5.130572120028122e-09
+   },
+   "0.0001": {
+    "fluid": 3.349369086453297e-09,
+    "lumen": 1.2821967713473958e-09
+   },
+   "0.003": {
+    "fluid": 8.596852346995634e-07,
+    "lumen": 8.568980381396929e-07
+   },
+   "0.01": {
+    "fluid": 9.552084533421981e-06,
+    "lumen": 9.521097481580624e-06
+   },
+   "0.1": {
+    "fluid": 0.0014123094446553152,
+    "lumen": 0.0009522862358443057
+   }
+  },
+  "identity": 2.7758718360984897e-13,
+  "identity_product_over_the_norms": 0.0073065030972860314,
+  "identity_of_the_quantities": {
+   "I": 1.8243773820615134e-14,
+   "Q": 2.9760615497512984e-14
+  },
+  "identity_over_twelve_draws_of_the_norms": 2.762018886685899e-15,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "passes": true,
+ "passes_by_the_first_measure": true
+}

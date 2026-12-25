@@ -1,0 +1,242 @@
+{
+ "commit": "5e6bb894804062807e75442c6e2912ea42f761af",
+ "symbolic": {
+  "values": {
+   "I": -1.5908478858438773e-10,
+   "I_Na": -1.3927717236574396e-10,
+   "Q": -9.399585895247196e-19
+  },
+  "production": {
+   "I": -1.5908478858438773e-10,
+   "I_Na": -1.3927717236574396e-10,
+   "Q": -9.39958589524719e-19
+  },
+  "relative_difference": {
+   "I": 0.0,
+   "I_Na": 0.0,
+   "Q": 6.1468557206155125e-16
+  },
+  "NUM-34": {
+   "minimum_nm": 1.2237456566227433e-06,
+   "location_nm": [
+    1.999998776032,
+    -0.504770780587
+   ],
+   "negative_fraction": 0.0,
+   "samples": 11207
+  },
+  "NUM-26": {
+   "indicator_A": -1.5908478357311197e-10,
+   "reaction_A": -1.5908478858438773e-10,
+   "relative_difference": 3.1500659523990336e-08
+  },
+  "positivity_and_packing": "passes",
+  "quality": {
+   "elements": 2890,
+   "min_sicn": 0.6805095638049236,
+   "mean_sicn": 0.9645642529123429,
+   "min_gamma": 0.5963734133838028,
+   "mean_gamma": 0.9590998776998518,
+   "inverted": 0,
+   "floor": 0.3
+  },
+  "QR-03": "the symbolic ring's charge is in checks-quantities.json",
+  "newton": {
+   "iterations_per_bias": [
+    31,
+    6,
+    6
+   ],
+   "last_updates": [
+    1.4086939278079844e-15
+   ]
+  },
+  "passes": true
+ },
+ "grid": {
+  "values": {
+   "I": -1.5908484052958358e-10,
+   "I_Na": -1.3927723596955778e-10,
+   "Q": -9.399589524426812e-19
+  },
+  "production": {
+   "I": -1.5908484052958358e-10,
+   "I_Na": -1.3927723596955778e-10,
+   "Q": -9.399589524426816e-19
+  },
+  "relative_difference": {
+   "I": 0.0,
+   "I_Na": 0.0,
+   "Q": 4.0979022315438365e-16
+  },
+  "NUM-34": {
+   "minimum_nm": 1.2237456566227433e-06,
+   "location_nm": [
+    1.999998776032,
+    -0.504770780587
+   ],
+   "negative_fraction": 0.0,
+   "samples": 11207
+  },
+  "NUM-26": {
+   "indicator_A": -1.590848355183079e-10,
+   "reaction_A": -1.5908484052958358e-10,
+   "relative_difference": 3.150064875076955e-08
+  },
+  "positivity_and_packing": "passes",
+  "quality": {
+   "elements": 2890,
+   "min_sicn": 0.6805095638049236,
+   "mean_sicn": 0.9645642529123429,
+   "min_gamma": 0.5963734133838028,
+   "mean_gamma": 0.9590998776998518,
+   "inverted": 0,
+   "floor": 0.3
+  },
+  "QR-03": {
+   "q_net_e": -4.0,
+   "q_grid_e": -3.9999999999874474,
+   "q_mesh_e": -4.000010663513633,
+   "producer": {
+    "relative_error": 3.1381564019650584e-12,
+    "tolerance": 0.001
+   },
+   "consumer": {
+    "relative_error": -2.665881546391729e-06,
+    "tolerance": 0.001
+   },
+   "quadrature_agreement": {
+    "relative_error": 1.8566020317961538e-05,
+    "tolerance": 0.0001
+   },
+   "axis_guard_deficit_e": 0.0,
+   "boundary_ring": {
+    "value": 1.7706734774576638e-11,
+    "r_nm": 3.0000000000000018,
+    "z_nm": -0.5,
+    "ratio": 1.388794386496412e-11
+   },
+   "per_plane": {
+    "ramp_nm": 0.2,
+    "count": 12,
+    "worst_plane_z_nm": 1.653846153846156,
+    "worst_relative_error": 0.0008302729558548431
+   },
+   "interpolation": "bilinear"
+  },
+  "newton": {
+   "iterations_per_bias": [
+    31,
+    6,
+    6
+   ],
+   "last_updates": [
+    1.388449692015921e-15
+   ]
+  },
+  "passes": true
+ },
+ "deposit": {
+  "values": {
+   "I": -1.590847882415548e-10,
+   "I_Na": -1.3927717219003234e-10,
+   "Q": -9.399585886979573e-19
+  },
+  "production": {
+   "I": -1.5908478824155481e-10,
+   "I_Na": -1.3927717219003237e-10,
+   "Q": -9.399585886979556e-19
+  },
+  "relative_difference": {
+   "I": 1.6248815759199e-16,
+   "I_Na": 1.8559677609632052e-16,
+   "Q": 1.8440567178066385e-15
+  },
+  "NUM-34": {
+   "minimum_nm": 1.2237456566227433e-06,
+   "location_nm": [
+    1.999998776032,
+    -0.504770780587
+   ],
+   "negative_fraction": 0.0,
+   "samples": 11207
+  },
+  "NUM-26": {
+   "indicator_A": -1.5908478323027843e-10,
+   "reaction_A": -1.5908478824155481e-10,
+   "relative_difference": 3.150066349159107e-08
+  },
+  "positivity_and_packing": "passes",
+  "quality": {
+   "elements": 2890,
+   "min_sicn": 0.6805095638049236,
+   "mean_sicn": 0.9645642529123429,
+   "min_gamma": 0.5963734133838028,
+   "mean_gamma": 0.9590998776998518,
+   "inverted": 0,
+   "floor": 0.3
+  },
+  "QR-03": {
+   "q_net_e": -4.0,
+   "q_grid_e": -3.9999999999874474,
+   "q_mesh_e": -3.999999999987391,
+   "producer": {
+    "relative_error": 3.1381564019650584e-12,
+    "tolerance": 0.001
+   },
+   "consumer": {
+    "relative_error": 1.4124333339029982e-14,
+    "tolerance": 0.001
+   },
+   "quadrature_agreement": {
+    "relative_error": 9.616567379734916e-15,
+    "tolerance": 0.0001
+   },
+   "axis_guard_deficit_e": 0.0,
+   "boundary_ring": {
+    "value": 1.7706734774576638e-11,
+    "r_nm": 3.0000000000000018,
+    "z_nm": -0.5,
+    "ratio": 1.388794386496412e-11
+   },
+   "per_plane": {
+    "reference": "source atoms, in closed form",
+    "weight": "1/2 erfc((z - p)/s)",
+    "smoothing_nm": 0.5,
+    "count": 12,
+    "planes_nm": [
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5
+    ],
+    "grid_worst_plane_z_nm": 1.5,
+    "grid_worst_relative_error": 1.5705056602029585e-12,
+    "mesh_worst_plane_z_nm": 1.5,
+    "mesh_worst_relative_error": 1.022062665488158e-06,
+    "tolerance": 0.001
+   },
+   "interpolation": "deposited"
+  },
+  "newton": {
+   "iterations_per_bias": [
+    31,
+    6,
+    6
+   ],
+   "last_updates": [
+    1.418017449043351e-15
+   ]
+  },
+  "passes": true
+ },
+ "passes": true
+}

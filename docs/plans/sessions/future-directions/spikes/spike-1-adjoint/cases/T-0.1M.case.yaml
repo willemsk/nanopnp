@@ -1,0 +1,40 @@
+# Spike 1's base T: case K1 of Spike 5a (a cylinder of radius 2 nm through a 6 nm membrane,
+# reservoirs of 20 nm, a wall charge of -0.05 C/m^2, a sharp split) with a charged ring in the
+# membrane. The scripts take the ring as a symbolic expression, so this file holds no
+# inputs.charge; T-grid.case.yaml holds the ring as production takes it, on a grid.
+schema: nanopnp/case/v0.8
+name: spike1-T-0p1M
+
+geometry:
+  pore: {shape: cylinder, radius_nm: 2}
+  membrane: {thickness_nm: 6}
+  reservoir: {radius_nm: 20}
+
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 0.1
+  temperature_K: 298.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity:  {model: willems2020_nacl}
+    mobility:     {model: willems2020_nacl}
+    viscosity:    {model: willems2020_nacl}
+    permittivity: {model: willems2020_nacl}
+    density:      {model: willems2020_nacl}
+    steric:       {model: borukhov}
+
+boundary_conditions:
+  bias_V: 0.1
+  ground: cis
+  wall_charge_C_m2: -0.05
+
+physics:
+  model: epnp-ns
+  solid_permittivities: {membrane: 3.2}
+
+numerics:
+  continuation: none
+  stabilisation: none
+  mesh: {maxh_nm: 4, wall_h_nm: auto}
+
+outputs: [current, transport_numbers, eof_rate]

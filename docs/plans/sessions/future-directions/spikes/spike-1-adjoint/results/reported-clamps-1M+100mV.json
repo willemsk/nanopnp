@@ -1,0 +1,399 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "points": {
+  "Na+ below 1e-06 M": {
+   "points": 9606,
+   "active": 0,
+   "share": 0.0
+  },
+  "Na+ above 5.3 M": {
+   "points": 9606,
+   "active": 0,
+   "share": 0.0
+  },
+  "Cl- below 1e-06 M": {
+   "points": 9606,
+   "active": 0,
+   "share": 0.0
+  },
+  "Cl- above 5.3 M": {
+   "points": 9606,
+   "active": 0,
+   "share": 0.0
+  },
+  "the distance below 0, order 3": {
+   "points": 9606,
+   "active": 0,
+   "share": 0.0
+  },
+  "the distance below 0, the hoop's order 7": {
+   "points": 25616,
+   "active": 0,
+   "share": 0.0
+  },
+  "the distance's cap at d_max": {
+   "points": 9606,
+   "active": 1294,
+   "share": 0.13470747449510723
+  },
+  "w above 1": {
+   "points": 9606,
+   "active": 0,
+   "share": 0.0
+  }
+ },
+ "points_that_change_side_within_the_largest_step": {
+  "s1": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 1,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "kink": {
+    "crossing_points": 1,
+    "I": {
+     "jump_of_the_slope": -1.91331884497632e-18,
+     "relative_to_the_gradient": 2.027163062153723e-09
+    },
+    "Q": {
+     "jump_of_the_slope": -1.298979923973151e-25,
+     "relative_to_the_gradient": 1.5374628314402316e-07
+    }
+   }
+  },
+  "s2": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 1,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "kink": {
+    "crossing_points": 2,
+    "I": {
+     "jump_of_the_slope": -1.959400964307285e-18,
+     "relative_to_the_gradient": 2.620751291102738e-07
+    },
+    "Q": {
+     "jump_of_the_slope": -1.3280773892471598e-25,
+     "relative_to_the_gradient": 3.114449187758509e-06
+    }
+   }
+  },
+  "s3": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "kink": {
+    "crossing_points": 1,
+    "I": {
+     "jump_of_the_slope": 0.0,
+     "relative_to_the_gradient": 0.0
+    },
+    "Q": {
+     "jump_of_the_slope": 0.0,
+     "relative_to_the_gradient": 0.0
+    }
+   }
+  },
+  "s4": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 1,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "kink": {
+    "crossing_points": 1,
+    "I": {
+     "jump_of_the_slope": -1.99205801416106e-18,
+     "relative_to_the_gradient": 1.0510487432810772e-08
+    },
+    "Q": {
+     "jump_of_the_slope": -1.3524437095017204e-25,
+     "relative_to_the_gradient": 4.526175171506348e-07
+    }
+   }
+  },
+  "s5": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "kink": {
+    "crossing_points": 0,
+    "I": {
+     "jump_of_the_slope": 0.0,
+     "relative_to_the_gradient": 0.0
+    },
+    "Q": {
+     "jump_of_the_slope": 0.0,
+     "relative_to_the_gradient": 0.0
+    }
+   }
+  },
+  "shape combination": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 1,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "kink": {
+    "crossing_points": 2,
+    "I": {
+     "jump_of_the_slope": -2.4119661019994805e-18,
+     "relative_to_the_gradient": 3.2440936010095745e-08
+    },
+    "Q": {
+     "jump_of_the_slope": -1.635057688509366e-25,
+     "relative_to_the_gradient": 1.0652139184200899e-06
+    }
+   }
+  },
+  "q1": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   }
+  },
+  "q2": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   }
+  },
+  "q3": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   }
+  },
+  "q4": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   }
+  },
+  "q5": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   }
+  },
+  "q6": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   }
+  },
+  "charge combination": {
+   "+": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   },
+   "-": {
+    "Na+ below 1e-06 M": 0,
+    "Na+ above 5.3 M": 0,
+    "Cl- below 1e-06 M": 0,
+    "Cl- above 5.3 M": 0,
+    "the distance below 0, order 3": 0,
+    "the distance below 0, the hoop's order 7": 0,
+    "the distance's cap at d_max": 0,
+    "w above 1": 0
+   }
+  }
+ }
+}

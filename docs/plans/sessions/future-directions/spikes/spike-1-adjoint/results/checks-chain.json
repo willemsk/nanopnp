@@ -1,0 +1,14 @@
+{
+ "commit": "5e6bb894804062807e75442c6e2912ea42f761af",
+ "s1 = 0.0 nm": {
+  "largest_difference_nm": 1.078924048150531e-13,
+  "with_the_projection_at_order_5_nm": 2.0664823726350052,
+  "passes": true
+ },
+ "s1 = 0.05 nm": {
+  "largest_difference_nm": 1.2014905689002588e-13,
+  "with_the_projection_at_order_5_nm": 2.5921524471783908,
+  "passes": true
+ },
+ "passes": true
+}

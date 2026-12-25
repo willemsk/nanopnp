@@ -1,0 +1,485 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "2.05": {
+  "elements": 474,
+  "values": {
+   "I": 1.5877042914525823e-10,
+   "I_Na": 1.391388051054297e-10,
+   "Q": 9.852700521747292e-19
+  },
+  "gates": {
+   "quality": {
+    "elements": 474,
+    "min_sicn": 0.7557654498138274,
+    "mean_sicn": 0.9548485271633687,
+    "min_gamma": 0.6787632175362192,
+    "mean_gamma": 0.947316407412025,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.621888431125537e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.8963340794776385e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.10": {
+  "elements": 477,
+  "values": {
+   "I": 1.6422771147875626e-10,
+   "I_Na": 1.4313288686869414e-10,
+   "Q": 1.0508931358611417e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 477,
+    "min_sicn": 0.7732915846226301,
+    "mean_sicn": 0.9508451663150504,
+    "min_gamma": 0.7205951427220838,
+    "mean_gamma": 0.9428078324226529,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 8.065952422497253e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.8135635472803723e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.15": {
+  "elements": 500,
+  "values": {
+   "I": 1.6972994347123346e-10,
+   "I_Na": 1.471500403680202e-10,
+   "Q": 1.1171998160456487e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 500,
+    "min_sicn": 0.743354844666789,
+    "mean_sicn": 0.9562244770931473,
+    "min_gamma": 0.686469217810987,
+    "mean_gamma": 0.9491854557330767,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.908273203095823e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.498803562117889e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.20": {
+  "elements": 498,
+  "values": {
+   "I": 1.7587312955965983e-10,
+   "I_Na": 1.5166527315538713e-10,
+   "Q": 1.1888414459784749e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 498,
+    "min_sicn": 0.7827446725703813,
+    "mean_sicn": 0.9578060650424994,
+    "min_gamma": 0.7626645255165595,
+    "mean_gamma": 0.9510067307558691,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 1.010354572560507e-05,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.867034526637238e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.25": {
+  "elements": 498,
+  "values": {
+   "I": 1.819693833685641e-10,
+   "I_Na": 1.560706215878726e-10,
+   "Q": 1.2622964405228204e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 498,
+    "min_sicn": 0.7461617262602089,
+    "mean_sicn": 0.9549515127331767,
+    "min_gamma": 0.6881044901856269,
+    "mean_gamma": 0.9477521237870984,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.52122673174946e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.7664499009953436e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.30": {
+  "elements": 514,
+  "values": {
+   "I": 1.853174835773239e-10,
+   "I_Na": 1.5748694107474634e-10,
+   "Q": 1.3212594199790439e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 514,
+    "min_sicn": 0.7729319104233141,
+    "mean_sicn": 0.955199713517128,
+    "min_gamma": 0.7236210387014096,
+    "mean_gamma": 0.9483025019856938,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.4702813735390002e-05,
+   "failures": [
+    "NUM-34: The wall-distance admissibility gate fails: min d = -0.392512 at r = 2.15779 nm, z = 3.24947 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.202% of the 2478 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+   ],
+   "passes": false
+  }
+ },
+ "2.35": {
+  "elements": 502,
+  "values": {
+   "I": 1.9395057393374415e-10,
+   "I_Na": 1.6455081082324474e-10,
+   "Q": 1.4096569046905599e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 502,
+    "min_sicn": 0.7555634873886397,
+    "mean_sicn": 0.957922919214205,
+    "min_gamma": 0.692276126618749,
+    "mean_gamma": 0.9516370200863399,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.353715271874682e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 6.113581903636625e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.40": {
+  "elements": 494,
+  "values": {
+   "I": 1.9992182656055662e-10,
+   "I_Na": 1.6875849045710162e-10,
+   "Q": 1.489610559416779e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 494,
+    "min_sicn": 0.7788000570171111,
+    "mean_sicn": 0.9571286259899522,
+    "min_gamma": 0.7206648909367879,
+    "mean_gamma": 0.9505134306274952,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 8.710573414061476e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.5419199833950785e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.45": {
+  "elements": 494,
+  "values": {
+   "I": 2.0610085811194306e-10,
+   "I_Na": 1.731103436184619e-10,
+   "Q": 1.5719083984173693e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 494,
+    "min_sicn": 0.7194236932764805,
+    "mean_sicn": 0.9520724110117277,
+    "min_gamma": 0.6431070391285414,
+    "mean_gamma": 0.944052224886493,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.739311739973622e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 4.6283819358892736e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.50": {
+  "elements": 486,
+  "values": {
+   "I": 2.1016556634694793e-10,
+   "I_Na": 1.74904456190075e-10,
+   "Q": 1.6401672152432705e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 486,
+    "min_sicn": 0.6486644986774291,
+    "mean_sicn": 0.9533566385718597,
+    "min_gamma": 0.5494436285761449,
+    "mean_gamma": 0.9459185575472081,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 4.363146068066367e-05,
+   "failures": [
+    "NUM-34: The wall-distance admissibility gate fails: min d = -0.473304 at r = 2.30692 nm, z = 3.22624 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.224% of the 2233 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+   ],
+   "passes": false
+  }
+ },
+ "2.55": {
+  "elements": 495,
+  "values": {
+   "I": 2.1823607988662096e-10,
+   "I_Na": 1.8137604587467017e-10,
+   "Q": 1.7320511866092322e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 495,
+    "min_sicn": 0.6445085730204357,
+    "mean_sicn": 0.9517801269000569,
+    "min_gamma": 0.5400253129998412,
+    "mean_gamma": 0.943982202507035,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.178776741976583e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 3.581617806739092e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.60": {
+  "elements": 509,
+  "values": {
+   "I": 2.249580991640877e-10,
+   "I_Na": 1.8605014817150946e-10,
+   "Q": 1.8212736182669767e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 509,
+    "min_sicn": 0.7059947883949312,
+    "mean_sicn": 0.9541652514737605,
+    "min_gamma": 0.6269637733697867,
+    "mean_gamma": 0.9469430966149617,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.298867924255323e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 3.1747778808902486e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.65": {
+  "elements": 499,
+  "values": {
+   "I": 2.3168242154773588e-10,
+   "I_Na": 1.9065876257224617e-10,
+   "Q": 1.9104460126013906e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 499,
+    "min_sicn": 0.6719507772737574,
+    "mean_sicn": 0.9539011727570715,
+    "min_gamma": 0.5858225589911652,
+    "mean_gamma": 0.9466208042249008,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 8.822861116693813e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.885918289478458e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.70": {
+  "elements": 505,
+  "values": {
+   "I": 2.387092491274352e-10,
+   "I_Na": 1.9548314628777926e-10,
+   "Q": 2.0021660924719633e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 505,
+    "min_sicn": 0.6694897041542993,
+    "mean_sicn": 0.950273755618646,
+    "min_gamma": 0.5807012255852476,
+    "mean_gamma": 0.9418814072136233,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 8.773571972012273e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.0723410083650337e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.75": {
+  "elements": 537,
+  "values": {
+   "I": 2.449410365515356e-10,
+   "I_Na": 1.995565403692779e-10,
+   "Q": 2.0901310935759918e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 537,
+    "min_sicn": 0.7364912084089837,
+    "mean_sicn": 0.9590968324908574,
+    "min_gamma": 0.6647340777720085,
+    "mean_gamma": 0.9528586060647787,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.402016466331478e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.3229442262289918e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.80": {
+  "elements": 549,
+  "values": {
+   "I": 2.5134956227321404e-10,
+   "I_Na": 2.0381884557217652e-10,
+   "Q": 2.180855756598623e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 549,
+    "min_sicn": 0.7978879006285124,
+    "mean_sicn": 0.9547420419640781,
+    "min_gamma": 0.762724833034911,
+    "mean_gamma": 0.9478942952479524,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 8.740237988407779e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 8.242900113937887e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.85": {
+  "elements": 537,
+  "values": {
+   "I": 2.590932118194562e-10,
+   "I_Na": 2.0912209373605365e-10,
+   "Q": 2.2819050852321676e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 537,
+    "min_sicn": 0.7623935637640346,
+    "mean_sicn": 0.9537493797531524,
+    "min_gamma": 0.6926935258576006,
+    "mean_gamma": 0.946077213139335,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 9.233680101446296e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.6939177211212083e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.90": {
+  "elements": 539,
+  "values": {
+   "I": 2.661444577933946e-10,
+   "I_Na": 2.138251166462854e-10,
+   "Q": 2.3784008637351138e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 539,
+    "min_sicn": 0.7854891994247125,
+    "mean_sicn": 0.954650955002674,
+    "min_gamma": 0.7349492162361555,
+    "mean_gamma": 0.9476465781600137,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 8.589856190466258e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.5971206906425194e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.95": {
+  "elements": 541,
+  "values": {
+   "I": 2.725123531870763e-10,
+   "I_Na": 2.1775430869517887e-10,
+   "Q": 2.4722278824765817e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 541,
+    "min_sicn": 0.7666552875942282,
+    "mean_sicn": 0.9577389384691024,
+    "min_gamma": 0.701427799412625,
+    "mean_gamma": 0.9511545503561829,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 2.4027727037778306e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.4600830201445661e-05,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "3.00": {
+  "elements": 535,
+  "values": {
+   "I": 2.7992090334396327e-10,
+   "I_Na": 2.2279883107952716e-10,
+   "Q": 2.5773417135393252e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 535,
+    "min_sicn": 0.721429641081011,
+    "mean_sicn": 0.9581725738001976,
+    "min_gamma": 0.6547958355118835,
+    "mean_gamma": 0.9515667693789687,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 8.153110790920139e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.3202338864601892e-05,
+   "failures": [],
+   "passes": true
+  }
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "commit": "8da668ca961d3afb0455b85c1bb9ae5f3b54c084",
+ "parameter": "s5",
+ "offset_nm": -0.1,
+ "radius_nm": 2.0,
+ "thickness_nm": 5.8,
+ "elements": 2871,
+ "content_hash": "7e715b6e823e0bf7de04a1d5e3e5e2183d727943b6cbbfab70a5c0ee5936c701",
+ "labels": {
+  "interface_nm": 3.9999999999999885,
+  "electrode_on_mouth_nm": 0.0
+ },
+ "values": {
+  "I": 1.5655419841230763e-10,
+  "I_Na": 1.376157538863881e-10,
+  "Q": 9.40466767412499e-19
+ },
+ "newton": {
+  "iterations_per_bias": [
+   31,
+   6,
+   6
+  ],
+  "last_updates": [
+   1.291800927073468e-15
+  ]
+ },
+ "gates": {
+  "quality": {
+   "elements": 2871,
+   "min_sicn": 0.734265985610653,
+   "mean_sicn": 0.9637950149421102,
+   "min_gamma": 0.6554268426149231,
+   "mean_gamma": 0.9583262575609622,
+   "inverted": 0,
+   "floor": 0.3
+  },
+  "NUM-34 min d (nm)": 1.3104018083377698e-06,
+  "positivity and packing": "passes",
+  "NUM-26 relative difference": 3.8991763426308264e-08,
+  "failures": [],
+  "passes": true
+ }
+}

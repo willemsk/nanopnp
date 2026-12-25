@@ -1,0 +1,82 @@
+{
+ "commit": "4e8992a002ea78a73ff916c80192abf87562e5e0",
+ "gradients_after_the_edit_of_kit": {
+  "compared": 99,
+  "worst": 0.0,
+  "where": "0.1M+100mV, q1, I"
+ },
+ "size_guard": {
+  "guarded": {
+   "0.1M+100mV, q4, Q": {
+    "error": 9.9745386389531e-08,
+    "relative_to_the_derivative": 2.2186792963609805e-07
+   }
+  },
+  "worst_relative_to_the_derivative": {
+   "0.1M+100mV, q4, Q": 2.2186792963609805e-07,
+   "1M+100mV, q6, I": 8.793043402591069e-08,
+   "0.1M+100mV, q6, I": 3.9734249196942076e-08
+  }
+ },
+ "floors": {
+  "zero_in_C1_and_S1": 26,
+  "of": 117,
+  "zero_in_every_taylor_record": 27,
+  "of_every": 132,
+  "outcomes_changed": []
+ },
+ "M1_other_fits": {
+  "I along s1": {
+   "quadratic": 0.00018808193357952138,
+   "cubic": 0.00036299379513631783,
+   "quadratic, the outer pair dropped": 0.0002862688239742658
+  },
+  "Q along s1": {
+   "quadratic": 0.00022304750634787116,
+   "cubic": 0.0003500446300862457,
+   "quadratic, the outer pair dropped": 0.00021329259163927516
+  },
+  "I along s5": {
+   "quadratic": 0.0016044510708683206,
+   "cubic": 0.005744819088326064,
+   "quadratic, the outer pair dropped": 0.0041029358007722335
+  },
+  "Q along s5": {
+   "quadratic": 0.0013178006795218841,
+   "cubic": 0.009613654392983426,
+   "quadratic, the outer pair dropped": 0.006187254116016492
+  }
+ },
+ "rule_control_Q_along_s1_at_1M": 1.609628761055013e-06,
+ "residual_check": {
+  "symbolic": {
+   "largest_difference": 0.0,
+   "terms_bit_for_bit": true,
+   "passes": true
+  },
+  "grid": {
+   "largest_difference": 0.0,
+   "terms_bit_for_bit": true,
+   "passes": true
+  },
+  "deposit": {
+   "largest_difference": 0.0,
+   "terms_bit_for_bit": true,
+   "passes": true
+  }
+ },
+ "K1_undamped": {
+  "median_s": {
+   "gradient": 2.104125881999977,
+   "damped": 5.040807419000004,
+   "undamped": 3.1290513859999862
+  },
+  "iterations": {
+   "damped": 5,
+   "undamped": 3
+  },
+  "ratio_damped": 0.4174184227052645,
+  "ratio_undamped": 0.6724484907516268
+ },
+ "core_s": 65.045533855
+}

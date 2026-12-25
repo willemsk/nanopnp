@@ -1,0 +1,44 @@
+{
+ "commit": "4763c06d8e121fb93fbc865b8aeaac34cd2d5bdf",
+ "I along s1": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "I along s2": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "I along s3": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "I along s4": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "I along s5": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "Q along s1": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "Q along s2": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "Q along s3": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "Q along s4": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "Q along s5": {
+  "gradient": NaN,
+  "error": NaN
+ },
+ "fails_as_it_should": false
+}

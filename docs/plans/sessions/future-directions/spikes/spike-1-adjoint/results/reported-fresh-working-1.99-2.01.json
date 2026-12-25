@@ -1,0 +1,51 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "1.99": {
+  "elements": 2912,
+  "values": {
+   "I": 1.533907963385998e-10,
+   "I_Na": 1.354097719673225e-10,
+   "Q": 9.171398102146087e-19
+  },
+  "gates": {
+   "quality": {
+    "elements": 2912,
+    "min_sicn": 0.7244284163803965,
+    "mean_sicn": 0.9642984744805699,
+    "min_gamma": 0.6506981411198721,
+    "mean_gamma": 0.9590084678905498,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 1.2713368836949508e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 3.441687489051459e-08,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.01": {
+  "elements": 2988,
+  "values": {
+   "I": 1.5560777054925163e-10,
+   "I_Na": 1.3706900758403901e-10,
+   "Q": 9.422744334217987e-19
+  },
+  "gates": {
+   "quality": {
+    "elements": 2988,
+    "min_sicn": 0.7203280616395203,
+    "mean_sicn": 0.9646788655217026,
+    "min_gamma": 0.6476908468615817,
+    "mean_gamma": 0.9594257789807689,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 1.2829194384110378e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.6194527694189212e-08,
+   "failures": [],
+   "passes": true
+  }
+ }
+}

@@ -1,0 +1,90 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "s1": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 4.540516311297232e-08,
+    "lumen": 2.192255381099732e-10
+   }
+  },
+  "identity": 3.852499671242407e-14,
+  "identity_product_over_the_norms": 0.0007273372227585465,
+  "identity_of_the_quantities": {
+   "I": 6.649009731173808e-16,
+   "Q": 3.55033167199268e-16
+  },
+  "identity_over_twelve_draws_of_the_norms": 6.815663240648099e-16,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s2": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 3.243215658862922e-08,
+    "lumen": 1.0913602885264986e-10
+   }
+  },
+  "identity": 2.262922339323574e-16,
+  "identity_product_over_the_norms": 0.009796653663483876,
+  "identity_of_the_quantities": {
+   "I": 6.344709195140242e-16,
+   "Q": 3.0995011731072203e-15
+  },
+  "identity_over_twelve_draws_of_the_norms": 1.043730370882295e-16,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s3": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 2.0069262092204812e-09,
+    "lumen": 1.568111210444371e-10
+   }
+  },
+  "identity": 1.792680370533959e-14,
+  "identity_product_over_the_norms": 0.00874495850519962,
+  "identity_of_the_quantities": {
+   "I": 7.548355804141028e-16,
+   "Q": 0.0
+  },
+  "identity_over_twelve_draws_of_the_norms": 3.3333059354738904e-16,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s4": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 7.163569495745906e-09,
+    "lumen": 2.0265076724781721e-10
+   }
+  },
+  "identity": 4.388369933048885e-15,
+  "identity_product_over_the_norms": 0.012165825227486167,
+  "identity_of_the_quantities": {
+   "I": 5.799671209766928e-16,
+   "Q": 5.568149677744943e-16
+  },
+  "identity_over_twelve_draws_of_the_norms": 1.0838483395489753e-16,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s5": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 1.4099828629557508e-08,
+    "lumen": 4.841175797592418e-09
+   }
+  },
+  "identity": 1.324810499821495e-13,
+  "identity_product_over_the_norms": 0.0013942577512718738,
+  "identity_of_the_quantities": {
+   "I": 6.716775975365788e-14,
+   "Q": 9.316554680032564e-15
+  },
+  "identity_over_twelve_draws_of_the_norms": 1.0742519647717925e-15,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "passes": true,
+ "passes_by_the_first_measure": true
+}

@@ -1,0 +1,54 @@
+{
+ "commit": "4763c06d8e121fb93fbc865b8aeaac34cd2d5bdf",
+ "s1": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 4.540516311297232e-08,
+    "lumen": 2.192255381099732e-10
+   }
+  },
+  "identity": 2.99768971379351e-14,
+  "passes": true
+ },
+ "s2": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 3.243215658862922e-08,
+    "lumen": 1.0913602885264986e-10
+   }
+  },
+  "identity": 6.788767017970725e-16,
+  "passes": true
+ },
+ "s3": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 2.0069262092204812e-09,
+    "lumen": 1.568111210444371e-10
+   }
+  },
+  "identity": 1.7221024031901036e-14,
+  "passes": true
+ },
+ "s4": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 7.163569495745906e-09,
+    "lumen": 2.0265076724781721e-10
+   }
+  },
+  "identity": 4.654331747173061e-15,
+  "passes": true
+ },
+ "s5": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 1.4099828629557508e-08,
+    "lumen": 4.841175797592418e-09
+   }
+  },
+  "identity": 1.3441226062328897e-13,
+  "passes": true
+ },
+ "passes": true
+}

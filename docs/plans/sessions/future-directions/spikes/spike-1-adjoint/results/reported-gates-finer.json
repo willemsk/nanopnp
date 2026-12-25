@@ -1,0 +1,160 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "symbolic": {
+  "elements": 6063,
+  "unknowns": 49017,
+  "values": {
+   "I": 1.5455035152982133e-10,
+   "I_Na": 1.362901646602755e-10,
+   "Q": 9.298791094245369e-19
+  },
+  "gates": {
+   "quality": {
+    "elements": 6063,
+    "min_sicn": 0.761804748921983,
+    "mean_sicn": 0.9680532470260242,
+    "min_gamma": 0.6949566444141572,
+    "mean_gamma": 0.9634289918286391,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 5.964699941292434e-07,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.2499032400593125e-08,
+   "failures": [],
+   "passes": true
+  },
+  "QR-03": "the symbolic ring's charge is in checks-quantities.json"
+ },
+ "grid": {
+  "elements": 6063,
+  "unknowns": 49017,
+  "values": {
+   "I": 1.545503200464842e-10,
+   "I_Na": 1.3629011564394338e-10,
+   "Q": 9.29878778121833e-19
+  },
+  "gates": {
+   "quality": {
+    "elements": 6063,
+    "min_sicn": 0.761804748921983,
+    "mean_sicn": 0.9680532470260242,
+    "min_gamma": 0.6949566444141572,
+    "mean_gamma": 0.9634289918286391,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 5.964699941292434e-07,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.249903511401776e-08,
+   "failures": [],
+   "passes": true
+  },
+  "QR-03": {
+   "q_net_e": -4.0,
+   "q_grid_e": -3.9999999999874474,
+   "q_mesh_e": -3.999935710450748,
+   "producer": {
+    "relative_error": 3.1381564019650584e-12,
+    "tolerance": 0.001
+   },
+   "consumer": {
+    "relative_error": 1.607238417494738e-05,
+    "tolerance": 0.001
+   },
+   "quadrature_agreement": {
+    "relative_error": 2.4491651251817424e-05,
+    "tolerance": 0.0001
+   },
+   "axis_guard_deficit_e": 0.0,
+   "boundary_ring": {
+    "value": 1.7706734774576638e-11,
+    "r_nm": 3.0000000000000018,
+    "z_nm": -0.5,
+    "ratio": 1.388794386496412e-11
+   },
+   "per_plane": {
+    "ramp_nm": 0.2,
+    "count": 12,
+    "worst_plane_z_nm": 1.961538461538464,
+    "worst_relative_error": 0.00025734689616527533
+   },
+   "interpolation": "bilinear"
+  }
+ },
+ "deposit": {
+  "elements": 6063,
+  "unknowns": 49017,
+  "values": {
+   "I": 1.5455035130703481e-10,
+   "I_Na": 1.3629016477341518e-10,
+   "Q": 9.298791107549379e-19
+  },
+  "gates": {
+   "quality": {
+    "elements": 6063,
+    "min_sicn": 0.761804748921983,
+    "mean_sicn": 0.9680532470260242,
+    "min_gamma": 0.6949566444141572,
+    "mean_gamma": 0.9634289918286391,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 5.964699941292434e-07,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 1.2499032084099683e-08,
+   "failures": [],
+   "passes": true
+  },
+  "QR-03": {
+   "q_net_e": -4.0,
+   "q_grid_e": -3.9999999999874474,
+   "q_mesh_e": -3.999999999987395,
+   "producer": {
+    "relative_error": 3.1381564019650584e-12,
+    "tolerance": 0.001
+   },
+   "consumer": {
+    "relative_error": 1.3072521281868176e-14,
+    "tolerance": 0.001
+   },
+   "quadrature_agreement": {
+    "relative_error": 9.015531918501483e-15,
+    "tolerance": 0.0001
+   },
+   "axis_guard_deficit_e": 0.0,
+   "boundary_ring": {
+    "value": 1.7706734774576638e-11,
+    "r_nm": 3.0000000000000018,
+    "z_nm": -0.5,
+    "ratio": 1.388794386496412e-11
+   },
+   "per_plane": {
+    "reference": "source atoms, in closed form",
+    "weight": "1/2 erfc((z - p)/s)",
+    "smoothing_nm": 0.5,
+    "count": 12,
+    "planes_nm": [
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5
+    ],
+    "grid_worst_plane_z_nm": 1.5,
+    "grid_worst_relative_error": 1.5705056602029585e-12,
+    "mesh_worst_plane_z_nm": 1.5,
+    "mesh_worst_relative_error": 6.189950149981991e-07,
+    "tolerance": 0.001
+   },
+   "interpolation": "deposited"
+  }
+ }
+}

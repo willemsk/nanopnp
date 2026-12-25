@@ -1,0 +1,91 @@
+{
+ "commit": "8da668ca961d3afb0455b85c1bb9ae5f3b54c084",
+ "total_C": -6.408706535979802e-19,
+ "elements_with_charge": 1433,
+ "elements_above_1e-12_of_the_whole": 1197,
+ "s1": {
+  "carried": {
+   "total": 1.736628876514559e-18,
+   "each_element_of_its_own": 8.088560186966757e-16,
+   "each_element_of_the_total": 1.878235816360395e-17
+  },
+  "1/det F alone": {
+   "total": 0.03264345174610499,
+   "each_element_of_its_own": 0.06895054981417272,
+   "each_element_of_the_total": 0.00269528037985499
+  },
+  "held": {
+   "total": 0.02772975122120538,
+   "each_element_of_its_own": 0.1234064312473897,
+   "each_element_of_the_total": 0.002274579711860371
+  }
+ },
+ "s2": {
+  "carried": {
+   "total": 2.262084050755269e-17,
+   "each_element_of_its_own": 7.55916080283728e-16,
+   "each_element_of_the_total": 9.391179081801975e-18
+  },
+  "1/det F alone": {
+   "total": 0.014422614391258701,
+   "each_element_of_its_own": 0.04947649943781879,
+   "each_element_of_the_total": 0.0012125311745557297
+  },
+  "held": {
+   "total": 0.004333224144501453,
+   "each_element_of_its_own": 0.14030254063132105,
+   "each_element_of_the_total": 0.0003887139941939203
+  }
+ },
+ "s3": {
+  "carried": {
+   "total": 5.360719998514514e-17,
+   "each_element_of_its_own": 5.786186202426788e-16,
+   "each_element_of_the_total": 2.817353724540593e-17
+  },
+  "1/det F alone": {
+   "total": 0.008151215878601206,
+   "each_element_of_its_own": 0.04992129181748086,
+   "each_element_of_the_total": 0.000770604405033096
+  },
+  "held": {
+   "total": 0.012553111166738622,
+   "each_element_of_its_own": 0.11337723350034876,
+   "each_element_of_the_total": 0.0011967513299156085
+  }
+ },
+ "s4": {
+  "carried": {
+   "total": 2.3134226745151205e-17,
+   "each_element_of_its_own": 5.722425543272532e-16,
+   "each_element_of_the_total": 1.878235816360395e-17
+  },
+  "1/det F alone": {
+   "total": 0.008200419301613446,
+   "each_element_of_its_own": 0.0497341112760671,
+   "each_element_of_the_total": 0.000686210341307832
+  },
+  "held": {
+   "total": 0.014179176168410506,
+   "each_element_of_its_own": 0.14007504770385973,
+   "each_element_of_the_total": 0.0013726537060260932
+  }
+ },
+ "s5": {
+  "carried": {
+   "total": 1.9997241315270507e-17,
+   "each_element_of_its_own": 6.191792339963902e-16,
+   "each_element_of_the_total": 9.391179081801975e-18
+  },
+  "1/det F alone": {
+   "total": 2.6535710195049437e-17,
+   "each_element_of_its_own": 6.191792339963902e-16,
+   "each_element_of_the_total": 1.878235816360395e-17
+  },
+  "held": {
+   "total": 0.033333331047906,
+   "each_element_of_its_own": 0.03333333333333393,
+   "each_element_of_the_total": 0.0027316495780124054
+  }
+ }
+}

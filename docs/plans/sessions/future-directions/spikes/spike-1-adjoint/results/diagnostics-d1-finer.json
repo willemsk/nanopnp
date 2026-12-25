@@ -1,0 +1,90 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "s1": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 8.513242685321633e-10,
+    "lumen": 5.158719652023305e-11
+   }
+  },
+  "identity": 6.313789298874235e-15,
+  "identity_product_over_the_norms": 0.009684738358384409,
+  "identity_of_the_quantities": {
+   "I": 6.758615973145077e-14,
+   "Q": 1.360950598426206e-16
+  },
+  "identity_over_twelve_draws_of_the_norms": 1.0578557644178711e-16,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s2": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 1.0071280652716062e-09,
+    "lumen": 1.0361752088794432e-10
+   }
+  },
+  "identity": 6.5748275835133885e-15,
+  "identity_product_over_the_norms": 0.009414389714856893,
+  "identity_of_the_quantities": {
+   "I": 1.1965715015844049e-14,
+   "Q": 1.144843482983167e-13
+  },
+  "identity_over_twelve_draws_of_the_norms": 7.338072422550271e-17,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s3": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 2.509562865070443e-09,
+    "lumen": 1.4285051257993712e-10
+   }
+  },
+  "identity": 8.917240266510724e-15,
+  "identity_product_over_the_norms": 0.004264227328236052,
+  "identity_of_the_quantities": {
+   "I": 6.526503569197237e-14,
+   "Q": 4.099383183212524e-16
+  },
+  "identity_over_twelve_draws_of_the_norms": 1.1716498571750055e-16,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s4": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 1.5476108255364647e-09,
+    "lumen": 1.9674128481371492e-10
+   }
+  },
+  "identity": 2.533560696450945e-14,
+  "identity_product_over_the_norms": 0.0015537318947093414,
+  "identity_of_the_quantities": {
+   "I": 9.652527791299722e-15,
+   "Q": 1.2518413863620949e-14
+  },
+  "identity_over_twelve_draws_of_the_norms": 4.646420512791593e-17,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "s5": {
+  "relative_L2_difference_by_step_nm": {
+   "2e-05": {
+    "fluid": 1.4692038969958049e-08,
+    "lumen": 4.715035595191147e-09
+   }
+  },
+  "identity": 2.3677290753277913e-14,
+  "identity_product_over_the_norms": 0.015890780359615858,
+  "identity_of_the_quantities": {
+   "I": 3.1425390826137475e-14,
+   "Q": 4.976273741903102e-14
+  },
+  "identity_over_twelve_draws_of_the_norms": 1.9287139582289215e-15,
+  "passes_by_the_first_measure": true,
+  "passes": true
+ },
+ "passes": true,
+ "passes_by_the_first_measure": true
+}

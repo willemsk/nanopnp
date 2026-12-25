@@ -1,0 +1,579 @@
+{
+ "commit": "5e6bb894804062807e75442c6e2912ea42f761af",
+ "symbolic": {
+  "terms": {
+   "poisson.stiffness": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.mobile_charge": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.fixed_charge": {
+    "orders_that_match_to_1e-12": [
+     8,
+     9
+    ],
+    "orders_that_match_bit_for_bit": [
+     8,
+     9
+    ],
+    "used": 8,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.surface_charge": {
+    "orders_that_match_to_1e-12": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     4,
+     5
+    ],
+    "used": 4,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "flux:Na+": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "flux:Cl-": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "momentum.viscous": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "momentum.hoop": {
+    "orders_that_match_to_1e-12": [
+     7
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 4.612877812824004e-06,
+    "passes": true
+   },
+   "momentum.pressure": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 1.0089670630810222e-14,
+    "passes": true
+   },
+   "continuity": {
+    "orders_that_match_to_1e-12": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 1.3876721393027096e-14,
+    "passes": true
+   },
+   "momentum.force": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   }
+  },
+  "whole": {
+   "base": {
+    "norm": 7.465006110086139,
+    "difference": 0.0
+   },
+   "perturbed": {
+    "norm": 18.2907164004217,
+    "difference": 0.0
+   },
+   "deformed": {
+    "norm": 18.528236226870547,
+    "difference": 0.0
+   }
+  },
+  "passes": true
+ },
+ "grid": {
+  "terms": {
+   "poisson.stiffness": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.mobile_charge": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.fixed_charge": {
+    "orders_that_match_to_1e-12": [
+     8,
+     9
+    ],
+    "orders_that_match_bit_for_bit": [
+     8,
+     9
+    ],
+    "used": 8,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.surface_charge": {
+    "orders_that_match_to_1e-12": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     4,
+     5
+    ],
+    "used": 4,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "flux:Na+": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "flux:Cl-": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "momentum.viscous": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "momentum.hoop": {
+    "orders_that_match_to_1e-12": [
+     7
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 4.612880254595034e-06,
+    "passes": true
+   },
+   "momentum.pressure": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 1.00637403531647e-14,
+    "passes": true
+   },
+   "continuity": {
+    "orders_that_match_to_1e-12": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 1.381709889517035e-14,
+    "passes": true
+   },
+   "momentum.force": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   }
+  },
+  "whole": {
+   "base": {
+    "norm": 7.465024092695606,
+    "difference": 0.0
+   },
+   "perturbed": {
+    "norm": 18.290734508366764,
+    "difference": 0.0
+   },
+   "deformed": {
+    "norm": 18.52825446315092,
+    "difference": 0.0
+   }
+  },
+  "passes": true
+ },
+ "deposit": {
+  "terms": {
+   "poisson.stiffness": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.mobile_charge": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.fixed_charge": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "poisson.surface_charge": {
+    "orders_that_match_to_1e-12": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     4,
+     5
+    ],
+    "used": 4,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "flux:Na+": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "flux:Cl-": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "momentum.viscous": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   },
+   "momentum.hoop": {
+    "orders_that_match_to_1e-12": [
+     7
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 4.612877806048941e-06,
+    "passes": true
+   },
+   "momentum.pressure": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 1.0065992930908975e-14,
+    "passes": true
+   },
+   "continuity": {
+    "orders_that_match_to_1e-12": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "orders_that_match_bit_for_bit": [
+     7
+    ],
+    "used": 7,
+    "miss_at_used": 0.0,
+    "miss_one_above": 1.3837696924993375e-14,
+    "passes": true
+   },
+   "momentum.force": {
+    "orders_that_match_to_1e-12": [
+     3,
+     4
+    ],
+    "orders_that_match_bit_for_bit": [
+     3,
+     4
+    ],
+    "used": 3,
+    "miss_at_used": 0.0,
+    "miss_one_above": 0.0,
+    "passes": true
+   }
+  },
+  "whole": {
+   "base": {
+    "norm": 7.465006666438965,
+    "difference": 0.0
+   },
+   "perturbed": {
+    "norm": 18.2907166876208,
+    "difference": 0.0
+   },
+   "deformed": {
+    "norm": 18.527773316803483,
+    "difference": 0.0
+   }
+  },
+  "passes": true
+ }
+}

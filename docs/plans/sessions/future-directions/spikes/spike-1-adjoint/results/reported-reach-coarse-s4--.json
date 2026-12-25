@@ -1,0 +1,541 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "base": {
+  "I": 1.5333581759108467e-10,
+  "I_Na": 1.3511139750263334e-10,
+  "Q": 9.224094071468798e-19
+ },
+ "first_failure_nm": {
+  "NUM-34": 0.55,
+  "minimum SICN": 0.9,
+  "minimum gamma": 0.9
+ },
+ "rows": [
+  {
+   "amplitude_nm": -0.05,
+   "min_sicn": 0.7857298921335399,
+   "min_gamma": 0.7352113173157654,
+   "inverted": 0,
+   "values": {
+    "I": 1.5219514676222062e-10,
+    "I_Na": 1.3404165043862218e-10,
+    "Q": 9.065932405529035e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.7857298921335399,
+     "mean_sicn": 0.9542200385855667,
+     "min_gamma": 0.7352113173157654,
+     "mean_gamma": 0.9467452432687146,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 9.328438251773548e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 2.799954298671319e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.1,
+   "min_sicn": 0.7750251725324172,
+   "min_gamma": 0.7201641847133268,
+   "inverted": 0,
+   "values": {
+    "I": 1.5098028812623936e-10,
+    "I_Na": 1.3290298073356604e-10,
+    "Q": 8.894952416166946e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.7750251725324172,
+     "mean_sicn": 0.9537979714295463,
+     "min_gamma": 0.7201641847133268,
+     "mean_gamma": 0.946263204582226,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 9.132333569097106e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 2.937716167935919e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.15,
+   "min_sicn": 0.7641196170172672,
+   "min_gamma": 0.7047396750382742,
+   "inverted": 0,
+   "values": {
+    "I": 1.4968641519473401e-10,
+    "I_Na": 1.3169119729300513e-10,
+    "Q": 8.710426698857435e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.7641196170172672,
+     "mean_sicn": 0.9532977008373135,
+     "min_gamma": 0.7047396750382742,
+     "mean_gamma": 0.9456962289474489,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 8.748090518142215e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.068617119528891e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.2,
+   "min_sicn": 0.7530227028364748,
+   "min_gamma": 0.6889603377319532,
+   "inverted": 0,
+   "values": {
+    "I": 1.4830815984977552e-10,
+    "I_Na": 1.3040162282975224e-10,
+    "Q": 8.511657562796325e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.7530227028364748,
+     "mean_sicn": 0.9527193812811531,
+     "min_gamma": 0.6889603377319532,
+     "mean_gamma": 0.9450450745069598,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 8.342892068784018e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.1926720834588815e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.25,
+   "min_sicn": 0.7417441898318927,
+   "min_gamma": 0.6728510115176107,
+   "inverted": 0,
+   "values": {
+    "I": 1.468397688790522e-10,
+    "I_Na": 1.2902930254515037e-10,
+    "Q": 8.29798387666865e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.7417441898318927,
+     "mean_sicn": 0.9520633447598701,
+     "min_gamma": 0.6728510115176107,
+     "mean_gamma": 0.9443107616427366,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 7.918936908832818e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.310156606251463e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.3,
+   "min_sicn": 0.7302940921477326,
+   "min_gamma": 0.6564387142689718,
+   "inverted": 0,
+   "values": {
+    "I": 1.45281120411095e-10,
+    "I_Na": 1.275756162221266e-10,
+    "Q": 8.067966811111187e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.7302940921477326,
+     "mean_sicn": 0.9513301048723972,
+     "min_gamma": 0.6564387142689718,
+     "mean_gamma": 0.9434945510917692,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 7.478593385288096e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.421729618662077e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.35,
+   "min_sicn": 0.7186826490891864,
+   "min_gamma": 0.6397524988413236,
+   "inverted": 0,
+   "values": {
+    "I": 1.4359413236857558e-10,
+    "I_Na": 1.2599838300881137e-10,
+    "Q": 7.821099871974726e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.7186826490891864,
+     "mean_sicn": 0.9505203604359477,
+     "min_gamma": 0.6397524988413236,
+     "mean_gamma": 0.9425979175636464,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 7.024366354722973e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.527998858192828e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.4,
+   "min_sicn": 0.7069202953061386,
+   "min_gamma": 0.62282327608797,
+   "inverted": 0,
+   "values": {
+    "I": 1.4179146028833794e-10,
+    "I_Na": 1.2431731196193539e-10,
+    "Q": 7.559824249386845e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.7069202953061386,
+     "mean_sicn": 0.9496349981538472,
+     "min_gamma": 0.62282327608797,
+     "mean_gamma": 0.9416225194018897,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 6.5588685928682244e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.6299530372968586e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.45,
+   "min_sicn": 0.6863409354950301,
+   "min_gamma": 0.6056836072065823,
+   "inverted": 0,
+   "values": {
+    "I": 1.3981513958853767e-10,
+    "I_Na": 1.2246841595360448e-10,
+    "Q": 7.280702207697391e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.6863409354950301,
+     "mean_sicn": 0.9486750938166605,
+     "min_gamma": 0.6056836072065823,
+     "mean_gamma": 0.9405701647664013,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 2.961345582487178e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.7290586896416445e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.5,
+   "min_sicn": 0.6537355563753454,
+   "min_gamma": 0.5883674684521313,
+   "inverted": 0,
+   "values": {
+    "I": 1.374844560654455e-10,
+    "I_Na": 1.2025130715991393e-10,
+    "Q": 6.979782293430674e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.6537355563753454,
+     "mean_sicn": 0.9476419115368839,
+     "min_gamma": 0.5883674684521313,
+     "mean_gamma": 0.9394427747590035,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": -1.4136017784786313e-05,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.827122711640106e-05,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.55,
+   "min_sicn": 0.6121932750421357,
+   "min_gamma": 0.5709099920755463,
+   "inverted": 0,
+   "values": {
+    "I": 1.336361839619713e-10,
+    "I_Na": 1.1626088078420209e-10,
+    "Q": 6.6272031585683065e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.6121932750421357,
+     "mean_sicn": 0.9465369005770484,
+     "min_gamma": 0.5709099920755463,
+     "mean_gamma": 0.9382423438946482,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.92640901240295e-05,
+    "failures": [
+     "NUM-34: The wall-distance admissibility gate fails: min d = -0.501714 at r = 2.10846 nm, z = 3.21698 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.219% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.6,
+   "min_sicn": 0.5684786011318069,
+   "min_gamma": 0.5523008537622807,
+   "inverted": 0,
+   "values": {
+    "I": 1.304950503594525e-10,
+    "I_Na": 1.131446574437116e-10,
+    "Q": 6.297433839098976e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.5684786011318069,
+     "mean_sicn": 0.9453616894342748,
+     "min_gamma": 0.5523008537622807,
+     "mean_gamma": 0.9369708983417987,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.0280119462477786e-05,
+    "failures": [
+     "NUM-34: The wall-distance admissibility gate fails: min d = -0.969274 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.65,
+   "min_sicn": 0.5228579386952577,
+   "min_gamma": 0.5172749351153846,
+   "inverted": 0,
+   "values": {
+    "I": 1.2815435825929133e-10,
+    "I_Na": 1.1104071910386202e-10,
+    "Q": 5.969395854144092e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.5228579386952577,
+     "mean_sicn": 0.9441180769864159,
+     "min_gamma": 0.5172749351153846,
+     "mean_gamma": 0.9356304523938875,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.133656435339861e-05,
+    "failures": [
+     "NUM-34: The wall-distance admissibility gate fails: min d = -0.962955 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.7,
+   "min_sicn": 0.47563182464553055,
+   "min_gamma": 0.4767843799123133,
+   "inverted": 0,
+   "values": {
+    "I": 1.2568121342878527e-10,
+    "I_Na": 1.0882904460915514e-10,
+    "Q": 5.630026737764381e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.47563182464553055,
+     "mean_sicn": 0.9428080206752508,
+     "min_gamma": 0.4767843799123133,
+     "mean_gamma": 0.9342229636438489,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.244136044257614e-05,
+    "failures": [
+     "NUM-34: The wall-distance admissibility gate fails: min d = -0.958185 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.75,
+   "min_sicn": 0.42712855408970596,
+   "min_gamma": 0.4284585122355926,
+   "inverted": 0,
+   "values": {
+    "I": 1.2306906551524451e-10,
+    "I_Na": 1.065059426845463e-10,
+    "Q": 5.28105885440636e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.42712855408970596,
+     "mean_sicn": 0.9414336218850459,
+     "min_gamma": 0.4284585122355926,
+     "mean_gamma": 0.932750287259608,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.3611439689547785e-05,
+    "failures": [
+     "NUM-34: The wall-distance admissibility gate fails: min d = -0.956022 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.8,
+   "min_sicn": 0.3776966606220101,
+   "min_gamma": 0.3792223248274349,
+   "inverted": 0,
+   "values": {
+    "I": 1.2030881417034425e-10,
+    "I_Na": 1.0406534752564198e-10,
+    "Q": 4.924482875621888e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.3776966606220101,
+     "mean_sicn": 0.939997108851274,
+     "min_gamma": 0.3792223248274349,
+     "mean_gamma": 0.9312141295556526,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.486401949802651e-05,
+    "failures": [
+     "NUM-34: The wall-distance admissibility gate fails: min d = -0.959513 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.85,
+   "min_sicn": 0.32769660815844265,
+   "min_gamma": 0.3294169489352295,
+   "inverted": 0,
+   "values": {
+    "I": 1.17557636316468e-10,
+    "I_Na": 1.0168409799496435e-10,
+    "Q": 4.563644009385637e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 482,
+     "min_sicn": 0.32769660815844265,
+     "mean_sicn": 0.9385008175854169,
+     "min_gamma": 0.3294169489352295,
+     "mean_gamma": 0.9296160007276782,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.620123035538784e-05,
+    "failures": [
+     "NUM-34: The wall-distance admissibility gate fails: min d = -0.99934 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.9,
+   "min_sicn": 0.2774921072406334,
+   "min_gamma": 0.279376957046916,
+   "inverted": 0,
+   "values": {
+    "I": 1.1476087324074612e-10,
+    "I_Na": 9.931200899060104e-11,
+    "Q": 4.196621525618748e-19
+   },
+   "gates": {
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.764454313578411e-05,
+    "failures": [
+     "quality: The mesh quality gate 'minimum SICN' fails: 0.277492, at or below the floor of 0.3 at element 364 of the deformed mesh, centroid (r, z) = (1.11517, 3.15545) nm. The gate requires minimum element quality above 0.3 on both SICN and gamma. Refine or re-mesh around that location.",
+     "NUM-34: The wall-distance admissibility gate fails: min d = -1.11656 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.95,
+   "min_sicn": 0.22744149023285049,
+   "min_gamma": 0.229422801241129,
+   "inverted": 0,
+   "values": {
+    "I": 1.1154319669437012e-10,
+    "I_Na": 9.652048508540912e-11,
+    "Q": 3.8343183567085935e-19
+   },
+   "gates": {
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.923460549379694e-05,
+    "failures": [
+     "quality: The mesh quality gate 'minimum SICN' fails: 0.227441, at or below the floor of 0.3 at element 364 of the deformed mesh, centroid (r, z) = (1.07654, 3.15545) nm. The gate requires minimum element quality above 0.3 on both SICN and gamma. Refine or re-mesh around that location.",
+     "NUM-34: The wall-distance admissibility gate fails: min d = -1.11077 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -1.0,
+   "min_sicn": 0.1778895645691808,
+   "min_gamma": 0.17985445091553603,
+   "inverted": 0,
+   "values": {
+    "I": 1.0816291817323513e-10,
+    "I_Na": 9.361012407980328e-11,
+    "Q": 3.476285315038185e-19
+   },
+   "gates": {
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 5.097648113373562e-05,
+    "failures": [
+     "quality: The mesh quality gate 'minimum SICN' fails: 0.17789, at or below the floor of 0.3 at element 364 of the deformed mesh, centroid (r, z) = (1.0379, 3.15545) nm. The gate requires minimum element quality above 0.3 on both SICN and gamma. Refine or re-mesh around that location.",
+     "NUM-34: The wall-distance admissibility gate fails: min d = -1.10818 at r = 2.10848 nm, z = 3.21696 nm. The distance field needs min d >= -0.001 nm wherever a wall correction is active. 0.263% of the 2282 fluid samples are negative. The ion wall function's root is at d = -0.01 nm. A field this far below zero reverses the sign of the diffusivity and mobility rather than attenuating them. Refine the mesh at the wall (numerics.mesh.wall_h_nm). Do not widen this gate."
+    ],
+    "passes": false
+   }
+  }
+ ]
+}

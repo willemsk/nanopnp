@@ -1,0 +1,99 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "2.25": {
+  "elements": 3013,
+  "values": {
+   "I": 1.8308041133639413e-10,
+   "I_Na": 1.5714609819206093e-10,
+   "Q": 1.2702119272214802e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 3013,
+    "min_sicn": 0.693091263977244,
+    "mean_sicn": 0.9648217429178957,
+    "min_gamma": 0.6240002209941339,
+    "mean_gamma": 0.9596254007902894,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 1.3408088534038975e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.7068961901690448e-08,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.30": {
+  "elements": 2953,
+  "values": {
+   "I": 1.8904359841624317e-10,
+   "I_Na": 1.614052493144647e-10,
+   "Q": 1.3445663442193271e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 2953,
+    "min_sicn": 0.6746291962756388,
+    "mean_sicn": 0.9655389815250441,
+    "min_gamma": 0.5894431551665333,
+    "mean_gamma": 0.96037326964947,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 1.3137327603471252e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.7982282933080443e-08,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.35": {
+  "elements": 2987,
+  "values": {
+   "I": 1.951093714072678e-10,
+   "I_Na": 1.6571178233586547e-10,
+   "Q": 1.4214860200736695e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 2987,
+    "min_sicn": 0.6652145845590911,
+    "mean_sicn": 0.9643038798452526,
+    "min_gamma": 0.5763896818316055,
+    "mean_gamma": 0.9589821942398061,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 1.1962625987126477e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.1852446960907417e-08,
+   "failures": [],
+   "passes": true
+  }
+ },
+ "2.40": {
+  "elements": 3107,
+  "values": {
+   "I": 2.012335799529061e-10,
+   "I_Na": 1.7002224718683173e-10,
+   "Q": 1.5000931218782993e-18
+  },
+  "gates": {
+   "quality": {
+    "elements": 3107,
+    "min_sicn": 0.7430069010833398,
+    "mean_sicn": 0.9654873269093575,
+    "min_gamma": 0.6928667303576893,
+    "mean_gamma": 0.9603985310499319,
+    "inverted": 0,
+    "floor": 0.3
+   },
+   "NUM-34 min d (nm)": 1.2459406865256722e-06,
+   "positivity and packing": "passes",
+   "NUM-26 relative difference": 2.4128054615354468e-08,
+   "failures": [],
+   "passes": true
+  }
+ }
+}

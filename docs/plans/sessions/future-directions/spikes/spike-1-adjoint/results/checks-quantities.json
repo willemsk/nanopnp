@@ -1,0 +1,9 @@
+{
+ "commit": "5e6bb894804062807e75442c6e2912ea42f761af",
+ "ring_charge_e": -4.000000000736493,
+ "relative_error": 1.8412316116211969e-10,
+ "inverted_element_refused": "The mesh quality gate 'inverted element' fails: 3 element(s) with SICN <= 0, first -0.808364 at element 0 of a mesh with one element turned over, centroid (r, z) = (0.637544, -2.67748) nm. An element wound clockwise contributes negative area under the r weight of the axisymmetric forms, and nothing downstream complains.",
+ "deformation_past_the_floor_refused": "The mesh quality gate 'inverted element' fails: 86 element(s) with SICN <= 0, first -0.664416 at element 0 of the deformed mesh, centroid (r, z) = (-0.129022, -2.85666) nm. An element wound clockwise contributes negative area under the r weight of the axisymmetric forms, and nothing downstream complains.",
+ "undeformed_coordinates_at_the_same_deformation_min_sicn": 0.6805095638049236,
+ "passes": true
+}

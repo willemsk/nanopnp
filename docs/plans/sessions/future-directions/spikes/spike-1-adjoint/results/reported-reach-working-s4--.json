@@ -1,0 +1,526 @@
+{
+ "commit": "8ddd79efe7b0096161d5e3a6b70153a0ce734dc9",
+ "base": {
+  "I": 1.544901796444687e-10,
+  "I_Na": 1.3622998433879242e-10,
+  "Q": 9.294883912329567e-19
+ },
+ "first_failure_nm": {
+  "minimum SICN": 0.85,
+  "minimum gamma": 0.85
+ },
+ "rows": [
+  {
+   "amplitude_nm": -0.05,
+   "min_sicn": 0.6897490007968222,
+   "min_gamma": 0.606156736574473,
+   "inverted": 0,
+   "values": {
+    "I": 1.533320436535265e-10,
+    "I_Na": 1.351362932728756e-10,
+    "Q": 9.13567802529829e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.6897490007968222,
+     "mean_sicn": 0.9645831112991111,
+     "min_gamma": 0.606156736574473,
+     "mean_gamma": 0.9591168579795226,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.2239521251167674e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.395473956617454e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.1,
+   "min_sicn": 0.6989455654444148,
+   "min_gamma": 0.6159475697448729,
+   "inverted": 0,
+   "values": {
+    "I": 1.521008692458193e-10,
+    "I_Na": 1.3397556009830631e-10,
+    "Q": 8.963585884280894e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.6989455654444148,
+     "mean_sicn": 0.9644240700122697,
+     "min_gamma": 0.6159475697448729,
+     "mean_gamma": 0.958926947591621,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.2241585903734486e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.42166678731592e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.15,
+   "min_sicn": 0.708059073857703,
+   "min_gamma": 0.6257155957284936,
+   "inverted": 0,
+   "values": {
+    "I": 1.5079203121083567e-10,
+    "I_Na": 1.327438597261128e-10,
+    "Q": 8.777870525719973e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.708059073857703,
+     "mean_sicn": 0.9640860773113513,
+     "min_gamma": 0.6257155957284936,
+     "mean_gamma": 0.9585299455371414,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.2243650523599265e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.449122592373354e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.2,
+   "min_sicn": 0.7170427699090213,
+   "min_gamma": 0.635425371335225,
+   "inverted": 0,
+   "values": {
+    "I": 1.4940072116199548e-10,
+    "I_Na": 1.3143717317932464e-10,
+    "Q": 8.577842068211354e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.7170427699090213,
+     "mean_sicn": 0.9635685391156755,
+     "min_gamma": 0.635425371335225,
+     "mean_gamma": 0.957926528837374,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.2245715110464716e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.477747897040656e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.25,
+   "min_sicn": 0.7258424441111445,
+   "min_gamma": 0.6450355845017333,
+   "inverted": 0,
+   "values": {
+    "I": 1.4792195709239512e-10,
+    "I_Na": 1.30051413651866e-10,
+    "Q": 8.362880850998408e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.7258424441111445,
+     "mean_sicn": 0.9628713211215256,
+     "min_gamma": 0.6450355845017333,
+     "mean_gamma": 0.957118174568181,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.2188820011174495e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.507482000401269e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.3,
+   "min_sicn": 0.7342513337852805,
+   "min_gamma": 0.6470896899183012,
+   "inverted": 0,
+   "values": {
+    "I": 1.4635059570802765e-10,
+    "I_Na": 1.2858245771288886e-10,
+    "Q": 8.132463896598776e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.7342513337852805,
+     "mean_sicn": 0.9619947477504877,
+     "min_gamma": 0.6470896899183012,
+     "mean_gamma": 0.9561070579355279,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.1951912241565562e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.538313635328305e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.35,
+   "min_sicn": 0.7265489809655471,
+   "min_gamma": 0.6405455492144225,
+   "inverted": 0,
+   "values": {
+    "I": 1.4468134773288173e-10,
+    "I_Na": 1.2702618163316042e-10,
+    "Q": 7.886194553416088e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.7265489809655471,
+     "mean_sicn": 0.9609395983765923,
+     "min_gamma": 0.6405455492144225,
+     "mean_gamma": 0.9548959320454987,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.169977394797381e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.570286168490875e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.4,
+   "min_sicn": 0.6893430085034364,
+   "min_gamma": 0.6338877921515087,
+   "inverted": 0,
+   "values": {
+    "I": 1.4290879633164362e-10,
+    "I_Na": 1.2537850256965666e-10,
+    "Q": 7.623834973020647e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.6893430085034364,
+     "mean_sicn": 0.9597071014420642,
+     "min_gamma": 0.6338877921515087,
+     "mean_gamma": 0.953487996038361,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.1434625249431648e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.603512641132486e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.45,
+   "min_sicn": 0.648891858746608,
+   "min_gamma": 0.6271180558684537,
+   "inverted": 0,
+   "values": {
+    "I": 1.4102741871881222e-10,
+    "I_Na": 1.2363542403785067e-10,
+    "Q": 7.345340848327165e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.648891858746608,
+     "mean_sicn": 0.9582989272229464,
+     "min_gamma": 0.6271180558684537,
+     "mean_gamma": 0.9518867590951366,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.1158730014000742e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.638186056982829e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.5,
+   "min_sicn": 0.6055743817415024,
+   "min_gamma": 0.6051790910829218,
+   "inverted": 0,
+   "values": {
+    "I": 1.3903161063826745e-10,
+    "I_Na": 1.217930843428253e-10,
+    "Q": 7.050897383484309e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.6055743817415024,
+     "mean_sicn": 0.9567171801316665,
+     "min_gamma": 0.6051790910829218,
+     "mean_gamma": 0.9500959085372146,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.0874333490057428e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.674595169308943e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.55,
+   "min_sicn": 0.5598418791286489,
+   "min_gamma": 0.557922719218433,
+   "inverted": 0,
+   "values": {
+    "I": 1.3691571322025796e-10,
+    "I_Na": 1.1984780610057282e-10,
+    "Q": 6.740955130780235e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.5598418791286489,
+     "mean_sicn": 0.954964391521985,
+     "min_gamma": 0.557922719218433,
+     "mean_gamma": 0.9481191908480325,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.0583608088940622e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.7131403703022433e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.6,
+   "min_sicn": 0.512202725822746,
+   "min_gamma": 0.5086822730356687,
+   "inverted": 0,
+   "values": {
+    "I": 1.346740413580444e-10,
+    "I_Na": 1.1779614414677508e-10,
+    "Q": 6.416263893576064e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.512202725822746,
+     "mean_sicn": 0.9530435139643657,
+     "min_gamma": 0.5086822730356687,
+     "mean_gamma": 0.9459603149278512,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 1.0288609092739321e-06,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.754349792622549e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.65,
+   "min_sicn": 0.46320367114443206,
+   "min_gamma": 0.4581442615418512,
+   "inverted": 0,
+   "values": {
+    "I": 1.3230091224977963e-10,
+    "I_Na": 1.1563492807241913e-10,
+    "Q": 6.077902401617563e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.46320367114443206,
+     "mean_sicn": 0.9509579178549349,
+     "min_gamma": 0.4581442615418512,
+     "mean_gamma": 0.9436228871819514,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 9.991241041892675e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.798898519518276e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.7,
+   "min_sicn": 0.413409247968058,
+   "min_gamma": 0.40700385203904266,
+   "inverted": 0,
+   "values": {
+    "I": 1.2979067355224384e-10,
+    "I_Na": 1.133612962107818e-10,
+    "Q": 5.727301796416463e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.413409247968058,
+     "mean_sicn": 0.9487113909807451,
+     "min_gamma": 0.40700385203904266,
+     "mean_gamma": 0.9411103880486147,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 8.975155910604153e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.84762650123295e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.75,
+   "min_sicn": 0.3633808881154176,
+   "min_gamma": 0.3559338512378311,
+   "inverted": 0,
+   "values": {
+    "I": 1.271377280217258e-10,
+    "I_Na": 1.1097271414451821e-10,
+    "Q": 5.366259418358666e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.3633808881154176,
+     "mean_sicn": 0.9463081412730839,
+     "min_gamma": 0.3559338512378311,
+     "mean_gamma": 0.9384261991973556,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 7.771952854551047e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.901555110554542e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.8,
+   "min_sicn": 0.31365730379940926,
+   "min_gamma": 0.3055578190359396,
+   "inverted": 0,
+   "values": {
+    "I": 1.2433655315942001e-10,
+    "I_Na": 1.0846697258359121e-10,
+    "Q": 4.996940551433621e-19
+   },
+   "gates": {
+    "quality": {
+     "elements": 2890,
+     "min_sicn": 0.31365730379940926,
+     "mean_sicn": 0.9437528024478953,
+     "min_gamma": 0.3055578190359396,
+     "mean_gamma": 0.9355736897568886,
+     "inverted": 0,
+     "floor": 0.3
+    },
+    "NUM-34 min d (nm)": 6.609039780290464e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 3.961898136798093e-08,
+    "failures": [],
+    "passes": true
+   }
+  },
+  {
+   "amplitude_nm": -0.85,
+   "min_sicn": 0.26473746511539337,
+   "min_gamma": 0.2564292907136219,
+   "inverted": 0,
+   "values": {
+    "I": 1.2138171388331771e-10,
+    "I_Na": 1.0584215862818086e-10,
+    "Q": 4.62186583599624e-19
+   },
+   "gates": {
+    "NUM-34 min d (nm)": 5.491435395841962e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.030061740148443e-08,
+    "failures": [
+     "quality: The mesh quality gate 'minimum SICN' fails: 0.264737, at or below the floor of 0.3 at element 1600 of the deformed mesh, centroid (r, z) = (1.15566, 3.02852) nm. The gate requires minimum element quality above 0.3 on both SICN and gamma. Refine or re-mesh around that location."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.9,
+   "min_sicn": 0.21706713332910804,
+   "min_gamma": 0.20901805680171281,
+   "inverted": 0,
+   "values": {
+    "I": 1.182678648511655e-10,
+    "I_Na": 1.0309659282231291e-10,
+    "Q": 4.2438820860904405e-19
+   },
+   "gates": {
+    "NUM-34 min d (nm)": 4.4230517392773804e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.107625938665884e-08,
+    "failures": [
+     "quality: The mesh quality gate 'minimum SICN' fails: 0.217067, at or below the floor of 0.3 at element 1600 of the deformed mesh, centroid (r, z) = (1.10808, 3.02852) nm. The gate requires minimum element quality above 0.3 on both SICN and gamma. Refine or re-mesh around that location."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -0.95,
+   "min_sicn": 0.17102946979307673,
+   "min_gamma": 0.16370347056435117,
+   "inverted": 0,
+   "values": {
+    "I": 1.1498973715893083e-10,
+    "I_Na": 1.0022872265947626e-10,
+    "Q": 3.866114503196571e-19
+   },
+   "gates": {
+    "NUM-34 min d (nm)": 3.405519603785817e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.196297223668246e-08,
+    "failures": [
+     "quality: The mesh quality gate 'minimum SICN' fails: 0.171029, at or below the floor of 0.3 at element 1600 of the deformed mesh, centroid (r, z) = (1.0605, 3.02852) nm. The gate requires minimum element quality above 0.3 on both SICN and gamma. Refine or re-mesh around that location."
+    ],
+    "passes": false
+   }
+  },
+  {
+   "amplitude_nm": -1.0,
+   "min_sicn": 0.12693980380799902,
+   "min_gamma": 0.12077398809867303,
+   "inverted": 0,
+   "values": {
+    "I": 1.1154210204867977e-10,
+    "I_Na": 9.723696212515954e-11,
+    "Q": 3.4918994451031763e-19
+   },
+   "gates": {
+    "NUM-34 min d (nm)": 2.436374482110932e-07,
+    "positivity and packing": "passes",
+    "NUM-26 relative difference": 4.297813701446767e-08,
+    "failures": [
+     "quality: The mesh quality gate 'minimum SICN' fails: 0.12694, at or below the floor of 0.3 at element 1600 of the deformed mesh, centroid (r, z) = (1.01292, 3.02852) nm. The gate requires minimum element quality above 0.3 on both SICN and gamma. Refine or re-mesh around that location."
+    ],
+    "passes": false
+   }
+  }
+ ]
+}

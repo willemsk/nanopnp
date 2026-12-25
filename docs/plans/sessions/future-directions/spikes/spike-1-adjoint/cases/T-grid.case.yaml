@@ -1,0 +1,50 @@
+# Spike 1's variant T-grid at 0.1 M: T with the ring as production takes it, the registered form
+# gaussian_ring sampled every 0.02 nm over r from 1 to 5 nm and z from -0.5 to 3.5 nm. The scripts
+# change its concentration and its bias for the other two states.
+schema: nanopnp/case/v0.8
+name: spike1-T-grid
+
+inputs:
+  charge:
+    form:
+      name: gaussian_ring
+      quantity: areal_charge_density
+      parameters: {centre_r_nm: 3.0, centre_z_nm: 1.5, width_nm: 0.4, charge_e: -4.0}
+      origin_nm: [1.0, -0.5]
+      spacing_nm: [0.02, 0.02]
+      shape: [201, 201]
+      q_net_e: -4.0
+
+geometry:
+  pore: {shape: cylinder, radius_nm: 2}
+  membrane: {thickness_nm: 6}
+  reservoir: {radius_nm: 20}
+
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 0.1
+  temperature_K: 298.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity:  {model: willems2020_nacl}
+    mobility:     {model: willems2020_nacl}
+    viscosity:    {model: willems2020_nacl}
+    permittivity: {model: willems2020_nacl}
+    density:      {model: willems2020_nacl}
+    steric:       {model: borukhov}
+
+boundary_conditions:
+  bias_V: 0.1
+  ground: cis
+  wall_charge_C_m2: -0.05
+
+physics:
+  model: epnp-ns
+  solid_permittivities: {membrane: 3.2}
+
+numerics:
+  continuation: none
+  stabilisation: none
+  mesh: {maxh_nm: 4, wall_h_nm: auto}
+
+outputs: [current, transport_numbers, eof_rate]

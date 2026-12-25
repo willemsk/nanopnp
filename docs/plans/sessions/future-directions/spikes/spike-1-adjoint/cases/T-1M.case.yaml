@@ -1,0 +1,37 @@
+# Spike 1's base T at 1 M: the case of T-0.1M.case.yaml at the other salt. The ring is symbolic there too.
+schema: nanopnp/case/v0.8
+name: spike1-T-1M
+
+geometry:
+  pore: {shape: cylinder, radius_nm: 2}
+  membrane: {thickness_nm: 6}
+  reservoir: {radius_nm: 20}
+
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 1.0
+  temperature_K: 298.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity:  {model: willems2020_nacl}
+    mobility:     {model: willems2020_nacl}
+    viscosity:    {model: willems2020_nacl}
+    permittivity: {model: willems2020_nacl}
+    density:      {model: willems2020_nacl}
+    steric:       {model: borukhov}
+
+boundary_conditions:
+  bias_V: 0.1
+  ground: cis
+  wall_charge_C_m2: -0.05
+
+physics:
+  model: epnp-ns
+  solid_permittivities: {membrane: 3.2}
+
+numerics:
+  continuation: none
+  stabilisation: none
+  mesh: {maxh_nm: 4, wall_h_nm: auto}
+
+outputs: [current, transport_numbers, eof_rate]
