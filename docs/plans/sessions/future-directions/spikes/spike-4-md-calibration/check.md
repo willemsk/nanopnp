@@ -2,8 +2,8 @@
 
 **Status:** record of the parent session, 25 December 2026. The spike's report, scripts and results
 are on the branch `claude/spike-4-md-calibration`, in this folder, at `e2bf7780` as checked and at
-`9d404b20` with the corrections its report took afterwards; this file records the check that the [brief](brief.md) asks for before `00-overview.md` links the
-outcome. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
+`9d404b20` with the corrections its report took afterwards; this file records the check that the
+[brief](brief.md) asks for before `00-overview.md` links the outcome. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 **The check's verdict: the four statements and every registered class stand as the brief's rules
 give them.** Colab is usable unattended when each poll runs a line in the kernel. A state point is
