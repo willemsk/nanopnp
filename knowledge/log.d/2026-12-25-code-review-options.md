@@ -1,0 +1,1 @@
+* **Update**: `/code-review` leaves out nits and findings in older code unless it is given `--include-nits` and `--include-pre-existing`, and it ran once inside the calling session and four times as a fork in one session, for a reason not known ([26. What a Claude Code helper can do](../07-software-stack/26-what-a-claude-code-helper-can-do.md))

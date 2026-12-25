@@ -6,7 +6,7 @@ An author who does not write code reads every plan, pull request, and question. 
 
 Every choice, whether in a ruling round, a work package, or a disputed review finding, carries everything such a reader needs to judge it. Put all of it inside the question dialog, because that may be all the author reads.
 
-A finding that a ship's review leaves open is not a question: record it as a review item with the reviewer's recommendation, let the pull request merge as reviewed, and list it in the ship's report so that the author can pull it in (§8.2.56 BF5).
+A finding that a ship's review leaves open is not a question: record it as a review item with the reviewer's recommendation, let the pull request merge as reviewed, and list it in the ship's report so that the author can pull it in (§8.2.56 BF5). Those that the review of a stack's lower part leaves open are asked about once, in the chat (*What a review leaves open* in `stack.md`; RUL-p1078-2).
 
 1. **The question:** Say in plain words what is being decided, what happens today, and why it is open (what the specification, phase plan, or design leaves undecided). Place an identifier in brackets after the plain words, never in place of them.
 2. **Each option's description (1–2 sentences):** Say what the user will see or do differently. Where options differ in generality, say plainly which is the more general and what each means.

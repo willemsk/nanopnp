@@ -55,10 +55,10 @@ Land every pre-review commit, then write the PR's base and head SHAs (a stack pa
 gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=<head branch> -f 'inputs[early]=true'
 ```
 
-**The hunt** (§8.2.61 BK1, BK2): With the recorded head checked out, invoke the skill directly from this session, never inside an `Agent`, because the skill starts agents of its own, and inside a helper these would lie below the two layers that `.claude/settings.json` allows. Keep its findings exactly as returned, each with `file:line` and its claim, or `none`.
+**The hunt** (§8.2.61 BK1, BK2): With the recorded head checked out, invoke the skill directly from this session, never inside an `Agent`, because the skill starts agents of its own, and inside a helper these would lie below the two layers that `.claude/settings.json` allows. Name the two recorded SHAs, not the branch, so that a later push cannot change what the hunt reads. Its two `--include` options keep the minor findings and those in older code, which the skill otherwise leaves out without saying so (RUL-p1078-3, RUL-p1078-4). Keep its findings exactly as returned, each with `file:line` and its claim, or `none`.
 
 ```
-Skill(skill="code-review", args="high --max-findings all <head branch> -- Report only: edit, commit and write nothing. Static review: run no tests, benchmark, sweep, gate.sh or pytest --nightly.")
+Skill(skill="code-review", args="high --max-findings all --include-nits --include-pre-existing <base sha>...<head sha> -- Report only: edit, commit and write nothing. Static review: run no tests, benchmark, sweep, gate.sh or pytest --nightly.")
 ```
 
 **The review** (§8.2.56 BF4): Run one pass by `np-reviewer`, in the foreground with `Agent` and its agent file's model and effort. It judges the diff and the hunt's findings, fixes and commits what it confirms, and drops any test outside the test scope; this session deletes no test itself.
@@ -73,7 +73,7 @@ The hunt's findings: <the /code-review findings, or none>
 The reply is complete when it gives the reviewed base and head (the recorded ones, or a later head whose extra commits are `chore: log the measures`), its commits, the report's path, and an outcome for each finding, the hunt's included; zero findings is complete. If it is incomplete, start the reviewer once more with the same prompt and findings, and if it still is, stop and report that. Then:
 
 1. **A small finding the reviewer left in the package's own code:** Have `np-builder` fix it now and `np-reviewer` review its diff at `effort: "medium"`; create no review item (§8.2.58 BH1).
-2. **Each other finding the reviewer left**, including a small one in older code that the package neither changed nor broke (RUL-p988-4), and one against a decision of the implementing session (§8.2.33 AI4): Record an open review item, `REV-<n>-<k>` (`status: open`), with the reviewer's recommendation (*Open items* in the core), and list it under **Deliberately not done**. The PR merges as reviewed. The author may pull an item in, which `np-builder` fixes and `np-reviewer` reviews on its diff alone at medium effort (BF5, BF8).
+2. **Each other finding the reviewer left**, including a small one in older code that the package neither changed nor broke (RUL-p988-4), and one against a decision of the implementing session (§8.2.33 AI4): Record an open review item, `REV-<n>-<k>` (`status: open`), with the reviewer's recommendation (*Open items* in the core), and list it under **Deliberately not done**. For a stack's part below the top, first ask the author as *What a review leaves open* in `.claude/workflow/stack.md` says. The PR merges as reviewed. The author may pull an item in, which `np-builder` fixes and `np-reviewer` reviews on its diff alone at medium effort (BF5, BF8).
 3. Delete the hand-off note at `docs/plans/phase-<p>/wp<n>-handoff.md` (a standalone package's is in `docs/plans/standalone/`).
 4. Bring the records to their merged state, so that nothing is committed after the merge. For a standalone package, only its own plan's **Status** line applies, with §6's tag:
    - In the stream's position page, `docs/plans/phase-<p>/current.md`, mark this package merged and tagged (§6's tag, or none), and set *Next* and the In brief to the next step.

@@ -24,7 +24,7 @@ Choosing "One pull request" ends the matter: nothing below applies, except a wor
 2. Build from the bottom up. Land a part before branching the next from its landed head. The bottom part uses the branch the change would use anyway, and part `<p>` uses `<that branch>-part<p>`. Each part's base is the branch below it, and the bottom one's is `main`. Once a part has merged, the part above it is the bottom one: branch it from `origin/main` if it has no branch yet. Each part passes the gate alone and holds its own specification changes.
 3. Title each part `<the usual title> (part <p> of <N>)`.
 4. Link the parts on GitHub (*Linking*), and open each description with the chain (*The description*). **Never tell the author that a stack is ready to merge before the link check has passed.** If linking fails, say so, and say that each pull request then merges only into the branch below it.
-5. Review each part against the branch below it, not against `main`, from the bottom up. The hunt's target is `origin/<branch below>...<head branch>`, and `np-reviewer`'s base and the recorded base SHA are the head of the branch below.
+5. Review each part against the branch below it, not against `main`, from the bottom up. The recorded base SHA, which the hunt and `np-reviewer` both read from, is the head of the branch below. Under `/np-carry`, a part's review runs beside the build of the part above (*Reviewing each part as it is built*).
 6. A work package's changelog note (`changelog.d/wp<n>.md`), Outcome, status lines and position page go in the top part only. The note earns the version tag, so in a lower part it would tag an unfinished package. Two packages' notes in one stack make `next_tag.sh` refuse.
 7. The author merges. No session merges, approves or tags.
 
@@ -52,14 +52,16 @@ A draft can be linked.
 
 ## The description
 
-Each description opens, above its first section, with the chain. Update every open part's when a part opens.
+Each description opens, above its first section, with the chain. Each line gives the part's items, where there is a plan, and its state: `being built`, `built`, `reviewed`, or `ready`. Update every open part's chain when a part opens, when a part's review closes, and when a part is made ready (RUL-p1078-6).
 
 ```markdown
 **Stack, part 2 of 3**
 
-1. #101: <what part 1 delivers>
-2. #102: <what part 2 delivers> (this pull request)
-3. <what part 3 delivers> (not opened yet)
+1. #101: <what part 1 delivers> (items 1 to 8; reviewed)
+2. #102: <what part 2 delivers> (items 9 to 16; built; this pull request)
+3. <what part 3 delivers> (items 17 to 22; being built; not opened yet)
+
+In the plan, each branch ticks only its own items and those of the parts below it.
 
 Merging this pull request also merges those below it, and those above stay open. Merging the top one brings in everything.
 ```
@@ -81,6 +83,39 @@ A part is made ready as *Making it ready* in `pr.md` says, from the bottom up, w
 
 After the author merges a lower part, GitHub retargets the linked parts above and rebases them (untested). Fetch each one and continue from `origin`'s head, carrying over any unpushed commit with `git cherry-pick`. Where the next part was not linked, set its pull request's base to `main` and update it as the bottom part.
 
+## Reviewing each part as it is built
+
+Under `/np-carry`, the main session reviews each part below the top as soon as it is built, beside the build of the part above (RUL-p1078-1). It takes these steps for one part at a time, from the bottom up:
+
+1. **Start.** Once the part's pull request is open and linked, branch the next part and start its builder first. Then record the part's base and head SHAs under its **Verification**, start the early run, and run the hunt on those SHAs (`np-ship/SKILL.md` §4). Where the part below is still in review, wait until that review has closed and its fixes are in this part, so that no line is reviewed twice.
+2. **Wait for the early run.** `np-reviewer` starts once the hunt has returned and the early run has passed. Wait for the run with Bash `run_in_background`, and serve hand-backs meanwhile; the command's completion notice wakes the session:
+
+   ```bash
+   until [ "$(gh api repos/{owner}/{repo}/actions/runs/<run id> --jq .status)" = completed ]; do sleep 20; done; gh api repos/{owner}/{repo}/actions/runs/<run id> --jq .conclusion
+   ```
+
+   On a red run, act as `np-ship/SKILL.md` §5 says, with the fix made by a fresh `np-builder` based on this part's head. Land the fix, record the new head, and start the early run again, but not the hunt, because the reviewer reads the fix in its diff. After two such fixes, tell the author and leave this part's review until their word, while the build goes on.
+3. **Review.** Start `np-reviewer` in a worktree based on the part's head, with the prompt of `np-ship/SKILL.md` §4. Add that the changelog note, the Outcomes, and the identifiers of later parts belong to the parts above, so that their absence is no finding; that another part is being built on this head, so that each fix keeps to the lines it needs; and the name of its report.
+4. **Close the review.** Have a small finding that the reviewer left in the package's own code fixed and reviewed as `np-ship/SKILL.md` §4 step 1 says. Once no land is running, check out the part's branch, take the commits, land them, and record the review under **Verification**. Then follow *What a review leaves open*.
+5. **Carry the fixes up** as *Updating the stack* says. Never rebase a part while a builder works on it. Update that part once its builder has handed back and the commits have landed, and start its next builder after the update has landed, not during the land. A builder that hands back while the review still runs is followed by the next one at once, and the fixes wait for the next such break.
+
+- **How much runs at once:** Run at most one builder on the part above and one agent on the part in review, its reviewer or the fixer of its red run. Start no review while two lanes build. Tell each agent what else runs on the machine, so that it runs its test files one at a time.
+- **The one checkout:** Only one part can be checked out, so finish its cherry-pick, its land, and its update before you check out another part.
+- **On resuming:** Review next the lowest part below the top whose pull request is open and whose **Verification** records no completed review.
+- **The top part** is reviewed by the ship, as *`/np-ship`* below says.
+
+### What a review leaves open
+
+The author decides once per review what happens to the findings that the review of a part below the top leaves open, in older code or not (RUL-p1078-2). They are not filed without asking:
+
+- **Ask in the report.** End the message that reports the review with one question and a numbered list: each finding in plain words, what a user would notice, whether it is in older code, and your recommendation, to fix it in the top part or to record it. Ask it in the chat, because a question dialog would hold up the builder's hand-backs until the author answers.
+- **Recommend a fix** for a finding that shows or stores a wrong number, or that this package caused. Recommend a record for one that needs a plan of its own.
+- **A finding to fix** becomes an item of the top part, with the plan's next free number and a ruling. Place it before the items that measure, record, or close the package, so that the top part's review reads the fix. The next builder of the top part writes the item and the ruling. If the top part grows too large for one review, propose a further part.
+- **A finding to record** becomes a review item (`np-ship/SKILL.md` §4 step 2), which the next helper that commits on a part above adds.
+- **No answer yet:** Before the top part's last stretch starts, ask with `AskUserQuestion`. If the author has said that they are away, record the findings and list them in the next report.
+
+Under `/np-ship` run directly, ask with `AskUserQuestion` after the last lower part's review, and have `np-builder` make the fixes in the top part before its review. A chore's stack records its open findings as `np-chore/SKILL.md` step 6 says.
+
 ## By command
 
 ### `/np-chore`
@@ -99,7 +134,7 @@ At each part's closing item, tick it, land, open the part's pull request, link i
 
 ### `/np-ship`
 
-- Take §1 to §4 for each open part, from the bottom up, recording each review under that part's **Verification**. In a lower part, §1 leaves the changelog entry, the Outcomes and the identifiers of later parts to the top part. Fix a part and update those above before reviewing them.
+- Take §1 to §4 for each open part whose **Verification** records no completed review, from the bottom up, and record each review there. Under `/np-carry` that is the top part alone, unless a lower one's review was interrupted. In a lower part, §1 leaves the changelog entry, the Outcomes and the identifiers of later parts to the top part. Fix a part and update those above before reviewing them.
 - Each part gets its own early run in §4, and step 5's reading of it, before the next part is reviewed.
 - Take §4's steps 3 and 4, and the commit of step 5, in the top part only, after every part is reviewed. Then take step 6 for each part from the bottom up (*Making the stack ready*), so that every part stays a draft until all are reviewed. A resumed ship goes to §5 only when every open part records a review and is ready.
 - §5 waits for CI on every part. §6 reports every part, the link check, what merging each one does, and that the tag comes when the top part merges.
@@ -107,6 +142,6 @@ At each part's closing item, tick it, land, open the part's pull request, link i
 
 ### Under `/np-carry`
 
-- The main session alone branches, switches parts, rebases and links. The next helper, given the number of a pull request just opened, updates the chain in each description. Before it starts a helper or reviewer, it checks out that agent's part, which the hand-off note's **Next** names.
+- The main session alone branches, switches parts, rebases and links. It also updates the chain in each description and records each lower part's review there. Before it starts a helper or reviewer, it checks out that agent's part, which the hand-off note's **Next** names, or, where the checkout holds another part, names that part's head as the base of the agent's worktree.
 - A helper that opens a part's pull request also writes its base branch to `np-pr-base` (`helper.md`).
 - Above the bottom part a helper hands back `land: yes` or `land: ready`, never `onto-main`. The main session notes the pushed heads before it lands a lower part's commits (*Updating the stack*), and updates the parts above before the next helper or review. A rebase conflict or a renumbering goes to a fresh `np-builder` in the main checkout, as a failed land does (`np-carry/SKILL.md` §4); in the hand-off note, the text written last stays.
