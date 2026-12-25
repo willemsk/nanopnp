@@ -1081,10 +1081,8 @@ class FrameSide:
                 structure = fetch_structure(pdb_id.strip(), folder)
             else:
                 structure = structure_file(EXAMPLE_PORE) if example else Path(path)
-            name = current.first_study(structure)
-        for kind in MODEL_KINDS:
-            for model in current.items(kind):
-                move_model(self.opened, current.root, kind, model, None)
+            with making(self.opened, current):
+                name = current.first_study(structure)
         self._study_made(context, current.root, f"created study {name} from {structure.name}", name)
         _files_changed(context, *MODEL_KINDS, "input")
         return {"select": f"molecular/{name}", "tool": "molecular:prepare", "study": name}
