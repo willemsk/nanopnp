@@ -30,6 +30,11 @@ KINDS = {
 GROUPS = {"C-03": (5, 1, 4, 1)}
 """How many entries of a slide's list stand under each sentence of its words."""
 
+NUMBERED = {"C-03"}
+"""The slides whose notes number the entries of their list, each of which takes a line."""
+
+HYPHENATED = re.compile(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])(?![^<]*>)")
+
 RULING = "**Ruling.** "
 """The name that stands before a ruling, as the storyboard's entry has it."""
 
@@ -72,6 +77,8 @@ def _placed(entry: Entry, visual: Visual | None) -> Slide:
         size = {"width": visual.width, "height": visual.height, "size": visual.size}
         shown = figure(visual.module, said, **size, **given)
     notes = tuple(filter(None, (entry.notes, *entry.registered)))
+    if entry.name in NUMBERED:
+        notes = tuple(re.sub(r" (?=\d+: )", " <br>", each) for each in notes)
     beside = visual is not None and visual.beside
     return Slide(
         name=entry.name,
@@ -128,9 +135,15 @@ def inline(text: str) -> str:
     return re.sub(r"(?<=\d) (?=%|nm\b|M\b)", "\N{NO-BREAK SPACE}", marked(text))
 
 
+def whole(made: str) -> str:
+    """Keep each hyphenated word of a slide's words on one line."""
+    return HYPHENATED.sub(r'<span class="whole">\1</span>', made)
+
+
 def entered(text: str) -> str:
     """Return a list's entry; a spike's number takes the style that its card on the map has."""
-    return f"<li>{re.sub(r'^Spike (\w+)', r'Spike <b>\1</b>', inline(text))}</li>"
+    made = re.sub(r"^Spike (\w+)", r"Spike <b>\1</b>", inline(text))
+    return f"<li>{whole(made)}</li>"
 
 
 def grouped(each: Slide, sizes: Sequence[int]) -> str:
@@ -138,15 +151,15 @@ def grouped(each: Slide, sizes: Sequence[int]) -> str:
     made, start = "", 1
     for words, size in zip(each.words, sizes, strict=True):
         group = "".join(map(entered, each.listed[start - 1 : start - 1 + size]))
-        made += f'<p>{inline(words)}</p><ol class="list" start="{start}">{group}</ol>'
+        made += f'<p>{whole(inline(words))}</p><ol class="list" start="{start}">{group}</ol>'
         start += size
     return made
 
 
 def _slide(each: Slide, i: int, count: int) -> str:
     level = "h1" if i == 1 else "h2"
-    words = "".join(f"<p>{inline(line)}</p>" for line in each.words)
-    words += "".join(f'<p class="ruling">{inline(line)}</p>' for line in each.rulings)
+    words = "".join(f"<p>{whole(inline(line))}</p>" for line in each.words)
+    words += "".join(f'<p class="ruling">{whole(inline(line))}</p>' for line in each.rulings)
     if each.name in GROUPS:
         words = grouped(each, GROUPS[each.name])
     words = f'<div class="words">{words}</div>' if words else ""

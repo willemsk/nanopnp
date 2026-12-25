@@ -14,6 +14,9 @@ h1, h2 { margin: 0 0 1.1rem; font-size: 2.35rem; line-height: 1.14; font-weight:
 .body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2rem; }
 .words { max-width: 74rem; font-size: 1.4rem; line-height: 1.45; }
 .words p:last-child { margin-bottom: 0; }
+/* No sentence ends with one word alone on a line. */
+.words p, .panel p, .list li { text-wrap: pretty; }
+.words .whole, .list .whole { white-space: nowrap; }
 .words .ruling { margin-top: 0.5em; padding-left: 0.7em; border-left: 2px solid var(--edge); }
 /* A slide of text alone sets each sentence apart and larger. */
 .alone .words { max-width: 66rem; margin-top: 1.6rem; font-size: 2.05rem; line-height: 1.35; }
@@ -44,6 +47,8 @@ details[open] > summary { background: var(--sel); border-color: var(--accent); }
 .panel { position: absolute; z-index: 5; inset: auto 3rem 4.6rem; max-height: 36rem; padding: 1.3rem 1.6rem; overflow: auto; background: var(--panel); border: 1.5px solid var(--ink); border-radius: 6px; font-size: 1.25rem; line-height: 1.5; }
 .panel p { max-width: 60rem; }
 .panel p:last-child { margin: 0; }
+/* A note for each decision takes one line where it can, so that all of them show at once. */
+#slide-C-03 .panel p { max-width: none; }
 .panel .rows { font-size: 1.05rem; }
 .panel .wide { overflow: visible; }
 
