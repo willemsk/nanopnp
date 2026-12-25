@@ -151,6 +151,10 @@
       "row-menu",
       "row-menu-run",
       "bottom-tab",
+      "route-open",
+      "route-back",
+      "route-show",
+      "route-leave",
       "suite-back"
     ],
     "actions": {
@@ -178,7 +182,11 @@
       "tag-pore": [{ "focus": "[data-field=\"gallery.tags\"] input[type=\"checkbox\"]" }, { "press": "Space" }],
       "row-menu": [{ "focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true }, { "press": "ArrowUp" }, { "press": "Shift+F10" }, { "wait": 300 }],
       "row-menu-run": [{ "press": "End" }, { "press": "Enter" }],
-      "bottom-tab": [{ "press": "Alt+Shift+P" }, { "focus": "[data-region=\"bottom\"] [role=\"tab\"][aria-selected=\"true\"]" }, { "press": "End" }]
+      "bottom-tab": [{ "press": "Alt+Shift+P" }, { "focus": "[data-region=\"bottom\"] [role=\"tab\"][aria-selected=\"true\"]" }, { "press": "End" }],
+      "route-open": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Guided route" }, { "wait": 200 }, { "press": "Enter" }],
+      "route-back": [{ "focus": "[data-route-back]" }, { "press": "Enter" }],
+      "route-show": [{ "focus": "[data-route-show]" }, { "press": "Enter" }],
+      "route-leave": [{ "focus": "[data-route-back]", "back": true }, { "press": "Escape" }]
     }
   }
 }

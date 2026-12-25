@@ -43,9 +43,22 @@ store.subscribe(() => {
   const now = new Set(
     Object.entries(project?.items ?? {}).flatMap(([kind, items]) => items.map((item) => `${kind}/${item.name}`)),
   );
-  for (const item of listed) if (!now.has(item)) workspace.forget(item);
+  for (const item of listed) if (!now.has(item)) forgetItem(item);
   listed = now;
 });
+
+/**
+ * Close the views of an item that has gone. Where a study took the last view of the shown suite Study with it, the
+ * project map opens in their place, so that no blank area is left (WB-138).
+ */
+function forgetItem(item: string): void {
+  workspace.forget(item);
+  const { suite, project } = store.get();
+  if (!item.startsWith("study/") || suite !== "study" || !workspace.empty() || unstarted(project)) return;
+  void commands
+    .execute("study:project-map")
+    .catch((error: unknown) => console.warn("the project map did not open", error));
+}
 
 /**
  * The suite whose tools an item's form shows: the shown suite's where it edits the item's kind, else the kind's; a
@@ -969,7 +982,7 @@ async function deleting<T>(
       always: true,
       run: () =>
         store.write(write, values).then(() => {
-          workspace.forget(item);
+          forgetItem(item);
           if (state.selection() === item) state.select(null);
         }, said),
     },
