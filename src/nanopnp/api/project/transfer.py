@@ -290,10 +290,20 @@ class _Importer:
             parent = read_model_file(file.kind, file.parent)
             carried = self.copy_model(parent, origin=origin)
             body["variant_of"] = {**body["variant_of"], "model": Path(carried).name}
+        elif file.variant_of is not None and not self.holds(file, file.variant_of.model):
+            # A full copy reads nothing of its parent, and another project's model of that name is
+            # not the one it was copied from: its changes would be differences from that one.
+            del body["variant_of"]
         taken = self.model_name(file.kind, file.name, body)
         body["name"] = taken
         self.folder.put_item(file.kind, taken, body, self.written)
         return f"../{FOLDERS[file.kind]}/{taken}.yaml"
+
+    def holds(self, file: ModelFile, parent: str) -> bool:
+        # Whether the model a full copy names is a file of this project.
+        location = (file.path.parent / parent).resolve()
+        beside = (self.folder.root / FOLDERS[file.kind]).resolve()
+        return location.parent == beside and location.is_file()
 
     def model_name(self, kind: ItemKind, wanted: str, body: Mapping[str, Any]) -> str:
         # An identical file under the name is reused; a different one takes the next free name.

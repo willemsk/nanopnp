@@ -401,7 +401,7 @@ Part 1.
   when VER-126 (f) in `tests/tier1/gui/test_gui_molecular_side.py`, (n)'s row in `web/tests/frame/project.test.ts`,
   `test_gui_answers.py`, `web/tests/suites/molecular.test.ts` and `tests/gui/suites/test_gui_molecular.py` pass.
   **Executor:** main
-- [ ] 3. `api/project/transfer.py:_Importer.copy_model`, §5.3.1's NOTE on model files (D8); done when VER-126 (c) in
+- [x] 3. `api/project/transfer.py:_Importer.copy_model`, §5.3.1's NOTE on model files (D8); done when VER-126 (c) in
   `tests/tier1/api/test_project_library.py` and `tests/tier1/api/test_project.py` passes. **Executor:** main
 - [ ] 4. `gui/workbench/opened.py`, `held.py`, `history.py`, `follow.py`, `frame.py`, and the six suites that hold a
   value by name, `suites/{molecular,continuum,meso,physics,study,library}.py` (D9); done when VER-126 (h), for a model
