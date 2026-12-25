@@ -148,8 +148,8 @@
      "rows": [],
      "empty": "None.",
      "next": {
-      "id": "to-box",
-      "label": "Choose a residue",
+      "id": "to-tool",
+      "label": "Go to Prepare structure",
       "icon": null,
       "symbol": null,
       "primary": false,
@@ -157,8 +157,8 @@
       "held": null,
       "field": null,
       "confirm": null,
-      "command": "app:show-field",
-      "args": {"item": "molecular/pore", "path": "edit.residue", "tool": "molecular:edit"}
+      "command": "app:show-tool",
+      "args": {"item": "molecular/pore", "tool": "molecular:prepare", "focus": "action"}
      },
      "folds": false,
      "folded": false

@@ -23,7 +23,19 @@
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyButton, copyText, csv, exportMenu, frame, nextButton, readout, rules, strip, typedText } from "../chrome";
+import {
+  copyButton,
+  copyText,
+  csv,
+  exportMenu,
+  frame,
+  nextButton,
+  nextHeld,
+  readout,
+  rules,
+  strip,
+  typedText,
+} from "../chrome";
 import { tabular } from "../latex";
 import { sentence } from "../sentence";
 import { Source } from "../source";
@@ -1251,6 +1263,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const focusHeld = (): (() => void) => {
     const active = document.activeElement as HTMLElement | null;
     if (active === null || active === body || !body.contains(active)) return () => {};
+    if (active.matches("[data-next]")) return nextHeld(body);
     const column = active.closest<HTMLElement>("thead th[data-column]")?.dataset.column;
     const group = active.closest<HTMLElement>("tr.np-views-group")?.dataset.header;
     const key = active.closest<HTMLElement>("tr[data-key]")?.dataset.key;

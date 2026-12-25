@@ -229,6 +229,29 @@ test("test_ver126_l_the_refusals_button_leads_where_its_words_say", async () => 
   await eventually(() => document.activeElement?.closest("[data-action='run']") != null).toBe(true);
 });
 
+test.each([
+  () => new WheelEvent("wheel", { bubbles: true }),
+  () => new Event("touchmove", { bubbles: true }),
+  () => new PointerEvent("pointerdown", { bubbles: true }),
+  () => new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }),
+])("test_ver126_l_a_control_found_after_the_user_moved_on_takes_no_focus[%#]", async (moves) => {
+  // The control asked for is not drawn yet; the user goes on; a later answer brings another.
+  const lost = { ...(recorded.steps.find((each) => each.id === "run") as RouteStep).target, action: "none-such" };
+  answer((each) => (each.id === "run" ? { target: lost } : {}));
+  await opened();
+  await pressed("[data-route-show]");
+  await settled(page);
+  expect(all(RING).length).toBe(0);
+  document.body.dispatchEvent(moves());
+  const [held] = [document.activeElement];
+  answer(() => ({}));
+  page.changed("study:study");
+  await lit();
+  await settled(page);
+  expect(document.activeElement).toBe(held);
+  expect(document.activeElement?.closest("[data-action='run']") ?? null).toBeNull();
+});
+
 test("test_ver126_l_the_route_is_left_at_any_step", { tags: ["ci"] }, async () => {
   for (const id of STEPS) {
     standing(id);

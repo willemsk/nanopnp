@@ -21,6 +21,7 @@ import {
   fileName,
   frame,
   nextButton,
+  nextHeld,
   readout,
   saveFile,
   strip,
@@ -873,8 +874,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     notes.textContent = read.notes.join(" ");
     notes.hidden = read.notes.length === 0;
     const next = nextButton((id, args) => workbench.commands.execute(id, args), line.set, read.next);
+    const focus = nextHeld(onward);
     onward.replaceChildren(...(next === null ? [] : [next]));
     onward.hidden = next === null;
+    focus();
     if (chosen && (chosen.series >= read.series.length || chosen.sample >= samplesOf(read.series[chosen.series]))) {
       chosen = null;
     }

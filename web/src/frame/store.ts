@@ -277,6 +277,13 @@ export interface RouteView {
   steps: RouteStep[];
 }
 
+/** A first study under way: a file sent, with its share and what cancels it, or the study made of a structure. */
+export interface FirstWork {
+  text: string;
+  sent: number | null;
+  stop?: AbortController;
+}
+
 export interface FrameState {
   project: ProjectView | null;
   problems: Problem[];
@@ -305,6 +312,8 @@ export interface FrameState {
   dialog: Dialog;
   /** Whether this tab shows the guided route over the workbench. */
   route: boolean;
+  /** The first study under way, and why the last one asked for was not made. */
+  first: { work: FirstWork | null; refusal: string | null };
   /** The question the `confirm` dialog shows. */
   asking: Asking | null;
   /** The file field the `file` dialog chooses for. */
@@ -417,6 +426,7 @@ let current: FrameState = {
   changedOnly: false,
   dialog: null,
   route: false,
+  first: { work: null, refusal: null },
   asking: null,
   choosing: null,
   naming: null,

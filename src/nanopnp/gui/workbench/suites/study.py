@@ -156,6 +156,7 @@ from nanopnp.gui.workbench.suites.served import (
     to_field,
     to_run,
     to_study,
+    to_tool,
     with_unit,
 )
 from nanopnp.io.case import CaseValidationError, asked
@@ -296,6 +297,7 @@ NO_MANIFEST = "The run has written no manifest."
 ONE_ALONE = "A number that only one of the two runs records is not compared."
 NO_CASE = "The study is blocked"
 NO_SWEEP = "No sweep yet. Add an axis."
+NO_SECOND = "The study has no second run to compare with."
 OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the file."
 MODE_HELP: dict[SweepMode, tuple[str, list[str]]] = {
     "every": (
@@ -709,7 +711,7 @@ class StudySide:
                     [],
                     notes=[found.refusal or NO_SWEEP],
                     topics=topics,
-                    leads_to=_to_axis(study),
+                    leads_to=self._to_points(model, found),
                 )
             states = point_states(model, queue, len(found.points))
             head, rows = point_rows(model, found, states, axis_paths(model), context.look)
@@ -720,6 +722,14 @@ class StudySide:
         if plan is not None and plan.rectification:
             notes.append(f"Rectification pairs {len(plan.pairs)} points by their resolved bias.")
         return scenes.table("Points", head, rows, notes=notes, topics=topics)
+
+    # The button of a sweep with no point: to the axis it lacks, else to the form that says why
+    # it is refused, where no axis can be added.
+    def _to_points(self, model: StudyModel, found: Planned) -> Action:
+        rows = self._rows(model)
+        if found.refusal is None and rows is not None and rows.linked is None:
+            return _to_axis(model.name)
+        return to_tool(f"{NAME}/{model.name}", f"{NAME}:sweep")
 
     def runs(self, context: Context, study: str, **_view: str) -> object:
         """Return *Runs*: each run of the study once, the newest first, the picked one marked.
@@ -867,6 +877,9 @@ class StudySide:
         waits = None
         if not isinstance(first, Listed) or first.key not in names:
             notes.append("Pick a run that has a record in Runs.")
+            waits = to_run(model.project, study)
+        elif len(names) == 1:
+            notes.append(NO_SECOND)
             waits = to_run(model.project, study)
         elif second is None:
             notes.append("Choose a second run under Diff with.")
@@ -2969,7 +2982,7 @@ class _Form:
         if row is None or row.key not in names:
             held = "The picked run has no record."
         elif len(names) == 1:
-            held = "The study has no second run to compare with."
+            held = NO_SECOND
         box = FormField(
             id=DIFF_WITH,
             label="Diff with",

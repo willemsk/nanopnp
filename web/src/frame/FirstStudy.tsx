@@ -5,21 +5,15 @@
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { Button, Input, Label, ProgressBar, TextField } from "react-aria-components";
 import { commands } from "../platform/commands";
+import { notices } from "../platform/notices";
 import { selectItem } from "./commands";
 import { refusalOf } from "./Form";
-import { store, useFrame } from "./store";
+import { type FirstWork, store, useFrame } from "./store";
 
 const WRITE = "first-study";
 const FETCH_SETTING = "fetch_structures";
 /** The suffixes of a structure file, which the server reads; it refuses any other in words of its own. */
 const STRUCTURE_FILES = [".pdb", ".ent", ".cif", ".mmcif"].flatMap((suffix) => [suffix, `${suffix}.gz`]);
-
-/** What is under way: a file sent, with its share and what cancels it, or the study made of a structure. */
-interface Work {
-  text: string;
-  sent: number | null;
-  stop?: AbortController;
-}
 
 /** What the write answers: the study, and its molecular model with the tool that prepares it. */
 interface Made {
@@ -31,9 +25,9 @@ interface Made {
 const carriesFile = (event: DragEvent): boolean => event.dataTransfer.types.includes("Files");
 
 export function FirstStudy() {
-  const { settings } = useFrame();
-  const [work, setWork] = useState<Work | null>(null);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  // The work and its refusal are the page's: the panel goes with its suite while the work goes on.
+  const { settings, first } = useFrame();
+  const { work, refusal } = first;
   const [entry, setEntry] = useState("");
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -50,10 +44,10 @@ export function FirstStudy() {
   const fetching = settings.find((each) => each.id === FETCH_SETTING);
   const fetchable = fetching?.value === true;
 
-  const make = (started: Work, call: () => Promise<Made>): void => {
-    if (busy) return;
-    setRefusal(null);
-    setWork(started);
+  const make = (started: FirstWork, call: () => Promise<Made>): void => {
+    if (store.get().first.work !== null) return;
+    store.set({ first: { work: started, refusal: null } });
+    let refused: string | null = null;
     call()
       .then(({ select, tool, study }) => {
         // The tree unfolds the study once it reads it, with its model selected.
@@ -62,23 +56,27 @@ export function FirstStudy() {
         return commands.execute("app:show-tool", { item: select, tool }).catch(() => selectItem(select));
       })
       .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) setRefusal(refusalOf(error));
+        if (!(error instanceof DOMException && error.name === "AbortError")) refused = refusalOf(error);
       })
       .finally(() => {
         refocus.current = cancel.current !== null && cancel.current === document.activeElement;
-        setWork(null);
+        store.set({ first: { work: null, refusal: refused } });
+        // The user has gone to a suite that shows no panel.
+        if (refused !== null && document.querySelector("[data-first-study]") === null) notices.notify("frame", refused);
       });
   };
   const send = (file: File): void => {
     const stop = new AbortController();
-    const progress = (share: number): void =>
-      setWork((now) =>
-        now?.stop !== stop
-          ? now
-          : share < 1
-            ? { ...now, text: `Sending ${file.name}, ${Math.round(100 * share)} %`, sent: Math.round(100 * share) }
-            : { text: `Making a study of ${file.name}…`, sent: null },
-      );
+    const progress = (share: number): void => {
+      const now = store.get().first;
+      if (now.work?.stop !== stop) return;
+      const sent = Math.round(100 * share);
+      const work: FirstWork =
+        share < 1
+          ? { ...now.work, text: `Sending ${file.name}, ${sent} %`, sent }
+          : { text: `Making a study of ${file.name}…`, sent: null };
+      store.set({ first: { ...now, work } });
+    };
     make({ text: `Sending ${file.name}, 0 %`, sent: 0, stop }, () =>
       store.upload(WRITE, file, { progress, signal: stop.signal }),
     );
@@ -96,6 +94,8 @@ export function FirstStudy() {
       className="np-StartPage np-First"
       aria-labelledby="np-first-title"
       data-first-study=""
+      // The guided route left over an empty project gives the focus here.
+      tabIndex={-1}
       data-over={over || undefined}
       onDragOver={(event) => {
         if (busy || !carriesFile(event)) return;
@@ -178,7 +178,7 @@ export function FirstStudy() {
               }}
             >
               <Label className="np-Label">PDB ID</Label>
-              <Input className="np-Input np-FirstEntry" placeholder="2WCD" data-first-entry="" />
+              <Input className="np-Input np-FirstEntry" placeholder="7AHL" data-first-entry="" />
             </TextField>
             <Button
               className="np-Button"

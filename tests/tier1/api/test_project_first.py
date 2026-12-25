@@ -127,9 +127,23 @@ def _words(folder: Path) -> Path:
     return path
 
 
+def _bytes(name: str, content: bytes) -> Callable[[Path], Path]:
+    def make(folder: Path) -> Path:
+        path = folder / name
+        path.write_bytes(content)
+        return path
+
+    return make
+
+
 @pytest.mark.parametrize(
     ("make", "words"),
     [
+        # Each reader raises an error of its own for these, none a ValueError.
+        (_bytes("empty.cif", b""), "empty.cif does not read as a structure"),
+        (_bytes("empty.pdb", b""), "empty.pdb does not read as a structure"),
+        (_bytes("two.cif", b"data_a\n_a.b 1\ndata_b\n_a.b 1\n"), "exactly one structure"),
+        (_bytes("cut.pdb.gz", gzip.compress(PQR.encode() * 99)[:60]), "cut short or damaged"),
         (_water, "holds no protein chain"),
         (_charges, PQR_NO_OUTLINE),
         (_words, "is not a structure file"),

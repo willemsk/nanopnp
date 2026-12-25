@@ -241,6 +241,12 @@ def _no_molecule(model: MesoModel, tool: str) -> tuple[str, Action | None]:
     waits = to_build(model, f"{NAME}:{tool}", source.name)
     if model.problem() is not None or model.running_stage() is not None:
         return meso.plane_note(model), waits
+    if waits is None:
+        # The tool's own stage is supplied, so the molecular model's build alone gives the atoms.
+        return (
+            "The molecule is not built yet: build the molecular model to draw it.",
+            to_build(source, "molecular:protonation"),
+        )
     return f"The molecule is not built yet: build the {TITLES[tool].lower()} to draw it.", waits
 
 

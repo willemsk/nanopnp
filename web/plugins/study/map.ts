@@ -7,7 +7,7 @@
 
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../src/workbench-api";
 import { follow, made, reasonOf } from "../library/reading";
-import { type NextAction, nextButton } from "../views/chrome";
+import { type NextAction, nextButton, nextHeld } from "../views/chrome";
 import { showChargeMap } from "./charge";
 
 /** A part of a cell: a tool under an item, or a field of the item. */
@@ -502,6 +502,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     hint.textContent = read.columns.length === 0 ? NONE : HINT;
     // A map with no study holds one button, which makes the first; its head's own come with the first column.
     actions.hidden = read.columns.length === 0;
+    const focus = nextHeld(head);
     head.querySelector("[data-next]")?.remove();
     const next = nextButton(
       (id, args) => workbench.commands.execute(id, args),
@@ -509,6 +510,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
       read.next,
     );
     if (next !== null) hint.after(next);
+    focus();
     grid.style.gridTemplateColumns = `110px repeat(${read.columns.length}, 200px)`;
     const corner = made("div", "np-study-stage np-study-corner");
     const names = read.stages.map(({ title }, at) => {

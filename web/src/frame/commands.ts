@@ -487,6 +487,12 @@ export function leaveRoute(): void {
   store.set({ route: false });
 }
 
+/** Give up a route that waits for a new project, where that project is not made. */
+export function dropAskedRoute(): void {
+  const kept = state.get("frame", ROUTE) as { root: string | null } | null | undefined;
+  if (kept != null && kept.root === null) state.set("frame", ROUTE, null);
+}
+
 /**
  * Show the route again where this tab showed it before the page loaded, in the project open. One asked for before
  * there was a project goes on in the empty project made for it, and in no other.

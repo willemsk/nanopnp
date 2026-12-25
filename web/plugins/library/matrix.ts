@@ -3,7 +3,7 @@
 // place takes the Tab key; the arrows, Home and End move between them.
 
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../src/workbench-api";
-import { type NextAction, nextButton } from "../views/chrome";
+import { type NextAction, nextButton, nextHeld } from "../views/chrome";
 import { follow, made, reasonOf } from "./reading";
 
 /** One model as the read `matrix` gives it: the studies that name it. */
@@ -72,6 +72,7 @@ export function mountMatrix(element: HTMLElement, context: ViewContext, workbenc
     const focused = table.contains(document.activeElement);
     hint.textContent =
       read.studies.length === 0 ? NONE : "A dot marks the model a study uses. Press another place to change it.";
+    const focus = nextHeld(root);
     root.querySelector("[data-next]")?.remove();
     const next = nextButton(
       (id, args) => workbench.commands.execute(id, args),
@@ -79,6 +80,7 @@ export function mountMatrix(element: HTMLElement, context: ViewContext, workbenc
       read.next,
     );
     if (next !== null) hint.after(next);
+    focus();
     const head = made("tr", "");
     head.append(made("td", "np-library-corner"));
     for (const study of read.studies) {

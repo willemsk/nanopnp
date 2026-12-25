@@ -9,6 +9,7 @@ import re
 import shutil
 import struct
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -18,10 +19,12 @@ from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.quantities import DISPLAY, ion_label
 from nanopnp.core.quantities import quantity as catalogued
+from nanopnp.geometry.profile import load_profile, write_profile
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.numbers import Style, science, shown, typeset
 from nanopnp.gui.web.plane import Plane
+from nanopnp.gui.web.runs import sweep_file
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.states import SHARED, Workbench
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
@@ -41,6 +44,7 @@ from nanopnp.gui.workbench.scenes import (
     table,
 )
 from nanopnp.gui.workbench.suites import SIDES
+from nanopnp.io.case import PROFILE_FORMAT
 from nanopnp.io.results import MaterialLook
 from nanopnp.mesh.adapter import from_ngsolve
 from nanopnp.mesh.primitives import mesh_cylinder_pore
@@ -963,3 +967,50 @@ def test_ver126_j_an_empty_state_leaves_the_user_no_way_on(
             # A field with no tool named is found by the paths of the item's own tools.
             path = step["args"].get("path")
             assert step["args"].get("tool") in tools or path in SHOWN_PATHS, where
+    if state == SHARED:
+        # The one run of a study has none to be compared with, so its button leads to another run.
+        study = next(each for each in project.items("study") if len(project.runs.of(each)) == 1)
+        for sweep in project.runs.sweeps(study):
+            shutil.rmtree(sweep)
+        reads = SIDES["study"](Opened(Workbench("", project=project))).reads()
+        alone = reads["differences"](Context(project=project), study)["next"]["args"]
+        assert alone["tool"] == "study:runs" and "path" not in alone
+
+
+def _tables(form: Any) -> dict[str, Any]:  # noqa: ANN401 - a read's JSON
+    return {held["id"]: held for section in form["sections"] for held in section["tables"]}
+
+
+def test_ver126_j_an_empty_states_button_leads_to_a_control_that_is_held(tmp_path: Path) -> None:
+    project = Project.create(tmp_path / "project")
+    name = project.first_study(EXAMPLE)
+    opened, context = Opened(Workbench("", project=project)), Context(project=project)
+    # A residue is chosen of the ensemble's, which is not built.
+    edits = _tables(
+        SIDES["molecular"](opened).reads()["pane"](context, f"molecular/{name}", "edit")
+    )
+    assert edits["edits"]["next"]["args"]["tool"] == "molecular:prepare"
+
+    # Where a file gives the outline, Meso's tool builds none, and the molecule waits for its own.
+    outline = project.root / "inputs" / "drawn.yaml"
+    write_profile(load_profile("clya_reference_profile"), outline)
+    path = project.inputs.path_for("continuum", outline)
+    given = {"inputs.profile": {"path": path, "format": PROFILE_FORMAT}}
+    project.models.set_values("continuum", name, given)
+    meso = SIDES["meso"](opened)
+    root = str(project.root)
+    for tool in ("density", "outline"):
+        meso.writes()["shown"](context, root, f"continuum/{name}", f"meso:{tool}")
+        drawn = meso.reads()["scene"](context, model=name)
+        assert "build the molecular model" in drawn["empty"]
+        assert drawn["next"]["args"]["item"] == f"molecular/{name}"
+        assert drawn["next"]["args"]["tool"] == "molecular:protonation"
+
+    # A sweep that is refused takes no axis: its form says why.
+    study = SIDES["study"](opened).reads()
+    assert study["points"](context, name)["next"]["args"]["path"] == "sweep-add"
+    sweep_file(project, name).parent.mkdir(exist_ok=True)
+    sweep_file(project, name).write_text("not: a sweep\n", encoding="utf-8")
+    points = study["points"](context, name)
+    assert points["rows"] == []
+    assert points["next"]["args"]["tool"] == "study:sweep" and "path" not in points["next"]["args"]

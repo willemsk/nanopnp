@@ -5,6 +5,7 @@
 // `paint` draws all of it again on a 2D canvas, for a picture of the map.
 
 import type { Marks } from "../../../src/scenes";
+import { nextHeld } from "../chrome";
 import { type Camera, type Colour, fillOf, type Look, RECEDING } from "./draw";
 import type { MapScene } from "./scene";
 
@@ -612,7 +613,9 @@ export class Furniture {
       parts.push(made("p", "np-map-note", note));
       if (index === 0 && this.next !== null) parts.push(this.next);
     });
+    const focus = nextHeld(this.column);
     this.column.replaceChildren(...parts);
+    focus();
     this.spaceTicks();
   }
 

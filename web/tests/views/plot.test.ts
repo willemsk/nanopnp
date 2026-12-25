@@ -473,6 +473,6 @@ test("test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels", async () => 
 });
 
 test("test_ver126_m_a_plot_that_draws_nothing_leaves_its_reader_no_button_to_what_is_missing", async () => {
-  answers[IV] = { ...sceneOf(IV), series: [], notes: ["No run yet."], next: NEXT };
+  answers[IV] = { ...sceneOf(IV), series: [], notes: ["No run yet."], next: NEXT, topics: [TOPIC] };
   await leadsOn(await mountView("views:plot", { source: "gallery/chart", which: "iv" }, answers), "No run yet.");
 });

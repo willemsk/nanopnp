@@ -58,6 +58,12 @@ def _lit(step: dict[str, Any]) -> tuple[Any, ...]:
     return target["item"], target["tool"], target["field"] or target["action"] or target["panel"]
 
 
+def _of(route: Route, study: str, step: str) -> dict[str, Any]:
+    found = route.side.route(Context(project=route.project), study=study)
+    assert isinstance(found, dict)
+    return next(each for each in found["steps"] if each["id"] == step)
+
+
 def _said(text: str) -> str:
     # A number and its unit stand with a narrow space that does not break.
     return text.replace("\u202f", " ")
@@ -182,6 +188,46 @@ def test_ver126_i_a_bias_set_with_nothing_built_skips_no_step(clean: Route, ring
     project.studies.set_value(name, BIAS, 0.05)
     assert clean.at("structure")["target"]["action"] == "save-prepared"
     assert clean.done() == ["salt", "bias"]
+    # A run that waits builds what is missing, and the step does not say that it stands. One that
+    # ended before any stage left the structure as it was, tilted.
+    entry = _entry(clean, name)
+    clean.at("queue")
+    assert clean.step("structure")["lines"] == [
+        "The run reads the structure and finds its axis on its way."
+    ]
+    for cause in ("refused", "dropped"):
+        entry.status, entry.cause = "failed", cause
+        assert clean.at("structure")["target"]["action"] == "save-prepared"
+        assert "does not stand along the z axis yet" in clean.step("structure")["lines"][0]
+        assert clean.done() == ["salt", "bias", "run"]
+
+
+def test_ver126_i_a_study_with_no_structure_file_is_not_said_to_have_one(
+    clean: Route, ring: Path
+) -> None:
+    # A step that calls a file loaded where there is none lights a button that cannot work.
+    project = clean.project
+    name = project.first_study(ring)
+    item = f"molecular/{name}"
+    field = (item, "molecular:prepare", "structure.source.path")
+    (project.root / "inputs" / ring.name).unlink()
+    step = clean.at("structure")
+    assert _lit(step) == field
+    assert step["held"] == f"The structure file {ring.name} does not exist."
+
+    project.models.new("molecular", "blank")
+    project.studies.new("needs", "blank", name, "epnp-ns-nacl")
+    step = _of(clean, "needs", "structure")
+    assert _lit(step) == ("molecular/blank", *field[1:])
+    assert step["held"] == "The molecular model names no structure file."
+
+    cylinder = project.library.take("presets", "continuum", "cylinder-2nm")
+    project.studies.new("own", "blank", cylinder, "epnp-ns-nacl")
+    for each in ("structure", "charges"):
+        step = _of(clean, "own", each)
+        assert step["done"] and step["held"] is None
+        assert "reads no structure" in step["lines"][0]
+    assert _of(clean, "own", "mesh")["held"] == "The mesh is not built yet."
 
 
 @pytest.fixture

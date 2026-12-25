@@ -72,4 +72,8 @@ test("test_ver126_l_the_guided_route_asked_for_with_no_project_asks_for_a_new_on
   // The tab keeps the asking, so that the page of the project made goes on with the route.
   const { state } = await import("../../src/platform/state");
   expect(state.get("frame", "route")).toEqual({ root: null });
+  // Turned down, it is not kept for another project that the tab opens later.
+  await button("Cancel", "[role='dialog']");
+  await eventually(() => all("[role='dialog']").length).toBe(0);
+  expect(state.get("frame", "route")).toBeNull();
 });

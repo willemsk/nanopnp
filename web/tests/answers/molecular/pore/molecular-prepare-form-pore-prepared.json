@@ -20,7 +20,7 @@
      "id": "structure.source.path",
      "label": "Structure file",
      "kind": "file",
-     "value": "../../inputs/pore-1d074c8479ac.pdb",
+     "value": "../../inputs/pore-9237ff9d360a.pdb",
      "unit": null,
      "reads": null,
      "choices": null,
@@ -414,7 +414,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 11:20:25 UTC"],
+       "lines": ["2026-12-25 14:50:49 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -663,7 +663,7 @@
       {
        "id": "41",
        "label": "source, file",
-       "lines": ["pore-1d074c8479ac.pdb"],
+       "lines": ["pore-9237ff9d360a.pdb"],
        "fields": [],
        "pressed": null,
        "actions": [],

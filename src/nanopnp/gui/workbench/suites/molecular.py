@@ -1917,14 +1917,17 @@ class _Form:
             )
         ]
 
-    # The button of an empty list of edits: to the residue of the first, once a structure is named.
+    # The button of an empty list of edits: to the residue of the first, once the ensemble that
+    # lists the residues is built.
     def _first_edit(self) -> Action | None:
         if self.empty:
             return to_structure(self.model.name)
+        if self.pqr:
+            return None
+        if not self.model.residue_choices():
+            return to_build(self.model, f"{NAME}:prepare")
         item = f"{NAME}/{self.model.name}"
-        return (
-            None if self.pqr else to_box(item, "edit.residue", f"{NAME}:edit", "Choose a residue")
-        )
+        return to_box(item, "edit.residue", f"{NAME}:edit", "Choose a residue")
 
     def _edit(self) -> list[FormSection]:
         model = self.model

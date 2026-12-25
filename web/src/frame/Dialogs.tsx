@@ -27,7 +27,7 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
-import { oneOf, selectItem } from "./commands";
+import { dropAskedRoute, oneOf, selectItem } from "./commands";
 import { Info } from "./Info";
 import { Icon } from "./icons";
 import { PendingButton } from "./PendingButton";
@@ -52,6 +52,12 @@ const close = (): void => {
   store.set({ dialog: null, asking: null, choosing: null, naming: null, viewing: null });
   asking?.cancel?.();
   naming?.(null);
+};
+
+/** Close a dialog that did nothing: the guided route, asked for with no project, goes with the project not made. */
+const dismiss = (): void => {
+  if (store.get().dialog === "new-project") dropAskedRoute();
+  close();
 };
 
 /** The suffixes of a case file. */
@@ -214,7 +220,7 @@ function Ask({
               {why}
             </p>
           )}
-          <Button className="np-Button" onPress={close}>
+          <Button className="np-Button" onPress={dismiss}>
             Cancel
           </Button>
           <PendingButton
@@ -737,7 +743,7 @@ export function Dialogs() {
       className="np-Overlay"
       isOpen={Shown !== undefined}
       isDismissable
-      onOpenChange={(isOpen) => !isOpen && close()}
+      onOpenChange={(isOpen) => !isOpen && dismiss()}
     >
       <Modal className={dialog === "view" ? "np-Ask np-AskView" : "np-Ask"}>{Shown && <Shown />}</Modal>
     </ModalOverlay>
