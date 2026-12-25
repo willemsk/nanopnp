@@ -236,10 +236,16 @@ interface StoreView {
   total: string;
   kept: string;
   unused: string;
+  /** The deleted studies whose runs are kept, those runs, and what removing them frees. */
+  deleted: number;
+  deleted_runs: number;
+  deleted_size: string;
 }
 
+type Clean = "unused" | "deleted" | "every";
+
 /** The clean-up whose question is open, so that its button takes the focus back as the settings open again. */
-let asked: "unused" | "every" | null = null;
+let asked: Clean | null = null;
 
 // A clean-up's refusal, kept outside the block: the question unmounts the block that asked, so the refusal goes to
 // the block the settings open again with.
@@ -250,14 +256,36 @@ function refuseClean(text: string | null): void {
   for (const each of refusalHeard) each(text);
 }
 
-const CLEAN_WORDS = {
-  unused: (frees: string) => `Removes the results nothing uses and frees about ${frees}.`,
-  every: (frees: string) => `Removes every stored result and frees about ${frees}. They are solved again when needed.`,
-} as const;
+const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
+/** Each clean-up's question, with the write it sends. */
+const CLEANS: Record<Clean, { title: string; text: (usage: StoreView) => string; write: string; values: object }> = {
+  unused: {
+    title: "Remove stored results?",
+    text: (usage) => `Removes the results nothing uses and frees about ${usage.unused}.`,
+    write: "store-clean",
+    values: { everything: false },
+  },
+  deleted: {
+    title: "Remove the runs of deleted studies?",
+    text: (usage) =>
+      usage.deleted === 0
+        ? "No deleted study has runs left, so there is nothing to remove."
+        : `Removes ${counted(usage.deleted_runs, "run", "runs")} of ${counted(usage.deleted, "deleted study", "deleted studies")} and frees about ${usage.deleted_size}. This cannot be undone.`,
+    write: "clear-deleted",
+    values: {},
+  },
+  every: {
+    title: "Remove stored results?",
+    text: (usage) => `Removes every stored result and frees about ${usage.total}. They are solved again when needed.`,
+    write: "store-clean",
+    values: { everything: true },
+  },
+};
 
 /**
  * *The store*, at the end of *Runs*: its size and the part the project keeps, read as the settings open and again on
- * `frame:store` alone, and the two clean-ups, each asked first whatever the confirmations setting says.
+ * `frame:store` alone, and the three clean-ups, each asked first whatever the confirmations setting says.
  */
 function StoreBlock() {
   const [usage, setUsage] = useState<StoreView | null | undefined>(undefined);
@@ -290,19 +318,20 @@ function StoreBlock() {
       stop();
     };
   }, []);
-  const ask = (everything: boolean, frees: string): void => {
-    asked = everything ? "every" : "unused";
+  const ask = (which: Clean, now: StoreView): void => {
+    const { title, text, write, values } = CLEANS[which];
+    asked = which;
     refuseClean(null);
     store.set({
       dialog: "confirm",
       asking: {
-        title: "Remove stored results?",
-        text: (everything ? CLEAN_WORDS.every : CLEAN_WORDS.unused)(frees),
+        title,
+        text: text(now),
         action: "Remove",
         always: true,
         run: () => {
           store.set({ dialog: "settings" });
-          return store.write("store-clean", { everything }).then(
+          return store.write(write, { ...values }).then(
             () => undefined,
             (error: unknown) => refuseClean(error instanceof Error ? error.message : String(error)),
           );
@@ -321,10 +350,13 @@ function StoreBlock() {
             {usage.total} in {usage.entries} results, {usage.kept} of it in use.
           </p>
           <div className="np-StoreActions">
-            <Button className="np-Button" data-clean="unused" onPress={() => ask(false, usage.unused)}>
+            <Button className="np-Button" data-clean="unused" onPress={() => ask("unused", usage)}>
               Remove the unused results…
             </Button>
-            <Button className="np-Button np-Danger" data-clean="every" onPress={() => ask(true, usage.total)}>
+            <Button className="np-Button np-Danger" data-clean="deleted" onPress={() => ask("deleted", usage)}>
+              Remove the runs of deleted studies…
+            </Button>
+            <Button className="np-Button np-Danger" data-clean="every" onPress={() => ask("every", usage)}>
               Remove every result…
             </Button>
           </div>

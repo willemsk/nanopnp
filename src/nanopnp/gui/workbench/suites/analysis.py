@@ -18,6 +18,7 @@ from pydantic import BaseModel, ValidationError
 
 from nanopnp.api.project.exports import DATA_FORMATS
 from nanopnp.api.project.results import SHOWN
+from nanopnp.api.project.runs import DeletedStudy
 from nanopnp.api.results import QuantityDifference, RunData, differences, quantity_differences
 from nanopnp.core.errors import (
     InvalidValueError,
@@ -292,6 +293,20 @@ def _validated(results: ResultsFile, **lists: object) -> ResultsFile:
         raise InvalidValueError(said(error.errors()[0])) from None
 
 
+KEPT_UNTIL = "The runs stay until you remove them in Settings › Runs and storage."  # noqa: RUF001
+"""What a deleted study's node says of its runs."""
+
+
+def _gone(study: str) -> str:
+    return f"The study {study} is deleted."
+
+
+def _own_runs(project: Project, gone: DeletedStudy) -> list[Path]:
+    # A deleted study's runs less its sweeps' points, the newest first.
+    own = set(gone.runs)
+    return [run for run in project.runs.newest_first(gone.name, read=record_of) if run in own]
+
+
 class _Run:
     """A run the tree lists: its folder, its study, its label and its sweep point, if one."""
 
@@ -362,13 +377,21 @@ class AnalysisSide:
         return found
 
     def runs(self, project: Project, look: Look) -> list[_Run]:
-        """Return each run of each study: its own runs newest first, then its sweeps' points."""
+        """Return each run of each study: its own runs newest first, then its sweeps' points.
+
+        The runs of the deleted studies follow, while they are kept.
+        """
         found: list[_Run] = []
         for study in project.items("study"):
             for run in project.runs.newest_first(study, read=record_of):
                 found.append(_Run(run, study, _run_words(look, study, run)))
             for sweep in project.runs.sweeps(study):
                 found += _points(project, look, study, sweep)
+        for gone in project.runs.deleted(read=record_of):
+            for run in _own_runs(project, gone):
+                found.append(_Run(run, gone.name, _run_words(look, gone.name, run)))
+            for sweep in gone.sweeps:
+                found += _points(project, look, gone.name, sweep)
         _told_apart(found)
         return found
 
@@ -604,7 +627,15 @@ class AnalysisSide:
             placed.add(node.id)
             return self._entry_node(project, look, node, runs, old)
 
-        for study in project.items("study"):
+        listed = [
+            (study, f"Study {study}", project.runs.sweeps(study))
+            for study in project.items("study")
+        ]
+        listed += [
+            (gone.name, f"Study {gone.name}, deleted", gone.sweeps)
+            for gone in project.runs.deleted(read=record_of)
+        ]
+        for study, title, sweeps in listed:
             held = [entry(node) for node in following.get(study, [])]
             for run in runs:
                 if run.point or run.study != study:
@@ -615,7 +646,7 @@ class AnalysisSide:
                     if saved
                     else [self._run_node(project, run, old)]
                 )
-            for sweep in project.runs.sweeps(study):
+            for sweep in sweeps:
                 saved_sweeps = swept.get(sweep.resolve())
                 if saved_sweeps:
                     held += [entry(node) for node in saved_sweeps]
@@ -634,9 +665,7 @@ class AnalysisSide:
                     )
                 )
             if held:
-                nodes.append(
-                    _node("data", f"study/{study}", f"Study {study}", "data", tool=None, nodes=held)
-                )
+                nodes.append(_node("data", f"study/{study}", title, "data", tool=None, nodes=held))
         # Run entries of a sweep's point, of a lost run or following the project's newest, then
         # the comparisons, the sets, the revolutions and the measured files.
         order = {"run": 0, "sweep": 1, "comparison": 2, "set": 3, "revolution": 4, "dataset": 5}
@@ -2105,6 +2134,8 @@ class AnalysisSide:
             study = self._study_of_entry(project, results, node)
             if not study:
                 raise InvalidValueError("No run is read yet. Run a study first.")
+        if study not in project.items("study"):
+            raise InvalidValueError(_gone(study))
         return {"select": f"study/{study}", "tool": "study:runs", "suite": "study"}
 
     def _compare(
@@ -2647,7 +2678,9 @@ class AnalysisSide:
     ) -> list[FormSection]:
         kind, _, folder = key.partition("/")
         if kind == "study" and folder:
-            return [FormSection(notes=[_info(kind, ["Each run and sweep of the study."])])]
+            said = "Each run and sweep of the study."
+            lines = [said] if folder in project.items("study") else [_gone(folder), KEPT_UNTIL]
+            return [FormSection(notes=[_info(kind, lines)])]
         if kind in ("run", "sweep") and folder:
             run = project.root / folder
             if kind == "sweep":
@@ -2837,7 +2870,9 @@ class AnalysisSide:
                 actions.append(Action(id="follow", label="Follow newest"))
         else:
             actions.append(Action(id="show", label="Show"))
-        actions.append(Action(id="runs", label="Open in Runs"))
+        study = self._listed_study(project, run)
+        held = _gone(study) if study and study not in project.items("study") else None
+        actions.append(Action(id="runs", label="Open in Runs", held=held))
         facts = [
             *heading,
             ("Run", self.label_of(project, context.look, run)),
@@ -3634,11 +3669,14 @@ def _sweep_words(look: Look, study: str, sweep: Path) -> str:
 
 
 def _sweep_study(project: Project, sweep: Path) -> str:
-    # The study whose sweep a folder is; "" where none is.
+    # The study whose sweep a folder is, a deleted one with its runs kept too; "" where none is.
     held = sweep.resolve()
     for study in project.items("study"):
         if any(each.resolve() == held for each in project.runs.sweeps(study)):
             return study
+    for gone in project.runs.deleted(read=record_of):
+        if any(each.resolve() == held for each in gone.sweeps):
+            return gone.name
     return ""
 
 

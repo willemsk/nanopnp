@@ -22,7 +22,7 @@ from nanopnp.core.plugins import plugin_kinds
 from nanopnp.gui.web.builds import dismiss_held
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.queue import LOCK
-from nanopnp.gui.workbench.held import forget_retry, move_model
+from nanopnp.gui.workbench.held import busy_words, forget_retry, move_model
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
@@ -67,6 +67,10 @@ TOPIC = "frame:history"
 
 WINDOW_KEYS: frozenset[str] = frozenset({"open", "current", "workspace", "settings"})
 """The project file's keys of the window: a change of them alone is no edit."""
+
+UNSTEPPED: frozenset[str] = frozenset({"schema", "deleted"})
+"""The project file's keys that no step holds: the list of deleted studies follows the studies that
+are there and their runs, so that a clean-up between two steps leaves both as they were."""
 
 _SWEEP_SUFFIX = ".sweep.yaml"
 
@@ -322,7 +326,8 @@ class History:
         keys = {
             key: (before.keys.get(key, _ABSENT), after.keys.get(key, _ABSENT))
             for key in [*before.keys, *(k for k in after.keys if k not in before.keys)]
-            if key != "schema" and before.keys.get(key, _ABSENT) != after.keys.get(key, _ABSENT)
+            if key not in UNSTEPPED
+            and before.keys.get(key, _ABSENT) != after.keys.get(key, _ABSENT)
         }
         held: dict[str, dict[str, tuple[object | None, object | None]]] = {}
         for name in [*before.held, *(n for n in after.held if n not in before.held)]:
@@ -488,8 +493,7 @@ class History:
             ]
         if busy:
             raise InvalidValueError(
-                f"{str(busy[0]).partition('/')[2]} is being built. Wait for the build to end, or "
-                f"cancel it, before you {'undo' if back else 'redo'} this."
+                f"{busy_words(str(busy[0]))}, before you {'undo' if back else 'redo'} this."
             )
         try:
             self._set(opened, step, keys, removed, back=back)
@@ -532,6 +536,8 @@ class History:
             project.reload()
             for item in removed:
                 project.window.close_item(item)
+            gone = [name for kind, name in map(split_item, removed) if kind == "study"]
+            project.studies.relist(gone)
         for name, keyed in step.held.items():
             holder = self.holders.get(name)
             if holder is not None:

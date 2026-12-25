@@ -477,6 +477,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
     const isOpen = each.name === openStudy;
     const entries: Entry[] = [
       { id: "clone", label: "Clone study…", run: () => run("app:clone-study", { study: each.name }) },
+      { id: "delete", label: "Delete…", run: () => run("app:delete-study", { study: each.name }) },
       ...commandsOf("study", item),
     ];
     const results = suitebox.get("analysis");

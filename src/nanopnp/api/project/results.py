@@ -733,14 +733,22 @@ class ProjectResults:
 
         An entry is listed where its run holds no record this version reads, a set once for each
         such run, where its sweep's folder holds no sweep, where it is a run entry naming a study
-        the project does not hold, and where it is a dataset whose file is not in the project. A
-        study not yet run is no problem: an entry following it reads no run until it is run.
+        the project does not hold, unless it names a run of a deleted study that is kept, and where
+        it is a dataset whose file is not in the project. A study not yet run is no problem: an
+        entry following it reads no run until it is run.
         """
         results = self._read()
         studies = set(self._folder.names("study"))
+        # A run of a deleted study that an entry names is read while it is kept.
+        kept = {each.name for each in self._runs.deleted()}
         found: list[ResultsProblem] = []
         for node in results.data:
-            if isinstance(node, RunNode) and node.study is not None and node.study not in studies:
+            if (
+                isinstance(node, RunNode)
+                and node.study is not None
+                and node.study not in studies
+                and (node.run is None or node.study not in kept)
+            ):
                 found.append(
                     ResultsProblem(
                         node.id, f"The project holds no study {node.study}. Name one it holds."

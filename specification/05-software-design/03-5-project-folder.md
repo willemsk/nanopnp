@@ -155,7 +155,10 @@ went by another way, as an undo's; `Project.runs.deleted` gives each listed stud
 `Project.runs.kept_of` the same of any name. A new study, a clone and an imported case are each refused a listed name,
 since the runs would show as theirs. `Project.storage.clear_deleted` removes the listed studies' own runs and sweeps
 and the stored results that nothing else names, holding the store as every clean-up does, and frees the names. A run
-that another study's sweep names stays, and so does a stored result that nothing named before (VER-126).
+that another study's sweep names stays, and so does a stored result that nothing named before (VER-126). The
+workbench's history holds the list in no step: an undo or a redo that takes a study away or brings one back relists it,
+and the clean-up is no step and empties no history, so the study still comes back after it, without its runs. The
+workbench refuses to delete a study, or to undo its creation, while a run of it waits or runs in its queue.
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
 with `--yes` (QR-13).

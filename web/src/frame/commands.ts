@@ -666,6 +666,16 @@ const APP: Command[] = [
     enabled: hasProject,
     run: (args) => deleteModel(modelOf(args)),
   },
+  {
+    id: "app:delete-study",
+    label: "Delete a study…",
+    hidden: true,
+    enabled: hasProject,
+    run: (args) => {
+      if (typeof args?.study !== "string" || args.study === "") throw new Error("app:delete-study takes a study");
+      return deleteStudy(args.study);
+    },
+  },
   { id: "app:open-library", label: "Open my library", run: () => store.write("open-library") },
   { id: "app:open-project", label: "Open project…", keys: ["Accel O"], run: () => open("open-project") },
   {
@@ -809,26 +819,58 @@ function modelOf(args?: Record<string, unknown>): string {
  * Delete a model, asked first whatever the setting *Ask before resetting or quitting* says; a model the project uses
  * is refused before the question, its refusal naming what uses it (WB-110). Its views close once it is deleted.
  */
-export async function deleteModel(item: string): Promise<void> {
+export function deleteModel(item: string): Promise<void> {
+  const [kind, name] = [item.slice(0, item.indexOf("/")), item.slice(item.indexOf("/") + 1)];
+  return deleting("delete-model", { item }, item, () => ({
+    title: `Delete the ${oneOf(kind)} ${name}?`,
+    text: `Its file is removed from the project. Nothing in the project uses ${name}.`,
+  }));
+}
+
+/**
+ * Delete a study, asked as a model's deletion is; one whose run waits or runs is refused before the question. Its runs
+ * stay on the disk until the settings' clean-up removes them, and the question says how many (WB-153).
+ */
+export function deleteStudy(study: string): Promise<void> {
+  return deleting<{ runs: number }>("delete-study", { study }, `study/${study}`, ({ runs }) => ({
+    title: `Delete the study ${study}?`,
+    text: `Its file and its sweep's setup are removed. ${KEPT_RUNS(runs)}`,
+  }));
+}
+
+const KEPT_RUNS = (runs: number): string => {
+  if (runs === 0) return "It has no runs.";
+  const where = "in Settings › Runs and storage.";
+  return runs === 1
+    ? `Its run stays until you remove it ${where}`
+    : `Its ${runs} runs stay until you remove them ${where}`;
+};
+
+/** Ask before a write that deletes `item`, once the server has checked that it may go; then close the item's views. */
+async function deleting<T>(
+  write: string,
+  values: Record<string, unknown>,
+  item: string,
+  asked: (checked: T) => { title: string; text: string },
+): Promise<void> {
   const said = (error: unknown): void => {
     if (!(error instanceof Stale)) notices.notify("frame", reasonOf(error));
   };
+  let checked: T;
   try {
-    await store.write("delete-model", { item, check: true });
+    checked = await store.write<T>(write, { ...values, check: true });
   } catch (error) {
     said(error);
     return;
   }
-  const [kind, name] = [item.slice(0, item.indexOf("/")), item.slice(item.indexOf("/") + 1)];
   store.set({
     dialog: "confirm",
     asking: {
-      title: `Delete the ${oneOf(kind)} ${name}?`,
-      text: `Its file is removed from the project. Nothing in the project uses ${name}.`,
+      ...asked(checked),
       action: "Delete",
       always: true,
       run: () =>
-        store.write("delete-model", { item }).then(() => {
+        store.write(write, values).then(() => {
           workspace.forget(item);
           if (state.selection() === item) state.select(null);
         }, said),

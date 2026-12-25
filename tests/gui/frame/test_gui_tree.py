@@ -179,3 +179,31 @@ def test_ver120_m_an_edit_marks_the_finished_runs_out_of_date_with_no_reload(
     expect(state).to_have_attribute("data-state", "built", timeout=WAIT_MS)
     assert page.evaluate("() => window.__kept === true"), "no reload"
     assert errors == []
+
+
+# -- a study deleted and brought back -----------------------------------------------------------
+
+
+def test_ver126_g_a_study_deleted_from_its_menu_leaves_the_tree_and_undo_brings_it_back(
+    servers: Servers, page: Page
+) -> None:
+    found = served(servers, SHARED)
+    reset(found)
+    page, errors, _ = opened(page, found)
+    row = page.locator(f"{TREE} [data-item='study/{TUBE}']")
+    expect(row).to_be_visible(timeout=WAIT_MS)
+    row.locator(".np-StudyName").click(button="right")
+    page.get_by_role("menuitem", name="Delete…").click()
+    dialog = page.get_by_role("alertdialog")
+    expect(dialog).to_contain_text(f"Delete the study {TUBE}?")
+    expect(dialog).to_contain_text(re.compile(r"Its (\d+ runs stay|run stays) until you remove"))
+    dialog.get_by_role("button", name="Delete").click()
+    expect(row).to_have_count(0, timeout=WAIT_MS)
+    [data] = [each for each in read(page, "analysis/tree")["branches"] if each["id"] == "data"]
+    assert f"Study {TUBE}, deleted" in [node["label"] for node in data["nodes"]]
+    execute(page, "app:undo")
+    expect(row).to_be_visible(timeout=WAIT_MS)
+    [data] = [each for each in read(page, "analysis/tree")["branches"] if each["id"] == "data"]
+    assert f"Study {TUBE}" in [node["label"] for node in data["nodes"]]
+    # The page hears that the study went before it closes its view, which reads it once more.
+    assert [error for error in errors if "status of 422" not in error] == []

@@ -18,16 +18,27 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.project import ItemKind
 
-__all__ = ["disown_runs", "forget_retry", "move_model", "refuse_busy", "rekey"]
+__all__ = ["busy_words", "disown_runs", "forget_retry", "move_model", "refuse_busy", "rekey"]
 
 
 def refuse_busy(queue: Queue, item: str, doing: str) -> None:
-    """Refuse a change of an item while a build of it waits or runs; ``doing`` names the change."""
-    if any(entry.item == item and not entry.ended for entry in queue.entries):
-        raise InvalidValueError(
-            f"{item.partition('/')[2]} is being built. Wait for the build to end, or cancel it, "
-            f"before you {doing} the model."
-        )
+    """Refuse a change of an item while a build or a run of it waits or runs.
+
+    ``doing`` names the change.
+    """
+    with LOCK:
+        busy = any(entry.item == item and not entry.ended for entry in queue.entries)
+    if busy:
+        noun = "study" if item.startswith("study/") else "model"
+        raise InvalidValueError(f"{busy_words(item)}, before you {doing} the {noun}.")
+
+
+def busy_words(item: str) -> str:
+    """Return why an item in the queue is not changed, up to what the change is."""
+    kind, _, name = item.partition("/")
+    if kind == "study":
+        return f"A run of {name} waits or runs. Wait for it to end, or cancel it"
+    return f"{name} is being built. Wait for the build to end, or cancel it"
 
 
 def forget_retry(queue: Queue, item: str) -> None:

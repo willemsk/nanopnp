@@ -295,6 +295,9 @@ first where no state is read yet. The write answers `{select, tool}`; the host f
 the molecule's drop then follow both. A PQR file given to a model with a structure is refused: "This model reads a
 structure. Make a new model for a PQR file."
 
+> **Outcome — `held` is sent only where it is true.** `ToolState.held` is `bool | None = None`, so the answer of a tool
+> that is not held keeps its keys.
+
 **Item 4.** `Opened.follows(kind, moved)` registers `moved(root, name, new)`, `new` None to forget, for a model's kind
 or `study`. Each suite registers its dictionaries, and the Library its `_Shown`, so `tidy` clears nothing by hand.
 `held.py:move_model` takes the `Opened` in place of the queue, and a study's kind too, and calls every one. Its callers
@@ -331,6 +334,12 @@ setup are removed. Its 12 runs stay until you remove them in Settings › Runs a
 `kept_of`'s runs. *Remove the runs of deleted studies…* opens its dialog with `always: true`, as the two removals beside
 it in `Settings.tsx:StoreBlock` do. `AnalysisSide.runs` and `_data_nodes` walk the studies and then `deleted()`, whose
 *Open Runs* is held: "The study x is deleted."
+
+> **Outcome — what the clean-up spares, and its button.** `clear_deleted` also keeps a run that another study's sweep
+> names, and still frees the deleted study's name (§5.3.5). `Project.results.problems` lists no entry that names a kept
+> run of a deleted study; one that follows such a study's newest run is still listed. *Remove the runs of deleted
+> studies…* is never disabled, since a disabled button would lose the focus that returns to it: with nothing to remove,
+> its question says so.
 
 **Item 9.** `api/project/first.py:first_study(project, structure, *, name=None) -> str`, called by
 `Project.first_study`. It stages the structure and the preset's inputs, then inside `importing`: the inputs placed, the
@@ -411,13 +420,13 @@ Part 1.
 - [x] 5. `io/project.py`, `io/store.py:evict_only`, `api/project/{studies,runs,storage,transfer}.py`, §5.3.5 on a
   study's deletion (D6); done when VER-126 (d) and (e) in `tests/tier1/api/test_project_deleted.py`, new, and
   `tests/tier1/api/test_store.py` pass. **Executor:** main
-- [ ] 6. `gui/workbench/frame.py`, `history.py`, `suites/analysis.py`, `web/src/frame/{commands,store}.ts`, `Rail.tsx`,
+- [x] 6. `gui/workbench/frame.py`, `history.py`, `suites/analysis.py`, `web/src/frame/{commands,store}.ts`, `Rail.tsx`,
   `Settings.tsx`, `web/tests/writes.json`, two states of `frame.states.json` (D6); done when VER-126 (g) but its first
   study, and (h) for a study deleted, in `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_history.py` and
   `test_gui_analysis_side.py`, (n)'s deletion in `web/tests/frame/project.test.ts`, (n)'s clean-up in
   `web/tests/frame/settings.test.ts`, and `tests/gui/frame/test_gui_tree.py` pass. **Executor:** main
-- [ ] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. Close part 1 (D11); done when it lands and its pull request is open. **Executor:** main
+- [x] 7. Compaction checkpoint. **Executor:** main
+- [x] 8. Close part 1 (D11); done when it lands and its pull request is open. **Executor:** main
 
 Part 2.
 

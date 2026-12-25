@@ -182,7 +182,7 @@
   "lines": [
    ["Builds", "quantities and report"],
    ["Reuses", "case, protonation, region, mesh, charge map, materials and solve"],
-   ["Last time", "0.08806 s"],
+   ["Last time", "0.103 s"],
    ["Outputs", "Current"],
    ["Threads", "1"]
   ],
