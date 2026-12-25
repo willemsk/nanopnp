@@ -27,7 +27,7 @@ test walks the whole route. The clean-up of a deleted study's runs cannot be und
 - **Merged:** WP8.01 to WP8.16 and WP8.20 to WP8.32, the last [the audit and polish](wp8.16-the-audit-and-polish.md)
   (`v0.9.0-alpha.28`). Windows and macOS run at night (RUL-8.30-7).
 - **Planned:** [WP8.17](wp8.17-the-guided-route-and-the-full-guide.md), a stack of three (VER-126, WB-151 to WB-155,
-  [RUL-8.17-1 to RUL-8.17-7](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md)). It waits on
+  [RUL-8.17-1 to RUL-8.17-8](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md)). It waits on
   no other package.
 - **Open:** REV-8.08-1 and REV-8.08-3 (WP8.17); REV-8.15-2 (WP8.19); REV-8.16-2 (Phase 8); REV-8.16-3 and REV-258
   (chores); REV-8.12-7 (its own package); REV-8.05-2 (Phase 10); REV-8.14-1 (the project's re-plan); REV-8.24-1 (a

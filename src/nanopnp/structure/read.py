@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import warnings
+import zlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -105,8 +106,8 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
     Raises
     ------
     StructureInputError
-        If a file is missing or unsupported, or the trajectory holds no frame or does not hold
-        the structure's atoms.
+        If a file is missing, unsupported or damaged, or the trajectory holds no frame or does
+        not hold the structure's atoms.
     """
     _require_file(source, "structure.source.path")
     kind = structure_format(source)
@@ -116,11 +117,14 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
     with warnings.catch_warnings():
         # Defaulted-record warnings are noise; the ones that matter are re-checked in select.
         warnings.simplefilter("ignore")
-        if kind == "mmcif":
-            universe = _universe_from_mmcif(source)
-        else:
-            _check_pdb_models(source)
-            universe = mda.Universe(str(source), topology_format="PDB", format="PDB")
+        try:
+            if kind == "mmcif":
+                universe = _universe_from_mmcif(source)
+            else:
+                _check_pdb_models(source)
+                universe = mda.Universe(str(source), topology_format="PDB", format="PDB")
+        except (ValueError, OSError, IndexError, RuntimeError, EOFError, zlib.error) as error:
+            raise _unreadable(source, error) from error
         if trajectory is not None:
             try:
                 universe.load_new(str(trajectory), format=chosen)
@@ -132,14 +136,32 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
                     f"atoms: {error}",
                     case_paths=("structure.ensemble.trajectory", "structure.source.path"),
                 ) from error
-            except OSError as error:
-                # MDAnalysis raises a bare OSError for a file holding no frame.
+            except (OSError, TypeError) as error:
+                # MDAnalysis raises a bare OSError for a file holding no frame, and SciPy a
+                # TypeError for a file that is no NetCDF.
                 raise StructureInputError(
                     f"structure.ensemble.trajectory {trajectory.name!r} holds no frame or cannot "
                     f"be read: {error}",
                     case_paths=("structure.ensemble.trajectory",),
                 ) from error
     return universe
+
+
+def _unreadable(path: Path, error: Exception) -> StructureInputError:
+    """Say that a structure file does not read: its readers' own errors seldom name a cause."""
+    if isinstance(error, OSError) and error.errno:
+        why = f"{error.strerror}."
+    else:
+        why = (
+            "it is empty, cut short or damaged, or it does not hold exactly one structure. Check "
+            "the file, or fetch it again."
+        )
+        if isinstance(error, ValueError) and str(path) in str(error):
+            # The mmCIF reader names the file, the line and what is wrong there.
+            why = f"{why} Its reader says: {str(error).replace(str(path), path.name)}"
+    return StructureInputError(
+        f"{path.name} does not read as a structure: {why}", case_paths=("structure.source.path",)
+    )
 
 
 def _check_pdb_models(path: Path) -> None:

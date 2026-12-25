@@ -42,7 +42,9 @@ calcium. A selection carrying alternate locations SHALL be refused naming the fi
 choosing between them is structure preparation, which the pipeline does not do. A trajectory that
 does not hold the structure's atoms, and a model of an mmCIF or a PDB file that does not list model 1's atoms in
 model 1's order, SHALL be refused naming the file: a later model's coordinates are taken by position, so another
-order gives them to the wrong atoms (RUL-p957-6).
+order gives them to the wrong atoms (RUL-p957-6). A structure file that does not read, being empty, cut short or
+damaged, or holding more than one mmCIF data block, SHALL be refused naming the file, here and in every other call that
+reads one (RUL-8.17-8).
 
 A chain is identified by its chain identifier, or by its segment identifier where the chain column
 is blank. The selected chains SHALL number exactly `n`, and a listed chain that is absent SHALL be

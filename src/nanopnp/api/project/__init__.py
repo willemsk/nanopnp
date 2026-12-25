@@ -220,10 +220,10 @@ class Project:
             is not an item name or is a deleted study's whose runs are kept, or a different file
             has an input's name; nothing is then written.
         StructureInputError
-            If the file is no structure file by its suffix; nothing is then written.
+            If the file is no structure file by its suffix, or does not read as one; nothing is
+            then written.
         InvalidValueError
-            If the file does not read as a structure, or holds no protein chain; nothing is then
-            written.
+            If the file holds no protein chain; nothing is then written.
         """
         return first.first_study(self, structure, name=name)
 

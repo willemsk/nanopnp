@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import gzip
 import json
 import logging
 import math
@@ -29,6 +30,7 @@ from nanopnp.pipeline.case import (
 from nanopnp.pipeline.run import UnknownStageError, selected_stages
 from nanopnp.structure.axis import SymmetryGateError, measure_axis, minimal_rotation
 from nanopnp.structure.ensemble import AlignedEnsemble
+from nanopnp.structure.orient import prepared_pore
 from nanopnp.structure.read import (
     StructureInputError,
     check_chains_whole,
@@ -242,6 +244,57 @@ def test_ver48_a_pdb_model_of_other_atoms_is_refused(
     path.write_text(_models(FIRST_MODEL, second), encoding="utf-8")
     with pytest.raises(StructureInputError, match=named):
         load_universe(path)
+
+
+_ATOMS = _models(FIRST_MODEL)
+_PACKED = gzip.compress(_ATOMS.encode() * 50)
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("empty.pdb", b""),
+        ("empty.pdb.gz", b""),
+        ("empty.cif", b""),
+        ("empty.cif.gz", b""),
+        ("words.pdb", b"no structure\n"),
+        ("bytes.pdb", bytes(range(256))),
+        ("cut.pdb", _ATOMS[: _ATOMS.index("ATOM      2") + 35].encode()),
+        ("cut.pdb.gz", _PACKED[: len(_PACKED) // 2]),
+        ("altered.pdb.gz", _PACKED[:-6] + b"\x00\x00" + _PACKED[-4:]),
+        ("unpacked.cif.gz", b"data_a\n"),
+        ("two.cif", b"data_a\n_a.b 1\ndata_b\n_a.b 1\n"),
+        ("words.cif", b"no structure\n"),
+    ],
+)
+def test_ver48_a_damaged_structure_is_refused_by_name_and_not_by_its_readers_own_error(
+    tmp_path: Path, name: str, content: bytes
+) -> None:
+    # Each reader raises an error of its own for these, which ended stage 1 and *Prepare
+    # structure* with no word of the file.
+    path = tmp_path / name
+    path.write_bytes(content)
+    with pytest.raises(StructureInputError) as refused:
+        load_universe(path)
+    said = str(refused.value)
+    assert said.startswith(
+        f"{name} does not read as a structure: it is empty, cut short or damaged"
+    )
+    assert str(tmp_path) not in said
+    assert refused.value.case_paths == ("structure.source.path",)
+
+
+def test_ver48_stage_one_and_the_preparation_refuse_a_damaged_structure_by_name(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "cut.pdb.gz"
+    path.write_bytes(_PACKED[: len(_PACKED) // 2])
+    words = r"cut\.pdb\.gz does not read as a structure"
+    with pytest.raises(StructureInputError, match=words):
+        _run(_case(tmp_path, _block(path, chains=DODECAMER)), tmp_path / "store")
+    with pytest.raises(StructureInputError, match=words):
+        prepared_pore(path, directory=tmp_path / "prepared", cis_end="wider")
+    assert not list(tmp_path.glob("prepared/*"))
 
 
 @pytest.fixture(scope="module")

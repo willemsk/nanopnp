@@ -421,9 +421,18 @@ function CodeControl({
   inputId: string;
 }) {
   const given = field.value === null ? "" : String(field.value);
-  const [typed, setTyped] = useHeld(given);
+  const [typed, setTyped] = useState(given);
+  // The box's text as last set, as `TypedControl` keeps it: left between a value read and its next draw, the box would
+  // send the text that it still shows over that value.
+  const text = useRef(given);
+  const put = (next: string): void => {
+    text.current = next;
+    setTyped(next);
+  };
   const sent = useRef(given);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a value read again is told by its text alone
   useEffect(() => {
+    put(given);
     sent.current = given;
   }, [given]);
   return (
@@ -432,16 +441,17 @@ function CodeControl({
       className="np-Text np-CodeField"
       value={typed}
       isDisabled={Boolean(field.held)}
-      onChange={setTyped}
+      onChange={put}
       onBlur={() => {
-        if (typed === sent.current) return;
-        sent.current = typed;
-        if (typed === given) kept();
-        else commit(typed);
+        const now = text.current;
+        if (now === sent.current) return;
+        sent.current = now;
+        if (now === given) kept();
+        else commit(now);
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && typed !== given) {
-          setTyped(given);
+        if (event.key === "Escape" && text.current !== given) {
+          put(given);
           sent.current = given;
           kept();
         } else event.continuePropagation();
