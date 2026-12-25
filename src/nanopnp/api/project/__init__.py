@@ -230,12 +230,14 @@ class Project:
         """Return each value of an item away from its default, and each override of a study.
 
         A variant's changes are its differences from its parent, each ``default`` the parent's
-        value.
+        value. A correction that a physics model reads and leaves unset is listed as ``none``.
         """
         return _problems.changes(self._folder, self.studies, kind, name)
 
     def reset(self, kind: ItemKind, name: str, path: str) -> None:
         """Remove a value from the item that sets it, so that it reads its default again.
+
+        A correction that a physics model reads takes its validated value, written into the model.
 
         Raises
         ------

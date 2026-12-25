@@ -3,33 +3,41 @@
   {
    "id": "Poisson",
    "title": "Poisson",
-   "latex": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
+   "latex": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\langle c \\rangle, \\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
    "defines": [],
-   "notes": ["In the electrolyte, $\\varepsilon_{r,f} = \\varepsilon_{r,f}^0$."],
+   "notes": [],
    "unverified": []
   },
   {
    "id": "Nernst–Planck",
    "title": "Nernst–Planck",
-   "latex": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi - \\mathbf{u}\\, c_i\\bigr] \\end{aligned}",
-   "defines": [],
+   "latex": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i(\\langle c \\rangle, d)\\, \\nabla c_i + z_i\\, \\mu_i(\\langle c \\rangle, d)\\, c_i \\nabla \\phi \\\\ &\\qquad + D_i(\\langle c \\rangle, d)\\, \\beta_i\\, c_i - \\mathbf{u}\\, c_i\\bigr] \\end{aligned}",
+   "defines": ["\\beta_i = \\frac{a_i^3}{a_0^3}\\, \\frac{\\sum_j N_A a_j^3\\, \\nabla c_j}{1 - \\sum_j N_A a_j^3\\, c_j}"],
    "notes": [],
    "unverified": []
   },
   {
    "id": "Momentum",
    "title": "Momentum",
-   "latex": "\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
-   "defines": ["\\boldsymbol{\\sigma} = -p\\, \\mathbf{I} + \\eta^0 \\left[ \\nabla \\mathbf{u} + (\\nabla \\mathbf{u})^{\\top} \\right]"],
+   "latex": "\\varrho\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
+   "defines": ["\\boldsymbol{\\sigma} = -p\\, \\mathbf{I} + \\eta(\\langle c \\rangle, d) \\left[ \\nabla \\mathbf{u} + (\\nabla \\mathbf{u})^{\\top} \\right]"],
    "notes": [],
    "unverified": []
   },
   {
    "id": "Velocity continuity",
    "title": "Velocity continuity",
-   "latex": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
+   "latex": "\\varrho\\, \\nabla \\cdot \\mathbf{u} = 0",
    "defines": [],
    "notes": [],
+   "unverified": []
+  },
+  {
+   "id": "Variable density",
+   "title": "Variable density",
+   "latex": "\\varrho = \\varrho(\\langle c \\rangle)",
+   "defines": [],
+   "notes": ["Each equation above that writes $\\varrho$ uses it."],
    "unverified": []
   },
   {
@@ -41,11 +49,11 @@
    "unverified": []
   },
   {
-   "id": "No corrections",
+   "id": "Corrections",
    "title": "Corrections",
-   "latex": "\\beta_i = 0, \\qquad f^c = f^w = 1",
+   "latex": "\\begin{aligned} X(\\langle c \\rangle, d) &= X^0\\, f^c(\\bar{c})\\, f^w(\\bar{d}), \\\\ \\bar{c} &= \\frac{\\langle c \\rangle}{1\\,\\mathrm{M}}, \\qquad \\bar{d} = \\max\\!\\left(\\frac{d}{1\\,\\mathrm{nm}}, 0\\right) \\end{aligned}",
    "defines": [],
-   "notes": ["The model reads no correction and no steric flux."],
+   "notes": ["$X$ is $D_i$, $\\mu_i$, $\\varepsilon_{r,f}$, $\\eta$ and $\\varrho$. Each $c_i$ is clamped to $[10^{-6}\\,\\mathrm{M}, c_{\\max}]$ before $\\langle c \\rangle$ is formed. A correction with its bulk part off, or no bulk fit, has $f^c = 1$, and with its wall part off, or no wall fit, $f^w = 1$."],
    "unverified": []
   }
  ],
@@ -53,7 +61,7 @@
  "lists": [
   {
    "title": "Terms not used",
-   "items": ["Steric flux is set to none.", "Dielectric decrement: Dielectric forces is off.", "Variable density: Density is set to none, so this term is zero.", "Density continuity is off.", "Dielectric-gradient force: Dielectric forces is off."]
+   "items": ["Dielectric decrement: Dielectric forces is off.", "Density continuity is off.", "Dielectric-gradient force: Dielectric forces is off."]
   },
   {
    "title": "Fields",
@@ -74,20 +82,30 @@
     ["$F$", "Faraday constant", "C mol⁻¹"],
     ["$z_i$", "valence of ion $i$", "1"],
     ["$c_i$", "concentration of ion $i$", "mol m⁻³"],
+    ["$\\langle c \\rangle$", "average ion concentration", "mol L⁻¹"],
+    ["$d$", "distance to the nearest pore wall", "nm"],
     ["$\\mathbf{J}_i$", "molar flux of ion $i$", "mol m⁻² s⁻¹"],
     ["$D_i$", "diffusivity of ion $i$", "m² s⁻¹"],
     ["$\\mu_i$", "mobility of ion $i$", "m² V⁻¹ s⁻¹"],
     ["$\\beta_i$", "steric flux vector of ion $i$", "m⁻¹"],
+    ["$a_i$", "steric diameter of ion $i$", "m"],
+    ["$a_0$", "steric diameter of water", "m"],
+    ["$N_A$", "Avogadro constant", "mol⁻¹"],
     ["$\\mathbf{u}$", "fluid velocity", "m s⁻¹"],
     ["$p$", "pressure", "Pa"],
     ["$\\boldsymbol{\\sigma}$", "stress tensor", "Pa"],
     ["$\\eta$", "viscosity", "Pa s"],
     ["$\\varrho$", "mass density", "kg m⁻³"],
     ["$\\mathbf{f}$", "body force density", "N m⁻³"],
+    ["$X$", "a corrected property: $D_i$, $\\mu_i$, $\\varepsilon_{r,f}$, $\\eta$ or $\\varrho$", "—"],
+    ["$X^0$", "the value of $X$ at infinite dilution and far from a wall; a superscript 0 has this meaning on each symbol", "—"],
     ["$f^c$", "concentration correction factor", "1"],
     ["$f^w$", "wall correction factor", "1"],
+    ["$\\bar{c}$", "the corrections' driver, $\\langle c \\rangle$ or $I$, in M", "1"],
+    ["$\\bar{d}$", "$d$ in nm", "1"],
     ["$\\mathbf{I}$", "identity tensor", "1"],
-    ["$\\mathbf{x}$", "position, $(r, z)$", "nm"]
+    ["$\\mathbf{x}$", "position, $(r, z)$", "nm"],
+    ["$c_{\\max}$", "upper end of the parameter set's fitted concentration range", "mol L⁻¹"]
    ]
   }
  ]

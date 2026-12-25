@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from nanopnp.api.case import Case
+from nanopnp.api.project import Project
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import plan_sweep
 from nanopnp.core.hashing import file_hash
@@ -17,7 +18,7 @@ from nanopnp.gui.workbench.interface import Look
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.case_paths import block_paths, case_fields, substitute
-from nanopnp.io.defaults import mapping_changes
+from nanopnp.io.defaults import VALIDATED_CORRECTIONS, deviations, mapping_changes
 from nanopnp.io.models import (
     OWNERS,
     SCHEMAS,
@@ -29,6 +30,7 @@ from nanopnp.io.models import (
     split_case_layers,
 )
 from nanopnp.io.store import Store
+from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.pipeline.case import load_case
 from nanopnp.sweep.plan import SweepPlanError, plan_from_document
 from tests import REPOSITORY
@@ -586,3 +588,122 @@ def test_ver116_f_a_new_models_structure_and_point_group_go_in_one_write(tmp_pat
     assert case.structure is not None
     assert case.structure.symmetry.point_group == "C24"
     assert Path(case.structure.source.path).resolve() == copy.resolve()
+
+
+IONS = [{"name": "Na+", "z": 1}, {"name": "Cl-", "z": -1}]
+DIFFUSIVITY = "electrolyte.corrections.diffusivity.model"
+
+
+def _salted(project: Project, name: str) -> None:
+    # The values that a new physics model leaves to the user, without which no study resolves.
+    project.models.set_values(
+        "physics",
+        name,
+        {
+            "electrolyte.species": IONS,
+            "electrolyte.concentration_M": 0.15,
+            "boundary_conditions.bias_V": 0.05,
+            "physics.solid_permittivities": {"membrane": 3.2},
+        },
+    )
+
+
+def _held(project: Project, name: str) -> dict[str, object]:
+    # The model's own file, read from the disk, and nothing of what it follows.
+    text = project.path("physics", name).read_text(encoding="utf-8")
+    return dict(leaves({k: v for k, v in yaml.safe_load(text).items() if k != "exposes"}))
+
+
+def _marked(project: Project, name: str) -> dict[str, object]:
+    listed = project.changes("physics", name)
+    return {change.path: change.value for change in listed if change.path in VALIDATED_CORRECTIONS}
+
+
+def test_ver126_b_a_new_physics_model_runs_with_every_validated_correction(tmp_path: Path) -> None:
+    # Written empty, it solved classical transport, and only the run's record said so.
+    project = Project.create(tmp_path / "project")
+    project.library.take("presets", "continuum", "cylinder-2nm")
+    project.models.new("physics", "salt")
+    held = _held(project, "salt")
+    assert len(VALIDATED_CORRECTIONS) == 6
+    assert {path: held.get(path) for path in VALIDATED_CORRECTIONS} == VALIDATED_CORRECTIONS
+    assert project.changes("physics", "salt") == ()
+    _salted(project, "salt")
+    away = {each.path for each in deviations(project.models.physics_case("salt"))}
+    assert not away & VALIDATED_CORRECTIONS.keys()
+
+
+@pytest.mark.parametrize("model", MODELS.names())
+def test_ver126_b_an_unset_correction_is_marked_as_none_where_the_equations_read_it(
+    tmp_path: Path, model: str
+) -> None:
+    project = Project.create(tmp_path / "project")
+    path = project.models.new("physics", "blank")
+    read = VALIDATED_CORRECTIONS.keys() - declaration(model).unread
+    body = {"schema": SCHEMAS["physics"], "name": "blank", "physics": {"model": model}}
+    path.write_text(yaml.safe_dump(body), encoding="utf-8")
+    assert _marked(project, "blank") == dict.fromkeys(read, "none")
+    for each in read:
+        project.reset("physics", "blank", each)
+    assert _marked(project, "blank") == {}
+    held = _held(project, "blank")
+    assert {each: held[each] for each in read} == {
+        each: VALIDATED_CORRECTIONS[each] for each in read
+    }
+    for each in VALIDATED_CORRECTIONS.keys() - read:
+        assert each not in held, "a value that the equations do not read is never written"
+
+
+@pytest.mark.parametrize("source", ["validated", "none", "unset"])
+def test_ver126_b_a_reset_gives_a_correction_its_validated_value_and_writes_no_source(
+    tmp_path: Path, source: str
+) -> None:
+    # A reset once took the key away, which left the correction off and took its mark with it.
+    project = Project.create(tmp_path / "project")
+    models, path, validated = project.models, DIFFUSIVITY, VALIDATED_CORRECTIONS[DIFFUSIVITY]
+    cylinder = project.library.take("presets", "continuum", "cylinder-2nm")
+    models.new("molecular", "blank")
+    models.new("physics", "source")
+    _salted(project, "source")
+    if source != "validated":
+        models.set_value("physics", "source", path, "none" if source == "none" else None)
+    before = project.path("physics", "source").read_bytes()
+    for name in ("fork", "own"):
+        models.fork("physics", "source", name)
+        project.studies.new(f"over-{name}", "blank", cylinder, name)
+    other = "none" if source == "validated" else validated
+    models.set_value("physics", "own", path, other)
+
+    # A fork's own value goes back to its source's, as every value of a fork does.
+    project.reset("physics", "own", path)
+    assert path not in _held(project, "own")
+    models.set_value("physics", "own", path, other)
+    models.set_values("physics", "own", {}, resets=(path,))
+    assert path not in _held(project, "own")
+
+    # Through a study, the study reads the validated value, whatever the source holds.
+    models.set_value("physics", "own", path, other)
+    for name in ("fork", "own"):
+        project.reset("study", f"over-{name}", path)
+        case = project.studies.case(f"over-{name}")
+        assert case.electrolyte.corrections.diffusivity.model == validated, name
+        assert (path in _held(project, name)) == (source != "validated"), name
+    models.fork("physics", "source", "reader")
+    models.set_values("physics", "reader", {}, resets=(path,))
+    assert (path in _held(project, "reader")) == (source != "validated")
+    assert project.path("physics", "source").read_bytes() == before
+
+    # A full copy follows nothing, so it holds the value itself; so does the source.
+    copied = models.derive("physics", "source", "copied", {}).stem
+    location = project.path("physics", copied)
+    text = location.read_text(encoding="utf-8")
+    header = yaml.safe_dump({"variant_of": {"model": "source.yaml", "linked": False}})
+    location.write_text(text + header, encoding="utf-8")
+    project.studies.new("over-source", "blank", cylinder, "source")
+    project.reset("physics", copied, path)
+    project.reset("study", "over-source", path)
+    for name in (copied, "source"):
+        assert _held(project, name)[path] == validated, name
+    models.set_value("physics", "source", path, "none")
+    models.set_values("physics", "source", {}, resets=(path,))
+    assert _held(project, "source")[path] == validated

@@ -6,7 +6,7 @@
    "nodes": [
     {
      "id": "analysis/data:shown",
-     "label": "Shown: charged-tube, +50 mV, 19:28:35",
+     "label": "Shown: charged-tube, +50 mV, 09:13:20",
      "icon": "run",
      "tool": "analysis:data",
      "mark": "warning",
@@ -26,7 +26,7 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/charged-tube/000000000001",
-       "label": "charged-tube, +50 mV, 19:28:35",
+       "label": "charged-tube, +50 mV, 09:13:20",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
@@ -73,7 +73,7 @@
         },
         {
          "id": "analysis/data:run/runs/charged-tube-000000000005/000000000006",
-         "label": "charged-tube, +50 mV, 19:28:40",
+         "label": "charged-tube, +50 mV, 09:13:26",
          "icon": "run",
          "tool": "analysis:data",
          "mark": "warning",

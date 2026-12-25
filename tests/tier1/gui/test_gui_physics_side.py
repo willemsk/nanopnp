@@ -33,6 +33,7 @@ from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
+from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.physics.registry import MODELS, declaration
@@ -638,6 +639,32 @@ def test_ver120_g_a_physics_forks_own_value_follows_its_source_once_reset(bench:
     finally:
         fork.model().forget()
         models.delete("physics", name)
+
+
+def test_ver126_b_a_correction_switched_off_is_marked_and_its_reset_sets_the_validated_one(
+    bench: Bench,
+) -> None:
+    # *No corrections* leaves the keys out, and a form offered no reset where a model holds no
+    # value, so the six stood off with no mark and no way back.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+
+    def fields() -> dict[str, dict[str, Any]]:
+        drawn = _fields(bench.pane("electrolyte"))
+        return {each["id"]: each for each in drawn if each["id"] in VALIDATED_CORRECTIONS}
+
+    bench.set("electrolyte", action="preset:none")
+    assert fields().keys() == VALIDATED_CORRECTIONS.keys()
+    for path, field in fields().items():
+        shown = (field["value"], field["changed"], field["resets"], field["default"])
+        assert shown == ("none", "value", True, VALIDATED_CORRECTIONS[path]), path
+        bench.set("electrolyte", field=path, reset=True)
+        assert bench.leaf(path) == VALIDATED_CORRECTIONS[path]
+        assert fields()[path]["changed"] is None, path
+        # The value set by hand, which the schema calls its default, is as marked.
+        bench.set("electrolyte", field=path, value="none")
+        assert fields()[path]["changed"] == "value", path
+        bench.set("electrolyte", field=path, reset=True)
+        assert bench.leaf(path) == VALIDATED_CORRECTIONS[path]
 
 
 def test_ver118_h_the_presets_are_held_where_the_model_reads_no_correction(bench: Bench) -> None:

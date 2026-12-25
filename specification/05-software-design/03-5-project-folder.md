@@ -266,7 +266,12 @@ the project's store (§5.3.2's NOTE on reproduction), so its stage keys and ever
 back, compared at 10⁻⁶; a drift is returned, naming each value.
 `Project.changes` lists each value of an item away from its default (the schema's, or a switch's
 validated one) and each study override, with its kind, value, default and the model's value;
-`Project.reset` removes the key from the item that sets it. `Project.problems` lists a project file that does not read, each missing file,
+`Project.reset` removes the key from the item that sets it. A correction that no file sets is off, so a new physics
+model's file sets the six validated corrections and leaves the salt and the bias to the user, `Project.changes` lists each
+correction that a physics model's equations read and its file leaves unset, as `none`, and a reset of a correction that
+the model reads writes the validated one, in the model or, through a study, in the model that the study reads. A fork's
+own value goes back to its source's instead, and the changes of a variant, a fork or a full copy with its parent
+beside it, stay its differences from that parent (RUL-8.17-5; WB-154; VER-126; WP8.17). `Project.problems` lists a project file that does not read, each missing file,
 mismatched name and item refused on loading, and each study whose case does not resolve, as a study
 its own physics model cannot run with (FR-35), with the case path of the refusal and the suite that
 owns it. The workbench shows both and computes neither (VER-60).

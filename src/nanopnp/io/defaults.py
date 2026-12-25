@@ -188,6 +188,12 @@ _write_switch_defaults(_VALIDATED_DEFAULTS)
 
 VALIDATED_DEFAULT_CASE: CaseDocument = CaseDocument.model_validate(_VALIDATED_DEFAULTS)
 
+VALIDATED_CORRECTIONS: Mapping[str, str] = {
+    f"electrolyte.corrections.{name}.model": correction["model"]
+    for name, correction in _VALIDATED_DEFAULTS["electrolyte"]["corrections"].items()
+}
+"""The model of each validated correction, by its case path; the schema's default is ``none``."""
+
 
 @dataclass(frozen=True)
 class Deviation:
