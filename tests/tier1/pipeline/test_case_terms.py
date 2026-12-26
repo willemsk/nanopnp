@@ -111,15 +111,17 @@ def test_ver127_a_solve_stored_with_half_a_term_is_not_reused_once_the_term_is_o
     registrar = Registrar(PACKAGE, "1.0", "e = ext:register")
     registrar.written_for(Registrar.API_VERSION)
     push = replace(_added("Push"), force=flow.ionic_force)
-    registrar.variant("pnp-pushed", of="pnp", add=(push,))
-    registrar.variant("pnp-more", of="pnp", add=(_added("More"),))
+    registrar.variant("pnp-ns-pushed", of="pnp-ns", add=(push,))
+    registrar.variant("pnp-ns-more", of="pnp-ns", add=(_added("More"),))
 
     def key(name: str) -> dict[str, object]:
+        # The flow off keeps the term out of ``pnp-ns``, whose density is constant already.
         text = _text("pnp").replace("model: pnp,", f"model: {name},")
+        text = text.replace("variable_density: false", "variable_density: true")
         return resolve(loads_case(text)).solve_provenance
 
-    assert key("pnp-pushed")["unfit_terms"] == ["Push"]
-    assert "unfit_terms" not in key("pnp-more")
+    assert key("pnp-ns-pushed")["unfit_terms"] == ["Push"]
+    assert "unfit_terms" not in key("pnp-ns-more")
 
 
 def test_ver127_a_list_on_a_model_of_one_field_is_refused() -> None:
