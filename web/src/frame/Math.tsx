@@ -10,7 +10,13 @@ interface Katex {
   render(latex: string, element: HTMLElement, options: Record<string, unknown>): void;
 }
 
-const OPTIONS = { output: "htmlAndMathml", throwOnError: true, strict: "ignore" };
+const OPTIONS = {
+  output: "htmlAndMathml",
+  throwOnError: true,
+  strict: "ignore",
+  // A part of a formula may carry a mark, as the equations' parts do: a `data-` attribute, and no other command.
+  trust: (context: { command: string }): boolean => context.command === "\\htmlData",
+};
 
 let loading: Promise<Katex> | null = null;
 

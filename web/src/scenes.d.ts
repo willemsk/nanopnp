@@ -520,6 +520,23 @@ export interface MoleculeScene {
   drop?: { write: string; context: Record<string, string>; accepts: string[] } | null;
 }
 
+/** One term's chip on the equations: whether the term is in force, why not, and what a press does. */
+export interface EquationTerm {
+  name: string;
+  /** `fixed` is a term that nothing switches: its place, in a block or not, says whether it is in force. */
+  state: "on" | "off" | "fixed";
+  /** Why the term is out of force or fixed; null while it is on. */
+  why: string | null;
+  /** Whether an analytic case verifies the term. */
+  verified: boolean;
+  /** The term's place in its block's `marked` equation; null for the block's own term and for one with no place. */
+  mark: number | null;
+  /** What a press sends to the scene's `writes.set`, beside the scene's `context`. */
+  write: { field: string; value: boolean | string[] | null } | null;
+  /** The field a press leads to, by `app:show-field`. */
+  leads: { item: string; field: string } | null;
+}
+
 /** One equation: its LaTeX, the symbols it defines and the notes under it. */
 export interface EquationBlock {
   id: string;
@@ -530,14 +547,26 @@ export interface EquationBlock {
   notes: string[];
   /** The names of the block's terms, its own and the parts joined to it, that no analytic case verifies. */
   unverified?: string[];
+  /** The equation with the place of each part that joins it in `\htmlData{term=<mark>}{…}`. */
+  marked?: string;
+  /** The chips of the block's terms, its own first. */
+  terms?: EquationTerm[];
 }
 
-/** The equations' blocks, then their lists and tables, each cell a sentence with its mathematics between `$` signs. */
+/**
+ * The equations' blocks, then the chips of the terms not in force and of those that can be added, then their lists
+ * and tables, each cell a sentence with its mathematics between `$` signs.
+ */
 export interface EquationsScene {
   blocks: EquationBlock[];
   topics: string[];
   lists: { title: string; items: string[] }[];
   tables: { id: string; title: string; columns: string[]; rows: string[][] }[];
+  out?: EquationTerm[];
+  offered?: EquationTerm[];
+  /** The write a chip pressed is sent to, with `context` and what the chip writes. */
+  writes?: { set?: string | null };
+  context?: Record<string, string>;
 }
 
 /**

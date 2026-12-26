@@ -30,6 +30,7 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
   readonly source: string;
   readonly parameters: Parameters;
   private inFlight = false;
+  private current: Promise<void> = Promise.resolve();
   private waiting: Parameters | null = null;
   private listening: { topics: string; stop: (() => void)[] } = { topics: "", stop: [] };
   private disposed = false;
@@ -59,12 +60,19 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
     // This read answers every topic heard before it.
     this.unpaced();
     this.startedAt = performance.now();
-    return this.once(extra).finally(() => {
+    this.current = this.once(extra).finally(() => {
       this.inFlight = false;
       const next = this.waiting;
       this.waiting = null;
       if (next !== null && !this.disposed) void this.read(next);
     });
+    return this.current;
+  }
+
+  /** Read the scene again and wait for a read that started after this call, whatever read was in flight at it. */
+  async again(): Promise<void> {
+    void this.read();
+    while (this.inFlight) await this.current;
   }
 
   // A topic asks for a read: at once, or once the pace since the last read's start is over.

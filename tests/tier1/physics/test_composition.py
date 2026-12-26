@@ -279,6 +279,9 @@ def test_ver127_the_momentum_keeps_its_force_where_a_package_writes_one_of_its_o
     assert equations()["Momentum"].endswith(r"= \mathbf{0}")
     assert equations(own)["Momentum"].endswith(rf"= {symbol}")
     assert equations(own)["Weight"] == own.equation
+    # A symbol with an index is another symbol: it is not written zero with the force.
+    other = Term("Push", "PHY-08", rf"{symbol}_2 = \varrho_2\, \mathbf{{g}}")
+    assert equations(other)["Push"] == other.equation
 
 
 def test_ver127_a_composed_declaration_differs_in_its_terms_and_strategies_alone() -> None:

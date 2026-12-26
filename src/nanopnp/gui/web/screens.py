@@ -150,6 +150,7 @@ SUITES: tuple[Suite, ...] = (
                 "Equations",
                 (
                     "physics.model",
+                    "physics.terms",
                     *(record.path for record in SWITCHES),
                     *(f"numerics.elements.{name}" for name in ("phi", "c", "u", "p")),
                     "numerics.stabilisation",

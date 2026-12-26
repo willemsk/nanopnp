@@ -36,6 +36,7 @@ from nanopnp.gui.web.behind import Behind, SupersededError
 from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
 from nanopnp.gui.web.changes import unit_of as path_unit
 from nanopnp.gui.web.fields import FIELDS, UNITS, keeps_unit
+from nanopnp.gui.web.library import composition_words
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
@@ -984,6 +985,11 @@ def physics_rows(model: StudyModel) -> list[tuple[str, str, object, str]] | None
         except UnknownCasePathError:
             continue
         rows.append((path, label, value, owner_of(model, case, path)))
+    composed = composition_words(case.physics.model, case.physics.terms)
+    if composed:
+        # Under the model it composes, the first row.
+        owner = owner_of(model, case, "physics.terms")
+        rows.insert(1, ("physics.terms", "Terms", "; ".join(composed), owner))
     return rows
 
 
