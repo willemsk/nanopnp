@@ -18,9 +18,10 @@ The walk found four faults, fixed with it, each held by a component test (VER-12
 - In a narrow view a press on *Flow* adds terms to the column above, which moved the pressed chip out of the window
   (2.4.11). The chip keeps its place.
 
-Two looks fail no criterion and go to the digest: the refusal beside the ladder ends "or remove Terms", while the button
-that does so reads *Use every term of pnp-ns*; and the hidden status of the form's pane, which every suite shares, still
-holds "Study blocked" after the block is gone, while the line *Queue* says "0 problems".
+Two looks fail no criterion. One is a card of the closing digest: the refusal beside the ladder ends "or remove Terms", while the button
+that does so reads *Use every term of pnp-ns*. No picture shows the other, which item 17 records: the hidden status of the
+form's pane, which every suite shares, still holds "Study blocked" after the block is gone, while the line *Queue* says
+"0 problems".
 
 The walk drove the workbench with Playwright and Chromium 159.0.8154.112 on SwiftShader, on a `charged-tube` server with
 the package of the state `composer-added`, at 1440 × 900, 720 × 450 (1440 × 900 at 200 %) and 320 × 256 (1280 × 1024 at
