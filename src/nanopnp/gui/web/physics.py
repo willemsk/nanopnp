@@ -8,7 +8,7 @@ refusal's lead, the status, a change of model and its *Undo*, and the drawings o
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
@@ -192,6 +192,8 @@ class Chip:
         The case path of the field that a press leads to, or None.
     sets
         The case path of the switch that the chip is, whose reset and marks it draws; or None.
+    drops
+        Whether the write takes the term off a list that names it though the model cannot solve it.
     """
 
     name: str
@@ -201,6 +203,7 @@ class Chip:
     write: tuple[str, bool | list[str] | None] | None = None
     leads: str | None = None
     sets: str | None = None
+    drops: bool = False
 
 
 @dataclass
@@ -701,39 +704,60 @@ class PhysicsModel(BuiltModel):
 
     # -- the equations ------------------------------------------------------------------------
 
-    def term_state(self, term: Term) -> str | None:
-        """Return why a term is not in force, or None where it is."""
+    def term_state(self, term: Term, given: Collection[str] = ()) -> str | None:
+        """Return why a term is not in force, or None where it is.
+
+        ``given`` holds the paths of switches and corrections taken as on, whatever they are.
+        """
         control = self.controls().get(term.name)
-        if control is not None and not control.fits:
+        if control is not None and (
+            not control.fits or (control.by == "fixed" and term.name not in self._own_names())
+        ):
             return control.why
-        out = self.kept_out(term)
+        out = self.kept_out(term, given)
         if out is not None:
             return out[0]
-        if control is not None and control.by == "switch" and not self.shown(str(control.path)):
-            return f"{_label(str(control.path))} is off."
+        own = str(control.path) if control is not None and control.by == "switch" else None
+        if own is not None and own not in given and not self.shown(own):
+            return f"{_label(own)} is off."
         if control is not None and term.name not in self.held_terms():
             return "Not among this model's terms."
         if term.correction is not None and self.shown(term.correction) == "none":
             return f"{FIELDS[term.correction].label} is set to none."
         return None
 
-    def kept_out(self, term: Term) -> tuple[str, str] | None:
+    def kept_out(self, term: Term, given: Collection[str] = ()) -> tuple[str, str] | None:
         """Return what keeps a term out beside its own control, and its case path, or None.
 
         It is a switch that also names the term, one its slots need, or a property held constant,
-        which makes the term add nothing.
+        which makes the term add nothing. ``given`` is :meth:`term_state`'s.
         """
         control = self.controls().get(term.name)
         own = control.path if control is not None and control.by == "switch" else None
         needs = () if control is None else control.needs
         for path in (*(record.path for record in governing(term.name)), *needs):
-            if path != own and not self.shown(path):
+            if path != own and path not in given and not self.shown(path):
                 return f"{_label(path)} is off.", path
         held = held_by(term.name, self.constant())
-        if held is None:
+        if held is None or (leaf := _correction_leaf(held)) in given:
             return None
-        leaf = _correction_leaf(held)
         return f"{FIELDS[leaf].label} is set to none, so this term is zero.", leaf
+
+    def still_out(self, term: Term) -> list[Term]:
+        """Return the terms that stay out of force once ``term`` is brought into force."""
+        control = self.controls().get(term.name)
+        given = {record.path for record in governing(term.name)}
+        given |= set(() if control is None else control.needs)
+        held = held_by(term.name, self.constant())
+        if held is not None:
+            given.add(_correction_leaf(held))
+        return [
+            each.display
+            for each in self.terms()
+            if each.display is not None
+            and each.name != term.name
+            and self.term_state(each.display, given) is not None
+        ]
 
     def chip(self, term: KernelTerm) -> Chip:
         """Return the chip of a displayed term: its state, its reason, and what a press does."""
@@ -749,7 +773,8 @@ class PhysicsModel(BuiltModel):
         if listed is not None and control.by != "list" and (term.name in listed) is not own:
             # The solve refuses this list, so the press puts right what it says of the term.
             terms = with_term(model, listed, term.name, kept=own)
-            return replace(shown, state="off", write=(TERMS_PATH, _names(terms)))
+            write = (TERMS_PATH, _names(terms))
+            return replace(shown, state="off", write=write, drops=not own)
         record = switch_at(str(control.path)) if control.by == "switch" else None
         if record is not None:
             return self._switched(replace(shown, sets=self.own_switch(term)), record, term)

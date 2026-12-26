@@ -247,6 +247,9 @@
     ["$\\eta$", "viscosity", "Pa s"],
     ["$\\varrho$", "mass density", "kg m⁻³"],
     ["$\\mathbf{f}$", "body force density", "N m⁻³"],
+    ["$\\mu_i^{\\mathrm{ex}}$", "excess chemical potential of ion $i$", "J mol⁻¹"],
+    ["$R$", "gas constant", "J mol⁻¹ K⁻¹"],
+    ["$T$", "temperature", "K"],
     ["$X$", "a corrected property: $D_i$, $\\mu_i$, $\\varepsilon_{r,f}$, $\\eta$ or $\\varrho$", "—"],
     ["$X^0$", "the value of $X$ at infinite dilution and far from a wall; a superscript 0 has this meaning on each symbol", "—"],
     ["$f^c$", "concentration correction factor", "1"],
@@ -273,7 +276,8 @@
    },
    "latex": "+ \\frac{D_i(\\langle c \\rangle, d)\\, c_i}{R T}\\, \\nabla \\mu_i^{\\mathrm{ex}}",
    "goes": "Goes to Nernst–Planck.",
-   "package": "nanopnp"
+   "package": "nanopnp",
+   "drops": false
   },
   {
    "term": {
@@ -288,7 +292,8 @@
    },
    "latex": "\\mathbf{u} \\cdot \\nabla \\varrho +",
    "goes": "Goes to Velocity continuity.",
-   "package": "nanopnp"
+   "package": "nanopnp",
+   "drops": false
   },
   {
    "term": {
@@ -303,7 +308,8 @@
    },
    "latex": "- \\tfrac{1}{2}\\, \\varepsilon_0\\, |\\nabla \\phi|^2\\, \\nabla \\varepsilon_r",
    "goes": "Goes to Momentum.",
-   "package": "nanopnp"
+   "package": "nanopnp",
+   "drops": false
   }
  ],
  "writes": {"set": "physics/set"},

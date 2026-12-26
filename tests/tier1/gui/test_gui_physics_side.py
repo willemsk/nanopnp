@@ -1724,3 +1724,96 @@ def test_ver129_e_another_model_drops_the_list_and_says_so_and_each_undo_restore
     assert location.read_bytes() == composed
     bench.undo()
     assert bench.leaf(TERMS_PATH) is None
+
+
+@pytest.mark.usefixtures("isolated")
+def test_ver129_b_a_listed_term_the_model_can_never_solve_is_offered_to_be_taken_off(
+    bench: Bench,
+) -> None:
+    # Offered as a term to add, its button would delete the name that it says it adds.
+    _declared().term(replace(_added("Push"), force=lambda context, side: None))
+    bench.project.models.choose_physics(bench.name, "pnp")
+    own = [term.name for term in declaration("pnp").terms]
+    bench.project.models.set_value("physics", bench.name, TERMS_PATH, [*own, "Push"])
+    (offer,) = [each for each in _scene(bench)["offers"] if each["term"]["name"] == "Push"]
+    assert offer["drops"] and "never solves" in offer["term"]["why"]
+    _press(bench, "Push")
+    assert bench.leaf(TERMS_PATH) is None
+    (offer,) = [each for each in _scene(bench)["offers"] if each["term"]["name"] == "Push"]
+    assert not offer["drops"] and offer["term"]["write"] is None
+
+
+def test_ver129_b_a_press_keeps_a_listed_name_that_no_term_here_has(bench: Bench) -> None:
+    # Dropped without a word, a term of a package that is not installed here leaves the model of
+    # those who have it.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    own = [term.name for term in declaration("epnp-ns").terms]
+    bench.project.models.set_value("physics", bench.name, TERMS_PATH, [*own, "Extra drift"])
+    _press(bench, "Advection")
+    kept = [name for name in own if name != "Advection"]
+    assert bench.leaf(TERMS_PATH) == [*kept, "Extra drift"]
+    _press(bench, "Advection")
+    assert bench.leaf(TERMS_PATH) == [*own, "Extra drift"]
+
+
+def test_ver129_a_a_term_to_add_is_written_as_the_model_writes_it_once_added(bench: Bench) -> None:
+    # Written with the density held constant, the column says that the constant depends on the
+    # concentration.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    bench.set("electrolyte", action="preset:all")
+    density = "electrolyte.corrections.density.model"
+
+    def offered() -> dict[str, str]:
+        return {each["term"]["name"]: each["latex"] for each in _scene(bench)["offers"]}
+
+    bench.project.models.set_value("physics", bench.name, "physics.inertia", False)
+    assert offered()["Inertia"].startswith(r"\varrho\,")
+    bench.project.models.set_value("physics", bench.name, "physics.variable_density", False)
+    assert offered()["Inertia"].startswith(r"\varrho^0\,")
+    bench.project.models.set_value("physics", bench.name, "physics.variable_density", True)
+    bench.project.models.set_value("physics", bench.name, density, "none")
+    found = offered()
+    assert found["Variable density"] == r"\varrho = \varrho(\langle c \rangle)"
+    assert found["Density continuity"] == r"\mathbf{u} \cdot \nabla \varrho +"
+    assert found["Inertia"].startswith(r"\varrho^0\,")
+    # The added part is the one that its host then writes.
+    bench.project.models.set_value("physics", bench.name, "physics.inertia", True)
+    (momentum,) = [each for each in _scene(bench)["blocks"] if each["title"] == "Momentum"]
+    assert momentum["latex"].startswith(found["Inertia"])
+
+
+def test_ver129_e_the_form_says_that_the_shown_study_sets_its_own_terms(bench: Bench) -> None:
+    # The chips would else describe a model that the study does not run.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    study = bench.model().within()
+    assert study is not None and "terms-aside" not in _notes(bench.pane("equations"))
+    kept = [term.name for term in declaration("epnp-ns").terms if term.name != "Advection"]
+    location = bench.project.path("study", study)
+    before = location.read_bytes()
+    try:
+        bench.project.studies.set_value(study, TERMS_PATH, kept)
+        note = _notes(bench.pane("equations"))["terms-aside"]
+    finally:
+        location.write_bytes(before)
+    assert note["title"] == f"Study {study} sets its own terms"
+    assert note["lines"][0].startswith("It runs epnp-ns without Advection.")
+
+
+@pytest.mark.usefixtures("isolated")
+def test_ver129_a_a_part_whose_host_is_not_written_stands_at_an_equation_it_adds_to(
+    bench: Bench,
+) -> None:
+    # At the first equation, a term of the ions' flux reads as a part of the potential's.
+    term = _added("Push")
+    assert term.display is not None
+    late = replace(term, display=replace(term.display, joins="Steric flux"))
+    _declared().term(late)
+    bench.project.models.choose_physics(bench.name, "pnp-ns")
+    own = [each.name for each in declaration("pnp-ns").terms]
+    bench.project.models.set_value("physics", bench.name, TERMS_PATH, [*own, "Push"])
+    (at,) = [
+        block["title"]
+        for block in _scene(bench)["blocks"]
+        if "Push" in {chip["name"] for chip in block["terms"]}
+    ]
+    assert at == "Nernst\N{EN DASH}Planck"

@@ -476,6 +476,12 @@ test("test_ver129_f_a_terms_chip_writes_the_models_list_and_the_block_is_drawn_w
   await pressed(`[data-view-id='${CSS.escape(view)}'] [data-chip='Advection']`);
   await eventually(() => all("[data-offer]", panel(view)).map((each) => each.dataset.offer)).toEqual(["Advection"]);
   expect(written("set")).toEqual([{ ...recorded.context, ...advection.write }]);
+  // A link to the list, as a refusal's, finds a chip that sets it: the list has no field.
+  await page.execute("app:suite-study");
+  await page.execute("app:show-field", { item: ITEM, path: "physics.terms" });
+  await eventually(() => document.activeElement?.closest<HTMLElement>("[data-control]")?.dataset.control).toBe(
+    "physics.terms",
+  );
 });
 
 test("test_ver129_f_a_switchs_reset_sends_its_path_and_leaves_with_the_change", async () => {

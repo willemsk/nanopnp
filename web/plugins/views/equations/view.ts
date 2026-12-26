@@ -16,6 +16,7 @@ import { inWords, reasonOf } from "../words";
 const RULES = `
 .np-views-equations-body { container: equations / inline-size; overflow: hidden; }
 .np-views-composer { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100%; }
+.np-views-composer[data-alone] { grid-template-columns: minmax(0, 1fr); }
 .np-views-cards, .np-views-offers { min-height: 0; overflow: auto; padding: var(--gap); }
 .np-views-offers { border-inline-end: 1px solid var(--line); }
 @container equations (width < 640px) {
@@ -85,7 +86,10 @@ function said(workbench: WorkbenchApi, text: string, className: string, tag = "p
   return sentence(workbench, element, text);
 }
 
-/** A display formula in a new element of `className`, set from `marked` where its parts are marked. */
+/**
+ * A display formula in a new element of `className`, set from `marked` where its parts are marked. A part that holds
+ * an alignment cannot be set in the group that marks it: the equation is then set without its marks.
+ */
 async function formula(
   workbench: WorkbenchApi,
   latex: string,
@@ -94,7 +98,8 @@ async function formula(
 ): Promise<HTMLElement> {
   const element = document.createElement("div");
   element.className = className;
-  const set = await workbench.math(marked || latex, true);
+  let set = await workbench.math(marked || latex, true);
+  if (set.dataset.error !== undefined && (marked || latex) !== latex) set = await workbench.math(latex, true);
   // What the element says it holds is the equation, without the marks.
   if (set.dataset.latex !== undefined) set.dataset.latex = latex;
   element.append(set);
@@ -111,6 +116,12 @@ function pressSaid(term: EquationTerm): string {
   if (term.write === null) return "";
   if (term.switch !== null) return `Press to switch it ${term.state === "on" ? "off" : "on"}.`;
   return term.state === "on" ? "Press to leave the term out." : "Press to bring the term in.";
+}
+
+/** Name on a term's slot the path that its press writes, by which `app:show-field` finds it. */
+function controlled(slot: HTMLElement, term: EquationTerm, item: string): void {
+  const control = term.switch?.field ?? term.write?.field;
+  if (control !== undefined) Object.assign(slot.dataset, { control, item });
 }
 
 /** The word of a switch's changed mark, as a form's field has it. */
@@ -140,7 +151,7 @@ function chipOf(term: EquationTerm, item: string, solved: boolean, press: Press,
   const set = term.switch;
   const on = term.state === "on" || (term.state === "fixed" && (set === null ? solved : set.on));
   slot.dataset.slot = term.name;
-  if (set !== null) Object.assign(slot.dataset, { control: set.field, item });
+  controlled(slot, term, item);
   // A term out that leads to another control has nothing to add by a press: its arrow alone says so.
   if (term.state !== "off" || term.leads === null) chip.append(svgOf(ICONS[`term-${term.state}`]));
   chip.append(term.name);
@@ -284,11 +295,17 @@ function chipsOf(
 }
 
 /** One term that can be added: its name, whether a case verifies it, its equation, where it goes and its button. */
-async function offerOf(workbench: WorkbenchApi, { term, latex, goes }: TermOffer, press: Press): Promise<HTMLElement> {
+async function offerOf(
+  workbench: WorkbenchApi,
+  { term, latex, goes, drops }: TermOffer,
+  item: string,
+  press: Press,
+): Promise<HTMLElement> {
   const row = document.createElement("li");
   row.className = "np-views-offer";
   row.dataset.slot = term.name;
   row.dataset.offer = term.name;
+  controlled(row, term, item);
   const head = document.createElement("div");
   head.className = "np-views-offer-head";
   const name = document.createElement("span");
@@ -306,21 +323,32 @@ async function offerOf(workbench: WorkbenchApi, { term, latex, goes }: TermOffer
     button.type = "button";
     button.className = "np-views-term";
     button.dataset.chip = term.name;
-    const words = term.leads === null ? "Add" : `Go to ${term.leads.label}`;
-    if (term.leads === null) button.append(svgOf(ICONS["term-off"]), words);
-    else button.append(words, svgOf(ICONS["term-leads"]));
-    button.setAttribute("aria-label", term.leads === null ? `Add ${term.name}` : `${words}, for ${term.name}`);
+    let words = drops ? "Remove" : "Add";
+    let said = drops ? `Remove ${term.name} from the model's list` : `Add ${term.name}`;
+    if (term.leads !== null) {
+      words = `Go to ${term.leads.label}`;
+      said = `${words}, for ${term.name}`;
+      button.append(words, svgOf(ICONS["term-leads"]));
+    } else if (drops) button.append(words);
+    else button.append(svgOf(ICONS["term-off"]), words);
+    button.setAttribute("aria-label", said);
     button.addEventListener("click", () => press(term, button));
     head.append(button);
   }
   const text = document.createElement("p");
-  text.textContent = term.write === null && term.why ? `${goes} ${term.why}` : goes;
+  const why = term.write === null || drops ? term.why : null;
+  text.textContent = [goes, why].filter(Boolean).join(" ");
   row.append(head, await formula(workbench, latex, "np-views-offer-math"), text);
   return row;
 }
 
 /** The column of the terms that can be added, each package's under its name. */
-async function offersOf(workbench: WorkbenchApi, offers: TermOffer[], press: Press): Promise<HTMLElement[]> {
+async function offersOf(
+  workbench: WorkbenchApi,
+  offers: TermOffer[],
+  item: string,
+  press: Press,
+): Promise<HTMLElement[]> {
   const head = document.createElement("h3");
   head.textContent = "Terms you can add";
   const found: HTMLElement[] = [head];
@@ -329,7 +357,7 @@ async function offersOf(workbench: WorkbenchApi, offers: TermOffer[], press: Pre
     none.textContent = "The model has every term that it can take.";
     found.push(none);
   }
-  const rows = await Promise.all(offers.map((each) => offerOf(workbench, each, press)));
+  const rows = await Promise.all(offers.map((each) => offerOf(workbench, each, item, press)));
   let list: HTMLElement | null = null;
   offers.forEach((each, k) => {
     if (list === null || each.package !== offers[k - 1].package) {
@@ -447,6 +475,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const column = region("np-views-offers", "Terms you can add");
   composer.append(column, list);
   body.append(composer);
+  // The column stands only where the scene composes a model: another's equations take the whole view.
+  const composes = (yes: boolean): void => {
+    column.hidden = !yes;
+    composer.toggleAttribute("data-alone", !yes);
+  };
+  composes(false);
 
   rules("equations", RULES);
 
@@ -503,7 +537,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const draw = async (scene: EquationsScene): Promise<void> => {
     const item = scene.context?.item ?? "";
     const [added, ...parts] = await Promise.all([
-      offersOf(workbench, scene.offers ?? [], press),
+      offersOf(workbench, scene.offers ?? [], item, press),
       ...scene.blocks.map((each) => block(workbench, each, item, press, reset)),
       ...(scene.lists ?? []).map((each) => listed(workbench, each.title, each.items)),
       ...(scene.tables ?? []).map((each) => tabled(workbench, each)),
@@ -518,11 +552,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const scrolled = [list, column, composer].map((each) => [each, each.scrollTop] as const);
     list.replaceChildren(...parts);
     column.replaceChildren(...added);
+    composes(Boolean(scene.writes?.set) || (scene.offers ?? []).length > 0);
     for (const [each, top] of scrolled) each.scrollTop = top;
     shown = scene;
     if (slot?.dataset.slot !== undefined) {
-      const named = `[data-slot="${CSS.escape(slot.dataset.slot)}"] button`;
-      const now = [list, column].map((each) => each.querySelector<HTMLElement>(named)).find((each) => each !== null);
+      // A switch and the term it governs may share a name, each at an equation of its own.
+      const named = `[data-slot="${CSS.escape(slot.dataset.slot)}"]`;
+      const slots = [list, column].flatMap((each) => [...each.querySelectorAll<HTMLElement>(named)]);
+      const block = (each: HTMLElement): string | undefined => each.closest<HTMLElement>("[data-block]")?.dataset.block;
+      const same = slots.find((each) => block(each) === block(slot) && each.querySelector("button") !== null);
+      const now = (same ?? slots.find((each) => each.querySelector("button") !== null))?.querySelector("button");
       now?.focus({ preventScroll: true });
       const stands = now?.closest("[data-slot]");
       if (stands && from.contains(stands)) {

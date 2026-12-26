@@ -559,10 +559,12 @@ export interface TermOffer {
   term: EquationTerm;
   /** The equation the term writes, or the part it adds to another. */
   latex: string;
-  /** A sentence that names the equations the term adds to. */
+  /** A sentence that names the equations the term adds to; empty where the model has none of them. */
   goes: string;
   /** `nanopnp`, or the package that registered the term, with its version. */
   package: string;
+  /** Whether the button takes the term off the model's list, which names it though the model cannot solve it. */
+  drops?: boolean;
 }
 
 /** One equation: its LaTeX, the symbols it defines and the notes under it. */

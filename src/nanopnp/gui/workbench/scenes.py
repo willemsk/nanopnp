@@ -109,6 +109,7 @@ __all__ = [
     "SurfaceLayer",
     "TableScene",
     "TableWrites",
+    "TermOffer",
     "Tick",
     "Vertices",
     "Writes",
@@ -777,15 +778,20 @@ class TermOffer(_Head):
     latex
         The equation the term writes, or the part it adds to another.
     goes
-        A sentence that names the equations the term adds to.
+        A sentence that names the equations the term adds to; empty where the model has none of
+        them, which the term's reason says.
     package
         ``nanopnp``, or the name and the version of the package that registered the term.
+    drops
+        Whether the button takes the term off the model's list, which names it though the model
+        cannot solve it, in place of adding it.
     """
 
     term: EquationTerm
     latex: str
     goes: str
     package: str
+    drops: bool = False
 
 
 class TermWrites(_Head):
