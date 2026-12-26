@@ -3,7 +3,7 @@
 **Status:** report of the eight studies, or *spikes*, that prepared the replan, written as a
 paper under [brief-paper.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/report-out/brief-paper.md). It is planning only and sets no requirement:
 `SPECIFICATION.md` always governs. The sources of its numbers and equations are in
-[sources.md](sources.md), and the figures are listed in [figures.md](figures.md).
+[sources.md](sources.md), and the figures are listed in [figures.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/report-out/paper/figures.md).
 The branches and commits that it cites are in
 [willemsk/nanopnp-spikes](https://github.com/willemsk/nanopnp-spikes), with every script and result.
 

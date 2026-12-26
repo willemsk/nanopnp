@@ -193,7 +193,7 @@ Each is a gradient built wrong on purpose. The brief sets a bound for `I` alone.
 
 `I` is in pA and `Q` in 10⁻¹⁸ m³/s, each per unit of its parameter's scale. The bracket gives the
 finer mesh's difference. `Q` along `q4` at 0.1 M and +100 mV nearly cancels, so its 16 % is of a
-very small number. [results/tables.md](results/tables.md) adds `I_Na`.
+very small number. [results/tables.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/tables.md) adds `I_Na`.
 
 | Parameter | `I`, 0.1M+100mV | `I`, 0.1M-100mV | `I`, 1M+100mV | `Q`, 0.1M+100mV | `Q`, 0.1M-100mV | `Q`, 1M+100mV |
 |---|---|---|---|---|---|---|
@@ -280,7 +280,7 @@ converged at every one, and `NUM-26` and the positivity gate never failed.
   the coarse comparison, off by up to 7 %, says little about the deformation.
 - The undeformed coordinates pass the quality gate at every amplitude.
 
-[results/tables.md](results/tables.md) has the comparison with a fresh mesh at each amplitude.
+[results/tables.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/tables.md) has the comparison with a fresh mesh at each amplitude.
 
 ### The cost
 

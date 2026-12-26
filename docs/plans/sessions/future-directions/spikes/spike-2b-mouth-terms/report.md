@@ -33,7 +33,7 @@ A failed mark is in bold. M1 to M3 give the pooled ρ, the median over scored ce
 scored cell; the lowest cell counts only for M1. M4 gives the mean recall and the largest regret for
 each objective in turn: the largest `G`/V0, `t₊` and `Q`, then the largest `t₊` among designs with
 `G` at or above the median. `Q` does not count towards M4. M5 gives the difference in pooled ρ from
-the index, with its 95 % interval. [results/scores.md](results/scores.md) holds everything the
+the index, with its 95 % interval. [results/scores.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/scores.md) holds everything the
 scorer printed.
 
 ### Against the corrected reference, which gives the verdict
@@ -136,7 +136,7 @@ errors, with the two unscored cells in brackets:
 
 These enter no mark. The table gives, for ln(model/reference) against the corrected reference, the
 median, the 95th percentile of the magnitude and the share of designs too high.
-[results/errors.md](results/errors.md) has V0, the extremes and the uncorrected reference.
+[results/errors.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/errors.md) has V0, the extremes and the uncorrected reference.
 
 | Range | Model | `G` | `t₊` | `Q` |
 |---|---|---|---|---|
@@ -196,7 +196,7 @@ the brief's nominal 1 % the passes would not be safe. The error then widens the 
 **Why V3 fails again.** Charging a pore from 0 to −0.1 C/m² raises `G` in 71 of the reference's 72
 pores. V3 lowers it in 28 of those, W2 in one and W1 in none. At −0.1 C/m² and 0.02 M, V3 makes the
 mouths 1.6 to 2.2 times too resistive, W1 0.7 to 0.9 times and W2 1.0 to 1.15 times
-([results/series.md](results/series.md)).
+([results/series.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/series.md)).
 
 ## What it means for Tier B's Level 1
 
@@ -277,7 +277,7 @@ All five pass ([results/checks.txt](https://github.com/willemsk/nanopnp-spikes/b
 | 3. A flow of bulk salt adds nothing to the current, for three values of `q₁` | 3.3 × 10⁻¹⁶ | 10⁻¹² |
 | 4. `f` at an enrichment of 1, 100 and 0.01 | 2.7 × 10⁻⁷ | 10⁻⁵ |
 | 4. `f` with the intervals doubled, both ions of all 408 designs | 1.7 × 10⁻⁷ | 10⁻⁴ |
-| 5. The 80 numbers [development.md](development.md) prints, on Spike 2's designs | 0 | 0.002 |
+| 5. The 80 numbers [development.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/development.md) prints, on Spike 2's designs | 0 | 0.002 |
 
 W1 and W2 were written from the brief and not from the development script.
 
