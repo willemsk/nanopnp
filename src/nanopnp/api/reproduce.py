@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -13,9 +13,9 @@ from typing import TYPE_CHECKING
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.core import extensions
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
-from nanopnp.core.hashing import Canonicalisable, decode_floats, file_hash
-from nanopnp.core.stages import describe, walk_order
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, listed
+from nanopnp.core.hashing import Canonicalisable, content_hash, decode_floats, file_hash
+from nanopnp.core.stages import StageName, describe, walk_order
 from nanopnp.io.artefact import FIELD_NORMS
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, environment
 from nanopnp.io.manifest import read as read_manifest
@@ -27,6 +27,7 @@ from nanopnp.pipeline.run import RUN_RECORD_FILENAME, held_corrections, recorded
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken, Progress
+    from nanopnp.io.artefact import Artefact
     from nanopnp.pipeline.run import RunResult
 
 __all__ = [
@@ -79,7 +80,7 @@ class Drift:
 
 @dataclass(frozen=True)
 class EnvironmentDrift:
-    """One library, interpreter, platform or extension key whose value moved."""
+    """One library, interpreter, platform, extension or revision counter whose value moved."""
 
     key: str
     recorded: Canonicalisable
@@ -273,8 +274,81 @@ def _recorded_directory(manifest: Mapping[str, Canonicalisable]) -> Path:
     return found if found is not None else Path.cwd()
 
 
-def check_mesh(manifest: Mapping[str, Canonicalisable], result: RunResult, *, where: Path) -> None:
-    """Abort if the reproduced mesh is not the one the manifest recorded."""
+# The library's own revision counters, each a parameter of one stage's key (section 5.3.2).
+_COUNTERS: Mapping[str, str] = {
+    StageName.STRUCTURE: "channel_axis_revision",
+    StageName.REGION: "cylinder_revision",
+    StageName.SOLVE: "algorithm_revision",
+}
+_COUNTER_PREFIX = "revisions"
+
+
+def moved_counter(
+    stage: str, artefact: Artefact, recorded: str, *, upstream: Mapping[str, str]
+) -> EnvironmentDrift | None:
+    """Return the revision counter that alone moved a stage's own key, with both its values.
+
+    The recorded hash is worked out again from the reproduced artefact with an earlier value of
+    the counter, or with none, which a run made before the counter existed has. None where no
+    earlier value gives it: the counter stood, or something else moved too.
+
+    Parameters
+    ----------
+    recorded
+        The content hash the run recorded for the stage.
+    upstream
+        The recorded hash of each upstream artefact, by its reproduced one.
+    """
+    counter = _COUNTERS.get(stage)
+    if counter is None or artefact.hash == recorded:
+        return None
+    current = artefact.parameters.get(counter)
+    if not isinstance(current, int):
+        return None
+    inputs = {name: upstream.get(value, value) for name, value in artefact.inputs.items()}
+    without = {key: value for key, value in artefact.parameters.items() if key != counter}
+    for earlier in (None, *range(1, current)):
+        parameters = without if earlier is None else {**without, counter: earlier}
+        if content_hash(artefact.schema, parameters, inputs) == recorded:
+            return EnvironmentDrift(
+                key=f"{_COUNTER_PREFIX}.{stage}.{counter}", recorded=earlier, current=current
+            )
+    return None
+
+
+def _moved_counters(record: RunRecord, result: RunResult) -> tuple[EnvironmentDrift, ...]:
+    held = {stage: entry.hash for stage, entry in record.artefacts.items()}
+    upstream = {
+        artefact.hash: held[stage] for stage, artefact in result.artefacts.items() if stage in held
+    }
+    found = (
+        moved_counter(stage, artefact, held[stage], upstream=upstream)
+        for stage, artefact in result.artefacts.items()
+        if stage in held
+    )
+    return tuple(each for each in found if each is not None)
+
+
+def _counted(item: EnvironmentDrift) -> str:
+    _, stage, counter = item.key.split(".", 2)
+    was = "none" if item.recorded is None else item.recorded
+    return f"{counter} of the stage {stage}, from {was} to {item.current}"
+
+
+def check_mesh(
+    manifest: Mapping[str, Canonicalisable],
+    result: RunResult,
+    *,
+    where: Path,
+    counters: Sequence[EnvironmentDrift] = (),
+) -> None:
+    """Abort if the reproduced mesh is not the one the manifest recorded.
+
+    Parameters
+    ----------
+    counters
+        The revision counters that moved since the run; the refusal names each that keys a mesh.
+    """
     group = manifest.get("geometry_and_mesh")
     recorded = group.get("content_hash") if isinstance(group, dict) else None
     artefact = result.artefacts.get("mesh")
@@ -283,11 +357,17 @@ def check_mesh(manifest: Mapping[str, Canonicalisable], result: RunResult, *, wh
     reproduced = artefact.summary.get("content_hash")
     if reproduced != recorded:
         origin = "generated" if group.get("generated") else "supplied"  # type: ignore[union-attr]
+        keying = [_counted(item) for item in counters if StageName.MESH in _keyed_by([item])]
+        cause = (
+            f"The library has changed how it makes this geometry since the run ({'; '.join(keying)}"
+            "), and a mesher can also place vertices differently on this platform. Either makes"
+            if keying
+            else "A mesher that places vertices differently on this platform makes"
+        )
         raise InputMovedError(
             f"The {origin} mesh has moved. {where / MANIFEST_FILENAME} recorded the content hash "
-            f"{recorded}, and the reproduction's mesh hashes to {reproduced}. A mesher that "
-            "places vertices differently on this platform makes a different calculation, "
-            "reported as the same one.",
+            f"{recorded}, and the reproduction's mesh hashes to {reproduced}. {cause} a different "
+            "calculation, reported as the same one.",
             rule=("QR-08", "WP21 D13"),
         )
 
@@ -364,10 +444,14 @@ _FIRST_KEYED: Mapping[str, str] = {
 
 
 def _keyed_by(moved: Sequence[EnvironmentDrift]) -> frozenset[str]:
-    # Each stage whose key holds a moved extension's record, and each stage that reads one.
+    # Each stage whose key holds a moved extension's record or a moved counter, and each stage
+    # that reads one.
     keyed: set[str] = set()
     for item in moved:
-        _, kind, name = item.key.split(".", 2)
+        group, kind, name = item.key.split(".", 2)
+        if group == _COUNTER_PREFIX:
+            keyed.add(kind)
+            continue
         keyed.add(name if kind == "stage" else _FIRST_KEYED.get(kind, "solve"))
     installed = installed_stages()
     for stage in (*walk_order(), *installed):
@@ -470,6 +554,44 @@ def _compare_artefacts(
     return tuple(drifts)
 
 
+def _report_environment(
+    drift: Sequence[EnvironmentDrift], *, manifest_path: Path, strict: bool
+) -> None:
+    if drift and strict:
+        named = ", ".join(f"{item.key}: {item.recorded!r} -> {item.current!r}" for item in drift)
+        raise ReproductionError(
+            f"The environment differs from the one recorded in {manifest_path}, and "
+            f"strict_environment is set: {named}."
+        )
+    for item in drift:
+        logger.warning(
+            "The environment differs: %s recorded %r, now %r.",
+            item.key,
+            item.recorded,
+            item.current,
+        )
+
+
+def _excused(
+    drifts: tuple[Drift, ...],
+    moved: Sequence[EnvironmentDrift],
+    made: Collection[str],
+    *,
+    why: str,
+) -> tuple[tuple[Drift, ...], tuple[str, ...]]:
+    # What moved is in these stages' keys, so their hashes move by construction; a stage it does
+    # not key is compared, and the numbers decide.
+    keyed = _keyed_by(moved) & {*made}
+    if not keyed:
+        return drifts, ()
+    kept = tuple(
+        each
+        for each in drifts
+        if each.reproduced is None or each.path.removeprefix("artefacts.") not in keyed
+    )
+    return kept, (f"the hashes of {listed(sorted(keyed))}: {why}",)
+
+
 def reproduce(
     directory: str | Path,
     *,
@@ -518,19 +640,7 @@ def reproduce(
     copies = check_inputs(manifest, where=where)
     moved = check_extensions(manifest)
     drift = (*check_environment(manifest), *moved)
-    if drift and strict_environment:
-        listed = ", ".join(f"{item.key}: {item.recorded!r} -> {item.current!r}" for item in drift)
-        raise ReproductionError(
-            f"The environment differs from the one recorded in {manifest_path}, and "
-            f"strict_environment is set: {listed}."
-        )
-    for item in drift:
-        logger.warning(
-            "The environment differs: %s recorded %r, now %r.",
-            item.key,
-            item.recorded,
-            item.current,
-        )
+    _report_environment(drift, manifest_path=manifest_path, strict=strict_environment)
 
     with tempfile.TemporaryDirectory(prefix="nanopnp-reproduce-") as scratch:
         target = store if store is not None else Store(Path(scratch) / "store")
@@ -561,24 +671,27 @@ def reproduce(
                 "record with itself. Reproduce into a store that does not hold the run.",
                 rule=("QR-08",),
             )
-        check_mesh(manifest, result, where=where)
+        counters = _moved_counters(record, result)
+        _report_environment(counters, manifest_path=manifest_path, strict=strict_environment)
+        check_mesh(manifest, result, where=where, counters=counters)
         walked = reached if last is None else reached[: reached.index(last) + 1]
-        stage_drifts = _compare_artefacts(record, result, walked)
-        unchecked: tuple[str, ...] = ()
-        keyed = _keyed_by(moved) & {*walked, *result.artefacts}
-        if keyed:
-            # A moved extension's record is in these stages' keys, so their hashes move by
-            # construction; a stage it does not key is compared, and the numbers decide.
-            stage_drifts = tuple(
-                each
-                for each in stage_drifts
-                if each.reproduced is None or each.path.removeprefix("artefacts.") not in keyed
-            )
-            unchecked = (
-                f"the hashes of {', '.join(sorted(keyed))}: the record of an extension the run "
-                "used has moved, and it is in their keys",
-            )
-            logger.warning("%s: %s", where, unchecked[0])
+        made = {*walked, *result.artefacts}
+        stage_drifts, unchecked = _excused(
+            _compare_artefacts(record, result, walked),
+            moved,
+            made,
+            why="the record of an extension the run used has moved, and it is in their keys",
+        )
+        stage_drifts, uncounted = _excused(
+            stage_drifts,
+            counters,
+            made,
+            why="a revision counter of the library has moved since the run, and it is in their "
+            f"keys ({'; '.join(_counted(item) for item in counters)})",
+        )
+        unchecked += uncounted
+        for each in unchecked:
+            logger.warning("%s: %s", where, each)
         # A walk stopped short of the record's that did not run stage 7 records why it did not,
         # not what the record's stage 7 made, so its charge group has nothing to compare.
         charge_drifts: tuple[Drift, ...] = ()
@@ -630,7 +743,7 @@ def reproduce(
         quantities=recorded,
         worst=worst,
         drifts=drifts,
-        environment=drift,
+        environment=(*drift, *counters),
         tolerance=tolerance,
         upto=last,
         unchecked=unchecked,
