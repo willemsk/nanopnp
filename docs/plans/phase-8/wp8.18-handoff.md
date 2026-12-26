@@ -1,26 +1,26 @@
-# WP8.18 hand-off, plan
+# WP8.18 hand-off, plan review
 
-- **Step:** Plan, finished: the plan is written, self-checked and committed. It waits for the main session's
-  fresh-context review, and then for the author's merge.
-- **Done:** `a9bee455b` `docs: WP8.18 plan draft`; `7e8eefe6c` `docs: WP8.18 implementation plan`, which finishes
-  `docs/plans/phase-8/wp8.18-the-composers-tool.md`, defines VER-127 to VER-129, records RUL-8.18-1 and RUL-8.18-2,
-  rewrites the Phase 8 plan's entry and moves `current.md`.
-- **Measured:** The plan is 5,570 words: 1,488 of grounding, 1,014 of implementation details and 3,068 of the rest,
-  against targets of 3,500 in all, 1,000 and 1,500. The In brief is 274 words. Thirteen decisions and seventeen work
-  items. Lanes: part 1, 175 min serial against 170 in lanes; part 2, 190 against 165. The branch is 9 commits behind
-  `origin/main`, none of which touches a file of the plan.
-- **Decided:** The author's answers, 26 December 2026: "Also single terms from packages, mixed freely", against the
-  recommended "One model's terms, kept or left out"; and "One working cut and two drawn boards (Recommended)". The
-  first answer added the registry of single terms, the registrar's door `term`, and the rule that a term's fit is
-  derived from its slots (D4); it needed no new survey, because the registries' own machinery already records a
-  registration for each value of a list (`pipeline/checks.py:selected_values`, `pipeline/case.py:_extensions`). The
-  plan is over its word targets for that reason and for its two parts with a design round. The pull request's title
-  and body are in the shared git folder, `np-pr-title` and `np-pr.md`; its gate and documentation boxes are unticked
-  for the main session, which runs both at its land. A new class of decision on `main`, *Untested* (RUL-p1090-5),
-  was read: no decision of this plan rests on something unmeasured.
-- **Open:** None for the author. One fact was read from the code and not run: that a variant of `pnp` whose added term
-  states a force is listed in force today and assembles nothing (D4's grounding); item 1's test settles it.
-- **Next:** The main session lands onto `main` (`uv run just land <log> --onto-main`), opens the draft pull request
-  from `np-pr-title` and `np-pr.md`, and runs the fresh-context review of the plan (`/np-plan wp 8.18 review`,
-  `.claude/skills/np-plan/review.md`). With findings, a fresh planner fixes them from the review's report. Without,
-  the author merges the plan, and `/np-implement 8.18` starts at item 1 of the plan.
+- **Step:** Plan, its review's fixes applied and committed. The plan waits for the main session's land and its tick
+  of the pull request's *Fresh-context review* box, and then for the author's merge.
+- **Done:** `d630bab06` `docs: WP8.18 implementation plan, review fixes`, which applies the seventeen findings of the
+  review run on `45fbf85be`, writes [the report](../../code_reviews/wp8.18.md), amends VER-127 and VER-129, and
+  moves `current.md`. Before it, on this branch: `docs: WP8.18 plan draft` and `docs: WP8.18 implementation plan`.
+- **Measured:** Seventeen findings, eleven important and six small: all confirmed against the code and fixed, none
+  left open, none recorded as a review item. The plan is 7,733 words: 3,487 outside the grounding and the details,
+  2,303 of grounding and 1,943 of details, against targets of 3,500 in all, 1,500 and 1,000; before the review,
+  5,570. The In brief is 274 words. `current.md` is 498 words against 500. One survey, whose cited lines were read.
+  The strict documentation build passed on the fixes' tree. The branch is 0 commits behind `origin/main`.
+- **Decided:** No finding changed RUL-8.18-1 or RUL-8.18-2, so nothing went to the author. Two fixes are new
+  choices of the first cut, which the design round judges: a chip whose term another control keeps out leads to
+  that control and writes nothing (the round's card `composer-flow-off` shows it), and without Body force the
+  momentum's right side is written zero, a force still in force taking a block of its own. Finding 8 took neither
+  proposal as written: item 1 builds the registry of terms with no door, and item 2 gives it its door with the key.
+  The survey added what no finding named: `test_keying.py:OFF_DEFAULT`, and the recorded answers that Study's
+  *More values* and a manifest's rows change, which items 2 and 6 now record. The pull request's body lists each
+  finding's outcome; its *Fresh-context review* box is unticked for the main session.
+- **Open:** None for this plan. `current.md` again carries the author's unanswered question of REV-p973-1, the
+  colour of a positive value in a saved figure.
+- **Next:** The main session lands (`uv run just land <log>`), ticks the *Fresh-context review* box of pull request
+  1095 with the landed head, and makes it ready (`.claude/workflow/pr.md`, *Making it ready*). Once the author has
+  merged the plan, `/np-implement 8.18` starts at item 1 of
+  `docs/plans/phase-8/wp8.18-the-composers-tool.md`.
