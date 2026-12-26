@@ -9,8 +9,9 @@
    "unverified": [],
    "marked": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
    "terms": [
-    {"name": "Poisson", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null}
-   ]
+    {"name": "Poisson", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null}
+   ],
+   "switches": []
   },
   {
    "id": "Nernst–Planck",
@@ -21,7 +22,7 @@
    "unverified": [],
    "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi \\htmlData{term=0}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
    "terms": [
-    {"name": "Nernst–Planck", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null},
+    {"name": "Nernst–Planck", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
     {
      "name": "Advection",
      "state": "on",
@@ -32,9 +33,11 @@
       "field": "physics.terms",
       "value": ["Poisson", "Nernst–Planck", "Momentum", "Inertia", "Velocity continuity", "Body force", "No corrections"]
      },
-     "leads": null
+     "leads": null,
+     "switch": null
     }
-   ]
+   ],
+   "switches": []
   },
   {
    "id": "Momentum",
@@ -45,7 +48,7 @@
    "unverified": [],
    "marked": "\\htmlData{term=0}{\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u}} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "terms": [
-    {"name": "Momentum", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null},
+    {"name": "Momentum", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
     {
      "name": "Inertia",
      "state": "on",
@@ -53,7 +56,56 @@
      "verified": true,
      "mark": 0,
      "write": {"field": "physics.inertia", "value": false},
-     "leads": null
+     "leads": null,
+     "switch": {"field": "physics.inertia", "on": true, "changed": null, "resets": false, "help": null, "notes": [], "tone": null}
+    }
+   ],
+   "switches": [
+    {
+     "name": "Flow",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": null,
+     "write": {"field": "physics.flow", "value": false},
+     "leads": null,
+     "switch": {"field": "physics.flow", "on": true, "changed": null, "resets": false, "help": null, "notes": [], "tone": null}
+    },
+    {
+     "name": "Variable density",
+     "state": "fixed",
+     "why": "pnp-ns reads no density correction, so the density is constant.",
+     "verified": true,
+     "mark": null,
+     "write": null,
+     "leads": null,
+     "switch": {
+      "field": "physics.variable_density",
+      "on": true,
+      "changed": null,
+      "resets": false,
+      "help": null,
+      "notes": [],
+      "tone": null
+     }
+    },
+    {
+     "name": "Dielectric forces",
+     "state": "fixed",
+     "why": "pnp-ns keeps dielectric forces off. It cannot change.",
+     "verified": true,
+     "mark": null,
+     "write": null,
+     "leads": null,
+     "switch": {
+      "field": "physics.dielectric_gradient_forces",
+      "on": false,
+      "changed": null,
+      "resets": false,
+      "help": null,
+      "notes": [],
+      "tone": null
+     }
     }
    ]
   },
@@ -66,7 +118,27 @@
    "unverified": [],
    "marked": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
    "terms": [
-    {"name": "Velocity continuity", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null}
+    {"name": "Velocity continuity", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null}
+   ],
+   "switches": [
+    {
+     "name": "Density continuity",
+     "state": "fixed",
+     "why": "pnp-ns keeps density continuity off. It cannot change.",
+     "verified": true,
+     "mark": null,
+     "write": null,
+     "leads": null,
+     "switch": {
+      "field": "physics.density_continuity",
+      "on": false,
+      "changed": null,
+      "resets": false,
+      "help": null,
+      "notes": [],
+      "tone": null
+     }
+    }
    ]
   },
   {
@@ -88,9 +160,11 @@
       "field": "physics.terms",
       "value": ["Poisson", "Nernst–Planck", "Advection", "Momentum", "Inertia", "Velocity continuity", "No corrections"]
      },
-     "leads": null
+     "leads": null,
+     "switch": null
     }
-   ]
+   ],
+   "switches": []
   },
   {
    "id": "No corrections",
@@ -101,8 +175,9 @@
    "unverified": [],
    "marked": "\\beta_i = 0, \\qquad f^c = f^w = 1",
    "terms": [
-    {"name": "No corrections", "state": "fixed", "why": "It adds nothing by itself. It sets how the other terms read their properties.", "verified": true, "mark": null, "write": null, "leads": null}
-   ]
+    {"name": "No corrections", "state": "fixed", "why": "It adds nothing by itself. It sets how the other terms read their properties.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null}
+   ],
+   "switches": []
   }
  ],
  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
@@ -143,8 +218,7 @@
    ]
   }
  ],
- "out": [],
- "offered": [],
+ "offers": [],
  "writes": {"set": "physics/set"},
  "context": {"root": "/project", "item": "physics/charged-tube", "tool": "equations"}
 }

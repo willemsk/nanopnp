@@ -98,6 +98,7 @@ export const ICONS = {
   "term-off": Plus,
   "term-fixed": Lock,
   "term-leads": ArrowRight,
+  "term-reset": RotateCcw,
 } as const;
 
 export type IconName = keyof typeof ICONS;

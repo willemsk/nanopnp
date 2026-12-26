@@ -47,7 +47,13 @@ from nanopnp.physics.registry import (
 from nanopnp.physics.terms import written
 from nanopnp.plot.data import mesh_of
 from tests.gui.gui_heard import Call, formed, redrawn
-from tests.tier1.pipeline.test_extensions import _added, _declared, isolated  # noqa: F401
+from tests.tier1.pipeline.test_extensions import (
+    PACKAGE,
+    VERSION,
+    _added,
+    _declared,
+    isolated,  # noqa: F401
+)
 
 TOOLS = next(suite for suite in SUITES if suite.id == "physics").tools
 ROWS = (PERMITTIVITIES, NAMES)
@@ -55,6 +61,8 @@ ROWS = (PERMITTIVITIES, NAMES)
 GROUND = "boundary_conditions.ground"
 REFUSED_PAIR = (("numerics.log_variables", True), ("physics.dielectric_gradient_forces", True))
 """Two switches the model's own records refuse together: saved, and the shown study's problem."""
+MOVED = tuple(record.path for record in SWITCHES if record.terms)
+"""The switches of terms, each set at its equation and not in the form."""
 
 
 class Bench:
@@ -188,7 +196,7 @@ def test_physics_side_every_tool_path_is_one_field_of_its_form_holding_the_model
                 # A wall charge is read beside an idealised pore alone.
                 assert path not in ids, path
                 continue
-            if path == TERMS_PATH:
+            if path in (TERMS_PATH, *MOVED):
                 # The chips of the equations' view are its control, so no field shows it.
                 assert path not in ids
                 continue
@@ -263,15 +271,20 @@ def test_physics_side_another_model_is_written_as_the_library_chooses_it_and_und
     assert bench.project.path("physics", bench.name).read_bytes() == before
 
 
-def test_physics_side_with_pnp_each_switch_the_model_holds_is_held(bench: Bench) -> None:
+def test_ver129_a_with_pnp_each_switch_the_model_holds_is_fixed_with_its_reason(
+    bench: Bench,
+) -> None:
     bench.set("equations", field=MODEL, value="pnp")
     honoured = declaration("pnp").switches
-    fields = {field["id"]: field for field in _fields(bench.pane("equations"))}
+    chips = _switches(_scene(bench))
     model = bench.model()
-    for record in SWITCHES:
-        fixed = honoured[record.name]
-        if len(fixed) == 1 and bool(model.shown(record.path)) == fixed[0]:
-            assert fields[record.path]["held"], record.path
+    held = [r for r in SWITCHES if r.terms and len(honoured[r.name]) == 1]
+    assert held
+    for record in held:
+        assert bool(model.shown(record.path)) == honoured[record.name][0], record.path
+        block, chip = chips[record.path]
+        assert (block, chip["state"], chip["write"]) == ("Momentum", "fixed", None), record.path
+        assert chip["why"] and not chip["switch"]["on"], record.path
 
 
 def test_physics_side_a_word_in_the_continuum_models_file_is_said_as_what_the_value_takes(
@@ -1287,8 +1300,7 @@ def test_ver127_a_composed_models_equations_are_written_from_its_own_terms(bench
     assert _written_terms(bench) == in_force and "Body force" not in in_force
     scene = bench.side.equations(bench.context(), bench.name)
     assert isinstance(scene, dict)
-    (off,) = [chip for chip in scene["out"] if chip["name"] == "Body force"]
-    assert off["why"] == "Not among this model's terms."
+    assert _chips(scene)[1]["Body force"]["why"] == "Not among this model's terms."
 
     bench.set("equations", field="physics.dielectric_gradient_forces", value=True)
     blocks, in_force = _composed_scene(bench, "Body force")
@@ -1327,18 +1339,44 @@ def _scene(bench: Bench) -> dict[str, Any]:
 
 
 def _chips(scene: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
-    # The chips in the blocks, then those among the terms that are out, by their terms' names.
+    # The terms' chips in the blocks, then those of the terms to add, by their terms' names.
     placed = [chip for block in scene["blocks"] for chip in block["terms"]]
     assert len({chip["name"] for chip in placed}) == len(placed)
-    return {chip["name"]: chip for chip in placed}, {chip["name"]: chip for chip in scene["out"]}
+    offers = [offer["term"] for offer in scene["offers"]]
+    assert len({chip["name"] for chip in offers}) == len(offers)
+    return {chip["name"]: chip for chip in placed}, {chip["name"]: chip for chip in offers}
+
+
+def _switches(scene: dict[str, Any]) -> dict[str, tuple[str, dict[str, Any]]]:
+    # Each switch's chip and its block's title, by the switch's path: one place for each.
+    found = [
+        (chip["switch"]["field"], (block["title"], chip))
+        for block in scene["blocks"]
+        for chip in (*block["switches"], *block["terms"])
+        if chip["switch"] is not None
+    ]
+    assert len(dict(found)) == len(found)
+    assert not any(offer["term"]["switch"] for offer in scene["offers"])
+    return dict(found)
+
+
+def _in_force(placed: dict[str, dict[str, Any]]) -> set[str]:
+    return {
+        name
+        for name, chip in placed.items()
+        if chip["state"] == "on"
+        or (chip["state"] == "fixed" and (chip["switch"] is None or chip["switch"]["on"]))
+    }
 
 
 def _press(bench: Bench, name: str) -> None:
     # A chip's write, sent as the page sends it: under the scene's name, with its context.
     scene = _scene(bench)
-    held = [*scene["out"], *scene["offered"], *(c for b in scene["blocks"] for c in b["terms"])]
-    (chip,) = [each for each in held if each["name"] == name]
-    assert chip["write"] is not None, chip
+    held = [*(offer["term"] for offer in scene["offers"])]
+    held += [c for b in scene["blocks"] for c in (*b["terms"], *b["switches"])]
+    chip, *others = [each for each in held if each["name"] == name and each["write"] is not None]
+    # A list that the solve refuses is put right at a term's chip and in the column alike.
+    assert all(each["write"] == chip["write"] for each in others)
     assert scene["writes"] == {"set": "physics/set"}
     write = bench.side.writes()[scene["writes"]["set"].removeprefix("physics/")]
     write(bench.context(), **scene["context"], **chip["write"])
@@ -1372,14 +1410,22 @@ def _agrees(bench: Bench, at: object) -> None:
     built = model._own_model()
     assert built is not None, at
     in_force = {term.name for term in terms_in_force(built) if term.display is not None}
-    assert set(placed) == in_force, at
-    assert not set(placed) & set(out), at
-    assert {*placed, *out} == {term.name for term in model.terms()}, at
+    assert _in_force(placed) == in_force, at
+    # A term out of force is one to add, but for one whose equation has a block of its own; and one
+    # with a switch of its own keeps its chip beside.
+    essential = {term.name for term in model.terms() if term.essential}
+    every = {term.name for term in model.terms()}
+    assert set(out) == every - in_force - essential, at
+    assert essential <= set(placed) and {*placed, *out} == every, at
+    own = {term.name for term in model.terms() if model.own_switch(term) is not None}
+    assert set(placed) - in_force - essential == own - in_force, at
+    assert set(_switches(scene)) == set(MOVED), at
     for block in scene["blocks"]:
         plain, marks = _unmarked(block["marked"])
         assert plain == block["latex"], (at, block["id"])
         assert sorted(marks) == [c["mark"] for c in block["terms"] if c["mark"] is not None], at
-        assert [c["mark"] for c in block["terms"]][:1] == [None], at
+        assert [c["mark"] for c in block["terms"]][:1] in ([None], []), at
+        assert bool(block["latex"]) or block["notes"], (at, block["id"])
     for name, chip in out.items():
         assert chip["why"], (at, name)
 
@@ -1413,6 +1459,8 @@ def test_ver129_a_a_variants_term_that_states_a_force_is_off_with_the_flow(bench
     _agrees(bench, "off")
     _, out = _chips(_scene(bench))
     assert (out["Push"]["state"], out["Push"]["why"]) == ("off", "Flow is off.")
+    (offer,) = [each for each in _scene(bench)["offers"] if each["term"]["name"] == "Push"]
+    assert offer["package"] == f"{PACKAGE} {VERSION}" and "Momentum" in offer["goes"]
 
 
 def test_ver129_a_a_chip_says_what_controls_its_term_and_why(bench: Bench) -> None:
@@ -1422,7 +1470,9 @@ def test_ver129_a_a_chip_says_what_controls_its_term_and_why(bench: Bench) -> No
     by = {control.term.name: control for control in controls("epnp-ns")}
     placed, out = _chips(_scene(bench))
     assert set(by) == {*placed, *out}
-    for name, chip in (placed | out).items():
+    # The dielectric forces' switch brings in two terms, so each leads to it.
+    assert placed.keys() & out.keys() == {"Density continuity"}
+    for name, chip in (out | placed).items():
         control = by[name]
         if control.by == "fixed":
             assert (chip["state"], chip["why"]) == ("fixed", control.why), name
@@ -1431,16 +1481,21 @@ def test_ver129_a_a_chip_says_what_controls_its_term_and_why(bench: Bench) -> No
             assert (chip["write"]["field"], chip["leads"]) == (TERMS_PATH, None), name
         elif control.by == "correction":
             assert chip["write"] is None, name
-            assert chip["leads"] == {"item": bench.item, "field": control.path}, name
-        elif chip["write"] is not None:
+            label = label_of(str(control.path))
+            assert chip["leads"] == {"item": bench.item, "field": control.path, "label": label}
+        elif chip["switch"] is not None:
             assert chip["write"] == {"field": control.path, "value": name in out}, name
         else:
-            assert chip["why"], name
+            assert (chip["write"], chip["leads"]["field"]) == (None, control.path), name
+    assert out["Density continuity"]["leads"]["field"] == "physics.density_continuity"
     # With the flow off, each term of the flow leads to the flow's switch, and none writes.
     bench.set("equations", field=FLOW, value=False)
-    _, out = _chips(_scene(bench))
-    flow = ("Inertia", "Variable density", "Advection", "Body force", "Momentum")
-    for name in (*flow, "Velocity continuity"):
+    scene = _scene(bench)
+    placed, out = _chips(scene)
+    for name in ("Momentum", "Velocity continuity", "Inertia"):
+        assert placed[name]["leads"] == {"item": bench.item, "field": FLOW, "label": "Flow"}, name
+        assert (placed[name]["state"], placed[name]["write"]) == ("off", None), name
+    for name in ("Inertia", "Variable density", "Advection", "Body force"):
         assert out[name] == {
             "name": name,
             "state": "off",
@@ -1448,15 +1503,87 @@ def test_ver129_a_a_chip_says_what_controls_its_term_and_why(bench: Bench) -> No
             "verified": True,
             "mark": None,
             "write": None,
-            "leads": {"item": bench.item, "field": FLOW},
+            "leads": {"item": bench.item, "field": FLOW, "label": "Flow"},
+            "switch": None,
         }
+    # The arrows lead to the momentum's block, which stands, with no equation, while it is unsolved.
+    block, flow = _switches(scene)[FLOW]
+    assert (block, flow["state"], flow["write"]) == (
+        "Momentum",
+        "off",
+        {"field": FLOW, "value": True},
+    )
+    (momentum,) = [each for each in scene["blocks"] if each["title"] == "Momentum"]
+    assert momentum["latex"] == ""
+    assert momentum["notes"] == ["Flow is off. This equation is not solved."]
+
+
+def test_ver129_a_a_switch_at_its_equation_says_what_its_forms_field_said(bench: Bench) -> None:
+    # A switch that lost its mark or its reset with the move would hide a departure from the
+    # validated model.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    assert "physics.flow" not in {field["id"] for field in _fields(bench.pane("equations"))}
+    block, chip = _switches(_scene(bench))["physics.inertia"]
+    assert (block, chip["name"], chip["mark"]) == ("Momentum", "Inertia", 0)
+    assert chip["switch"]["changed"] is None and not chip["switch"]["resets"]
+    _press(bench, "Inertia")
+    scene = _scene(bench)
+    block, chip = _switches(scene)["physics.inertia"]
+    assert (block, chip["state"], chip["switch"]["on"]) == ("Momentum", "off", False)
+    assert chip["switch"]["changed"] == "value" and chip["switch"]["resets"]
+    bench.set("equations", field=chip["switch"]["field"], reset=True)
+    assert _switches(_scene(bench))["physics.inertia"][1]["state"] == "on"
+    # Two switches the records refuse together: each is turned off at its place, and says why.
+    for path, value in REFUSED_PAIR:
+        bench.project.models.set_value("physics", bench.name, path, value)
+    block, chip = _switches(_scene(bench))["physics.dielectric_gradient_forces"]
+    assert (block, chip["name"]) == ("Momentum", "Dielectric forces")
+    assert chip["write"] == {"field": "physics.dielectric_gradient_forces", "value": False}
+    assert any("log concentrations on" in said for said in chip["switch"]["notes"])
+
+
+def test_ver129_a_a_refused_switch_whose_term_is_out_is_turned_off_at_its_chip(
+    bench: Bench,
+) -> None:
+    # The chip that only led to the flow would leave the refusal with one remedy of its two.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    bench.project.models.set_value("physics", bench.name, "physics.density_continuity", True)
+    bench.set("equations", field=FLOW, value=False)
+    block, chip = _switches(_scene(bench))["physics.density_continuity"]
+    assert (block, chip["name"]) == ("Velocity continuity", "Density continuity")
+    assert chip["write"] == {"field": "physics.density_continuity", "value": False}
+    assert chip["why"] == "With flow off, density continuity cannot be on."
+
+
+def test_ver129_e_the_forms_box_names_the_terms_that_differ_and_puts_them_back(
+    bench: Bench,
+) -> None:
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    location = bench.project.path("physics", bench.name)
+    before = location.read_bytes()
+    assert "composed" not in _notes(bench.pane("equations"))
+    _press(bench, "Advection")
+    note = _notes(bench.pane("equations"))["composed"]
+    assert note["title"] == "1 term differs from epnp-ns"
+    assert note["lines"] == ["Advection is left out."]
+    _press(bench, "Body force")
+    note = _notes(bench.pane("equations"))["composed"]
+    assert note["title"] == "2 terms differ from epnp-ns"
+    assert note["lines"] == ["Advection and Body force are left out."]
+    (action,) = note["actions"]
+    assert action["label"] == "Use every term of epnp-ns"
+    bench.set("equations", action=action["id"])
+    assert location.read_bytes() == before
+    assert "composed" not in _notes(bench.pane("equations"))
 
 
 def test_ver129_a_a_model_of_one_field_offers_no_chip_to_press(bench: Bench) -> None:
     bench.project.models.choose_physics(bench.name, "poisson")
     placed, out = _chips(_scene(bench))
     assert placed
-    for chip in (*placed.values(), *out.values()):
+    switches = [chip for _, chip in _switches(_scene(bench)).values()]
+    assert len(switches) == len(MOVED)
+    for chip in (*placed.values(), *out.values(), *switches):
         assert chip["state"] == "fixed" and chip["why"] and chip["write"] is None
 
 
@@ -1472,7 +1599,15 @@ def test_ver129_b_each_write_a_chip_names_is_undone_by_the_next_byte_for_byte(be
     assert bench.leaf(TERMS_PATH) == [name for name in own if name != "Advection"]
     _press(bench, "Advection")
     assert location.read_bytes() == before
-    assert [chip["name"] for chip in _scene(bench)["offered"]] == ["Extra drift", "Push"]
+    offers = {offer["term"]["name"]: offer for offer in _scene(bench)["offers"]}
+    assert list(offers)[-2:] == ["Extra drift", "Push"]
+    assert (
+        offers["Extra drift"]["package"] == f"{PACKAGE} {VERSION}"
+        and offers["Extra drift"]["latex"]
+    )
+    assert offers["Extra drift"]["goes"] == "Goes to Nernst\N{EN DASH}Planck."
+    assert offers["Push"]["goes"] == "Goes to Nernst\N{EN DASH}Planck and Momentum."
+    assert not offers["Extra drift"]["term"]["verified"]
     _press(bench, "Extra drift")
     assert bench.leaf(TERMS_PATH) == [*own, "Extra drift"]
     placed, _ = _chips(_scene(bench))
@@ -1481,10 +1616,10 @@ def test_ver129_b_each_write_a_chip_names_is_undone_by_the_next_byte_for_byte(be
     assert location.read_bytes() == before
     # A term that needs the flow is not offered as one to add while the flow is off.
     bench.set("equations", field=FLOW, value=False)
-    (push,) = [chip for chip in _scene(bench)["offered"] if chip["name"] == "Push"]
+    push = _chips(_scene(bench))[1]["Push"]
     assert push["write"] is None and push["leads"]["field"] == FLOW
     bench.project.models.choose_physics(bench.name, "pnp")
-    (push,) = [chip for chip in _scene(bench)["offered"] if chip["name"] == "Push"]
+    push = _chips(_scene(bench))[1]["Push"]
     assert (push["state"], push["write"], push["leads"]) == ("fixed", None, None)
     for value in ("Advection", True, [1]):
         with pytest.raises(InvalidValueError, match="Terms is a list of names"):
@@ -1529,15 +1664,15 @@ def test_ver129_b_a_list_the_solve_refuses_is_put_right_by_its_chip(bench: Bench
     body = bench.body()
     body["physics"]["terms"] = own
     location.write_text(yaml.safe_dump(body), encoding="utf-8")
-    chip = _chips(_scene(bench))[1]["Poisson"]
+    chip = _chips(_scene(bench))[0]["Poisson"]
     assert (chip["state"], chip["why"]) == ("off", "Not among this model's terms.")
     _press(bench, "Poisson")
     assert bench.leaf(TERMS_PATH) is None
 
 
 def test_ver129_a_a_list_of_parts_alone_still_draws_a_chip_for_each_term(bench: Bench) -> None:
-    # No equation is written, so a part has no block: the scene must open for its chips to put
-    # the list right. The solve refuses the list, and a press on Body force leads to it.
+    # No equation is written, so each essential one stands unsolved: the scene must open for its
+    # chips to put the list right.
     bench.project.models.choose_physics(bench.name, "pnp-ns")
     every = [term.name for term in declaration("pnp-ns").terms]
     body = bench.body()
@@ -1546,10 +1681,12 @@ def test_ver129_a_a_list_of_parts_alone_still_draws_a_chip_for_each_term(bench: 
     location.write_text(yaml.safe_dump(body), encoding="utf-8")
     _press(bench, "Body force")
     assert bench.leaf(TERMS_PATH) == ["Advection"]
-    placed, out = _chips(_scene(bench))
-    assert not placed and set(out) == set(every)
-    chip = out["Advection"]
-    assert chip["state"] == "fixed" and chip["why"] and chip["write"] is None
+    scene = _scene(bench)
+    placed, out = _chips(scene)
+    assert {*placed, *out} == set(every)
+    assert not any(block["latex"] for block in scene["blocks"])
+    (flux,) = [each for each in scene["blocks"] if each["title"] == "Nernst\N{EN DASH}Planck"]
+    assert [chip["name"] for chip in flux["terms"]] == ["Nernst\N{EN DASH}Planck", "Advection"]
     for name in every:
         if name != "Advection":
             _press(bench, name)

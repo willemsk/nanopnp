@@ -27,6 +27,7 @@ __all__ = [
     "Symbol",
     "Term",
     "Written",
+    "alone",
     "held_by",
     "marked_part",
     "symbols_in",
@@ -297,6 +298,20 @@ def written(
             )
         )
     return tuple(found)
+
+
+def alone(
+    term: Term,
+    *,
+    constant: Collection[str] = (),
+    driver: Literal["average", "ionic_strength"] = "average",
+) -> str:
+    """Return the equation, or the part of one, that a term writes with no part joined to it."""
+    text = _swapped(
+        _filled(term.equation, (), ()),
+        [swap for each in CORRECTED if each in constant for swap in CORRECTED[each].swaps],
+    )
+    return text if driver == "average" else _swapped(text, ((_DRIVER, "I"),))
 
 
 def _filled(equation: str, parts: Sequence[Term], texts: Sequence[str]) -> str:

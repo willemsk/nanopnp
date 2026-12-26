@@ -759,7 +759,7 @@ class Gallery:
         from nanopnp.core.errors import InvalidValueError
         from nanopnp.gui.workbench import scenes
         from nanopnp.physics.registry import declaration
-        from nanopnp.physics.terms import written
+        from nanopnp.physics.terms import alone, written
         from nanopnp.pipeline.case import resolve
 
         project = context.project
@@ -787,7 +787,8 @@ class Gallery:
                 verified=each.term.name != first,
             )
             if each is shown[-1]:
-                lead = {"item": f"physics/{project.items('physics')[0]}", "field": "physics.flow"}
+                item = f"physics/{project.items('physics')[0]}"
+                lead = {"item": item, "field": "electrolyte.temperature_K", "label": "Temperature"}
                 own = scenes.EquationTerm(name=each.declared.name, state="on", leads=lead)
             parts = [
                 joined(part.name, [*left_out, part.name], state="on", mark=mark)
@@ -800,14 +801,21 @@ class Gallery:
             tables=[("symbols", "Symbols", ("Symbol", "Meaning", "Unit"), self.symbols(texts))],
             unverified={first: [first]} if shown else None,
             terms=chips,
-            out=[
-                joined(
-                    name,
-                    [other for other in left_out if other != name],
-                    state="off",
-                    why="It is taken out of the gallery's equations.",
+            offers=[
+                scenes.TermOffer(
+                    term=joined(
+                        name,
+                        [other for other in left_out if other != name],
+                        state="off",
+                        why="It is taken out of the gallery's equations.",
+                    ),
+                    latex=alone(term),
+                    goes=f"Goes to {term.joins}.",
+                    package="nanopnp",
                 )
                 for name in left_out
+                for term in declared.terms
+                if term.name == name
             ],
             switch=f"{NAME}/set-term",
             context={"source": NAME},
