@@ -569,7 +569,7 @@ without a root are under `src/nanopnp/`.
 
 **Part 1: the library and the server.**
 
-- [ ] 1. `api/project/exports.py` (`export_figure`, `_palette`, `_drawn`), `api/project/results.py` (`figure`),
+- [x] 1. `api/project/exports.py` (`export_figure`, `_palette`, `_drawn`), `api/project/results.py` (`figure`),
   `api/project/scripts.py`, `cli/workbench.py` (`project figure --positive`) and
   `gui/workbench/suites/analysis.py:export`: a saved figure follows *Charge colours*, with §5.3.5's sentence and
   the guide's page on Analysis (D4; REV-p973-1's lead 1); done when `tests/tier1/api/test_project_exports.py`,

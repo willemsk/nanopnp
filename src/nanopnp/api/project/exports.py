@@ -9,7 +9,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.api.project.folder import ProjectError
 from nanopnp.core.errors import (
@@ -78,6 +78,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "DATA_FORMATS",
+    "Positive",
     "data",
     "drawn_runs",
     "export_data",
@@ -91,6 +92,19 @@ logger = logging.getLogger(__name__)
 
 DATA_FORMATS = {"map": ("npz", "vtu"), "plot": ("csv", "npz")}
 """The suffixes a map's data and a plot's data are saved under."""
+
+type Positive = Literal["blue", "red"]
+"""The colour a positive value takes on a map centred on zero; a negative one takes the other."""
+
+_SIGNED = {"blue": "RdBu", "red": "RdBu_r"}
+
+_BORROWED = {
+    "diverging": "RdBu_r",
+    "diverging_r": "RdBu",
+    "diverging_dark": "RdBu_r",
+    "diverging_dark_r": "RdBu",
+}
+"""Matplotlib's colour map for each that the workbench alone names, its reds and blues kept."""
 
 _BIAS = "boundary_conditions.bias_V"
 
@@ -141,7 +155,7 @@ class _Map:
     panels: tuple[tuple[MapSide, ...], ...]
     titles: tuple[str, ...]
     label: str
-    cmap: str
+    signed: bool
     limits: tuple[float, float]
     window_nm: tuple[float, float, float, float]
     runs: tuple[Path, ...]
@@ -529,13 +543,14 @@ def _residual_note(found: DatasetResiduals, unit: str, factor: float) -> str:
     )
 
 
-def _palette(group: MapGroup, signed: bool) -> str:
+def _palette(group: PlotGroup, signed: bool, positive: Positive) -> str:
     import matplotlib as mpl
 
-    named = group.colour_map
+    named = group.colour_map if isinstance(group, MapGroup) else None
+    named = _BORROWED.get(named or "", named)
     if named and named in mpl.colormaps:
         return named
-    return "RdBu_r" if signed else "viridis"
+    return _SIGNED[positive] if signed else "viridis"
 
 
 def _layers(
@@ -616,7 +631,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
                 ((side,),),
                 (),
                 label,
-                _palette(group, scale.signed),
+                scale.signed,
                 scale.ends,
                 window,
                 runs,
@@ -649,7 +664,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
             panels,
             titles,
             _axis_label(name, unit),
-            _palette(group, signed),
+            signed,
             _ends(both, group, factor, signed),
             window,
             runs,
@@ -672,7 +687,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
         ((side,),),
         (run.name,) if len(runs) > 1 else (),
         _axis_label(name, unit),
-        _palette(group, signed),
+        signed,
         _ends(shown, group, factor, signed),
         window,
         (run,),
@@ -744,9 +759,11 @@ def drawn_runs(owner: ProjectResults, group: str, *, point: int = 0) -> tuple[Pa
 
 
 def _drawn(
-    owner: ProjectResults, group: str, width_mm: float | None, point: int
+    owner: ProjectResults, group: str, width_mm: float | None, point: int, positive: Positive
 ) -> tuple[Figure, str]:
     # The group's figure and the line naming the runs it draws.
+    if positive not in _SIGNED:
+        raise InvalidValueError(f"A positive value is drawn blue or red, not {positive}.")
     found = group_of(owner.read(), group)
     sampled = _sampled(owner, group, point)
     width = float(found.export.width_mm if width_mm is None else width_mm)
@@ -755,7 +772,7 @@ def _drawn(
             sampled.panels,
             width_mm=width,
             label=sampled.label,
-            cmap=sampled.cmap,
+            cmap=_palette(found, sampled.signed, positive),
             limits=sampled.limits,
             titles=sampled.titles,
             window_nm=sampled.window_nm,
@@ -766,7 +783,12 @@ def _drawn(
 
 
 def figure(
-    owner: ProjectResults, group: str, *, width_mm: float | None = None, point: int = 0
+    owner: ProjectResults,
+    group: str,
+    *,
+    width_mm: float | None = None,
+    point: int = 0,
+    positive: Positive = "blue",
 ) -> Figure:
     """Return a plot group drawn by Matplotlib, as :func:`export_figure` saves it.
 
@@ -776,15 +798,18 @@ def figure(
         The figure's width; None takes the group's ``export``.
     point
         The point of a sweep a map draws, 0 for its first.
+    positive
+        The colour a positive value takes on a map that crosses zero, ``blue`` or ``red``; a
+        group that names its colour map keeps it.
 
     Raises
     ------
     ProjectError
         The results hold no such group.
     InvalidValueError
-        The group's entry reads no run.
+        The group's entry reads no run, or ``positive`` is another colour.
     """
-    return _drawn(owner, group, width_mm, point)[0]
+    return _drawn(owner, group, width_mm, point, positive)[0]
 
 
 def export_figure(
@@ -795,6 +820,7 @@ def export_figure(
     width_mm: float | None = None,
     dpi: int | None = None,
     point: int = 0,
+    positive: Positive = "blue",
 ) -> Path:
     """Draw a plot group with Matplotlib and save it under its suffix: PDF, SVG or PNG.
 
@@ -805,16 +831,19 @@ def export_figure(
     ----------
     point
         The point of a sweep a map draws, 0 for its first.
+    positive
+        The colour a positive value takes on a map that crosses zero, as :func:`figure` takes it.
 
     Raises
     ------
     ProjectError
         The results hold no such group.
     InvalidValueError
-        The suffix is not one of PDF, SVG and PNG, or the group's entry reads no run.
+        The suffix is not one of PDF, SVG and PNG, the group's entry reads no run, or
+        ``positive`` is another colour.
     """
     look = group_of(owner.read(), group).export
-    drawn, line = _drawn(owner, group, width_mm, point)
+    drawn, line = _drawn(owner, group, width_mm, point, positive)
     return save_figure(
         drawn, Path(path), dpi=int(look.dpi if dpi is None else dpi), description=line
     )

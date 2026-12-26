@@ -5,16 +5,20 @@ from __future__ import annotations
 import csv
 import json
 import struct
+from collections.abc import Sequence
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 import numpy as np
 import pytest
 
 from nanopnp.api.project import Project, exports
 from nanopnp.api.results import RunData
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import canonical
 from nanopnp.core.quantities import DISPLAY
+from nanopnp.gui.geometry import lookup_table
+from nanopnp.gui.web.analysis import map_palette
 from nanopnp.io.results import (
     Column,
     ComparisonNode,
@@ -269,7 +273,7 @@ def test_ver125_d_a_saved_difference_holds_the_fluids_overlap_in_the_close_ups_c
     near = shown[(grid_r < window[1]) & (grid_z > window[2]) & (grid_z < window[3])]
     reach = float(np.percentile(np.abs(near[np.isfinite(near)]), 99.0))
     assert limits == [pytest.approx((-reach, reach), rel=1e-12)]
-    assert colours == ["RdBu_r"]
+    assert colours == ["RdBu"]
     # A range typed on the group is kept, with no middle colour at a value that is not zero.
     held = grouped.results.read()
     typed = [
@@ -282,6 +286,38 @@ def test_ver125_d_a_saved_difference_holds_the_fluids_overlap_in_the_close_ups_c
     per = 100.0 if view == "relative" else factor
     assert limits[1] == pytest.approx((0.001 * per, 0.002 * per), rel=1e-12)
     assert colours[1] == "viridis"
+
+
+def _hue(colour: Sequence[float]) -> str:
+    return "blue" if colour[2] > colour[0] else "red"
+
+
+@pytest.mark.parametrize("named", [None, "diverging", "diverging_r"])
+@pytest.mark.parametrize("positive", ["blue", "red"])
+def test_ver114_j_a_saved_signed_map_gives_a_positive_value_the_screens_colour(
+    grouped: Project, positive: Literal["blue", "red"], named: str | None
+) -> None:
+    # Drawn the other way round, a saved potential or difference reads with its sign reversed.
+    held = grouped.results.read()
+    chosen = [
+        each.model_copy(update={"colour_map": named}) if each.id == "pair-difference" else each
+        for each in held.plot_groups
+    ]
+    grouped.results.write(held.model_copy(update={"plot_groups": chosen}))
+    try:
+        figure = grouped.results.figure("pair-difference", positive=positive)
+    finally:
+        grouped.results.write(held)
+    drawn = figure.axes[0].collections[0].get_cmap()
+    screen = lookup_table(map_palette(True, named, positive))
+    assert [_hue(drawn(0.0)), _hue(drawn(1.0))] == [_hue(screen[0]), _hue(screen[-1])]
+    if named is None:
+        assert _hue(drawn(1.0)) == positive
+
+
+def test_a_positive_colour_that_is_no_choice_is_refused(grouped: Project) -> None:
+    with pytest.raises(InvalidValueError, match="blue or red"):
+        grouped.results.figure("map", positive="green")  # type: ignore[arg-type]
 
 
 def _png_width(path: Path) -> int:

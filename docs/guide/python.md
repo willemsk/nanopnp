@@ -399,11 +399,12 @@ Path("potential.py").write_text(project.results.notebook("potential"))  # a mari
 - `data(group, point=0)` returns the arrays that `export_data` writes as NPZ: one per column of a
   plot, a row per sample, or a map's nodes, cells, and values. `point` chooses the point of a sweep
   that a map draws.
-- `figure(group, width_mm=None, point=0)` draws the group with Matplotlib (the `plot` extra) at the
-  group's saved width unless you give one; `export_figure` saves the same figure
-  ([A project's plot groups](outputs.md#a-projects-plot-groups)).
-- `script(group, point=0)` returns the short script of the workbench's *Copy Python*, and
-  `notebook(group, point=0)` the notebook of *Open in Marimo*. The notebook finds its project two
+- `figure(group, width_mm=None, point=0, positive="blue")` draws the group with Matplotlib (the
+  `plot` extra) at the group's saved width unless you give one; `export_figure` saves the same figure
+  ([A project's plot groups](outputs.md#a-projects-plot-groups)). `positive` is the colour of a
+  positive value on a map that crosses zero, `"blue"` or `"red"`.
+- `script(group, point=0, positive="blue")` returns the short script of the workbench's *Copy
+  Python*, and `notebook(group, point=0, positive="blue")` the notebook of *Open in Marimo*. The notebook finds its project two
   folders above its own file, so keep it in the project's `notebooks/` folder, where the workbench
   saves it; exporting a project copies that folder. Each refuses a group the results do not hold.
 

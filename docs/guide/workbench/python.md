@@ -18,7 +18,8 @@ no script draws it; save its picture with *Save PNG* on its view.
   plot group by its id and does not spell out its settings, so it reads the group as `results.yaml`
   holds it when the script runs: a plot you change after copying gives a different figure, and one
   you delete stops the script with a message naming it. For a map
-  over a sweep, the script reads the point the scrubber shows.
+  over a sweep, the script reads the point the scrubber shows. Its `POSITIVE` line holds the colour
+  that your *Charge colours* setting gives a positive value; edit it to swap the two colours.
 - **Open in Marimo** saves a [marimo](https://marimo.io) notebook of the same steps as
   `notebooks/<group>.py` in your project and opens it in a new browser tab. Its cells open the project
   from the notebook's own place, name the study and the first run the plot draws, read that run's

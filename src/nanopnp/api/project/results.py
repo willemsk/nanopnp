@@ -932,13 +932,17 @@ class ProjectResults:
         width_mm: float | None = None,
         dpi: int | None = None,
         point: int = 0,
+        positive: exports.Positive = "blue",
     ) -> Path:
         """Draw a plot group with Matplotlib and save it as PDF, SVG or PNG by its suffix.
 
         See :func:`~nanopnp.api.project.exports.export_figure`: None takes the group's
-        ``export``, and each run drawn is named in the file's metadata.
+        ``export``, and each run drawn is named in the file's metadata. ``positive``, ``blue`` or
+        ``red``, colours a positive value on a map that crosses zero.
         """
-        return exports.export_figure(self, group, path, width_mm=width_mm, dpi=dpi, point=point)
+        return exports.export_figure(
+            self, group, path, width_mm=width_mm, dpi=dpi, point=point, positive=positive
+        )
 
     def export_data(self, group: str, path: str | Path, *, point: int = 0) -> Path:
         """Write a plot group's numbers in SI as CSV or NPZ, or a map's as NPZ or VTU, by suffix.
@@ -954,21 +958,30 @@ class ProjectResults:
         """
         return exports.data(self, group, point=point)
 
-    def figure(self, group: str, *, width_mm: float | None = None, point: int = 0) -> Figure:
+    def figure(
+        self,
+        group: str,
+        *,
+        width_mm: float | None = None,
+        point: int = 0,
+        positive: exports.Positive = "blue",
+    ) -> Figure:
         """Return a plot group drawn by Matplotlib, as :meth:`export_figure` saves it.
 
         See :func:`~nanopnp.api.project.exports.figure`: None takes the group's ``export``.
         """
-        return exports.figure(self, group, width_mm=width_mm, point=point)
+        return exports.figure(self, group, width_mm=width_mm, point=point, positive=positive)
 
-    def script(self, group: str, *, point: int = 0) -> str:
+    def script(self, group: str, *, point: int = 0, positive: exports.Positive = "blue") -> str:
         """Return a short script that reads a plot group's numbers and saves its figure by its id.
 
         See :func:`~nanopnp.api.project.scripts.script`.
         """
-        return scripts.script(self, group, name=self._folder.file.name, point=point)
+        return scripts.script(
+            self, group, name=self._folder.file.name, point=point, positive=positive
+        )
 
-    def notebook(self, group: str, *, point: int = 0) -> str:
+    def notebook(self, group: str, *, point: int = 0, positive: exports.Positive = "blue") -> str:
         """Return a Marimo notebook of a plot group's calls, kept in the project's ``notebooks/``.
 
         See :func:`~nanopnp.api.project.scripts.notebook`.
@@ -979,6 +992,7 @@ class ProjectResults:
             name=self._folder.file.name,
             runs=self._runs,
             point=point,
+            positive=positive,
         )
 
     def _runs_of(self, results: ResultsFile, entry: str) -> tuple[Path, ...]:

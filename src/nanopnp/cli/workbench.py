@@ -462,7 +462,7 @@ def _project_figure(args: argparse.Namespace) -> int:
 
     project = Project.open(args.project)
     saved = project.results.export_figure(
-        args.group, args.out, width_mm=args.width_mm, dpi=args.dpi
+        args.group, args.out, width_mm=args.width_mm, dpi=args.dpi, positive=args.positive
     )
     payload: dict[str, Canonicalisable] = {"project": str(project.root), "figure": str(saved)}
     _emit(payload, [f"saved the figure of {args.group} as {saved}"], as_json=_as_json(args))
@@ -576,6 +576,12 @@ def _register_project(subparsers: Subparsers) -> None:
     )
     figure.add_argument(
         "--dpi", type=int, choices=(300, 600), default=None, help="A PNG's resolution."
+    )
+    figure.add_argument(
+        "--positive",
+        choices=("blue", "red"),
+        default="blue",
+        help="The colour of a positive value on a map that crosses zero (default: blue).",
     )
     figure.set_defaults(handler=_project_figure)
 

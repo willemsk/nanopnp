@@ -27,7 +27,14 @@ def _head(owner: ProjectResults, group: str, name: str) -> tuple[str, str]:
     return f'"""{line}, by nanopnp {__version__}."""', found.export.figure
 
 
-def script(owner: ProjectResults, group: str, *, name: str, point: int = 0) -> str:
+def script(
+    owner: ProjectResults,
+    group: str,
+    *,
+    name: str,
+    point: int = 0,
+    positive: exports.Positive = "blue",
+) -> str:
     """Return a script that reads a plot group's numbers and saves its figure, by the group's id.
 
     The script opens the project by its folder, prints each array's name and shape and saves the
@@ -40,6 +47,8 @@ def script(owner: ProjectResults, group: str, *, name: str, point: int = 0) -> s
         The project's name, said in the script's first line.
     point
         The point of a sweep a map draws, 0 for its first.
+    positive
+        The colour a positive value takes on a map that crosses zero, ``blue`` or ``red``.
 
     Raises
     ------
@@ -56,12 +65,14 @@ from nanopnp import Project
 PROJECT = Path({str(owner.root)!r})
 GROUP = {group!r}
 POINT = {int(point)}
+POSITIVE = {positive!r}
 
 project = Project.open(PROJECT)
 data = project.results.data(GROUP, point=POINT)
 for name, values in data.items():
     print(name, values.shape)
-print(project.results.export_figure(GROUP, Path(f"{{GROUP}}.{suffix}"), point=POINT))
+figure = Path(f"{{GROUP}}.{suffix}")
+print(project.results.export_figure(GROUP, figure, point=POINT, positive=POSITIVE))
 """
 
 
@@ -72,6 +83,7 @@ def notebook(
     name: str,
     runs: ProjectRuns,
     point: int = 0,
+    positive: exports.Positive = "blue",
 ) -> str:
     """Return a Marimo notebook of a plot group's calls, which finds its project from its place.
 
@@ -87,6 +99,8 @@ def notebook(
         The project's runs, which find the run's study.
     point
         The point of a sweep a map draws, 0 for its first.
+    positive
+        The colour a positive value takes on a map that crosses zero, ``blue`` or ``red``.
 
     Raises
     ------
@@ -115,10 +129,11 @@ def _():
 
     GROUP = {group!r}
     POINT = {int(point)}
+    POSITIVE = {positive!r}
     STUDY = {study!r}
     RUN = {run!r}
     project = Project.open(Path(__file__).resolve().parent.parent)
-    return GROUP, POINT, RUN, STUDY, project
+    return GROUP, POINT, POSITIVE, RUN, STUDY, project
 
 
 @app.cell
@@ -135,8 +150,8 @@ def _(GROUP, POINT, project):
 
 
 @app.cell
-def _(GROUP, POINT, project):
-    project.results.figure(GROUP, point=POINT)
+def _(GROUP, POINT, POSITIVE, project):
+    project.results.figure(GROUP, point=POINT, positive=POSITIVE)
     return
 
 
