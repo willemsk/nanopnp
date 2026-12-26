@@ -110,7 +110,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 4.4-1 | Equations marks no unverified term, though `kernel.md` asks it | Holds | WP8.27: `EquationBlock.unverified` and *Unverified* beside the block's title, *Terms not verified* for a term with no display record (D14; VER-118 (m), (p)); the chips that switch a term WP8.18 | fixed |
+| 4.4-1 | Equations marks no unverified term, though `kernel.md` asks it | Holds | WP8.27: `EquationBlock.unverified` and *Unverified* beside the block's title, *Terms not verified* for a term with no display record (D14; VER-118 (m), (p)); the chips that switch a term WP8.18, as its round ruled them (WB-156, WB-157; VER-129) | fixed |
 | 4.4-2 | The electrolyte's parameter file picked, or cloned and edited | Holds: a choice | WP8.27: the shipped sets and the project's own, *From this computer…*, *Clone*, and the own set's *Text*, each save a step (D6, D7; RUL-8.27-2; VER-118 (g), (o)) | fixed |
 | 4.4-3 | Its species' parameters summarised; presets | Holds: absent | WP8.27: the folding table *Parameter set*, *All corrections* and *No corrections* (D9; VER-118 (h)) | fixed |
 | 4.4-4 | Controls a model does not read, muted | Partly: held notes, no muting | WP8.27, as 2-4 (D8; RUL-8.27-3; VER-118 (i)); REV-249 stays WP8.17's | fixed |

@@ -8,7 +8,7 @@ Lanes where they pay and a stack of linked pull requests are the author's answer
 RUL-p986-1). It inherits the Phase 8 plan's entry and its criteria 4, 10 and 12, [the audit's ledger](audit-ledger.md)
 (4.4-1), [the kernel's design](../../design/kernel.md) and [the design document](../../design/workbench.md)'s *Later
 tools*. Its rulings are
-[RUL-8.18-1 to RUL-8.18-4](../../../specification/history/wp8.18-the-composers-tool.md).
+[RUL-8.18-1 to RUL-8.18-6](../../../specification/history/wp8.18-the-composers-tool.md).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.18 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer, and where this plan disagrees with it, the plan is wrong.
@@ -464,6 +464,18 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   > `https://claude.ai/artifact/GZrd2ipqhUVpsEFoHWqBBR`. In the seven states, light and dark, K1, K2 and the cut
   > boxes pass.
 
+**Item 12, the screens as ruled** (RUL-8.18-5, RUL-8.18-6; WB-156, WB-157). `EquationsScene.out` and `offered` give way
+to `offers`, a list of `TermOffer(term, latex, goes, package)`. `EquationBlock` gains `switches`, and `EquationTerm` a
+`switch`, a `TermSwitch` with what `_Form.field` says of the path. `physics/coupled.py:equations_of(term)` derives from
+the slots which essential terms' equations a term adds to, and `switch_equation(record)` which equation a switch is set
+at: the momentum's where the switch changes the momentum or no equation, else the first it changes. So Flow, Inertia,
+Variable density and Dielectric forces stand at Momentum, and Density continuity at Velocity continuity. An essential
+term out of force keeps its block, with an empty `latex` and a note, and a model with no momentum has that block too, for
+its locked switches. A switch of one term, set at an equation that the term adds to, is that term's chip; any other has a
+chip of its own, which its terms' chips lead to. A term out of force whose switch stands at its equation is in the column
+too, with a link to the switch in place of *Add*. The form's note `composed` has the action `terms:all`. In
+`commands.ts`, `focusField` looks for a path that no form holds in the view that sets it (`data-control`).
+
 **Item 18, the variant's fit.** `coupled_variant` refuses an added term for which `_unfit(term, declaration(of))` gives
 a reason, in a sentence that names the variant, the term, the base and the reason, and says to add the term to a model
 that has the flow, or to leave out the part that needs it. A term that is out under one setting of its base and in force
@@ -538,7 +550,7 @@ fix is written here once the author has chosen it.
   digest (`/np-gui publish composer`); done when the digest is published. **Executor:** main
 - [x] 10. Compaction checkpoint; the round (D9): the marks collected, the questions asked, the record in
   `docs/design/reviews/`; done when each card has its verdict and each question its answer. **Executor:** main
-- [ ] 11. The rulings (D9, D10): `docs/design/workbench.md` (new rows, *Later tools*, the Equations row of *Tools*),
+- [x] 11. The rulings (D9, D10): `docs/design/workbench.md` (new rows, *Later tools*, the Equations row of *Tools*),
   the ruling record's rows, VER-129 as ruled, `audit-ledger.md`; done when `uv run just docs` passes.
   **Executor:** main
 - [ ] 12. The screens as ruled (D8, D9): the files of items 6 and 7; done when
