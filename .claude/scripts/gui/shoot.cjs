@@ -27,7 +27,7 @@
 // visible match. Exits 0, or 2 if a page failed to load.
 //
 // CommonJS: Playwright is installed globally and found through NODE_PATH, which serves
-// `require` and not `import`.
+// `require` and not `import`. NANOPNP_CHROMIUM names the browser where Playwright has none of its own.
 
 "use strict";
 
@@ -678,7 +678,7 @@ function report(records) {
 
 async function shoot(manifest, out) {
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  const browser = await chromium.launch({ executablePath: process.env.NANOPNP_CHROMIUM || undefined, args: ["--enable-unsafe-swiftshader"] });
   const results = new Array(manifest.length);
   const chains = new Map();
   manifest.forEach((entry, position) => {

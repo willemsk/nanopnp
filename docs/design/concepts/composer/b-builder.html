@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B A builder of two columns</title>
+<link rel="stylesheet" href="../../../../web/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="board.css">
+<script src="../../../../web/vendor/katex/katex.min.js"></script>
+<script src="../library/icons.js"></script>
+<script src="../library/frame.js"></script>
+<style>
+  .build { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px 1fr; background: var(--bg); }
+  .col { min-height: 0; overflow: auto; padding: 8px 12px; }
+  .col + .col { border-left: 1px solid var(--line); }
+  .col > h3 { margin: 2px 0 8px; font-size: 13.5px; }
+  .col .sec { margin: 12px 0 4px; }
+  .search { width: 100%; color: var(--muted); }
+  .part { border: 1px solid var(--line); border-radius: 4px; background: var(--panel); padding: 7px 9px; margin: 6px 0; }
+  .part .top { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+  .part .top .btn, .slot .btn { margin-left: auto; }
+  .part .tex { padding: 4px 0 2px; }
+  .part .to { color: var(--muted); font-size: 12px; }
+  .eq { border: 1px solid var(--line); border-radius: 4px; background: var(--canvas-plot); margin: 0 0 8px; }
+  .eq h4 { margin: 0; padding: 6px 10px 0; font-size: 13px; }
+  .eq .shown { padding: 2px 10px 6px; }
+  .eq .katex-display { margin: 4px 0; }
+  .slots { border-top: 1px solid var(--line); background: var(--panel); padding: 5px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .slot { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--control-edge); border-radius: 4px; padding: 2px 4px 2px 9px; height: 26px; }
+  .slot.fixed { border-color: transparent; color: var(--muted); padding-left: 0; }
+  .slot .x { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; color: var(--muted); }
+  .drop { border: 1px dashed var(--control-edge); border-radius: 4px; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; color: var(--muted); }
+  .drop.over { border: 2px dashed var(--accent); color: var(--accent); background: var(--sel); }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>B · A builder of two columns</h1>
+    <p>The terms you can add stand at the left, by the package they come from. Your model stands at the right, an equation to a card. Drag a term onto its equation or press Add; press the cross to take one out, and it goes back to the left. Only the equation that a term fits takes it.</p>
+    <span class="tag">charged-tube · Advection left out, Extra migration added</span>
+  </div>
+  <div class="screen" data-suite="physics" data-where="Physics" data-project="charged-tube" data-changed="9">
+    <div class="body">
+      <div class="area">
+        <aside class="pane" data-region="tree"><div class="phead">Project</div><div class="pbody tree" data-tree></div></aside>
+        <section class="pane" data-region="properties">
+          <div class="phead"><i data-i="physics" class="s"></i><span class="crumb">charged-tube ›</span> Equations</div>
+          <div class="pbody">
+            <div class="stacked"><label>Shown in</label><span class="box sel">charged-tube</span></div>
+            <div class="sec">Model</div>
+            <div class="stacked"><label>Start from</label><span class="box sel">pnp-ns</span></div>
+            <div class="sec">Switches</div>
+            <div class="stacked"><label>Flow</label><span class="switch on">On</span></div>
+            <div class="stacked"><label>Inertia</label><span class="switch on">On</span></div>
+            <div class="stacked"><label>Log concentrations</label><span class="switch">Off</span></div>
+            <div class="sec">Elements and stabilisation</div>
+            <div class="stacked"><label>Potential, φ</label><span class="box sel">P2</span></div>
+            <div class="stacked"><label>Concentrations, c</label><span class="box sel">P2</span></div>
+            <div class="stacked"><label>Velocity, u</label><span class="box sel">P2</span></div>
+          </div>
+        </section>
+        <section class="views" data-region="views">
+          <div class="tabs"><span class="on">Equations</span></div>
+          <div class="build" data-region="builder">
+            <div class="col">
+              <h3>Terms you can add</h3>
+              <span class="box search"><i data-i="search" class="s"></i>&nbsp;Find a term</span>
+              <div class="sec plain">nanopnp</div>
+              <div class="part">
+                <div class="top">Advection<span class="btn"><i data-i="add" class="s"></i>Add</span></div>
+                <div class="tex" data-tex="- \mathbf{u}\, c_i"></div>
+                <div class="to">Goes to each ion's flux. The flow carries the ions.</div>
+              </div>
+              <div class="sec plain">my-terms 1.0</div>
+              <div class="part">
+                <div class="top">Extra ionic force <span class="unverified">Unverified</span><span class="btn"><i data-i="add" class="s"></i>Add</span></div>
+                <div class="tex" data-tex="\mathbf{f}_2 = - \tfrac{1}{2} ( F \textstyle\sum_i z_i c_i ) \nabla \phi"></div>
+                <div class="to">Goes to the momentum. It needs the flow.</div>
+              </div>
+            </div>
+            <div class="col">
+              <h3>Your model, from pnp-ns</h3>
+              <div class="eq"><h4>Potential</h4>
+                <div class="shown" data-display data-tex="-\nabla \cdot \left( \varepsilon_0 \varepsilon_r \nabla \phi \right) = \rho_{\mathrm{pore}} + F \textstyle\sum_i z_i c_i"></div>
+                <div class="slots"><span class="slot fixed"><i data-i="lock" class="s"></i>Poisson</span></div></div>
+              <div class="eq"><h4>Each ion's flux</h4>
+                <div class="shown" data-display data-tex="\nabla \cdot \mathbf{J}_i = 0, \qquad \mathbf{J}_i = -\bigl[ D_i^0 \nabla c_i + z_i \mu_i^0 c_i \nabla \phi + \tfrac{1}{2} z_i \mu_i c_i \nabla \phi \bigr]"></div>
+                <div class="slots"><span class="slot fixed"><i data-i="lock" class="s"></i>Nernst–Planck</span><span class="slot">Extra migration<span class="x"><i data-i="close" class="s"></i></span></span><span class="drop over">Drop Advection here</span></div></div>
+              <div class="eq"><h4>Momentum</h4>
+                <div class="shown" data-display data-tex="\varrho^0 (\mathbf{u} \cdot \nabla) \mathbf{u} - \nabla \cdot \boldsymbol{\sigma} = - \left( F \textstyle\sum_i z_i c_i \right) \nabla \phi"></div>
+                <div class="slots"><span class="slot fixed"><i data-i="lock" class="s"></i>Momentum</span><span class="slot">Inertia<span class="x"><i data-i="close" class="s"></i></span></span><span class="slot">Body force<span class="x"><i data-i="close" class="s"></i></span></span><span class="drop">Add a force</span></div></div>
+              <div class="eq"><h4>Velocity continuity</h4>
+                <div class="shown" data-display data-tex="\varrho^0 \nabla \cdot \mathbf{u} = 0"></div>
+                <div class="slots"><span class="slot fixed"><i data-i="lock" class="s"></i>Velocity continuity</span></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="board.js"></script>
+</body>
+</html>

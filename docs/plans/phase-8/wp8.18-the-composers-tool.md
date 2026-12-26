@@ -1,6 +1,6 @@
 # WP8.18 — The composer's tool
 
-**Status: planned, not started, 26 December 2026.** Written by Fable 5.2 at high, for the package's signals
+**Status: in progress, 26 December 2026.** Written by Fable 5.2 at high, for the package's signals
 (RUL-p927-1, RUL-p927-2): one helper drafted it (`docs: WP8.18 plan draft`) and, resumed with the author's answers,
 finished it; a fresh helper on Fable 5.2 at high, the author's choice, fixed the findings of
 [the plan's review](../../code_reviews/wp8.18.md).
@@ -451,6 +451,17 @@ is `on` with the write `{field: "out", value: <the names then out>}` or stands `
 which `render_workbench.py` hands to its server; if the server does not load it, draw that card as a third board.
 Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`, on `board.css`.
 
+  > **Outcome — seven states, and four faults that the round's work found.** The package's terms are a fixture of
+  > the renderer's own, `composer_terms.py`, which a server marked `terms` alone installs, because the fixture
+  > distribution of `tests/conftest.py` holds no term that states a force. A seventh state, `composer-force`, shows
+  > such a force with Body force out: the solve applies it while the momentum is written with a zero force.
+  > `composer-left-out` and `composer-force` are 1100 and 1200 pixels high, so that one shot holds an equation and
+  > the lists below it. Fixed on the way: *Equations* stopped on a list of parts alone, which presses reach only
+  > from a list that the solve already refuses; a package's symbol **f**₂ was written **0**₂ while Body force was
+  > out; an unverified chip's name did not begin with the words it shows; and `shoot.cjs` ignored
+  > `NANOPNP_CHROMIUM`. The digest has 11 cards (`docs/design/composer/round-1/`). In the seven states, light and
+  > dark, K1, K2 and the cut boxes pass.
+
 | Part | Items | Writes | Test files |
 |---|---|---|---|
 | 1 | 1 to 5 | `src/nanopnp/{physics,pipeline,io,solve,core,validation,api/project,cli}/`, the readers in `src/nanopnp/gui/` that items 2 and 4 name, `web/tests/answers/`, `specification/05-software-design/`, `docs/guide/{case-files,extensions}.md` | `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_case_terms.py`, `tests/tier2/physics/test_composed_models.py` |
@@ -490,12 +501,12 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `gui/workbench/suites/study.py`, the recorded answers; done when `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_history.py`, `tests/tier1/gui/test_gui_library_side.py`,
   `tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/gui/test_gui_answers.py` pass and
-  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts` still does.
+  `uv run just web-test tests/views/equations.test.ts tests/suites/physics.test.ts` still does.
   **Executor:** main
 - [x] 7. The first cut on the page (D8): `web/src/scenes.d.ts`, `web/src/frame/Math.tsx`,
   `web/plugins/views/equations/view.ts`, `.claude/scripts/gui/gallery/gallery.py`, the recorded answers and
   `web/tests/writes.json`; done when `tests/tier1/gui/test_gui_answers.py` passes,
-  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts web/tests/writes.test.ts`
+  `uv run just web-test tests/views/equations.test.ts tests/suites/physics.test.ts tests/writes.test.ts`
   passes and, `ci`, `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`.
   **Executor:** main
 - [x] 8. Compaction checkpoint. **Executor:** main
@@ -508,7 +519,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   **Executor:** main
 - [ ] 12. The screens as ruled (D8, D9): the files of items 6 and 7; done when
   `tests/tier1/gui/test_gui_physics_side.py` and
-  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts` pass and, `ci`,
+  `uv run just web-test tests/views/equations.test.ts tests/suites/physics.test.ts` pass and, `ci`,
   `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`. **Executor:** main
 - [ ] 13. Compaction checkpoint. **Executor:** main
 - [ ] 14. The measures (criterion 4): the round's states kept in `physics.states.json`; a `RUN`, a miss fixed or
