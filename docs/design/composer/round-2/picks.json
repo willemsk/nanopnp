@@ -1,0 +1,240 @@
+{
+  "title": "Composing a physics model",
+  "lede": "These are the screens built from your answers of the last round. The first card shows the whole screen. The others show one change each, most of them beside the earlier version. Mark each one keep, drop or change, and write a note first if you have one.",
+  "round": 2,
+  "label": "Round 2, the composer as ruled",
+  "earlier": {
+    "render": "docs/design/composer/round-1/shots",
+    "label": "Round 1, the working cut"
+  },
+  "unjudged": {
+    "patterns": [
+      "frame-*-dark"
+    ],
+    "why": "Dark is not this round's question: each dark screen was measured for contrast and targets."
+  },
+  "picks": [
+    {
+      "id": "whole",
+      "kind": "feel",
+      "shot": "frame-composer-left-out-light",
+      "title": "The composer as you ruled it",
+      "question": "The model stands at the right, one card for each equation, and the terms you can add stand at the left. Is this the screen you asked for?",
+      "hint": "Advection has been taken out here, so it stands in the column at the left. Earlier it went into a list under the last equation.",
+      "stands_for": [
+        "frame-composer-left-out-light",
+        "frame-composer-shipped-light",
+        "frame-equations-light",
+        "frame-composer-refused-light",
+        "frame-composer-shared-light"
+      ],
+      "record": "RUL-8.18-5; WB-156; round 1's chips, builder and left-out."
+    },
+    {
+      "id": "offers",
+      "kind": "detail",
+      "shot": "frame-composer-force-light",
+      "region": [
+        493,
+        122,
+        300,
+        336
+      ],
+      "pad": 0,
+      "title": "A term you can add",
+      "question": "Each term now shows its equation, where it goes, its package and whether a test verifies it, before you add it. Is that enough to choose by?",
+      "hint": "You wrote \"Maybe more info as a tooltip or so?\". It stands in sight, so no tooltip is needed.",
+      "record": "RUL-8.18-5; WB-156; round 1's offered.",
+      "before": {
+        "shot": "frame-composer-force-light",
+        "region": [
+          484,
+          910,
+          400,
+          131
+        ]
+      },
+      "stands_for": [
+        "frame-composer-force-light",
+        "frame-composer-added-light"
+      ]
+    },
+    {
+      "id": "switches",
+      "kind": "detail",
+      "shot": "frame-composer-shipped-light",
+      "region": [
+        793,
+        428,
+        640,
+        178
+      ],
+      "pad": 0,
+      "title": "The switches at their equation",
+      "question": "Flow, Inertia, Variable density and Dielectric forces have left the form and stand under the momentum equation. Is that where you would look for them?",
+      "hint": "A switch says on or off, and a lock marks one that this model fixes. Pointing at a lock gives the reason.",
+      "record": "RUL-8.18-6; WB-157; item 12's choice of the momentum for a switch that changes several equations.",
+      "before": {
+        "shot": "frame-composer-shipped-light",
+        "region": [
+          244,
+          256,
+          230,
+          425
+        ]
+      }
+    },
+    {
+      "id": "differs",
+      "kind": "detail",
+      "shot": "frame-composer-left-out-light",
+      "region": [
+        244,
+        144,
+        230,
+        204
+      ],
+      "pad": 0,
+      "title": "What differs from the registered model",
+      "question": "The box says which terms you changed, and its button puts them all back. Is it clear what the button will do?",
+      "hint": "You asked for a link here. It is drawn as a button, like every other action in a form that changes something.",
+      "record": "RUL-8.18-6; WB-157; the build's choice of a button.",
+      "before": {
+        "shot": "frame-composer-left-out-light",
+        "region": [
+          244,
+          144,
+          230,
+          100
+        ]
+      }
+    },
+    {
+      "id": "flow-off",
+      "kind": "detail",
+      "shot": "frame-composer-flow-off-light",
+      "region": [
+        484,
+        122,
+        950,
+        518
+      ],
+      "pad": 0,
+      "title": "The flow switched off",
+      "question": "Momentum and Velocity continuity keep their cards and say that they are not solved, and the terms that wait for the flow lead you to its switch. Is it clear what is off, and why?",
+      "hint": "Terms that wait for the flow have Go to Flow in place of Add.",
+      "record": "RUL-8.18-6; WB-157; WB-156; item 12's column of terms out by their own switch.",
+      "before": {
+        "shot": "frame-composer-flow-off-light",
+        "region": [
+          484,
+          122,
+          950,
+          518
+        ]
+      }
+    },
+    {
+      "id": "empty",
+      "kind": "detail",
+      "shot": "frame-composer-shipped-light",
+      "region": [
+        484,
+        122,
+        950,
+        300
+      ],
+      "pad": 0,
+      "title": "Nothing left to add",
+      "question": "The column stays when there is nothing to add, and says so. That way the equations do not move aside when you take the first term out. Is that worth the space?",
+      "hint": "",
+      "record": "Item 12's outcome; WB-156."
+    },
+    {
+      "id": "force",
+      "kind": "detail",
+      "shot": "frame-composer-force-light",
+      "region": [
+        793,
+        428,
+        640,
+        178
+      ],
+      "pad": 0,
+      "title": "A force from a package",
+      "question": "Body force is out and a package's force drives the flow. The equation now keeps its force, and the sentence under it names the one that the solve applies. Would you notice it now?",
+      "hint": "Earlier the equation ended in zero.",
+      "record": "RUL-8.18-4; WB-158; round 1's force.",
+      "before": {
+        "shot": "frame-composer-force-light",
+        "region": [
+          484,
+          398,
+          950,
+          148
+        ]
+      }
+    },
+    {
+      "id": "force-alone",
+      "kind": "detail",
+      "shot": "frame-composer-shipped-light",
+      "region": [
+        793,
+        428,
+        640,
+        178
+      ],
+      "pad": 0,
+      "title": "The same sentence for an ordinary model",
+      "question": "The sentence also stands when Body force is the only force, so that its absence means that nothing drives the flow. Do you want to keep it there?",
+      "hint": "",
+      "record": "The build's choice in item 19; WB-158."
+    },
+    {
+      "id": "narrow",
+      "kind": "detail",
+      "shot": "frame-composer-narrow-off-light",
+      "region": [
+        484,
+        76,
+        540,
+        784
+      ],
+      "pad": 0,
+      "title": "A narrow window",
+      "question": "Where the view is narrow, the terms you can add stand above the equations. Is that better than two thin columns?",
+      "hint": "The window is 1024 pixels wide here, with the flow off.",
+      "record": "RUL-8.18-5; WB-156; item 14's first fault.",
+      "stands_for": [
+        "frame-composer-narrow-light",
+        "frame-composer-narrow-off-light"
+      ]
+    },
+    {
+      "id": "refused",
+      "kind": "detail",
+      "shot": "frame-composer-refused-light",
+      "region": [
+        244,
+        140,
+        230,
+        338
+      ],
+      "pad": 0,
+      "title": "A blocked study, and its way out",
+      "question": "The message ends \"or remove Terms\", and the button that does this reads \"Use every term of pnp-ns\". Is it clear that these are the same thing?",
+      "hint": "You kept this message in the last round, before the button existed.",
+      "record": "Item 14's look; WB-157; NUM-18.",
+      "before": {
+        "shot": "frame-composer-refused-light",
+        "region": [
+          244,
+          140,
+          230,
+          212
+        ]
+      }
+    }
+  ]
+}

@@ -260,8 +260,13 @@ in its favour.
 - **Eight doors.** The registrar exposes eight methods—`model`, `variant`, `correction_model`, `steric_model`,
   `stabilisation`, `solver`, `mesher` and `output`—one for each registry selected by a case key, so extension usage is
   always traceable from the case file. Doors for a pore shape, a charge form or a pipeline stage belong to REV-6.17-1.
-  `variant(name, of, add)` appends terms to a coupled model and registers the resulting list as a standalone model; case
-  files do not compose raw terms directly (reserved for Phase 8, BC6).
+  `variant(name, of, add)` appends terms to a coupled model and registers the resulting list as a standalone model.
+- **The door `term`** (WP8.18; RUL-8.18-1). `term(term)` registers one term by itself, and a case composes a coupled
+  model by naming its terms in `physics.terms`, which BC6 had reserved for Phase 8. `physics/registry.py` holds the
+  rules once: `controls(name)` says what switches each term, `composed(of, terms)` builds the list or refuses it, and
+  *Equations* draws from both. One name is one term across every package, and whether a term fits a model is read from
+  the slots it adds to, never declared; a variant whose added term can never fit its base is refused (RUL-8.18-3). An
+  essential term (`KernelTerm.essential`), without which its field's equation is singular, always stays (§5.4.4).
 - **Single load.** `core/extensions.py:load()` reads the entry-point group once per process on any registry access; if
   loading fails, the error is retained so every subsequent read, `nanopnp env`, and every CLI command fail with that
   error and exit code 3.
