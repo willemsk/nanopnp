@@ -18,7 +18,7 @@ set of HTML slides. It asks for no new prose and no new result.
   is the author, for the replan; the page and the slides share one set of figures; the animations
   are showcase cases solved anew and labelled as illustrations; Opus 5.6 at high effort builds; the
   page and the slides are published privately and their source is committed.
-- **The text.** [report.md](report.md) as approved, the writer's commit `ed83736`, which is this
+- **The text.** [report.md](https://github.com/willemsk/nanopnp/blob/98ec6da03dc9b0b67adad15023eac582acad7b6e/docs/plans/sessions/future-directions/report-out/report.md) as approved, the writer's commit `ed83736`, which is this
   branch's copy at `b34c2ac`. Stage 2 changes no word of it.
 - **The figures.** [figures.md](figures.md) specifies 14 static figures, 8 interactive figures and
   4 animations. Each entry's data, axes, *What the reader must read off*, *What would mislead*,

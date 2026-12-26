@@ -6,7 +6,7 @@ all applied here; none changed a decision of the author. This commit precedes th
 file is not edited afterwards: later rulings go in `ruling-N.md` beside it. Planning only, not
 normative requirements: `SPECIFICATION.md` always governs.
 
-The author read [report.md](report.md) and asked on 25 December 2026 for a new version: "The
+The author read [report.md](https://github.com/willemsk/nanopnp/blob/98ec6da03dc9b0b67adad15023eac582acad7b6e/docs/plans/sessions/future-directions/report-out/report.md) and asked on 25 December 2026 for a new version: "The
 report's language should reworded to a more natural, scientific English. […] The report could also
 use more detail on the technical implementation, including the equations used. More figures showing
 the simulation setups themselves are also welcome, such as the actual molecular dynamics system.
@@ -165,7 +165,7 @@ stand in appendix C.
 
 ## Where the numbers come from
 
-- The present [report.md](report.md) with [sources.md](sources.md) is checked. Every number and
+- The present [report.md](https://github.com/willemsk/nanopnp/blob/98ec6da03dc9b0b67adad15023eac582acad7b6e/docs/plans/sessions/future-directions/report-out/report.md) with [sources.md](sources.md) is checked. Every number and
   every qualification that it carries stays right, the corrections of rulings 11 to 13 included. A
   qualification may be reworded or moved to an appendix, and may not disappear.
 - A new number, parameter or equation comes from the same sources, at the commits that the present

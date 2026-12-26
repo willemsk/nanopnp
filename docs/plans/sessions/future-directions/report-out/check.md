@@ -1176,8 +1176,9 @@ on 26 December: "Slides are a bit text heavy, but fine otherwise. Let's keep the
 **Removed,** on the author's word "you may remove the old artifacts when done", and last at
 `98ec6da03`: the first report and its illustrated form, the storyboard and page of the deck of 73
 slides, their exported figures, `build.md`, and the scripts that built only these. The briefs, the
-rulings and the earlier sections of this file name them and are not edited, so read those names at
-that commit.
+rulings and the earlier sections of this file name them, so read those names at that commit. The
+three links of [brief-paper.md](brief-paper.md) and [brief-stage-2.md](brief-stage-2.md) to the
+first report now lead there, and no word of a brief is changed.
 
 **Kept,** because the report and the deck build on them: `sources.md`, `figures.md`, the tables, now
 in `data/`, and the scripts that make and check them, described in `scripts/README.md`.
