@@ -394,8 +394,37 @@ def _small(seconds: float, whole_s: float) -> dict[str, object]:
     }
 
 
+def _computer(entry: Mapping[str, object]) -> dict[str, object]:
+    # Memory is left out: one machine reports it differently from one kernel to the next.
+    machine = entry.get("machine")
+    if isinstance(machine, Mapping):
+        return {"processor": machine.get("processor"), "cores": machine.get("cores")}
+    environment = entry.get("environment")
+    if not isinstance(environment, Mapping):
+        return {}
+    versions = environment.get("versions")
+    platform_name = versions.get("platform") if isinstance(versions, Mapping) else None
+    return {"platform": platform_name, "cores": environment.get("cpu_count")}
+
+
+def _across(entries: Mapping[str, Mapping[str, object]]) -> dict[str, object] | None:
+    # Says so where timed runs name different machines, whose seconds give no speed-up.
+    machines = {name: _computer(entry) for name, entry in entries.items()}
+    first, *others = machines.values()
+    if all(other == first for other in others):
+        return None
+    return {
+        "not_compared": f"The runs {listed(machines)} do not name one machine, so no speed-up is "
+        "given. Time them again on one machine.",
+        "machines": machines,
+    }
+
+
 def judge(tube: Mapping[str, Mapping[str, object]]) -> dict[str, object]:
-    """Judge the held factorisation and the threaded assembly on the three after-runs."""
+    """Judge the held factorisation and the threaded assembly on the three after-runs.
+
+    Where the runs name different machines, only their quantities are compared.
+    """
     plain, fresh, untasked = (tube[name] for name in ("plain", "fresh", "untasked"))
 
     def total(entry: Mapping[str, object], *names: str) -> float:
@@ -405,12 +434,19 @@ def judge(tube: Mapping[str, Mapping[str, object]]) -> dict[str, object]:
     def quantities(entry: Mapping[str, object]) -> Mapping[str, float]:
         return cast(Mapping[str, float], entry["quantities"])
 
+    against_fresh = _largest_difference(quantities(plain), quantities(fresh))
+    against_untasked = _largest_difference(quantities(plain), quantities(untasked))
+    across = _across({"plain": plain, "fresh": fresh, "untasked": untasked})
+    if across is not None:
+        return {
+            **across,
+            "quantities_against_fresh": against_fresh,
+            "quantities_against_untasked": against_untasked,
+        }
     fresh_solve = cast(float, fresh["solve_s"])
     saving = _small(total(fresh, "linear") - total(plain, "linear"), fresh_solve)
     held_peak = cast(float, plain["peak_mb"]) / cast(float, fresh["peak_mb"])
     assembly = total(plain, "jacobian", "residual") / total(untasked, "jacobian", "residual")
-    against_fresh = _largest_difference(quantities(plain), quantities(fresh))
-    against_untasked = _largest_difference(quantities(plain), quantities(untasked))
     return {
         "held_saving": saving,
         "held_peak": held_peak,
@@ -568,7 +604,17 @@ def _ratio(numerator: object, denominator: object) -> float | None:
 def against_umfpack(
     pardiso: Mapping[str, object], umfpack: Mapping[str, object]
 ) -> dict[str, object]:
-    """Return PARDISO's whole solve over UMFPACK's, recorded and not judged (RUL-7.16-4)."""
+    """Return PARDISO's whole solve over UMFPACK's, recorded and not judged (RUL-7.16-4).
+
+    Where the two name different machines, only their quantities are compared.
+    """
+    quantities = _largest_difference(
+        cast(Mapping[str, float], pardiso["quantities"]),
+        cast(Mapping[str, float], umfpack["quantities"]),
+    )
+    across = _across({"pardiso": pardiso, "whole": umfpack})
+    if across is not None:
+        return {**across, "quantities": quantities}
     factorised = cast(Mapping[str, object], pardiso["factorisation"])
     reference = cast(Mapping[str, object], umfpack["factorisation"])
     return {
@@ -576,10 +622,7 @@ def against_umfpack(
         "peak_mb": _ratio(pardiso["peak_mb"], umfpack["peak_mb"]),
         "first_factorisation_s": _ratio(factorised["first_s"], reference["first_s"]),
         "later_factorisation_s": _ratio(factorised["later_median_s"], reference["later_median_s"]),
-        "quantities": _largest_difference(
-            cast(Mapping[str, float], pardiso["quantities"]),
-            cast(Mapping[str, float], umfpack["quantities"]),
-        ),
+        "quantities": quantities,
     }
 
 
@@ -634,7 +677,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         environment = _solve_environment(repository)
         measured = measure_tube(repository, args.variant or ["plain"])
         tube.update(
-            {name: {**entry, "environment": environment} for name, entry in measured.items()}
+            {
+                name: {**entry, "environment": environment, "machine": _machine()}
+                for name, entry in measured.items()
+            }
         )
         record["tube"] = tube
         environments["tube"] = environment
@@ -644,7 +690,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         record["walks"] = measure_walks(repository)
         environments["walks"] = environment_record(repository)
     elif args.variant in (None, ["plain"]):
-        record["whole"] = measure_whole(repository)
+        whole = measure_whole(repository)
+        record["whole"] = whole
+        kept = record.get("pardiso")
+        if isinstance(kept, dict):
+            # Its ratios stood on the solve that this one replaces, perhaps of another machine.
+            kept["against_umfpack"] = against_umfpack(kept, whole)
         environments["whole"] = _solve_environment(repository)
     elif args.variant == ["pardiso"]:
         pardiso = measure_whole(repository, "pardiso")

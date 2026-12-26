@@ -258,6 +258,8 @@ class AttributionReport:
         What the golden did not carry, reported rather than skipped.
     zero_reference_quantities
         Our value of each quantity whose golden value is exactly zero.
+    incomplete
+        Each field and quantity that a rung's run lacks, with those rungs' names; it has no delta.
     """
 
     case: str
@@ -271,6 +273,7 @@ class AttributionReport:
     unavailable_fields: tuple[str, ...] = ()
     unavailable_quantities: tuple[str, ...] = ()
     zero_reference_quantities: Mapping[str, float] = field(default_factory=dict)
+    incomplete: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     def attribution(self, key: str) -> Attribution:
         """Return one key's attribution.
@@ -329,6 +332,7 @@ class AttributionReport:
             "unavailable_fields": list(self.unavailable_fields),
             "unavailable_quantities": list(self.unavailable_quantities),
             "zero_reference_quantities": dict(self.zero_reference_quantities),
+            "incomplete": {key: list(names) for key, names in sorted(self.incomplete.items())},
         }
 
     def markdown(self) -> str:
@@ -404,6 +408,18 @@ class AttributionReport:
                 "- fields: " + (", ".join(f"`{name}`" for name in self.unavailable_fields) or "—"),
                 "- quantities: "
                 + (", ".join(f"`{name}`" for name in self.unavailable_quantities) or "—"),
+            ]
+        if self.incomplete:
+            lines += [
+                "",
+                "## Missing from a run",
+                "",
+                "A delta needs all four rungs, so these have none.",
+                "",
+                *(
+                    f"- `{key}`: missing from {listed(f'`{name}`' for name in names)}"
+                    for key, names in sorted(self.incomplete.items())
+                ),
             ]
         if self.zero_reference_quantities:
             lines += [
@@ -548,12 +564,41 @@ def attribute(
         unavailable_quantities=tuple(
             name
             for name in COMPARED_QUANTITIES
-            if name not in outcomes[0].quantity_errors() and name not in outcomes[0].zero_reference
+            if getattr(golden.quantities, name) is None and not _holding(outcomes, name)
         ),
-        zero_reference_quantities=dict(outcomes[0].zero_reference),
+        zero_reference_quantities={
+            name: value
+            for outcome in reversed(outcomes)
+            for name, value in outcome.zero_reference.items()
+        },
+        incomplete=_incomplete(outcomes, golden),
     )
     report.check_identity()
     return report
+
+
+def _holding(outcomes: Sequence[RungOutcome], name: str) -> set[str]:
+    return {
+        outcome.rung.name
+        for outcome in outcomes
+        if name in outcome.quantity_errors() or name in outcome.zero_reference
+    }
+
+
+def _incomplete(outcomes: Sequence[RungOutcome], golden: Golden) -> dict[str, tuple[str, ...]]:
+    # What some run lacks though the golden, or another run, has it.
+    found: dict[str, tuple[str, ...]] = {}
+    for key in {key for outcome in outcomes for key in outcome.field_errors()}:
+        found[key] = tuple(
+            outcome.rung.name for outcome in outcomes if key not in outcome.field_errors()
+        )
+    for name in COMPARED_QUANTITIES:
+        holding = _holding(outcomes, name)
+        if holding or getattr(golden.quantities, name) is not None:
+            found[name] = tuple(
+                outcome.rung.name for outcome in outcomes if outcome.rung.name not in holding
+            )
+    return {key: names for key, names in found.items() if names}
 
 
 def _check_shared_provenance(outcomes: Sequence[RungOutcome]) -> None:

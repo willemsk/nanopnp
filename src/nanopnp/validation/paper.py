@@ -21,6 +21,7 @@ from nanopnp.core.errors import InvalidValueError, MissingFileError, listed
 from nanopnp.core.hashing import JSONValue, decode_floats
 from nanopnp.core.paths import REFERENCE_DATA_VARIABLE, profile_file, reference_file
 from nanopnp.core.stages import MissingExtraError
+from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.post.qoi import rectification_ratio
 from nanopnp.validation.costs import environment_record
 
@@ -389,7 +390,8 @@ def compare(
     bar
         The mesh-error ladder's record at the centre point.
     context
-        The commit, machine, stabilisation, element count and reference files' digests.
+        The commit the record is written at, the machine, stabilisation, element count and
+        reference files' digests.
     """
     facts = dict(context or {})
     others = _solved(cast(Sequence[Mapping[str, object]], (generated or {}).get("rows") or []))
@@ -401,6 +403,7 @@ def compare(
             "concentration_M": key[0],
             "bias_V": key[1],
             "status": member["status"],
+            "nanopnp": _version_of(member),
         }
         rows.append(row)
         if member["status"] != "ok":
@@ -474,7 +477,7 @@ def _measured(
 def _generated(
     member: Mapping[str, object], ours: Mapping[str, object], paper: Mapping[str, float]
 ) -> dict[str, object]:
-    entry: dict[str, object] = {"status": member["status"]}
+    entry: dict[str, object] = {"status": member["status"], "nanopnp": _version_of(member)}
     if member["status"] != "ok":
         entry["error"] = _error(member)
         return entry
@@ -544,8 +547,8 @@ def markdown(record: Mapping[str, object]) -> str:
     lines = [
         "| c (M) | V (mV) | status | I ours (pA) | I paper (pA) | ΔI | G ours (nS) | ΔG "
         "| t₊ ours | t₊ paper | Δt₊ | Q ours (nm³/ns) | ΔQ | I measured (pA) | Δ ours, measured "
-        "| Δ paper, measured | ΔI generated |",
-        "|" + "---|" * 17,
+        "| Δ paper, measured | ΔI generated | nanopnp |",
+        "|" + "---|" * 18,
     ]
     for row in cast(Sequence[Mapping[str, object]], record["rows"]):
         head = (
@@ -553,8 +556,9 @@ def markdown(record: Mapping[str, object]) -> str:
             f"| {1e3 * float(cast(float, row['bias_V'])):+.0f} | {row['status']} "
         )
         quantities = cast(Mapping[str, Mapping[str, object]], row.get("quantities") or {})
+        version = str(row.get("nanopnp") or "not recorded")
         if not quantities:
-            lines.append(head + "| " + " | ".join([""] * 14) + " |")
+            lines.append(head + "| " + " | ".join([*[""] * 14, version]) + " |")
             continue
         current, conductance = quantities["current_A"], quantities["conductance_S"]
         transport, flow = quantities["transport_number"], quantities["eof_m3_s"]
@@ -579,6 +583,7 @@ def markdown(record: Mapping[str, object]) -> str:
             _banded(measured, "ours_difference", "ours_band") if measured else "",
             _banded(measured, "published_difference", "published_band") if measured else "",
             _banded(other["current_A"]) if other else str(generated.get("status", "")),
+            version,
         ]
         lines.append(head + "| " + " | ".join(cells) + " |")
     lines += ["", "| c (M) | V (mV) | RR ours | RR paper | ΔRR |", "|---|---|---|---|---|"]
@@ -594,6 +599,11 @@ def markdown(record: Mapping[str, object]) -> str:
             f"{head}| {float(cast(float, entry['ours'])):.3f} "
             f"| {float(cast(float, entry['published'])):.3f} | {_banded(entry)} |"
         )
+    lines += [
+        "",
+        f"This table was written at the commit {record.get('commit') or 'unknown'}. The column "
+        "*nanopnp* names the version that solved each point.",
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -759,22 +769,32 @@ def _dataset(directory: Path) -> dict[str, object]:
     return cast(dict[str, object], decode_floats(raw))
 
 
+def _manifest_of(row: Mapping[str, object]) -> Mapping[str, Mapping[str, object]] | None:
+    directory = row.get("directory")
+    if not isinstance(directory, str) or not (Path(directory) / MANIFEST_FILENAME).is_file():
+        return None
+    text = (Path(directory) / MANIFEST_FILENAME).read_text(encoding="utf-8")
+    raw = cast(JSONValue, json.loads(text))
+    return cast(Mapping[str, Mapping[str, object]], decode_floats(raw))
+
+
+def _version_of(row: Mapping[str, object]) -> object:
+    # The record is written after its runs, often on a later commit, so each names its own version.
+    manifest = _manifest_of(row)
+    if manifest is None:
+        return None
+    packages = manifest.get("environment", {}).get("packages")
+    return packages.get("nanopnp") if isinstance(packages, Mapping) else None
+
+
 def _run_facts(dataset: Mapping[str, object]) -> dict[str, object]:
     for row in cast(Sequence[Mapping[str, object]], dataset["rows"]):
-        directory = row.get("directory")
-        if row["status"] == "ok" and isinstance(directory, str):
-            manifest = Path(directory) / "manifest.json"
-            if manifest.is_file():
-                read = cast(
-                    Mapping[str, Mapping[str, object]],
-                    decode_floats(
-                        cast(JSONValue, json.loads(manifest.read_text(encoding="utf-8")))
-                    ),
-                )
-                return {
-                    "stabilisation": read["stabilisation"].get("mode"),
-                    "elements": read["geometry_and_mesh"].get("elements"),
-                }
+        read = _manifest_of(row) if row["status"] == "ok" else None
+        if read is not None:
+            return {
+                "stabilisation": read["stabilisation"].get("mode"),
+                "elements": read["geometry_and_mesh"].get("elements"),
+            }
     return {}
 
 

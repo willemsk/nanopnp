@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -152,6 +153,28 @@ def test_val04_the_verdict_is_strict_at_the_boundary() -> None:
     assert report.attribution("potential").verdict() == "attributed"
 
 
+def test_val01_a_quantity_one_run_lacks_is_listed_with_that_run() -> None:
+    # Dropped with no word, it left a report that read as though the quantity agreed.
+    outcomes = _outcomes([0.1] * 4, [0.1] * 4)
+    outcomes[0] = replace(outcomes[0], quantities=())
+    outcomes[2] = replace(outcomes[2], quantities=(), fields=())
+    report = attribute(outcomes, case="fixture", golden=_golden())
+    assert report.attributions == ()
+    missing = {
+        "current_A": (LADDER[0].name, LADDER[2].name),
+        "potential": (LADDER[2].name,),
+    }
+    assert report.incomplete == missing
+    assert report.summary()["incomplete"] == {key: list(names) for key, names in missing.items()}
+    line = f"- `current_A`: missing from `{LADDER[0].name}` and `{LADDER[2].name}`"
+    assert line in report.markdown().splitlines()
+    # What the golden itself lacks is still told apart from what a run lacks.
+    assert "current_A" not in report.unavailable_quantities
+    assert "eof_m3_s" in report.unavailable_quantities
+    whole = attribute(_outcomes([0.1] * 4, [0.1] * 4), case="fixture", golden=_golden())
+    assert whole.incomplete == {} and "Missing from a run" not in whole.markdown()
+
+
 def _refinement(refinement: str, values: dict[str, object]) -> Golden:
     manifest = GoldenManifest.model_validate(
         {
@@ -229,7 +252,7 @@ def test_val01_ladder_rungs_are_separate_warm_start_components(ladder_plan) -> N
     warning = "\n".join(ladder_plan.warnings)
     assert "numerics.stabilisation" in warning
     assert "numerics.elements.u" in warning
-    assert "cold" in warning
+    assert "solved from scratch: 4 points of this sweep" in warning
 
 
 def test_val01_every_path_the_ladder_writes_is_a_warm_start_barrier() -> None:

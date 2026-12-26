@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ from nanopnp.validation.paper import (
     PUBLISHED_HEADER,
     compare,
     figure,
+    markdown,
     read_measured,
     read_published,
 )
@@ -118,3 +120,27 @@ def test_the_record_keeps_an_unsolved_points_status_and_differs_from_the_publish
     assert ratio["published"] == pytest.approx(243.0860729931185 / 238.0)
     pytest.importorskip("matplotlib")
     assert figure(record, tmp_path / "comparison.svg").stat().st_size > 0
+
+
+def test_each_point_names_the_version_that_solved_it_and_not_the_tables_commit(
+    tmp_path: Path,
+) -> None:
+    # Written on a later commit, the table named that one alone, as if it had made the numbers.
+    dataset = {"rows": [_row(0.5, 0.05), _row(0.5, -0.05)], "seconds": 1.0}
+    for number, (row, version) in enumerate(zip(dataset["rows"], ("0.8.0", None), strict=True)):  # type: ignore[arg-type]
+        run = tmp_path / f"run-{number}"
+        run.mkdir()
+        row["directory"] = str(run)
+        if version is not None:
+            manifest = {"environment": {"packages": {"nanopnp": version}}}
+            (run / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    published = read_published(_paper(tmp_path))
+    record = compare(dataset, None, published, {}, None, context={"commit": "abc123"})
+    reverse, centre = record["rows"]  # type: ignore[misc]
+    assert (centre["nanopnp"], reverse["nanopnp"]) == ("0.8.0", None)
+    text = markdown(record)
+    rows = [line for line in text.splitlines() if line.startswith("| 0.5 | +50 | ok")]
+    assert rows[0].endswith("| 0.8.0 |")
+    header, rule, *_ = text.splitlines()
+    assert header.count("|") == rule.count("|") == rows[0].count("|")
+    assert "written at the commit abc123" in text
