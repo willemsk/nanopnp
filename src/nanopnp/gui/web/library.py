@@ -15,6 +15,7 @@ import yaml
 from nanopnp.api.project import own_outline
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.paths import PRESETS_DIR, library_root, without_root
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.changes import unit_of
@@ -22,7 +23,7 @@ from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import HEADER_KEYS, MODEL_KINDS, ModelKind, leaves, read_model_file
 from nanopnp.io.project import split_item
-from nanopnp.physics.registry import declaration
+from nanopnp.physics.registry import composition, declaration
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
@@ -35,6 +36,7 @@ __all__ = [
     "SOURCES",
     "ListedModel",
     "Listing",
+    "composition_words",
     "difference_row",
     "equations_of",
     "free_name",
@@ -144,6 +146,25 @@ def _equations(name: str) -> str:
         return name
 
 
+def composition_words(model: str, terms: Sequence[str] | None) -> list[str]:
+    """Return what a list of terms leaves out of the registered ``model`` and adds to it, in words.
+
+    Nothing without a list, for a list of the model's own terms, and for a model that no package
+    registers.
+    """
+    if terms is None:
+        return []
+    try:
+        left_out, added = composition(model, terms)
+    except UnknownNameError:
+        return []
+    return [
+        f"{word} {listed_words(names)}"
+        for word, names in (("without", left_out), ("with", added))
+        if names
+    ]
+
+
 def _physics_line(body: Mapping[str, Any], look: Look) -> str:
     model = str(_read(body, "physics.model"))
     try:
@@ -151,7 +172,12 @@ def _physics_line(body: Mapping[str, Any], look: Look) -> str:
     except UnknownNameError:
         unread = frozenset()
     species = (body.get("electrolyte") or {}).get("species")
-    parts = [_equations(model), _salt(species) if species else "salt not set"]
+    terms = _read(body, "physics.terms")
+    parts = [
+        _equations(model),
+        *composition_words(model, terms if isinstance(terms, list) else None),
+        _salt(species) if species else "salt not set",
+    ]
     cis, trans = (
         None if path in unread else _read(body, path) for path in (_CONCENTRATION, _TRANS)
     )

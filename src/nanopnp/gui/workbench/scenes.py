@@ -74,6 +74,7 @@ __all__ = [
     "Contours",
     "CutMark",
     "EquationBlock",
+    "EquationTerm",
     "EquationsScene",
     "Grid",
     "GridLayer",
@@ -692,13 +693,64 @@ class MoleculeScene(_Head):
     drop: MoleculeDrop | None = None
 
 
+class TermWrite(_Head):
+    """What pressing a term's chip sends the scene's write, beside the scene's context."""
+
+    field: str
+    value: bool | list[str] | None
+
+
+class TermLead(_Head):
+    """The field that pressing a term's chip leads to: its item, and its case path."""
+
+    item: str
+    field: str
+
+
+class EquationTerm(_Head):
+    """One term's chip: whether the term is in force, why not, and what a press does.
+
+    Parameters
+    ----------
+    state
+        ``"on"`` or ``"off"``; ``"fixed"`` for a term that nothing switches, whose place says
+        whether it is in force.
+    why
+        Why the term is out of force or fixed; None while it is on.
+    verified
+        Whether an analytic case verifies the term.
+    mark
+        The place of the term in its block's marked equation; None for the block's own term, and
+        for a term with no place there.
+    write
+        What a press sends, or None where it sends nothing.
+    leads
+        The field a press leads to, or None.
+    """
+
+    name: str
+    state: Literal["on", "off", "fixed"]
+    why: str | None = None
+    verified: bool = True
+    mark: int | None = None
+    write: TermWrite | None = None
+    leads: TermLead | None = None
+
+
+class TermWrites(_Head):
+    """The write, ``<plugin>/<name>``, that a chip pressed is sent to."""
+
+    set: str | None = None
+
+
 class EquationBlock(_Head):
     """One equation's LaTeX, the symbols it defines and the notes under it.
 
     It names no clause and no verifying case: the specification's identifiers mean nothing to a
     user, and the documentation's reference lists them. ``unverified`` names the block's terms,
     its own and the parts joined to it, that no analytic case verifies; the view marks the block
-    *Unverified* where it names any.
+    *Unverified* where it names any. ``terms`` holds the chips of the block's terms, its own first,
+    and ``marked`` the equation with the place of each joined part marked by its chip's ``mark``.
     """
 
     id: str
@@ -707,6 +759,8 @@ class EquationBlock(_Head):
     defines: list[str]
     notes: list[str]
     unverified: list[str] = Field(default_factory=list)
+    marked: str = ""
+    terms: list[EquationTerm] = Field(default_factory=list)
 
 
 class SentenceList(_Head):
@@ -726,12 +780,21 @@ class SentenceTable(_Head):
 
 
 class EquationsScene(_Head):
-    """The equations' blocks, then their lists and tables."""
+    """The equations' blocks, the terms not in force, then the lists and tables.
+
+    ``out`` holds the chips of the model's terms that are not in force, and ``offered`` those of
+    the terms that can be added to it. A chip pressed is sent to ``writes.set`` with ``context``
+    and what the chip writes.
+    """
 
     blocks: list[EquationBlock]
     topics: list[str]
     lists: list[SentenceList] = Field(default_factory=list)
     tables: list[SentenceTable] = Field(default_factory=list)
+    out: list[EquationTerm] = Field(default_factory=list)
+    offered: list[EquationTerm] = Field(default_factory=list)
+    writes: TermWrites = Field(default_factory=TermWrites)
+    context: dict[str, str] = Field(default_factory=dict)
 
 
 class TableScene(_Head):
@@ -2127,13 +2190,18 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     ).model_dump(mode="json")
 
 
-def equations(
+def equations(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     written: Iterable[Written],
     *,
     topics: Sequence[str] = (),
     lists: Sequence[tuple[str, Sequence[str]]] = (),
     tables: Sequence[tuple[str, str, Sequence[str], Sequence[Sequence[str]]]] = (),
     unverified: Mapping[str, Sequence[str]] | None = None,
+    terms: Mapping[str, Sequence[EquationTerm]] | None = None,
+    out: Sequence[EquationTerm] = (),
+    offered: Sequence[EquationTerm] = (),
+    switch: str | None = None,
+    context: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Return a model's equations as its terms in force write them, one block each.
 
@@ -2145,6 +2213,12 @@ def equations(
         ``(title, sentences)`` written after the blocks, such as the terms not in force.
     tables
         ``(id, title, columns, rows)`` of sentences written after the lists, such as the symbols.
+    terms
+        The chips of each block's terms, by the block's id.
+    out, offered
+        The chips of the terms not in force, and of those that can be added to the model.
+    switch
+        The write, ``<plugin>/<name>``, that a chip pressed is sent to, with ``context``.
     """
     blocks = []
     for each in written:
@@ -2156,6 +2230,8 @@ def equations(
                 defines=list(each.defines),
                 notes=list(each.notes),
                 unverified=list((unverified or {}).get(each.term.name, ())),
+                marked=each.marked,
+                terms=list((terms or {}).get(each.term.name, ())),
             )
         )
     return _checked(
@@ -2172,6 +2248,10 @@ def equations(
             }
             for key, title, columns, rows in tables
         ],
+        out=list(out),
+        offered=list(offered),
+        writes={"set": switch},
+        context=dict(context or {}),
     ).model_dump(mode="json")
 
 

@@ -6,7 +6,9 @@
    "latex": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
    "defines": [],
    "notes": ["In the electrolyte, $\\varepsilon_{r,f} = \\varepsilon_{r,f}^0$."],
-   "unverified": ["Poisson"]
+   "unverified": ["Poisson"],
+   "marked": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
+   "terms": []
   },
   {
    "id": "Nernst–Planck",
@@ -14,7 +16,9 @@
    "latex": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi - \\mathbf{u}\\, c_i\\bigr] \\end{aligned}",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi \\htmlData{term=0}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
+   "terms": []
   },
   {
    "id": "Momentum",
@@ -22,7 +26,9 @@
    "latex": "\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "defines": ["\\boldsymbol{\\sigma} = -p\\, \\mathbf{I} + \\eta^0 \\left[ \\nabla \\mathbf{u} + (\\nabla \\mathbf{u})^{\\top} \\right]"],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\htmlData{term=0}{\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u}} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
+   "terms": []
   },
   {
    "id": "Velocity continuity",
@@ -30,7 +36,9 @@
    "latex": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
+   "terms": []
   },
   {
    "id": "Body force",
@@ -38,7 +46,9 @@
    "latex": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
+   "terms": []
   },
   {
    "id": "No corrections",
@@ -46,7 +56,9 @@
    "latex": "\\beta_i = 0, \\qquad f^c = f^w = 1",
    "defines": [],
    "notes": ["The model reads no correction and no steric flux."],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\beta_i = 0, \\qquad f^c = f^w = 1",
+   "terms": []
   }
  ],
  "topics": [],
@@ -82,5 +94,9 @@
     ["$\\mathbf{x}$", "position, $(r, z)$", "nm"]
    ]
   }
- ]
+ ],
+ "out": [],
+ "offered": [],
+ "writes": {"set": null},
+ "context": {}
 }

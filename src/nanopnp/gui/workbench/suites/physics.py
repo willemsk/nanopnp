@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import tempfile
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -85,7 +85,13 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import CorrectionDocument, load_corrections, parse_corrections
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY
-from nanopnp.physics.registry import case_model, declaration, role_conditions, terms_in_force
+from nanopnp.physics.registry import (
+    TERMS_PATH,
+    case_model,
+    declaration,
+    role_conditions,
+    terms_in_force,
+)
 from nanopnp.physics.terms import CONDITIONS, symbols_in, written
 from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
 from nanopnp.post.definitions import DefinitionError, field_names
@@ -97,6 +103,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.models import ExposedValue
+    from nanopnp.physics.kernel import KernelTerm
+    from nanopnp.physics.terms import Term, Written
 
 __all__ = ["NAME", "TOPIC", "PhysicsSide"]
 
@@ -121,7 +129,6 @@ WALL_DISTANCE = ("numerics.wall_distance.sources", "numerics.wall_distance.max_d
 UNLISTED = "Not listed while the study is blocked"
 STRAY = "Not a field of this model"
 NOT_APPLIED = "Not applied in this release."
-COMPOSER = "Building a model from terms comes in a later phase. Choose a registered model."
 CANNOT_RUN = "The shown study is blocked with this model"
 SET_FILE = "parameters-file"
 """The field that adds a parameter set from a file, copied into the project's inputs."""
@@ -418,24 +425,8 @@ class PhysicsSide:
     def _write(
         self, context: Context, model: PhysicsModel, field: str, value: object, *, reset: bool
     ) -> None:
-        key = self._key(context, model)
-        if field == SHOWN_IN:
-            studies = model.project.items("study")
-            with self.lock:
-                if isinstance(value, str) and value in studies:
-                    self.shown_in[key] = value
-                elif value is None:
-                    self.shown_in.pop(key, None)
-                else:
-                    raise InvalidValueError(f"The project has no study {value}.")
-            context.changed(TOPIC)
-            return
-        if field == MESH:
-            with self.lock:
-                self.meshed.discard(key)
-                if value:
-                    self.meshed.add(key)
-            context.changed(TOPIC)
+        if field in (SHOWN_IN, MESH):
+            self._show(context, model, field, value)
             return
         if field == EXPOSE:
             self.exposing.expose(model, value)
@@ -443,6 +434,8 @@ class PhysicsSide:
             self.exposing.write(model, field, value, context.look)
         elif field == MODEL:
             model.choose(str(default(MODEL) if value is None else value))
+        elif field == TERMS_PATH:
+            _write_terms(model, value, reset=reset)
         elif field in ORDERS:
             self._orders(model, field, value)
         elif field.startswith(f"{PERMITTIVITIES}."):
@@ -464,6 +457,23 @@ class PhysicsSide:
             raise InvalidValueError(f"Physics' forms have no field {field}.")
         model.dismiss()
         file_changed(context, TOPIC)
+
+    def _show(self, context: Context, model: PhysicsModel, field: str, value: object) -> None:
+        # What the calling tab shows of the model, which no file holds.
+        key = self._key(context, model)
+        studies = model.project.items("study")
+        with self.lock:
+            if field == MESH:
+                self.meshed.discard(key)
+                if value:
+                    self.meshed.add(key)
+            elif isinstance(value, str) and value in studies:
+                self.shown_in[key] = value
+            elif value is None:
+                self.shown_in.pop(key, None)
+            else:
+                raise InvalidValueError(f"The project has no study {value}.")
+        context.changed(TOPIC)
 
     # -- the parameter set -------------------------------------------------------------------
 
@@ -866,17 +876,12 @@ class _Form:
                 )
             )
         switches = [record.path for record in SWITCHES]
-        rest = [path for path in self.tool.fields if path not in (MODEL, *switches)]
+        rest = [path for path in self.tool.fields if path not in (MODEL, TERMS_PATH, *switches)]
         return [
             FormSection(title="Model", fields=[self.field(MODEL)], notes=notes),
             FormSection(title="Switches", fields=[self.field(path) for path in switches]),
             FormSection(
                 title="Elements and stabilisation", fields=[self.field(path) for path in rest]
-            ),
-            FormSection(
-                notes=[
-                    FormNote(id="composer", tone="info", lines=[COMPOSER], terms=["later-phase"])
-                ]
             ),
         ]
 
@@ -1179,31 +1184,16 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
         constant=model.constant(),
         driver="ionic_strength" if driver == "ionic_strength" else "average",
     )
-    # A term's clause and its verifying case are the specification's: a user reads neither.
-    off = [(term, model.term_state(term)) for term in records]
-    lists: list[tuple[str, list[str]]] = []
-    if any(why for _, why in off):
-        lists.append(
-            (
-                "Terms not used",
-                [
-                    why if why.startswith(term.name) else f"{term.name}: {why}"
-                    for term, why in off
-                    if why
-                ],
-            )
-        )
+    chips = {term.display.name: _chip(model, term) for term in terms if term.display is not None}
+    states = {term.name: model.term_state(term) for term in records}
+    blocks = _block_terms(shown, [term for term in records if states[term.name] is None], chips)
     # A term no analytic case verifies is marked on its block (FR-45).
-    unchecked = {
-        term.display.name for term in terms if term.display is not None and not term.verified_by
-    }
     marks = {
-        item.term.name: names
-        for item in shown
-        if (
-            names := [term.name for term in (item.declared, *item.joined) if term.name in unchecked]
-        )
+        name: unchecked
+        for name, held in blocks.items()
+        if (unchecked := [each.name for each in held if not each.verified])
     }
+    out = [chips[name] for name, why in states.items() if why is not None]
     texts = [item.equation for item in shown]
     texts += [each for item in shown for each in (*item.defines, *item.notes)]
     tables: list[tuple[str, str, list[str], list[list[str]]]] = [
@@ -1214,27 +1204,40 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
             [[f"${symbol.tex}$", symbol.meaning, symbol.unit] for symbol in symbols_in(texts)],
         )
     ]
+    lists = _fields_said(model, look, tables)
+    return scenes.equations(
+        shown,
+        lists=lists,
+        tables=tables,
+        topics=SCENE_TOPICS,
+        unverified=marks,
+        terms=blocks,
+        out=out,
+        offered=[_chip(model, term) for term in model.offered_terms()],
+        switch=f"{NAME}/set",
+        context={
+            "root": str(model.project.root),
+            "item": f"{NAME}/{model.name}",
+            "tool": "equations",
+        },
+    )
+
+
+# Return what the shown case's fields and corrections are, a list each, and add the fields' table.
+def _fields_said(
+    model: PhysicsModel, look: Look, tables: list[tuple[str, str, list[str], list[list[str]]]]
+) -> list[tuple[str, list[str]]]:
     resolved = model.resolved()
     if resolved is None:
-        lists.append(
-            (
-                "Fields",
-                [
-                    f"{CANNOT_RUN}. The fields are not shown. The equations use the switches "
-                    "of the model."
-                ],
-            )
+        said = (
+            f"{CANNOT_RUN}. The fields are not shown. The equations use the switches of the model."
         )
-        return scenes.equations(
-            shown, lists=lists, tables=tables, topics=SCENE_TOPICS, unverified=marks
-        )
+        return [("Fields", [said])]
     try:
         built = case_model(resolved)
     except (NanopnpError, KeyError, ValueError) as error:
-        lists.append(("Fields", [f"The model does not build: {plain(str(error), look)}"]))
-        return scenes.equations(
-            shown, lists=lists, tables=tables, topics=SCENE_TOPICS, unverified=marks
-        )
+        return [("Fields", [f"The model does not build: {plain(str(error), look)}"])]
+    lists: list[tuple[str, list[str]]] = []
     hidden = [
         term.name for term in terms_in_force(built) if term.display is None and not term.verified_by
     ]
@@ -1258,9 +1261,43 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
     )
     lists.append(("Corrections used", corrections_in_force(resolved) or ["No correction is used."]))
     lists.append(("Stabilisation", [resolved.stabilisation]))
-    return scenes.equations(
-        shown, lists=lists, tables=tables, topics=SCENE_TOPICS, unverified=marks
+    return lists
+
+
+# Return a term's chip as the scene draws it. A file that does not load takes no write.
+def _chip(model: PhysicsModel, term: KernelTerm) -> scenes.EquationTerm:
+    chip = model.chip(term)
+    if not model.loads():
+        return scenes.EquationTerm(
+            name=chip.name, state="fixed", why=unloaded(model), verified=chip.verified
+        )
+    write, leads = chip.write, chip.leads
+    return scenes.EquationTerm(
+        name=chip.name,
+        state=chip.state,
+        why=chip.why,
+        verified=chip.verified,
+        write=None if write is None else scenes.TermWrite(field=write[0], value=write[1]),
+        leads=None if leads is None else scenes.TermLead(item=f"{NAME}/{model.name}", field=leads),
     )
+
+
+# Return each block's chips by the block's id: its own term, then the parts, each with its mark. A
+# term in force that joins no equation has no place of its own: its chip stands in its host's block.
+def _block_terms(
+    shown: Sequence[Written], in_force: Sequence[Term], chips: Mapping[str, scenes.EquationTerm]
+) -> dict[str, list[scenes.EquationTerm]]:
+    blocks: dict[str, list[scenes.EquationTerm]] = {}
+    placed: dict[str, str] = {}
+    for item in shown:
+        own = blocks[item.term.name] = [chips[item.declared.name]]
+        for mark, part in enumerate(item.joined):
+            own.append(chips[part.name].model_copy(update={"mark": mark}))
+        placed |= {each.name: item.term.name for each in (item.declared, *item.joined)}
+    for term in in_force:
+        if term.name not in placed:
+            blocks[placed.get(term.joins or "", next(iter(blocks)))].append(chips[term.name])
+    return blocks
 
 
 # Return a field's name as a formula reads it: a vector's by its components.
@@ -1321,6 +1358,22 @@ def _write_table(model: PhysicsModel, path: str, table: dict[str, Any]) -> None:
         models.set_value("physics", model.name, path, table)
     else:
         models.set_values("physics", model.name, {}, defaults=(path,))
+
+
+# Write the list of terms a chip names. None is the registered model's own terms, in a fork too,
+# whose source may hold a list; a reset follows the source again.
+def _write_terms(model: PhysicsModel, value: object, *, reset: bool) -> None:
+    models = model.project.models
+    if reset:
+        models.set_values("physics", model.name, {}, resets=(TERMS_PATH,))
+    elif value is None:
+        models.set_values("physics", model.name, {}, defaults=(TERMS_PATH,))
+    elif isinstance(value, list) and all(isinstance(each, str) for each in value):
+        models.set_value("physics", model.name, TERMS_PATH, value)
+    else:
+        raise InvalidValueError(
+            f"{FIELDS[TERMS_PATH].label} is a list of names, not {text_of(value)}."
+        )
 
 
 def _paths() -> frozenset[str]:

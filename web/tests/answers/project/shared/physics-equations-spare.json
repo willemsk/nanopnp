@@ -6,7 +6,11 @@
    "latex": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\langle c \\rangle, \\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\langle c \\rangle, \\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
+   "terms": [
+    {"name": "Poisson", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null}
+   ]
   },
   {
    "id": "Nernst–Planck",
@@ -14,7 +18,32 @@
    "latex": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i(\\langle c \\rangle, d)\\, \\nabla c_i + z_i\\, \\mu_i(\\langle c \\rangle, d)\\, c_i \\nabla \\phi \\\\ &\\qquad + D_i(\\langle c \\rangle, d)\\, \\beta_i\\, c_i - \\mathbf{u}\\, c_i\\bigr] \\end{aligned}",
    "defines": ["\\beta_i = \\frac{a_i^3}{a_0^3}\\, \\frac{\\sum_j N_A a_j^3\\, \\nabla c_j}{1 - \\sum_j N_A a_j^3\\, c_j}"],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i(\\langle c \\rangle, d)\\, \\nabla c_i + z_i\\, \\mu_i(\\langle c \\rangle, d)\\, c_i \\nabla \\phi \\\\ &\\qquad \\htmlData{term=0}{+ D_i(\\langle c \\rangle, d)\\, \\beta_i\\, c_i} \\htmlData{term=1}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
+   "terms": [
+    {"name": "Nernst–Planck", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null},
+    {
+     "name": "Steric flux",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": null,
+     "leads": {"item": "physics/spare", "field": "electrolyte.corrections.steric.model"}
+    },
+    {
+     "name": "Advection",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 1,
+     "write": {
+      "field": "physics.terms",
+      "value": ["Poisson", "Nernst–Planck", "Steric flux", "Dielectric decrement", "Momentum", "Inertia", "Velocity continuity", "Variable density", "Density continuity", "Body force", "Dielectric-gradient force", "Corrections"]
+     },
+     "leads": null
+    }
+   ]
   },
   {
    "id": "Momentum",
@@ -22,7 +51,20 @@
    "latex": "\\varrho\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "defines": ["\\boldsymbol{\\sigma} = -p\\, \\mathbf{I} + \\eta(\\langle c \\rangle, d) \\left[ \\nabla \\mathbf{u} + (\\nabla \\mathbf{u})^{\\top} \\right]"],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\htmlData{term=0}{\\varrho\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u}} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
+   "terms": [
+    {"name": "Momentum", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null},
+    {
+     "name": "Inertia",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": {"field": "physics.inertia", "value": false},
+     "leads": null
+    }
+   ]
   },
   {
    "id": "Velocity continuity",
@@ -30,7 +72,11 @@
    "latex": "\\varrho\\, \\nabla \\cdot \\mathbf{u} = 0",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\varrho\\, \\nabla \\cdot \\mathbf{u} = 0",
+   "terms": [
+    {"name": "Velocity continuity", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null}
+   ]
   },
   {
    "id": "Variable density",
@@ -38,7 +84,19 @@
    "latex": "\\varrho = \\varrho(\\langle c \\rangle)",
    "defines": [],
    "notes": ["Each equation above that writes $\\varrho$ uses it."],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\varrho = \\varrho(\\langle c \\rangle)",
+   "terms": [
+    {
+     "name": "Variable density",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": null,
+     "write": {"field": "physics.variable_density", "value": false},
+     "leads": null
+    }
+   ]
   },
   {
    "id": "Body force",
@@ -46,7 +104,22 @@
    "latex": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
+   "terms": [
+    {
+     "name": "Body force",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": null,
+     "write": {
+      "field": "physics.terms",
+      "value": ["Poisson", "Nernst–Planck", "Steric flux", "Advection", "Dielectric decrement", "Momentum", "Inertia", "Velocity continuity", "Variable density", "Density continuity", "Dielectric-gradient force", "Corrections"]
+     },
+     "leads": null
+    }
+   ]
   },
   {
    "id": "Corrections",
@@ -54,15 +127,15 @@
    "latex": "\\begin{aligned} X(\\langle c \\rangle, d) &= X^0\\, f^c(\\bar{c})\\, f^w(\\bar{d}), \\\\ \\bar{c} &= \\frac{\\langle c \\rangle}{1\\,\\mathrm{M}}, \\qquad \\bar{d} = \\max\\!\\left(\\frac{d}{1\\,\\mathrm{nm}}, 0\\right) \\end{aligned}",
    "defines": [],
    "notes": ["$X$ is $D_i$, $\\mu_i$, $\\varepsilon_{r,f}$, $\\eta$ and $\\varrho$. Each $c_i$ is clamped to $[10^{-6}\\,\\mathrm{M}, c_{\\max}]$ before $\\langle c \\rangle$ is formed. A correction with its bulk part off, or no bulk fit, has $f^c = 1$, and with its wall part off, or no wall fit, $f^w = 1$."],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\begin{aligned} X(\\langle c \\rangle, d) &= X^0\\, f^c(\\bar{c})\\, f^w(\\bar{d}), \\\\ \\bar{c} &= \\frac{\\langle c \\rangle}{1\\,\\mathrm{M}}, \\qquad \\bar{d} = \\max\\!\\left(\\frac{d}{1\\,\\mathrm{nm}}, 0\\right) \\end{aligned}",
+   "terms": [
+    {"name": "Corrections", "state": "fixed", "why": "It adds nothing by itself. It sets how the other terms read their properties.", "verified": true, "mark": null, "write": null, "leads": null}
+   ]
   }
  ],
  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
  "lists": [
-  {
-   "title": "Terms not used",
-   "items": ["Dielectric decrement: Dielectric forces is off.", "Density continuity is off.", "Dielectric-gradient force: Dielectric forces is off."]
-  },
   {
    "title": "Fields",
    "items": ["The shown study is blocked with this model. The fields are not shown. The equations use the switches of the model."]
@@ -108,5 +181,37 @@
     ["$c_{\\max}$", "upper end of the parameter set's fitted concentration range", "mol L⁻¹"]
    ]
   }
- ]
+ ],
+ "out": [
+  {
+   "name": "Dielectric decrement",
+   "state": "off",
+   "why": "Dielectric forces is off.",
+   "verified": true,
+   "mark": null,
+   "write": {"field": "physics.dielectric_gradient_forces", "value": true},
+   "leads": null
+  },
+  {
+   "name": "Density continuity",
+   "state": "off",
+   "why": "Density continuity is off.",
+   "verified": true,
+   "mark": null,
+   "write": {"field": "physics.density_continuity", "value": true},
+   "leads": null
+  },
+  {
+   "name": "Dielectric-gradient force",
+   "state": "off",
+   "why": "Dielectric forces is off.",
+   "verified": true,
+   "mark": null,
+   "write": {"field": "physics.dielectric_gradient_forces", "value": true},
+   "leads": null
+  }
+ ],
+ "offered": [],
+ "writes": {"set": "physics/set"},
+ "context": {"root": "/project", "item": "physics/spare", "tool": "equations"}
 }

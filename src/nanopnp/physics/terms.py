@@ -28,6 +28,7 @@ __all__ = [
     "Term",
     "Written",
     "held_by",
+    "marked_part",
     "symbols_in",
     "written",
 ]
@@ -96,11 +97,13 @@ class Written:
 
     ``term`` is the record written, and ``declared`` the model's own term it is written for: the
     two differ where the corrections' law gives way to the classical record. Where a host is out
-    and its shell is written, both are the first part in it.
+    and its shell is written, both are the first part in it. ``marked`` is the equation with each
+    of ``joined`` marked by its index there, as :func:`marked_part` marks it.
     """
 
     term: Term
     equation: str
+    marked: str
     defines: tuple[str, ...]
     notes: tuple[str, ...]
     joined: tuple[Term, ...]
@@ -192,6 +195,11 @@ def _named(symbols: Iterable[str]) -> str:
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
 
 
+def marked_part(index: int, text: str) -> str:
+    """Return a part of an equation marked for display, which leaves how it is set as it was."""
+    return rf"\htmlData{{term={index}}}{{{text}}}"
+
+
 def written(
     terms: Iterable[Term],
     in_force: Callable[[Term], bool],
@@ -262,14 +270,9 @@ def written(
         if {"diffusivity", "mobility"} <= set(constant):
             # The bracket's coefficients are written without their arguments: a part fits.
             equation = equation.replace(PARTS_BELOW, PARTS)
-        joined_right = [term.equation for term in parts if not term.left]
-        # Two parts or more go on a line of their own, where the host is written in lines.
-        spaced = r" \\ &\qquad " if len(joined_right) > 1 and "aligned" in record.equation else " "
-        right = " ".join(joined_right)
-        left = " ".join(term.equation for term in parts if term.left)
-        equation = equation.replace(PARTS, f"{spaced}{right}" if right else "")
-        equation = equation.replace(PARTS_BELOW, rf" \\ &\qquad {right}" if right else "")
-        equation = equation.replace(LEFT, f"{left} " if left else "")
+        texts = [term.equation for term in parts]
+        marked = _filled(equation, parts, [marked_part(k, text) for k, text in enumerate(texts)])
+        equation = _filled(equation, parts, texts)
         defines = [held(item) for term in (record, *parts) for item in term.defines]
         notes = [reads(term.note) for term in (record, *parts) if term.note and varies(term)]
         # A property held constant is written X^0; where its swap hides it, a note names it.
@@ -286,6 +289,7 @@ def written(
             Written(
                 term=record,
                 equation=driven(held(equation)),
+                marked=driven(held(marked)),
                 defines=tuple(driven(item) for item in defines),
                 notes=tuple(driven(item) for item in notes),
                 joined=tuple(parts),
@@ -295,14 +299,29 @@ def written(
     return tuple(found)
 
 
+def _filled(equation: str, parts: Sequence[Term], texts: Sequence[str]) -> str:
+    # A host's equation with its parts, each as its text writes it, in their places.
+    joined_right = [text for term, text in zip(parts, texts, strict=True) if not term.left]
+    # Two parts or more go on a line of their own, where the host is written in lines.
+    spaced = r" \\ &\qquad " if len(joined_right) > 1 and "aligned" in equation else " "
+    right = " ".join(joined_right)
+    left = " ".join(text for term, text in zip(parts, texts, strict=True) if term.left)
+    equation = equation.replace(PARTS, f"{spaced}{right}" if right else "")
+    equation = equation.replace(PARTS_BELOW, rf" \\ &\qquad {right}" if right else "")
+    return equation.replace(LEFT, f"{left} " if left else "")
+
+
 def _shell(
     host: Term, parts: Sequence[Term], held: Callable[[str], str], driven: Callable[[str], str]
 ) -> Written:
     # A host that is out, as its parts in force write it. Its own definitions leave with it.
-    right = " ".join(term.equation for term in parts)
+    first, *rest = (term.equation for term in parts)
+    first = first.removeprefix("+ ")
+    marks = (marked_part(k, text) for k, text in enumerate(rest))
     return Written(
         term=parts[0],
-        equation=driven(held(host.shell.replace(PARTS, right.removeprefix("+ ")))),
+        equation=driven(held(host.shell.replace(PARTS, " ".join((first, *rest))))),
+        marked=driven(held(host.shell.replace(PARTS, " ".join((first, *marks))))),
         defines=tuple(driven(held(item)) for term in parts for item in term.defines),
         notes=tuple(driven(term.note) for term in parts if term.note),
         joined=tuple(parts[1:]),

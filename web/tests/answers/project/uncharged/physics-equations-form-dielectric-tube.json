@@ -431,28 +431,6 @@
    "actions": [],
    "folds": false,
    "folded": false
-  },
-  {
-   "title": null,
-   "notes": [
-    {
-     "id": "composer",
-     "tone": "info",
-     "title": null,
-     "lines": ["Building a model from terms comes in a later phase. Choose a registered model."],
-     "list": null,
-     "terms": ["later-phase"],
-     "actions": [],
-     "detail": null,
-     "verdict": false,
-     "quiet": false
-    }
-   ],
-   "fields": [],
-   "tables": [],
-   "actions": [],
-   "folds": false,
-   "folded": false
   }
  ]
 }

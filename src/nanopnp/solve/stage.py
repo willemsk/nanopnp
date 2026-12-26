@@ -41,7 +41,7 @@ from nanopnp.numerics.gates import GateViolationError
 from nanopnp.numerics.iterative import IterativeSolveError
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import NewtonDivergenceError
-from nanopnp.physics.registry import TERMS_PATH, declaration
+from nanopnp.physics.registry import TERMS_PATH, composition, declaration
 from nanopnp.solve.continuation import LadderResult, Rung, RungResult, run_ladder
 from nanopnp.solve.state import (
     NEWTON_HISTORY_FILENAME,
@@ -222,9 +222,7 @@ class SolveStage:
         if composed is None:
             return ()
         model = str(parameters["model"])
-        own = [term.name for term in declaration(model).terms]
-        left_out = [name for name in own if name not in composed]
-        added = [name for name in composed if name not in own]
+        left_out, added = composition(model, composed)
         said = [
             f"{words} {', '.join(names)}"
             for words, names in (("leaves out", left_out), ("adds", added))

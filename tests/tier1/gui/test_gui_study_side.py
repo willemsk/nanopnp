@@ -102,7 +102,7 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import PROJECT_FILENAME, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
 from nanopnp.io.stamps import Stamped
-from nanopnp.physics.registry import declaration
+from nanopnp.physics.registry import TERMS_PATH, declaration
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep import cluster
 from nanopnp.sweep.document import Axis, load_sweep
@@ -113,6 +113,7 @@ from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
 from tests import TESTS
 from tests.gui.gui_heard import Call, formed, redrawn
 from tests.gui.gui_server import fixture_project, until
+from tests.tier1.pipeline.test_extensions import _added, _declared, isolated  # noqa: F401
 
 BIAS = "boundary_conditions.bias_V"
 LATER = 10.0 * POLL_S
@@ -3048,6 +3049,29 @@ def test_ver121_h_before_the_run_says_what_preflight_gives_and_overviews_physics
         assert corrections[name] == ("off" if choice.model == "none" else written), name
     steric = held.steric.model
     assert corrections["Steric flux"] == ("off" if steric == "none" else steric)
+
+
+@pytest.mark.usefixtures("isolated")
+def test_ver129_e_a_composed_model_is_told_by_the_terms_it_leaves_out_and_adds(
+    mapped: Mapped,
+) -> None:
+    # A run of a composed model named by its base alone reads as a run of the registered model.
+    _declared().term(_added("Extra drift"))
+    project = mapped.project
+    model = str(project.models.physics_case(TUBE).physics.model)
+    own = [term.name for term in declaration(model).terms]
+    project.studies.set_value(TUBE, "numerics.continuation", "none")
+    assert "Terms" not in _before(mapped)["physics"]
+    plain_line = what_it_is(project, "physics", project.path("physics", TUBE), Look())
+    project.models.set_value(
+        "physics", TUBE, TERMS_PATH, [*(name for name in own if name != "Advection"), "Extra drift"]
+    )
+    assert _before(mapped)["physics"]["Terms"] == "without Advection; with Extra drift"
+    title, _, rest = plain_line.partition(", ")
+    composed_line = what_it_is(project, "physics", project.path("physics", TUBE), Look())
+    assert composed_line == f"{title}, without Advection, with Extra drift, {rest}"
+    project.models.set_value("physics", TUBE, TERMS_PATH, own)
+    assert "Terms" not in _before(mapped)["physics"], "a list of its base's own terms"
 
 
 CORRECTIONS = ("Diffusivity", "Mobility", "Viscosity", "Permittivity", "Density", "Steric flux")

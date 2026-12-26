@@ -2,7 +2,7 @@
  {
   "id": "physics:equations",
   "title": "Equations",
-  "paths": ["physics.model", "physics.flow", "physics.variable_density", "physics.inertia", "physics.density_continuity", "physics.dielectric_gradient_forces", "numerics.log_variables", "numerics.elements.phi", "numerics.elements.c", "numerics.elements.u", "numerics.elements.p", "numerics.stabilisation"],
+  "paths": ["physics.model", "physics.terms", "physics.flow", "physics.variable_density", "physics.inertia", "physics.density_continuity", "physics.dielectric_gradient_forces", "numerics.log_variables", "numerics.elements.phi", "numerics.elements.c", "numerics.elements.u", "numerics.elements.p", "numerics.stabilisation"],
   "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:store"]
  },
  {

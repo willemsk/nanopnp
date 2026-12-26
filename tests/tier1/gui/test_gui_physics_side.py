@@ -36,7 +36,14 @@ from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
-from nanopnp.physics.registry import MODELS, declaration, terms_in_force
+from nanopnp.physics.registry import (
+    MODELS,
+    TERMS_PATH,
+    composes,
+    controls,
+    declaration,
+    terms_in_force,
+)
 from nanopnp.physics.terms import written
 from nanopnp.plot.data import mesh_of
 from tests.gui.gui_heard import Call, formed, redrawn
@@ -180,6 +187,10 @@ def test_physics_side_every_tool_path_is_one_field_of_its_form_holding_the_model
             if path in tool.conditional and not idealised:
                 # A wall charge is read beside an idealised pore alone.
                 assert path not in ids, path
+                continue
+            if path == TERMS_PATH:
+                # The chips of the equations' view are its control, so no field shows it.
+                assert path not in ids
                 continue
             if path in ROWS:
                 rows = [each for each in ids if each.startswith(f"{path}.")]
@@ -1276,8 +1287,8 @@ def test_ver127_a_composed_models_equations_are_written_from_its_own_terms(bench
     assert _written_terms(bench) == in_force and "Body force" not in in_force
     scene = bench.side.equations(bench.context(), bench.name)
     assert isinstance(scene, dict)
-    (off,) = [each["items"] for each in scene["lists"] if each["title"] == "Terms not used"]
-    assert "Body force: Not among this model's terms." in off
+    (off,) = [chip for chip in scene["out"] if chip["name"] == "Body force"]
+    assert off["why"] == "Not among this model's terms."
 
     bench.set("equations", field="physics.dielectric_gradient_forces", value=True)
     blocks, in_force = _composed_scene(bench, "Body force")
@@ -1304,3 +1315,240 @@ def test_ver127_a_term_that_states_a_force_is_said_to_need_the_flow(bench: Bench
     assert shown.term_state(pushed.display) == "Flow is off."
     built = shown._own_model()
     assert built is not None and "Push" not in {term.name for term in terms_in_force(built)}
+
+
+FLOW = "physics.flow"
+
+
+def _scene(bench: Bench) -> dict[str, Any]:
+    scene = bench.side.equations(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    return scene
+
+
+def _chips(scene: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    # The chips in the blocks, then those among the terms that are out, by their terms' names.
+    placed = [chip for block in scene["blocks"] for chip in block["terms"]]
+    assert len({chip["name"] for chip in placed}) == len(placed)
+    return {chip["name"]: chip for chip in placed}, {chip["name"]: chip for chip in scene["out"]}
+
+
+def _press(bench: Bench, name: str) -> None:
+    # A chip's write, sent as the page sends it: under the scene's name, with its context.
+    scene = _scene(bench)
+    held = [*scene["out"], *scene["offered"], *(c for b in scene["blocks"] for c in b["terms"])]
+    (chip,) = [each for each in held if each["name"] == name]
+    assert chip["write"] is not None, chip
+    assert scene["writes"] == {"set": "physics/set"}
+    write = bench.side.writes()[scene["writes"]["set"].removeprefix("physics/")]
+    write(bench.context(), **scene["context"], **chip["write"])
+
+
+def _settings(model: str) -> list[tuple[str, bool]]:
+    # Each value of each switch that the model takes, one at a time.
+    taken = declaration(model).switches
+    return [(record.path, value) for record in SWITCHES for value in taken[record.name]]
+
+
+def _unmarked(text: str) -> tuple[str, list[int]]:
+    # An equation with its marks taken out, and the marks in their order.
+    opening, marks = "\\htmlData{term=", []
+    while opening in text:
+        head, _, rest = text.partition(opening)
+        mark, _, rest = rest.partition("}{")
+        depth, end = 1, -1
+        while depth:
+            end += 1
+            depth += {"{": 1, "}": -1}.get(rest[end], 0)
+        marks.append(int(mark))
+        text = head + rest[:end] + rest[end + 1 :]
+    return text, marks
+
+
+def _agrees(bench: Bench, at: object) -> None:
+    # The chips say what the built model assembles, and the marks stand where the parts do.
+    model, scene = bench.model(), _scene(bench)
+    placed, out = _chips(scene)
+    built = model._own_model()
+    assert built is not None, at
+    in_force = {term.name for term in terms_in_force(built) if term.display is not None}
+    assert set(placed) == in_force, at
+    assert not set(placed) & set(out), at
+    assert {*placed, *out} == {term.name for term in model.terms()}, at
+    for block in scene["blocks"]:
+        plain, marks = _unmarked(block["marked"])
+        assert plain == block["latex"], (at, block["id"])
+        assert sorted(marks) == [c["mark"] for c in block["terms"] if c["mark"] is not None], at
+        assert [c["mark"] for c in block["terms"]][:1] == [None], at
+    for name, chip in out.items():
+        assert chip["why"], (at, name)
+
+
+@pytest.mark.parametrize("name", [name for name in MODELS.names() if composes(name)])
+def test_ver129_a_the_chips_in_force_are_the_terms_the_built_model_assembles(
+    bench: Bench, name: str
+) -> None:
+    # A chip that reads on for a term the solve leaves out says that the result holds it.
+    bench.project.models.choose_physics(bench.name, name)
+    if name == "epnp-ns":
+        bench.set("electrolyte", action="preset:all")
+    _agrees(bench, name)
+    for path, value in _settings(name):
+        before = bench.model().own(path)
+        bench.project.models.set_value("physics", bench.name, path, value)
+        _agrees(bench, (path, value))
+        bench.project.models.set_value("physics", bench.name, path, before)
+
+
+@pytest.mark.usefixtures("isolated")
+def test_ver129_a_a_variants_term_that_states_a_force_is_off_with_the_flow(bench: Bench) -> None:
+    pushed = replace(_added("Push", case=""), force=lambda context, side: None)
+    _declared().variant("pnp-ns-pushed", of="pnp-ns", add=(pushed,))
+    bench.project.models.choose_physics(bench.name, "pnp-ns-pushed")
+    _agrees(bench, "on")
+    placed, _ = _chips(_scene(bench))
+    assert placed["Push"]["state"] == "on" and not placed["Push"]["verified"]
+    assert all(chip["verified"] for name, chip in placed.items() if name != "Push")
+    bench.set("equations", field=FLOW, value=False)
+    _agrees(bench, "off")
+    _, out = _chips(_scene(bench))
+    assert (out["Push"]["state"], out["Push"]["why"]) == ("off", "Flow is off.")
+
+
+def test_ver129_a_a_chip_says_what_controls_its_term_and_why(bench: Bench) -> None:
+    models = bench.project.models
+    models.choose_physics(bench.name, "epnp-ns")
+    bench.set("electrolyte", action="preset:all")
+    by = {control.term.name: control for control in controls("epnp-ns")}
+    placed, out = _chips(_scene(bench))
+    assert set(by) == {*placed, *out}
+    for name, chip in (placed | out).items():
+        control = by[name]
+        if control.by == "fixed":
+            assert (chip["state"], chip["why"]) == ("fixed", control.why), name
+            assert (chip["write"], chip["leads"]) == (None, None), name
+        elif control.by == "list":
+            assert (chip["write"]["field"], chip["leads"]) == (TERMS_PATH, None), name
+        elif control.by == "correction":
+            assert chip["write"] is None, name
+            assert chip["leads"] == {"item": bench.item, "field": control.path}, name
+        elif chip["write"] is not None:
+            assert chip["write"] == {"field": control.path, "value": name in out}, name
+        else:
+            assert chip["why"], name
+    # With the flow off, each term of the flow leads to the flow's switch, and none writes.
+    bench.set("equations", field=FLOW, value=False)
+    _, out = _chips(_scene(bench))
+    flow = ("Inertia", "Variable density", "Advection", "Body force", "Momentum")
+    for name in (*flow, "Velocity continuity"):
+        assert out[name] == {
+            "name": name,
+            "state": "off",
+            "why": "Flow is off.",
+            "verified": True,
+            "mark": None,
+            "write": None,
+            "leads": {"item": bench.item, "field": FLOW},
+        }
+
+
+def test_ver129_a_a_model_of_one_field_offers_no_chip_to_press(bench: Bench) -> None:
+    bench.project.models.choose_physics(bench.name, "poisson")
+    placed, out = _chips(_scene(bench))
+    assert placed
+    for chip in (*placed.values(), *out.values()):
+        assert chip["state"] == "fixed" and chip["why"] and chip["write"] is None
+
+
+@pytest.mark.usefixtures("isolated")
+def test_ver129_b_each_write_a_chip_names_is_undone_by_the_next_byte_for_byte(bench: Bench) -> None:
+    _declared().term(_added("Extra drift", case=""))
+    _declared().term(replace(_added("Push"), force=lambda context, side: None))
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    location = bench.project.path("physics", bench.name)
+    before = location.read_bytes()
+    own = [term.name for term in declaration("epnp-ns").terms]
+    _press(bench, "Advection")
+    assert bench.leaf(TERMS_PATH) == [name for name in own if name != "Advection"]
+    _press(bench, "Advection")
+    assert location.read_bytes() == before
+    assert [chip["name"] for chip in _scene(bench)["offered"]] == ["Extra drift", "Push"]
+    _press(bench, "Extra drift")
+    assert bench.leaf(TERMS_PATH) == [*own, "Extra drift"]
+    placed, _ = _chips(_scene(bench))
+    assert (placed["Extra drift"]["state"], placed["Extra drift"]["verified"]) == ("on", False)
+    _press(bench, "Extra drift")
+    assert location.read_bytes() == before
+    # A term that needs the flow is not offered as one to add while the flow is off.
+    bench.set("equations", field=FLOW, value=False)
+    (push,) = [chip for chip in _scene(bench)["offered"] if chip["name"] == "Push"]
+    assert push["write"] is None and push["leads"]["field"] == FLOW
+    bench.project.models.choose_physics(bench.name, "pnp")
+    (push,) = [chip for chip in _scene(bench)["offered"] if chip["name"] == "Push"]
+    assert (push["state"], push["write"], push["leads"]) == ("fixed", None, None)
+    for value in ("Advection", True, [1]):
+        with pytest.raises(InvalidValueError, match="Terms is a list of names"):
+            bench.set("equations", field=TERMS_PATH, value=value)
+
+
+def test_ver129_b_a_fork_of_a_composed_model_reads_every_term_of_its_base_again(
+    bench: Bench,
+) -> None:
+    # A fork that drops its own list reads its source's, which leaves out more than it says.
+    models, name = bench.project.models, "composed-fork"
+    models.choose_physics(bench.name, "epnp-ns")
+    _press(bench, "Advection")
+    models.fork("physics", bench.name, name)
+    fork = Bench(bench.opened)
+    fork.name, fork.item = name, f"physics/{name}"
+    every = {term.name for term in declaration("epnp-ns").terms}
+    try:
+        assert "Advection" in _chips(_scene(fork))[1]
+        _press(fork, "Advection")
+        assert set(fork.model().held_terms()) >= every
+        assert fork.model().own(TERMS_PATH) is None and "terms" in fork.body()["physics"]
+        held = fork.body()
+        _press(fork, "Body force")
+        assert "Body force" in _chips(_scene(fork))[1]
+        _press(fork, "Body force")
+        assert fork.body() == held
+        assert set(fork.model().held_terms()) >= every
+        fork.set("equations", field=TERMS_PATH, reset=True)
+        assert "Advection" in _chips(_scene(fork))[1], "the source's list again"
+    finally:
+        fork.model().forget()
+        models.delete("physics", name)
+
+
+def test_ver129_b_a_list_the_solve_refuses_is_put_right_by_its_chip(bench: Bench) -> None:
+    # The chips are the list's one control, so a file that leaves out an essential term must
+    # not leave its chip fixed.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    location = bench.project.path("physics", bench.name)
+    own = [term.name for term in declaration("epnp-ns").terms if term.name != "Poisson"]
+    body = bench.body()
+    body["physics"]["terms"] = own
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    chip = _chips(_scene(bench))[1]["Poisson"]
+    assert (chip["state"], chip["why"]) == ("off", "Not among this model's terms.")
+    _press(bench, "Poisson")
+    assert bench.leaf(TERMS_PATH) is None
+
+
+def test_ver129_e_another_model_drops_the_list_and_says_so_and_each_undo_restores_it(
+    bench: Bench,
+) -> None:
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    advection = _chips(_scene(bench))[0]["Advection"]
+    step = bench.recorded("equations", **advection["write"])
+    assert step is not None and step.label.startswith("Terms")
+    location = bench.project.path("physics", bench.name)
+    composed = location.read_bytes()
+    bench.set("equations", field=MODEL, value="pnp")
+    listed = _notes(bench.pane("equations"))["chosen"]["list"]
+    (said,) = [line for line in listed if line.startswith("Terms: ")]
+    assert "Body force" in said and "Advection" not in said
+    bench.set("equations", action="undo")
+    assert location.read_bytes() == composed
+    bench.undo()
+    assert bench.leaf(TERMS_PATH) is None

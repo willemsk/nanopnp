@@ -415,6 +415,14 @@ empty table, so that a fork whose source holds a list keeps an explicit null and
 value is refused. `screens.py`'s tool gains the path `physics.terms`, and `_Form._equations` leaves it out of its
 sections, because the chips are its control. Record again each folder that `test_gui_answers.py` names.
 
+  > **Outcome — five additions to the rules above.** `PhysicsModel.chip` holds them. A term that the model can never
+  > hold is `fixed` before rule 1 is asked. Where the file's list disagrees with a term that the list does not
+  > control, as one that lacks Poisson does, the chip is `off` and its write puts the list right, because the chips
+  > are the list's only control. A model that takes no list has `fixed` chips alone, and so has a file that does not
+  > load. A `reset` of `physics.terms` makes a fork read its source's list again. `registry.py:composition` names the
+  > terms left out and added, for the solve's deviation, the Library's description, *Overview* and *Before the run*;
+  > a fork's description still counts its changed values alone.
+
 **Item 7, the page.** `Math.tsx`'s options gain `trust: (context) => context.command === "\\htmlData"`.
 `equations/view.ts` typesets `marked`, keeps `latex` for *Copy LaTeX*, and draws each `EquationTerm` as a `button`
 with `aria-pressed` for `on` and `off`, `aria-disabled` and its `why` as its description for `fixed`, and the
@@ -470,7 +478,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `docs/guide/extensions.md` (the door, and a term's fit); done when `tests/tier2/physics/test_composed_models.py`
   and `tests/tier2/mesh/test_installed_package.py` pass and `uv run just docs` builds. **Executor:** main
 - [x] 5. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
-- [ ] 6. The first cut on the server (D8, D10): `physics/terms.py`, `gui/workbench/scenes.py`,
+- [x] 6. The first cut on the server (D8, D10): `physics/terms.py`, `gui/workbench/scenes.py`,
   `gui/workbench/suites/physics.py`, `gui/web/physics.py`, `gui/web/screens.py`, `gui/web/library.py`,
   `gui/workbench/suites/study.py`, the recorded answers; done when `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_history.py`, `tests/tier1/gui/test_gui_library_side.py`,
