@@ -452,7 +452,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `tests/tier1/physics/test_model_interface.py`, `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_library_side.py`, `tests/tier1/gui/test_gui_study_side.py` and
   `tests/tier1/gui/test_gui_answers.py` pass. **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. VER-128 and the references (D11): `tests/tier2/physics/test_composed_models.py`, `tests/conftest.py`,
   `tests/tier2/mesh/test_installed_package.py` (the third registration), `cli/workbench.py`,
   `specification/07-verification/03-tier-2.md` (VER-128's row names the test file, which VER-79 refuses before it exists),
