@@ -13,7 +13,7 @@ pore, and is led step by step to a conductance. Every empty screen has one butto
 can be deleted, and its runs stay until you clean them up. New physics models start with the published corrections on.
 The guide has a page for each suite.
 
-**Cost.** What is left of it is yours: the marks on one page of screens, and the merge of three linked pull requests.
+**Cost.** What is left is the review of the last of three linked pull requests, and then your merge of the three.
 
 **What could go wrong.** The route points at controls of each screen, so a later change of a screen could break it; a
 test walks the whole route. The clean-up of a deleted study's runs cannot be undone; it always asks.
@@ -38,7 +38,6 @@ test walks the whole route. The clean-up of a deleted study's runs cannot be und
   REV-8.32-7.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Next:** the author's marks on WP8.17's digest, the review of its part 3 and `/np-ship wp 8.17`; then
-  `/np-plan wp 8.18`.
-- **Waiting on the author:** those marks and the merge; and word that their other Colab session has ended, before the
-  chore on the card ([REV-258](../../project/review/REV-258.md)).
+- **Next:** `/np-ship wp 8.17`, which reviews its part 3; then `/np-plan wp 8.18`.
+- **Waiting on the author:** the merge of WP8.17, once it is shipped; and word that their other Colab session has ended,
+  before the chore on the card ([REV-258](../../project/review/REV-258.md)).
