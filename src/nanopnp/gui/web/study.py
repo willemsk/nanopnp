@@ -22,6 +22,7 @@ from nanopnp.api.project.studies import Preflight, StudyValue, described
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import (
     InvalidValueError,
+    MissingFileError,
     NanopnpError,
     Refusal,
     RuledValueError,
@@ -46,8 +47,8 @@ from nanopnp.io.case_paths import UnknownCasePathError, input_paths, schema_defa
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
 from nanopnp.io.models import owner_of as kind_of
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
-from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, record_stamp
-from nanopnp.io.stamps import KEPT_RUNS, Stamped, stamp_of
+from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecordError, read_record, record_stamp
+from nanopnp.io.stamps import KEPT_RUNS, Pauses, Stamped, stamp_of
 from nanopnp.io.variables import unit_symbol
 from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, linked_files, load_sweep
@@ -183,12 +184,27 @@ STAGES: tuple[str, ...] = _ORDER[_ORDER.index("structure") : _ORDER.index("charg
 """The stages a study's build walks, stages 1 to 7, in the order the walk runs them."""
 
 
-_RECORDS: Stamped[RunRecord | None] = Stamped(record_stamp, most=KEPT_RUNS)
+_RECORDS: Stamped[RunRecord] = Stamped(record_stamp, most=KEPT_RUNS)
+
+_UNREAD = Pauses()
 
 
 def record_of(directory: Path) -> RunRecord | None:
-    """Return the run record of ``directory`` as :func:`held_record` does, read once a change."""
-    return _RECORDS(directory, held_record)
+    """Return the run record of ``directory``, read once a change; None where it does not read.
+
+    One that did not read is read again after a pause, since the cause may pass.
+    """
+    stamp = record_stamp(directory)
+    if _UNREAD.waits(directory, stamp):
+        return None
+    try:
+        record = _RECORDS(directory, read_record)
+    except (MissingFileError, RunRecordError):
+        if stamp is not None:
+            _UNREAD.failed(directory, stamp)
+        return None
+    _UNREAD.forget(directory)
+    return record
 
 
 def reached(directory: Path) -> tuple[str, ...]:

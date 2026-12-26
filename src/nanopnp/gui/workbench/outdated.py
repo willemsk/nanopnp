@@ -19,6 +19,7 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import INPUTS_FOLDER, RENAMES_FILENAME, item_folder
 from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.io.stamps import Pauses
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Callable
@@ -52,6 +53,8 @@ class _Kept:
     signature: Hashable
     outside: tuple[Path, ...]
     answer: Staleness
+    # Whether the run or one of its models did not read, so that it is read again after a pause.
+    again: bool = False
 
 
 class Outdated:
@@ -61,7 +64,13 @@ class Outdated:
     answers known, and the watch reads the rest and names :data:`STALE_TOPIC` once it has.
     """
 
-    def __init__(self, later: _Later, opened: Callable[[], Project | None]) -> None:
+    def __init__(
+        self,
+        later: _Later,
+        opened: Callable[[], Project | None],
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._pauses = Pauses(clock)
         self._later = later
         self._opened = opened
         self._lock = threading.Lock()
@@ -88,7 +97,7 @@ class Outdated:
             wanted.update(dict.fromkeys(runs))
         moved: list[Path] = []
         for run, held in asked:
-            if held is None or held.signature != _signature(run, files, held.outside):
+            if self._due(run, held, files):
                 moved.append(run)
             if held is not None:
                 found[run] = held.answer
@@ -107,6 +116,11 @@ class Outdated:
                     self._moved.add(project.root)
         self._watch(project)
         return found
+
+    def _due(self, run: Path, held: _Kept | None, files: Hashable) -> bool:
+        if held is None or held.signature != _signature(run, files, held.outside):
+            return True
+        return held.again and not self._pauses.waits(run, held.signature)
 
     def _read(
         self, project: Project, runs: Sequence[Path], files: Hashable
@@ -128,10 +142,18 @@ class Outdated:
                 yield run
 
         for run, answer in project.runs.each_staleness(each(), read=record_of):
-            # A record this version does not read says nothing of its models.
-            made = _Kept(*taken[run], Staleness() if answer is None else answer)
+            signature, outside = taken[run]
+            again = answer is None or bool(answer.refused)
+            if again:
+                self._pauses.failed(run, signature)
+            else:
+                self._pauses.forget(run)
             with self._lock:
-                self._kept.setdefault(project.root, {})[run] = made
+                kept = self._kept.setdefault(project.root, {})
+                if answer is None:
+                    # A run that does not read says nothing new: its last answer stands.
+                    answer = kept[run].answer if run in kept else Staleness()
+                made = kept[run] = _Kept(signature, outside, answer, again)
             yield run, made
 
     def _watch(self, project: Project) -> None:
@@ -153,7 +175,7 @@ class Outdated:
             held = kept.get(run)
             if not (run / RUN_RECORD_FILENAME).is_file():
                 self._forget(project.root, run)
-            elif held is None or held.signature != _signature(run, files, held.outside):
+            elif self._due(run, held, files):
                 asked.append(run)
         read = 0
         if not asked:
@@ -200,11 +222,14 @@ class Outdated:
     def forget(self, root: Path) -> None:
         """Forget every run asked for of the project at ``root``."""
         with self._lock:
+            for run in self._kept.get(root, {}):
+                self._pauses.forget(run)
             for held in (self._kept, self._wanted, self._told):
                 held.pop(root, None)
             self._moved.discard(root)
 
     def _forget(self, root: Path, run: Path) -> None:
+        self._pauses.forget(run)
         with self._lock:
             for held in (self._kept, self._wanted, self._told):
                 held.get(root, {}).pop(run, None)

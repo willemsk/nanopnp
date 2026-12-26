@@ -101,7 +101,7 @@ from nanopnp.io.case_paths import case_fields
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import PROJECT_FILENAME, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
-from nanopnp.io.stamps import Stamped
+from nanopnp.io.stamps import Pauses, Stamped
 from nanopnp.physics.registry import TERMS_PATH, declaration
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep import cluster
@@ -2033,6 +2033,97 @@ def test_ver124_l_a_shared_file_saved_between_two_runs_makes_the_second_read_aga
     assert asked == [*runs, *runs]
     held.of(bench.project, runs)
     assert asked == [*runs, *runs]
+
+
+def test_ver124_l_a_record_that_did_not_open_is_read_again_after_a_pause_that_doubles(
+    bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A record that a passing fault kept shut stayed out of every list until it was written again.
+    now = [0.0]
+    monkeypatch.setattr(study_logic, "_UNREAD", Pauses(lambda: now[0]))
+    run = tmp_path / "run"
+    shutil.copytree(bench.model().records()[0], run)
+    record = run / RUN_RECORD_FILENAME
+    whole, stamp = record.read_bytes(), record.stat()
+
+    def written(content: bytes, seconds: int = 0) -> None:
+        with record.open("r+b") as file:
+            file.write(content.ljust(len(whole)))
+        os.utime(record, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + seconds * 1_000_000_000))
+
+    opened: list[float] = []
+    read_record = study_logic.read_record
+
+    def counted(directory: Path) -> object:
+        opened.append(now[0])
+        return read_record(directory)
+
+    monkeypatch.setattr(study_logic, "read_record", counted)
+    written(b"{")
+    for tenth in range(2000):
+        now[0] = tenth / 10
+        assert study_logic.record_of(run) is None
+    assert opened == [0.0, 1.0, 3.0, 7.0, 15.0, 31.0, 63.0, 123.0, 183.0]
+    # Whole again under the same stamp: read once the pause has passed, and not before.
+    written(whole)
+    now[0] = 242.9
+    assert study_logic.record_of(run) is None
+    now[0] = 243.0
+    assert study_logic.record_of(run) == read_record(run)
+    study_logic.record_of(run)
+    assert opened[-2:] == [183.0, 243.0]
+    # One written anew is read at once, whatever is left of its pause.
+    written(b"{", 2)
+    assert study_logic.record_of(run) is None
+    written(whole, 4)
+    assert study_logic.record_of(run) == read_record(run)
+
+
+def test_ver124_l_a_run_that_could_not_be_compared_keeps_its_answer_and_is_read_again(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A run whose files refused once read as current for good.
+    now = [0.0]
+    run = bench.model().records()[0]
+    each_staleness = ProjectRuns.each_staleness
+    asked: list[float] = []
+    refuses = [False]
+
+    def once(
+        self: ProjectRuns,
+        runs: Iterable[Path],
+        **read: Any,  # noqa: ANN401
+    ) -> Iterator[tuple[Path, Staleness | None]]:
+        for each, found in each_staleness(self, runs, **read):
+            asked.append(now[0])
+            yield each, None if refuses[0] else found
+
+    monkeypatch.setattr(ProjectRuns, "each_staleness", once)
+    monkeypatch.setattr(outdated, "READ_S", 60.0)
+    held = outdated.Outdated(bench.opened.later, lambda: bench.project, clock=lambda: now[0])
+
+    def answer() -> Staleness:
+        return held.of(bench.project, (run,))[run]
+
+    assert not answer().stale
+    with _edited(bench, radius_nm=32.0):
+        first = answer()
+        assert first.stale and len(asked) == 2
+        with _edited(bench, radius_nm=33.0):
+            refuses[0] = True
+            assert answer() == first and len(asked) == 3
+            refuses[0] = False
+            now[0] = 0.9
+            assert answer() == first and len(asked) == 3
+            now[0] = 1.0
+            assert STALE_TOPIC in bench.due()
+            assert answer().changes[0][-1] == 33.0 and asked[3:] == [1.0]
+        # A model that did not read is read again too, its refusal shown meanwhile.
+        with _edited(bench, radius_nm="wide"):
+            assert answer().refused and len(asked) == 5
+            assert answer().refused and len(asked) == 5
+            now[0] = 2.0
+            assert answer().refused and len(asked) == 6
 
 
 def test_study_side_a_run_is_read_again_where_a_file_beside_the_projects_folders_moves(
