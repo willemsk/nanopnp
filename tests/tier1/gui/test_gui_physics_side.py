@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.paths import correction_file
 from nanopnp.gui.web import physics
 from nanopnp.gui.web.fields import FIELDS, label_of
@@ -1404,7 +1404,8 @@ def _unmarked(text: str) -> tuple[str, list[int]]:
 
 
 def _agrees(bench: Bench, at: object) -> None:
-    # The chips say what the built model assembles, and the marks stand where the parts do.
+    # The chips say what the built model assembles, the momentum names each force of it, and the
+    # marks stand where the parts do.
     model, scene = bench.model(), _scene(bench)
     placed, out = _chips(scene)
     built = model._own_model()
@@ -1428,6 +1429,16 @@ def _agrees(bench: Bench, at: object) -> None:
         assert bool(block["latex"]) or block["notes"], (at, block["id"])
     for name, chip in out.items():
         assert chip["why"], (at, name)
+    # Read from the built model's own force densities, less the inertia, which the left side writes.
+    forces = [t.name for t in terms_in_force(built) if t.force is not None and t.name != "Inertia"]
+    (momentum,) = [block for block in scene["blocks"] if block["title"] == "Momentum"]
+    if momentum["latex"]:
+        what = "this force" if len(forces) == 1 else "these forces"
+        said = [f"The solve applies {what} here: {listed(forces)}."] if forces else []
+        assert momentum["notes"] == said, at
+        assert momentum["latex"].endswith(r"\mathbf{f}" if forces else r"\mathbf{0}"), at
+    else:
+        assert not forces, at
 
 
 @pytest.mark.parametrize("name", [name for name in MODELS.names() if composes(name)])
@@ -1455,6 +1466,9 @@ def test_ver129_a_a_variants_term_that_states_a_force_is_off_with_the_flow(bench
     placed, _ = _chips(_scene(bench))
     assert placed["Push"]["state"] == "on" and not placed["Push"]["verified"]
     assert all(chip["verified"] for name, chip in placed.items() if name != "Push")
+    terms = [term.name for term in declaration("pnp-ns-pushed").terms if term.name != "Body force"]
+    bench.project.models.set_value("physics", bench.name, TERMS_PATH, terms)
+    _agrees(bench, "the package's force alone")
     bench.set("equations", field=FLOW, value=False)
     _agrees(bench, "off")
     _, out = _chips(_scene(bench))

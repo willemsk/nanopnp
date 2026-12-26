@@ -503,8 +503,11 @@ force, run on `pnp-ns` (the momentum's right side, with Body force in and with i
 | An equation for another symbol, `f_2` | `f`, whose equation lacks the term | `0` |
 | Joins Nernst–Planck, as a term with a flux and a force does | `f`, whose equation lacks the term | `0`, and nothing names the force |
 
-`Term` is a display record and does not say that the term states a force; `KernelTerm.slots` does, through `FORCE`. The
-fix is written here once the author has chosen it.
+`Term` is a display record and does not say that the term states a force; `KernelTerm.slots` does, through `FORCE`. As the
+author chose, the screen names the force (RUL-8.18-4; WB-158): `physics/coupled.py:applies_force(term)` reads the slots,
+less a part of the momentum's left side, as the inertia is; `written` takes the names as `forces`, keeps `f` while one is
+in force, and fills the momentum's note `FORCES` with a sentence that names each. The sentence stands wherever a force is
+applied, Body force alone included, so that its absence means that no force drives the flow.
 
 | Part | Items | Writes | Test files |
 |---|---|---|---|
@@ -569,7 +572,7 @@ fix is written here once the author has chosen it.
   §5.5's NOTE on the door, `docs/guide/extensions.md`; done when `tests/tier1/physics/test_composition.py`,
   `tests/tier1/pipeline/test_case_terms.py`, `tests/tier1/pipeline/test_extensions.py` and
   `tests/tier1/gui/test_gui_physics_side.py` pass. **Executor:** main
-- [ ] 19. The momentum never shows a zero force while a package's force is applied (D14; RUL-8.18-4), as the round
+- [x] 19. The momentum never shows a zero force while a package's force is applied (D14; RUL-8.18-4), as the round
   settles it; VER-127 (d) or (g) with it, and the guide; done when `tests/tier1/physics/test_composition.py`,
   `tests/tier1/pipeline/test_extensions.py` and `tests/tier1/gui/test_gui_physics_side.py` pass and the state
   `composer-force` shows it. **Executor:** main
