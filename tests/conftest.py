@@ -841,15 +841,15 @@ def _half(context, side, species):
     return 0.5 * nernst_planck.migration_drift(context, side, species)
 
 
-def _term(case):
+def _term(case, name="Extra migration"):
     shown = Term(
-        "Extra migration",
+        name,
         "PHY-04",
         r"+ \\tfrac{1}{2} z_i\\, \\mu_i\\, c_i \\nabla \\phi",
         joins="Nernst\\N{EN DASH}Planck",
     )
     return KernelTerm(
-        "Extra migration",
+        name,
         "PHY-04",
         shown,
         drift=_half,
@@ -862,6 +862,7 @@ def register(registrar):
     registrar.written_for(0)
     registrar.variant("fixture-pnp", of="pnp", add=(_term("VER-85"),))
     registrar.variant("fixture-pnp-unverified", of="pnp", add=(_term(""),))
+    registrar.term(_term("VER-85", "Extra migration alone"))
 """
 
 

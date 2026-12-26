@@ -8,7 +8,7 @@ import math
 import os
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -59,7 +59,7 @@ electrolyte:
     steric: {{model: none}}
 boundary_conditions: {{bias_V: {bias_V}, ground: cis}}
 physics:
-  model: {model}
+  model: {model}{terms}
   flow: false
   variable_density: false
   inertia: false
@@ -118,12 +118,21 @@ def installed(
 
 
 def _run(
-    installed: Installed, model: str, folder: Path | None = None, label: str = ""
+    installed: Installed,
+    model: str,
+    folder: Path | None = None,
+    label: str = "",
+    terms: Sequence[str] = (),
 ) -> tuple[Path, subprocess.CompletedProcess[str]]:
     case = installed.work / f"{model}.case.yaml"
     case.write_text(
         CASE.format(
-            model=model, mesh=installed.mesh, concentration_M=CONCENTRATION_M, bias_V=BIAS_V
+            model=model,
+            # JSON is YAML, so a name with any character is written whole.
+            terms=f"\n  terms: {json.dumps(list(terms))}" if terms else "",
+            mesh=installed.mesh,
+            concentration_M=CONCENTRATION_M,
+            bias_V=BIAS_V,
         ),
         encoding="utf-8",
     )
@@ -207,6 +216,7 @@ def test_ver85_env_lists_the_installed_registrations(installed: Installed) -> No
     ) == [
         ("model", "fixture-pnp", []),
         ("model", "fixture-pnp-unverified", [ADDED_TERM]),
+        ("term", "Extra migration alone", []),
     ]
 
 

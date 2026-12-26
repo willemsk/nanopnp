@@ -72,6 +72,7 @@ edges:
   - {from: cli, to: geometry, relation: static, finding: null}
   - {from: cli, to: io, relation: static, finding: null}
   - {from: cli, to: mesh, relation: static, finding: null}
+  - {from: cli, to: physics, relation: static, finding: null}
   - {from: cli, to: pipeline, relation: static, finding: null}
   - {from: cli, to: structure, relation: static, finding: null}
   - {from: cli, to: sweep, relation: static, finding: null}
