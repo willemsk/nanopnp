@@ -16,7 +16,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project, ProjectError
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, refusal_of
 from nanopnp.core.paths import config_root
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Rung, Stage, Started
@@ -618,6 +618,89 @@ def test_ver126_p_a_project_waits_for_the_solves_of_the_earlier_one_of_its_folde
     with pytest.raises(InvalidValueError, match="has not stopped yet"):
         side.new_project(_context(opened), str(root))
     assert not root.exists()
+
+
+def test_ver126_p_a_project_another_program_made_keeps_nothing_held_for_the_earlier_one(
+    opened: Opened, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Opened, it showed the looks, the queue and the undo steps of the project that stood there,
+    # and what that one was solving wrote on into it.
+    monkeypatch.setattr(opened_module, "PUMP_S", 0.001)
+    side, named, project = FrameSide(opened, _idle), Named(opened), opened.project
+    assert project is not None and project.identity
+    root, asked, polled = project.root, [], []
+    queue = opened.bench.queue
+    entry = queue.add("charged-tube run", start=_idle, cancel=lambda: asked.append(True))
+    queue.pump()
+
+    def poll() -> None:
+        polled.append(True)
+        if len(polled) == 3:
+            queue.set(entry, "failed", "dropped")
+
+    def filled() -> set[str]:
+        for kind in (*MODEL_KINDS, "study"):
+            assert named.fill(root, kind, "charged-tube")
+        return named.of_folder(root)
+
+    entry.poll = poll
+    held = filled()
+    # The same project opened again keeps what is held for it.
+    side.open_project(_context(opened), str(root))
+    assert (named.of_folder(root), asked, opened.bench.queue) == (held, [], queue)
+    shutil.rmtree(root)
+    made = Project.create(root)
+    side.open_project(_context(opened), str(root))
+    assert (asked, len(polled), entry.status) == ([True], 3, "failed")
+    assert named.of_folder(root) == set() and not opened.bench.queue.entries
+    assert opened.project is not None and opened.project.identity == made.identity
+
+    # One whose earlier solve does not end is not opened, in words that fit an opening.
+    monkeypatch.setattr(opened_module, "VACATE_S", 0.0)
+    opened.bench.queue.add("a job", start=_idle)
+    opened.bench.queue.pump()
+    shutil.rmtree(root)
+    Project.create(root)
+    with pytest.raises(InvalidValueError, match="no project is made or opened there"):
+        side.open_project(_context(opened), str(root))
+
+    # A file without an identity, as an earlier build wrote, is taken for the project held.
+    path = root / PROJECT_FILENAME
+    body = yaml.safe_load(path.read_text(encoding="utf-8"))
+    del body["identity"]
+    path.write_text(yaml.safe_dump(body), encoding="utf-8")
+    held = filled()
+    side.open_project(_context(opened), str(root))
+    assert named.of_folder(root) == held and opened.bench.queue.entries
+
+
+@pytest.mark.parametrize("walk", ["move", "dismiss"])
+def test_ver126_p_a_rename_or_a_values_change_walks_the_builds_as_a_read_adds_one(
+    monkeypatch: pytest.MonkeyPatch, walk: str
+) -> None:
+    # The walk of the live table ended with an error where a read held a new model meanwhile.
+    table: dict[tuple[Path, str, str], builds._Held] = {}
+
+    class Root(type(Path())):  # type: ignore[misc]
+        # A folder that another thread's read holds a new model of as each key is compared.
+        __hash__ = Path.__hash__
+
+        def __eq__(self, other: object) -> bool:
+            table[Path("other"), "continuum", f"added-{len(table)}"] = builds._Held()
+            return super().__eq__(other)
+
+    root = Root("held")
+    refusal = ("region", refusal_of(InvalidValueError("no")))
+    for count in range(3):
+        table[root, "continuum", f"held-{count}"] = builds._Held(refusal=refusal)
+    monkeypatch.setattr(builds, "_MODELS", table)
+    if walk == "move":
+        builds.move_held(root, "continuum", "held-0", "moved")
+    else:
+        builds.dismiss_held(root, "continuum", "held-0")
+    found = {name: held.refusal for (_, _, name), held in list(table.items())}
+    assert len(found) > 3
+    assert ("moved" in found, found.get("held-0")) == (walk == "move", None)
 
 
 def test_ver126_p_a_write_of_the_queue_names_the_project_whose_queue_its_page_shows(

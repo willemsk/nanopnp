@@ -14,7 +14,7 @@ the workbench's `workspace` (the frame's sizes and folds, the suite shown and ea
 is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), each molecular model's
 layers where they were set (`layers`, one to eight a model, which a rename carries, a deletion drops, an export
 holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), each study that is gone while runs of its own are kept (`deleted`, below, written only where
-it holds a name), and no physics; a `layout`,
+it holds a name), the project's identity (`identity`, below), and no physics; a `layout`,
 the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
 written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
@@ -175,6 +175,12 @@ earlier project there: that project's queue is stopped and dropped with its log,
 notebook server go, and so does each value held for the folder or by an item's name, a plugin's holders' among them
 (RUL-8.17-7; VER-126; WP8.17). The project is made only once what the earlier one was solving has ended, since a solve
 writes into its project's folder until then; where that takes over 15 s, the project is refused and nothing is made.
+So does a project that another program made in a folder where the workbench had one open (REV-8.17-1; WP8.19). A
+project's file holds its `identity`, a random hexadecimal string that the library writes when the project is made, and
+writes anew in an export, which is a project of its own. Where the workbench opens a folder whose file holds another
+identity than the project that it last opened there, the earlier one's solves are ended and all that is held for the
+folder is forgotten first, within the same 15 s, or the opening is refused. A file without the key, as an earlier
+build wrote, opens as the project held before, and gains none.
 The server marks each project that it makes, and a browser tab that shows an earlier project of the folder reloads where
 it reads another mark: it then shows nothing that the tab kept of the earlier one, and saves nothing of it into the new
 project (RUL-8.17-8). Each write of a page also carries the mark of the project that the page shows, so a tab that has
@@ -186,7 +192,7 @@ A write without a mark, as a script's, names its project by the folder alone.
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
 with `--yes` (QR-13).
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
-readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
+readable files: the project file, with an identity of its own, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, a sweep's CSV of points copied in as one and its sweep file rewritten,
 where one beside the sweep files stays with them and one that is gone refuses the export, each listed run's record, resolved case, manifest and own correction files
 (§5.3.2) with its `results/`, each result at its path in the stored report it belongs to, and each sweep's records, each member's run

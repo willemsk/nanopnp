@@ -37,6 +37,7 @@ from nanopnp.io.project import (
     ProjectFormatError,
     is_plugin_kind,
     item_folder,
+    new_identity,
     project_lock,
     read_project,
     valid_name,
@@ -361,7 +362,7 @@ def create_folder(root: Path, name: str) -> ProjectFolder:
         # Comparisons are kept in the results file; a new project has no folder for them.
         for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
             (root / sub).mkdir(parents=True, exist_ok=True)
-        file = ProjectFile(name=name)
+        file = ProjectFile(name=name, identity=new_identity())
         write_project(root, file)
     except BaseException:
         if discard_folder(root) and not existed:

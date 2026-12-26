@@ -336,7 +336,8 @@ def cancel_builds() -> None:
 def move_held(root: Path, kind: ItemKind, name: str, new: str | None) -> None:
     """Hold a model's builds and refusals under its new name, or with None forget them."""
     with LOCK:
-        for key in [key for key in _MODELS if key[0] == root and key[2] == name]:
+        # A copy, as in :func:`forget_held`.
+        for key in [key for key in list(_MODELS) if key[0] == root and key[2] == name]:
             if _KINDS[key[1]].kind != kind:
                 continue
             held = _MODELS.pop(key)
@@ -357,7 +358,7 @@ def forget_held(root: Path) -> None:
 def dismiss_held(root: Path, kind: ItemKind, name: str) -> None:
     """Forget the last build's refusal of a model, as a value's change does, in every slot."""
     with LOCK:
-        for key, held in _MODELS.items():
+        for key, held in list(_MODELS.items()):
             if key[0] == root and key[2] == name and _KINDS[key[1]].kind == kind:
                 held.refusal = None
 
