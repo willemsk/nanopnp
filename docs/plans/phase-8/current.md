@@ -1,6 +1,6 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20, 21 and 24 December; WP8.01 to
+**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20, 21, 24 and 26 December; WP8.01 to
 WP8.17 and WP8.20 to WP8.32 delivered and merged (WP8.15's measure on the graphics card is left for a chore).**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
@@ -43,7 +43,8 @@ packages' terms as a whole; every run's record names the terms left out and adde
 - **Planned:** [WP8.18](wp8.18-the-composers-tool.md), a stack of two (VER-127 to VER-129,
   [RUL-8.18-1 and RUL-8.18-2](../../../specification/history/wp8.18-the-composers-tool.md)). It waits on no other
   package.
-- **Next:** the plan's review (`/np-plan wp 8.18 review`), then `/np-implement 8.18` once the author has merged its
-  plan.
-- **Waiting on the author:** the merge of WP8.18's plan; and word that their other Colab session has ended, before
-  the chore on the card ([REV-258](../../project/review/REV-258.md)).
+- **Next:** `/np-implement 8.18` once the author has merged its plan
+  ([reviewed](../../code_reviews/wp8.18.md)).
+- **Waiting on the author:** the merge of WP8.18's plan; a positive value's colour in a saved figure, blue as on
+  screen or red as exported today ([REV-p973-1](../../project/review/REV-p973-1.md)); and word that their other
+  Colab session has ended, before the chore on the card ([REV-258](../../project/review/REV-258.md)).

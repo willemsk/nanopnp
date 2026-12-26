@@ -1,7 +1,9 @@
 # WP8.18 — The composer's tool
 
 **Status: planned, not started, 26 December 2026.** Written by Fable 5.2 at high, for the package's signals
-(RUL-p927-1, RUL-p927-2): one helper drafted it at `a9bee455b` and, resumed with the author's answers, finished it.
+(RUL-p927-1, RUL-p927-2): one helper drafted it (`docs: WP8.18 plan draft`) and, resumed with the author's answers,
+finished it; a fresh helper on Fable 5.2 at high, the author's choice, fixed the findings of
+[the plan's review](../../code_reviews/wp8.18.md).
 Lanes where they pay and a stack of linked pull requests are the author's answers before planning (RUL-p722-1;
 RUL-p986-1). It inherits the Phase 8 plan's entry and its criteria 4, 10 and 12, [the audit's ledger](audit-ledger.md)
 (4.4-1), [the kernel's design](../../design/kernel.md) and [the design document](../../design/workbench.md)'s *Later
@@ -47,13 +49,13 @@ item amends the clause of the behaviour it builds.
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. What the composer may compose | The terms of a registered coupled model, each kept or left out, and beside them any single term that an installed package registers, the terms of several packages mixed in one model | The Phase 8 plan's open decision 7; FR-40 ("a term found in any installed package"); the recommendation kept to one model's terms; ruled by the author (RUL-8.18-1) |
-| D2. A composition as data | A case names its model's terms in `physics.terms`, a list of the names that *Equations* shows. Unset, the model is the registered one of `physics.model`, which stays the base: it gives the fields, the boundary vocabulary and the builder's arguments. Each name is the base's own term of that name, else a registered single term. The terms that no display shows (the pressure constraint, the stabilisation, the sources) are never listed and always kept. The key is keyed only when set, so no stored key moves, and it is a value of the physics model's file. A term the user writes would later be one more name in this list, which is the room FR-40 asks for; no code is built for it | FR-40; S3; the design document's *Later tools* ("composer blocks as data"); the case file is the unit of reproducibility (FR-25); decided by the plan |
+| D2. A composition as data | A case names its model's terms in `physics.terms`, a list of the names that *Equations* shows. Unset or null, the model is the registered one of `physics.model`, which stays the base: it gives the fields, the boundary vocabulary and the builder's arguments. Each name is the base's own term of that name, else a registered single term. The terms that no display shows (the pressure constraint, the stabilisation, the sources) are never listed and always kept. The key is keyed only when set, so no stored key moves, and it is a value of the physics model's file. A term the user writes would later be one more name in this list, which is the room FR-40 asks for; no code is built for it | FR-40; S3; the design document's *Later tools* ("composer blocks as data"); the case file is the unit of reproducibility (FR-25); decided by the plan |
 | D3. Which of the base's terms may be left out | A term may be left out of the list only where all four hold: it has a display record; it adds to a slot; it is not essential; and neither a switch of its own nor a correction governs it. Essential are Poisson, Nernst–Planck, Momentum and Velocity continuity, each the operator of its field's equation, without which the Jacobian is singular. A switch is a term's own where it names no essential term, so `flow` owns none and `inertia` owns Inertia. Of the shipped terms this frees Advection and Body force; every other already has its switch or its correction, which stays the one way to leave it out. A term that a package's variant added is free likewise. A refusal names the term, the reason and the key to set instead | PHY-03, PHY-04, PHY-07, NUM-04 for the essential four; PHY-08 and PHY-23 bind the dielectric decrement to the dielectric-gradient force, and their switch stays the pair's only control; `.claude/rules/physics-numerics.md` (*Assert rather than hope*); decided by the plan |
-| D4. A single term from a package | A package registers a term through a new door of the registrar, `term`, into a registry of single terms, and a case adds it by naming it in the list. One name is one term: the door refuses a name already registered or held by a registered coupled model's list. Whether a term fits is derived, never declared: a term is in force only while every slot family it adds to is among the model's slots, so a term that states a force is out while the flow is off, whole and never in part, and is refused on a model that never solves the flow. Added terms are assembled after the base's, in the order registered | RUL-8.18-1; §5.5, one registrar; `kernel.py:integrals` drops a contribution to an absent slot without a word, which a mixed model would turn into a term recorded and not assembled (QR-12); decided by the plan |
+| D4. A single term from a package | A package registers a term through a new door of the registrar, `term`, into a registry of single terms, and a case adds it by naming it in the list. One name is one term, by one rule in both directions: the door refuses a name already registered, and one that a registered coupled model's list gives to another term; a variant is refused an added term whose name the registry gives to another term; and a package may register one term singly and inside a variant, in either order. Whether a term fits is derived, never declared: a term is in force only while every slot family it adds to is among the model's slots, so a term that states a force is out while the flow is off, whole and never in part, and is refused on a model that never solves the flow. Added terms are assembled after the base's, in the order registered | RUL-8.18-1; §5.5, one registrar; `kernel.py:integrals` drops a contribution to an absent slot without a word, which a mixed model would turn into a term recorded and not assembled (QR-12); decided by the plan |
 | D5. When a composed model is the registered one | A list that names exactly the displayed terms of its base is the base: resolving the case drops it, so the solve's key and the built model's terms are the registered model's own. Any other list enters the solve's key in the order of D4, whatever order the file writes. The case's own hash follows its text, as for any key | The Phase 8 plan's criterion 10; §5.3.2; decided by the plan |
-| D6. What a composed model records, and how it solves | The manifest lists the terms in force, as today; names the terms left out and added as a deviation that the solve contributes; and names the registration of each added term, with its package, version and digest, which also keys the solve. A composed model takes `numerics.continuation: none` alone, as a variant and as every switch off its default do, and the refusal names the key | FR-25; §5.5's NOTE on a run's extensions; NUM-18 and §6.5, the ladder a path through named models; decided by the plan |
-| D7. One rule, read twice | `physics/registry.py` holds the rules of D3 and D4 once, as `controls(name)`: for each displayed term of the model and each registered single term, what switches it (a switch's path, a correction's leaf, the list, or nothing, with the reason). `composed(of, terms)` refuses by it and the workbench draws by it. `declaration(name, terms=None)` answers for a case: a composed declaration differs from its base's in its terms and its strategies alone, so only the readers of those two pass the list | QR-13, the shell holds no physics; §5.4.3's NOTE; decided by the plan |
-| D8. The tool's first cut | On *Equations*, each equation's block carries a chip for each term written into it; the terms that are out stand as chips under *Terms not used*, and the registered terms the model lacks under *Terms that can be added*. A chip says whether its term is in force, out, or fixed, with the reason, and whether an analytic case verifies it. Pressing it sends the write the server named for it: the term's switch, or the list; a term that a correction governs leads to that correction's field. Focusing a chip marks the term's place in its equation. The note that composing "comes in a later phase" leaves. The round judges this cut; nothing in it binds the round | The Phase 8 plan's entry ("chips that show and switch a term and lead to its slot"); the audit's 4.4-1; WB-64; decided by the plan |
+| D6. What a composed model records, and how it solves | The manifest lists the terms in force, as today; names the terms left out and added as a deviation that the solve contributes; and names the registration of each added term, with its package, version and digest, which also keys the solve. A composed model takes `numerics.continuation: none` alone, as a variant and as every switch off its default do; its refusal names `physics.terms`, says to set `numerics.continuation: none` or to remove the list, and offers no other model | FR-25; §5.5's NOTE on a run's extensions; NUM-18 and §6.5, the ladder a path through named models; decided by the plan |
+| D7. One rule, read twice | `physics/registry.py` holds the rules of D3 and D4 once, as `controls(name)`: for each displayed term of the model and each registered single term, what switches it (a switch's path, a correction's leaf, the list, or nothing, with the reason), and which other switch must be on for its slots to exist. `composed(of, terms)` refuses by it, and the workbench draws by it and takes from it its reason for a term out of force, which is therefore the solve's. `declaration(name, terms=None)` answers for a case: a composed declaration differs from its base's in its terms and its strategies alone, so only the readers of those two pass the list | QR-13, the shell holds no physics; §5.4.3's NOTE; decided by the plan |
+| D8. The tool's first cut | On *Equations*, each equation's block carries a chip for each term written into it; the terms that are out stand as chips under *Terms not used*, and the registered terms the model lacks under *Terms that can be added*. A chip says whether its term is in force, out, or fixed, with the reason, and whether an analytic case verifies it. Pressing it sends the write the server named for it: the term's switch, or the list; a term that a correction governs leads to that correction's field. A chip whose term another control than its own keeps out, as the flow's switch does Inertia's, says so, switches nothing and leads to that control. With Body force out, the momentum's right side is written zero, and a force still in force is written in a block of its own. Focusing a chip marks the term's place in its equation. The note that composing "comes in a later phase" leaves. The round judges this cut; nothing in it binds the round | The Phase 8 plan's entry ("chips that show and switch a term and lead to its slot"); the audit's 4.4-1; WB-64; decided by the plan |
 | D9. The design round | The first cut working on the charged tube of the shipped states, in five states (as shipped, a term left out, the flow off, refused beside the ladder, shared by two studies) and a sixth with a package's term added, beside two drawn boards of other designs (a table of terms; a builder of two columns), as one digest of cards; then at most two calls of questions on what stays open; the rulings as rows of the design document; the screens built as ruled; a closing digest of what the round changed | AJ8 and RUL-P8.3-5, the composer's tool keeps its round; WB-38; ruled by the author (RUL-8.18-2) |
 | D10. Where a composed model lives | It is the physics model being edited, a project item like any other: made, forked, shared and taken from a library as WB-134 to WB-136 say. The Library's *Description* and *Before the run* name the terms left out and added. Choosing another registered model drops the list and says so in its notice, with *Undo* | WB-134, WB-136, WB-142; the design document's *Later tools*, amended in item 11: a composed model is a project's physics model, not a seventh name in the list of registered models; decided by the plan |
 | D11. Verification | VER-127, Tier 1: the equal key and terms of D5, each refusal of D3 and D4, the fit, the records and the composed declaration's two differences. VER-128, Tier 2, from case files: without Advection the ion fields are those of `pnp`; without Body force there is no flow; a package's single term reproduces VER-85's closed form. VER-129: the chips, on the server, in component tests and in one browser test, amended by the round's rulings | FR-40 ("its own Tier 1 and Tier 2 tests"); the Phase 8 plan's criterion 10; RUL-p827-3; decided by the plan |
@@ -62,7 +64,8 @@ item amends the clause of the behaviour it builds.
 
 ### Grounding
 
-Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code is the same.
+Checked at `d4743cb` (`fix: close the review gaps in WP8.17's part 3`), whose `src/`, `web/` and `tests/` are those
+of the plan's commits; the facts that the plan's review added, at `45fbf85be`.
 
 **D1.**
 
@@ -72,6 +75,9 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
   Variable density and Body force; `variable_density`, `inertia` and `density_continuity` name one term each;
   `dielectric_gradient_forces` names Dielectric decrement and Dielectric-gradient force; `log_variables` names none.
   Steric flux is governed by its correction's leaf (`physics/terms.py:Term.correction`).
+- `io/switches.py:governing` returns the records that name a term and every switch they require, so for Density
+  continuity it returns `flow`, `variable_density` and `density_continuity`. A term's own switch is therefore read
+  from the records' own `terms`, never from `governing`.
 - No shipped key leaves out Advection or Body force alone. The kernel already assembles without either:
   `tests/tier1/physics/test_kernel.py` (VER-81 (b)) leaves each out of `epnp-ns` and compares the slots.
 - A package adds terms only as a whole model today: `pipeline/registrar.py:Registrar.variant` calls
@@ -85,6 +91,18 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
   there too, against the registries.
 - `io/keying.py:KEYED_WHEN_SET` marks a field that enters a key only away from its default, and
   `io/keying.py:unkeyed` reads an optional field whose default is `None` (`electrolyte.trans_concentration_M`).
+  `tests/tier1/pipeline/test_keying.py:OFF_DEFAULT` lists a value off its default for every such field, and its
+  first test fails on a marked field that the table lacks.
+- `validation/case_leaves.py:LEAVES` classifies every case leaf, and
+  `tests/tier1/pipeline/test_case_leaves.py` asserts that it equals the walked fields and that each `solve` leaf
+  is a path of `SOLVE_PROBES`, `physics.model` or the wall charge. A probe's value is applied to all six models,
+  and a list's names are one model's, so `physics.terms` joins `physics.model` there, with VER-127 (b) as its
+  probe.
+- A new leaf reaches the workbench at once: `gui/workbench/suites/study.py:_more_offered` offers every case path
+  that `gui/web/study.py:offered` admits, under `gui/web/fields.py:label_of`, and `io/manifest.py` dumps the
+  `physics` block as `solver.physics_switches`. The recorded answers hold both, and
+  `tests/tier1/gui/test_gui_answers.py` (VER-122 (c)) fails on a folder whose outline the server changed, naming
+  it. Study reads a value typed there as YAML, a list included (`suites/study.py:_typed`).
 - `io/models.py:OWNERS` gives the whole `physics` block to the physics model's file, and a fork's `_merge` replaces
   a list whole, so `physics.terms` needs no rule of its own there.
 - `physics/coupled_model.py:CoupledModel._in_force` reads a term with no display by name, and knows three: the
@@ -111,12 +129,14 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
 
 - `core/registry.py:Registry` takes a `door`, the `case_paths` that name an entry, and `found`, names known beside the
   registered ones. `pipeline/checks.py:REGISTRIES` lists the registries a case names an entry of;
-  `checks.py:selected_values` reads a list's values one by one, and `check_document` refuses a value outside
-  `Registry.options()`.
+  `checks.py:selected_values` reads a `list`'s values one by one (`outputs` is the one it reads today) and any
+  other value as its text, a None leaf and a tuple included: it skips only a path under an absent block.
+  `check_document` refuses a value outside `Registry.options()`. The change types the key as a list and makes
+  `selected_values` skip a None leaf, which an unset key and a fork's explicit null both give.
 - `pipeline/case.py:_extensions` walks `REGISTRIES` and keeps `Registry.used(value)` for each value a case selects, so
   a registry of terms with the case path `physics.terms` has each added term's registration in
-  `ResolvedCase.provenance["extensions"]`, in the solve's key and in the manifest, with no code of its own. A base's
-  own term is in no extension's record, so `used` answers `None` for it.
+  `ResolvedCase.provenance["extensions"]`, in the solve's key and in the manifest, once `selected_values` reads
+  the key as above. A base's own term is in no extension's record, so `used` answers `None` for it.
 - `api/reproduce.py` compares a manifest's extensions with those loaded by kind and name, whatever the kind.
   `core/extensions.py:ExtensionState.record` refuses a second registration of one kind and name, naming the earlier
   package.
@@ -127,7 +147,17 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
   no switch governs whatever its slots: a variant of `pnp` whose added term states a force is listed in force today
   and assembles nothing (read from the code, not run). The change closes that for a variant too.
 - `tests/tier1/pipeline/test_extensions.py` runs its claims over every registry of `REGISTRIES`, so the new door is
-  held by them once its registry is listed.
+  held by them once its registry is listed. It also finds every `Registry` built with a `door` in the package and
+  requires each to be in `REGISTRIES` with a case path that exists, so the registry takes its door only in the
+  commit that adds the key. A registry with no door works as any other (`core/registry.py:Registry.used` answers
+  None, and no read loads the extensions). The file's `_register_through` has one entry per door, `_selecting`
+  writes a list only where the case holds one, and its `isolated` scopes `MODELS` alone.
+- `coupled_variant` checks only that an added term has a display record. `KernelTerm` is a frozen dataclass, so
+  two terms are the same where they are equal. The fixture distribution's two variants each hold a term named
+  *Extra migration* that differs in its `verified_by`.
+- `cli/workbench.py:_extensions` gives a registration of kind `model` its `unverified` terms, and
+  `tests/tier2/mesh/test_installed_package.py:test_ver85_env_lists_the_installed_registrations` asserts the exact
+  list of registrations, reading `unverified` of each.
 
 **D5.**
 
@@ -151,7 +181,9 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
   `solve/stage.py:SolveStage` contributes none today. A list equal to its base's is no deviation, which the document
   cannot tell, so the solve's stage tells it from its artefact's `model_options`.
 - `registry.py:coupled_variant` gives a variant `strategies=("none",)`. `pipeline/checks.py:_check_strategy` refuses
-  another strategy, and `_check_ladder_can_honour` already refuses the ladder beside any switch off its default.
+  another strategy in a sentence that names `physics.model` and lists the registered models that take the ladder,
+  the composed model's own base among them, so a composed model takes a sentence of its own.
+  `_check_ladder_can_honour` already refuses the ladder beside any switch off its default.
 - `sweep/plan.py:WARM_START_BARRIERS` names `physics.model` and `physics.flow` for the declared set of fields. A
   list changes no field, so it is no barrier.
 
@@ -164,6 +196,14 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
   `pipeline/checks.py:_check_strategy`, `api/project/studies.py:ProjectStudies.ladder_off` and `_needs_none`,
   `gui/workbench/suites/physics.py:_equations`, and `gui/web/physics.py:PhysicsModel._own_model`, which builds the
   stand-in model.
+- `ladder_off`'s `physics` argument is a registered model's name alone. Its one caller that passes it,
+  `gui/workbench/suites/library.py:differences`, reads the name of the Library's candidate with
+  `gui/web/library.py:equations_of`, so the candidate's list needs an argument and a reader of its own.
+  `suites/study.py:_ladder_notes` passes no model and reads the study's case.
+- `gui/web/physics.py:PhysicsModel.term_state` says why a term is out from the switch records, the term's
+  correction and the properties held constant, and `_equations` writes the equations by it. It reads neither a
+  list nor a term's fit, so both come to it through `controls`, or the screen would show a term that the solve
+  leaves out.
 - `api/project/models.py:ProjectModels.choose_physics` collects the values that another model refuses and writes them
   at once through `set_values`; the list joins them.
 
@@ -172,6 +212,11 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
 - `gui/workbench/suites/physics.py:_equations` builds the scene from `physics/terms.py:written`, which writes one
   equation per host term and joins each part in force into its host's placeholders. A chip of a part therefore has a
   place inside its host's equation, and a host's chip has the whole block.
+- Body force is a host, and the only record that defines `\mathbf{f}`; Momentum's right side is written
+  `\mathbf{f}` whatever is in force; the Dielectric-gradient force joins Body force, and `written` drops a part
+  whose host is out. `Term.absent` already swaps a symbol in every equation while its term is out (Variable
+  density's `\varrho`), over the terms that `written` is given, so the scene hands it the base's terms and a
+  composed model's list decides only which are in force.
 - `gui/workbench/scenes.py:EquationBlock` holds `id`, `title`, `latex`, `defines`, `notes` and `unverified`;
   `web/plugins/views/equations/view.ts` draws it, with *Unverified* beside the title.
 - `web/src/frame/Math.tsx` typesets with KaTeX 0.19.1 (`web/vendor/katex`) under `strict: "ignore"` and no `trust`.
@@ -181,11 +226,23 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
   own buttons are the precedent (`web/plugins/study/map.ts`).
 - A view writes and leads today: `web/plugins/views/map/view.ts` sends its source plugin's `pick` and runs
   `app:show-field` with the `{item, field}` it answers, and `web/src/frame/commands.ts:focusField` unfolds, scrolls
-  and focuses. The form's write is `physics/set`, admitted in `web/tests/writes.json` with `field` and `value`, so a
-  chip needs no new write.
+  and focuses. The map takes its write's name and its context, the project's folder and the model, from the marks
+  that its scene names (`suites/physics.py:PhysicsSide.marks`), and a plot's scene carries both itself
+  (`scenes.py:PlotScene.writes` and `context`).
+- The form's write is `physics/set`, which `web/tests/writes.json` admits only with `root`, `item` and `tool`
+  beside `field` and `value`, and the Equations view's subject holds none of the three, so the scene carries
+  them. `PhysicsSide._write` sends a value through `suites/served.py:typed`, which turns every kind but a switch
+  and a number into text, and returns without writing where the value is None and the model's file holds none.
+  `served.py:write_value` resets with `resets=`, under which a fork that holds a value loses it and reads its
+  source's (`api/project/models.py:ProjectModels._edited`). With `defaults=`, as `suites/physics.py:_write_table`
+  writes, a fork whose source sets the path holds the default itself, here an explicit null, which
+  `io/models.py:_merge` lays over the source's list. The list therefore takes a branch of its own in `_write`.
+- The gallery's plugin (`.claude/scripts/gui/gallery/gallery.py`) has no write named `set`, and both stand-ins
+  fail a test whose page sends a write that `writes.json` does not admit. Its `Gallery` holds what its writes
+  change and `reset` restores.
 - The note is `suites/physics.py:COMPOSER`, drawn by `_Form._equations` as the form's last section, and the recorded
-  answers under `web/tests/answers/` hold its text. The glossary's *Later phase* stays: Meso's and Continuum's forms
-  use it.
+  answers under `web/tests/answers/` hold its text; no test reads it or the list *Terms not used*. The glossary's
+  *Later phase* stays: Meso's and Continuum's forms use it.
 
 **D9.**
 
@@ -199,7 +256,7 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
   and the concentration. `gui/workbench/suites/study.py` lists the physics of *Before the run* (`BEFORE`).
 - `gui/web/fields.py:FIELDS` gives each case path its label, from which `gui/workbench/history.py` names an undo
   step, and `gui/web/screens.py`'s `Tool("equations", ...)` lists the paths its form may write; `physics.terms` is in
-  neither yet.
+  neither yet. The label comes with the key (D2's last fact), and the tool's path with the chips.
 
 **D11.**
 
@@ -225,18 +282,21 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
   `FORCE` among them where their slots are. A term fits a set of fields where `set(term.slots)` is within it.
 - `CoupledModel._in_force` returns False for a displayed term that does not fit the model's own fields, after its
   switches and before its correction.
-- `registry.py:TERMS` is `Registry("term", door="term", case_paths=("physics.terms",), found=...)`, where `found`
+- `registry.py:TERMS` is `Registry("term", found=...)`, with no door and no case path until item 2, where `found`
   gives the displayed names of every coupled model in `_COUPLED_ARGUMENTS`, so `options()` is every name a list may
-  hold. `Registrar.term(term)` opens the door, refuses a term with no display record (as `coupled_variant` does) or
-  whose name `found` gives, registers it and records `Registration(kind="term", name=term.name, ...)` with
-  `handed_digest(*_term_code(term))`. `coupled_variant` refuses an added term whose name `TERMS` gives to another
-  term.
-- `registry.py:controls(name)` returns one `Control(term, by, path, why)` per displayed term of the coupled model
-  `name`, then one per term of `TERMS.order()` that its list lacks. `by` is `"switch"` with the path of the term's
-  own switch; `"correction"` with its leaf; `"list"` with `physics.terms`; or `"fixed"` with `why`, one sentence in
-  plain words: essential, adds to no slot, or, for a registered term, a slot family that no admitted value of the
-  model's switches brings (`pnp` and a force). A term's own switch is the first record of `governing(name)` that
-  names no essential term.
+  hold. `coupled_variant` refuses an added term whose name `TERMS` gives to a term that is not equal to it.
+- `registry.py:controls(name)` returns one `Control(term, by, path, why, needs, fits)` per displayed term of the
+  coupled model `name`, then one per term of `TERMS.order()` that its list lacks. `by` is the first that applies:
+  `"switch"` with the path of the term's own switch; `"correction"` with its leaf; `"fixed"` with `why`, one
+  sentence in plain words, for a term that is essential, adds to no slot, or does not fit; else `"list"` with
+  `physics.terms`. A term's own switch is the first record of `SWITCHES` whose own `terms` hold the term's name and
+  no essential term's: `density_continuity` for Density continuity, and none for Advection or Body force, which
+  `flow` names beside the essential terms.
+- `needs` holds the paths of the switches outside `governing(term.name)` that must be on for the term to fit:
+  `("physics.flow",)` where the model admits the flow and the term fits the fields with it (the potential, a
+  concentration, the velocity, the pressure and the pressure's mean) and not those without. `fits` is False, and
+  `by` `"fixed"`, where the term fits neither, or fits only with a flow that the model does not admit (`pnp` and a
+  force).
 - `registry.py:composed(of, terms)` returns the base's `Model` where the names are exactly its displayed ones, in
   any order. Otherwise it returns `Model(coupled_builder(of, kept, **_COUPLED_ARGUMENTS[of]), replace(declaration(of),
   kernel_terms=kept, strategies=("none",)))`, where `kept` is the base's terms without those left out, in the base's
@@ -251,45 +311,101 @@ Checked at `d4743cb`; the registry of single terms (D4) at `c6e4869`, whose code
 
 **Item 2, the key.**
 
-- `Physics.terms: Annotated[tuple[str, ...] | None, KEYED_WHEN_SET] = None`, validated to hold at least one name and
-  none twice (`RuledValueError`, rule `§5.3.1`).
-- `REGISTRIES` gains `TERMS`. `_check_terms(document)` runs before `_check_physics_switches`, calls `composed` and
-  re-raises its refusal as `CaseValidationError` with the case paths `physics.terms` and `physics.model`.
+- `Physics.terms: Annotated[list[str] | None, KEYED_WHEN_SET] = None`, validated to hold at least one name and
+  none twice (`RuledValueError`, rule `§5.3.1`). `selected_values` skips a None leaf.
+- `TERMS` takes `door="term"` and `case_paths=("physics.terms",)`, and `REGISTRIES` gains it. `Registrar.term(term)`
+  opens the door, refuses a term with no display record (as `coupled_variant` does) or whose name a coupled model
+  of `_COUPLED_ARGUMENTS` gives to a term that is not equal to it, registers it, which refuses a name already
+  taken, and calls `self._record("term", term.name, handed_digest(*_term_code(term)))`.
+- `_check_terms(document)` runs before `_check_physics_switches`, calls `composed` and re-raises its refusal as
+  `CaseValidationError` with the case paths `physics.terms` and `physics.model`.
+- `_check_strategy` reads `declaration(model, terms)`. Where the list composes another model than its base and the
+  strategy is not `none`, it refuses in a sentence of its own: the terms named in `physics.terms` make a composed
+  model, which is solved in one stage; set `numerics.continuation: none`, or remove `physics.terms`. Its case paths
+  are `numerics.continuation` and `physics.terms`, its rule NUM-18, and it lists no model.
 - `_model_options` adds `terms`, the names of `composed(...).declaration.kernel_terms` that have a display, only
   where `composed` returned another model than the base's.
 - `SolveStage.deviations(inputs)` reads `inputs.require(self.name).parameters["model_options"]`; with `terms` there
   it returns one `ContributedDeviation("physics.terms", ...)` whose sentence names the terms left out and the terms
   added against `declaration(model)`, and otherwise none.
-- `choose_physics` sets `physics.terms` to None in `wanted` where the file holds one.
+- `choose_physics` sets `physics.terms` to None in `wanted` where its `own` holds one.
+- `ProjectStudies.ladder_off(name, physics=None, terms=None)` reads `declaration(model, terms)`: with no `physics`
+  it takes the model and the list from the study's case, and with one, `terms` is that model's list. `differences`
+  passes `gui/web/library.py:terms_of(path)`, new, beside `equations_of(path)`. `_needs_none` reads `physics.terms`
+  as it reads the model, from the study's body and else from the physics model's file.
+- `LEAVES` gains `physics.terms` as `Leaf("solve", "solve", ...)`, and `test_case_leaves.py`'s assertion on the
+  solve leaves names it beside `physics.model`. `test_keying.py:OFF_DEFAULT` gains it with a list of one name, which
+  the schema alone reads there. `FIELDS` gains `Field("Terms", "list")`.
+- `test_extensions.py`: `_register_through` gains `"term": lambda: registrar.term(_added(name))`, `_selecting`
+  writes `[value]` at `physics.terms`, and `isolated` scopes `TERMS` too.
+- `physics/terms.py`: `Term` gains `shell: str = ""`, what a host writes while it is out and a part of it is in
+  force. `_BODY_FORCE` takes `shell=r"\mathbf{f} = <parts>"` and `absent=(r"\mathbf{f}", r"\mathbf{0}")`. In
+  `written`, a host that is out, has a shell and has a part in force is written at its place as its shell with the
+  parts on the right: the block is the first part's (`term` and `declared` are that part, `joined` the others, the
+  defines and notes the parts'), and the host's `absent` is then not applied. With no part in force its `absent`
+  writes the momentum's right side as zero.
+- `PhysicsModel.kept_out(term)`, new, returns `(why, path)` for the first that holds, else None: a record of
+  `governing(term.name)` other than the term's own switch, or a path of its control's `needs`, whose value is off
+  (`"<label> is off."` and that path); a property held constant that makes the term add nothing (today's sentence,
+  and that correction's leaf). `term_state(term)` returns the control's `why` where `fits` is False; else
+  `kept_out`'s sentence; else, by its control, its own switch off (`"<label> is off."`), its name absent from the
+  list (`"Not among this model's terms."`) or its correction set to none (today's sentence); else None.
+- `_equations` reads the terms that no case verifies from `declaration(name, terms)`, and calls `written` over the
+  base's `declaration(name).terms` followed by the display records of the registered terms that the list names,
+  with `in_force` as `term_state(term) is None`. `_own_model` passes the list among its options.
+- Record again each folder that `tests/tier1/gui/test_gui_answers.py` names, with
+  `uv run just web-answers <suite>/<state>`: Study's *More values* offers *Terms*, and a manifest's rows hold it.
 - §5.3.1 gains the key in its listing and a NOTE (the names, the base, the order, the equal list, the refusals);
-  §5.3.3 the contributed deviation; §5.4.3's NOTE the composed declaration and its one strategy.
+  §5.3.3 the contributed deviation; §5.4.3's NOTE the composed declaration and its one strategy; §5.5's NOTE and
+  table the door `term` and its rule of names.
 
 **Item 4, VER-128.** The case is `_pore_case`'s shape: `pnp-ns`, classical, 0.1 M, a cylinder of radius 5 λ_D, a bias
 of 25 mV, `numerics.continuation: none`, `numerics.nonlinear.rtol: 1e-9`, and a wall charge of −0.01 C m⁻². If the
 cold rung does not converge, halve the charge, at most three times; if it still does not, stop and hand back
 `BLOCKED`. If `pnp-ns` and `pnp` differ in the current by less than 10⁻⁶ relative, double the bias once, then stop
-likewise. No bound of the row moves. `FIXTURE_EXTENSION_SOURCE` gains `registrar.term(_term("VER-85"))` under a
-name of its own, *Extra migration alone*.
+likewise. No bound of the row moves. In `FIXTURE_EXTENSION_SOURCE`, `_term(case, name="Extra migration")` takes the
+name, and `register` gains `registrar.term(_term("VER-85", "Extra migration alone"))`, a name of its own because
+the two variants give *Extra migration* to two terms. `cli/workbench.py:_extensions` gives a registration of kind
+`term` its `unverified` list too, the term's name where `TERMS.get(name).verified_by` is empty and else nothing, so
+`test_ver85_env_lists_the_installed_registrations` expects `("term", "Extra migration alone", [])` as a third entry.
 
 **Item 6, the scene.** `physics/terms.py:Written` gains `marked`, the equation with each joined part wrapped as
 `\htmlData{term=<k>}{...}`, `k` the part's index in `joined`. `scenes.py:EquationBlock` gains `marked: str` and
-`terms: list[EquationTerm]`; `EquationsScene` gains `out` and `offered`, lists of `EquationTerm`. An `EquationTerm`
+`terms: list[EquationTerm]`; `EquationsScene` gains `out` and `offered`, lists of `EquationTerm`, and, as
+`PlotScene` has them, `writes` (a record with `set`, the write's name or None) and `context`. An `EquationTerm`
 holds `name`, `state` (`on`, `off` or `fixed`), `why` (None while on), `verified: bool`, `mark` (the `k` of its place,
-None for a host or a term not written), `write` (`{field, value}` for `physics/set`, or None) and `leads` (`{item,
-field}`, or None). `_equations` fills them from `controls` and `PhysicsModel.term_state`: a switch's write is its path
-and the other value; the list's write is `physics.terms` and `with_term`'s answer; a correction's chip has `leads`
-alone; a switch that `PhysicsModel.held` holds gives `fixed` with that reason. *Terms not used* and its sentences
-leave for `out`. `screens.py`'s tool gains the path `physics.terms`, and `FIELDS` the row `Field("Terms", "list")`;
-`_Form._equations` leaves the path out of its sections, because the chips are its control.
+None for a host or a term not written), `write` (`{field, value}`, or None) and `leads` (`{item, field}`, or None).
+`_equations` gives `writes.set` as `physics/set` and `context` as the project's `root`, the `item` `physics/<name>`
+and the `tool` `equations`, and fills each chip by the first that holds:
+
+1. `kept_out` answers: `off` with its sentence, no write, and `leads` to its path.
+2. The control is `"fixed"`: `fixed` with the control's `why`.
+3. `"switch"`: `on` or `off` by the switch's value, the write its path and the other value; where
+   `PhysicsModel.held(path)` gives a reason, `fixed` with that reason and no write.
+4. `"list"`: `on` or `off` by the list, the write `physics.terms` and `with_term`'s answer, a list or None.
+5. `"correction"`: `on` or `off` by the leaf, `leads` to the leaf, and no write.
+
+A term in force stands in its block; any other term of the base in `out`; a registered term that neither the base
+nor the list holds in `offered`. *Terms not used* and its sentences leave for `out`. `PhysicsSide._write` takes
+`physics.terms` in a branch of its own, before the tool's paths: a list of names goes to `ProjectModels.set_value`
+as a list, and None to `set_values("physics", name, {}, defaults=("physics.terms",))`, as `_write_table` writes an
+empty table, so that a fork whose source holds a list keeps an explicit null and reads the base's terms; any other
+value is refused. `screens.py`'s tool gains the path `physics.terms`, and `_Form._equations` leaves it out of its
+sections, because the chips are its control. Record again each folder that `test_gui_answers.py` names.
 
 **Item 7, the page.** `Math.tsx`'s options gain `trust: (context) => context.command === "\\htmlData"`.
 `equations/view.ts` typesets `marked`, keeps `latex` for *Copy LaTeX*, and draws each `EquationTerm` as a `button`
 with `aria-pressed` for `on` and `off`, `aria-disabled` and its `why` as its description for `fixed`, and the
-*Unverified* mark inside the chip where `verified` is false. A press sends the scene's `write` through the source
-plugin's `set`, as `map/view.ts` sends `pick`, or runs `app:show-field` with `leads`. Focus and hover set
-`data-marked` on the element that carries `data-term=<k>`, or on the block for a host. Record every answers folder
-that holds an Equations form or scene (`grep -rl "physics-equations\|physics-pane-.*-equations" web/tests/answers`)
-with `uv run just web-answers <suite>/<state>`, the gallery's folder that `equations.test.ts` reads among them.
+*Unverified* mark inside the chip where `verified` is false. A press sends `workbench.server.write(scene.writes.set,
+{...scene.context, ...write})`, as `map/view.ts` sends `pick` with its marks' context, or runs `app:show-field` with
+`{item, path: field}` of `leads`. Focus and hover set `data-marked` on the element that carries `data-term=<k>`, or
+on the block for a host. The gallery gains a write of its own, `gallery/set-term`
+(`set_term(context, field, value=None, source="")`), which keeps the names in `value` out of its equations until
+`reset`; its scene names it in `writes.set` with the context `{"source": NAME}`, gives each joined part a chip that
+is `on` with the write `{field: "out", value: <the names then out>}` or stands `off` in `out`, and each host a
+`fixed` chip with a reason, the first one unverified as today, except the last, which is `on` and `leads` to
+`physics.flow` of the project's first physics model, as a correction's chip leads. Record again each folder that
+`test_gui_answers.py` names, `gallery/solved` among them, and the writes with `uv run just web-answers writes`.
 
 **Item 9, the round's cards.** States in `physics.states.json` on `charged-tube`: `composer-shipped`,
 `composer-left-out` (Advection out), `composer-flow-off`, `composer-refused` (a study on the ladder),
@@ -300,42 +416,51 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
 
 | Part | Items | Writes | Test files |
 |---|---|---|---|
-| 1 | 1 to 5 | `src/nanopnp/{physics,pipeline,io,solve,core,api/project,cli}/`, `specification/05-software-design/`, `docs/guide/{case-files,extensions}.md` | `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_case_terms.py`, `tests/tier2/physics/test_composed_models.py` |
-| 2 | 6 to 17 | `src/nanopnp/gui/`, `src/nanopnp/physics/terms.py`, `web/`, `docs/design/`, the records | `tests/tier1/gui/test_gui_physics_side.py`, `web/tests/views/equations.test.ts`, `web/tests/suites/physics.test.ts`, `tests/gui/suites/test_gui_physics.py` |
+| 1 | 1 to 5 | `src/nanopnp/{physics,pipeline,io,solve,core,validation,api/project,cli}/`, the readers in `src/nanopnp/gui/` that items 2 and 4 name, `web/tests/answers/`, `specification/05-software-design/`, `docs/guide/{case-files,extensions}.md` | `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_case_terms.py`, `tests/tier2/physics/test_composed_models.py` |
+| 2 | 6 to 17 | `src/nanopnp/gui/`, `src/nanopnp/physics/terms.py`, `web/`, `.claude/scripts/gui/`, `docs/design/`, the records | `tests/tier1/gui/test_gui_physics_side.py`, `web/tests/views/equations.test.ts`, `web/tests/suites/physics.test.ts`, `tests/gui/suites/test_gui_physics.py` |
 
 ### Work items
 
-- [ ] 1. The rule and the registry of terms (D3, D4, D7): `physics/kernel.py`, `physics/coupled.py`,
-  `physics/coupled_model.py`, `physics/registry.py`, `pipeline/registrar.py`, `core/extensions.py`; §5.4.4's NOTE
-  (an essential term; a term's fit), §5.5's NOTE and table (the door `term`); done when
-  `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_extensions.py`,
+- [ ] 1. The rule and the registry of terms, which no door fills yet (D3, D4, D7): `physics/kernel.py`,
+  `physics/coupled.py`, `physics/coupled_model.py`, `physics/registry.py`; §5.4.4's NOTE (an essential term; a
+  term's fit); done when `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_extensions.py`,
   `tests/tier1/physics/test_model_interface.py`, `tests/tier1/physics/test_kernel.py` and
   `tests/tier1/physics/test_switches.py` pass. **Executor:** main
-- [ ] 2. The case key, its checks, its key and its record (D2, D5, D6, D7, D10): `io/case.py`,
-  `pipeline/checks.py`, `pipeline/case.py`, `solve/stage.py`, `api/project/models.py`, `api/project/studies.py`, and
-  D7's two readers in the workbench, `gui/workbench/suites/physics.py:_equations` and
-  `gui/web/physics.py:PhysicsModel._own_model`, so that part 1 alone writes a composed model's equations from its
-  own terms; §5.3.1, §5.3.3 and §5.4.3's NOTE; `docs/guide/case-files.md`; done when
-  `tests/tier1/pipeline/test_case_terms.py`, `tests/tier1/pipeline/test_keying.py`,
+- [ ] 2. The case key, the door, their checks, the key and the record (D2, D4, D5, D6, D7, D10): `io/case.py`,
+  `pipeline/checks.py`, `pipeline/case.py`, `pipeline/registrar.py`, `core/extensions.py`, `physics/registry.py`,
+  `physics/terms.py`, `validation/case_leaves.py`, `solve/stage.py`, `api/project/models.py`,
+  `api/project/studies.py`, `gui/web/fields.py`, `gui/web/library.py`, `gui/workbench/suites/library.py`, and D7's
+  readers in the workbench, `gui/workbench/suites/physics.py:_equations` and `gui/web/physics.py`'s `term_state`,
+  `kept_out` and `_own_model`, so that part 1 alone writes a composed model's equations from its own terms; the
+  recorded answers under `web/tests/answers/`; §5.3.1, §5.3.3, §5.4.3's NOTE, §5.5's NOTE and table (the door
+  `term`); `docs/guide/case-files.md`; done when `tests/tier1/pipeline/test_case_terms.py`,
+  `tests/tier1/pipeline/test_extensions.py`, `tests/tier1/pipeline/test_keying.py`,
   `tests/tier1/pipeline/test_case_leaves.py`, `tests/tier1/io/test_case_json_schema.py`,
-  `tests/tier1/api/test_models.py`, `tests/tier1/physics/test_model_interface.py` and
-  `tests/tier1/gui/test_gui_physics_side.py` pass. **Executor:** main
+  `tests/tier1/api/test_models.py`, `tests/tier1/api/test_project_library.py`,
+  `tests/tier1/physics/test_model_interface.py`, `tests/tier1/gui/test_gui_physics_side.py`,
+  `tests/tier1/gui/test_gui_library_side.py`, `tests/tier1/gui/test_gui_study_side.py` and
+  `tests/tier1/gui/test_gui_answers.py` pass. **Executor:** main
 - [ ] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. VER-128 and the references (D11): `tests/tier2/physics/test_composed_models.py`, `tests/conftest.py`,
+  `tests/tier2/mesh/test_installed_package.py` (the third registration), `cli/workbench.py`,
   `specification/07-verification/03-tier-2.md` (VER-128's row names the test file, which VER-79 refuses before it exists),
   `cli/reference.py` (the terms reference gains *Switched by*, from `controls`, and the registered single terms),
   `docs/guide/extensions.md` (the door, and a term's fit); done when `tests/tier2/physics/test_composed_models.py`
   and `tests/tier2/mesh/test_installed_package.py` pass and `uv run just docs` builds. **Executor:** main
 - [ ] 5. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
 - [ ] 6. The first cut on the server (D8, D10): `physics/terms.py`, `gui/workbench/scenes.py`,
-  `gui/workbench/suites/physics.py`, `gui/web/physics.py`, `gui/web/fields.py`, `gui/web/screens.py`,
-  `gui/web/library.py`, `gui/workbench/suites/study.py`; done when `tests/tier1/gui/test_gui_physics_side.py`,
-  `tests/tier1/gui/test_gui_history.py`, `tests/tier1/gui/test_gui_library_side.py` and
-  `tests/tier1/gui/test_gui_study_side.py` pass. **Executor:** main
+  `gui/workbench/suites/physics.py`, `gui/web/physics.py`, `gui/web/screens.py`, `gui/web/library.py`,
+  `gui/workbench/suites/study.py`, the recorded answers; done when `tests/tier1/gui/test_gui_physics_side.py`,
+  `tests/tier1/gui/test_gui_history.py`, `tests/tier1/gui/test_gui_library_side.py`,
+  `tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/gui/test_gui_answers.py` pass and
+  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts` still does.
+  **Executor:** main
 - [ ] 7. The first cut on the page (D8): `web/src/scenes.d.ts`, `web/src/frame/Math.tsx`,
-  `web/plugins/views/equations/view.ts`, `.claude/scripts/gui/gallery/gallery.py`, the recorded answers; done when
-  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts` passes and, `ci`,
-  `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`. **Executor:** main
+  `web/plugins/views/equations/view.ts`, `.claude/scripts/gui/gallery/gallery.py`, the recorded answers and
+  `web/tests/writes.json`; done when `tests/tier1/gui/test_gui_answers.py` passes,
+  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts web/tests/writes.test.ts`
+  passes and, `ci`, `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`.
+  **Executor:** main
 - [ ] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. The round's cards (D9): `.claude/scripts/gui/physics.states.json`, `docs/design/concepts/composer/`; the
   digest (`/np-gui publish composer`); done when the digest is published. **Executor:** main
@@ -366,14 +491,14 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
-| `tests/tier1/physics/test_composition.py` | 1 | VER-127 (b), (c), (d), (f); FR-40 | `composed` and `controls` over the registered coupled models and terms made by `test_extensions.py:_added` under `MODELS.scoped()` and `TERMS.scoped()`; slot vectors from `test_kernel.py:_slot_vectors`; one assertion per refused term of (c), by name | Entry for entry outside a term's families; more than 10⁻⁸ of the largest entry inside (VER-81 (b)'s) |
-| `tests/tier1/pipeline/test_case_terms.py` | 1 | VER-127 (a), (c)'s case refusals, (e), (g); criterion 10 | Case mappings resolved as `test_case_leaves.py:fingerprint` does, and case files walked through stages 10 to 12 with `test_model_interface.py`'s `case_text`, `pore_mesh` and `_run`; the stage-10 key, `model_options`, the terms by identity, the manifest's `solver.terms` and deviations, the restored model's terms | Exact |
-| `tests/tier1/pipeline/test_extensions.py` | 1 | VER-127 (d), (e) | The door through `_declared` in `isolated`: its three refusals, the registration's kind and digest, and the file's claims over `REGISTRIES`, which now reach the door | Exact |
-| `tests/tier1/api/test_models.py` | 1 | VER-127 (g) | A project made in `tmp_path` by the file's own helper; the model's file before and after `choose_physics`, and `ladder_off` | Exact |
-| `tests/tier1/gui/test_gui_physics_side.py` | 1 | VER-127 (g) | The file's `bench`, its model's file given a list without Advection: the scene's blocks against `written` over the composed declaration's terms | Exact |
+| `tests/tier1/physics/test_composition.py` | 1 | VER-127 (b), (c), (d), (f); FR-40 | `composed` and `controls` over the registered coupled models and terms made by `test_extensions.py:_added`, registered with `TERMS.register` under `MODELS.scoped()` and `TERMS.scoped()`; slot vectors from `test_kernel.py:_slot_vectors`; one assertion per refused term of (c), by name and by the key its refusal names, `physics.density_continuity` for Density continuity; a variant refused a name that the registry gives to another term, and given an equal one | Entry for entry outside a term's families; more than 10⁻⁸ of the largest entry inside (VER-81 (b)'s) |
+| `tests/tier1/pipeline/test_case_terms.py` | 1 | VER-127 (a), (c)'s case refusals, (e), (g); criterion 10 | Case mappings resolved as `test_case_leaves.py:fingerprint` does, and case files walked through stages 10 to 12 with `test_model_interface.py`'s `case_text`, `pore_mesh` and `_run`; a case with the key unset, and one with it null, through `check_document`; the stage-10 key, `model_options`, the terms by identity, the manifest's `solver.terms` and deviations, the restored model's terms; the ladder's refusal by its case paths and its text, which names no model | Exact |
+| `tests/tier1/pipeline/test_extensions.py` | 1 | VER-127 (d), (e) | The door through `_declared` in `isolated`: its three refusals, the registration's kind and digest, one term through `variant` and then `term`, and through `term` and then `variant`, and the file's claims over `REGISTRIES`, which now reach the door | Exact |
+| `tests/tier1/api/test_models.py`, `tests/tier1/api/test_project_library.py`, `tests/tier1/gui/test_gui_library_side.py` | 1 | VER-127 (g) | A project made in `tmp_path` by each file's own helper; the model's file before and after `choose_physics`; `ladder_off` for a study with continuation off, given `epnp-ns` with and without a list that leaves out Advection; the Library's `differences` for the same two candidates | Exact |
+| `tests/tier1/gui/test_gui_physics_side.py` | 1 | VER-127 (g) | The file's `bench`, its model's file given a list: the scene's blocks as text, without Advection no `\mathbf{u}` in an ion's flux, without Body force the momentum's right side `\mathbf{0}` and no block defining `\mathbf{f}`, and with the dielectric-gradient forces on as well one block that defines it; the blocks' terms against `terms_in_force` of the built case | Exact |
 | `tests/tier2/physics/test_composed_models.py` | 2 | VER-128 (a) to (c) | Case files run by `Session.run`, the fields read through `restored` and the fixture distribution installed as `test_installed_package.py` does; (a), (b) against the same case as `pnp`, (c) against VER-17's closed form times 1.5 | (a), (b) 10⁻⁸ relative, from NUM-16's stop at 10⁻⁹ on each of two solves; (c) 2 %, VER-85's |
-| `tests/tier1/gui/test_gui_physics_side.py` | 1 | VER-129 (a) to (e) | The file's `bench`; each chip against `controls` and `term_state`; each chip's `write` sent as it stands, the model's file read back; `marked` against `latex` | Exact |
-| `web/tests/views/equations.test.ts`, `web/tests/suites/physics.test.ts` | component | VER-129 (f) | `mountView` over `gallery/equations` and `openPage("physics/charged-tube")`: the chips, the write sent, the mark on focus | Exact |
+| `tests/tier1/gui/test_gui_physics_side.py` | 1 | VER-129 (a) to (e) | The file's `bench`; each chip against `controls`, `kept_out` and `term_state`, and the chips in force against `terms_in_force` of the built case, with the flow on and off and for a variant whose term states a force; each chip's `write` sent as it stands through `PhysicsSide.set` under the scene's `writes.set` and `context`, the model's file read back, in a fork of a composed model too; `marked` against `latex` | Exact |
+| `web/tests/views/equations.test.ts`, `web/tests/suites/physics.test.ts` | component | VER-129 (f) | `mountView` over `gallery/equations` and `openPage("physics/charged-tube")`: the chips, the write sent under the scene's name with its context, which `writes.json` admits, the command run for a chip that leads, the mark on focus | Exact |
 | `tests/gui/suites/test_gui_physics.py` | `gui` | VER-129 (g) | `gui_physics.served` after `reset_physics`: Advection left out, followed to the file, through a reload and an undo | Exact |
 
 ### Out of scope
@@ -382,8 +507,9 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   (RUL-P8.4-13).
 - A term the user writes in the workbench: no amendment of QR-13 or RSK-15 is planned (S3); the project's re-plan.
 - A composition of a model of one field (`poisson`, `pb`, `pb-linear`), each one term: the project's re-plan.
-- A study's own override of `physics.terms` drawn in Study: the file takes it as any value; a screen for it is the
-  next change of Study's setup, by a review item of item 17 if the round asks.
+- A study's own override of `physics.terms` drawn in Study: the file takes it as any value, and *More values*
+  offers it as any case path, typed as a list; a control for it is the next change of Study's setup, by a review
+  item of item 17 if the round asks.
 - A sweep over lists of terms: the next change of the sweeps, by a review item if asked.
 - A stable version of the extension interface for the new door: the author, when asked for (RUL-P8.3-6;
   RUL-7.07-3).
