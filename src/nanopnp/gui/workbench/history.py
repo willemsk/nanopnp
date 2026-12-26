@@ -49,6 +49,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
 
 __all__ = [
+    "BYTES_LIMIT",
     "LIMIT",
     "TOPIC",
     "WINDOW_KEYS",
@@ -58,6 +59,9 @@ __all__ = [
     "Step",
     "forget",
 ]
+
+BYTES_LIMIT = 10**9
+"""The most bytes of files that a history's steps keep, the newest step aside."""
 
 LIMIT = 1000
 """The most steps a history keeps; the oldest goes first."""
@@ -136,6 +140,11 @@ class Step:
     keys: dict[str, tuple[object, object]]
     held: dict[str, dict[str, tuple[object | None, object | None]]]
     topics: tuple[str, ...] = ()
+
+    @property
+    def size(self) -> int:
+        """The bytes of the files that the step keeps, before and after."""
+        return sum(len(each) for pair in self.files.values() for each in pair if each is not None)
 
 
 @dataclass(frozen=True)
@@ -276,11 +285,20 @@ class History:
             self.undone.clear()
 
     def keep(self, step: Step) -> None:
-        """Keep a step as the last done: the steps undone go, and the oldest beyond the limit."""
+        """Keep a step as the last done: the steps undone go, and the oldest beyond a limit.
+
+        The step itself stays, also where its files alone pass :data:`BYTES_LIMIT`.
+        """
         with self.lock:
-            self.done.append(step)
             self.undone.clear()
+            self.done.append(step)
             del self.done[:-LIMIT]
+            held = sum(each.size for each in self.done)
+            gone = 0
+            while held > BYTES_LIMIT and gone < len(self.done) - 1:
+                held -= self.done[gone].size
+                gone += 1
+            del self.done[:gone]
 
     # -- what is read ---------------------------------------------------------------------------
 

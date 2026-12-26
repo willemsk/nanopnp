@@ -264,8 +264,9 @@ Settings to skip those questions too. Deleting a model or a study always asks.
 
 Keep these limits in mind:
 
-- The history holds the last 1,000 edits of each project and lasts until the workbench server
-  stops. All browser tabs open on the project share it.
+- The history holds the last 1,000 edits of each project, or fewer where the files they changed
+  take more than 1 GB of memory: the oldest edits go first, and the newest is always kept. It lasts
+  until the workbench server stops. All browser tabs open on the project share it.
 - Undo never overwrites a file changed outside the workbench (for example, by a text editor, a
   script, the [console](workbench/python.md), or `nanopnp project` on the command line). If
   a file the edit touched has changed since, the undo is refused with a message naming the file, and

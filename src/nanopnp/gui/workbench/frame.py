@@ -137,6 +137,9 @@ UNRECORDED: frozenset[tuple[str, str]] = frozenset(
         (NAME, "quit"),
         (NAME, "store-clean"),
         (NAME, "clear-deleted"),
+        (NAME, "workspace"),
+        (NAME, "setting"),
+        (NAME, "open-item"),
         ("analysis", "notebook"),
         ("console", "run"),
         ("console", "interrupt"),
@@ -145,7 +148,8 @@ UNRECORDED: frozenset[tuple[str, str]] = frozenset(
 )
 """The writes the history does not record, by plugin and name: an export writes outside the
 project, Quit stops the workbench, a clean-up removes stored results a run rebuilds or the runs of
-deleted studies, which nothing brings back, a notebook written is the user's own file, which no
+deleted studies, which nothing brings back, the layout, a setting and the item open are no edits, so
+that the project's files are not read for them, a notebook written is the user's own file, which no
 undo takes back once Marimo has it, and the console's code runs in a process of its own, whose
 changes the follower finds as another program's."""
 
