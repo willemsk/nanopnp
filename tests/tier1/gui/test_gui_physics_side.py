@@ -36,7 +36,8 @@ from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
-from nanopnp.physics.registry import MODELS, declaration
+from nanopnp.physics.registry import MODELS, declaration, terms_in_force
+from nanopnp.physics.terms import written
 from nanopnp.plot.data import mesh_of
 from tests.gui.gui_heard import Call, formed, redrawn
 from tests.tier1.pipeline.test_extensions import _added, _declared, isolated  # noqa: F401
@@ -1230,3 +1231,76 @@ def test_ver125_h_a_text_a_file_holds_for_a_concentration_is_served_as_written(
     finally:
         location.write_bytes(before)
     assert (box["value"], box["unit"], box["reads"]) == (held, MOL_M3, "mol/m^3")
+
+
+def _composed_scene(bench: Bench, *left_out: str) -> tuple[dict[str, dict[str, Any]], set[str]]:
+    # The scene's blocks by title, and the displayed terms the shown case's model assembles.
+    model = str(bench.model().shown(MODEL))
+    terms = [term.name for term in declaration(model).terms if term.name not in left_out]
+    bench.project.models.set_value("physics", bench.name, "physics.terms", terms)
+    scene = bench.side.equations(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    built = bench.model()._own_model()
+    assert built is not None
+    in_force = {term.name for term in terms_in_force(built) if term.display is not None}
+    return {block["title"]: block for block in scene["blocks"]}, in_force
+
+
+def _written_terms(bench: Bench) -> set[str]:
+    shown = bench.model()
+    records = [term.display for term in shown.terms() if term.display is not None]
+    blocks = written(records, lambda t: shown.term_state(t) is None, constant=shown.constant())
+    return {term.name for block in blocks for term in (block.declared, *block.joined)}
+
+
+def test_ver127_a_composed_models_equations_are_written_from_its_own_terms(bench: Bench) -> None:
+    # An equation that still shows a term left out says that the solve holds it.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    bench.set("electrolyte", action="preset:all")
+    velocity, force = r"\mathbf{u}", r"\mathbf{f}"
+    flux = "Nernst\N{EN DASH}Planck"
+
+    blocks, in_force = _composed_scene(bench)
+    assert velocity in blocks[flux]["latex"] and force in blocks["Momentum"]["latex"]
+    assert _written_terms(bench) == in_force
+
+    blocks, in_force = _composed_scene(bench, "Advection")
+    assert velocity not in blocks[flux]["latex"]
+    assert force in blocks["Momentum"]["latex"]
+    assert _written_terms(bench) == in_force and "Advection" not in in_force
+
+    blocks, in_force = _composed_scene(bench, "Body force")
+    assert force not in blocks["Momentum"]["latex"]
+    assert blocks["Momentum"]["latex"].endswith(r"= \mathbf{0}")
+    assert not any(force in block["latex"] for block in blocks.values())
+    assert _written_terms(bench) == in_force and "Body force" not in in_force
+    scene = bench.side.equations(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    (off,) = [each["items"] for each in scene["lists"] if each["title"] == "Terms not used"]
+    assert "Body force: Not among this model's terms." in off
+
+    bench.set("equations", field="physics.dielectric_gradient_forces", value=True)
+    blocks, in_force = _composed_scene(bench, "Body force")
+    assert force in blocks["Momentum"]["latex"]
+    (alone,) = [block for block in blocks.values() if block["latex"].startswith(rf"{force} = ")]
+    assert alone["title"] == "Dielectric-gradient force"
+    assert alone["latex"].startswith(rf"{force} = - \tfrac{{1}}{{2}}")
+    assert "F " not in alone["latex"], "the body force's own part"
+    assert _written_terms(bench) == in_force and "Dielectric-gradient force" in in_force
+
+
+@pytest.mark.usefixtures("isolated")
+def test_ver127_a_term_that_states_a_force_is_said_to_need_the_flow(bench: Bench) -> None:
+    pushed = replace(_added("Push"), force=lambda context, side: None)
+    _declared().term(pushed)
+    bench.project.models.choose_physics(bench.name, "pnp-ns")
+    terms = [term.name for term in declaration("pnp-ns").terms]
+    bench.project.models.set_value("physics", bench.name, "physics.terms", [*terms, "Push"])
+    shown = bench.model()
+    assert pushed.display is not None
+    assert shown.term_state(pushed.display) is None
+    bench.set("equations", field="physics.flow", value=False)
+    shown = bench.model()
+    assert shown.term_state(pushed.display) == "Flow is off."
+    built = shown._own_model()
+    assert built is not None and "Push" not in {term.name for term in terms_in_force(built)}

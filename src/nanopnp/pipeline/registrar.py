@@ -33,7 +33,13 @@ from nanopnp.physics import stabilisation
 from nanopnp.physics.interface import ModelBuilder, ModelDeclaration
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.nernst_planck import StericForm
-from nanopnp.physics.registry import MODELS, Model, coupled_variant, register_variant
+from nanopnp.physics.registry import (
+    MODELS,
+    TERMS,
+    Model,
+    coupled_variant,
+    register_variant,
+)
 from nanopnp.physics.steric import STERIC_MODELS
 from nanopnp.pipeline.extension import INSTALLED_STAGES, code_digest, function_stage
 from nanopnp.post.outputs import OUTPUTS, Extractor, KeyParameters, Need, Output
@@ -198,6 +204,17 @@ class Registrar:
         digest = _model_digest(builder, declaration)
         register_variant(name, of, builder, declaration)
         self._record("model", name, digest)
+
+    def term(self, term: KernelTerm) -> None:
+        """Register one term, which a case adds to a coupled model by its name in ``physics.terms``.
+
+        A case takes it only on a model with every slot it adds to; one that states a force
+        needs the flow, and is out whole while the flow is off.
+        """
+        self._open("term")
+        digest = handed_digest(*_term_code(term))
+        TERMS.register(term.name, term)
+        self._record("term", term.name, digest)
 
     def correction_model(self, name: str, builder: corrections.ModelBuilder) -> None:
         """Register a correction model, selected by ``electrolyte.corrections.<p>.model``."""

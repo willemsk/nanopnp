@@ -74,6 +74,7 @@ physics:                            # the named model of PHY-21
   density_continuity: false         # PHY-07's NOTE; a deviation when true
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
   # names: {phi: V, c_Na: sodium}  # optional; the model's names of its fields (the NOTE on `physics.names`)
+  # terms: [Poisson, Nernst–Planck, ...]  # optional; the terms of a composed model (the NOTE on `physics.terms`)
 
 numerics:
   elements: {phi: P2, c: P2, u: P2, p: P1}
@@ -868,6 +869,31 @@ requires `physics.flow` and `physics.variable_density`, and a case that sets it 
 naming it and the key it lacks. The NUM-18 ladder refuses it, so a case sets it beside
 `numerics.continuation: none`. Off, it is left out of the case's hash and of the model's options, so no stored
 case or result key moves.
+
+NOTE (`physics.terms`, FR-40, FR-25; RUL-8.18-1; VER-127): `physics.terms` is a list of the names of the terms that the
+case's model assembles, as *Equations* shows them. Unset or null, the model is the registered one of `physics.model`.
+Set, `physics.model` is the base: it gives the fields, the boundary vocabulary and the options, and it SHALL be a coupled
+model. Each name is a displayed term of the base or a term that an installed package registers singly (§5.5).
+
+- **Left out:** a term of the base may be left out only where it is not essential (§5.4.4), adds to a slot, and has
+  neither a switch of its own nor a correction that governs it. A switch is a term's own where its record names no
+  essential term. Of the library's terms this frees Advection and Body force. A term that a package's variant adds is
+  free likewise.
+- **Always kept:** a term with no display (the pressure constraint, the stabilisation, the sources) is never listed.
+- **Added:** a term registered singly may be added where the model has, under some value of its flow switch, every slot
+  that the term adds to, and where no switch or correction governs it. While the flow is off, a term that needs it is
+  out whole (§5.4.4).
+- **Refused:** every other list SHALL be refused, naming each term, the reason and the key to set in place of the list: an
+  empty list, a name twice, a name of no term, and a list on a model of one field among them.
+- **Order:** the model's own terms are assembled in its order and the added ones after them, in the order registered, so
+  the order that the file writes keys nothing but the case's own hash.
+- **Equal to the model:** a list that names exactly the displayed terms of its base is that model: the solve's key, the
+  options and the terms are those of the case without the key. Any other list enters the solve's key as an option of
+  the model.
+- **The strategy:** a composed model takes `numerics.continuation: none` alone (NUM-18), refused otherwise naming
+  `physics.terms`.
+
+Unset, the key is left out of the case's hash.
 
 NOTE (`numerics.wall_distance`): `sources` is the boundary-name pattern the PHY-02 distance field
 `d` is measured from, and its validated default is the pore wall alone. PHY-02 excludes the

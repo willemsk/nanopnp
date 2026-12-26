@@ -1171,14 +1171,16 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
     driver = (
         "average" if "electrolyte.driver" in declared.unread else model.shown("electrolyte.driver")
     )
+    terms = model.terms()
+    records = [term.display for term in terms if term.display is not None]
     shown = written(
-        declared.terms,
+        records,
         lambda term: model.term_state(term) is None,
         constant=model.constant(),
         driver="ionic_strength" if driver == "ionic_strength" else "average",
     )
     # A term's clause and its verifying case are the specification's: a user reads neither.
-    off = [(term, model.term_state(term)) for term in declared.terms]
+    off = [(term, model.term_state(term)) for term in records]
     lists: list[tuple[str, list[str]]] = []
     if any(why for _, why in off):
         lists.append(
@@ -1193,9 +1195,7 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
         )
     # A term no analytic case verifies is marked on its block (FR-45).
     unchecked = {
-        term.display.name
-        for term in declared.kernel_terms
-        if term.display is not None and not term.verified_by
+        term.display.name for term in terms if term.display is not None and not term.verified_by
     }
     marks = {
         item.term.name: names

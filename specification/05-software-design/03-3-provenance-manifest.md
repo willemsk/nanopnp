@@ -37,6 +37,12 @@ stage fills each field, and a second that fills it is refused. A stage of one's 
 filed in that group under `stages`, by its name, beside a not-run record where the group's own stages did not
 run; a group no such stage names has no `stages` key, so a run without one records what it recorded before.
 
+NOTE (a composed model's record; FR-25, FR-40; RUL-8.18-1; VER-127): `solver.terms` lists a composed model's terms in force
+as it lists any other's. The solve contributes one deviation under `physics.terms`, which names the terms that the case
+leaves out of its base and the terms it adds; a list equal to the base's own contributes none. The run's extensions name
+the registration of each added term, with its package, version and digest, which keys the solve. A term that the base
+holds already is the base's, though a package registers it singly too.
+
 NOTE (the run record; §8.2.50 AZ5; §8.2.53 BC20; RUL-7.03-1; WP7.03): the run directory's `run.json` is a
 typed record, `nanopnp/run/v0.8`, written in the canonical encoding of §5.3.2 by one writer and read by one
 reader, which every other reader of the program goes through. It holds the case's and the manifest's hashes, the
