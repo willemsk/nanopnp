@@ -22,8 +22,8 @@ of each part passed and were committed before any mark of it was measured: Part 
 
 ## The marks
 
-Each bound is the brief's. [marks-species.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/marks-species.csv),
-[marks-buffer.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/marks-buffer.csv) and [marks-consistent.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/marks-consistent.csv) hold
+Each bound is the brief's. [marks-species.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/marks-species.csv),
+[marks-buffer.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/marks-buffer.csv) and [marks-consistent.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/marks-consistent.csv) hold
 every comparison, and the table gives the value closest to its bound.
 
 | Mark | What it holds | Closest to its bound | Bound | Outcome |
@@ -57,7 +57,7 @@ every comparison, and the table gives the value closest to its bound.
 
 ### The registered expectations
 
-[results/expectations.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/expectations.csv) holds each. **All three held.**
+[results/expectations.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/expectations.csv) holds each. **All three held.**
 
 | Expectation | Measured | Registered |
 |---|---|---|
@@ -119,7 +119,7 @@ The acetate-like buffer converges at 10, 1 and 0.1 mM in six iterations each. Th
 from the state at 0.1 mM, aborts: *The total buffer gate fails: T over the salt = −2.49809e−09 at r = 2 nm,
 z = −2.33456 nm.* A second run repeats every digit.
 
-[results/buffer/dilute-diagnosis.json](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/buffer/dilute-diagnosis.json) locates it. **It was run after
+[results/buffer/dilute-diagnosis.json](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/buffer/dilute-diagnosis.json) locates it. **It was run after
 the mark and no mark reads it.** The model, the gate and the path of Q3 are as they were.
 
 | Diagnosis | Outcome |
@@ -158,7 +158,7 @@ reduction, at both signs of the bias.
 | Largest gap in pH from Bf, axis and wall | | 0.152 and 0.152 | 0.165 and 0.165 |
 | Whole current against Bf's | | −0.23 % | −0.24 % |
 
-![The pH along the axis at +100 and −100 mV, for the reduction, the published rate and no reaction](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/axis-pH.png)
+![The pH along the axis at +100 and −100 mV, for the reduction, the published rate and no reaction](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/axis-pH.png)
 
 - **The Tris-like buffer hides the question.** Its conserved fluxes at `s` = 1 lie within 1.2 × 10⁻⁴ of Bf's
   with or without a reaction. Its free protons do lag: `−log₁₀ c_H` on the axis is 0.052 from Bf's at
@@ -179,7 +179,7 @@ and the proton excess's fluxes at +100 mV against Bf's:
 The crossings are read between the points. No thickness here brings F4 within 0.1 of Bf's pH at 150 mV, and
 at 30 nm the fluxes still differ by up to 14 %.
 
-![The largest pH difference on the axis against the bias, for three membranes](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/length.png)
+![The largest pH difference on the axis against the bias, for three membranes](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/length.png)
 
 ### Part III: the cost of the consistent model
 
@@ -239,8 +239,8 @@ ran with.
 
 ## The checks
 
-[checks-species.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/checks-species.txt), [checks-consistent.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/checks-consistent.txt) and
-[checks-buffer.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/checks-buffer.txt) are the scripts' own output. Every check passes.
+[checks-species.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/checks-species.txt), [checks-consistent.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/checks-consistent.txt) and
+[checks-buffer.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/checks-buffer.txt) are the scripts' own output. Every check passes.
 
 | Part | Check | Outcome | Bound |
 |---|---|---|---|
@@ -268,7 +268,7 @@ check now holds all four species at 50 mM. The models did not change.
 ## How the models were built
 
 No file of `src/` changed. Every model is a subclass or a term's replacement in
-[extension/nanopnp_spike5c.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/extension/nanopnp_spike5c.py), and C is Spike 5a's own file, byte for
+[extension/nanopnp_spike5c.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/extension/nanopnp_spike5c.py), and C is Spike 5a's own file, byte for
 byte from `aa1c4f6` (git blob `effdb285`).
 
 | Model | How it is built | Rows |
@@ -289,8 +289,8 @@ byte from `aa1c4f6` (git blob `effdb285`).
 
 ### What a case could not state
 
-[results/refusals.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/refusals.txt) holds the program's own words, from
-[scripts/refusals.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/scripts/refusals.py).
+[results/refusals.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/refusals.txt) holds the program's own words, from
+[scripts/refusals.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/scripts/refusals.py).
 
 | Asked for | What the program does |
 |---|---|
@@ -319,7 +319,7 @@ warning from Spike 5b applies. This is what each gate of the pipeline did.
 
 **The program accepts every mesh of the spike.** `nanopnp run` with `epnp-ns` ends with exit code 0 on K1's
 three meshes, on its 13 and 30 nm membranes and on K2's third level, each at rest, and the mesh's hash in
-each run is that of the library's solves ([results/accepted-meshes.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/accepted-meshes.csv)). On
+each run is that of the library's solves ([results/accepted-meshes.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/accepted-meshes.csv)). On
 ClyA it ends with exit code 0 at +50 mV. A cold start at +50 mV in the 13 nm pore stops at v1's positivity gate,
 so the spike's paths all start at rest.
 
@@ -346,7 +346,7 @@ every trace concentration positive.
 
 ## The constants
 
-[data/buffers.yaml](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/data/buffers.yaml) holds every constant with its source and how far this session
+[data/buffers.yaml](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/data/buffers.yaml) holds every constant with its source and how far this session
 could check it. **One stands in its primary paper's own abstract, and none was read in a primary
 paper's text.** No constant was fitted.
 
@@ -501,9 +501,9 @@ run figures
 
 Each record of a solve holds the commit, the script, the mesh's hash and the solve's own record, and the
 eight whole runs hold their manifests' hashes. The settings are those of
-[cases/k1.case.yaml](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/cases/k1.case.yaml) and of `examples/05-clya-reference`.
+[cases/k1.case.yaml](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/cases/k1.case.yaml) and of `examples/05-clya-reference`.
 
-**Core-hours:** 10.0 of the 24 allowed, by [results/core-hours.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5c-species-buffer-cost/results/core-hours.csv), with the
+**Core-hours:** 10.0 of the 24 allowed, by [results/core-hours.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5c-species-buffer-cost/results/core-hours.csv), with the
 void, lost and stopped runs counted.
 
 ## After the independent check

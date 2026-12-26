@@ -2,8 +2,8 @@
 
 **Status:** complete, and checked independently, on 25 December 2026. The check's record is
 [check.md](check.md), and the last section lists what changed here after it. The [brief](brief.md) was
-approved before any run and is unchanged; [choices.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/choices.md) lists what it left open, and
-[notes.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-4-md-calibration/notes.md) is the working record. Planning only, not normative requirements:
+approved before any run and is unchanged; [choices.md](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-4-md-calibration/choices.md) lists what it left open, and
+[notes.md](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-4-md-calibration/notes.md) is the working record. Planning only, not normative requirements:
 `SPECIFICATION.md` always governs.
 
 ## The four statements

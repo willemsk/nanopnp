@@ -1,7 +1,7 @@
 # The slides of the report-out
 
 **Status:** words and visuals of the deck that tells [the report](../paper/report.md) to a viewer,
-written under [brief-slides.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/report-out/brief-slides.md). The report is the only source. Planning only:
+written under [brief-slides.md](https://github.com/willemsk/nanopnp-spikes/blob/main/reports/2026-12-fd-future-directions/record/brief-slides.md). The report is the only source. Planning only:
 `SPECIFICATION.md` always governs.
 
 ## How an entry is laid out

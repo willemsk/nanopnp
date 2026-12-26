@@ -121,10 +121,11 @@ independent check of the result.
 
 Each spike's folder under [spikes/](spikes/) holds its brief, rulings, report and check.
 
-**The full record is in an archive,** [willemsk/nanopnp-spikes](https://github.com/willemsk/nanopnp-spikes): every
-script and result file under the same paths as here, and the branches with their history. A branch
-`claude/…` or a commit that these documents name is found there under the same name. A file that a
-document names and that is not here is there too, and so is one that a report calls "on this branch".
+**The spikes themselves are in a repository of their own,**
+[willemsk/nanopnp-spikes](https://github.com/willemsk/nanopnp-spikes), one folder for each, with its
+own environment, scripts and results. Spike 1 is `spikes/spike-2026-12-fd-1-adjoint/` there, and the
+others follow the same pattern. The README of each folder says how to run it, which replaces the
+commands in the reports here. The branches and commits that these documents name are not kept there.
 
 ### The report-out
 
@@ -136,7 +137,7 @@ document names and that is not here is there too, and so is one that a report ca
   parameters and new numbers.
 - The archive holds the two built pages, the specification, scripts and data of the figures, the
   sources of the other numbers, the briefs, the rulings and the checks, in
-  [report-out/](https://github.com/willemsk/nanopnp-spikes/tree/main/docs/plans/sessions/future-directions/report-out).
+  [its report's folder](https://github.com/willemsk/nanopnp-spikes/tree/main/reports/2026-12-fd-future-directions).
 
 [^willems2020]: K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia,
 and P. Van Dorpe, *Accurate modeling of a biological nanopore with an extended continuum framework*,

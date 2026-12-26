@@ -28,7 +28,7 @@ rule control.
 ## The marks
 
 `score.py` computes each number from the records and writes
-[results/marks.json](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/marks.json).
+[results/marks.json](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-1-adjoint/results/marks.json).
 
 | Mark | What it measures | Number | Bound | Outcome |
 |---|---|---|---|---|
@@ -164,8 +164,8 @@ reservation is the identity along `s5`.
   the distance, which are what a gradient passes through the chain, the identity holds to at most
   7.8 × 10⁻¹⁴. Over twelve further draws, relative to the norms, it holds to at most 2.0 × 10⁻¹⁴.
 - The measures were added after the first number was seen. The chain's code did not change. The
-  first number stays in [results/diagnostics-d2.json](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/diagnostics-d2.json) as `identity`,
-  and the first runs are in [results/first-runs](https://github.com/willemsk/nanopnp-spikes/tree/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/first-runs).
+  first number stays in [results/diagnostics-d2.json](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-1-adjoint/results/diagnostics-d2.json) as `identity`,
+  and the first runs are in [results/first-runs](https://github.com/willemsk/nanopnp-spikes/tree/main/spikes/spike-2026-12-fd-1-adjoint/results/first-runs).
 
 ## The controls
 
@@ -193,7 +193,7 @@ Each is a gradient built wrong on purpose. The brief sets a bound for `I` alone.
 
 `I` is in pA and `Q` in 10⁻¹⁸ m³/s, each per unit of its parameter's scale. The bracket gives the
 finer mesh's difference. `Q` along `q4` at 0.1 M and +100 mV nearly cancels, so its 16 % is of a
-very small number. [results/tables.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/tables.md) adds `I_Na`.
+very small number. [results/tables.md](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-1-adjoint/results/tables.md) adds `I_Na`.
 
 | Parameter | `I`, 0.1M+100mV | `I`, 0.1M-100mV | `I`, 1M+100mV | `Q`, 0.1M+100mV | `Q`, 0.1M-100mV | `Q`, 1M+100mV |
 |---|---|---|---|---|---|---|
@@ -234,7 +234,7 @@ with weight behind it would leave the gradient one-sided, and no state of T test
 
 ### The sensitivity along the wall
 
-![The derivatives of the current and of the flow along the wall](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/wall-sensitivity.png)
+![The derivatives of the current and of the flow along the wall](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-1-adjoint/results/wall-sensitivity.png)
 
 One adjoint solve gives each curve. The displacement's curve passes the nodal shape derivative back
 through the extension's transposed solve. Each integrates to the gradient along `s1` or `q1`. At the
@@ -280,7 +280,7 @@ converged at every one, and `NUM-26` and the positivity gate never failed.
   the coarse comparison, off by up to 7 %, says little about the deformation.
 - The undeformed coordinates pass the quality gate at every amplitude.
 
-[results/tables.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/tables.md) has the comparison with a fresh mesh at each amplitude.
+[results/tables.md](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-1-adjoint/results/tables.md) has the comparison with a fresh mesh at each amplitude.
 
 ### The cost
 
@@ -438,7 +438,7 @@ There was no repair to the adjoint after a mark was seen.
 ## Budget, and how to run it again
 
 The scripts took 1.56 core-hours of the 8, repeats included
-([results/core-hours.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/core-hours.csv)). A few minutes of probes while writing them are
+([results/core-hours.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-1-adjoint/results/core-hours.csv)). A few minutes of probes while writing them are
 not in the log, nor is the push gate. The runs at `8ddd79e` and `4763c06` were made in a second
 worktree on the same commit, while the push gate held this one. From this folder, on one thread:
 
@@ -461,7 +461,7 @@ combinations are in `directions.json`.
 record, `check.md`, is on `claude/festive-allen-gqh2w1` in this folder. The verdict stands: class 5,
 *feasible*, with no qualifier. I agree with every point it raises. No mark, no reported number and
 no earlier record has changed. My own numbers below come from `after_check.py` and are in
-[results/after-the-check.json](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-1-adjoint/results/after-the-check.json); a number of the checker's is named as
+[results/after-the-check.json](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-1-adjoint/results/after-the-check.json); a number of the checker's is named as
 such.
 
 **D2 is read as holding,** so *no mollified chain* does not attach. The brief names no normalisation

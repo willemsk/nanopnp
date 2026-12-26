@@ -2,11 +2,11 @@
 
 **Status:** beside [report.md](report.md), for its reader who wants to verify a number or an equation.
 
-[The old source list](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/report-out/sources.md) traces every number of the old report, and it holds for those
+[The old source list](https://github.com/willemsk/nanopnp-spikes/blob/main/reports/2026-12-fd-future-directions/record/sources.md) traces every number of the old report, and it holds for those
 numbers here too. This list gives what it does not hold: the equations, the parameters and the new
 numbers, chapter by chapter. A path without a folder is relative to the spike's own folder under
-`docs/plans/sessions/future-directions/spikes/`, at the commit that Table E.3 of the
-report gives. `SPECIFICATION.md`, `src/`, `data/` and `knowledge/` are read on this branch at
+`spikes/` in [willemsk/nanopnp-spikes](https://github.com/willemsk/nanopnp-spikes), as Table E.3 of
+the report names it. `SPECIFICATION.md`, `src/`, `data/` and `knowledge/` are read on this branch at
 `b35df683`. *Derived* marks what was computed for this report, with its arithmetic, or derived for it
 from a recorded equation.
 
