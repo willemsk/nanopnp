@@ -1,35 +1,34 @@
-# WP8.18 hand-off, the round's cards
+# WP8.18 hand-off, the round's marks and questions
 
-- **Step:** Implement, part 2 of the stack. Item 9 is built: the round's digest waits to be published, and the item
-  is ticked once it is. Item 10, the marks and the questions, is next.
-- **Done:** `fix: open Equations on a list that names only terms joining another equation`,
-  `fix: keep a package's indexed symbol, and name a chip by what it shows`, and the commit of this note,
-  `feat: the composer round's states, boards and digest (WP8.18 item 9)`.
-- **Measured:** One thread for each linear-algebra library. 85 tests in `test_gui_physics_side.py`; 165 with
-  `test_composition.py` and `test_gui_answers.py`; 49 over `test_gui_physics.py`, `test_gui_views_others.py` and the
-  static Tier 1 checks; 19 component tests; 14 `records` tests. The seven states, light and dark, hold no K1, K2 or
-  cut finding. The boards' only finding is an inline link, which WCAG 2.2 excepts.
-- **Decided:** The *Outcome* under *Item 9, the round's cards* holds it. No ruling moved.
-- **Open:** Nothing to ask before the marks. The round's questions, of which the cards show all but the last:
-  - The design: the chips, drawing A's table or drawing B's builder (cards `chips`, `table`, `builder`).
-  - Where a term left out stands, since the list lies below a 900-pixel window's edge (`left-out`).
-  - The refusal says "remove Terms", and no field has that name (`refused`).
-  - An offered term shows neither its equation nor its package (`offered`).
-  - A package's force that joins nothing leaves the momentum shown with a zero force (`force`). The review of part 1
-    recommends deciding here whether the door refuses such a term, which would amend §5.5 and VER-127 (d).
-  - Each chip is a stop of the Tab key, about 13 in `epnp-ns`. No card shows it.
-- **Next:** With the marks (`MARKS`: topic `composer`, round 1, `docs/design/composer/round-1/digest.json`), tick item 9
-  in the commit that takes the digest's address, then start item 10 at `/np-gui collect` step 2
-  (`.claude/skills/np-gui/collect.md`): the review record goes to `docs/design/reviews/`, then at most two calls of
-  questions (D9), handed back as `ASK`. These facts help:
+- **Step:** Implement, part 2 of the stack, in item 10. The marks of round 1 are recorded; the round's first call of
+  questions is handed back as `ASK`.
+- **Done:** `docs: the composer round's digest published (WP8.18 item 9)`, and the commit of this note, which adds the
+  review record, RUL-8.18-3 and RUL-8.18-4, D14 and items 18 and 19. No code changed.
+- **Measured:** 11 cards: two *prefer*, one *borrow*, seven *keep*, one *change*; two notes, no pin. Items 6 and 7, which
+  built the working cut, took about 35 minutes together.
+- **Decided:** By the plan, and told to the author in the round's brief: each card's chips become one stop of the Tab key,
+  with the arrow keys between them; the refusal that says "remove Terms" stays, because `refused` is marked *keep*; and an
+  offered term shows its equation, the equation it goes to, its package and whether a case verifies it, whichever design
+  wins (`offered`). None of these is a ruling.
+- **Open:** Three questions, each with its recommended option first:
+  1. "How should you put a model together on the Equations screen? You marked both the chips (built and working) and
+     drawing B, the builder of two columns, "prefer", so the marks do not say which to build or how to join them."
+     Options: *Chips, plus the builder's column*; *The whole builder, with dragging*; *The chips as they work today*.
+  2. "On drawing A, the table of terms, you wrote "Equation settings to borrow." Which part did you mean?" Options: *Its
+     settings form: each switch in one place*; *Only the box that says what differs*; *Its columns, for every term*.
+  3. "A package can add a force to the flow without saying where it stands in the equations. […] What should nanopnp do?"
+     Options: *The screen names the force*; *Refuse such a package*; *Both*.
+- **Next:** With the answers, write each under *The questions* of `docs/design/reviews/2026-12-26-composer.md`, and
+  complete RUL-8.18-4 with the third. Ask a second call only where the answers leave a choice open (D9 allows two in all).
+  Then tick item 10 and build item 11 (the answers as rulings from RUL-8.18-5, each with its line in the `.holds.yaml`
+  file, and rows of `docs/design/workbench.md`), items 12, 18 and 19 in that order, and stop at item 13. These facts help:
+  - Item 12's design moves VER-129's words for the lists *Terms not used* and *Terms that can be added*.
+  - `[+ …]` chips, the lists and the notes under a block are drawn by `web/plugins/views/equations/view.ts`; what a chip
+    holds is `gui/web/physics.py:PhysicsModel.chip`.
   - Render the states with `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --states
-    .claude/scripts/gui/physics.states.json --only k1,k2,cut --state-ids <ids> --shots <out>/shots`, all the states of
-    a digest in one run, because each run writes `index.json` anew. It needs `uv run just web`, `npm ci` in
-    `.claude/scripts/gui/`, and `NODE_PATH=$PWD/web/node_modules`.
-  - Shoot the boards with `shoot.cjs` and a manifest without `expand`, because their `data-screen` is empty.
+    .claude/scripts/gui/physics.states.json --only k1,k2,cut --state-ids <ids> --shots <out>/shots`, all the states of a
+    digest in one run. It needs `uv run just web`, `npm ci` in `.claude/scripts/gui/`, and
+    `NODE_PATH=$PWD/web/node_modules`.
   - Playwright's own browser is absent on this machine. Set
     `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
   - Set `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1` in every call that runs tests.
-  - `just web-test` takes paths relative to `web/`; the plan's done-criteria now say so.
-  - A helper of the build may start `np-surveyor` alone, so the two describers' briefs of `/np-gui publish` were not
-    run: every shot and crop was read by the helper itself.
