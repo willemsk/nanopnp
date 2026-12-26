@@ -1,43 +1,42 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20, 21, 24 and 26 December; WP8.01 to
-WP8.18 and WP8.20 to WP8.32 delivered and merged (WP8.15's measure on the graphics card is left for a chore).**
+WP8.18 and WP8.20 to WP8.32 delivered and merged; WP8.19, the close, planned on 26 December 2026.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** You can put a physics model together on the Equations screen. Each equation has a card with a chip for
-each of its terms, which you press to take a term out, beside a column of the terms you can add, those of installed
-packages among them. A case file can name a model's terms too. Every force that the solve applies is named.
+**What changes.** Phase 8 closes and version 0.9.0 is released. First, 42 of the 56 open review items are fixed. You
+will notice these most: a saved figure follows your Charge colours setting; a difference between two runs offers the
+linear and the symmetric logarithmic scale only, and draws its contours, arrows and streamlines; a structure can be
+fetched as a biological assembly, or from the OPM database with the membrane's place kept; Prepare keeps every chain
+of an assembly; a notebook server no longer outlives a killed workbench. Every screen and every speed is then
+measured again, and the end-of-phase report is written.
 
-**Cost.** The merge of two linked pull requests, the library first. The last review changed a few details of the screen
-after you kept every card, among them a *Remove* button.
+**Cost.** About six sessions and 45 to 55 agent hours, in four linked pull requests, and about 20 touches of yours:
+four merges, one look at three drawn screens, one question on Prepare, your word that your other Colab session has
+ended, and one pull request to send to the dock library's project.
 
-**What could go wrong.** A composed model solves in one stage, without the continuation ladder, so on a strongly
-charged pore it may not converge; nanopnp then stops and says so. Nobody has verified a model mixed from several
-packages' terms as a whole; every run's record names the terms left out and added.
+**What could go wrong.** About 45 changes land shortly before a release; each has its test, and every mark is
+measured after them all. No terms were found for OPM's files. The one attempt at the graphics card may be refused
+again; the report then says so. Five fixes change designs that you ruled earlier; the first two pull requests name
+them.
 
-**Your call.** Will you merge the two pull requests together, once their checks pass?
-*Recommendation:* yes: the notes for users and the version come with the second.
+**Your call.** Will you approve the plan by merging its pull request?
+*Recommendation:* yes: every choice in it is one you made in its four rounds.
 
 ## Position
 
 - **Phase 8** ([the plan](phase-8-the-workbench-rebuilt.md); its rulings, RUL-P8.1 to RUL-P8.6, in
   [the history](../../../specification/history/index.md)), `v0.9`.
 - **Merged:** WP8.01 to WP8.18 and WP8.20 to WP8.32, the last [the composer's tool](wp8.18-the-composers-tool.md)
-  (`v0.9.0-alpha.30`), a stack of two pull requests (VER-127 to VER-129, WB-156 to WB-158,
-  [RUL-8.18-1 to RUL-8.18-6](../../../specification/history/wp8.18-the-composers-tool.md)). Windows and macOS run at
-  night (RUL-8.30-7).
-- **Open:** REV-8.15-2 (WP8.19); REV-8.16-2 (Phase 8); REV-8.16-3, REV-258, REV-8.17-2, REV-8.17-3 and REV-8.18-2 (chores);
-  REV-8.12-7 (its own package); REV-8.05-2 (Phase 10); REV-8.14-1 and REV-8.18-1 (the project's re-plan); REV-8.24-1
-  (a browser-suite problem, cause not found); REV-8.28-2, REV-8.28-4, REV-8.28-5, REV-8.28-7 and REV-8.29-2 (the next
-  change of what each names); and the author's: REV-8.14-3, REV-8.15-3, REV-8.16-4, REV-8.20-1, REV-8.22-1,
-  REV-8.22-2, REV-8.24-3, REV-8.25-1, REV-8.25-2, REV-8.26-1, REV-8.26-2, REV-8.27-1, REV-8.27-2, REV-8.31-1,
-  REV-8.32-1 to REV-8.32-7 and REV-8.17-1.
-- **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
-  [the ledger](audit-ledger.md)): WP8.19, the close; the project re-plans after it (RUL-P8.4-13).
-- **Next:** WP8.19, the phase's close.
-- **Waiting on the author:** a positive value's colour in a saved figure, blue as on screen or red as
-  exported today ([REV-p973-1](../../project/review/REV-p973-1.md)); and word that their other Colab session has ended,
-  before the chore on the card ([REV-258](../../project/review/REV-258.md)).
+  (`v0.9.0-alpha.30`). Windows and macOS run at night (RUL-8.30-7).
+- **Planned:** [WP8.19, the close](wp8.19-the-close.md), a stack of four parts
+  ([RUL-8.19-1 to RUL-8.19-8](../../../specification/history/wp8.19-the-close.md)). Its table places each of the 56
+  open review items: 42 fixed, five closed with no change, nine carried, five of those to the project's re-plan.
+- **Next:** the author's merge of the plan, which [its review](../../code_reviews/wp8.19.md) corrected, then
+  `/np-implement` from item 1. The project re-plans after the close (RUL-P8.4-13).
+- **Waiting on the author:** the plan's approval; then, in the build, the verdict on three drawn screens, one
+  question on Prepare, and word that their other Colab session has ended, before the attempt on the card
+  ([REV-258](../../project/review/REV-258.md)).

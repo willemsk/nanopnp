@@ -21,7 +21,8 @@ high. Amended on 21 December 2026 at WP8.31's plan for the user's library, the p
 RUL-8.32-3). Amended on 23 December 2026 at WP8.29's plan for a sample's starts, a CSV's two ways and the estimate's
 words (RUL-8.29-1 to RUL-8.29-3). Amended on 24 December 2026 at WP8.16's plan for the *Units* setting, built inside
 it (RUL-8.16-1 to RUL-8.16-8). Amended on 26 December 2026 at WP8.18's plan for the composer's reach
-and its design round (RUL-8.18-1, RUL-8.18-2). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+and its design round (RUL-8.18-1, RUL-8.18-2), and at WP8.19's plan for the close's wider scope, the open review
+items fixed and one attempt at the card (RUL-8.19-1 to RUL-8.19-8). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -218,11 +219,16 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 ### WP8.19 — The close
 
-It resolves or carries each open decision and review item, runs each mark again on its own tree, writes the
-report, folds the notes and sets the release; its pull request is a draft until three platforms pass
-(RUL-P7.1-5). `/np-ship phase 8` ships it, and its merge takes `v0.9.0`. Its report names `/np-plan project` among
-the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-audits-platform-vision.md)
-(RUL-P8.4-13).
+[The plan](wp8.19-the-close.md), a stack of four (RUL-8.19-5). It fixes every open review item that matches no
+existing phase or package and can be fixed already, 42 of the 56, in the library, the page and the tooling
+(RUL-8.19-1, RUL-8.19-4); among the fixes, a saved figure follows *Charge colours* (RUL-8.19-3), a difference offers
+two scales (RUL-8.19-6), the undo history holds at most 1 GB (RUL-8.19-7), and the fetch by PDB ID takes a
+biological assembly and offers OPM as a second source (RUL-8.19-8). It closes or carries the other fourteen items
+and each open decision, runs each mark again on its own tree after the fixes, makes the one attempt left at the
+graphics card's measure (RUL-8.19-2), writes the report, folds the notes and sets the release; its top pull request
+is a draft until three platforms pass (RUL-P7.1-5). `/np-ship phase 8` ships it, and its merge takes `v0.9.0`. Its
+report names `/np-plan project` among the next steps, which reads
+[the audit's input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-13).
 
 ## Open decisions
 
@@ -253,7 +259,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | A verdict on each package's digest of its screens (§8.4.4), a suite's beside today's (RUL-P8.3-5) | WP8.04 to WP8.10, WP8.12, WP8.14 to WP8.18, WP8.20 to WP8.29, WP8.32 | The package waits |
 | A measured current–voltage file, if the author wants one beside the paper's measured currents already kept | WP8.24 | The paper's measured currents serve, and a made-up file tests the residuals |
 | A ruling on each thing today's shell does that the rebuilt one lacks | WP8.13 | Today's shell stays |
-| The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1) | The chore that makes WP8.15's card measure (RUL-8.15-5) | The software marks gate alone; the card's measure is carried (REV-258) |
+| The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1), and the author's word that their other Colab session has ended | WP8.19, which makes WP8.15's card measure in one attempt (RUL-8.19-2) | The software marks gate alone; the report says that the card's speed is not measured (REV-258) |
 | Merges | Each package | It waits |
 | Nothing more for WP8.30: no screen changes, so no digest | WP8.30 | — |
 | Rulings at WP8.31's plan: where your own library lives, and which presets ship | WP8.31 | Given on 21 December 2026 (RUL-8.31-1 to RUL-8.31-3) |
@@ -279,7 +285,7 @@ uv run just docs
 | WP8.30 | 1 | The guard test, reading `tests/gui/` and `tests/tier1/gui/` at any depth from the source tree, refuses a fixed wait; VER-79 holds each test the knowledge base and the specification name to the tree; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
 | WP8.31 | 1 | FR-50 in the library: VER-119 (a) to (j), criteria 22 and 23 |
 | WP8.32 | 1 and the browser suite | VER-120 (a) to (m), criterion 24 and each write's undo among them; VER-78 on the new tree; VER-108 (f) on the study's map |
-| WP8.15 | 1 and the component tests | VER-124 (a) to (r); criteria 6, 7 and 16 by the kept scripts, on the card as RUL-P8.3-7 rules (the card's measure by a chore, RUL-8.15-5) |
+| WP8.15 | 1 and the component tests | VER-124 (a) to (r); criteria 6, 7 and 16 by the kept scripts, on the card as RUL-P8.3-7 rules (the card's measure by WP8.19, RUL-8.19-2) |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new
 `VER-` in its own plan. The kept scripts, not tests, measure the audit and speed marks.
@@ -313,8 +319,8 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
    > 93 ms and a vertex 31 ms, each at the 95th percentile, and Mol* and the 3D view are built once
    > ([the audit](../../design/audit/wp8.15.json), `after`, taken after the package's reviews).
 7. **Speed on a Colab T4** (RUL-P8.3-7): the drag within 33 ms; the zoom within 33 ms where the empty page's
-   is, else reported; the charge map's redraw within 200 ms (WB-23; REV-258) (WP8.15; a chore makes the measure,
-   RUL-8.15-5). Predicted: the drag
+   is, else reported; the charge map's redraw within 200 ms (WB-23; REV-258) (WP8.15; WP8.19 makes the measure, in
+   one attempt, RUL-8.19-2). Predicted: the drag
    passes; the zoom and the redraw unknown.
 
    > **Outcome (WP8.15) — not measured.** Of the two attempts that WP8.15's D10 allows, Colab refused the first on 24

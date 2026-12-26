@@ -4,7 +4,7 @@ The amended text of [the Phase 8 plan](phase-8-the-workbench-rebuilt.md), quoted
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 24 December 2026 (RUL-8.15-5); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 26 December 2026 (RUL-8.19-1 to RUL-8.19-8); it states nothing that holds now.**
 
 ---
 
@@ -800,3 +800,30 @@ how its design round runs. The entry read:
 
 > - **WP8.18 — The composer's tool** (FR-40; S3; BC6). Opens with its design round; the library's side first, with its
 >   Tier 1 test. From the audit: *Equations*' terms as chips that show and switch a term and lead to its slot.
+
+## Amended 26 December 2026 (RUL-8.19-1 to RUL-8.19-8)
+
+At WP8.19's plan the author ruled that the close fixes every open review item that matches no existing phase or
+package and can be fixed already, and that it makes the one attempt left at the graphics card's measure. The entry
+read:
+
+> ### WP8.19 — The close
+>
+> It resolves or carries each open decision and review item, runs each mark again on its own tree, writes the
+> report, folds the notes and sets the release; its pull request is a draft until three platforms pass
+> (RUL-P7.1-5). `/np-ship phase 8` ships it, and its merge takes `v0.9.0`. Its report names `/np-plan project` among
+> the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-audits-platform-vision.md)
+> (RUL-P8.4-13).
+
+The row of *What the author supplies* read:
+
+> | The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1) | The chore that makes WP8.15's card measure (RUL-8.15-5) | The software marks gate alone; the card's measure is carried (REV-258) |
+
+The row of WP8.15's tests ended:
+
+> on the card as RUL-P8.3-7 rules (the card's measure by a chore, RUL-8.15-5) |
+
+Criterion 7 read, before its Outcome:
+
+>    is, else reported; the charge map's redraw within 200 ms (WB-23; REV-258) (WP8.15; a chore makes the measure,
+>    RUL-8.15-5). Predicted: the drag
