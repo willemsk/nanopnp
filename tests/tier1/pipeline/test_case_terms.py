@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from nanopnp.io.case import CaseValidationError
-from nanopnp.physics import registry
+from nanopnp.physics import flow, registry
 from nanopnp.physics.registry import TERMS, case_model, declaration
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import selected_values
@@ -95,6 +96,30 @@ def test_ver127_a_case_whose_list_is_refused_says_the_term_and_the_remedy(
         resolve(loads_case(_text("epnp-ns", terms)))
     assert said in str(refused.value)
     assert "physics.terms" in refused.value.case_paths
+
+
+def test_ver127_a_refused_lists_error_names_the_switch_to_set() -> None:
+    text = _text("epnp-ns", _without("epnp-ns", "Inertia"))
+    with pytest.raises(CaseValidationError) as refused:
+        resolve(loads_case(text))
+    assert refused.value.case_paths == ("physics.terms", "physics.inertia", "physics.model")
+
+
+@pytest.mark.usefixtures("isolated")
+def test_ver127_a_solve_stored_with_half_a_term_is_not_reused_once_the_term_is_out() -> None:
+    # Before the fit was read, a variant kept such a term's drift with the flow off.
+    registrar = Registrar(PACKAGE, "1.0", "e = ext:register")
+    registrar.written_for(Registrar.API_VERSION)
+    push = replace(_added("Push"), force=flow.ionic_force)
+    registrar.variant("pnp-pushed", of="pnp", add=(push,))
+    registrar.variant("pnp-more", of="pnp", add=(_added("More"),))
+
+    def key(name: str) -> dict[str, object]:
+        text = _text("pnp").replace("model: pnp,", f"model: {name},")
+        return resolve(loads_case(text)).solve_provenance
+
+    assert key("pnp-pushed")["unfit_terms"] == ["Push"]
+    assert "unfit_terms" not in key("pnp-more")
 
 
 def test_ver127_a_list_on_a_model_of_one_field_is_refused() -> None:

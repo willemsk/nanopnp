@@ -19,6 +19,7 @@ from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.interface import ModelDeclaration
 from nanopnp.physics.kernel import Contribution, KernelTerm
 from nanopnp.physics.registry import MODELS, TERMS, composed, controls, declaration, with_term
+from nanopnp.physics.terms import Term, written
 from tests.tier1.physics.test_kernel import _coupled_state, _slot_vectors
 from tests.tier1.pipeline.test_extensions import _added
 
@@ -261,6 +262,23 @@ def test_ver127_the_list_is_taken_exactly_where_the_controls_give_it(scoped: Non
     assert by["More"].by == "list" and by["Push"].needs == ("physics.flow",)
     assert by["Drift"].needs == () and by["Body force"].needs == ()
     assert not {c.term.name: c for c in controls("pnp")}["Push"].fits
+
+
+def test_ver127_the_momentum_keeps_its_force_where_a_package_writes_one_of_its_own() -> None:
+    # Written as zero, the equation says that no force drives a flow the solve does drive.
+    symbol = r"\mathbf{f}"
+    own = Term("Weight", "PHY-08", rf"{symbol} = \varrho\, \mathbf{{g}}")
+    records = [*(term for term in declaration("pnp-ns").terms if term.name != "Body force"), own]
+    out = next(term for term in declaration("pnp-ns").terms if term.name == "Body force")
+
+    def equations(*added: Term) -> dict[str, str]:
+        every = [*(term for term in records if term is not own), out, *added]
+        found = written(every, lambda term: term is not out)
+        return {each.term.name: each.equation for each in found}
+
+    assert equations()["Momentum"].endswith(r"= \mathbf{0}")
+    assert equations(own)["Momentum"].endswith(rf"= {symbol}")
+    assert equations(own)["Weight"] == own.equation
 
 
 def test_ver127_a_composed_declaration_differs_in_its_terms_and_strategies_alone() -> None:

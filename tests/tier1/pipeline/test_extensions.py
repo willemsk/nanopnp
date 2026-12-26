@@ -370,6 +370,11 @@ def test_ver127_the_term_door_keeps_one_term_a_name(isolated: ExtensionState) ->
         registrar.term(_added("Advection"))
     with pytest.raises(InvalidValueError, match="the name of another term"):
         registrar.term(_added("Stabilisation"))
+    misnamed = replace(_added("Mine"), name="Yours")
+    with pytest.raises(InvalidValueError, match="One term has one name"):
+        registrar.term(misnamed)
+    with pytest.raises(InvalidValueError, match="One term has one name"):
+        registrar.variant("pnp-misnamed", of="pnp", add=(misnamed,))
     registrar.term(_added("Mine"))
     with pytest.raises(InvalidValueError, match="'Mine' is already registered"):
         registrar.term(_added("Mine"))

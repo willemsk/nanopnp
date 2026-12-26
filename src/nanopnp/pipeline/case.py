@@ -50,7 +50,7 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.electrolyte import CorrectionChoice, CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
-from nanopnp.physics.registry import TERMS, build_case_model, declaration
+from nanopnp.physics.registry import TERMS, build_case_model, declaration, unfit_terms
 from nanopnp.pipeline.checks import (
     REGISTRIES,
     check_document,
@@ -490,6 +490,7 @@ def resolve(
         outline_spacing_nm=spacing,
         outline_h_c_nm=_outline_h_c(spacing),
         extensions=_extensions(document),
+        unfit_terms=tuple(term.name for term in unfit_terms(model)),
     )
     _check_structure_beside_profile(resolved)
     check_exclusion_offset(resolved)

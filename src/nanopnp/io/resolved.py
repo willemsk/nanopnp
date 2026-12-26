@@ -111,6 +111,8 @@ class ResolvedCase:
     outline_spacing_nm: float | None = None
     outline_h_c_nm: float | None = None
     extensions: tuple[Registration, ...] = ()
+    # The names of the terms left out whole because the model lacks a slot they add to.
+    unfit_terms: tuple[str, ...] = ()
 
     @property
     def contour_spacing_nm(self) -> float:
@@ -221,6 +223,9 @@ class ResolvedCase:
             recorded["wall_charge_C_m2"] = self.wall_charge_C_m2
         if "electrolyte.trans_concentration_M" not in left_out:
             recorded["trans_concentration_M"] = self.trans_concentration_M
+        if self.unfit_terms:
+            # A solve stored before such a term was left out whole assembled a part of it.
+            recorded["unfit_terms"] = list(self.unfit_terms)
         if self.extensions:
             # Only one in use is named: its digest keys what its edited code would not give.
             recorded["extensions"] = [each.summary() for each in self.extensions]

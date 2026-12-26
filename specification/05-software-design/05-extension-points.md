@@ -98,7 +98,8 @@ apart from one that handed such a model a constant (FR-16, FR-25).
 A single term comes through the door `term` (FR-40; RUL-8.18-1): a case adds it to a coupled model by naming it in
 `physics.terms` (§5.3.1's NOTE on it), beside the terms of any other package. One name is one term. The door SHALL refuse a
 term with no display record, a name already registered, and a name that a registered coupled model gives to another
-term; and a variant SHALL be refused an added term whose name the door has given to another term. A package may
+term; and a variant SHALL be refused an added term whose name the door has given to another term. Both SHALL refuse a
+term whose display record has another name than the term, because a case and the equations name it by one. A package may
 register one term singly and in a variant, in either order. The door asks for no statement of where the term fits,
 because its slots tell (§5.4.4).
 A workbench plugin comes through the door `workbench_plugin` (ADR-004's NOTE on the front end rebuilt, its

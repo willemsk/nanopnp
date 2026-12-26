@@ -102,6 +102,7 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import PROJECT_FILENAME, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
 from nanopnp.io.stamps import Stamped
+from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep import cluster
 from nanopnp.sweep.document import Axis, load_sweep
@@ -271,6 +272,20 @@ def test_study_side_an_output_switched_on_and_a_chosen_solver_stand_in_the_study
     assert [each["value"] for each in chosen["choices"]] == ["superlu", "umfpack"]
     bench.set("setup", field="more-value", value="superlu")
     assert bench.body()["numerics"]["linear"]["solver"] == "superlu"
+
+
+def test_ver127_a_studys_list_of_terms_is_typed_and_written_as_a_list(bench: Bench) -> None:
+    # Offered as a choice of one term, every value of it is refused.
+    terms = [term.name for term in declaration("epnp-ns").terms if term.name != "Advection"]
+    bench.set("setup", field="physics.model", value="epnp-ns")
+    for typed in (json.dumps(terms, ensure_ascii=False), ", ".join(terms)):
+        bench.set("setup", field="more", value="physics.terms")
+        assert _fields(bench.pane("setup"))["more-value"]["kind"] == "text"
+        bench.set("setup", field="more-value", value=typed)
+        assert bench.body()["physics"]["terms"] == terms
+        shown = _fields(bench.pane("setup"))["physics.terms"]
+        assert (shown["kind"], shown["value"]) == ("text", ", ".join(terms))
+        bench.set("setup", field="physics.terms", reset=True)
 
 
 def test_study_side_a_variable_keeps_its_unit_in_the_studys_file(bench: Bench) -> None:

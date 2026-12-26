@@ -516,9 +516,19 @@ class CoupledModel:
         """
         return tuple(term for term in self.terms if self._in_force(term))
 
-    @property
-    def _field_names(self) -> tuple[str, ...]:
-        return tuple(each.name for each in self.fields)
+    def unfit_terms(self) -> tuple[KernelTerm, ...]:
+        """Return the terms the switches admit that add to a slot the model lacks, in order."""
+        return tuple(
+            term
+            for term in self.terms
+            if term.display is not None
+            and in_force(term.display.name, self.switch_values())
+            and not self._fits(term)
+        )
+
+    def _fits(self, term: KernelTerm) -> bool:
+        fields = [each.name for each in self.fields]
+        return slot_families(self.species, fields).issuperset(term.slots)
 
     def _in_force(self, term: KernelTerm) -> bool:
         if term.name == PRESSURE_CONSTRAINT:
@@ -532,7 +542,7 @@ class CoupledModel:
             raise InvalidValueError(f"The term {term.name!r} has no display record and no rule.")
         if not in_force(display.name, self.switch_values()):
             return False
-        if not slot_families(self.species, self._field_names).issuperset(term.slots):
+        if not self._fits(term):
             # The kernel drops a contribution to an absent slot, so the term would be half applied.
             return False
         if display.correction is None:
