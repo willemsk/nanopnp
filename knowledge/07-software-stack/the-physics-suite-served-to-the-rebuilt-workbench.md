@@ -20,6 +20,12 @@ sources:
 - id: wp8.27-plan
   resource: docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md
   title: WP8.27 plan, D6 to D14, and the Outcome of item 7 on REV-8.14-2
+- id: wp8.18-plan
+  resource: docs/plans/phase-8/wp8.18-the-composers-tool.md
+  title: WP8.18 plan, D8, items 7 and 12, and the Outcomes of items 7 and 14
+- id: wp8.18-measures
+  resource: docs/design/audit/wp8.18.json
+  title: The record of WP8.18's measures, K1 to K4 and K11, and the faults fixed
 generated:
   by: claude-code/0.9.0-alpha.2
   at: '2026-12-08T00:00:00Z'
@@ -80,9 +86,30 @@ plan's D1).[^plan] [verified]
   test passed 24 runs of 24 without waiting for the page to go quiet, against 6 of 8 failing
   before.[^second] [tested: tests/gui/suites/test_gui_physics.py::test_ver104_b_a_typed_value_stands_in_the_file_with_its_marks_and_a_refused_one_at_its_field]
 
+### The composer (WP8.18)
+
+- **A chip finds its term's place through KaTeX's `\htmlData`.** The server writes each part of an equation inside
+  `\htmlData{term=<k>}{…}`, which KaTeX sets as the attribute `data-term` only where its option `trust` admits that
+  command; the page admits it and no other. *Copy LaTeX* takes the plain equation, which the server sends
+  beside.[^composer] [tested: web/tests/views/equations.test.ts::test_ver129_f_the_focus_marks_the_terms_place_and_nothing_else]
+- **A grid row of an item with `min-height: 0` shrinks below its content.** The two columns take it to scroll side by
+  side; stacked in a narrow view, with their overflow visible, the row of the terms had 349 px for 718 px of them, and
+  the equations were drawn over the rest. Stacked, they take `min-height: auto`. The kit's marks do not see one part
+  drawn over another; the walk at 320 × 256
+  did.[^composed] [tested: web/tests/views/equations.test.ts::test_ver129_f_the_column_stands_beside_the_equations_and_above_them_in_a_narrow_view]
+- **A scroll position kept does not keep a control in place.** A redraw that restores `scrollTop` moves what stands
+  below a part that grew, as a press on *Flow* does to its own chip. The view measures the pressed chip before and after
+  and scrolls by the
+  difference.[^composed] [tested: web/tests/views/equations.test.ts::test_ver129_f_a_chip_pressed_below_a_column_that_grows_keeps_its_place]
+- **A list written whole takes one press at a time.** A second press on the scene drawn before the first write would send
+  the list without it, so the view waits for the scene read after each
+  write.[^composer] [tested: web/tests/views/equations.test.ts::test_ver129_f_a_press_sends_the_write_the_scene_names_with_its_context_and_keeps_the_focus]
+
 [^plan]: WP8.06's plan, `docs/plans/phase-8/wp8.06-physics.md`: *Grounding*, D1, D6 and D8, and the Outcomes of
     items 2 to 9.
 [^measures]: `docs/design/audit/wp8.06.json`, `faults_fixed`, the measures of item 9.
 [^walk]: `docs/design/audit/wp8.06-criteria.md`, K4's walk, its faults fixed at `159b4e4`.
 [^second]: WP8.27's plan, `docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md`: D6 to D13, item 4's
     details, and the Outcome of item 7.
+[^composer]: WP8.18's plan, `docs/plans/phase-8/wp8.18-the-composers-tool.md`: D8, item 7's details and Outcome.
+[^composed]: `docs/design/audit/wp8.18.json`, `faults_fixed`, the measures of item 14.
