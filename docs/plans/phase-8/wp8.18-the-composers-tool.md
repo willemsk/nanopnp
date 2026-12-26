@@ -592,7 +592,7 @@ applied, Body force alone included, so that its absence means that no force driv
 - [x] 14. The measures (criterion 4): the round's states kept in `physics.states.json`; a `RUN`, a miss fixed or
   put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.18.json` holds K1 to K4 and K11 and the land's
   push gate passes. **Executor:** main
-- [ ] 15. Records: `changelog.d/wp8.18.md` (the key, the door, `KernelTerm.essential`, `EquationBlock`'s fields);
+- [x] 15. Records: `changelog.d/wp8.18.md` (the key, the door, `KernelTerm.essential`, `EquationBlock`'s fields);
   `docs/guide/workbench/physics.md` (composing a model); `docs/guide/plugins.md`; `docs/design/kernel.md` (the
   door); `knowledge/07-software-stack/the-physics-suite-served-to-the-rebuilt-workbench.md` and its log note; the
   ledger's 4.4-1; Appendix A's FR-40 row; the Phase 8 plan's delivered line; `current.md`; done when the code and

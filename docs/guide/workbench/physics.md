@@ -10,8 +10,46 @@ clicking an item in Problems or Changed values jumps straight to the correspondi
 
 ## Equations
 
-**Equations** marks *Unverified* beside an equation holding a term that no analytic test case
-verifies, and lists a term in force with no equation of its own under *Terms not verified*.
+**Equations** shows the model that you solve, one card for each equation. The chips under an equation
+are its terms and its switches:
+
+- **A chip with a tick** is in force. Press it to leave the term out, or to turn the switch off.
+- **A chip with a lock** cannot change. Rest the pointer on it, or reach it with the keyboard, to read
+  why. *Poisson*, for example, is the main part of its equation, which cannot be solved without it.
+- **A chip with an arrow** depends on another control, and pressing it takes you there. With *Flow* off,
+  *Inertia* leads to *Flow*.
+
+Pointing at a chip colours the part of the equation that its term writes. The chips of one equation are
+a single stop of the Tab key; move between them with the arrow keys. An equation that the model does
+not solve keeps its card, which says why.
+
+### Composing a model {#composing-a-model}
+
+You can leave out *Advection* (the flow carrying the ions) and *Body force* (the ions driving the
+flow), and add single terms from [installed packages](../extensions.md#a-single-term). The column
+*Terms you can add* holds every term that is not in the model, with its equation, the equation it goes
+to, its package, and whether an analytic test case verifies it. Press *Add* to bring one in.
+
+- **What changed:** a box in the form names the terms that differ from the registered model.
+  *Use every term of …* puts them all back, and each press is one step that you can undo.
+- **Studies that share the model** all solve the composed one. Press *Fork for this study* first to
+  change it for one study alone.
+- **Continuation:** a composed model is solved in one stage, so a study that uses the continuation
+  ladder is blocked until you set *Continuation* to `none`. *Go to Continuation* takes you there. A
+  strongly charged pore may then not converge; `nanopnp` stops and says so.
+- **Another model:** choosing another registered model drops your list of terms and says so, with
+  *Undo*.
+- **Forces from a package:** a sentence under the momentum equation names every force that the solve
+  applies there.
+
+The same choice in a case file is `physics.terms`; see
+[Composing a model from its terms](../case-files.md#composing-a-model).
+
+### Unverified terms
+
+*Unverified* beside an equation, or on a chip, marks a term that no analytic test case verifies. A term
+in force with no equation of its own is listed under *Terms not verified*. No reference verifies a
+composed model as a whole, even where each of its terms has a test.
 
 ## Electrolyte
 
