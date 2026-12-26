@@ -25,6 +25,7 @@ from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import MODEL_KINDS, ModelKind, leaves, read_model_file
 from nanopnp.io.project import STORE_FOLDER, ProjectFile, read_project, write_project
 from nanopnp.io.store import LOCKS
+from nanopnp.physics.registry import declaration
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import build_plan
 from nanopnp.validation.charged_tube import write_charged_tube
@@ -774,6 +775,10 @@ def test_ver120_a_a_study_over_a_model_with_no_ladder_sets_continuation_off(
     assert own("laddered") == "none"
     assert not studies.ladder_off("laddered")
     assert studies.ladder_off("laddered", "epnp-ns")
+    # A composed model takes no ladder, though the model it is composed from does (VER-127).
+    without = [term.name for term in declaration("epnp-ns").terms if term.name != "Advection"]
+    assert not studies.ladder_off("laddered", "epnp-ns", without)
+    assert not studies.ladder_off("laddered", "epnp-ns", ["Poisson"]), "a refused list"
     studies.set_value("laddered", "models.physics", "pnp-ns-nacl")
     assert own("laddered") == "none", "no change of model removes the key"
     assert studies.ladder_off("laddered")
@@ -782,6 +787,11 @@ def test_ver120_a_a_study_over_a_model_with_no_ladder_sets_continuation_off(
     studies.set_value("explicit", "numerics.continuation", "default_ladder")
     studies.set_value("explicit", "models.physics", TUBE)
     assert own("explicit") == "default_ladder", "the strategy the model admits stays"
+
+    project.library.take("presets", "physics", "epnp-ns-nacl")
+    project.models.set_value("physics", "epnp-ns-nacl", "physics.terms", without)
+    studies.new("composed", TUBE, TUBE, "epnp-ns-nacl")
+    assert own("composed") == "none", "a composed model admits no ladder (VER-127)"
 
     # A study whose model is gone takes one while another of its values is refused, and that
     # model's strategy with it.

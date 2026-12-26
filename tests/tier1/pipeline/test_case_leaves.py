@@ -1011,6 +1011,8 @@ def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
     solve = {path for path, leaf in LEAVES.items() if leaf.kind == "solve"}
     assert solve == {path for path, _ in SOLVE_PROBES} | {
         "physics.model",
+        # A list names one model's terms, so no probe serves every model: VER-127 (b) is its own.
+        "physics.terms",
         WALL_CHARGE,
     }
     assert {path for path, leaf in LEAVES.items() if leaf.kind == "solver"} == {

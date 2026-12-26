@@ -236,11 +236,14 @@ def test_ver127_the_list_is_taken_exactly_where_the_controls_give_it(scoped: Non
         corrected,
         display=replace(corrected.display, correction="electrolyte.corrections.steric.model"),
     )
+    # The shipped terms that no other coupled model writes as another record.
+    written = [term for name in COUPLED for term in declaration(name).kernel_terms]
     shipped = [
         term
         for term in declaration("epnp-ns").kernel_terms
-        if term.name not in {t.name for t in declaration("pnp").kernel_terms} and term.display
+        if term.display and all(term == each for each in written if each.name == term.name)
     ]
+    assert {"Steric flux", "Advection", "Dielectric-gradient force"} <= {t.name for t in shipped}
     for term in (_added("Drift"), _forced("Push"), corrected, *shipped):
         TERMS.register(term.name, term)
     _variant("pnp-ns-more", "pnp-ns", _added("More"))

@@ -45,13 +45,46 @@ To run the full validated ePNP-NS model, include the `electrolyte.corrections` b
 | `inputs` | External inputs supplied by `path` and `format`: a `mesh`, a pore `profile` (meshed by stages 5–6), an optional `charge` field (from a file or an analytic `form`), a dielectric field `eps_r`, or a pre-computed `pqr` file replacing PDB2PQR/PROPKA (see [Supplying a PQR](charge.md#supplying-a-pqr)) |
 | `electrolyte` | Ion species and valences, bulk concentration, temperature, parameter file, and individual correction switches |
 | `boundary_conditions` | Applied bias, grounded electrode (`cis` or `trans`), and wall boundary conditions |
-| `physics` | Governing model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), flow switches (such as opt-in `density_continuity`, which is off by default and unsupported by the continuation ladder), solid permittivities, and optional custom field `names` |
+| `physics` | Governing model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), flow switches (such as opt-in `density_continuity`, which is off by default and unsupported by the continuation ladder), solid permittivities, an optional list of the model's `terms`, and optional custom field `names` |
 | `numerics` | Finite-element orders, nonlinear and linear solver settings, continuation ladder, stabilisation mode, wall-distance options, and generated mesh sizes (`numerics.mesh`) |
 | `outputs` | Requested outputs: `current`, `transport_numbers`, `eof_rate`, `rectification`, `reversal_potential`, `reversal_crossing`, `slope_conductance`, `mesh_error`, `analyte_force`, and `fields` |
 | `structure`, `geometry` | Protein structure/trajectory inputs and symmetry, density smearing, contour extraction, membrane and reservoir dimensions, or an idealised `geometry.pore` shape (see [Structures and trajectories](structures.md) and [From a structure to a mesh](geometry.md)) |
 | `charge` | Protonation pH, force field, titration method, per-residue protonation overrides (`edits`), charge smearing, and optional ion-exclusion shell / derived dielectric switches (see [From a structure to a charge](charge.md)) |
 | `models` | Separate molecular, continuum, and physics model files merged into a study (see the [case-file reference](../_generated/reference/case-file.md#models)) |
 | `variables` | Named constants and expressions that can be referenced across case fields (see the [case-file specification](../_generated/model/specification/05-software-design/03-1-case-file.md)) |
+
+### Composing a model from its terms {#composing-a-model}
+
+Use `physics.terms` to choose the terms that a coupled model (`epnp-ns`, `pnp-ns` or `pnp`) solves.
+List every term that the model keeps, by the name that the *Equations* screen shows (*Nernst–Planck*
+takes an en dash). This case solves PNP-NS without the flow carrying the ions, by leaving out
+*Advection*:
+
+```yaml
+physics:
+  model: pnp-ns
+  terms:
+    - Poisson
+    - Nernst–Planck
+    - Momentum
+    - Inertia
+    - Velocity continuity
+    - Body force
+    - No corrections
+numerics:
+  continuation: none
+```
+
+- **Terms you can leave out:** *Advection* (the flow carrying the ions) and *Body force* (the ions
+  driving the flow). Every other term must stay in the list. Most have a switch or a correction of
+  their own, and `nanopnp` then names the setting to change instead.
+- **Terms you can add:** any single term that an installed package registers. You can mix the terms
+  of several packages. A term that adds a force needs the flow, so it has no effect while
+  `physics.flow` is `false`.
+- **Continuation:** a composed model is solved in one stage, so set `numerics.continuation: none`. A
+  strongly charged pore may then not converge; `nanopnp` stops and says so.
+- **The record:** the run's manifest names the terms that you left out and added. No reference
+  verifies a composed model as a whole.
 
 ### Customising solved field names {#the-names-of-the-solved-fields}
 

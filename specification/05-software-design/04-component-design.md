@@ -74,6 +74,12 @@ ladder is the one place outside `physics/` that names models, because §6.5 defi
 through named models; it is a strategy a model admits, not a branch on the model, and only the
 models it ends at, `epnp-ns` and `pnp-ns`, may admit it.
 
+NOTE (a composed model's declaration; FR-40; RUL-8.18-1): a declaration composed of a list of terms (§5.3.1's NOTE on
+`physics.terms`) differs from its base's in two fields alone: its list of terms, and its strategies, which are `none`
+alone. One rule in `physics/registry.py` states for each term of a coupled model, and for each term registered singly,
+what switches it: a switch of its own, a correction, the case's list, or nothing, with the reason. The composition
+refuses by that rule, and the workbench reads the same one, so that the two cannot disagree (QR-13).
+
 NOTE (a model's title; WP8.32): the declaration MAY state the model's name in words, as `Poisson-Boltzmann`, which the
 Library writes in *Description*; a model without one is shown by its registered name.
 

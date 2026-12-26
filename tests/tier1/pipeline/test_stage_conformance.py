@@ -307,7 +307,7 @@ def test_ver64_each_optional_member_a_stage_defines_has_its_protocols_signature(
         "protonation": recorded,
         "charge": {"deviations": "(inputs)", **recorded},
         "mesh": {"deviations": "(inputs)", "forecast_parameters": "(inputs)", **recorded},
-        "solve": {"with_solve_hook": "(hook)", **recorded},
+        "solve": {"deviations": "(inputs)", "with_solve_hook": "(hook)", **recorded},
         "qoi": recorded,
     }
     protocols = {
