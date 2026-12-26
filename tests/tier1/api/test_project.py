@@ -184,7 +184,10 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     assert reopened.problems() == ()
     for kind in ("molecular", "continuum", "physics", "study", "comparison"):
         assert reopened.items(kind) == project.items(kind)
-    assert (copy / PROJECT_FILENAME).read_bytes() == (project.root / PROJECT_FILENAME).read_bytes()
+    # The copy is a project of its own, which a server tells from one it held in that folder.
+    own, copied = (read_project(root) for root in (project.root, copy))
+    assert own.identity and copied.identity and own.identity != copied.identity
+    assert copied.model_copy(update={"identity": own.identity}) == own
     assert (copy / RESULTS_FILENAME).read_bytes() == (project.root / RESULTS_FILENAME).read_bytes()
 
     [original_run] = project.runs.of("charged-tube")
@@ -1234,6 +1237,23 @@ def test_fr32_a_renamed_projects_export_holds_every_result_file(
     with caplog.at_level("WARNING"):
         moved.export(tmp_path / "less")
     assert sum("lacks its result" in line.getMessage() for line in caplog.records) == len(whole)
+
+
+def test_fr32_each_project_made_has_an_identity_and_a_file_without_one_gains_none(
+    tmp_path: Path,
+) -> None:
+    # Two projects made one after the other in a folder were one project to a running workbench.
+    made = [Project.create(tmp_path / name) for name in ("first", "second")]
+    assert made[0].identity and made[1].identity and made[0].identity != made[1].identity
+    root = made[0].root
+    path = root / PROJECT_FILENAME
+    body = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert body.pop("identity") == made[0].identity
+    path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    earlier = Project.open(root)
+    earlier.window.save_workspace(Workspace(suite="physics"))
+    assert earlier.identity is None
+    assert "identity" not in yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("kind", ["physics", "plugins"])

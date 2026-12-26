@@ -17,7 +17,7 @@ from typing import Any
 import yaml
 
 from nanopnp.api.case import Case
-from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
+from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text, read_file
 from nanopnp.api.project.inputs import (
     ProjectInputs,
     StagedInputs,
@@ -49,13 +49,14 @@ from nanopnp.io.project import (
     ITEM_KINDS,
     NAME_HINT,
     NOTEBOOKS_FOLDER,
-    PROJECT_FILENAME,
     RENAMES_FILENAME,
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
     ItemKind,
+    new_identity,
     valid_name,
+    write_project,
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_record
@@ -372,7 +373,8 @@ def _write_export(
 ) -> None:
     root = folder.root
     partial.mkdir(parents=True)
-    shutil.copyfile(root / PROJECT_FILENAME, partial / PROJECT_FILENAME)
+    # The copy is a project of its own, told from one that stood in its folder before.
+    write_project(partial, read_file(root).model_copy(update={"identity": new_identity()}))
     for beside in (RESULTS_FILENAME, RENAMES_FILENAME):
         if (root / beside).is_file():
             shutil.copyfile(root / beside, partial / beside)

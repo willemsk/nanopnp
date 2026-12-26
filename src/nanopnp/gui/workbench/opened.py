@@ -33,8 +33,8 @@ PUMP_S = 0.25
 """How often the server moves the queue on, in seconds."""
 
 VACATE_S = 15.0
-"""How long a new project waits for the solves of an earlier one of its folder to end, in seconds:
-past the grace of a cancel, after which a solve is ended with what it started."""
+"""How long a project waits for the solves of an earlier one of its folder to end, in seconds: past
+the grace of a cancel, after which a solve is ended with what it started."""
 
 QUEUE_TOPICS = ("frame:queue", "frame:log", "frame:problems")
 """The topics the pump names when the queue or its log moved: a build that ends may leave a refusal,
@@ -83,6 +83,9 @@ class Opened:
         """How often the open project's store was cleaned, which what a run would build turns on."""
         self.made: dict[Path, str] = {}
         """A mark of each project made here, by its folder, which tells it from an earlier one."""
+        self._identities: dict[Path, str | None] = (
+            {} if bench.project is None else {bench.project.root: bench.project.identity}
+        )
         self.consoles = Consoles()
         """The Python consoles of the bottom panel, one per project, which the server ends."""
 
@@ -114,6 +117,7 @@ class Opened:
                 queue = held.queue if held.project is None else Queue()
                 self.queues[project.root] = queue
             self.bench = Workbench(project.name, project=project, queue=queue)
+            self._identities[project.root] = project.identity
         remember_project(project.root)
         if cap_store(project):
             self.cleaned += 1
@@ -150,11 +154,20 @@ class Opened:
         """
         self.forgetters.append(forget)
 
+    def replaces(self, project: Project) -> bool:
+        """Return whether ``project`` stands where another was that was opened here before.
+
+        A project whose file holds no identity is taken for the one opened before.
+        """
+        with self._lock:
+            held = self._identities.get(project.root, project.identity)
+        return project.identity is not None and project.identity != held
+
     def vacate(self, root: Path) -> None:
         """Stop the queue of the folder ``root``, and wait until nothing that it ran runs on.
 
-        A solve writes into its project's folder until it ends, so another project is made there
-        only after this returns.
+        A solve writes into its project's folder until it ends, so another project is made or
+        opened there only after this returns.
 
         Raises
         ------
@@ -171,7 +184,8 @@ class Opened:
             if time.monotonic() > end:
                 raise InvalidValueError(
                     f"What the earlier project in {root} was running has not stopped yet, so no "
-                    "project is made there. Try again in a moment, or choose another folder."
+                    "project is made or opened there. Try again in a moment, or choose another "
+                    "folder."
                 )
             time.sleep(PUMP_S)
             queue.tick()
@@ -179,13 +193,14 @@ class Opened:
     def forget(self, root: Path) -> None:
         """Forget what is held here and by the suites for the project folder ``root``.
 
-        Its queue is stopped, and its console and its notebook server are ended. The project made
-        in its place gets a mark of its own.
+        Its queue is stopped, and its console and its notebook server are ended. The project that
+        takes its place gets a mark of its own.
         """
         with self._lock:
             self.made[root] = uuid4().hex
             queue = self.queues.pop(root, None)
             self.histories.pop(root, None)
+            self._identities.pop(root, None)
             names = (root, str(root))
             for key in list(self._later):
                 if isinstance(key, tuple) and any(name in key for name in names):

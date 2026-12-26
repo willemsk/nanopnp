@@ -1016,7 +1016,12 @@ class FrameSide:
 
     def open_project(self, context: Context, path: str) -> object:
         """Open the project folder at ``path``."""
-        return self.switched(context, Project.open(path))
+        project = Project.open(path)
+        if self.opened.replaces(project):
+            # Another program made it, and the earlier one's solves must not write into it.
+            self.opened.vacate(project.root)
+            forget_project(self.opened, project.root)
+        return self.switched(context, project)
 
     def new_project(
         self, context: Context, path: str, name: str = "", case: str = "", link: bool = False

@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Annotated, Any, Literal, TypeGuard
+from uuid import uuid4
 
 import yaml
 from pydantic import (
@@ -293,6 +294,8 @@ class ProjectFile(_Strict):
     """Each molecular model's layers, where they were set; one cartoon of everything elsewhere."""
     deleted: list[str] = Field(default_factory=list)
     """Each study that is gone while runs of its own are kept, written only where there is one."""
+    identity: str | None = None
+    """What tells the project from another made in its folder; None in a file made without one."""
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     @field_validator("deleted")
@@ -302,10 +305,11 @@ class ProjectFile(_Strict):
         return Library._names(value)
 
     @model_serializer(mode="wrap")
-    def _without_deleted(self, write: SerializerFunctionWrapHandler) -> dict[str, Any]:
+    def _without_unset(self, write: SerializerFunctionWrapHandler) -> dict[str, Any]:
         written: dict[str, Any] = write(self)
-        if not self.deleted:
-            written.pop("deleted", None)
+        for key in ("deleted", "identity"):
+            if not getattr(self, key):
+                written.pop(key, None)
         return written
 
     def names(self, kind: str) -> list[str]:
@@ -397,6 +401,11 @@ def item_folder(kind: str) -> str:
 def valid_name(name: str) -> bool:
     """Return whether ``name`` may name an item."""
     return re.fullmatch(ITEM_NAME, name) is not None
+
+
+def new_identity() -> str:
+    """Return the identity of a project made now: a random hexadecimal string."""
+    return uuid4().hex
 
 
 def read_project(folder: str | Path) -> ProjectFile:

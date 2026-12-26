@@ -107,6 +107,11 @@ class Project:
         """The project's name."""
         return self._folder.file.name
 
+    @property
+    def identity(self) -> str | None:
+        """What tells the project from another made in its folder; None where its file has none."""
+        return self._folder.file.identity
+
     @classmethod
     def create(cls, folder: str | Path, name: str | None = None) -> Project:
         """Create a project in a missing or empty folder.
