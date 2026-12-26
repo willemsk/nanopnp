@@ -121,3 +121,12 @@ model's list, its displayed terms derived from it, and `create` refuses a built 
 `epnp-ns`, `pnp-ns` and `pnp` are three lists built by one class, `CoupledModel`; `poisson`, `pb` and `pb-linear`
 are one term each, composed as the coupled models are. [The kernel's design](../../docs/design/kernel.md) holds the
 slots, the switch records, the names the workbench reads and what the prototype showed.
+
+NOTE (an essential term, and a term's fit; RUL-8.18-1): four terms are essential, each the operator of its field's
+equation, without which the Jacobian is singular: Poisson (PHY-03), Nernst–Planck (PHY-04), Momentum (PHY-07) and
+Velocity continuity (NUM-04). A term's record says so, and no composition leaves one out. A displayed term fits a model
+where every slot family it adds to is among the slots of the fields that the model solves, and is in force only where
+it fits: a term that adds to an ion's flux and states a force is out while the flow is off, whole and never in part, in
+a variant as in a composition. The fit is derived from the slots and never declared. The kernel sums each slot's
+contributions, so one addressed to an absent slot would otherwise be left out without a word while the manifest named
+the term as in force (QR-12).

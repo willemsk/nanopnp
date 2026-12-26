@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Option
-from nanopnp.io.switches import SWITCHES
-from nanopnp.io.vocabulary import POTENTIAL
+from nanopnp.io.switches import SWITCHES, Switch, governing, switch
+from nanopnp.io.vocabulary import (
+    POTENTIAL,
+    PRESSURE,
+    VELOCITY,
+    concentration_field_name,
+)
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
-from nanopnp.physics.coupled import EPNP_NS, PNP, PNP_NS
+from nanopnp.physics.coupled import COUPLED_TERMS, EPNP_NS, PNP, PNP_NS, slot_families
 from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.interface import (
     COEFFICIENTS,
@@ -35,9 +40,14 @@ if TYPE_CHECKING:
 
 __all__ = [
     "MODELS",
+    "TERMS",
+    "TERMS_PATH",
+    "Control",
     "Model",
     "build_case_model",
     "case_model",
+    "composed",
+    "controls",
     "coupled_builder",
     "coupled_variant",
     "create",
@@ -47,6 +57,7 @@ __all__ = [
     "solves_transport",
     "terms_in_force",
     "transport_model",
+    "with_term",
 ]
 
 
@@ -87,14 +98,42 @@ MODELS: Registry[Model] = Registry(
 """The physics models a case names at ``physics.model`` (section 5.4.3)."""
 
 
-def declaration(name: str) -> ModelDeclaration:
-    """Return what the model registered as ``name`` admits; refuse an unregistered name."""
-    return MODELS.get(name).declaration
+TERMS_PATH = "physics.terms"
+"""The case path of a composed model's list of terms."""
+
+
+def _listable() -> Iterator[str]:
+    # A name may outlive its model: ``MODELS.scoped`` drops the entry alone.
+    for name in _COUPLED_ARGUMENTS:
+        model = MODELS.find(name)
+        if model is not None:
+            yield from (term.name for term in model.declaration.terms)
+
+
+TERMS: Registry[KernelTerm] = Registry("term", found=_listable)
+"""The terms registered singly, which a list adds to a coupled model."""
+
+
+def declaration(name: str, terms: Sequence[str] | None = None) -> ModelDeclaration:
+    """Return what the model registered as ``name`` admits, composed of ``terms`` where given.
+
+    Raises
+    ------
+    UnknownNameError
+        If no model is registered as ``name``.
+    InvalidValueError
+        If the model cannot be composed of ``terms``.
+    """
+    return (MODELS.get(name) if terms is None else composed(name, terms)).declaration
 
 
 def create(name: str, **kwargs: Option) -> PhysicsModel:
-    """Build the physics model registered as ``name``; refuse a builder that builds another."""
-    registration = MODELS.get(name)
+    """Build the physics model registered as ``name``; refuse a builder that builds another.
+
+    ``terms`` among the keywords composes the model of the terms it names, as :func:`composed`.
+    """
+    terms = kwargs.pop("terms", None)
+    registration = MODELS.get(name) if terms is None else composed(name, terms)
     model = registration.builder(**kwargs)
     if model.name != name:
         raise InvalidValueError(
@@ -250,6 +289,13 @@ def coupled_variant(
             f"The added term {', '.join(map(repr, shown))} has no display record. A term added "
             "to a model states the equation it writes."
         )
+    for term in add:
+        single = TERMS.find(term.name)
+        if single is not None and single != term:
+            raise InvalidValueError(
+                f"The added term {term.name!r} has the name of another registered term. One name "
+                "is one term. Give the added term a name of its own."
+            )
     terms = (*declaration(of).kernel_terms, *add)
     declared = replace(declaration(of), kernel_terms=terms, strategies=("none",), title="")
     return coupled_builder(name, terms, **arguments), declared
@@ -261,6 +307,215 @@ def register_variant(
     """Register a variant :func:`coupled_variant` built, so that a variant of it can be built."""
     MODELS.register(name, Model(builder, declaration))
     _COUPLED_ARGUMENTS[name] = _COUPLED_ARGUMENTS[of]
+
+
+@dataclass(frozen=True)
+class Control:
+    """What brings one term into a coupled model and takes it out.
+
+    Parameters
+    ----------
+    by
+        ``"switch"``, the term's own switch; ``"correction"``, the correction whose ``none``
+        leaves it out; ``"list"``, the case's list of terms; ``"fixed"``, nothing.
+    path
+        The case path to set, or None where nothing switches the term.
+    why
+        Why nothing switches the term, in plain words; empty for any other.
+    needs
+        The paths of the switches, beside those that name the term, that must be true for the
+        slots it adds to to exist.
+    fits
+        Whether the model has, under some setting it admits, every slot the term adds to.
+    """
+
+    term: KernelTerm
+    by: Literal["switch", "correction", "list", "fixed"]
+    path: str | None = None
+    why: str = ""
+    needs: tuple[str, ...] = ()
+    fits: bool = True
+
+
+_ESSENTIAL = frozenset(term.name for term in COUPLED_TERMS if term.essential)
+
+
+def _own_switch(name: str) -> Switch | None:
+    # A record that names an essential term switches a field, and is no single term's own.
+    for record in SWITCHES:
+        if name in record.terms and not _ESSENTIAL.intersection(record.terms):
+            return record
+    return None
+
+
+def _families(*, flow: bool) -> frozenset[str]:
+    # The fields a case solves: none of its keys pins the pressure by its mean.
+    fields = [POTENTIAL, concentration_field_name("x")]
+    if flow:
+        fields += [VELOCITY, PRESSURE]
+    return slot_families(("x",), fields)
+
+
+_NO_FLOW = "It needs the flow, which this model never solves."
+
+
+def _unfit(term: KernelTerm, declared: ModelDeclaration) -> str:
+    # Why the term cannot be in force in the model under any setting, or nothing.
+    refused = [
+        record.name
+        for record in governing(term.name)
+        if True not in declared.switches.get(record.name, ())
+    ]
+    if "flow" in refused:
+        return _NO_FLOW
+    if refused:
+        return "It needs a setting that this model does not take."
+    slots = set(term.slots)
+    if slots <= _families(flow=True in declared.switches["flow"]):
+        return ""
+    if slots <= _families(flow=True):
+        return _NO_FLOW
+    return "It adds to an equation that this model does not have."
+
+
+def _control(term: KernelTerm, declared: ModelDeclaration, *, lacked: bool) -> Control:
+    unfit = _unfit(term, declared)
+    own = _own_switch(term.name)
+    leaf = None if term.display is None else term.display.correction
+    if not lacked and own is not None:
+        return Control(term, "switch", own.path, fits=not unfit)
+    if not lacked and leaf is not None:
+        return Control(term, "correction", leaf, fits=not unfit)
+    if unfit:
+        return Control(term, "fixed", why=unfit, fits=False)
+    if lacked and (own is not None or leaf is not None):
+        why = "A switch or a correction governs it, and neither adds a term that a model lacks."
+    elif not lacked and term.essential:
+        why = "It is the main part of its equation, which cannot be solved without it."
+    elif not term.slots:
+        why = "It adds nothing by itself. It sets how the other terms read their properties."
+    else:
+        needs = () if set(term.slots) <= _families(flow=False) else (switch("flow").path,)
+        governed = {record.path for record in governing(term.name)}
+        return Control(
+            term, "list", TERMS_PATH, needs=tuple(path for path in needs if path not in governed)
+        )
+    return Control(term, "fixed", why=why)
+
+
+def _coupled(of: str) -> ModelDeclaration:
+    declared = declaration(of)
+    if of not in _COUPLED_ARGUMENTS:
+        raise InvalidValueError(
+            f"The physics model {of!r} takes no list of terms. A list composes one of "
+            f"{', '.join(sorted(_COUPLED_ARGUMENTS))}. Remove {TERMS_PATH}, or name one of these "
+            "models.",
+            case_paths=(TERMS_PATH, "physics.model"),
+            rule=("§5.3.1",),
+        )
+    return declared
+
+
+def controls(name: str) -> tuple[Control, ...]:
+    """Return what controls each displayed term of the coupled model ``name``, in order.
+
+    The terms registered singly that the model's own list lacks follow, in the order registered.
+    """
+    declared = _coupled(name)
+    shown = [term for term in declared.kernel_terms if term.display is not None]
+    held = {term.name for term in declared.kernel_terms}
+    return (
+        *(_control(term, declared, lacked=False) for term in shown),
+        *(
+            _control(term, declared, lacked=True)
+            for added, term in TERMS.items()
+            if added not in held
+        ),
+    )
+
+
+def _refusal(control: Control, *, added: bool) -> str:
+    name = control.term.name
+    if added:
+        return f"{TERMS_PATH} adds the term {name!r}. {control.why} Remove it from the list."
+    remedy = {
+        "switch": f"It has a switch of its own. Keep it in the list, and set {control.path} to "
+        "bring it in or leave it out.",
+        "correction": f"A correction governs it. Keep it in the list, and set {control.path} to "
+        "none to leave it out.",
+        "fixed": f"{control.why} Keep it in the list.",
+    }
+    return f"{TERMS_PATH} leaves out the term {name!r}. {remedy[control.by]}"
+
+
+def composed(of: str, terms: Sequence[str]) -> Model:
+    """Return the coupled model ``of`` composed of the terms named, whatever their order.
+
+    The model is the registered one where ``terms`` names exactly its displayed terms. The terms
+    with no display record are always kept, and the terms added follow the model's own in the
+    order registered.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``of`` is no coupled model, or a term named or left out may not be.
+    """
+    declared = _coupled(of)
+    known = controls(of)
+    own = {term.name: term for term in declared.kernel_terms}
+    named = set(terms)
+    problems = [
+        f"{TERMS_PATH} names the term {name!r} more than once. Name each term once."
+        for name in dict.fromkeys(terms)
+        if list(terms).count(name) > 1
+    ]
+    paths = [TERMS_PATH]
+    choices = [each.term.name for each in known if each.term.name in own or each.by == "list"]
+    for name in sorted(named - {each.term.name for each in known}):
+        problems.append(
+            f"{TERMS_PATH} names {name!r}, which every model keeps and no list names. Remove it."
+            if name in own
+            else f"{TERMS_PATH} names {name!r}, which is no term of {of!r} and no registered term. "
+            f"The terms to choose from are {', '.join(choices)}."
+        )
+    kept = [term for term in declared.kernel_terms if term.display is None or term.name in named]
+    for control in known:
+        name = control.term.name
+        added = name not in own
+        if added is not (name in named):
+            continue
+        if control.by != "list":
+            problems.append(_refusal(control, added=added))
+            if control.path is not None:
+                paths.append(control.path)
+        elif added:
+            kept.append(control.term)
+    if problems:
+        raise InvalidValueError(
+            " ".join(problems), case_paths=tuple(dict.fromkeys(paths)), rule=("§5.3.1", "§5.4.3")
+        )
+    chosen = tuple(kept)
+    if chosen == declared.kernel_terms:
+        return MODELS.get(of)
+    return Model(
+        coupled_builder(of, chosen, **_COUPLED_ARGUMENTS[of]),
+        replace(declared, kernel_terms=chosen, strategies=("none",)),
+    )
+
+
+def with_term(
+    of: str, terms: Sequence[str] | None, name: str, *, kept: bool
+) -> tuple[str, ...] | None:
+    """Return ``terms`` with ``name`` in or out, in assembly order; None for ``of`` as registered.
+
+    ``terms`` None is the registered model's own list.
+    """
+    own = [term.name for term in _coupled(of).terms]
+    chosen = set(own if terms is None else terms) - {name} | ({name} if kept else set())
+    if chosen == set(own):
+        return None
+    order = [*own, *(each for each in TERMS.order() if each not in own)]
+    return tuple(each for each in order if each in chosen)
 
 
 def terms_in_force(model: PhysicsModel) -> tuple[KernelTerm, ...]:

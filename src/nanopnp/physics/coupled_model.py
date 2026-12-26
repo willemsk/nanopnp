@@ -47,6 +47,7 @@ from nanopnp.physics.coupled import (
     STABILISATION,
     VARIABLE_DENSITY,
     coupled_slots,
+    slot_families,
 )
 from nanopnp.physics.dielectric import relative_permittivity_field, solid_blend
 from nanopnp.physics.interface import (
@@ -509,8 +510,15 @@ class CoupledModel:
         return compose(context.terms, slots, context)
 
     def terms_in_force(self) -> tuple[KernelTerm, ...]:
-        """Return the kernel terms the model assembles, in order: each record's switches decide."""
+        """Return the kernel terms the model assembles, in order.
+
+        The switch records decide, and a term that adds to a slot the model lacks is out whole.
+        """
         return tuple(term for term in self.terms if self._in_force(term))
+
+    @property
+    def _field_names(self) -> tuple[str, ...]:
+        return tuple(each.name for each in self.fields)
 
     def _in_force(self, term: KernelTerm) -> bool:
         if term.name == PRESSURE_CONSTRAINT:
@@ -523,6 +531,9 @@ class CoupledModel:
         if display is None:
             raise InvalidValueError(f"The term {term.name!r} has no display record and no rule.")
         if not in_force(display.name, self.switch_values()):
+            return False
+        if not slot_families(self.species, self._field_names).issuperset(term.slots):
+            # The kernel drops a contribution to an absent slot, so the term would be half applied.
             return False
         if display.correction is None:
             return True

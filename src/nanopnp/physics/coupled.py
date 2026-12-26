@@ -49,6 +49,7 @@ __all__ = [
     "STABILISATION",
     "VARIABLE_DENSITY",
     "coupled_slots",
+    "slot_families",
     "term",
     "variant",
 ]
@@ -174,6 +175,14 @@ def coupled_slots(
     return tuple(slot for slot in slots if slot.test in fields)
 
 
+def slot_families(species: Sequence[str], fields: Collection[str]) -> frozenset[str]:
+    """Return the slot families of a coupled model that solves ``fields`` for ``species``.
+
+    A term fits the model only where every family it adds to is among them.
+    """
+    return frozenset(slot.family for slot in coupled_slots(species, fields, None, ()))
+
+
 def _source(context: Context) -> Expression | None:
     source = context.inputs.sources.get(context.require_field())
     return None if source is None else -source
@@ -200,6 +209,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
             Contribution("poisson.surface_charge", poisson.surface_charge),
         ),
         verified_by="VER-18",
+        essential=True,
     ),
     KernelTerm(
         _NERNST_PLANCK,
@@ -209,6 +219,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         drift=nernst_planck.migration_drift,
         drift_text="z_i mu_i grad(phi~)",
         verified_by="VER-16",
+        essential=True,
     ),
     KernelTerm(
         "Steric flux",
@@ -244,6 +255,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
             Contribution("momentum.pressure", flow.pressure),
         ),
         verified_by="VER-18",
+        essential=True,
     ),
     KernelTerm(
         "Inertia", "NUM-04", _display("Inertia"), force=flow.inertia_force, verified_by="VER-18"
@@ -254,6 +266,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         _display("Velocity continuity"),
         (Contribution("continuity", flow.continuity),),
         verified_by="VER-18",
+        essential=True,
     ),
     KernelTerm(VARIABLE_DENSITY, "NUM-04", _display(VARIABLE_DENSITY), verified_by="VER-18"),
     KernelTerm(
