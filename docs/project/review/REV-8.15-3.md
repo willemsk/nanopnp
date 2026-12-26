@@ -3,8 +3,8 @@ id: REV-8.15-3
 title: A run record or a run's files that refuse once are kept as read
 area: interface
 severity: low
-status: open
-ruling: 'none; older code, left open by WP8.15''s review for the author to pull in (RUL-p988-4)'
+status: fixed
+ruling: none; WP8.19's item 12, as recommended
 ---
 
 # REV-8.15-3: a run record or a run's files that refuse once are kept as read
@@ -23,3 +23,7 @@ for a passing reason:
 
 *Recommendation:* have `record_of` keep nothing where the file does not open. Read a run whose files refused again after
 a growing pause, since one that never reads would otherwise be read at every look.
+
+*Fixed:* WP8.19's item 12. A record that did not open is read again after a pause that doubles from 1 s to 60 s, and
+so is a run whose files, study or models did not read; a stamp that moves ends the pause, and a run that was not read
+keeps its last answer meanwhile.
