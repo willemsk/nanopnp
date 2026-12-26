@@ -437,6 +437,13 @@ is `on` with the write `{field: "out", value: <the names then out>}` or stands `
 `physics.flow` of the project's first physics model, as a correction's chip leads. Record again each folder that
 `test_gui_answers.py` names, `gallery/solved` among them, and the writes with `uv run just web-answers writes`.
 
+  > **Outcome — how the page draws a chip.** A chip takes one press at a time: the next one waits until the scene read
+  > after the write is drawn (`source.ts:Source.again`), because a list is written whole and a press on an older scene
+  > would take the last write back. The focus stays on the term pressed, wherever its chip then stands, and the view
+  > does not scroll. A fixed chip has a lock and no border, because a border at 1.37:1 missed WCAG 2.2 1.4.11. The
+  > mark beside a block's title stays, which VER-118 (m) asks for, beside the chip's own. The gallery's equations
+  > follow the gallery's topic. On `charged-tube` in four states, light and dark, K1, K2 and the cut boxes pass.
+
 **Item 9, the round's cards.** States in `physics.states.json` on `charged-tube`: `composer-shipped`,
 `composer-left-out` (Advection out), `composer-flow-off`, `composer-refused` (a study on the ladder),
 `composer-shared` (the model under two studies) and `composer-added`, each light and dark at 1440 × 900.
@@ -485,13 +492,13 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/gui/test_gui_answers.py` pass and
   `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts` still does.
   **Executor:** main
-- [ ] 7. The first cut on the page (D8): `web/src/scenes.d.ts`, `web/src/frame/Math.tsx`,
+- [x] 7. The first cut on the page (D8): `web/src/scenes.d.ts`, `web/src/frame/Math.tsx`,
   `web/plugins/views/equations/view.ts`, `.claude/scripts/gui/gallery/gallery.py`, the recorded answers and
   `web/tests/writes.json`; done when `tests/tier1/gui/test_gui_answers.py` passes,
   `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts web/tests/writes.test.ts`
   passes and, `ci`, `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`.
   **Executor:** main
-- [ ] 8. Compaction checkpoint. **Executor:** main
+- [x] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. The round's cards (D9): `.claude/scripts/gui/physics.states.json`, `docs/design/concepts/composer/`; the
   digest (`/np-gui publish composer`); done when the digest is published. **Executor:** main
 - [ ] 10. Compaction checkpoint; the round (D9): the marks collected, the questions asked, the record in

@@ -1,27 +1,32 @@
-# WP8.18 hand-off, part 1 closed
+# WP8.18 hand-off, checkpoint of item 8
 
-- **Step:** Implement. Part 1 of the stack (items 1 to 5) is built. Its pull request's files are written, and the main
-  session lands and opens it. Item 6, the first of part 2, is next.
-- **Done:** `test: composed models against exact results, and the terms reference (WP8.18 item 4)`, and this note's
-  commit, which ticks item 5.
-- **Measured:** VER-128's numbers are in item 4's *Outcome* note and in the pull request. Tests, one thread for each
-  linear-algebra library: 110 passed over `test_composed_models.py`, `test_installed_package.py`, the `architecture` and
-  `cli` folders, `test_error_base.py` and `test_public_api.py`; 13 passed in the browser over
-  `tests/gui/frame/test_gui_plugins.py`, whose plugin the fixture distribution installs. The strict documentation build
-  passed on item 4's tree.
-- **Decided:** Four of VER-128's five test functions carry the marker `ci` in their file, because the solves they share
-  cost 11 s, so the push gate leaves them out and CI runs them. The rest is in the plan's *Outcome* note.
-- **Open:** None.
-- **Next:** Item 6 of `docs/plans/phase-8/wp8.18-the-composers-tool.md`, on part 2's branch,
-  `claude/determined-albattani-biprm1-part2`, branched from part 1's landed head. Read *Item 6, the scene* under its
-  *Implementation details* and VER-129 (`uv run .claude/scripts/clause.py VER-129`), then
-  `.claude/skills/np-implement/screens.md`, and start in `src/nanopnp/physics/terms.py:Written`. Five facts help:
-  - Set `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1` in every call that runs tests. Without them two
-    tests of `tests/tier1/physics/test_model_interface.py` fail at rounding, which is no fault of the code.
-  - `physics/registry.py` holds what the chips draw from: `controls(name)`, `with_term(of, terms, name, kept=...)` for a
-    chip's write, and `composes(name)`. `gui/web/physics.py` holds `kept_out` and `term_state`.
-  - `pipeline/checks.py` has 1,263 lines against a bound of 1,266 (`test_layering.py`), so add nothing there.
-  - To record one folder of answers in seconds, run `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -q
-    tests/tier1/gui/test_gui_answers.py --record-answers <folder> -k <folder>`; it needs `uv run just web` once.
-  - Playwright's own browser is absent on this machine. Before a browser test, set
+- **Step:** Implement, part 2 of the stack. Items 6 to 8 are built: the first cut of the chips works on the server and
+  on the page. Item 9, the round's cards, is next.
+- **Done:** `feat: the chips of a composed model on the server (WP8.18 item 6)`, and the commit of this note,
+  `feat: the terms' chips on the equations (WP8.18 item 7)`, which also ticks item 8.
+- **Measured:** Every test file of items 6 and 7 passes, one thread for each linear-algebra library: 84 in
+  `test_gui_physics_side.py`, 55 in `test_gui_answers.py`, 22 component tests over the three files, 6 in the browser
+  over `test_gui_physics.py` and 5 over `test_gui_views_others.py`. The static Tier 1 checks pass. Four rendered
+  states, light and dark, hold no K1, K2 or cut finding.
+- **Decided:** The two *Outcome* notes under *Item 6, the scene* and *Item 7, the page* hold it. No ruling moved.
+- **Open:** Nothing for the author yet. Three things that the cut shows, for the round's questions:
+  - The refusal beside the ladder says "remove Terms", and no field of the form is named *Terms*. A link to
+    `physics.terms` finds no field to focus, because the chips are its control.
+  - A term pressed out moves to *Terms not used*, which stands below the fold. The view stays where it is, so the chip
+    leaves the sight of a mouse user, though it keeps the focus.
+  - Each chip is a stop of the Tab key, about 13 in `epnp-ns`.
+- **Next:** Item 9 of `docs/plans/phase-8/wp8.18-the-composers-tool.md`: read *Item 9, the round's cards* under its
+  *Implementation details*, `.claude/skills/np-gui/{SKILL,render,publish}.md` and D9, and start by adding the six
+  states to `.claude/scripts/gui/physics.states.json`. These facts help:
+  - A state sends `{"write": "physics/set", "values": {"root": "@root", "item": "physics/charged-tube", "tool":
+    "physics:equations", "field": "physics.terms", "value": [names]}}`, then `{"wait": 800}`, on a server of its own.
+    The model of `charged-tube` is `pnp-ns`, whose last term is named *No corrections*. Its study takes the
+    ladder, so a composed model and the flow off both show *Study blocked* until `numerics.continuation` is `none`.
+  - Render with `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --states <file> --only k1,k2,cut
+    --shots <out>/shots`. It needs `uv run just web`, `npm ci` in `.claude/scripts/gui/`, and
+    `NODE_PATH=$PWD/web/node_modules`. The states file must keep the servers that its `keys` and `dock` name.
+  - Playwright's own browser is absent on this machine. Set
     `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+  - Set `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1` in every call that runs tests.
+  - Record a folder of answers with `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -q tests/tier1/gui/test_gui_answers.py
+    --record-answers <folder> -k <folder>`, and the writes with `--record-answers writes -k writes`.

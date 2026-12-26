@@ -1,4 +1,4 @@
-"""VER-104: Physics edits a physics model through a served tool, every value shown the library's."""
+"""VER-104, VER-129: Physics edits a physics model through a served tool, as the library does."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import yaml
 from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
+from nanopnp.physics.registry import declaration
 from tests.gui.gui_physics import (
     WRITTEN_WAIT_MS,
     drawn,
@@ -182,6 +183,49 @@ def test_ver104_b_a_typed_value_stands_in_the_file_with_its_marks_and_a_refused_
     quiet(page)
     expect(refusal).to_be_visible()
     expect(solid).to_have_value("-2")
+
+
+def test_ver129_g_a_term_left_out_is_followed_to_the_file_through_a_reload_and_undone(
+    shown: Shown,
+) -> None:
+    # A chip that turns without its write, or a write its block does not show, misstates the model.
+    page = shown.page
+    before = shown.file.read_bytes()
+    own = [term.name for term in declaration(shown.body()["physics"]["model"]).terms]
+    select_tool(page, shown.item, "equations")
+    drawn(page, shown.view("equations"))
+    chip = page.locator("[data-chip='Advection']")
+    flux = page.locator("[data-block='Nernst\N{EN DASH}Planck'] > .np-views-equation-math")
+    expect(chip).to_have_attribute("aria-pressed", "true")
+    whole = flux.text_content()
+    expect(flux.locator("[data-term='0']")).to_have_count(1)
+    chip.click()
+    until(
+        lambda: (
+            shown.body()["physics"].get("terms") == [name for name in own if name != "Advection"]
+        ),
+        "Advection left out of the file",
+    )
+    expect(page.locator("[data-terms='out'] [data-chip='Advection']")).to_have_attribute(
+        "aria-pressed", "false", timeout=WRITTEN_WAIT_MS
+    )
+    expect(flux.locator("[data-term]")).to_have_count(0)
+    assert flux.text_content() != whole
+    quiet(page)
+    page.reload()
+    page.wait_for_function("() => document.body.dataset.ready === 'true'", timeout=90_000)
+    expect(page.locator("[data-terms='out'] [data-chip='Advection']")).to_be_visible(
+        timeout=WRITTEN_WAIT_MS
+    )
+    page.wait_for_function(
+        "() => window.__nanopnp.state().history.undo !== null", timeout=WRITTEN_WAIT_MS
+    )
+    page.keyboard.press("ControlOrMeta+z")
+    until(lambda: shown.file.read_bytes() == before, "the term's step undone")
+    expect(chip).to_have_attribute("aria-pressed", "true", timeout=WRITTEN_WAIT_MS)
+    expect(page.locator("[data-terms='out']")).to_have_count(0)
+    assert flux.text_content() == whole
+    assert shown.errors == []
 
 
 @pytest.fixture

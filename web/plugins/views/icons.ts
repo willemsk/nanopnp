@@ -5,6 +5,7 @@ import {
   AlignCenterHorizontal,
   AlignCenterVertical,
   ArrowDownToLine,
+  ArrowRight,
   ArrowUpToLine,
   Box,
   ChartPie,
@@ -22,10 +23,12 @@ import {
   Hand,
   ImageDown,
   Link,
+  Lock,
   Magnet,
   Maximize,
   Move,
   NotebookPen,
+  Plus,
   Redo2,
   RotateCcw,
   RotateCw,
@@ -90,6 +93,11 @@ export const ICONS = {
   paste: ClipboardPaste,
   undo: Undo2,
   redo: Redo2,
+  // A term's chip: in force, out of it, fixed, and one that leads to its field.
+  "term-on": Check,
+  "term-off": Plus,
+  "term-fixed": Lock,
+  "term-leads": ArrowRight,
 } as const;
 
 export type IconName = keyof typeof ICONS;
