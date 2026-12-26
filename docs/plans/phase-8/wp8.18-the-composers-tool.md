@@ -459,8 +459,9 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   > the lists below it. Fixed on the way: *Equations* stopped on a list of parts alone, which presses reach only
   > from a list that the solve already refuses; a package's symbol **f**₂ was written **0**₂ while Body force was
   > out; an unverified chip's name did not begin with the words it shows; and `shoot.cjs` ignored
-  > `NANOPNP_CHROMIUM`. The digest has 11 cards (`docs/design/composer/round-1/`). In the seven states, light and
-  > dark, K1, K2 and the cut boxes pass.
+  > `NANOPNP_CHROMIUM`. The digest has 11 cards (`docs/design/composer/round-1/`), published on a private page at
+  > `https://claude.ai/artifact/GZrd2ipqhUVpsEFoHWqBBR`. In the seven states, light and dark, K1, K2 and the cut
+  > boxes pass.
 
 | Part | Items | Writes | Test files |
 |---|---|---|---|
@@ -510,7 +511,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   passes and, `ci`, `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`.
   **Executor:** main
 - [x] 8. Compaction checkpoint. **Executor:** main
-- [ ] 9. The round's cards (D9): `.claude/scripts/gui/physics.states.json`, `docs/design/concepts/composer/`; the
+- [x] 9. The round's cards (D9): `.claude/scripts/gui/physics.states.json`, `docs/design/concepts/composer/`; the
   digest (`/np-gui publish composer`); done when the digest is published. **Executor:** main
 - [ ] 10. Compaction checkpoint; the round (D9): the marks collected, the questions asked, the record in
   `docs/design/reviews/`; done when each card has its verdict and each question its answer. **Executor:** main
