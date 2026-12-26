@@ -322,6 +322,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `tests/tier1/gui/test_gui_physics_side.py` pass. **Executor:** main
 - [ ] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. VER-128 and the references (D11): `tests/tier2/physics/test_composed_models.py`, `tests/conftest.py`,
+  `specification/07-verification/03-tier-2.md` (VER-128's row names the test file, which VER-79 refuses before it exists),
   `cli/reference.py` (the terms reference gains *Switched by*, from `controls`, and the registered single terms),
   `docs/guide/extensions.md` (the door, and a term's fit); done when `tests/tier2/physics/test_composed_models.py`
   and `tests/tier2/mesh/test_installed_package.py` pass and `uv run just docs` builds. **Executor:** main
