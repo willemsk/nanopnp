@@ -3,8 +3,8 @@ id: REV-8.16-2
 title: A difference's map offers contours, a mesh, arrows and streamlines, and draws none
 area: interface
 severity: low
-status: open
-ruling: none; owned by Phase 8
+status: fixed
+ruling: none; WP8.19's item 3, as recommended
 ---
 
 # REV-8.16-2: a difference's map offers contours, a mesh, arrows and streamlines, and draws none
@@ -19,3 +19,6 @@ out of the form would take away the only place where a saved figure's are set.
 
 *Recommendation:* draw the difference's own contours, and its first run's arrows and streamlines as the saved figure
 does, and leave *Mesh* out of the form for these two views.
+
+*Fixed:* WP8.19's item 3. A difference draws its own contours, traced on its grid, and its first run's arrows and
+streamlines, on the screen as in a saved figure; its form offers no *Mesh*.

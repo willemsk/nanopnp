@@ -38,6 +38,7 @@ from nanopnp.plot.data import (
     cell_materials,
     difference_grid,
     fluid_outline_nm,
+    grid_contours,
     in_window,
     map_scale,
     pore_window,
@@ -78,6 +79,7 @@ __all__ = [
     "EquationTerm",
     "EquationsScene",
     "Grid",
+    "GridContours",
     "GridLayer",
     "HandleMark",
     "Hovered",
@@ -244,6 +246,12 @@ class Contours(_Head):
     texts: list[str]
 
 
+class GridContours(Contours):
+    """A grid's contour lines, which ``lines`` names the array of: segments, two points each."""
+
+    lines: str
+
+
 class Label(_Head):
     """A label at a point of the plane, in nm.
 
@@ -295,13 +303,17 @@ class CellsLayer(_Layer):
 
 
 class GridLayer(_Layer):
-    """One value per quad of a grid: ``r`` and ``z`` its edges, ``values`` a row per z."""
+    """One value per quad of a grid: ``r`` and ``z`` its edges, ``values`` a row per z.
+
+    Its contour lines, where it has any, are drawn over it.
+    """
 
     kind: Literal["grid"] = "grid"
     r: str
     z: str
     values: str
     bar: str
+    contours: GridContours | None = None
 
 
 class LinesLayer(_Layer):
@@ -1123,6 +1135,13 @@ def _tick_values(scale: MapScale) -> list[float]:
     return [float(f"{k * step:.12g}") + 0.0 for k in range(first, last + 1)]
 
 
+def _levels(scale: MapScale, look: Look, unit: str) -> dict[str, object]:
+    # A field's contour levels, evenly spaced in the bar's coordinate, and each one's text.
+    low, high = scale.span
+    levels = [low + (i + 0.5) * (high - low) / CONTOUR_LEVELS for i in range(CONTOUR_LEVELS)]
+    return {"levels": levels, "texts": [look.text(scale.value_of(at), unit) for at in levels]}
+
+
 def _map_places(*runs: SolutionFields, mirrored: bool = False) -> list[Place]:
     """Return a field map's places: the whole region its runs were solved on, and their pore.
 
@@ -1277,9 +1296,6 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
         arrays=arrays,
         reversed_=chosen.reversed,
     )
-    low, high = scale.span
-    levels = [low + (i + 0.5) * (high - low) / CONTOUR_LEVELS for i in range(CONTOUR_LEVELS)]
-    texts = [look.text(scale.value_of(level), unit) for level in levels]
     layers: list[Any] = [
         SurfaceLayer(
             id="field",
@@ -1288,7 +1304,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
             triangles="field.triangles",
             values="field.values",
             bar="field",
-            contours=_checked(Contours, levels=levels, texts=texts),
+            contours=_checked(Contours, **_levels(scale, look, unit)),
         ),
         LinesLayer(
             id="outline",
@@ -1402,6 +1418,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     names: Mapping[str, str] | None = None,
     relative: bool = False,
     floor: float | None = None,
+    contours: bool = True,
 ) -> Arrays:
     """Return the second run less the first, on the grid of their fluids' overlap, with an outline.
 
@@ -1412,6 +1429,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     sizes in the close-up's cells, which are of one size, unless a range is typed; it is marked
     at each end that a cell of the whole box lies past, and the first run's fluid is outlined.
     It is linear or a symmetric log: a log scale holds no zero, so one asked for is the latter.
+    The lines of ``contours`` stand at levels evenly spaced in the bar's coordinate, as a field's.
 
     Where ``relative``, the values are the difference over the first's magnitude, never under
     ``floor`` (SI; None takes the library's share of the largest), in percent.
@@ -1468,9 +1486,24 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         reversed_=chosen.reversed,
         scales=CENTRED_KINDS,
     )
+    lines = None
+    if contours:
+        levels = _levels(scale, look, unit)
+        # Traced over the values the page draws, so that a line stands where its colours change.
+        segments = grid_contours(
+            found.r_nm, found.z_nm, scale.coordinate(shown), cast("list[float]", levels["levels"])
+        )
+        arrays["contours.points"] = _pairs(segments)
+        lines = _checked(GridContours, **levels, lines="contours.points")
     layers: list[Any] = [
         GridLayer(
-            id="field", title=name, r="field.r", z="field.z", values="field.values", bar="field"
+            id="field",
+            title=name,
+            r="field.r",
+            z="field.z",
+            values="field.values",
+            bar="field",
+            contours=lines,
         ),
         LinesLayer(
             id="outline",

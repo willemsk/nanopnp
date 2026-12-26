@@ -1,5 +1,6 @@
-// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-117 (k), VER-125 (d), (i) and (k), on the page's side: the
-// shared map over the gallery's recorded scenes. What a map does with the frame about it is linked.test.ts's.
+// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-114 (k), VER-117 (k), VER-125 (d), (i) and (k), on the
+// page's side: the shared map over the gallery's recorded scenes. What a map does with the frame about it is
+// linked.test.ts's.
 
 import type vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
 import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
@@ -434,21 +435,27 @@ function smallGrid(r: number[]): Arrays {
   return scene;
 }
 
+/** The map as drawn now: the colour of the pixel at a point, `across` pixels to its right. */
+async function colours(view: Mounted): Promise<(point: Point, across?: number) => number[]> {
+  const { plot } = probe(view);
+  const [drawing] = view.handle.drawings?.() ?? [];
+  const { data, width } = await pixels(await (await fetch(drawing.image)).blob());
+  const scale = width / plot.width;
+  return (point, across = 0) => {
+    const { x, y } = pixel(probe(view), point);
+    const at = 4 * (Math.floor((y - plot.top) * scale) * width + Math.floor((x - plot.left) * scale) + across);
+    return [...data.subarray(at, at + 3)];
+  };
+}
+
 /** Check that the pixel at each cell's centre is its bar's colour for its value, and at a cell of none the canvas's. */
 async function cellsDrawn(view: Mounted, { head, arrays }: Arrays): Promise<void> {
   const { grid } = (head as unknown as MapHead).bars;
-  const { theme, plot } = probe(view);
+  const { theme } = probe(view);
   const table = arrays[theme === "dark" ? grid.dark : grid.light].values;
   const [low, high] = grid.span;
-  const [drawing] = view.handle.drawings?.() ?? [];
-  const { data, width } = await pixels(await (await fetch(drawing.image)).blob());
+  const colourAt = await colours(view);
   const [r, z, values] = ["grid.r", "grid.z", "grid.values"].map((each) => arrays[each].values as Float32Array);
-  const colourAt = (point: Point): number[] => {
-    const { x, y } = pixel(probe(view), point);
-    const scale = width / plot.width;
-    const at = 4 * (Math.floor((y - plot.top) * scale) * width + Math.floor((x - plot.left) * scale));
-    return [...data.subarray(at, at + 3)];
-  };
   // Outside the grid the canvas alone is drawn.
   const canvas = colourAt([4 + 2 / probe(view).camera.scale, 0.5]);
   const found: number[][] = [];
@@ -515,6 +522,41 @@ for (const [cut, largest, r, cells] of [
     expect(measured(view, "objects")).toBe(4 * rectangles);
   });
 }
+
+test("test_ver114_k_a_grids_contour_is_the_ink_over_its_cells_in_each_theme_and_a_mark_on_its_bar", async () => {
+  // Sent and not drawn, a difference's contours are a switch that does nothing.
+  await scheme("light");
+  const scene = smallGrid([1, 2, 3, 4]);
+  const head = scene.head as unknown as MapHead;
+  const [layer] = head.layers;
+  if (layer.kind !== "grid") throw new Error("the map holds no grid");
+  // One line, at r = 2.25 over the grid's whole height.
+  const values = Float32Array.from([2.25, -1, 2.25, 1]);
+  scene.arrays.lines = { name: "lines", key: "lines", dtype: "float32", shape: [2, 2], values };
+  layer.contours = { levels: [0.5], texts: ["0.5"], lines: "lines" };
+  const view = await map("scales", {}, [900, 420]);
+  await settled(view);
+  /** Whether a pixel within 2 of the line's place is the ink. */
+  const crossed = async (): Promise<boolean> => {
+    const ink = token("--canvas-plot-ink");
+    const colourAt = await colours(view);
+    return [-2, -1, 0, 1, 2].some((step) =>
+      colourAt([2.25, -0.4], step).every((channel, k) => Math.abs(channel - ink[k]) <= 2),
+    );
+  };
+  for (const theme of ["light", "dark"] as const) {
+    await scheme(theme);
+    await eventually(() => probe(view).theme).toBe(theme);
+    await settled(view);
+    expect(await crossed(), theme).toBe(true);
+  }
+  expect(all(view, ".np-map-bar-level")).toHaveLength(1);
+  layer.contours = null;
+  await readAgain(view);
+  await settled(view);
+  expect(await crossed()).toBe(false);
+  expect(all(view, ".np-map-bar-level")).toHaveLength(0);
+});
 
 test("test_ver124_h_cells_of_two_sizes_0_3_percent_apart_are_drawn_as_two_rectangles", async () => {
   // A box that fits at the close-up's spacing rounds each part's cells on its own. Read as one uneven part, the map was

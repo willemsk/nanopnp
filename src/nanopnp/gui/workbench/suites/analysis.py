@@ -965,8 +965,9 @@ class AnalysisSide:
         )
 
     def difference(self, context: Context, group: str, **view: str) -> Arrays:
-        """Return a comparison's second run less its first, with the fluid's outline.
+        """Return a comparison's second run less its first, with its contours and the outline.
 
+        The group's arrows and streamlines are the first run's, as a saved figure draws them.
         A group whose view is ``relative`` draws the difference over the first's magnitude, in
         percent, divided by its floor where the first is smaller.
         """
@@ -992,9 +993,10 @@ class AnalysisSide:
                 names=_names(runs[0]),
                 relative=found.view == "relative",
                 floor=found.relative_floor,
+                contours=found.layers.contours,
             )
             choosers = self.choosers(project, context.look, results, found)
-        return _chosen(_layered(drawn, (), found, results.cuts), choosers)
+        return _chosen(_layered(drawn, ((first, 1.0),), found, results.cuts), choosers)
 
     def revolved(self, context: Context, group: str, **view: str) -> Arrays:
         """Return a map group over a revolution: its quantity revolved about the axis.
@@ -3086,13 +3088,19 @@ class AnalysisSide:
                     )
                     for layer in LAYERS
                 ),
-                FormField(id="mesh", label="Mesh", kind="toggle", value=group.mesh),
+                # A difference is drawn on a grid of its own, over no run's mesh.
+                *(
+                    []
+                    if group.view in DIFFERENCES
+                    else [FormField(id="mesh", label="Mesh", kind="toggle", value=group.mesh)]
+                ),
                 *(
                     FormField(
                         id=f"layers.{layer}",
                         label=title,
                         kind="choice",
                         value=getattr(group.layers, layer) or "",
+                        help="The first run's." if group.view in DIFFERENCES else None,
                         choices=[
                             Choice(value="", label="None"),
                             *(
@@ -4277,7 +4285,7 @@ def _layered(
     for layer in layers:
         if layer["id"] == "field":
             layer["shown"] = group.layers.surface
-            if not group.layers.contours and "contours" in layer:
+            if not group.layers.contours and layer.get("contours") is not None:
                 layer["contours"] = {"levels": [], "texts": []}
         elif layer["id"] == "outline":
             layer["shown"] = group.layers.outline

@@ -75,10 +75,11 @@ or *Shown run follows the newest*.
   difference is drawn as cells, small over the pore and larger in the reservoirs. Its colours are
   centred on zero, so the middle colour means no change, unless you type a range. A difference
   offers the *Linear* and *Symmetric log* scales; a plain logarithmic scale has no zero to centre on,
-  so a plot group set to *Log* draws its difference on *Symmetric log*. Choose the
-  drawing in the view's strip or the group's form; the open views redraw at once. The comparison's
-  form tables *Numbers*: each number both runs record and each ion's current, with
-  their difference and its share of the first run's value.
+  so a plot group set to *Log* draws its difference on *Symmetric log*. Its contours are those of the
+  difference, and its arrows and streamlines are the first run's; it has no mesh of its own to draw.
+  Choose the drawing in the view's strip or the group's form; the open views redraw at once. The
+  comparison's form tables *Numbers*: each number both runs record and each ion's current, with their
+  difference and its share of the first run's value.
 - **Sets of runs:** *Overlay on shown* on a run's node makes a set of the two; check runs
   in or out in the set's form. A line or section plot of a set draws one series per run, and the plot
   against the bias one marker per run.

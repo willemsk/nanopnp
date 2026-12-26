@@ -1,30 +1,37 @@
-# WP8.19 hand-off, plan
+# WP8.19 hand-off, implement, part 1
 
-- **Step:** Plan, reviewed and fixed. The plan: [`wp8.19-the-close.md`](wp8.19-the-close.md); its rulings:
-  [RUL-8.19-1 to RUL-8.19-8](../../../specification/history/wp8.19-the-close.md); its review:
-  [`wp8.19.md`](../../code_reviews/wp8.19.md).
-- **Done:** `a1b3f1e` docs: WP8.19 implementation plan; this commit, docs: WP8.19 implementation plan, review fixes.
-- **Measured:** 23 findings, 16 important and 7 nits, all confirmed and all fixed; none opened a review item or a
-  question. The plan is about 13,700 words against a target of 3,500; the review's report gives the reason. Part 1's
-  lanes: serial 1,120 min, in lanes 745 min.
-- **Decided:** Every answer of the author's is in the ruling record, their later word on OPM's interface among them
-  (RUL-8.19-8). Two things no record holds:
-  - Two of the rounds' questions said "you ruled" of a choice that an earlier plan decided and told the author
-    (the fetch of the entry as deposited, WP8.14; the history's 1,000 steps, WP8.22). The record says so.
-  - Coverage and the frame's definition of OPM rest on a researcher's quoted passages alone; the grounding of D11
-    marks which facts were read.
-- **Open:** Nothing blocks the build. It asks the author three things, each drafted in the plan's *Implementation
-  details*: Prepare's default for a file from OPM (item 24), the verdict on three drawn screens (item 38), and word
-  that their other Colab session has ended (item 50). A fourth arises only if force runs on four threads drift past
-  `1e-6` (item 27).
-- **Next:** The main session lands this commit, ticks the pull request's *Fresh-context review* box and marks it
-  ready; the author merges it. After the merge, `/np-implement` starts at item 1 on part 1's branch
-  (`.claude/workflow/stack.md`, rule 2). What the builder should know first:
-  - Not run: VER-121 (j) on Lumino's patch. It was made and applied on the published package in a folder outside the
-    checkout; item 29 keeps the repair in `dock.ts` where the test fails on the patch alone.
-  - REV-p973-1's leads 3 to 15 are grounded by two surveys' reports and the item's own lines, not by the
-    planner's reading of each; every one is first shown by a test or a run before it is fixed, and one that does
-    not show is recorded and left.
-  - Part 1 holds 28 items, 20 fixes among them. If its review proves too large, `stack.md` lets a further part be
-    proposed.
-  - `.claude/scripts/` has no tests, so items 43 to 46 are done "when the code and review say so".
+- **Step:** Implement. Part 1 of the stack (D2), on the package's own branch `claude/loving-ride-9az0rw`. Items 1 to 4
+  are ticked; the two lanes, items 5 to 19, come next. No pull request is open yet: item 28 opens part 1's.
+- **Done:** `14acb9e` item 1, a saved figure follows *Charge colours*; `b893ea4` item 2, a difference's two scales and
+  a saved map's scale and range; `78f929b` item 3, a difference's contours, arrows and streamlines; this commit, item 4.
+- **Measured:** `plot.data.grid_contours` traces 12 levels over a grid of 750,000 cells in 57 ms on this machine.
+  Three rendered states of a difference (linear; symmetric log with arrows and streamlines; relative with both), in
+  both themes: K1, K2 and `cut` met, no page error.
+- **Decided:**
+  - `MapScale` replaces `limits` in `plot/groups.py:map_figure`, and `map_scale` turns a `log` asked for with
+    `centred` into `symlog`, so the screen and a saved figure share the rule.
+  - A bar's head carries `scales`, the scales it offers, and a grid layer may carry `contours` with the array `lines`.
+  - A group that names one of the workbench's own maps (`diverging` and the like) is saved in Matplotlib's `RdBu` the
+    same way round.
+  - `Project.results.script` and `notebook` take `positive` too, and the notebook names it, as the script does.
+- **Carry to item 22:** after the plan was reviewed, the author wrote of OPM "License is Apache 2.0 it says on the
+  site." Asked whether that covers the structure files or only the interface, they chose "Not sure", whose description
+  was: "The plan stays as it is. The build looks for the statement on the site when it writes the fetch, and corrects
+  the guide if the files are covered."
+- **Carry to item 26:** the description of the setting *Charge colours* (`gui/web/settings.py`) still says "In the 3D
+  view and the charge map."; it now also covers the signed maps and a saved figure. It is changed there because item 26
+  records the settings' answers again.
+- **For every helper:**
+  - Browser tests need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`, since Playwright's own
+    browser is absent.
+  - The commit hook checks the tree before the command runs, so format in an earlier call than the commit.
+  - `uv run just web-answers all` takes 87 s and changes the times and the solve's rounding in about 110 files; keep
+    those whose shape or words changed, and restore the rest.
+- **Open:** Nothing blocks. The questions of items 24, 38 and 50, and perhaps 27, are asked where the plan places them.
+- **Next:** Item 5 is the first lane item, and no lane has started. After this lands, the next helper hands back
+  `LANES` (`.claude/workflow/lanes.md`, *The fan-out*, steps 1 and 3), its base the landed head, in join order A then B,
+  with these prompts, and sets this line to the join, item 20:
+  - A: "Build lane A of WP8.19 as a lane worker. Read .claude/workflow/lane-worker.md, then the plan
+    docs/plans/phase-8/wp8.19-the-close.md, items 5 to 11, and build them. The base is `<sha>`."
+  - B: "Build lane B of WP8.19 as a lane worker. Read .claude/workflow/lane-worker.md, then the plan
+    docs/plans/phase-8/wp8.19-the-close.md, items 12 to 19, and build them. The base is `<sha>`."
