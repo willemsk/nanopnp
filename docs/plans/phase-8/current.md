@@ -33,8 +33,8 @@ packages' terms as a whole; every run's record names the terms left out and adde
   [RUL-8.17-1 to RUL-8.17-9](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md)). Windows
   and macOS run at night (RUL-8.30-7).
 - **Open:** REV-8.15-2 (WP8.19); REV-8.16-2 (Phase 8); REV-8.16-3, REV-258, REV-8.17-2 and REV-8.17-3 (chores);
-  REV-8.12-7 (its own package); REV-8.05-2 (Phase 10); REV-8.14-1 (the project's re-plan); REV-8.24-1 (a browser-suite
-  problem, cause not found); REV-8.28-2, REV-8.28-4, REV-8.28-5, REV-8.28-7 and REV-8.29-2 (the next change of what each
+  REV-8.12-7 (its own package); REV-8.05-2 (Phase 10); REV-8.14-1 and REV-8.18-1 (the project's re-plan); REV-8.24-1
+  (a browser-suite problem, cause not found); REV-8.28-2, REV-8.28-4, REV-8.28-5, REV-8.28-7 and REV-8.29-2 (the next change of what each
   names); and the author's: REV-8.14-3, REV-8.15-3, REV-8.16-4, REV-8.20-1, REV-8.22-1, REV-8.22-2, REV-8.24-3,
   REV-8.25-1, REV-8.25-2, REV-8.26-1, REV-8.26-2, REV-8.27-1, REV-8.27-2, REV-8.31-1, REV-8.32-1 to REV-8.32-7 and
   REV-8.17-1.
