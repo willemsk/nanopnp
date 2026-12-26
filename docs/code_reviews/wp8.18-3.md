@@ -52,3 +52,26 @@ Line numbers are the reviewed head's. Findings 1 to 12 are the hunt's leads, in 
   `pnp-ns` stays accepted. No shipped model is touched.
 - **The records.** The Outcomes, the status lines, the design rows WB-156 to WB-158, §5.5's NOTE and the holds file agree
   with the code. REV-8.18-1 and REV-8.18-2 were recorded before this review.
+
+## The focus after *Remove*
+
+2026-12-26 · PR #1099, base `d3e2b15d`, head `8cc7d415` · scope: `git diff d3e2b15d...8cc7d415`, the fix that keeps the
+focus on a removed term's row, against VER-129 (f) and QR-16 (WCAG 2.2's 2.4.3 and 2.4.7) · reviewer: `np-reviewer`,
+Opus 5.6, with no hunt · status: completed.
+
+Checks run: the view, its test, the clause, the criteria's walk and the plan's Outcome, read against one another. The
+diff's test fails on the base's view, and its extension fails on the reviewed head's. Tests run on the fix, all passing:
+the component tests `views/equations` alone, in Chromium. Not run: the browser suite, the kit's measures, and any
+screen reader.
+
+| # | Severity | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | Minor | `web/plugins/views/equations/view.ts:344`; specification axis (QR-16) | Confirmed by a probe in the component tests. Every offered row with no button took the focus on a click of its text, with no ring. Each later redraw then scrolled the column back to that row: from 600 px to 160 px, where the base's view stayed at 600 px | Fixed: only the row that the view itself focuses can hold the focus, and it is named and described then. A click elsewhere focuses the column, as before the diff. The diff's test is extended to say so |
+
+**Left to the author:** nothing.
+
+**Checked and found true.** VER-129 (f)'s new words are what the view does: the server offers the term again after the
+press, with its reason and no write, and the view gives such a row no button. Where a control governs the term, its row
+has a link to it instead, which takes the focus. The row is ringed after a press by the keys and is no stop of the Tab
+key, which goes on from it to the next term's button. The clause needed no change for the fix above. The focus still
+prefers the same equation's chip, then the equations before the column.

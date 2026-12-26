@@ -36,7 +36,7 @@ const RULES = `
 .np-views-equation h3, .np-views-equations-part h3, .np-views-offers h3 { margin: 0; font-size: var(--text-md); }
 .np-views-offers h4 { margin: var(--gap) 0; color: var(--muted); font-size: var(--text-sm, 13px); font-weight: 600; }
 .np-views-offers ul { margin: 0; padding: 0; list-style: none; }
-.np-views-offer { padding: var(--gap); }
+.np-views-offer { padding: var(--gap); scroll-margin: 6px; }
 .np-views-offer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap); font-weight: 600; }
 .np-views-offer-head > button { margin-inline-start: auto; }
 .np-views-offer-math { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
@@ -69,7 +69,7 @@ const RULES = `
 .np-views-term[aria-disabled="true"] { border-color: transparent; padding-inline: 0; background: none; color: var(--muted); cursor: default; }
 .np-views-term:hover:not([aria-disabled="true"]) { border-color: var(--accent); }
 .np-views-term[aria-busy="true"] { cursor: progress; }
-.np-views-term:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
+.np-views-term:focus-visible, .np-views-offer:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
 .np-views-term-unverified { color: var(--warn); font-size: var(--text-xs); font-weight: 600; }
 .np-views-equation-list ul { margin: var(--gap) 0 0; padding-inline-start: 1.25em; }
 .np-views-equation-table table { border-collapse: collapse; }
@@ -342,6 +342,17 @@ async function offerOf(
   return row;
 }
 
+/**
+ * Let the row of a term with no button hold the focus, out of the Tab key's order, named by its term and described by
+ * its text. Only the row that the view focuses is made so: a click on another's text focuses its column.
+ */
+function holding(row: HTMLElement): HTMLElement {
+  row.tabIndex = -1;
+  row.setAttribute("aria-label", row.dataset.offer ?? "");
+  row.setAttribute("aria-description", row.querySelector(":scope > p")?.textContent ?? "");
+  return row;
+}
+
 /** The column of the terms that can be added, each package's under its name. */
 async function offersOf(
   workbench: WorkbenchApi,
@@ -544,7 +555,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     ]);
     // The term whose button held the focus holds it again, wherever it now stands. It keeps its place in the window
     // where what stands above it grew or shrank, as the column does above the equations in a narrow view, and a term
-    // that has crossed between the columns is brought into sight.
+    // that has crossed between the columns is brought into sight. A term left with no button, as one taken off the
+    // list that the model can never solve, holds the focus on its row, or it would fall to the page (WCAG 2.2 2.4.3).
     const at = document.activeElement;
     const slot = at instanceof HTMLElement && composer.contains(at) ? at.closest<HTMLElement>("[data-slot]") : null;
     const from = slot !== null && column.contains(slot) ? column : list;
@@ -560,8 +572,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const named = `[data-slot="${CSS.escape(slot.dataset.slot)}"]`;
       const slots = [list, column].flatMap((each) => [...each.querySelectorAll<HTMLElement>(named)]);
       const block = (each: HTMLElement): string | undefined => each.closest<HTMLElement>("[data-block]")?.dataset.block;
-      const same = slots.find((each) => block(each) === block(slot) && each.querySelector("button") !== null);
-      const now = (same ?? slots.find((each) => each.querySelector("button") !== null))?.querySelector("button");
+      const holders = slots.map((each) => each.querySelector("button") ?? each);
+      const held = holders.find((each) => block(each) === block(slot)) ?? holders[0];
+      const now = held?.matches("[data-offer]") ? holding(held) : held;
       now?.focus({ preventScroll: true });
       const stands = now?.closest("[data-slot]");
       if (stands && from.contains(stands)) {
