@@ -47,6 +47,7 @@ __all__ = [
     "build_case_model",
     "case_model",
     "composed",
+    "composes",
     "controls",
     "coupled_builder",
     "coupled_variant",
@@ -110,7 +111,25 @@ def _listable() -> Iterator[str]:
             yield from (term.name for term in model.declaration.terms)
 
 
-TERMS: Registry[KernelTerm] = Registry("term", found=_listable)
+def _admit_term(name: str, entry: KernelTerm) -> None:
+    if entry.display is None:
+        raise InvalidValueError(
+            f"The term {name!r} has no display record. A registered term states the equation it "
+            "writes."
+        )
+    for model in _COUPLED_ARGUMENTS:
+        registered = MODELS.find(model)
+        held = () if registered is None else registered.declaration.kernel_terms
+        if any(term.name == name and term != entry for term in held):
+            raise InvalidValueError(
+                f"The term {name!r} has the name of another term of the physics model {model!r}. "
+                "One name is one term. Give the new term a name of its own."
+            )
+
+
+TERMS: Registry[KernelTerm] = Registry(
+    "term", door="term", case_paths=(TERMS_PATH,), admit=_admit_term, found=_listable
+)
 """The terms registered singly, which a list adds to a coupled model."""
 
 
@@ -380,14 +399,14 @@ def _unfit(term: KernelTerm, declared: ModelDeclaration) -> str:
 
 def _control(term: KernelTerm, declared: ModelDeclaration, *, lacked: bool) -> Control:
     unfit = _unfit(term, declared)
+    if unfit:
+        return Control(term, "fixed", why=unfit, fits=False)
     own = _own_switch(term.name)
     leaf = None if term.display is None else term.display.correction
     if not lacked and own is not None:
-        return Control(term, "switch", own.path, fits=not unfit)
+        return Control(term, "switch", own.path)
     if not lacked and leaf is not None:
-        return Control(term, "correction", leaf, fits=not unfit)
-    if unfit:
-        return Control(term, "fixed", why=unfit, fits=False)
+        return Control(term, "correction", leaf)
     if lacked and (own is not None or leaf is not None):
         why = "A switch or a correction governs it, and neither adds a term that a model lacks."
     elif not lacked and term.essential:
@@ -401,6 +420,11 @@ def _control(term: KernelTerm, declared: ModelDeclaration, *, lacked: bool) -> C
             term, "list", TERMS_PATH, needs=tuple(path for path in needs if path not in governed)
         )
     return Control(term, "fixed", why=why)
+
+
+def composes(name: str) -> bool:
+    """Return whether the model registered as ``name`` is one a list of terms composes."""
+    return name in _COUPLED_ARGUMENTS and MODELS.find(name) is not None
 
 
 def _coupled(of: str) -> ModelDeclaration:
@@ -592,6 +616,7 @@ def _build_poisson(
 _BOTH: tuple[bool, ...] = (False, True)
 
 _COUPLED_OPTIONS: tuple[str, ...] = (
+    "terms",
     "solid_permittivities",
     "variable_density",
     "inertia",

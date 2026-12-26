@@ -25,6 +25,7 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import ModelKind
 from nanopnp.io.runs import read_record
 from nanopnp.io.store import LOCKS
+from nanopnp.physics.registry import declaration
 from tests import TESTS
 from tests.gui.gui_heard import Call, redrawn
 from tests.gui.gui_named import Named
@@ -492,6 +493,15 @@ def test_ver120_e_the_chooser_lists_what_differs_and_that_continuation_stays_off
     project.studies.set_value("second", "numerics.continuation", "none")
     assert compared("second", "presets", "epnp-ns-nacl")["ladder_off"]
     assert compared("second", "presets", "pnp-nacl")["ladder_off"] is None
+    # The same candidate composed takes no ladder, so nothing is off for it (VER-127).
+    assert compared("second", "project", "nacl-fork")["ladder_off"]
+    model = str(project.models.physics_case("nacl-fork").physics.model)
+    without = [term.name for term in declaration(model).terms if term.name != "Advection"]
+    project.models.set_value("physics", "nacl-fork", "physics.terms", without)
+    composed = compared("second", "project", "nacl-fork")
+    assert composed["ladder_off"] is None
+    (terms,) = [row for row in composed["rows"] if row["path"] == "physics.terms"]
+    assert terms["values"] == ["not set", ", ".join(without)]
 
 
 def test_ver120_e_the_choosers_sources_count_the_models_it_lists_and_one_is_in_use(

@@ -360,6 +360,13 @@ of the plan's commits; the facts that the plan's review added, at `45fbf85be`.
   with `in_force` as `term_state(term) is None`. `_own_model` passes the list among its options.
 - Record again each folder that `tests/tier1/gui/test_gui_answers.py` names, with
   `uv run just web-answers <suite>/<state>`: Study's *More values* offers *Terms*, and a manifest's rows hold it.
+
+  > **Outcome — five things the build settled.** The door's three refusals are `TERMS`' own `admit`, so a direct
+  > registration meets them too. `_extensions` passes over a listed term that the base holds already, or a list equal
+  > to a variant's own would key apart from it. `ladder_off` answers False for a list that the model refuses, because
+  > the study's own refusal says why. `composes(name)` says whether a model takes a list. In `pnp-ns` the term
+  > *Corrections* is named *No corrections*.
+
 - §5.3.1 gains the key in its listing and a NOTE (the names, the base, the order, the equal list, the refusals);
   §5.3.3 the contributed deviation; §5.4.3's NOTE the composed declaration and its one strategy; §5.5's NOTE and
   table the door `term` and its rule of names.
@@ -431,7 +438,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   term's fit); done when `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_extensions.py`,
   `tests/tier1/physics/test_model_interface.py`, `tests/tier1/physics/test_kernel.py` and
   `tests/tier1/physics/test_switches.py` pass. **Executor:** main
-- [ ] 2. The case key, the door, their checks, the key and the record (D2, D4, D5, D6, D7, D10): `io/case.py`,
+- [x] 2. The case key, the door, their checks, the key and the record (D2, D4, D5, D6, D7, D10): `io/case.py`,
   `pipeline/checks.py`, `pipeline/case.py`, `pipeline/registrar.py`, `core/extensions.py`, `physics/registry.py`,
   `physics/terms.py`, `validation/case_leaves.py`, `solve/stage.py`, `api/project/models.py`,
   `api/project/studies.py`, `gui/web/fields.py`, `gui/web/library.py`, `gui/workbench/suites/library.py`, and D7's
@@ -445,7 +452,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `tests/tier1/physics/test_model_interface.py`, `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_library_side.py`, `tests/tier1/gui/test_gui_study_side.py` and
   `tests/tier1/gui/test_gui_answers.py` pass. **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. VER-128 and the references (D11): `tests/tier2/physics/test_composed_models.py`, `tests/conftest.py`,
   `tests/tier2/mesh/test_installed_package.py` (the third registration), `cli/workbench.py`,
   `specification/07-verification/03-tier-2.md` (VER-128's row names the test file, which VER-79 refuses before it exists),

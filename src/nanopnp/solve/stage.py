@@ -32,6 +32,7 @@ from nanopnp.core.stages import (
 )
 from nanopnp.core.threads import pinned_threads, thread_count
 from nanopnp.io.artefact import FIELD_NORMS, Artefact, SolutionArtefact, StageInputs
+from nanopnp.io.defaults import ContributedDeviation
 from nanopnp.io.manifest import ManifestRecord, mapping_in
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
@@ -40,7 +41,7 @@ from nanopnp.numerics.gates import GateViolationError
 from nanopnp.numerics.iterative import IterativeSolveError
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import NewtonDivergenceError
-from nanopnp.physics.registry import declaration
+from nanopnp.physics.registry import TERMS_PATH, declaration
 from nanopnp.solve.continuation import LadderResult, Rung, RungResult, run_ladder
 from nanopnp.solve.state import (
     NEWTON_HISTORY_FILENAME,
@@ -212,6 +213,30 @@ class SolveStage:
             peclet=mapping_in(summary, "peclet"),
             warm_start=mapping_in(summary, "warm_start"),
             wall_distance=mapping_in(summary, "wall_distance"),
+        )
+
+    def deviations(self, inputs: StageInputs) -> tuple[ContributedDeviation, ...]:
+        """Return the terms a composed model leaves out of its registered model and adds to it."""
+        parameters = inputs.require(self.name).parameters
+        composed = (mapping_in(parameters, "model_options") or {}).get("terms")
+        if composed is None:
+            return ()
+        model = str(parameters["model"])
+        own = [term.name for term in declaration(model).terms]
+        left_out = [name for name in own if name not in composed]
+        added = [name for name in composed if name not in own]
+        said = [
+            f"{words} {', '.join(names)}"
+            for words, names in (("leaves out", left_out), ("adds", added))
+            if names
+        ]
+        return (
+            ContributedDeviation(
+                source=TERMS_PATH,
+                # FR-25, FR-40
+                description=f"a model composed of terms, which {' and '.join(said)}. Its base is "
+                f"{model}, and no reference verifies the composed model as a whole",
+            ),
         )
 
     def key(self, inputs: StageInputs) -> SolutionArtefact:

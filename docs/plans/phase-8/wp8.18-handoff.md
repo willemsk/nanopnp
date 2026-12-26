@@ -1,26 +1,24 @@
-# WP8.18 hand-off, plan review
+# WP8.18 hand-off, checkpoint of item 3
 
-- **Step:** Plan, its review's fixes applied and committed. The plan waits for the main session's land and its tick
-  of the pull request's *Fresh-context review* box, and then for the author's merge.
-- **Done:** `d630bab06` `docs: WP8.18 implementation plan, review fixes`, which applies the seventeen findings of the
-  review run on `45fbf85be`, writes [the report](../../code_reviews/wp8.18.md), amends VER-127 and VER-129, and
-  moves `current.md`. Before it, on this branch: `docs: WP8.18 plan draft` and `docs: WP8.18 implementation plan`.
-- **Measured:** Seventeen findings, eleven important and six small: all confirmed against the code and fixed, none
-  left open, none recorded as a review item. The plan is 7,733 words: 3,487 outside the grounding and the details,
-  2,303 of grounding and 1,943 of details, against targets of 3,500 in all, 1,500 and 1,000; before the review,
-  5,570. The In brief is 274 words. `current.md` is 498 words against 500. One survey, whose cited lines were read.
-  The strict documentation build passed on the fixes' tree. The branch is 0 commits behind `origin/main`.
-- **Decided:** No finding changed RUL-8.18-1 or RUL-8.18-2, so nothing went to the author. Two fixes are new
-  choices of the first cut, which the design round judges: a chip whose term another control keeps out leads to
-  that control and writes nothing (the round's card `composer-flow-off` shows it), and without Body force the
-  momentum's right side is written zero, a force still in force taking a block of its own. Finding 8 took neither
-  proposal as written: item 1 builds the registry of terms with no door, and item 2 gives it its door with the key.
-  The survey added what no finding named: `test_keying.py:OFF_DEFAULT`, and the recorded answers that Study's
-  *More values* and a manifest's rows change, which items 2 and 6 now record. The pull request's body lists each
-  finding's outcome; its *Fresh-context review* box is unticked for the main session.
-- **Open:** None for this plan. `current.md` again carries the author's unanswered question of REV-p973-1, the
-  colour of a positive value in a saved figure.
-- **Next:** The main session lands (`uv run just land <log>`), ticks the *Fresh-context review* box of pull request
-  1095 with the landed head, and makes it ready (`.claude/workflow/pr.md`, *Making it ready*). Once the author has
-  merged the plan, `/np-implement 8.18` starts at item 1 of
-  `docs/plans/phase-8/wp8.18-the-composers-tool.md`.
+- **Step:** Implement, part 1 of the stack. Items 1 to 3 are ticked; item 4 is next.
+- **Done:** `docs: REV-8.18-1, typed equations for the project's re-plan (WP8.18)`, which the author asked for during the
+  build; `feat: the rule for composing a model of its terms, and single terms (WP8.18 item 1)`; `feat: a case names its
+  model's terms, and a package registers one alone (WP8.18 item 2)`; and this note's commit.
+- **Measured:** Tests, with one thread for each linear-algebra library: 1,886 passed and 2 failed over the Tier 1
+  folders `api`, `gui`, `io`, `physics` and `pipeline` with three single files; both failures were fixed, and the 14
+  files that the later edits reach then passed (383). 91 component tests passed over the seven files that read the
+  recorded answers changed here. The strict documentation build passed before the last wording edits of
+  `docs/guide/case-files.md` and the plan. No Tier 2 test and no browser test was run: item 4 is the first to need one.
+- **Decided:** All in the plan's two *Outcome* notes under *Implementation details*. No decision of the plan changed.
+- **Open:** None.
+- **Next:** Item 4 of `docs/plans/phase-8/wp8.18-the-composers-tool.md`. Read its *Implementation details* and VER-128
+  (`uv run .claude/scripts/clause.py VER-128`), then write `tests/tier2/physics/test_composed_models.py` from
+  `tests/tier2/physics/test_wall_surface_charge.py:_pore_case`. Four facts help:
+  - Set `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1` in every call that runs tests. Without them two
+    tests of `tests/tier1/physics/test_model_interface.py` fail at rounding, which is no fault of the code.
+  - A list for `pnp-ns` names *No corrections* where `epnp-ns` has *Corrections*, so build each list from
+    `declaration(name).terms`, never by hand.
+  - `tests/tier1/pipeline/test_case_terms.py` has `_text`, `_shown` and `_without`, which write such a case, and its last
+    two tests read the deviation and the extension from a manifest.
+  - To record one folder of answers in seconds, run `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -q
+    tests/tier1/gui/test_gui_answers.py --record-answers <folder> -k <folder>`; it needs `uv run just web` once.

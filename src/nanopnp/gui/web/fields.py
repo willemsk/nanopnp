@@ -109,6 +109,7 @@ FIELDS: dict[str, Field] = {
     ),
     "numerics.mesh.wall_h_nm": Field("Wall", "number", unit="nm", hint="auto"),
     "physics.model": Field("Model", "choice"),
+    "physics.terms": Field("Terms", "list"),
     "physics.flow": Field("Flow", "switch"),
     "physics.variable_density": Field("Variable density", "switch"),
     "physics.inertia": Field("Inertia", "switch"),

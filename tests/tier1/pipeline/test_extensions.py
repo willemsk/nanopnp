@@ -11,7 +11,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import EntryPoint
 from pathlib import Path
 from types import SimpleNamespace
@@ -314,7 +314,7 @@ def isolated(monkeypatch: pytest.MonkeyPatch) -> Iterator[ExtensionState]:
     state = ExtensionState(list)
     monkeypatch.setattr(extensions, "_STATE", state)
     monkeypatch.setattr(registry, "_COUPLED_ARGUMENTS", dict(registry._COUPLED_ARGUMENTS))
-    with registry.MODELS.scoped():
+    with registry.MODELS.scoped(), registry.TERMS.scoped():
         yield state
 
 
@@ -360,6 +360,42 @@ def test_fr40_a_variant_appends_its_terms_to_a_coupled_model(isolated: Extension
     (recorded,) = isolated.registrations()
     assert (recorded.kind, recorded.name, recorded.package) == ("model", "pnp-extra", PACKAGE)
     assert len(recorded.digest) == 64
+
+
+def test_ver127_the_term_door_keeps_one_term_a_name(isolated: ExtensionState) -> None:
+    registrar = _declared()
+    with pytest.raises(InvalidValueError, match="no display record"):
+        registrar.term(replace(_added("Bare"), display=None))
+    with pytest.raises(InvalidValueError, match="the name of another term"):
+        registrar.term(_added("Advection"))
+    with pytest.raises(InvalidValueError, match="the name of another term"):
+        registrar.term(_added("Stabilisation"))
+    registrar.term(_added("Mine"))
+    with pytest.raises(InvalidValueError, match="'Mine' is already registered"):
+        registrar.term(_added("Mine"))
+    (recorded,) = isolated.registrations()
+    assert (recorded.kind, recorded.name, recorded.package) == ("term", "Mine", PACKAGE)
+    assert recorded.digest == handed_digest(nernst_planck.migration_drift)
+    assert registry.TERMS.order() == ("Mine",)
+
+
+@pytest.mark.parametrize("first", ["term", "variant"])
+def test_ver127_one_term_may_come_singly_and_in_a_variant_in_either_order(
+    isolated: ExtensionState, first: str
+) -> None:
+    registrar = _declared()
+    doors: dict[str, Callable[[str], None]] = {
+        "term": lambda case: registrar.term(_added("Both", case)),
+        "variant": lambda case: registrar.variant(
+            "pnp-both", of="pnp", add=(_added("Both", case),)
+        ),
+    }
+    second = "variant" if first == "term" else "term"
+    doors[first]("one case")
+    with pytest.raises(InvalidValueError, match="name of another"):
+        doors[second]("another case")
+    doors[second]("one case")
+    assert {each.kind for each in isolated.registrations()} == {"term", "model"}
 
 
 PNP_CASE = """
@@ -554,7 +590,8 @@ def test_fr25_every_registry_with_a_door_is_read_by_the_case_check_and_the_recor
 def _selecting(document: BaseModel, path: str, value: str) -> BaseModel:
     head, _, rest = path.partition(".")
     child = getattr(document, head)
-    new = _selecting(child, rest, value) if rest else [value] if isinstance(child, list) else value
+    listed = isinstance(child, list) or (not rest and head == "terms")
+    new = _selecting(child, rest, value) if rest else [value] if listed else value
     return document.model_copy(update={head: new})
 
 
@@ -564,6 +601,7 @@ def _register_through(registrar: Registrar, door: str, name: str) -> None:
         "model": lambda: registrar.model(
             name, registry.coupled_builder(name, pnp.kernel_terms, flow=False), pnp
         ),
+        "term": lambda: registrar.term(_added(name)),
         "correction_model": lambda: registrar.correction_model(
             name, corrections.CORRECTION_MODELS.get("none")
         ),

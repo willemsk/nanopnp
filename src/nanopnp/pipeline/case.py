@@ -50,7 +50,7 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.electrolyte import CorrectionChoice, CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
-from nanopnp.physics.registry import build_case_model, declaration
+from nanopnp.physics.registry import TERMS, build_case_model, declaration
 from nanopnp.pipeline.checks import (
     REGISTRIES,
     check_document,
@@ -375,7 +375,12 @@ def _model_options(
         "pressure_order": pressure_order,
         "stabilisation": document.numerics.stabilisation,
     }
-    declared = declaration(physics.model).options
+    registered = declaration(physics.model)
+    made = declaration(physics.model, physics.terms)
+    if made.kernel_terms != registered.kernel_terms:
+        # In assembly order, so the order the file names them in keys nothing.
+        candidates["terms"] = [term.name for term in made.terms]
+    declared = registered.options
     return {key: value for key, value in candidates.items() if key in declared}
 
 
@@ -463,7 +468,7 @@ def resolve(
         charge=_rebased(document.inputs.charge, where),
         eps_r=_rebased(document.inputs.eps_r, where),
         outputs=tuple(document.outputs),
-        declaration=declaration(physics.model),
+        declaration=declaration(physics.model, physics.terms),
         essential_boundaries=dict(model.essential_boundaries(DEFAULT_BOUNDARIES)),
         structure=structure,
         density=density,
@@ -492,11 +497,14 @@ def resolve(
 
 
 def _extensions(document: CaseDocument) -> tuple[extensions.Registration, ...]:
-    # Each registration of an installed extension the case selects, by its case key.
+    # Each registration of an installed extension the case selects, by its case key. A term the
+    # model holds already is the model's, though a package registers it singly too.
+    held = {term.name for term in declaration(document.physics.model).kernel_terms}
     found = {
         (registration.kind, registration.name): registration
         for registry in REGISTRIES
         for _, value in selected_values(document, registry)
+        if not (registry is TERMS and value in held)
         if (registration := registry.used(value)) is not None
     }
     return tuple(found[key] for key in sorted(found))

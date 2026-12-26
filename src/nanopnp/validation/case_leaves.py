@@ -52,6 +52,9 @@ LEAVES: dict[str, Leaf] = {
     "boundary_conditions.ground": Leaf(
         "solve", "solve", "sets the grounded boundary for the electrostatic potential"
     ),
+    "physics.terms": Leaf(
+        "solve", "solve", "names the terms a model composed of registered terms assembles"
+    ),
     "physics.flow": Leaf("solve", "solve", "switches fluid momentum coupling on or off"),
     "physics.variable_density": Leaf(
         "solve", "solve", "switches concentration-dependent fluid density on or off"

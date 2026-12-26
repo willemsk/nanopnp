@@ -43,6 +43,7 @@ __all__ = [
     "model_file",
     "split_model",
     "steps_without_ladder",
+    "terms_of",
     "value_words",
     "what_it_is",
     "words_apart",
@@ -112,6 +113,12 @@ def what_it_is(project: Project | None, kind: ModelKind, path: Path, look: Look)
 def equations_of(path: Path) -> str:
     """Return the registered name of the equations a physics model's file names, or the default."""
     return str(_read(read_model_file("physics", path).body, "physics.model"))
+
+
+def terms_of(path: Path) -> list[str] | None:
+    """Return the terms a physics model's file names, or None where it takes its model's own."""
+    found = _read(read_model_file("physics", path).body, "physics.terms")
+    return [str(each) for each in found] if isinstance(found, list) else None
 
 
 def _own_values(path: Path) -> int:
