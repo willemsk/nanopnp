@@ -67,7 +67,7 @@ class Term:
         A sentence written under the equation, its mathematics between ``$`` signs.
     absent
         A symbol, and what every equation and definition writes in its place while the term is
-        not in force; the notes keep the symbol.
+        not in force and no other term in force has an equation for the symbol; the notes keep it.
     shell
         What a host writes, its parts in it, while it is not in force and a part that joins it is;
         without one, those parts are left out with it.
@@ -172,6 +172,14 @@ def held_by(name: str, constant: Collection[str]) -> str | None:
     return None
 
 
+def _gives(terms: Iterable[Term], symbol: str) -> bool:
+    # Whether one of the terms is an equation for the symbol, as a package's own force is.
+    return any(
+        term.joins is None and re.match(rf"{re.escape(symbol)}\s*=", term.equation)
+        for term in terms
+    )
+
+
 def _swapped(text: str, swaps: Iterable[tuple[str, str]]) -> str:
     for symbol, instead in swaps:
         # A replacement string would read its backslashes as escapes, so it is escaped.
@@ -210,7 +218,11 @@ def written(
     joined = {term.joins for term in kept}
     out = [term for term in every if term not in kept]
     shells = [term for term in out if term.shell and term.name in joined]
-    swaps = [term.absent for term in out if term.absent is not None and term not in shells]
+    swaps = [
+        term.absent
+        for term in out
+        if term.absent is not None and term not in shells and not _gives(kept, term.absent[0])
+    ]
     swaps += [swap for each in CORRECTED if each in constant for swap in CORRECTED[each].swaps]
     read = [
         corrected

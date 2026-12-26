@@ -58,6 +58,7 @@ __all__ = [
     "solves_transport",
     "terms_in_force",
     "transport_model",
+    "unfit_terms",
     "with_term",
 ]
 
@@ -103,12 +104,23 @@ TERMS_PATH = "physics.terms"
 """The case path of a composed model's list of terms."""
 
 
+def _coupled_models() -> dict[str, Model]:
+    # Read from the registry, whose first read loads the packages that add names to the table.
+    return {name: model for name, model in MODELS.items() if name in _COUPLED_ARGUMENTS}
+
+
+def _check_one_name(term: KernelTerm) -> None:
+    # A case, the record and the equations each name a term by one of the two.
+    if term.display is not None and term.display.name != term.name:
+        raise InvalidValueError(
+            f"The term {term.name!r} has a display record with the name {term.display.name!r}. "
+            "One term has one name. Give both the same name."
+        )
+
+
 def _listable() -> Iterator[str]:
-    # A name may outlive its model: ``MODELS.scoped`` drops the entry alone.
-    for name in _COUPLED_ARGUMENTS:
-        model = MODELS.find(name)
-        if model is not None:
-            yield from (term.name for term in model.declaration.terms)
+    for model in _coupled_models().values():
+        yield from (term.name for term in model.declaration.terms)
 
 
 def _admit_term(name: str, entry: KernelTerm) -> None:
@@ -117,9 +129,9 @@ def _admit_term(name: str, entry: KernelTerm) -> None:
             f"The term {name!r} has no display record. A registered term states the equation it "
             "writes."
         )
-    for model in _COUPLED_ARGUMENTS:
-        registered = MODELS.find(model)
-        held = () if registered is None else registered.declaration.kernel_terms
+    _check_one_name(entry)
+    for model, registered in _coupled_models().items():
+        held = registered.declaration.kernel_terms
         if any(term.name == name and term != entry for term in held):
             raise InvalidValueError(
                 f"The term {name!r} has the name of another term of the physics model {model!r}. "
@@ -309,6 +321,7 @@ def coupled_variant(
             "to a model states the equation it writes."
         )
     for term in add:
+        _check_one_name(term)
         single = TERMS.find(term.name)
         if single is not None and single != term:
             raise InvalidValueError(
@@ -424,7 +437,7 @@ def _control(term: KernelTerm, declared: ModelDeclaration, *, lacked: bool) -> C
 
 def composes(name: str) -> bool:
     """Return whether the model registered as ``name`` is one a list of terms composes."""
-    return name in _COUPLED_ARGUMENTS and MODELS.find(name) is not None
+    return name in _coupled_models()
 
 
 def _coupled(of: str) -> ModelDeclaration:
@@ -547,6 +560,11 @@ def terms_in_force(model: PhysicsModel) -> tuple[KernelTerm, ...]:
     if isinstance(model, CoupledModel):
         return model.terms_in_force()
     return tuple(model.terms)
+
+
+def unfit_terms(model: PhysicsModel) -> tuple[KernelTerm, ...]:
+    """Return the terms a built model leaves out only because it lacks a slot they add to."""
+    return model.unfit_terms() if isinstance(model, CoupledModel) else ()
 
 
 def _symmetric_monovalent(name: str, electrolyte: Electrolyte) -> Electrolyte:

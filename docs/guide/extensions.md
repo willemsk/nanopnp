@@ -139,11 +139,14 @@ terms that a user can leave out.
 
 - **Names:** The name of a term identifies it, so `nanopnp` refuses a term whose name a coupled model
   or another package already gives to a different term. You can register the same `KernelTerm` through
-  both `term` and `variant`, in either order.
+  both `term` and `variant`, in either order. Give the `KernelTerm` and its `Term` the same name.
 - **Where a term fits:** `nanopnp` works this out from the parts of the equations that your term
   adds to, so you declare nothing. Every coupled model accepts a term that adds to an ion's flux. A
   term that adds a force needs the flow: `pnp`, which never solves the flow, refuses it, and
   `pnp-ns` and `epnp-ns` leave it out completely while `physics.flow` is `false`.
+- **How the equations show a force:** For a term that adds a force, set `joins="Body force"` in its
+  `Term`, and write its equation as the part to add, such as `r"+ \varrho\, \mathbf{g}"`. The
+  *Equations* screen then shows your force also where a user leaves out *Body force*.
 - **What a run records:** The manifest names the terms that the case left out and added under
   `deviations`, and your package, its version and the term's digest under `inputs.extensions`. No
   reference verifies a composed model as a whole, even where each of its terms has a test.

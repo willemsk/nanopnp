@@ -32,6 +32,7 @@ from nanopnp.io.case_paths import (
     schema_default,
 )
 from nanopnp.io.defaults import SWITCH_PATHS, VALIDATED_DEFAULT_CASE, value_at
+from nanopnp.io.switches import governing
 from nanopnp.physics.coupled import STABILISATION
 from nanopnp.physics.registry import TERMS, Control, composes, controls
 from nanopnp.pipeline.checks import options_at, registered_terms
@@ -442,9 +443,14 @@ def render_api_reference() -> str:
 def _switched_by(name: str, control: Control | None) -> str:
     if name == STABILISATION:
         return "`numerics.stabilisation`"
-    if control is None or control.path is None:
-        return _cell(f"no case key. {control.why}" if control is not None else "no case key")
-    needs = " and ".join(f"`{path}: true`" for path in control.needs)
+    if control is None:
+        return "no case key"
+    governed = [record.path for record in governing(name) if record.path != control.path]
+    if control.path is None:
+        if governed:
+            return f"`{'`, `'.join(governed)}`, which takes out its whole equation"
+        return _cell(f"no case key. {control.why}")
+    needs = " and ".join(f"`{path}: true`" for path in (*governed, *control.needs))
     return f"`{control.path}`" + (f", with {needs}" if needs else "")
 
 
