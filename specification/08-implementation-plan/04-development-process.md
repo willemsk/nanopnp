@@ -144,8 +144,8 @@ and a change to either changes both in one commit.
   touches the paths that the skill lists. (§8.2.57 BG1 to BG6; §8.2.58 BH1; §8.2.61 BK3 to BK5; §8.2.67 BQ3;
   RUL-p950-1, RUL-p950-2; the concurrent-development plan, D13; `.claude/skills/np-chore/`)
 * `/np-spike <question>` tests what a plan rests on with a short experiment, a spike, before the plan is
-  built. Only the author starts one, by asking for it or by taking a planning session's proposal, which says
-  what the plan would do for each answer. (RUL-p1090-5; `.claude/skills/np-spike/`)
+  built. Only the author starts one. A planning session may propose one, and then says what the plan would do
+  for each answer. (RUL-p1090-5; `.claude/skills/np-spike/`)
   * A spike lives in the repository `willemsk/nanopnp-spikes`, in a folder with its own environment, and is one
     pull request there. Its first commit is the brief that the author approved: one question, the pass marks,
     the verdicts and a budget. The brief is not edited afterwards, and a change is a dated ruling beside it. The
@@ -154,7 +154,8 @@ and a change to either changes both in one commit.
     its check covers the method, the numbers and the conclusions. A light one has a brief of one page with no
     review, and its check recomputes the scores. (RUL-p1090-1)
   * It runs in a cloud session of its own, which stops and asks where the brief cannot be followed. The
-    session that the author talks to passes on its questions, and has a fresh agent check the result.
+    session that the author talks to passes on its questions, and has a fresh agent check the result. A
+    session that another one started cannot take that part, because its questions do not reach the author.
     (RUL-p1090-2)
   * nanopnp keeps the outcome and a link, in the plan that asked for the spike, and no copy of its documents. A
     spike's code is never merged: a work package builds the feature again and compares it with the
