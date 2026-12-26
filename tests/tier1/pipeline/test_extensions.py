@@ -29,7 +29,10 @@ from nanopnp.core import extensions, plugins
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
 from nanopnp.core.paths import available_corrections
-from nanopnp.io.artefact import Artefact
+from nanopnp.geometry import region as region_module
+from nanopnp.geometry.region import RegionStage
+from nanopnp.io import resolved as resolved_module
+from nanopnp.io.artefact import Artefact, SolutionArtefact, StructureArtefact
 from nanopnp.io.case import CORRECTION_PROPERTIES, ChargeForm, SuppliedCharge
 from nanopnp.io.case_paths import field_at
 from nanopnp.io.store import Store
@@ -50,6 +53,7 @@ from nanopnp.pipeline.registrar import Registrar, handed_digest
 from nanopnp.pipeline.run import WALK_RECORDED
 from nanopnp.post import outputs
 from nanopnp.solve.continuation import reads_wall
+from nanopnp.structure.stage import structure_parameters
 from nanopnp.sweep import forecast as forecast_module
 from nanopnp.validation.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
 from tests import REPOSITORY, TESTS
@@ -828,3 +832,128 @@ def test_qr08_a_moved_extension_excuses_only_the_hashes_its_record_keys(
     shape = reproduce_module._keyed_by([moved("pore_shape", "cone")])
     assert {"region", "mesh", "solve", installed_stage} <= shape
     assert reproduce_module._keyed_by([moved("stage", installed_stage)]) == {installed_stage}
+
+
+# -- a library counter that moved a key (REV-p1033-1) --------------------------
+
+CHANNEL_CASE = """
+schema: nanopnp/case/v0.8
+name: channel
+structure:
+  source: {{path: '{path}'}}
+  symmetry: {{{symmetry}}}
+electrolyte:
+  species: [{{name: Na+, z: +1}}, {{name: Cl-, z: -1}}]
+  concentration_M: 0.1
+  parameters: willems2020_nacl
+boundary_conditions: {{bias_V: 0.1}}
+physics: {{model: epnp-ns, solid_permittivities: {{membrane: 3.2}}}}
+"""
+
+
+def _counted_artefacts(tmp_path: Path) -> dict[str, tuple[str, str, Artefact]]:
+    # Each stage whose key holds a counter, by a name: its stage, its counter and its artefact.
+    atoms = tmp_path / "pore.pdb"
+    atoms.write_text("ATOM", encoding="utf-8")
+    found: dict[str, tuple[str, str, Artefact]] = {}
+    for name, symmetry in {
+        "c1": "point_group: C1",
+        "cavity": "point_group: C12, axis: cavity",
+    }.items():
+        text = CHANNEL_CASE.format(path=atoms, symmetry=symmetry)
+        structure = resolve(loads_case(text), base=tmp_path).structure
+        assert structure is not None
+        made = StructureArtefact(parameters=structure_parameters(structure))
+        found[name] = ("structure", "channel_axis_revision", made)
+    resolved = resolve(case_module.load_case(QUICKSTART), base=QUICKSTART.parent)
+    region = RegionStage()._idealised_key(resolved)
+    found["cylinder"] = ("region", "cylinder_revision", region)
+    solve = SolutionArtefact(
+        parameters=resolved.solve_provenance, inputs={"mesh": "a" * 64, "materials": "b" * 64}
+    )
+    found["solve"] = ("solve", "algorithm_revision", solve)
+    return found
+
+
+def _with(artefact: Artefact, **moved: object) -> Artefact:
+    parameters = {**artefact.parameters, **moved}
+    kept = {name: value for name, value in parameters.items() if value is not None}
+    return Artefact(schema=artefact.schema, parameters=kept, inputs=artefact.inputs)
+
+
+def test_qr08_a_key_a_counter_alone_moved_gives_the_counters_recorded_value(
+    tmp_path: Path,
+) -> None:
+    # Told by the stages' names alone, a stage whose other parameters drifted would be forgiven.
+    for name, (stage, counter, made) in _counted_artefacts(tmp_path).items():
+        present = made.parameters[counter]
+        assert isinstance(present, int), name
+        now = _with(made, **{counter: present + 2})
+        for earlier in (None, *range(1, present + 2)):
+            recorded = _with(made, **{counter: earlier}).hash
+            found = reproduce_module.moved_counter(stage, now, recorded, upstream={})
+            assert found is not None, (name, earlier)
+            assert found.key == f"revisions.{stage}.{counter}", name
+            assert (found.recorded, found.current) == (earlier, present + 2), name
+        also = _with(made, **{counter: present, "another": 1}).hash
+        later = _with(made, **{counter: present + 3}).hash
+        for hidden in (also, later, now.hash):
+            assert reproduce_module.moved_counter(stage, now, hidden, upstream={}) is None, name
+
+
+def test_qr08_a_counters_stage_is_told_over_an_upstream_key_that_moved_too(tmp_path: Path) -> None:
+    # Read as it is, a solve over a moved region would be a drift no counter explains.
+    _, counter, made = _counted_artefacts(tmp_path)["solve"]
+    earlier = replace(_with(made, **{counter: 1}), inputs={**made.inputs, "mesh": "c" * 64})
+    put_back = {"a" * 64: "c" * 64}
+    found = reproduce_module.moved_counter("solve", made, earlier.hash, upstream=put_back)
+    assert found is not None and found.recorded == 1
+    assert reproduce_module.moved_counter("solve", made, earlier.hash, upstream={}) is None
+    unmoved = replace(_with(made), inputs=earlier.inputs)
+    assert reproduce_module.moved_counter("solve", made, unmoved.hash, upstream=put_back) is None
+
+
+def test_qr08_a_run_older_than_two_counters_reproduces_by_its_numbers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A raised counter read as a drift though every number agreed, so that no run made before it
+    # could be shown to reproduce.
+    ran = Session(Store(tmp_path / "store"), workspace=tmp_path / "work").run(Case.load(QUICKSTART))
+    was = {
+        "region": region_module.CYLINDER_REVISION,
+        "solve": resolved_module.SOLVE_ALGORITHM_REVISION,
+    }
+    monkeypatch.setattr(region_module, "CYLINDER_REVISION", was["region"] + 1)
+    monkeypatch.setattr(resolved_module, "SOLVE_ALGORITHM_REVISION", was["solve"] + 1)
+
+    found = reproduce_module.reproduce(ran.directory)
+    recorded = {entry.name: entry.hash for entry in ran.stages}
+    for stage in ("region", "mesh", "solve", "qoi"):
+        assert found.run.artefacts[stage].hash != recorded[stage], stage
+    assert found.reproduced, [drift.summary() for drift in found.drifts]
+    assert found.quantities and dict(found.quantities) == dict(ran.quantities)
+    assert found.worst is not None and found.worst <= reproduce_module.DEFAULT_TOLERANCE
+    moved = {item.key: (item.recorded, item.current) for item in found.environment}
+    assert moved == {
+        "revisions.region.cylinder_revision": (was["region"], was["region"] + 1),
+        "revisions.solve.algorithm_revision": (was["solve"], was["solve"] + 1),
+    }
+    (said,) = found.unchecked
+    for counter in ("cylinder_revision", "algorithm_revision"):
+        assert counter in said
+
+    # The mesh's content hash still decides, and its refusal names the counter that keys a mesh.
+    manifest = {"geometry_and_mesh": {"generated": True, "content_hash": "a" * 64}}
+    with pytest.raises(reproduce_module.InputMovedError) as refused:
+        reproduce_module.check_mesh(
+            manifest, found.run, where=ran.directory, counters=found.environment
+        )
+    assert f"cylinder_revision of the stage region, from {was['region']}" in str(refused.value)
+    assert "algorithm_revision" not in str(refused.value)
+
+    # A stage that no counter keys is still compared exactly.
+    excused = reproduce_module._keyed_by(found.environment)
+    assert {"region", "mesh", "solve", "qoi", "report"} <= excused
+    assert excused.isdisjoint({"case", "structure", "protonation"})
+    with pytest.raises(ReproductionError, match="cylinder_revision"):
+        reproduce_module.reproduce(ran.directory, upto="region", strict_environment=True)
