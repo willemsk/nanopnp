@@ -186,7 +186,7 @@ def _gives(terms: Iterable[Term], symbol: str) -> bool:
 def _swapped(text: str, swaps: Iterable[tuple[str, str]]) -> str:
     for symbol, instead in swaps:
         # A replacement string would read its backslashes as escapes, so it is escaped.
-        text = re.sub(rf"{re.escape(symbol)}(?![A-Za-z^])", instead.replace("\\", "\\\\"), text)
+        text = re.sub(rf"{re.escape(symbol)}(?![A-Za-z^_])", instead.replace("\\", "\\\\"), text)
     return text
 
 

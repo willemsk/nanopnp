@@ -65,9 +65,9 @@ test("test_ver129_f_each_chip_is_a_button_named_by_its_term_and_its_state", asyn
   const view = await equations();
   for (const { block, term } of placed()) {
     const drawn = one<HTMLButtonElement>(view, `[data-block='${block}'] [data-chip="${term.name}"]`);
-    const words = [term.name, "in force"];
+    // The name begins with what the chip shows (WCAG 2.2 2.5.3).
+    const words = [term.verified ? term.name : `${term.name} Unverified`, "in force"];
     if (term.state === "fixed") words.push("fixed");
-    if (!term.verified) words.push("unverified");
     await expect.element(drawn).toHaveRole("button");
     await expect.element(drawn).toHaveAccessibleName(words.join(", "));
     expect(drawn.getAttribute("aria-pressed")).toBe(term.state === "fixed" ? null : String(term.state === "on"));

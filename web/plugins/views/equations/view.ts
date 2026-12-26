@@ -95,7 +95,10 @@ function chipOf(term: EquationTerm, inForce: boolean, press: Press): HTMLButtonE
   // A term out that leads to another control has nothing to add by a press: its arrow alone says so.
   if (term.state !== "off" || term.leads === null) chip.append(svgOf(ICONS[`term-${term.state}`]));
   chip.append(term.name);
+  // The button's name begins with the words it shows, in their order (WCAG 2.2 2.5.3).
+  const shown = term.verified ? term.name : `${term.name} Unverified`;
   if (!term.verified) {
+    chip.append(" ");
     const mark = document.createElement("span");
     mark.className = "np-views-term-unverified";
     mark.textContent = "Unverified";
@@ -107,8 +110,7 @@ function chipOf(term: EquationTerm, inForce: boolean, press: Press): HTMLButtonE
     words.push("fixed");
     chip.setAttribute("aria-disabled", "true");
   } else chip.setAttribute("aria-pressed", String(term.state === "on"));
-  if (!term.verified) words.push("unverified");
-  chip.setAttribute("aria-label", `${term.name}, ${words.join(", ")}`);
+  chip.setAttribute("aria-label", `${shown}, ${words.join(", ")}`);
   const said = [term.why, term.verified ? null : `No analytic case verifies ${term.name}.`, pressSaid(term)]
     .filter(Boolean)
     .join(" ");
