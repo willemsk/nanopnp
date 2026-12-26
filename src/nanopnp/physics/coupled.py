@@ -49,6 +49,7 @@ __all__ = [
     "SOURCES",
     "STABILISATION",
     "VARIABLE_DENSITY",
+    "applies_force",
     "coupled_slots",
     "equations_of",
     "slot_families",
@@ -202,6 +203,15 @@ def equations_of(term: KernelTerm) -> tuple[str, ...]:
     return tuple(
         each.name for each in COUPLED_TERMS if each.essential and fields(each) & fields(term)
     )
+
+
+def applies_force(term: KernelTerm) -> bool:
+    """Return whether a term adds to the force that the momentum's right side writes.
+
+    A part of the momentum's left side, as the inertia, is written there and is no such force.
+    """
+    left = term.display is not None and term.display.joins == MOMENTUM and term.display.left
+    return FORCE in term.slots and not left
 
 
 def switch_equation(record: Switch) -> str | None:

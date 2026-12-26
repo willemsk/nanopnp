@@ -86,7 +86,7 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import CorrectionDocument, load_corrections, parse_corrections
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY
-from nanopnp.physics.coupled import MOMENTUM, equations_of, switch_equation
+from nanopnp.physics.coupled import MOMENTUM, applies_force, equations_of, switch_equation
 from nanopnp.physics.registry import (
     TERMS_PATH,
     case_model,
@@ -1234,6 +1234,7 @@ def _equations(model: PhysicsModel, look: Look, form: _Form) -> dict[str, Any]:
         lambda term: model.term_state(term) is None,
         constant=model.constant(),
         driver="ionic_strength" if driver == "ionic_strength" else "average",
+        forces=[term.name for term in terms if applies_force(term)],
     )
     chips = {
         term.display.name: _chip(model, model.chip(term), form)

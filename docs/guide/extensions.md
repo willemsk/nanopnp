@@ -148,7 +148,9 @@ terms that a user can leave out.
   build such a model from `pnp-ns` or `epnp-ns`.
 - **How the equations show a force:** For a term that adds a force, set `joins="Body force"` in its
   `Term`, and write its equation as the part to add, such as `r"+ \varrho\, \mathbf{g}"`. The
-  *Equations* screen then shows your force also where a user leaves out *Body force*.
+  *Equations* screen then writes your force into the equation of the force, also where a user leaves
+  out *Body force*. However you write it, a sentence under the momentum equation names every force
+  that the solve applies there, yours included.
 - **What a run records:** The manifest names the terms that the case left out and added under
   `deviations`, and your package, its version and the term's digest under `inputs.extensions`. No
   reference verifies a composed model as a whole, even where each of its terms has a test.

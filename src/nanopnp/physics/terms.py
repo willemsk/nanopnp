@@ -8,7 +8,7 @@ from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.errors import UnknownNameError, listed
 from nanopnp.io.switches import governing
 from nanopnp.materials.electrolyte import CONCENTRATION_FLOOR_M
 
@@ -44,6 +44,11 @@ LEFT = "<left>"
 """Where a host equation takes the parts that join its left side."""
 
 READS = "<reads>"
+
+FORCES = "<forces>"
+"""Where a note names the forces that the solve applies to the fluid."""
+
+_FORCE = r"\mathbf{f}"
 """Where a note names the corrected properties the model reads."""
 
 
@@ -207,6 +212,7 @@ def written(
     *,
     constant: Collection[str] = (),
     driver: Literal["average", "ionic_strength"] = "average",
+    forces: Collection[str] = (),
 ) -> tuple[Written, ...]:
     """Return each equation a model's terms in force write, the parts that join it written in.
 
@@ -214,6 +220,8 @@ def written(
     Each property of :data:`CORRECTED` that ``constant`` names is written ``X^0``, and a term it
     makes add nothing is left out; where the model reads no corrected property, the corrections'
     law gives way to the classical record. Under ``ionic_strength`` the driver is written ``I``.
+    ``forces`` names the terms that apply a force to the fluid: while one of them is in force the
+    momentum keeps its force symbol, and its note names each, whether or not an equation writes it.
     """
     unknown = set(constant) - set(CORRECTED)
     if unknown:
@@ -227,10 +235,14 @@ def written(
     joined = {term.joins for term in kept}
     out = [term for term in every if term not in kept]
     shells = [term for term in out if term.shell and term.name in joined]
+    applied = [term.name for term in kept if term.name in forces]
     swaps = [
         term.absent
         for term in out
-        if term.absent is not None and term not in shells and not _gives(kept, term.absent[0])
+        if term.absent is not None
+        and term not in shells
+        and not _gives(kept, term.absent[0])
+        and not (applied and term.absent[0] == _FORCE)
     ]
     swaps += [swap for each in CORRECTED if each in constant for swap in CORRECTED[each].swaps]
     read = [
@@ -248,10 +260,14 @@ def written(
         return held(term.equation) == term.equation
 
     def reads(note: str) -> str:
+        if FORCES in note:
+            what = "this force" if len(applied) == 1 else "these forces"
+            said = f"The solve applies {what} here: {listed(applied)}." if applied else ""
+            return note.replace(FORCES, said)
         if READS not in note:
             return note
-        listed = f"$X$ is {_named(corrected.symbol for corrected in read)}."
-        return note.replace(READS, listed)
+        named = f"$X$ is {_named(corrected.symbol for corrected in read)}."
+        return note.replace(READS, named)
 
     def driven(text: str) -> str:
         return text if driver == "average" else _swapped(text, ((_DRIVER, "I"),))
@@ -276,6 +292,7 @@ def written(
         equation = _filled(equation, parts, texts)
         defines = [held(item) for term in (record, *parts) for item in term.defines]
         notes = [reads(term.note) for term in (record, *parts) if term.note and varies(term)]
+        notes = [note for note in notes if note]
         # A property held constant is written X^0; where its swap hides it, a note names it.
         notes += [
             CORRECTED[each].note
@@ -478,7 +495,7 @@ _BODY_FORCE = Term(
     "Body force",
     "PHY-08",
     r"\mathbf{f} = -\left( F \sum_i z_i c_i \right) \nabla \phi<parts>",
-    absent=(r"\mathbf{f}", r"\mathbf{0}"),
+    absent=(_FORCE, r"\mathbf{0}"),
     shell=r"\mathbf{f} = <parts>",
 )
 _DIELECTRIC_FORCE = Term(
@@ -527,6 +544,7 @@ def _momentum(viscosity: str) -> Term:
             rf"\boldsymbol{{\sigma}} = -p\, \mathbf{{I}} + {viscosity} "
             r"\left[ \nabla \mathbf{u} + (\nabla \mathbf{u})^{\top} \right]",
         ),
+        note=FORCES,
     )
 
 

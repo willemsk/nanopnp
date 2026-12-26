@@ -19,7 +19,7 @@ from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.interface import ModelDeclaration
 from nanopnp.physics.kernel import Contribution, KernelTerm
 from nanopnp.physics.registry import MODELS, TERMS, composed, controls, declaration, with_term
-from nanopnp.physics.terms import Term, written
+from nanopnp.physics.terms import Term, Written, written
 from tests.tier1.physics.test_kernel import _coupled_state, _slot_vectors
 from tests.tier1.pipeline.test_extensions import _added
 
@@ -298,6 +298,37 @@ def test_ver127_the_momentum_keeps_its_force_where_a_package_writes_one_of_its_o
     # A symbol with an index is another symbol: it is not written zero with the force.
     other = Term("Push", "PHY-08", rf"{symbol}_2 = \varrho_2\, \mathbf{{g}}")
     assert equations(other)["Push"] == other.equation
+
+
+@pytest.mark.parametrize(
+    ("equation", "joins"),
+    [
+        (r"+ \varrho\, \mathbf{g}", "Body force"),
+        (r"\mathbf{f} = \varrho\, \mathbf{g}", None),
+        (r"\mathbf{f}_2 = \varrho\, \mathbf{g}", None),
+        (r"+ \varrho\, \mathbf{g}", NERNST_PLANCK),
+    ],
+)
+def test_ver127_the_momentum_names_every_force_however_its_package_writes_it(
+    equation: str, joins: str | None
+) -> None:
+    # A force joined to the ions' equation, or under a symbol of its own, was applied by the solve
+    # and nowhere to be seen: the momentum's right side read zero.
+    own = Term("Weight", "PHY-08", equation, joins=joins)
+    base = declaration("pnp-ns").terms
+
+    def momentum(*out: str, forces: tuple[str, ...] = ("Body force", "Weight")) -> Written:
+        found = written([*base, own], lambda term: term.name not in out, forces=forces)
+        return next(each for each in found if each.term.name == "Momentum")
+
+    both = momentum()
+    assert both.equation.endswith(r"= \mathbf{f}")
+    assert both.notes == ("The solve applies these forces here: Body force and Weight.",)
+    alone = momentum("Body force")
+    assert alone.equation.endswith(r"= \mathbf{f}")
+    assert alone.notes == ("The solve applies this force here: Weight.",)
+    none = momentum("Body force", "Weight")
+    assert none.equation.endswith(r"= \mathbf{0}") and none.notes == ()
 
 
 def test_ver127_a_composed_declaration_differs_in_its_terms_and_strategies_alone() -> None:
