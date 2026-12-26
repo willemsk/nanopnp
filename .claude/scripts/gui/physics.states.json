@@ -1,5 +1,5 @@
 {
-  "about": "Physics' states, keys and measures (WP8.06's item 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), and frames.cjs --states C1 and C2 on the fixture's plane with its mesh (render_workbench.py --frames <out> --states <this file> --marks c1,c2). A step is shoot.cjs's: a selector clicked, {fill, value}, {select, value}, {press}, {execute, args}, {drawn: <view id>}, {wait: ms} or {write: <name>, values}, a value \"@root\" standing for the open project's folder, the write naming the page's browser tab as the page's own do (Physics holds its pick, mesh and study per tab); \"@<macro>\" stands for the macro's steps. kit.cjs plays each state's steps once, on its server after the states before it there, so each state that writes has a server of its own: what Physics shows is the server's (D6). A state's `viewport` replaces 1440 x 900. The keys' server is put back as it booted before each theme's run (`as-booted`). A key action's check is a function of the page's state after it and before it, `s` and `b`, which kit.cjs's frameSnap gives with the tree's selected tool rows (`rows`), the count of changed values (`changed`), the form's notes (`notes`) and its tables' rows (`listed`). WP8.16's state si, Electrolyte under the user setting Units, SI (WP8.16).",
+  "about": "Physics' states, keys and measures (WP8.06's item 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), and frames.cjs --states C1 and C2 on the fixture's plane with its mesh (render_workbench.py --frames <out> --states <this file> --marks c1,c2). A step is shoot.cjs's: a selector clicked, {fill, value}, {select, value}, {press}, {execute, args}, {drawn: <view id>}, {wait: ms} or {write: <name>, values}, a value \"@root\" standing for the open project's folder, the write naming the page's browser tab as the page's own do (Physics holds its pick, mesh and study per tab); \"@<macro>\" stands for the macro's steps. kit.cjs plays each state's steps once, on its server after the states before it there, so each state that writes has a server of its own: what Physics shows is the server's (D6). A state's `viewport` replaces 1440 x 900. The keys' server is put back as it booted before each theme's run (`as-booted`). A key action's check is a function of the page's state after it and before it, `s` and `b`, which kit.cjs's frameSnap gives with the tree's selected tool rows (`rows`), the count of changed values (`changed`), the form's notes (`notes`) and its tables' rows (`listed`). WP8.16's state si, Electrolyte under the user setting Units, SI (WP8.16). WP8.18's states composer-*, the composer's design round, over the model of charged-tube, pnp-ns: as shipped; Advection left out, its study without continuation; the flow off; a list refused beside the ladder; the model under two studies; a package's term added; and a package's force, which no equation joins, with Body force out; two of them higher than 900 px, so that an equation and the lists below it stand in one shot. The servers marked terms have that package (composer_terms.py).",
   "servers": {
     "charged-tube": {"state": "charged-tube", "recent": true},
     "picked": {"state": "charged-tube", "recent": true},
@@ -8,6 +8,12 @@
     "own": {"state": "charged-tube", "recent": true},
     "folded": {"state": "charged-tube", "recent": true},
     "solid": {"state": "charged-tube", "recent": true},
+    "left-out": {"state": "charged-tube", "recent": true},
+    "flow-off": {"state": "charged-tube", "recent": true},
+    "refused": {"state": "charged-tube", "recent": true},
+    "shared": {"state": "charged-tube", "recent": true},
+    "added": {"state": "charged-tube", "recent": true, "terms": true},
+    "force": {"state": "charged-tube", "recent": true, "terms": true},
     "keys": {"state": "charged-tube", "recent": true},
     "fixture": {"state": "solved", "recent": true, "fixture": true},
     "si": {"state": "charged-tube", "recent": true}
@@ -60,6 +66,9 @@
         "drawn": "views:table?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fexposed&title=Exposed%20values%2C%20charged-tube"
       },
       {"wait": 500}
+    ],
+    "no-ladder": [
+      {"write": "study/set", "values": {"root": "@root", "item": "study/charged-tube", "tool": "study:setup", "field": "numerics.continuation", "value": "none"}}
     ],
     "refused-pair": [
       {
@@ -134,6 +143,81 @@
   },
   "states": [
     {"id": "equations", "server": "charged-tube", "steps": ["@reset", "@equations"]},
+    {
+      "id": "composer-shipped",
+      "server": "charged-tube",
+      "steps": [
+        "@reset",
+        "@equations"
+      ]
+    },
+    {
+      "id": "composer-left-out",
+      "server": "left-out",
+      "viewport": [1440, 1100],
+      "steps": [
+        "@reset",
+        "@no-ladder",
+        "@equations",
+        {"write": "physics/set", "values": {"root": "@root", "item": "physics/charged-tube", "tool": "physics:equations", "field": "physics.terms", "value": ["Poisson", "Nernst–Planck", "Momentum", "Inertia", "Velocity continuity", "Body force", "No corrections"]}},
+        {"wait": 800}
+      ]
+    },
+    {
+      "id": "composer-flow-off",
+      "server": "flow-off",
+      "steps": [
+        "@reset",
+        "@no-ladder",
+        "@equations",
+        {"write": "physics/set", "values": {"root": "@root", "item": "physics/charged-tube", "tool": "physics:equations", "field": "physics.flow", "value": false}},
+        {"wait": 800}
+      ]
+    },
+    {
+      "id": "composer-refused",
+      "server": "refused",
+      "steps": [
+        "@reset",
+        "@equations",
+        {"write": "physics/set", "values": {"root": "@root", "item": "physics/charged-tube", "tool": "physics:equations", "field": "physics.terms", "value": ["Poisson", "Nernst–Planck", "Momentum", "Inertia", "Velocity continuity", "Body force", "No corrections"]}},
+        {"wait": 1500}
+      ]
+    },
+    {
+      "id": "composer-shared",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        {"write": "frame/clone-study", "values": {"root": "@root", "study": "charged-tube", "name": "charged-tube-2"}},
+        "@equations",
+        {"wait": 800}
+      ]
+    },
+    {
+      "id": "composer-added",
+      "server": "added",
+      "steps": [
+        "@reset",
+        "@no-ladder",
+        "@equations",
+        {"write": "physics/set", "values": {"root": "@root", "item": "physics/charged-tube", "tool": "physics:equations", "field": "physics.terms", "value": ["Poisson", "Nernst–Planck", "Advection", "Momentum", "Inertia", "Velocity continuity", "Body force", "No corrections", "Extra migration"]}},
+        {"wait": 800},
+        {"focus": "[data-chip=\"Extra migration\"]"}
+      ]
+    },
+    {
+      "id": "composer-force",
+      "server": "force",
+      "viewport": [1440, 1200],
+      "steps": [
+        "@reset",
+        "@no-ladder",
+        "@equations",
+        {"write": "physics/set", "values": {"root": "@root", "item": "physics/charged-tube", "tool": "physics:equations", "field": "physics.terms", "value": ["Poisson", "Nernst–Planck", "Advection", "Momentum", "Inertia", "Velocity continuity", "No corrections", "Extra ionic force"]}},
+        {"wait": 800}
+      ]
+    },
     {"id": "electrolyte", "server": "charged-tube", "steps": ["@reset", "@electrolyte"]},
     {"id": "conditions", "server": "charged-tube", "steps": ["@reset", "@conditions"]},
     {"id": "names", "server": "charged-tube", "steps": ["@reset", "@names"]},

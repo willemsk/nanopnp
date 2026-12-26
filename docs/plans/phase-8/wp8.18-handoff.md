@@ -1,32 +1,34 @@
-# WP8.18 hand-off, checkpoint of item 8
+# WP8.18 hand-off, the round's marks and questions
 
-- **Step:** Implement, part 2 of the stack. Items 6 to 8 are built: the first cut of the chips works on the server and
-  on the page. Item 9, the round's cards, is next.
-- **Done:** `feat: the chips of a composed model on the server (WP8.18 item 6)`, and the commit of this note,
-  `feat: the terms' chips on the equations (WP8.18 item 7)`, which also ticks item 8.
-- **Measured:** Every test file of items 6 and 7 passes, one thread for each linear-algebra library: 84 in
-  `test_gui_physics_side.py`, 55 in `test_gui_answers.py`, 22 component tests over the three files, 6 in the browser
-  over `test_gui_physics.py` and 5 over `test_gui_views_others.py`. The static Tier 1 checks pass. Four rendered
-  states, light and dark, hold no K1, K2 or cut finding.
-- **Decided:** The two *Outcome* notes under *Item 6, the scene* and *Item 7, the page* hold it. No ruling moved.
-- **Open:** Nothing for the author yet. Three things that the cut shows, for the round's questions:
-  - The refusal beside the ladder says "remove Terms", and no field of the form is named *Terms*. A link to
-    `physics.terms` finds no field to focus, because the chips are its control.
-  - A term pressed out moves to *Terms not used*, which stands below the fold. The view stays where it is, so the chip
-    leaves the sight of a mouse user, though it keeps the focus.
-  - Each chip is a stop of the Tab key, about 13 in `epnp-ns`.
-- **Next:** Item 9 of `docs/plans/phase-8/wp8.18-the-composers-tool.md`: read *Item 9, the round's cards* under its
-  *Implementation details*, `.claude/skills/np-gui/{SKILL,render,publish}.md` and D9, and start by adding the six
-  states to `.claude/scripts/gui/physics.states.json`. These facts help:
-  - A state sends `{"write": "physics/set", "values": {"root": "@root", "item": "physics/charged-tube", "tool":
-    "physics:equations", "field": "physics.terms", "value": [names]}}`, then `{"wait": 800}`, on a server of its own.
-    The model of `charged-tube` is `pnp-ns`, whose last term is named *No corrections*. Its study takes the
-    ladder, so a composed model and the flow off both show *Study blocked* until `numerics.continuation` is `none`.
-  - Render with `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --states <file> --only k1,k2,cut
-    --shots <out>/shots`. It needs `uv run just web`, `npm ci` in `.claude/scripts/gui/`, and
-    `NODE_PATH=$PWD/web/node_modules`. The states file must keep the servers that its `keys` and `dock` name.
+- **Step:** Implement, part 2 of the stack, in item 10. The marks of round 1 are recorded; the round's first call of
+  questions is handed back as `ASK`.
+- **Done:** `docs: the composer round's digest published (WP8.18 item 9)`, and the commit of this note, which adds the
+  review record, RUL-8.18-3 and RUL-8.18-4, D14 and items 18 and 19. No code changed.
+- **Measured:** 11 cards: two *prefer*, one *borrow*, seven *keep*, one *change*; two notes, no pin. Items 6 and 7, which
+  built the working cut, took about 35 minutes together.
+- **Decided:** By the plan, and told to the author in the round's brief: each card's chips become one stop of the Tab key,
+  with the arrow keys between them; the refusal that says "remove Terms" stays, because `refused` is marked *keep*; and an
+  offered term shows its equation, the equation it goes to, its package and whether a case verifies it, whichever design
+  wins (`offered`). None of these is a ruling.
+- **Open:** Three questions, each with its recommended option first:
+  1. "How should you put a model together on the Equations screen? You marked both the chips (built and working) and
+     drawing B, the builder of two columns, "prefer", so the marks do not say which to build or how to join them."
+     Options: *Chips, plus the builder's column*; *The whole builder, with dragging*; *The chips as they work today*.
+  2. "On drawing A, the table of terms, you wrote "Equation settings to borrow." Which part did you mean?" Options: *Its
+     settings form: each switch in one place*; *Only the box that says what differs*; *Its columns, for every term*.
+  3. "A package can add a force to the flow without saying where it stands in the equations. […] What should nanopnp do?"
+     Options: *The screen names the force*; *Refuse such a package*; *Both*.
+- **Next:** With the answers, write each under *The questions* of `docs/design/reviews/2026-12-26-composer.md`, and
+  complete RUL-8.18-4 with the third. Ask a second call only where the answers leave a choice open (D9 allows two in all).
+  Then tick item 10 and build item 11 (the answers as rulings from RUL-8.18-5, each with its line in the `.holds.yaml`
+  file, and rows of `docs/design/workbench.md`), items 12, 18 and 19 in that order, and stop at item 13. These facts help:
+  - Item 12's design moves VER-129's words for the lists *Terms not used* and *Terms that can be added*.
+  - `[+ …]` chips, the lists and the notes under a block are drawn by `web/plugins/views/equations/view.ts`; what a chip
+    holds is `gui/web/physics.py:PhysicsModel.chip`.
+  - Render the states with `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --states
+    .claude/scripts/gui/physics.states.json --only k1,k2,cut --state-ids <ids> --shots <out>/shots`, all the states of a
+    digest in one run. It needs `uv run just web`, `npm ci` in `.claude/scripts/gui/`, and
+    `NODE_PATH=$PWD/web/node_modules`.
   - Playwright's own browser is absent on this machine. Set
     `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
   - Set `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1` in every call that runs tests.
-  - Record a folder of answers with `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -q tests/tier1/gui/test_gui_answers.py
-    --record-answers <folder> -k <folder>`, and the writes with `--record-answers writes -k writes`.

@@ -49,7 +49,9 @@ P1 and P3 to kit.cjs's marks. A state's ``query`` sets parameters of its page's 
 ``layout`` among them, as Analysis's ``analysis.states.json`` picks the design round's layouts and
 groupings by them; a states file with ``"boards": false`` leaves out the boards' stand-in tools,
 which a suite's own tools would meet. A server marked ``fixture`` has the gallery read the trial's
-fixture run (``fixture.sh``); one that names ``{"project": "pore"}`` in place of a state opens a
+fixture run (``fixture.sh``); one marked ``terms`` has a package's two single terms installed
+(``composer_terms.py``), which the composer's states add to a model; one that names ``{"project":
+"pore"}`` in place of a state opens a
 fresh copy of its own of the pore's whole project (``pore.py``), built once into ``<git
 dir>/wp8.08/pore-<digest>``, the digest of its script, so that a changed script builds afresh;
 ``{"project": "empty"}`` a new project with no item (``empty.py``); ``{"project": "fine"}`` a copy
@@ -320,7 +322,7 @@ def start(
     """Start the server ``name`` of the rebuilt workbench with the boards; return it, its URL."""
     listed = SPEC["servers"] if servers is None else servers
     state, recent = listed[name].get("state"), listed[name]["recent"]
-    project = listed[name].get("project")
+    project, terms = listed[name].get("project"), listed[name].get("terms", False)
     opened = (
         ["--state", state]
         if project is None
@@ -341,6 +343,9 @@ def start(
         listed = [home / "Projects" / project for project in HOME_PROJECTS]
         (config / "recent-projects").write_text("".join(f"{p}\n" for p in listed), "utf-8")
     paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
+    if terms:
+        # A folder of its own, so that no other server of the run offers the package's terms.
+        paths.insert(0, str(kept_script("composer_terms").install(out / "terms" / name)))
     environment = {
         **os.environ,
         "HOME": str(home),

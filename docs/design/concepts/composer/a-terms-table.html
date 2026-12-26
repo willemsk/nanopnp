@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A A table of terms</title>
+<link rel="stylesheet" href="../../../../web/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="board.css">
+<script src="../../../../web/vendor/katex/katex.min.js"></script>
+<script src="../library/icons.js"></script>
+<script src="../library/frame.js"></script>
+<style>
+  .listing { background: var(--canvas-plot); }
+  table.t td { height: 34px; }
+  table.t td.why { color: var(--muted); }
+  .math { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--line); padding: 8px 14px; }
+  .math h3 { margin: 0 0 4px; font-size: 13.5px; }
+  .math .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>A · A table of terms</h1>
+    <p>Every term is a row, grouped by the equation it belongs to: a switch, what it writes, why it is in or out, whether a case verifies it, and beside its name the package it comes from, if not nanopnp. The switches leave the form at the left, so each term is switched in one place. The equations stand below the table, as they are solved.</p>
+    <span class="tag">charged-tube · Advection left out, Extra migration added</span>
+  </div>
+  <div class="screen" data-suite="physics" data-where="Physics" data-project="charged-tube" data-changed="9">
+    <div class="body">
+      <div class="area">
+        <aside class="pane" data-region="tree"><div class="phead">Project</div><div class="pbody tree" data-tree></div></aside>
+        <section class="pane" data-region="properties">
+          <div class="phead"><i data-i="physics" class="s"></i><span class="crumb">charged-tube ›</span> Equations</div>
+          <div class="pbody">
+            <div class="stacked"><label>Shown in</label><span class="box sel">charged-tube</span></div>
+            <div class="sec">Model</div>
+            <div class="stacked"><label>Model</label><span class="box sel">pnp-ns</span></div>
+            <div class="note"><b>2 terms differ</b><br>Advection is left out. Extra migration is added.<br><a>Use every term of pnp-ns</a></div>
+            <div class="sec">Elements and stabilisation</div>
+            <div class="stacked"><label>Potential, φ</label><span class="box sel">P2</span></div>
+            <div class="stacked"><label>Concentrations, c</label><span class="box sel">P2</span></div>
+            <div class="stacked"><label>Velocity, u</label><span class="box sel">P2</span></div>
+            <div class="stacked"><label>Pressure, p</label><span class="box sel">P1</span></div>
+            <div class="stacked"><label>Stabilisation</label><span class="box sel">none</span></div>
+          </div>
+        </section>
+        <section class="views" data-region="views">
+          <div class="tabs"><span class="on">Equations</span></div>
+          <div class="listing" data-region="terms">
+            <table class="t">
+              <thead><tr><th>In the model</th><th>Term</th><th>What it writes</th><th>Why</th><th>Verified</th></tr></thead>
+              <tbody>
+                <tr class="group"><td colspan="5">Potential</td></tr>
+                <tr><td><span class="lock"><i data-i="lock" class="s"></i>Always</span></td><td>Poisson</td><td data-tex="-\nabla \cdot (\varepsilon_0 \varepsilon_r \nabla \phi) = \rho_{\mathrm{pore}} + F \textstyle\sum_i z_i c_i"></td><td class="why">The main part of its equation</td><td>✓</td></tr>
+                <tr class="group"><td colspan="5">Each ion's flux</td></tr>
+                <tr><td><span class="lock"><i data-i="lock" class="s"></i>Always</span></td><td>Nernst–Planck</td><td data-tex="D_i^0 \nabla c_i + z_i \mu_i^0 c_i \nabla \phi"></td><td class="why">The main part of its equation</td><td>✓</td></tr>
+                <tr class="sel"><td><span class="switch">Out</span></td><td><b>Advection</b></td><td data-tex="- \mathbf{u}\, c_i"></td><td class="why">You left it out</td><td>✓</td></tr>
+                <tr><td><span class="switch on">In</span></td><td>Extra migration <span class="muted">my-terms 1.0</span></td><td data-tex="+ \tfrac{1}{2} z_i \mu_i c_i \nabla \phi"></td><td class="why">You added it</td><td>✓</td></tr>
+                <tr class="group"><td colspan="5">Flow</td></tr>
+                <tr><td><span class="switch on">In</span></td><td>Momentum and Velocity continuity</td><td data-tex="- \nabla \cdot \boldsymbol{\sigma} = \mathbf{f}, \quad \varrho^0 \nabla \cdot \mathbf{u} = 0"></td><td class="why">The flow: Advection needs it too</td><td>✓</td></tr>
+                <tr><td><span class="switch on">In</span></td><td>Inertia</td><td data-tex="\varrho^0 (\mathbf{u} \cdot \nabla) \mathbf{u}"></td><td class="why"></td><td>✓</td></tr>
+                <tr><td><span class="switch on">In</span></td><td>Body force</td><td data-tex="\mathbf{f} = - ( F \textstyle\sum_i z_i c_i ) \nabla \phi"></td><td class="why"></td><td>✓</td></tr>
+                <tr><td><span class="switch">Out</span></td><td>Extra ionic force <span class="muted">my-terms 1.0</span></td><td data-tex="\mathbf{f}_2 = - \tfrac{1}{2} ( F \textstyle\sum_i z_i c_i ) \nabla \phi"></td><td class="why">Can be added</td><td><span class="unverified">Unverified</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="math">
+            <h3>The equations as solved</h3>
+            <div class="two">
+              <div data-display data-tex="\begin{aligned} -\nabla \cdot \left( \varepsilon_0 \varepsilon_r \nabla \phi \right) &= \rho_{\mathrm{pore}} + F \textstyle\sum_i z_i c_i \\ \nabla \cdot \mathbf{J}_i &= 0 \\ \mathbf{J}_i &= -\bigl[ D_i^0 \nabla c_i + z_i \mu_i^0 c_i \nabla \phi + \tfrac{1}{2} z_i \mu_i c_i \nabla \phi \bigr] \end{aligned}"></div>
+              <div data-display data-tex="\begin{aligned} \varrho^0 (\mathbf{u} \cdot \nabla) \mathbf{u} - \nabla \cdot \boldsymbol{\sigma} &= \mathbf{f} \\ \varrho^0 \nabla \cdot \mathbf{u} &= 0 \\ \mathbf{f} &= - \left( F \textstyle\sum_i z_i c_i \right) \nabla \phi \end{aligned}"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="board.js"></script>
+</body>
+</html>
