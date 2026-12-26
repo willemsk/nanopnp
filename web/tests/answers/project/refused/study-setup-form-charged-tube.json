@@ -320,6 +320,7 @@
       {"value": "boundary_conditions.walls.slip", "label": "Flow at walls", "held": null},
       {"value": "boundary_conditions.wall_charge_C_m2", "label": "Wall charge", "held": null},
       {"value": "physics.model", "label": "Equations solved", "held": null},
+      {"value": "physics.terms", "label": "Terms", "held": null},
       {"value": "physics.flow", "label": "Flow", "held": null},
       {"value": "physics.variable_density", "label": "Variable density", "held": null},
       {"value": "physics.inertia", "label": "Inertia", "held": null},

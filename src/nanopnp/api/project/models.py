@@ -363,7 +363,8 @@ class ProjectModels:
 
         Each switch the model does not honour takes the first value it honours, and each value
         it refuses is removed: a leaf it does not read set away from its default, the solid
-        permittivities where it carries no solid, and a wall charge where it takes none. A fork
+        permittivities where it carries no solid, a wall charge where it takes none, and the
+        list of terms, which is one model's, where the model is another. A fork
         holds its default instead, so that it does not read its source's. All are written at
         once; nothing is written if refused.
 
@@ -404,6 +405,9 @@ class ProjectModels:
             "boundary_conditions.wall_charge_C_m2" in own
         ):
             wanted["boundary_conditions.wall_charge_C_m2"] = None
+        before = own.get("physics.model", schema_default("physics.model")[1])
+        if model != before and own.get("physics.terms") is not None:
+            wanted["physics.terms"] = None
         earlier: dict[str, FieldValue | None] = {}
         changed: dict[str, FieldValue] = {}
         defaults: list[str] = []

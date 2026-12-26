@@ -26,6 +26,7 @@ OFF_DEFAULT: dict[str, Any] = {
     "numerics.mesh.sizes": {"protein_nm": 0.2},
     "numerics.log_variables": True,
     "physics.density_continuity": True,
+    "physics.terms": ["Poisson"],
     "electrolyte.trans_concentration_M": 0.5,
     "boundary_conditions.wall_charge_C_m2": -0.01,
     "inputs.charge.form": FORM,

@@ -26,6 +26,7 @@ from nanopnp.gui.web.library import (
     model_file,
     split_model,
     steps_without_ladder,
+    terms_of,
     words_apart,
 )
 from nanopnp.gui.web.tree import named_models
@@ -347,8 +348,9 @@ class LibrarySide:
             if named is not None and named.item is not None:
                 found = project.library.differences(model_kind, named.name, name, source=from_)
                 rows = [difference_row(context.look, *row) for row in found]
+            candidate = model_file(project, from_, model_kind, name)
             ladder = model_kind == "physics" and project.studies.ladder_off(
-                study, equations_of(model_file(project, from_, model_kind, name))
+                study, equations_of(candidate), terms_of(candidate)
             )
         return {
             "rows": rows,

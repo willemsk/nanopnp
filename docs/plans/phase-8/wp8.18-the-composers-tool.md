@@ -278,8 +278,8 @@ of the plan's commits; the facts that the plan's review added, at `45fbf85be`.
 
 **Item 1, the rule and the registry.**
 
-- `coupled.py:slot_families(fields)` returns the names of `coupled_slots(("x",), fields, None, ())`, with `FLUX` and
-  `FORCE` among them where their slots are. A term fits a set of fields where `set(term.slots)` is within it.
+- `coupled.py:slot_families(species, fields)` returns the families of `coupled_slots(species, fields, None, ())`, with
+  `FLUX` and `FORCE` among them where their slots are. A term fits a set of fields where `set(term.slots)` is within it.
 - `CoupledModel._in_force` returns False for a displayed term that does not fit the model's own fields, after its
   switches and before its correction.
 - `registry.py:TERMS` is `Registry("term", found=...)`, with no door and no case path until item 2, where `found`
@@ -294,9 +294,14 @@ of the plan's commits; the facts that the plan's review added, at `45fbf85be`.
   `flow` names beside the essential terms.
 - `needs` holds the paths of the switches outside `governing(term.name)` that must be on for the term to fit:
   `("physics.flow",)` where the model admits the flow and the term fits the fields with it (the potential, a
-  concentration, the velocity, the pressure and the pressure's mean) and not those without. `fits` is False, and
+  concentration, the velocity and the pressure) and not those without. `fits` is False, and
   `by` `"fixed"`, where the term fits neither, or fits only with a flow that the model does not admit (`pnp` and a
-  force).
+  force), or is governed by a switch that the model never honours true.
+
+  > **Outcome — the pressure's mean is not among the fields.** No case key turns the pressure constraint on, so a
+  > term that adds to its slot would be recorded and never assembled; it is refused instead. A registered term that
+  > the model lacks and that a switch or a correction governs is `"fixed"` too, because neither adds a term to a
+  > list.
 - `registry.py:composed(of, terms)` returns the base's `Model` where the names are exactly its displayed ones, in
   any order. Otherwise it returns `Model(coupled_builder(of, kept, **_COUPLED_ARGUMENTS[of]), replace(declaration(of),
   kernel_terms=kept, strategies=("none",)))`, where `kept` is the base's terms without those left out, in the base's
@@ -355,6 +360,13 @@ of the plan's commits; the facts that the plan's review added, at `45fbf85be`.
   with `in_force` as `term_state(term) is None`. `_own_model` passes the list among its options.
 - Record again each folder that `tests/tier1/gui/test_gui_answers.py` names, with
   `uv run just web-answers <suite>/<state>`: Study's *More values* offers *Terms*, and a manifest's rows hold it.
+
+  > **Outcome — five things the build settled.** The door's three refusals are `TERMS`' own `admit`, so a direct
+  > registration meets them too. `_extensions` passes over a listed term that the base holds already, or a list equal
+  > to a variant's own would key apart from it. `ladder_off` answers False for a list that the model refuses, because
+  > the study's own refusal says why. `composes(name)` says whether a model takes a list. In `pnp-ns` the term
+  > *Corrections* is named *No corrections*.
+
 - §5.3.1 gains the key in its listing and a NOTE (the names, the base, the order, the equal list, the refusals);
   §5.3.3 the contributed deviation; §5.4.3's NOTE the composed declaration and its one strategy; §5.5's NOTE and
   table the door `term` and its rule of names.
@@ -368,6 +380,16 @@ name, and `register` gains `registrar.term(_term("VER-85", "Extra migration alon
 the two variants give *Extra migration* to two terms. `cli/workbench.py:_extensions` gives a registration of kind
 `term` its `unverified` list too, the term's name where `TERMS.get(name).verified_by` is empty and else nothing, so
 `test_ver85_env_lists_the_installed_registrations` expects `("term", "Extra migration alone", [])` as a third entry.
+
+  > **Outcome — met on the first case, at rounding.** On the case above (−0.01 C m⁻², 25 mV, 4,850 elements, no
+  > stabilisation) each cold solve takes 6 iterations. Without Advection, and without Body force, the potential and
+  > both concentrations are within 10⁻¹⁶ relative of `pnp`'s and the current within 8 × 10⁻¹⁶, because the ions'
+  > equations then hold no velocity and Newton takes the same steps. `pnp-ns` differs from `pnp` by 1.3 % in the
+  > current and by 1 to 4 × 10⁻⁴ in the fields, which the test asserts above 10⁻⁶ too, so that its measure of a
+  > field's difference is seen to read one. Without Body force the flow rate is exactly zero. The package's term
+  > gives a conductance 0.155 % from its target. The terms reference reads `controls`, so the layering's record gains
+  > the edge from `cli` to `physics`, which points down. A third table column names *no case key* for a term that
+  > nothing switches.
 
 **Item 6, the scene.** `physics/terms.py:Written` gains `marked`, the equation with each joined part wrapped as
 `\htmlData{term=<k>}{...}`, `k` the part's index in `joined`. `scenes.py:EquationBlock` gains `marked: str` and
@@ -421,12 +443,12 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
 
 ### Work items
 
-- [ ] 1. The rule and the registry of terms, which no door fills yet (D3, D4, D7): `physics/kernel.py`,
+- [x] 1. The rule and the registry of terms, which no door fills yet (D3, D4, D7): `physics/kernel.py`,
   `physics/coupled.py`, `physics/coupled_model.py`, `physics/registry.py`; §5.4.4's NOTE (an essential term; a
   term's fit); done when `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_extensions.py`,
   `tests/tier1/physics/test_model_interface.py`, `tests/tier1/physics/test_kernel.py` and
   `tests/tier1/physics/test_switches.py` pass. **Executor:** main
-- [ ] 2. The case key, the door, their checks, the key and the record (D2, D4, D5, D6, D7, D10): `io/case.py`,
+- [x] 2. The case key, the door, their checks, the key and the record (D2, D4, D5, D6, D7, D10): `io/case.py`,
   `pipeline/checks.py`, `pipeline/case.py`, `pipeline/registrar.py`, `core/extensions.py`, `physics/registry.py`,
   `physics/terms.py`, `validation/case_leaves.py`, `solve/stage.py`, `api/project/models.py`,
   `api/project/studies.py`, `gui/web/fields.py`, `gui/web/library.py`, `gui/workbench/suites/library.py`, and D7's
@@ -440,14 +462,14 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `tests/tier1/physics/test_model_interface.py`, `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_library_side.py`, `tests/tier1/gui/test_gui_study_side.py` and
   `tests/tier1/gui/test_gui_answers.py` pass. **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. VER-128 and the references (D11): `tests/tier2/physics/test_composed_models.py`, `tests/conftest.py`,
+- [x] 3. Compaction checkpoint. **Executor:** main
+- [x] 4. VER-128 and the references (D11): `tests/tier2/physics/test_composed_models.py`, `tests/conftest.py`,
   `tests/tier2/mesh/test_installed_package.py` (the third registration), `cli/workbench.py`,
   `specification/07-verification/03-tier-2.md` (VER-128's row names the test file, which VER-79 refuses before it exists),
   `cli/reference.py` (the terms reference gains *Switched by*, from `controls`, and the registered single terms),
   `docs/guide/extensions.md` (the door, and a term's fit); done when `tests/tier2/physics/test_composed_models.py`
   and `tests/tier2/mesh/test_installed_package.py` pass and `uv run just docs` builds. **Executor:** main
-- [ ] 5. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
+- [x] 5. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
 - [ ] 6. The first cut on the server (D8, D10): `physics/terms.py`, `gui/workbench/scenes.py`,
   `gui/workbench/suites/physics.py`, `gui/web/physics.py`, `gui/web/screens.py`, `gui/web/library.py`,
   `gui/workbench/suites/study.py`, the recorded answers; done when `tests/tier1/gui/test_gui_physics_side.py`,
@@ -505,7 +527,8 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
 
 - The continuation ladder ending at a composed model: the next change of NUM-18, by the project's re-plan
   (RUL-P8.4-13).
-- A term the user writes in the workbench: no amendment of QR-13 or RSK-15 is planned (S3); the project's re-plan.
+- A term the user writes in the workbench: no amendment of QR-13 or RSK-15 is planned (S3); the project's
+  re-plan, to which [REV-8.18-1](../../project/review/REV-8.18-1.md) puts the question.
 - A composition of a model of one field (`poisson`, `pb`, `pb-linear`), each one term: the project's re-plan.
 - A study's own override of `physics.terms` drawn in Study: the file takes it as any value, and *More values*
   offers it as any case path, typed as a list; a control for it is the next change of Study's setup, by a review

@@ -47,7 +47,16 @@ from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, governing
 from nanopnp.materials.corrections import load_corrections, own_sets
 from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
-from nanopnp.physics.registry import build_case_model, case_model, declaration
+from nanopnp.physics.kernel import KernelTerm
+from nanopnp.physics.registry import (
+    TERMS_PATH,
+    Control,
+    build_case_model,
+    case_model,
+    composes,
+    controls,
+    declaration,
+)
 from nanopnp.physics.terms import Term, held_by
 from nanopnp.pipeline.case import block_electrolyte, resolve
 from nanopnp.pipeline.run import keyed_walk
@@ -658,15 +667,64 @@ class PhysicsModel(BuiltModel):
 
     def term_state(self, term: Term) -> str | None:
         """Return why a term is not in force, or None where it is."""
-        for record in governing(term.name):
-            if not self.shown(record.path):
-                return f"{_label(record.path)} is off."
+        control = self.controls().get(term.name)
+        if control is not None and not control.fits:
+            return control.why
+        out = self.kept_out(term)
+        if out is not None:
+            return out[0]
+        if control is not None and control.by == "switch" and not self.shown(str(control.path)):
+            return f"{_label(str(control.path))} is off."
+        listed = self.listed()
+        if control is not None and listed is not None and term.name not in listed:
+            return "Not among this model's terms."
         if term.correction is not None and self.shown(term.correction) == "none":
             return f"{FIELDS[term.correction].label} is set to none."
-        held = held_by(term.name, self.constant())
-        if held is not None:
-            return f"{FIELDS[_correction_leaf(held)].label} is set to none, so this term is zero."
         return None
+
+    def kept_out(self, term: Term) -> tuple[str, str] | None:
+        """Return what keeps a term out beside its own control, and its case path, or None.
+
+        It is a switch that also names the term, one its slots need, or a property held constant,
+        which makes the term add nothing.
+        """
+        control = self.controls().get(term.name)
+        own = control.path if control is not None and control.by == "switch" else None
+        needs = () if control is None else control.needs
+        for path in (*(record.path for record in governing(term.name)), *needs):
+            if path != own and not self.shown(path):
+                return f"{_label(path)} is off.", path
+        held = held_by(term.name, self.constant())
+        if held is None:
+            return None
+        leaf = _correction_leaf(held)
+        return f"{FIELDS[leaf].label} is set to none, so this term is zero.", leaf
+
+    def controls(self) -> dict[str, Control]:
+        """Return each term's control by name; none for a model that takes no list of terms."""
+        return self._once("controls", self._controls)
+
+    def _controls(self) -> dict[str, Control]:
+        name = str(self.shown(MODEL))
+        if not composes(name):
+            return {}
+        return {control.term.name: control for control in controls(name)}
+
+    def listed(self) -> list[str] | None:
+        """Return the names in the model's list of terms, or None where the file holds no list."""
+        found = self.shown(TERMS_PATH)
+        return [str(each) for each in found] if isinstance(found, list) else None
+
+    def terms(self) -> tuple[KernelTerm, ...]:
+        """Return the shown model's own terms with a display, then each its list adds to them."""
+        own = declaration(str(self.shown(MODEL))).kernel_terms
+        held = {term.name for term in own}
+        listed = self.listed() or ()
+        added = (each.term for each in self.controls().values() if each.term.name not in held)
+        return (
+            *(term for term in own if term.display is not None),
+            *(term for term in added if term.name in listed),
+        )
 
     def constant(self) -> frozenset[str]:
         """Return the corrected properties the shown model holds at their reference values."""
@@ -735,7 +793,9 @@ class PhysicsModel(BuiltModel):
                 for record in SWITCHES
                 if record.name in options
             }
-            return build_case_model(name, electrolyte, STAND_IN_M, switches)
+            terms = self.listed()
+            listed = {} if terms is None else {"terms": terms}
+            return build_case_model(name, electrolyte, STAND_IN_M, {**switches, **listed})
         except REFUSED:
             return None
 
@@ -904,6 +964,8 @@ def _said(path: str, value: object, look: Look) -> str:
         return "unset"
     if isinstance(value, bool):
         return "on" if value else "off"
+    if isinstance(value, list):
+        return ", ".join(str(each) for each in value)
     if isinstance(value, int | float) and path in FIELDS:
         value = look.converted(value, FIELDS[path].unit)
     return str(value)

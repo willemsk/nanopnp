@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from nanopnp.charge.edits import check_edits
 from nanopnp.charge.fields import CHARGE_FORMS, FIELD_FORMAT
-from nanopnp.core.errors import listed
+from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.paths import available_corrections
 from nanopnp.core.registry import Registry
 from nanopnp.geometry.shapes import PORE_SHAPES, numbers_of
@@ -47,7 +47,7 @@ from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal, per
 from nanopnp.mesh.meshers import MESHERS
 from nanopnp.numerics.linear import SOLVERS, rejection
 from nanopnp.physics.interface import LADDER_STRATEGY, PhysicsModel
-from nanopnp.physics.registry import MODELS, declaration
+from nanopnp.physics.registry import MODELS, TERMS, TERMS_PATH, composed, declaration
 from nanopnp.physics.stabilisation import STABILISATIONS, inf_sup_problem
 from nanopnp.physics.steric import STERIC_MODELS
 from nanopnp.pipeline.reservoirs import check_reservoirs
@@ -81,6 +81,7 @@ APPLIED_WALLS: dict[str, str] = {_SLIP: "no_slip", _ION_FLUX: "no_flux"}
 
 REGISTRIES: tuple[Registry[Any], ...] = (
     MODELS,
+    TERMS,
     MESHERS,
     STABILISATIONS,
     SOLVERS,
@@ -110,6 +111,9 @@ def selected_values(document: CaseDocument, registry: Registry[Any]) -> list[tup
         if not _block_present(document, path):
             continue
         value = value_at(document, path)
+        if value is None:
+            # An optional key left unset names no entry.
+            continue
         found += [(path, str(each)) for each in (value if isinstance(value, list) else [value])]
     return found
 
@@ -411,6 +415,7 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
     # NOTE): the switch check first, because a case the model cannot pose is a
     # more precise diagnostic than one about how to continue it.
     _check_solid_permittivity_keys(document)
+    _check_terms(document)
     _check_physics_switches(document)
     _check_unread(document)
     _check_correction_parts(document)
@@ -868,6 +873,19 @@ def _conflict_message(
     return f"{path} is true, but {other} is false. {why}. {remedy}"
 
 
+def _check_terms(document: CaseDocument) -> None:
+    if document.physics.terms is None:
+        return
+    try:
+        composed(document.physics.model, document.physics.terms)
+    except InvalidValueError as error:
+        raise CaseValidationError(
+            str(error),
+            case_paths=tuple(dict.fromkeys((*error.case_paths, "physics.model"))),
+            rule=error.rule,
+        ) from error
+
+
 def _check_physics_switches(document: CaseDocument) -> None:
     physics = document.physics
     model = physics.model
@@ -1140,9 +1158,17 @@ def _check_driver(document: CaseDocument) -> None:
 def _check_strategy(document: CaseDocument) -> None:
     model = document.physics.model
     value = document.numerics.continuation
-    admitted = declaration(model).strategies
+    admitted = declaration(model, document.physics.terms).strategies
     if value in admitted:
         return
+    if document.physics.terms is not None and value in declaration(model).strategies:
+        raise CaseValidationError(
+            "The terms named in physics.terms make a composed model. A composed model is solved in "
+            f"one stage, so it does not take numerics.continuation {value!r}. Set "
+            "numerics.continuation: none, or remove physics.terms.",
+            case_paths=("numerics.continuation", TERMS_PATH),
+            rule=("NUM-18",),
+        )
     raise CaseValidationError(
         f"physics.model {model!r} accepts numerics.continuation {', '.join(admitted)} only, "
         f"not {value!r}. The continuation ladder is a path through named models. "

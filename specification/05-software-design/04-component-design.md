@@ -74,6 +74,12 @@ ladder is the one place outside `physics/` that names models, because §6.5 defi
 through named models; it is a strategy a model admits, not a branch on the model, and only the
 models it ends at, `epnp-ns` and `pnp-ns`, may admit it.
 
+NOTE (a composed model's declaration; FR-40; RUL-8.18-1): a declaration composed of a list of terms (§5.3.1's NOTE on
+`physics.terms`) differs from its base's in two fields alone: its list of terms, and its strategies, which are `none`
+alone. One rule in `physics/registry.py` states for each term of a coupled model, and for each term registered singly,
+what switches it: a switch of its own, a correction, the case's list, or nothing, with the reason. The composition
+refuses by that rule, and the workbench reads the same one, so that the two cannot disagree (QR-13).
+
 NOTE (a model's title; WP8.32): the declaration MAY state the model's name in words, as `Poisson-Boltzmann`, which the
 Library writes in *Description*; a model without one is shown by its registered name.
 
@@ -121,3 +127,12 @@ model's list, its displayed terms derived from it, and `create` refuses a built 
 `epnp-ns`, `pnp-ns` and `pnp` are three lists built by one class, `CoupledModel`; `poisson`, `pb` and `pb-linear`
 are one term each, composed as the coupled models are. [The kernel's design](../../docs/design/kernel.md) holds the
 slots, the switch records, the names the workbench reads and what the prototype showed.
+
+NOTE (an essential term, and a term's fit; RUL-8.18-1): four terms are essential, each the operator of its field's
+equation, without which the Jacobian is singular: Poisson (PHY-03), Nernst–Planck (PHY-04), Momentum (PHY-07) and
+Velocity continuity (NUM-04). A term's record says so, and no composition leaves one out. A displayed term fits a model
+where every slot family it adds to is among the slots of the fields that the model solves, and is in force only where
+it fits: a term that adds to an ion's flux and states a force is out while the flow is off, whole and never in part, in
+a variant as in a composition. The fit is derived from the slots and never declared. The kernel sums each slot's
+contributions, so one addressed to an absent slot would otherwise be left out without a word while the manifest named
+the term as in force (QR-12).

@@ -22,7 +22,7 @@ from pydantic import (
 )
 
 from nanopnp.core import extensions
-from nanopnp.core.errors import EXIT_CASE, NanopnpError, rules_in
+from nanopnp.core.errors import EXIT_CASE, NanopnpError, RuledValueError, rules_in
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
 from nanopnp.io.expressions import NAME
@@ -677,10 +677,38 @@ def _names_are_names(names: dict[str, str]) -> dict[str, str]:
     return names
 
 
+def _terms_named_once(terms: list[str] | None) -> list[str] | None:
+    if terms is None:
+        return None
+    if not terms:
+        raise RuledValueError(
+            "physics.terms names no term. Name the model's terms, or remove the key.",
+            case_paths=("physics.terms",),
+            rule=("§5.3.1",),
+        )
+    repeated = [name for name in dict.fromkeys(terms) if terms.count(name) > 1]
+    if repeated:
+        raise RuledValueError(
+            f"physics.terms names {', '.join(repeated)} more than once. Name each term once.",
+            case_paths=("physics.terms",),
+            rule=("§5.3.1",),
+        )
+    return terms
+
+
 class Physics(_Strict):
     """The named physics model and its switches."""
 
     model: str = "epnp-ns"
+    terms: Annotated[list[str] | None, KEYED_WHEN_SET, AfterValidator(_terms_named_once)] = Field(
+        default=None,
+        description=(
+            "The model's terms, by the names the Equations screen shows: those of physics.model "
+            "that the case keeps, and any single term that an installed package registers. None "
+            "takes every term of physics.model. A list that names other terms than the model's "
+            "own takes numerics.continuation: none."
+        ),
+    )
     flow: bool = True
     variable_density: bool = True
     inertia: bool = True

@@ -721,3 +721,24 @@ def test_ver126_b_a_reset_gives_a_correction_its_validated_value_and_writes_no_s
     models.set_value("physics", "source", path, "none")
     models.set_values("physics", "source", {}, resets=(path,))
     assert _held(project, "source")[path] == validated
+
+
+def test_ver127_choosing_another_model_drops_the_list_and_returns_it(tmp_path: Path) -> None:
+    # A list is one model's: kept beside another it is refused, or names the wrong terms.
+    project = Project.create(tmp_path / "project")
+    project.import_case(Case.load(QUICKSTART))
+    (name,) = project.items("physics")
+    models = project.models
+    terms = [term.name for term in declaration("epnp-ns").terms if term.name != "Advection"]
+    models.set_value("physics", name, "physics.terms", terms)
+    location = project.path("physics", name)
+    before = location.read_bytes()
+    assert models.choose_physics(name, "epnp-ns") == {}
+    assert location.read_bytes() == before, "the same model keeps its list"
+    earlier = models.choose_physics(name, "pnp-ns")
+    assert earlier["physics.terms"] == terms
+    assert "physics.terms" not in dict(leaves(read_model_file("physics", location).body))
+    for path, value in earlier.items():
+        models.set_value("physics", name, path, value)
+    held = dict(leaves(read_model_file("physics", location).body))
+    assert (held["physics.model"], held["physics.terms"]) == ("epnp-ns", terms)

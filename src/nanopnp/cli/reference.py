@@ -32,6 +32,9 @@ from nanopnp.io.case_paths import (
     schema_default,
 )
 from nanopnp.io.defaults import SWITCH_PATHS, VALIDATED_DEFAULT_CASE, value_at
+from nanopnp.io.switches import governing
+from nanopnp.physics.coupled import STABILISATION
+from nanopnp.physics.registry import TERMS, Control, composes, controls
 from nanopnp.pipeline.checks import options_at, registered_terms
 from nanopnp.validation.errors import error_classes
 from nanopnp.validation.ledger import (
@@ -437,6 +440,20 @@ def render_api_reference() -> str:
     return "\n".join(lines)
 
 
+def _switched_by(name: str, control: Control | None) -> str:
+    if name == STABILISATION:
+        return "`numerics.stabilisation`"
+    if control is None:
+        return "no case key"
+    governed = [record.path for record in governing(name) if record.path != control.path]
+    if control.path is None:
+        if governed:
+            return f"`{'`, `'.join(governed)}`, which takes out its whole equation"
+        return _cell(f"no case key. {control.why}")
+    needs = " and ".join(f"`{path}: true`" for path in (*governed, *control.needs))
+    return f"`{control.path}`" + (f", with {needs}" if needs else "")
+
+
 def render_terms_reference(ledger: LedgerFile | None) -> str:
     """Return the verification ledger's page: terms, corrections, cases and the record's origin."""
     lines = [
@@ -452,14 +469,42 @@ def render_terms_reference(ledger: LedgerFile | None) -> str:
         "",
         "## Terms of each model",
         "",
+        "*Switched by* names the case path that leaves a term out and brings it back: a switch, a",
+        "correction whose `none` leaves the term out, or `physics.terms`, the list of the model's",
+        "terms. No case can change a term with no case key.",
+        "",
     ]
     for model, terms in registered_terms().items():
-        lines += [f"### `{model}`", "", "| Term | Clause | Verified by |", "|---|---|---|"]
+        by = {each.term.name: each for each in controls(model)} if composes(model) else {}
         lines += [
-            f"| {_cell(name)} | {clause} | {case or '*unverified*'} |"
+            f"### `{model}`",
+            "",
+            "| Term | Clause | Switched by | Verified by |",
+            "|---|---|---|---|",
+        ]
+        lines += [
+            f"| {_cell(name)} | {clause} | {_switched_by(name, by.get(name))} | "
+            f"{case or '*unverified*'} |"
             for name, clause, case in terms
         ]
         lines.append("")
+    lines += [
+        "## Terms registered alone",
+        "",
+        "An installed package can register a single term, which a case adds to its model by naming",
+        "it in `physics.terms`.",
+        "",
+    ]
+    single = TERMS.items()
+    if single:
+        lines += ["| Term | Clause | Verified by |", "|---|---|---|"]
+        lines += [
+            f"| {_cell(name)} | {term.clause} | {term.verified_by or '*unverified*'} |"
+            for name, term in single
+        ]
+    else:
+        lines.append("No package registered one where this page was generated.")
+    lines.append("")
     lines += ["## Corrections", ""]
     for model, properties in CORRECTION_CASES.items():
         lines += [f"### `{model}`", "", "| Property | Verified by |", "|---|---|"]

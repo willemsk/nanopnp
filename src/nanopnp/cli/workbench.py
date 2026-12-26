@@ -91,6 +91,10 @@ def _extensions() -> tuple[list[Canonicalisable], list[str], Exception | None]:
         }
         if each.kind == "model" and each.name in terms:
             entry["unverified"] = [name for name, _, case in terms[each.name] if not case]
+        if each.kind == "term" and failed is None:
+            from nanopnp.physics.registry import TERMS
+
+            entry["unverified"] = [] if TERMS.get(each.name).verified_by else [each.name]
         packages.setdefault((each.package, each.version), []).append(entry)
         lines.append(f"extension {each.package} {each.version}: {each.kind} {each.name}")
     payload: list[Canonicalisable] = [

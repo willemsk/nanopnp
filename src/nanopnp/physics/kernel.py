@@ -192,6 +192,9 @@ class KernelTerm:
     verified_by
         The analytic case that verifies the term: a ``VER-`` identifier, or a package's own test
         against a closed form or a manufactured solution; empty where none does.
+    essential
+        Whether the term is the operator of its field's equation, without which the Jacobian is
+        singular; a model that solves the field cannot leave it out.
     """
 
     name: str
@@ -202,6 +205,7 @@ class KernelTerm:
     drift_text: str = ""
     force: Force | None = None
     verified_by: str = ""
+    essential: bool = False
 
     @property
     def slots(self) -> tuple[str, ...]:

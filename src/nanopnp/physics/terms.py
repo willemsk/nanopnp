@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -67,7 +67,10 @@ class Term:
         A sentence written under the equation, its mathematics between ``$`` signs.
     absent
         A symbol, and what every equation and definition writes in its place while the term is
-        not in force; the notes keep the symbol.
+        not in force and no other term in force has an equation for the symbol; the notes keep it.
+    shell
+        What a host writes, its parts in it, while it is not in force and a part that joins it is;
+        without one, those parts are left out with it.
     """
 
     name: str
@@ -79,6 +82,7 @@ class Term:
     defines: tuple[str, ...] = ()
     note: str = ""
     absent: tuple[str, str] | None = None
+    shell: str = ""
 
     @property
     def switches(self) -> tuple[str, ...]:
@@ -91,7 +95,8 @@ class Written:
     """One equation of a model as its terms in force write it.
 
     ``term`` is the record written, and ``declared`` the model's own term it is written for: the
-    two differ where the corrections' law gives way to the classical record.
+    two differ where the corrections' law gives way to the classical record. Where a host is out
+    and its shell is written, both are the first part in it.
     """
 
     term: Term
@@ -167,6 +172,14 @@ def held_by(name: str, constant: Collection[str]) -> str | None:
     return None
 
 
+def _gives(terms: Iterable[Term], symbol: str) -> bool:
+    # Whether one of the terms is an equation for the symbol, as a package's own force is.
+    return any(
+        term.joins is None and re.match(rf"{re.escape(symbol)}\s*=", term.equation)
+        for term in terms
+    )
+
+
 def _swapped(text: str, swaps: Iterable[tuple[str, str]]) -> str:
     for symbol, instead in swaps:
         # A replacement string would read its backslashes as escapes, so it is escaped.
@@ -202,7 +215,14 @@ def written(
     every = list(terms)
     kept = [term for term in every if in_force(term) and held_by(term.name, constant) is None]
     names = {term.name for term in kept}
-    swaps = [term.absent for term in every if term.absent is not None and term not in kept]
+    joined = {term.joins for term in kept}
+    out = [term for term in every if term not in kept]
+    shells = [term for term in out if term.shell and term.name in joined]
+    swaps = [
+        term.absent
+        for term in out
+        if term.absent is not None and term not in shells and not _gives(kept, term.absent[0])
+    ]
     swaps += [swap for each in CORRECTED if each in constant for swap in CORRECTED[each].swaps]
     read = [
         corrected
@@ -227,10 +247,13 @@ def written(
     def driven(text: str) -> str:
         return text if driver == "average" else _swapped(text, ((_DRIVER, "I"),))
 
-    hosts = [term for term in kept if term.joins is None]
+    hosts = [term for term in every if term.joins is None and (term in kept or term in shells)]
     found = []
     for host in hosts:
         parts = [term for term in kept if term.joins == host.name]
+        if host in shells:
+            found.append(_shell(host, parts, held, driven))
+            continue
         record = host
         if READS in host.note and not read:
             # No corrected property is read: the law writes nothing the equations use.
@@ -270,6 +293,21 @@ def written(
             )
         )
     return tuple(found)
+
+
+def _shell(
+    host: Term, parts: Sequence[Term], held: Callable[[str], str], driven: Callable[[str], str]
+) -> Written:
+    # A host that is out, as its parts in force write it. Its own definitions leave with it.
+    right = " ".join(term.equation for term in parts)
+    return Written(
+        term=parts[0],
+        equation=driven(held(host.shell.replace(PARTS, right.removeprefix("+ ")))),
+        defines=tuple(driven(held(item)) for term in parts for item in term.defines),
+        notes=tuple(driven(term.note) for term in parts if term.note),
+        joined=tuple(parts[1:]),
+        declared=parts[0],
+    )
 
 
 @dataclass(frozen=True)
@@ -406,6 +444,8 @@ _BODY_FORCE = Term(
     "Body force",
     "PHY-08",
     r"\mathbf{f} = -\left( F \sum_i z_i c_i \right) \nabla \phi<parts>",
+    absent=(r"\mathbf{f}", r"\mathbf{0}"),
+    shell=r"\mathbf{f} = <parts>",
 )
 _DIELECTRIC_FORCE = Term(
     "Dielectric-gradient force",

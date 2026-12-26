@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -25,7 +25,7 @@ from nanopnp.api.project.folder import (
 from nanopnp.api.project.runs import DeletedStudy, ProjectRuns
 from nanopnp.api.project.window import ProjectWindow
 from nanopnp.core.documents import load_yaml
-from nanopnp.core.errors import NanopnpError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, current
 from nanopnp.io.case_paths import (
     SEQUENCE_INDEX,
@@ -61,6 +61,7 @@ __all__ = ["Preflight", "ProjectStudies", "StudyValue", "described"]
 
 _CONTINUATION = "numerics.continuation"
 _MODEL = "physics.model"
+_TERMS = "physics.terms"
 
 
 @dataclass(frozen=True)
@@ -299,10 +300,14 @@ class ProjectStudies:
         given = path == "models.physics" and value is not None
         self._checked_study(name, body, edited=(path,), new_physics=given)
 
-    def ladder_off(self, name: str, physics: str | None = None) -> bool:
+    def ladder_off(
+        self, name: str, physics: str | None = None, terms: Sequence[str] | None = None
+    ) -> bool:
         """Whether a study sets continuation off under a physics model that admits the ladder.
 
-        ``physics`` is the name of a registered physics model, read in place of the study's own.
+        ``physics`` is the name of a registered physics model, read in place of the study's own,
+        and ``terms`` the list of terms it is composed of, or None for all of its own. A list
+        the model refuses admits no ladder: what refuses the study says why.
 
         Raises
         ------
@@ -311,9 +316,17 @@ class ProjectStudies:
         UnknownNameError
             If no physics model of the name is registered.
         """
-        model = self.case(name).physics.model if physics is None else physics
+        model = physics
+        if model is None:
+            shown = self.case(name).physics
+            model, terms = shown.model, shown.terms
         own = _value_in(_body(self._folder.path("study", name)), _CONTINUATION)
-        return own == "none" and LADDER_STRATEGY in declaration(model).strategies
+        if own != "none" or LADDER_STRATEGY not in declaration(model).strategies:
+            return False
+        try:
+            return LADDER_STRATEGY in declaration(model, terms).strategies
+        except InvalidValueError:
+            return False
 
     @_changing
     def set_variable(
@@ -488,17 +501,21 @@ def _needs_none(body: Mapping[str, Any], location: Path) -> bool:
     # Read from the physics model's file, as a study still refused for another value forms no case.
     if _value_in(body, _CONTINUATION) is not None:
         return False
-    model = _value_in(body, _MODEL)
+    model, terms = _value_in(body, _MODEL), _value_in(body, _TERMS)
+    # A study that sets the list, null included, reads none of the file's.
+    listed = _TERMS in dict(leaves(body))
     file = _value_in(body, "models.physics")
     try:
-        if model is None and isinstance(file, str):
-            model = _value_in(read_model_file("physics", location.parent / file).body, _MODEL)
+        if (model is None or not listed) and isinstance(file, str):
+            own = read_model_file("physics", location.parent / file).body
+            model = _value_in(own, _MODEL) if model is None else model
+            terms = terms if listed else _value_in(own, _TERMS)
         if model is None:
             model = schema_default(_MODEL)[1]
-        return LADDER_STRATEGY not in declaration(str(model)).strategies
-    except (NanopnpError, OSError, ValueError):
-        # A file that is refused, or an installed package's model that is not here: the study's
-        # problem, said there.
+        return LADDER_STRATEGY not in declaration(str(model), terms).strategies
+    except (NanopnpError, OSError, TypeError, ValueError):
+        # A file or a list of terms that is refused, or an installed package's model that is not
+        # here: the study's problem, said there.
         return False
 
 

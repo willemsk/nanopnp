@@ -68,7 +68,7 @@ so a stage whose `deviations` takes no `inputs` is found by the test and not ski
 | Level | Unit of extension | Requires | Obtained free |
 |---|---|---|---|
 | 1, correction models | A versioned data file naming a registered model and its coefficients | No code | Recording of the model version on every result; correction-by-correction switching as a configuration sweep |
-| 2, terms | One registered term of the kernel (§5.4.4); a term outside electrolyte transport brings its own tests (N1) | One function, which names no backend (§5.4.1) | Every reader of the term: the weak form, the stabilisation, the indicator current, the forces, the displayed equations and the manifest |
+| 2, terms | One registered term of the kernel (§5.4.4), alone through the door `term` or in a model through `variant`; a term outside electrolyte transport brings its own tests (N1) | One function, which names no backend (§5.4.1) | Every reader of the term: the weak form, the stabilisation, the indicator current, the forces, the displayed equations and the manifest |
 | 3, physics models | A registered list of terms with a field set, a boundary vocabulary and a strategy (§5.4.3) | One file | Meshing, geometry, charge assembly, continuation, QoI extraction, sweeps, provenance and the GUI |
 
 NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3; RUL-P7.1-2; RUL-7.08-1 to
@@ -95,6 +95,13 @@ A correction model may declare `use_wall`, whether it reads the wall distance, w
 switch for its property; one that declares none is taken to read it, so the walk computes the distance and hands
 it over, and the electrolyte's record lists the property under `wall_reading_undeclared`, which keys the solve
 apart from one that handed such a model a constant (FR-16, FR-25).
+A single term comes through the door `term` (FR-40; RUL-8.18-1): a case adds it to a coupled model by naming it in
+`physics.terms` (§5.3.1's NOTE on it), beside the terms of any other package. One name is one term. The door SHALL refuse a
+term with no display record, a name already registered, and a name that a registered coupled model gives to another
+term; and a variant SHALL be refused an added term whose name the door has given to another term. Both SHALL refuse a
+term whose display record has another name than the term, because a case and the equations name it by one. A package may
+register one term singly and in a variant, in either order. The door asks for no statement of where the term fits,
+because its slots tell (§5.4.4).
 A workbench plugin comes through the door `workbench_plugin` (ADR-004's NOTE on the front end rebuilt, its
 *Plugins*; from WP8.03): the package names the plugin, the folder of its prebuilt front-end files, the version of
 the plugin interface it was written for, and the named reads and writes of its Python side. From WP8.23 it may also

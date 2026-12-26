@@ -107,7 +107,9 @@ G6), so a schema bump is not that route: stage
 10's key carries an `algorithm_revision` (`SOLVE_ALGORITHM_REVISION`, in the case provenance and the
 manifest), which a change that moves a converged number or this payload SHALL bump (REV-71); the change that
 moved only the solves of a correction model declaring no `use_wall` keys those by an entry in the electrolyte's
-record instead, so no other stored solve is lost (§5.5's NOTE on an installed package). Stage
+record instead, so no other stored solve is lost (§5.5's NOTE on an installed package). In the same way, a solve
+whose model leaves a term out whole because it lacks a slot that the term adds to (§5.4.4's NOTE on a term's fit) names
+the term under `unfit_terms`: a solve stored before that rule had assembled a part of it. Stage
 1's key carries a `channel_axis_revision` (`CHANNEL_AXIS_REVISION`) where the channel gives the axis,
 under `symmetry.axis: cavity` and under `C1`, and nowhere else; a change that moves a channel's axis
 SHALL bump it (§8.2.55 BE2). Stage 5's key carries a `cylinder_revision` (`CYLINDER_REVISION`) for the library's
