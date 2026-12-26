@@ -505,7 +505,8 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
 
 - The continuation ladder ending at a composed model: the next change of NUM-18, by the project's re-plan
   (RUL-P8.4-13).
-- A term the user writes in the workbench: no amendment of QR-13 or RSK-15 is planned (S3); the project's re-plan.
+- A term the user writes in the workbench: no amendment of QR-13 or RSK-15 is planned (S3); the project's
+  re-plan, to which [REV-8.18-1](../../project/review/REV-8.18-1.md) puts the question.
 - A composition of a model of one field (`poisson`, `pb`, `pb-linear`), each one term: the project's re-plan.
 - A study's own override of `physics.terms` drawn in Study: the file takes it as any value, and *More values*
   offers it as any case path, typed as a list; a control for it is the next change of Study's setup, by a review
