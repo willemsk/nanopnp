@@ -1,0 +1,101 @@
+{
+  "about": "The composer's screens measured against the Phase 8 plan's criterion 4 (WP8.18, item 14), on 26 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, at 1440 x 900 unless a state names its own size: the 24 states of physics.states.json, the nine composer-* among them, and the equations state of the shared views' file (gallery/views.states.json). render_workbench.py --kit <r> --states <copy without measures> --json --only k1,k2,cut,words --shots <r>/shots over the states, and --only k3,k11 over physics.states.json. Each run takes under 4 minutes and none is a measure of time, so the item's helper ran them itself. The state composer-narrow-off is new, for the fault it shows, and six key actions: a term out and back, Flow off and reset, a term out again and every term put back by the form's button. The composer's states, the state equations, the keys and the dock were measured on the item's final code; Physics' other 14 states and the shared view before its last change, which only sets where a redrawn view stands after a press. K4 is the walk (wp8.18-criteria.md).",
+  "marks": {
+    "K1": {
+      "met": true,
+      "failing": 0,
+      "runs": {
+        "physics": 48,
+        "views": 2
+      }
+    },
+    "K2": {
+      "met": true,
+      "failing": 0,
+      "runs": {
+        "physics": 96,
+        "views": 4
+      }
+    },
+    "cut": {
+      "met": true,
+      "failing": 0,
+      "runs": {
+        "physics": 96,
+        "views": 4
+      }
+    },
+    "words": {
+      "met": true,
+      "failing": 0,
+      "runs": {
+        "physics": 24,
+        "views": 1
+      }
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "light": "26 of 26",
+        "dark": "26 of 26"
+      },
+      "regions": "the six reached both ways in each theme, none unringed",
+      "presses": {
+        "light": [
+          40,
+          40
+        ],
+        "dark": [
+          40,
+          40
+        ]
+      }
+    },
+    "K4": {
+      "met": true,
+      "pass": 41,
+      "fail": 0,
+      "not_applicable": 14,
+      "walk": "wp8.18-criteria.md"
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "57"
+      }
+    }
+  },
+  "view_area": {
+    "equations": 962,
+    "composer-shipped": 962,
+    "composer-left-out": 962,
+    "composer-flow-off": 962,
+    "composer-refused": 962,
+    "composer-shared": 962,
+    "composer-added": 962,
+    "composer-force": 962,
+    "composer-narrow": 546,
+    "composer-narrow-off": 546
+  },
+  "faults_fixed": [
+    "In a narrow view the column of terms shrank below its content: 349 px for 718 px of terms with the flow off at 1024 x 900, and the first equations drawn over them. It keeps its height, 731 px.",
+    "The tooltip of a chip at the window's foot stood wholly below the window at 320 x 256. It opens above the button where the window ends first.",
+    "The ring of a focused chip was cut by 1 px at the window's edge at 320 x 256. A chip keeps 6 px about it.",
+    "In a narrow view a press on Flow adds terms to the column above the equations, which moved the pressed chip out of the window, to 471 px of 256. The chip keeps its place."
+  ],
+  "looks": [
+    "The refusal beside the ladder ends 'or remove Terms', while the button that does so reads 'Use every term of pnp-ns'. For the digest.",
+    "The hidden status of the form's pane, which every suite shares, still holds 'Study blocked' after the block is gone; the queue's status beside it says '0 problems'. For the digest."
+  ],
+  "page_errors": 0
+}

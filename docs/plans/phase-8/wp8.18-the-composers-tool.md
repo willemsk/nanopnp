@@ -509,6 +509,18 @@ less a part of the momentum's left side, as the inertia is; `written` takes the 
 in force, and fills the momentum's note `FORCES` with a sentence that names each. The sentence stands wherever a force is
 applied, Body force alone included, so that its absence means that no force drives the flow.
 
+**Item 14, the measures.** The nine states `composer-*` and Physics' other states against criterion 4, into
+[`wp8.18.json`](../../design/audit/wp8.18.json), with K4's walk in
+[`wp8.18-criteria.md`](../../design/audit/wp8.18-criteria.md).
+
+  > **Outcome — every mark met, and four faults fixed.** Over Physics' 24 states and the shared view's own, K1 has no
+  > failing run of 50, K2 and the cut boxes none of 100; K3 has 26 of 26 key actions in each theme, six of them new, K4
+  > 41 criteria that pass and 14 that do not apply, and K11 is met. The kit's marks passed before the fixes too: the walk
+  > found the faults, all where the view is narrow or the window small. The column of terms was drawn over by the
+  > equations, a tooltip opened below the window, a focus ring was cut at its edge, and a press on *Flow* moved its chip
+  > out of sight. VER-129 (f) holds the three that a component test can. No `RUN` was handed back, because each of the
+  > kit's runs takes under 4 minutes and none measures time.
+
 | Part | Items | Writes | Test files |
 |---|---|---|---|
 | 1 | 1 to 5 | `src/nanopnp/{physics,pipeline,io,solve,core,validation,api/project,cli}/`, the readers in `src/nanopnp/gui/` that items 2 and 4 name, `web/tests/answers/`, `specification/05-software-design/`, `docs/guide/{case-files,extensions}.md` | `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_case_terms.py`, `tests/tier2/physics/test_composed_models.py` |
@@ -577,7 +589,7 @@ applied, Body force alone included, so that its absence means that no force driv
   `tests/tier1/pipeline/test_extensions.py` and `tests/tier1/gui/test_gui_physics_side.py` pass and the state
   `composer-force` shows it. **Executor:** main
 - [x] 13. Compaction checkpoint. **Executor:** main
-- [ ] 14. The measures (criterion 4): the round's states kept in `physics.states.json`; a `RUN`, a miss fixed or
+- [x] 14. The measures (criterion 4): the round's states kept in `physics.states.json`; a `RUN`, a miss fixed or
   put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.18.json` holds K1 to K4 and K11 and the land's
   push gate passes. **Executor:** main
 - [ ] 15. Records: `changelog.d/wp8.18.md` (the key, the door, `KernelTerm.essential`, `EquationBlock`'s fields);

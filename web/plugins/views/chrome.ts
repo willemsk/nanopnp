@@ -87,7 +87,12 @@ function showTip(button: HTMLElement, text: string, delay: number): void {
     const box = button.getBoundingClientRect();
     const width = element.offsetWidth;
     const left = Math.max(4, Math.min(box.left + box.width / 2 - width / 2, window.innerWidth - width - 4));
-    Object.assign(element.style, { left: `${left}px`, top: `${box.bottom + 4}px` });
+    // Below the button, or above it where the window ends first and there is room.
+    const height = element.offsetHeight;
+    const below = box.bottom + 4;
+    const above = box.top - 4 - height;
+    const top = below + height > window.innerHeight && above >= 0 ? above : below;
+    Object.assign(element.style, { left: `${left}px`, top: `${top}px` });
   }, delay);
 }
 

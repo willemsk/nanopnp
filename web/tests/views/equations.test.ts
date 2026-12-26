@@ -275,8 +275,11 @@ test("test_ver129_f_a_model_with_no_term_to_add_keeps_its_column_and_says_so", a
 test("test_ver129_f_the_column_stands_beside_the_equations_and_above_them_in_a_narrow_view", async () => {
   const view = await drawnWith((now) => {
     const [block] = now.blocks;
-    const term = chipIn(block, { name: "One", write: { field: "out", value: null } });
-    now.offers = [{ term, latex: "x", goes: "Goes to Momentum.", package: "nanopnp" }];
+    // More terms than the view is high, whose rows would else be drawn over by the equations.
+    now.offers = Array.from({ length: 8 }, (_, k) => {
+      const term = chipIn(block, { name: `Term ${k}`, write: { field: "out", value: null } });
+      return { term, latex: "x", goes: "Goes to Momentum.", package: "nanopnp" };
+    });
   });
   const boxes = (): DOMRect[] =>
     [".np-views-offers", ".np-views-cards"].map((each) => one(view, each).getBoundingClientRect());
@@ -285,5 +288,46 @@ test("test_ver129_f_the_column_stands_beside_the_equations_and_above_them_in_a_n
   await eventually(() => boxes()[0].right <= boxes()[1].left).toBe(true);
   expect(boxes()[0].top).toBe(boxes()[1].top);
   body.style.width = "500px";
-  await eventually(() => boxes()[0].bottom <= boxes()[1].top).toBe(true);
+  const last = (): number => one(view, "[data-offer='Term 7']").getBoundingClientRect().bottom;
+  await eventually(() => boxes()[0].bottom <= boxes()[1].top && last() <= boxes()[1].top).toBe(true);
+  expect(boxes()[0].height).toBeGreaterThan(body.getBoundingClientRect().height);
+});
+
+test("test_ver129_f_a_chip_pressed_below_a_column_that_grows_keeps_its_place", async () => {
+  const view = await equations();
+  one(view, ".np-views-equations-body").style.width = "500px";
+  const { term } = joined();
+  const { offers } = scene();
+  const top = (): number => chip(view, term.name).getBoundingClientRect().top;
+  chip(view, term.name).scrollIntoView({ block: "center" });
+  const before = top();
+  answering(answers, view, "set-term", () => {
+    // What a switch turned off does: the terms it governs join the column, and its own chip stays.
+    const now = structuredClone(scene());
+    now.offers = Array.from({ length: 6 }, (_, k) => ({
+      term: { ...term, name: `Term ${k}`, state: "off", mark: null, write: null },
+      latex: "x",
+      goes: "Goes to Momentum.",
+      package: "nanopnp",
+    }));
+    answers["gallery/equations"] = now;
+  });
+  expect(offers).toEqual([]);
+  await press(() => chip(view, term.name));
+  await eventually(() => all(view, "[data-offer]").length).toBe(6);
+  await eventually(() => document.activeElement).toBe(chip(view, term.name));
+  expect(Math.abs(top() - before)).toBeLessThan(2);
+});
+
+test("test_ver129_f_the_tooltip_of_a_chip_at_the_windows_foot_stands_above_it", async () => {
+  const view = await equations();
+  const button = chip(view, joined().term.name);
+  const row = button.closest<HTMLElement>("[role='toolbar']");
+  if (row === null) throw new Error("the chip stands in no row");
+  Object.assign(row.style, { position: "fixed", bottom: "0px", left: "0px" });
+  await userEvent.hover(button);
+  const tip = (): HTMLElement | null => document.querySelector(".np-views-tooltip:not([hidden])");
+  await eventually(() => tip()?.textContent ?? "").toContain("Press to");
+  expect(tip()?.getBoundingClientRect().bottom).toBeLessThanOrEqual(button.getBoundingClientRect().top);
+  expect(tip()?.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
 });
