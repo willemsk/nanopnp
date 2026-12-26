@@ -18,6 +18,7 @@ from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.blocked import Blocked, blocked_by
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.library import composition_words
 from nanopnp.gui.web.physics import (
     CONCENTRATION,
     CORRECTIONS,
@@ -109,7 +110,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.models import ExposedValue
     from nanopnp.physics.kernel import KernelTerm
-    from nanopnp.physics.terms import Term, Written
+    from nanopnp.physics.terms import Written
 
 __all__ = ["NAME", "TOPIC", "PhysicsSide"]
 
@@ -888,6 +889,9 @@ class _Form:
         composed = self.composed()
         if composed is not None:
             notes.append(composed)
+        aside = self.terms_aside()
+        if aside is not None:
+            notes.append(aside)
         # A switch of terms is set at its equation, in the view: the form holds the other one.
         moved = {record.path for record in SWITCHES if record.terms}
         others = [record.path for record in SWITCHES if not record.terms]
@@ -934,6 +938,24 @@ class _Form:
             title=title,
             lines=lines,
             actions=[Action(id="terms:all", label=f"Use every term of {name}")],
+        )
+
+    def terms_aside(self) -> FormNote | None:
+        """Return the note of the terms that the shown study sets in place of the model's, or None.
+
+        The list has no field, whose ``aside`` would say so.
+        """
+        values = self.model.study_values()
+        if TERMS_PATH not in values:
+            return None
+        terms, name = values[TERMS_PATH], str(values.get(MODEL, self.model.shown(MODEL)))
+        words = composition_words(name, terms if isinstance(terms, list) else None)
+        runs = f"{name} {', '.join(words)}" if words else f"every term of {name}"
+        return FormNote(
+            id="terms-aside",
+            tone="info",
+            title=f"Study {self.model.within()} sets its own terms",
+            lines=[f"It runs {runs}. The equations show the model's terms."],
         )
 
     def _electrolyte(self) -> list[FormSection]:
@@ -1242,9 +1264,8 @@ def _equations(model: PhysicsModel, look: Look, form: _Form) -> dict[str, Any]:
         if term.display is not None
     }
     states = {term.name: model.term_state(term) for term in records}
-    in_force = [term for term in records if states[term.name] is None]
     unsolved = _unsolved(name, terms, states)
-    blocks = _block_terms(shown, unsolved, in_force, chips)
+    blocks = _block_terms(shown, unsolved, terms, states, chips)
     # A term no analytic case verifies is marked on its block (FR-45).
     marks = {
         name: unchecked
@@ -1252,7 +1273,8 @@ def _equations(model: PhysicsModel, look: Look, form: _Form) -> dict[str, Any]:
         if (unchecked := [each.name for each in held if not each.verified])
     }
     switches = _block_switches(model, terms, form, blocks, chips)
-    texts = [item.equation for item in shown]
+    offers = _offers(model, terms, states, form, driver)
+    texts = [*(item.equation for item in shown), *(offer.latex for offer in offers)]
     texts += [each for item in shown for each in (*item.defines, *item.notes)]
     tables: list[tuple[str, str, list[str], list[list[str]]]] = [
         (
@@ -1273,7 +1295,7 @@ def _equations(model: PhysicsModel, look: Look, form: _Form) -> dict[str, Any]:
         unsolved=[each.model_copy(update={"terms": blocks.get(each.id, [])}) for each in unsolved],
         switches=switches,
         order=[term.name for term in records],
-        offers=_offers(model, terms, states, form, driver),
+        offers=offers,
         switch=f"{NAME}/set",
         context={
             "root": str(model.project.root),
@@ -1385,11 +1407,13 @@ def _unsolved(
 
 
 # Return each block's chips by the block's id: its own term, then the parts, each with its mark. A
-# term in force that joins no equation has no place of its own: its chip stands in its host's block.
+# term in force that joins no equation has no place of its own: its chip stands in its host's block,
+# or in that of the first equation it adds to.
 def _block_terms(
     shown: Sequence[Written],
     unsolved: Sequence[scenes.EquationBlock],
-    in_force: Sequence[Term],
+    terms: Sequence[KernelTerm],
+    states: Mapping[str, str | None],
     chips: Mapping[str, scenes.EquationTerm],
 ) -> dict[str, list[scenes.EquationTerm]]:
     blocks: dict[str, list[scenes.EquationTerm]] = {}
@@ -1403,9 +1427,11 @@ def _block_terms(
         # The momentum's block of a model that has no momentum holds no term's chip.
         blocks[block.id] = [chips[block.id]] if block.id in chips else []
         placed[block.id] = block.id
-    for term in in_force:
-        if term.name not in placed:
-            blocks[placed.get(term.joins or "", next(iter(blocks)))].append(chips[term.name])
+    for term in terms:
+        if term.display is not None and states[term.name] is None and term.name not in placed:
+            adds_to = (name for name in equations_of(term) if name in blocks)
+            at = placed.get(term.display.joins or "") or next(adds_to, next(iter(blocks)))
+            blocks[at].append(chips[term.name])
     return blocks
 
 
@@ -1453,18 +1479,19 @@ def _offers(
             # The switch stands at its equation alone: the column leads to it.
             chip = replace(chip, write=None, leads=chip.sets)
         named = equations_of(term)
+        goes = "" if term.slots else "Sets a property that the equations read."
         found.append(
             scenes.TermOffer(
                 term=_chip(model, replace(chip, sets=None), form),
                 latex=alone(
                     term.display,
+                    out=model.still_out(term.display),
                     constant=model.constant(),
                     driver="ionic_strength" if driver == "ionic_strength" else "average",
                 ),
-                goes=f"Goes to {listed(named)}."
-                if named
-                else "Sets a property that the equations read.",
+                goes=f"Goes to {listed(named)}." if named else goes,
                 package=model.package(term),
+                drops=chip.drops,
             )
         )
     order = {

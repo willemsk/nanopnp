@@ -6,7 +6,7 @@ import type { EquationBlock, EquationsScene, EquationTerm, TermSwitch } from "..
 import { type Answers, answersOf } from "../answers";
 import { press } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import { all, answering, copied, eventually, one, pointerAway, probeOf } from "./helpers";
+import { all, answering, copied, eventually, one, pointerAway, probeOf, TOPIC } from "./helpers";
 
 let answers: Answers;
 beforeEach(async () => {
@@ -258,6 +258,8 @@ test("test_ver129_f_the_column_shows_each_term_with_its_equation_its_place_its_p
   ]);
   expect(rows.map((each) => /Unverified/.test(each.textContent ?? ""))).toEqual([false, false, true]);
   expect(rows.map((each) => each.querySelector("button")?.textContent ?? null)).toEqual(["Add", "Go to Flow", null]);
+  // The path that a press writes names the row, by which a link to the terms finds it.
+  expect(rows.map((each) => each.dataset.control ?? null)).toEqual(["out", null, null]);
   await press(() => chip(view, "Two"));
   await eventually(() => view.executed).toEqual([
     { id: "app:show-field", args: { item: "physics/tube", path: "physics.flow" } },
@@ -330,4 +332,54 @@ test("test_ver129_f_the_tooltip_of_a_chip_at_the_windows_foot_stands_above_it", 
   await eventually(() => tip()?.textContent ?? "").toContain("Press to");
   expect(tip()?.getBoundingClientRect().bottom).toBeLessThanOrEqual(button.getBoundingClientRect().top);
   expect(tip()?.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+});
+
+test("test_ver129_f_a_listed_term_that_cannot_be_solved_is_removed_and_not_added", async () => {
+  const view = await drawnWith((now) => {
+    const [block] = now.blocks;
+    const term = chipIn(block, { name: "Push", why: "It needs the flow.", write: { field: "out", value: null } });
+    now.offers = [{ term, latex: "x", goes: "", package: "my-terms 1.0", drops: true }];
+  });
+  expect(chip(view, "Push").textContent).toBe("Remove");
+  await expect.element(chip(view, "Push")).toHaveAccessibleName("Remove Push from the model's list");
+  expect(one(view, "[data-offer='Push'] p").textContent).toBe("It needs the flow.");
+});
+
+test("test_ver129_f_a_part_that_no_mark_can_hold_is_set_without_its_mark", async () => {
+  // An alignment in a braced group is refused by KaTeX: the card would show the marked source.
+  const id = scene().blocks[0].id;
+  const view = await drawnWith((now) => {
+    const [block] = now.blocks;
+    const part = "+ a \\\\ &\\qquad + b";
+    block.latex = `\\begin{aligned} x &= y ${part} \\end{aligned}`;
+    block.marked = `\\begin{aligned} x &= y \\htmlData{term=0}{${part}} \\end{aligned}`;
+  });
+  const equation = one(view, `[data-block='${id}'] > .np-views-equation-math`);
+  expect(equation.querySelectorAll("math")).toHaveLength(1);
+  expect(equation.querySelector("[data-error]")).toBeNull();
+});
+
+test("test_ver129_f_a_scene_that_composes_no_model_has_no_column", async () => {
+  const view = await drawnWith((now) => {
+    now.offers = [];
+    now.writes = { set: null };
+  });
+  const [column, cards] = [one(view, ".np-views-offers"), one(view, ".np-views-cards")];
+  expect(column.offsetParent).toBeNull();
+  expect(cards.offsetWidth).toBe(one(view, ".np-views-composer").offsetWidth);
+});
+
+test("test_ver129_f_the_focus_stays_on_the_chip_of_its_equation_where_two_share_a_name", async () => {
+  // Moved to the other, a second press on Enter would switch what the user only read.
+  const view = await drawnWith((now) => {
+    const [first, second] = now.blocks;
+    first.switches = [chipIn(first, { name: "Shared", switch: SWITCH })];
+    second.terms = [...(second.terms ?? []), chipIn(second, { name: "Shared" })];
+  });
+  const second = `[data-block='${scene().blocks[1].id}'] [data-chip='Shared']`;
+  const before = one(view, second);
+  before.focus();
+  view.changed(TOPIC);
+  await eventually(() => one(view, second) !== before).toBe(true);
+  await eventually(() => document.activeElement).toBe(one(view, second));
 });

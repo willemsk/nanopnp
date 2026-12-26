@@ -1,6 +1,6 @@
 # WP8.18 — The composer's tool
 
-**Status: in progress, 26 December 2026.** Written by Fable 5.2 at high, for the package's signals
+**Status: delivered, 26 December 2026.** Written by Fable 5.2 at high, for the package's signals
 (RUL-p927-1, RUL-p927-2): one helper drafted it (`docs: WP8.18 plan draft`) and, resumed with the author's answers,
 finished it; a fresh helper on Fable 5.2 at high, the author's choice, fixed the findings of
 [the plan's review](../../code_reviews/wp8.18.md).
@@ -9,6 +9,24 @@ RUL-p986-1). It inherits the Phase 8 plan's entry and its criteria 4, 10 and 12,
 (4.4-1), [the kernel's design](../../design/kernel.md) and [the design document](../../design/workbench.md)'s *Later
 tools*. Its rulings are
 [RUL-8.18-1 to RUL-8.18-6](../../../specification/history/wp8.18-the-composers-tool.md).
+
+**Delivered.** A physics model is composed from registered terms (FR-40): a case names them in `physics.terms`, an
+installed package registers single terms through the door `term`, and one list may mix several packages'. On *Equations*
+each equation has a card with a chip for each term and switch, beside the column *Terms you can add* (WB-156, WB-157),
+and every force that the solve applies is named (WB-158). VER-127 to VER-129 hold in the files under *Verification*, and
+the states meet every mark of criterion 4 ([the audit](../../design/audit/wp8.18.json);
+[the criteria](../../design/audit/wp8.18-criteria.md)). The author's round chose the design
+([its record](../../design/reviews/2026-12-26-composer.md)), and all ten cards of the closing digest were kept
+([the record](../../design/reviews/2026-12-26-composer-2.md)). Part 1 is reviewed
+([the report](../../code_reviews/wp8.18-2.md)), and part 2 ([the report](../../code_reviews/wp8.18-3.md)). Open:
+[REV-8.18-1](../../project/review/REV-8.18-1.md) and [REV-8.18-2](../../project/review/REV-8.18-2.md). Live: a composed
+model solves without the continuation ladder (NUM-18), and what else the
+[phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists.
+
+> **Outcome — the cost.** By `usage.py --summary` at part 2's review: 2 sessions, 20 sub-agents, 5.7 agent hours and 14
+> touches (0.28 M Fable, 0.68 M Opus and 0.07 M Sonnet tokens out, 162 M cached), against an estimate of about 4
+> sessions, 11 to 19 agent hours and about 7 touches. Seven first windows of `/np-implement` read over the 10,000-word
+> limit (11,637 to 24,513 words).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.18 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer, and where this plan disagrees with it, the plan is wrong.

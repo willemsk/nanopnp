@@ -44,12 +44,12 @@ LEFT = "<left>"
 """Where a host equation takes the parts that join its left side."""
 
 READS = "<reads>"
+"""Where a note names the corrected properties the model reads."""
 
 FORCES = "<forces>"
 """Where a note names the forces that the solve applies to the fluid."""
 
 _FORCE = r"\mathbf{f}"
-"""Where a note names the corrected properties the model reads."""
 
 
 @dataclass(frozen=True)
@@ -320,14 +320,28 @@ def written(
 def alone(
     term: Term,
     *,
+    out: Iterable[Term] = (),
     constant: Collection[str] = (),
     driver: Literal["average", "ionic_strength"] = "average",
 ) -> str:
-    """Return the equation, or the part of one, that a term writes with no part joined to it."""
-    text = _swapped(
-        _filled(term.equation, (), ()),
-        [swap for each in CORRECTED if each in constant for swap in CORRECTED[each].swaps],
-    )
+    """Return the equation, or the part of one, that a term writes with no part joined to it.
+
+    It is written as the model's equations would write it with the term in force and the terms
+    ``out`` still out of force. A property held constant that makes the term add nothing is
+    written as the term needs it, corrected.
+    """
+    swaps = [
+        each.absent
+        for each in out
+        if each.absent is not None and not _gives((term,), each.absent[0])
+    ]
+    swaps += [
+        swap
+        for name, corrected in CORRECTED.items()
+        if name in constant and term.name not in corrected.vanish
+        for swap in corrected.swaps
+    ]
+    text = _swapped(_filled(term.equation, (), ()), swaps)
     return text if driver == "average" else _swapped(text, ((_DRIVER, "I"),))
 
 

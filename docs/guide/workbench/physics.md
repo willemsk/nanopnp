@@ -28,12 +28,15 @@ not solve keeps its card, which says why.
 You can leave out *Advection* (the flow carrying the ions) and *Body force* (the ions driving the
 flow), and add single terms from [installed packages](../extensions.md#a-single-term). The column
 *Terms you can add* holds every term that is not in the model, with its equation, the equation it goes
-to, its package, and whether an analytic test case verifies it. Press *Add* to bring one in.
+to, its package, and whether an analytic test case verifies it. Press *Add* to bring one in. *Remove*
+stands there instead where the model's file names a term that the model can never solve.
 
 - **What changed:** a box in the form names the terms that differ from the registered model.
   *Use every term of …* puts them all back, and each press is one step that you can undo.
 - **Studies that share the model** all solve the composed one. Press *Fork for this study* first to
   change it for one study alone.
+- **A study's own terms:** where the study that you see sets its own terms, a note in the form says so,
+  because the equations show the model's terms and not the study's.
 - **Continuation:** a composed model is solved in one stage, so a study that uses the continuation
   ladder is blocked until you set *Continuation* to `none`. *Go to Continuation* takes you there. A
   strongly charged pore may then not converge; `nanopnp` stops and says so.

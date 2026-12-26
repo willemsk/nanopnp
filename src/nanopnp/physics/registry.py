@@ -559,14 +559,16 @@ def with_term(
 ) -> tuple[str, ...] | None:
     """Return ``terms`` with ``name`` in or out, in assembly order; None for ``of`` as registered.
 
-    ``terms`` None is the registered model's own list.
+    ``terms`` None is the registered model's own list. A name in ``terms`` that no term here has,
+    as of a package that is not installed, stays, after the others.
     """
     own = [term.name for term in _coupled(of).terms]
     chosen = set(own if terms is None else terms) - {name} | ({name} if kept else set())
     if chosen == set(own):
         return None
     order = [*own, *(each for each in TERMS.order() if each not in own)]
-    return tuple(each for each in order if each in chosen)
+    unknown = [each for each in dict.fromkeys(terms or ()) if each in chosen and each not in order]
+    return (*(each for each in order if each in chosen), *unknown)
 
 
 def composition(of: str, terms: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...]]:

@@ -27,6 +27,8 @@ and in the workbench. The [plan](../docs/plans/phase-8/wp8.18-the-composers-tool
   - A package's variant is refused when it registers a term that its base can never solve, such as a force added to
     `pnp`. *Migration*: build such a model from `pnp-ns` or `epnp-ns`. Until then nanopnp stops at the start, wherever the
     package is installed, and names the term.
+  - A package's variant is also refused when it adds a term whose `Term` and `KernelTerm` have two names, or whose name
+    is that of another registered term. *Migration*: give both records one name, and each term a name of its own.
 - **Fixed**
   - With *Body force* out, the momentum equation was shown with a zero force while the solve applied a package's own.
   - The tooltip of a button at the foot of the window opened below the window. It opens above the button.
