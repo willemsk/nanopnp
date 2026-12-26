@@ -31,6 +31,7 @@ Classify each grounded decision (§8.2.33 AI6):
 - **Settled:** A specification clause, an author ruling, or the phase entry decides it. Cite that source.
 - **Technical:** The code and the specification leave one defensible answer. Decide it in the plan, with the grounding fact as the reason.
 - **The author's:** The choice changes what an existing user sees or does, fills a gap in the design document or phase entry, widens or narrows the package, deletes or moves a user's data, trades time or a dependency against quality, or gives the user different things under two defensible options. When in doubt, treat it as the author's.
+- **Untested:** The choice rests on a method, an accuracy, or a cost that nothing has measured, and a short run could settle it. Offer the author a spike (`/np-spike`) as one of the options, and say what the plan would do for each answer. Never start one from a plan. If the author takes it, the decision waits in `### Open questions` until the spike's pull request merges (RUL-p1090-5).
 
 Put each of the author's decisions as `.claude/workflow/author.md` says, and record the rulings as `rulings.md` beside this file says. A package that changes what a user sees typically has two to four; a mechanical one may have none, and its report says why. The build's and the ship's models belong to the agents (§8.2.56 BF1), not to the plan.
 
