@@ -20,7 +20,7 @@ was measured. S has not changed since `a962b90`.
 
 ## The marks
 
-Each bound is the brief's, and [results/marks.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/marks.csv) holds every comparison. The
+Each bound is the brief's, and [results/marks.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/marks.csv) holds every comparison. The
 table gives the value closest to its bound.
 
 | Mark | What it holds | Closest to its bound | Bound | Outcome |
@@ -54,7 +54,7 @@ Three of these margins need a caution.
 
 ## The registered expectations
 
-[results/expectations.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/expectations.csv) holds each one. All of them held.
+[results/expectations.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/expectations.csv) holds each one. All of them held.
 
 | Expectation | Outcome |
 |---|---|
@@ -71,7 +71,7 @@ Three of these margins need a caution.
   it. A's is 38 to 64 times larger for Na⁺.
 - **S's flow at rest is a little larger than C⁺'s,** by 4 to 6 % at 0.1 M and by 14 to 25 % at 1 M,
   and it falls to the finest mesh as C⁺'s does. At 0.1 M almost all of the excess lies outside the
-  lumen, where the ratio is 1.00 to 1.01 ([results/rest-lumen.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/rest-lumen.csv)). At 1 M
+  lumen, where the ratio is 1.00 to 1.01 ([results/rest-lumen.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/rest-lumen.csv)). At 1 M
   the lumen's own ratio is 1.08 to 1.14. Why the coupling raises the discretisation's flow at rest
   was not investigated.
 - **Newton takes the same path.** S and C⁺ take 45 iterations each at 0.1 M and 42 each at 1 M, as A
@@ -79,7 +79,7 @@ Three of these margins need a caution.
 
 ### The shift from v1
 
-K1 on the working mesh. [results/shift.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/shift.csv) has both signs of the bias, which
+K1 on the working mesh. [results/shift.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/shift.csv) has both signs of the bias, which
 agree to 0.1 percentage points.
 
 | Salt | Bias | Model | Current | Transport number | Flow | Na⁺ at the wall | Share of the current within 0.5 nm |
@@ -112,7 +112,7 @@ Rung 3 tests. Nothing here judges it.
 
 ### The salt flux between unequal reservoirs
 
-K3, by the reaction flux ([results/k3.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/k3.csv)).
+K3, by the reaction flux ([results/k3.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/k3.csv)).
 
 | Model | Reversal bias | Salt flux there, against A's | Salt flux at zero applied bias, against A's | Current at zero applied bias |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ the measured one, as the brief explains.
 ### The stabilised modes
 
 **The bias vanishes (T1).** The bias of the current on P at −0.05 C/m² and +50 mV, with the
-disagreement of the two routes as its uncertainty ([results/modes.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/modes.csv)).
+disagreement of the two routes as its uncertainty ([results/modes.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/modes.csv)).
 
 | Wall size | Mode | A | C⁺ | S | S over A |
 |---|---|---|---|---|---|
@@ -152,7 +152,7 @@ disagreement of the two routes as its uncertainty ([results/modes.csv](https://g
   all three models, so `slcw` and `sl` are one mode there.
 
 **The rescue (T2).** P at 1.0 nm and −0.12 C/m², to +50 mV
-([results/rescue.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/rescue.csv)).
+([results/rescue.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/rescue.csv)).
 
 | Model | `none` | `sl` | `slcw` | Current under `sl` and `slcw` |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ disagreement of the two routes as its uncertainty ([results/modes.csv](https://g
 ### What a stabilised mode costs the state of rest
 
 K1 at zero bias. `sl` and `slcw` agree to five digits here, because the crosswind is off, so one
-column stands for both. [results/rest-modes.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/rest-modes.csv) adds the third level and
+column stands for both. [results/rest-modes.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/rest-modes.csv) adds the third level and
 Cl⁻.
 
 | Salt | Mesh | Model | Spread of Na⁺, `none` | Under a mode | Rest norm in 10⁻⁴, `none` | Under a mode |
@@ -195,7 +195,7 @@ by 2 to 38 %. It raises A's rest norm at 0.1 M by 21 to 31 % and leaves it as it
 
 ### The cost of a Newton step
 
-T4's runs had the machine to themselves ([results/timing.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/timing.csv)). The table gives
+T4's runs had the machine to themselves ([results/timing.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/timing.csv)). The table gives
 the median wall time of one step.
 
 | Case | Mode | A | C⁺ | S | C⁺ and S over A | S over C⁺ |
@@ -213,7 +213,7 @@ the median wall time of one step.
   under `slcw`. Whether that is acceptable is the author's question.
 
 The next table breaks a step on K1 at 0.1 M into its parts, in seconds
-([results/profile.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/profile.csv)). The slots are parts of the linearisation, each
+([results/profile.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/profile.csv)). The slots are parts of the linearisation, each
 assembled alone, so they do not sum to it exactly.
 
 | Mode | Model | Linearise | Flux slot | Streamline | Crosswind | Body force | Other slots | Factor and solve | One residual | Gates |
@@ -252,7 +252,7 @@ lumen's. The brief defines it over the whole fluid, which R1 uses, and R1 holds 
 
 ## The pilot and the checks
 
-[results/pilot.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/pilot.txt), as committed before the marks:
+[results/pilot.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/pilot.txt), as committed before the marks:
 
 ```text
 The pilot, on A alone: P at 0.5 M and +50 mV
@@ -270,7 +270,7 @@ The pinned configuration:
 Pinned: (1.0, -0.12)
 ```
 
-[results/checks.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/checks.txt), as committed before the marks:
+[results/checks.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/checks.txt), as committed before the marks:
 
 ```text
 Checks on the law, no solve
@@ -292,7 +292,7 @@ solve's units.
 
 ## How the models were built
 
-The extension is one file, [extension/nanopnp_spike5b.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/extension/nanopnp_spike5b.py). It
+The extension is one file, [extension/nanopnp_spike5b.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/extension/nanopnp_spike5b.py). It
 registers three models through the `model` door and one mode through the `stabilisation` door.
 
 | Model | `physics.model` | Built as |
@@ -348,7 +348,7 @@ model's own nor a different Péclet diagnostic was needed for the right numbers.
 
 ### Patches
 
-No file of `src/` changed. For P alone, [scripts/lab.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/scripts/lab.py) replaces
+No file of `src/` changed. For P alone, [scripts/lab.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/scripts/lab.py) replaces
 `nanopnp.solve.state.wall_distance` in its own process, under the ruling below. A's numbers on K1, U
 and K3 come from the unpatched program.
 
@@ -365,7 +365,7 @@ bound moved. The parent session records the ruling in `ruling-1.md` on its own b
 
 - **The cost to A.** Against the unpatched program, where its gate accepts the mesh, A's current
   under `none` is 0.71 % higher at 0.4 nm and 0.63 % lower at 0.2 nm
-  ([results/own-distance.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/own-distance.csv)). The substituted field's least value lies
+  ([results/own-distance.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/own-distance.csv)). The substituted field's least value lies
   between 5 × 10⁻⁶ and 3 × 10⁻⁵ nm.
 - **What had been seen before the pilot.** To find the cause, A was solved on P at library level
   under three wall distances, before the ruling and the pilot. C⁺ and S had not been solved at all.
@@ -398,7 +398,7 @@ stopped at `NUM-26`. The extension last changed before the committed run of the 
 
 **4. The scripts changed three times after the pilot.** The scorer gained T1's uncertainties before S ran
 on P. `run.py` gained one reported solve, A under `sl` at T2's configuration, after the marks. The
-diagnosis of the rest norm, [scripts/rest_lumen.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/scripts/rest_lumen.py), was also added after
+diagnosis of the rest norm, [scripts/rest_lumen.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/scripts/rest_lumen.py), was also added after
 them. None of the three changes a mark. The marks but T4 were first computed in memory from the
 stored records, to decide whether candidate M was needed. `score.py` later wrote the same
 comparisons from the same records.
@@ -486,10 +486,10 @@ spike $SPIKE/scripts/score.py --work $WORK/runs --timed $WORK/timed
 spike $SPIKE/scripts/rest_lumen.py --work $WORK/rest-lumen
 ```
 
-- [results/runs.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/runs.csv) has one row for each point of every path, with its measures
+- [results/runs.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/runs.csv) has one row for each point of every path, with its measures
   and its manifest's hash. T4's timed runs repeat some of those points and come last in the file.
   Another process gives another hash for C⁺ and S, for the reason above.
-- `run.py` appends to [results/core-hours.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/core-hours.csv) and skips a setup that
+- `run.py` appends to [results/core-hours.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/core-hours.csv) and skips a setup that
   `$WORK` already records.
 
 **Core-hours:** About 3.5 of the 24 allowed. Rows without a wall time are totals or estimates of
@@ -503,13 +503,13 @@ species* stands, and every mark recomputed to the same outcome. This section add
 caveats, all of which this session accepts, and what it confirmed of each. Nothing above has changed
 except the paragraph near the top that points here, and no earlier file of `results/` has changed.
 
-To confirm the caveats, [scripts/after_check.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/scripts/after_check.py) solved P at two more of the
+To confirm the caveats, [scripts/after_check.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/scripts/after_check.py) solved P at two more of the
 brief's candidate configurations and ran T4's timed solves a second time, for about 0.4 core-hours.
 
 ### T2 is one configuration, and `sl` is the more robust rescue
 
 Newton iterations in total on P's path, and where a path stopped
-([results/after-check-rescue.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/after-check-rescue.csv)). The first row is T2's own.
+([results/after-check-rescue.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/after-check-rescue.csv)). The first row is T2's own.
 
 | Configuration | Mode | A | C⁺ | S |
 |---|---|---|---|---|
@@ -565,7 +565,7 @@ and a slow one, and the models were not caught in the two equally. The second ru
   be used.
 
 **The raw step times are now committed.** T4 could not be recomputed from the first commit, which
-held medians alone. [results/after-check-step-times.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/results/after-check-step-times.csv) holds
+held medians alone. [results/after-check-step-times.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/results/after-check-step-times.csv) holds
 every step of both runs, and the medians of its run 1, without each solve's first step, are those of
 `timing.csv`. The column `steps` of `timing.csv` says 24 for P where the median is over 25 steps,
 because the scorer subtracted a first step from the one solve that takes none. No mark reads it.
@@ -576,7 +576,7 @@ because the scorer subtracted a first step from the one solve that takes none. N
   the cap of 3 nm and the measured minimum, and it lists no deviation for the distance, so it reads
   as a run on the program's own field. Under `FR-25` a manifest has to record every switch set away
   from the default, so P's manifests cannot reconstruct P's runs by themselves. That takes this
-  report's first departure, with [scripts/lab.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5b-coupled-flux/scripts/lab.py) at the commit that the manifest's
+  report's first departure, with [scripts/lab.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5b-coupled-flux/scripts/lab.py) at the commit that the manifest's
   `nanopnp` version names. The solve key does not hold the substitution either, which is why P has a
   store of its own.
 - **Every manifest's hash changes from run to run, v1's included,** because the hash covers the solve's

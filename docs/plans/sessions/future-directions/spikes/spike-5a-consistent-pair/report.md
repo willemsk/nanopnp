@@ -11,7 +11,7 @@ run's record now accepts a linear rung, which K4's ladder holds and K1 to K3 do 
 
 ## The marks
 
-Each bound is the brief's, and [results/marks.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/marks.csv) holds every comparison. The
+Each bound is the brief's, and [results/marks.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/marks.csv) holds every comparison. The
 table gives the value closest to its bound.
 
 | Mark | What it holds | Closest to its bound | Bound | Outcome |
@@ -40,13 +40,13 @@ Two of these margins need a caution.
 - **S1 on K1 is met at a coarser wall by little.** At the first level, which S1 leaves out, C's
   spread for Na⁺ at 0.1 M is 0.0097.
 
-![The spread of Na⁺ potential against the wall's element size](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/spread.png)
+![The spread of Na⁺ potential against the wall's element size](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/spread.png)
 
-![The velocity norm at zero bias against the wall's element size](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/rest-norm.png)
+![The velocity norm at zero bias against the wall's element size](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/rest-norm.png)
 
 ## The registered expectations
 
-[results/expectations.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/expectations.csv) holds each one at each place.
+[results/expectations.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/expectations.csv) holds each one at each place.
 
 | Expectation | Outcome |
 |---|---|
@@ -74,7 +74,7 @@ the control: at that level its norm is still 29 times A's.
   permittivity's jump there, and its offsets are 3 to 48 times smaller. The flow at rest is not
   concentrated at the rims: within 0.5 nm of them lies 7 % of C's squared velocity on K1 at 0.1 M, and
   13 to 19 % at 1 M. This is a diagnosis made after the marks
-  ([results/rims.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/rims.csv)) and changes none of them. It is true of the velocity and not
+  ([results/rims.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/rims.csv)) and changes none of them. It is true of the velocity and not
   of its source (*After the independent check*, point 2).
 - **The current densities do not tell the models apart.** The table gives the root mean square over
   the lumen's core at zero bias, on K1 at 0.1 M for Na⁺, in 10⁵ A/m². It is not zero in any model, it
@@ -97,7 +97,7 @@ the control: at that level its norm is still 29 times A's.
 
 ### The shift from v1
 
-K1 on the working mesh, at +50 mV. [results/shift.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/shift.csv) has ±50 and ±150 mV; the
+K1 on the working mesh, at +50 mV. [results/shift.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/shift.csv) has ±50 and ±150 mV; the
 two signs agree to within 0.2 percentage points.
 
 | Salt | Model | Current | Transport number | Flow | Na⁺ at the wall |
@@ -143,7 +143,7 @@ low at 1 M.
 ### K4: ClyA at 0.5 M and +50 mV
 
 K4 was reached: C converged from A's ladder solution in 6 iterations, with no forced step.
-[results/k4.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/k4.csv) holds the four models.
+[results/k4.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/k4.csv) holds the four models.
 
 | Model | Current | Transport number | Flow | Iterations |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ size as the whole run's ratio, and its measure is not recorded, so the two are n
 
 ## The checks
 
-[results/checks.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/checks.txt), as committed before the marks:
+[results/checks.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/checks.txt), as committed before the marks:
 
 ```text
 Checks on solves: K1, 0.1 M, +50 mV from zero bias, the working mesh, tolerance 1e-8
@@ -199,7 +199,7 @@ K2 at a manufactured state, and need no solve:
 
 ## How the models were built
 
-The extension is one file, [extension/nanopnp_spike5a.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/extension/nanopnp_spike5a.py), which
+The extension is one file, [extension/nanopnp_spike5a.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/extension/nanopnp_spike5a.py), which
 registers each model as a `Registrar.variant` of `epnp-ns`.
 
 | Model | `physics.model` | `dielectric_gradient_forces` | Terms added to `epnp-ns` |
@@ -247,7 +247,7 @@ the same place would inherit the error, which Spike 5b has to check.
 ### Patches
 
 No file of `src/` changed, so A's and B's numbers come from unpatched source. For K4 alone,
-[scripts/k4.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/scripts/k4.py) removes `model.model` from `nanopnp.solve.state.SPACE_KEYS` in its own
+[scripts/k4.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/scripts/k4.py) removes `model.model` from `nanopnp.solve.state.SPACE_KEYS` in its own
 process, after A has been solved in another. The door's shortcoming is the fourth limit above.
 
 ### Departures from the brief
@@ -333,9 +333,9 @@ done
 spike $SPIKE/scripts/k4.py --work $WORK/k4 --collect
 ```
 
-- [results/runs.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/runs.csv) has one row for each solve of K1 to K3, with its measures and
-  its manifest's hash, and [results/k4.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/k4.csv) has K4's.
-- `run.py` appends to [results/core-hours.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/core-hours.csv) and skips a task that `$WORK`
+- [results/runs.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/runs.csv) has one row for each solve of K1 to K3, with its measures and
+  its manifest's hash, and [results/k4.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/k4.csv) has K4's.
+- `run.py` appends to [results/core-hours.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/core-hours.csv) and skips a task that `$WORK`
   already records.
 
 **Core-hours:** 2.8 of the 24 allowed, rounded up. K1 to K3 took 1.8 and K4 took 0.7 of its 6. The
@@ -350,14 +350,14 @@ mark; its record is `check.md` on that session's branch. It asked for the points
 it was measured after the verdict and lies outside every mark. No mark and no stored result has
 changed. The earlier text has changed only by the references that lead here.
 
-The new runs are those of [scripts/after_check.py](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/scripts/after_check.py), in a store of their own.
+The new runs are those of [scripts/after_check.py](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/scripts/after_check.py), in a store of their own.
 `scripts/lab.py` gained the fifth level's mesh for them. They took about 0.8 core-hours, which brings
 the spike to about 3.6 of its 24.
 
 ### 1. S3's bound of three depends on the mesh
 
 A fifth level of K1 halves the sizes again, to `maxh_nm` 0.25 and `wall_h_nm` 0.0125.
-[results/after-check.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/after-check.csv) holds the six solves, and they reproduce every
+[results/after-check.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/after-check.csv) holds the six solves, and they reproduce every
 number that the check gave.
 
 | Salt | Rest norm of A | Of E | Of C | C over A | C's spread, Na⁺ |
@@ -374,7 +374,7 @@ number that the check gave.
 ### 2. The source of C's flow at rest is at the rims
 
 `rims.csv` holds the velocity alone, so it can neither confirm nor contradict this finding. The stored
-solutions can. [results/after-check-source.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-5a-consistent-pair/results/after-check-source.csv) splits the body force
+solutions can. [results/after-check-source.csv](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-5a-consistent-pair/results/after-check-source.csv) splits the body force
 into a gradient, which the pressure can balance, and the part out of equilibrium, `−Σ_i c_i ∇μ̃_i`. It
 then solves the Stokes flow that this part drives alone, on the solution's own mesh and viscosity. The
 same solve with the model's whole force gives the recorded rest norm back to within 0.12 %.

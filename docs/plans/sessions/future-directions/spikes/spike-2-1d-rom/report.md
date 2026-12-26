@@ -94,14 +94,14 @@ reference error.
 | 0.3 | 191 | 137 | 95 | 34 | 15 | 9 |
 | 1 | 46 | 22 | 14 | 6 | (3) | (2) |
 
-![Spearman's rho of the index, V1, V2 and V3 against the 2D reference, in each cell of concentration and radius, for G/V0, the cation transport number and the electro-osmotic flow](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/cells.png)
+![Spearman's rho of the index, V1, V2 and V3 against the 2D reference, in each cell of concentration and radius, for G/V0, the cation transport number and the electro-osmotic flow](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2-1d-rom/results/cells.png)
 
 V3's ρ on `G`/V0 is 0.85 or more in all 15 cells at radii of 1 nm and below. It falls to between
 0.68 and 0.82 at 2 nm, and to between 0.09 and 0.61 at 3.5 and 5 nm. The second range drops the
 narrow radii, where V3 does best, so V3 fails by more there. On `Q`, the variants rank poorly within
 the wide cells at 0.01 M, where the index stays above 0.9.
 
-![G/V0 of V1, V2 and V3 against that of the 2D reference, on logarithmic axes, coloured by concentration](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2-1d-rom/results/conductance.png)
+![G/V0 of V1, V2 and V3 against that of the 2D reference, on logarithmic axes, coloured by concentration](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2-1d-rom/results/conductance.png)
 
 ## Why V3 fails
 

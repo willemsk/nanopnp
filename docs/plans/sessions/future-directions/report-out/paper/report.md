@@ -1,11 +1,11 @@
 # What the spikes taught us about nanopnp after version 1
 
 **Status:** report of the eight studies, or *spikes*, that prepared the replan, written as a
-paper under [brief-paper.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/report-out/brief-paper.md). It is planning only and sets no requirement:
+paper under [brief-paper.md](https://github.com/willemsk/nanopnp-spikes/blob/main/reports/2026-12-fd-future-directions/record/brief-paper.md). It is planning only and sets no requirement:
 `SPECIFICATION.md` always governs. The sources of its numbers and equations are in
-[sources.md](sources.md), and the figures are listed in [figures.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/report-out/paper/figures.md).
-The branches and commits that it cites are in
-[willemsk/nanopnp-spikes](https://github.com/willemsk/nanopnp-spikes), with every script and result.
+[sources.md](sources.md), and the figures are listed in [figures.md](https://github.com/willemsk/nanopnp-spikes/blob/main/reports/2026-12-fd-future-directions/paper/figures.md).
+Every script and result is in
+[willemsk/nanopnp-spikes](https://github.com/willemsk/nanopnp-spikes).
 
 ## Summary
 
@@ -4884,24 +4884,23 @@ counts an hour of the faster L4 as 1.5 hours of a T4.
 | Production: third wall, large box | L4 | 6.46 | 9.69 | 17.6 |
 | Total | | 53.6 | 78.2 | 139.1 |
 
-**Where everything is.** The files of a spike are in
-`docs/plans/sessions/future-directions/spikes/<folder>/`. Table E.3 gives the commit of its
-report and results. The briefs, the rulings and most of the independent checks (`check.md`) are
-on the branch `claude/festive-allen-gqh2w1` at `7c190b1`, the check of Spike 2b at `3c4d132` and
-that of Spike 4 at `5c3efe9`.
+**Where everything is.** The files of a spike are in `spikes/<folder>/` of the repository
+[willemsk/nanopnp-spikes](https://github.com/willemsk/nanopnp-spikes): its brief, rulings, report,
+independent check (`check.md`), scripts and results. Table E.3 also gives the commit of its report
+and results, on the branch of nanopnp where it ran. Those branches are not kept.
 
-**Table E.3.** Reports and results. Each branch is named `claude/` followed by the folder.
+**Table E.3.** Reports and results.
 
 | Spike | Folder | Commit | Open first |
 |---|---|---|---|
-| 1 | `spike-1-adjoint` | `3dbeea8` | `report.md`; `results/marks.json`; `results/tables.md` |
-| 2 | `spike-2-1d-rom` | `9e12d25` | `report.md`; `results/reference.csv`; `results/rom.csv`; `results/after-check.txt` |
-| 2b | `spike-2b-mouth-terms` | `271764f` | `report.md`; `results/scores.md`; `results/recheck.txt` |
-| 3 | `spike-3-open-pore-route` | `87110b6` | `report.md`; `results/verdict.json`; `results/marks-landscape.csv` |
-| 4 | `spike-4-md-calibration` | `9d404b2` | `report.md`; `results/analysis/` |
-| 5a | `spike-5a-consistent-pair` | `b7869d9` | `report.md`; `results/marks.csv`; `results/after-check.csv` |
-| 5b | `spike-5b-coupled-flux` | `08427d0` | `report.md`; `results/marks.csv`; `results/after-check-rescue.csv` |
-| 5c | `spike-5c-species-buffer-cost` | `542fe70` | `report.md`; the three files `results/marks-*.csv`; `results/buffer/dilute-diagnosis.json` |
+| 1 | `spike-2026-12-fd-1-adjoint` | `3dbeea8` | `report.md`; `results/marks.json`; `results/tables.md` |
+| 2 | `spike-2026-12-fd-2-1d-rom` | `9e12d25` | `report.md`; `results/reference.csv`; `results/rom.csv`; `results/after-check.txt` |
+| 2b | `spike-2026-12-fd-2b-mouth-terms` | `271764f` | `report.md`; `results/scores.md`; `results/recheck.txt` |
+| 3 | `spike-2026-12-fd-3-open-pore-route` | `87110b6` | `report.md`; `results/verdict.json`; `results/marks-landscape.csv` |
+| 4 | `spike-2026-12-fd-4-md-calibration` | `9d404b2` | `report.md`; `results/analysis/` |
+| 5a | `spike-2026-12-fd-5a-consistent-pair` | `b7869d9` | `report.md`; `results/marks.csv`; `results/after-check.csv` |
+| 5b | `spike-2026-12-fd-5b-coupled-flux` | `08427d0` | `report.md`; `results/marks.csv`; `results/after-check-rescue.csv` |
+| 5c | `spike-2026-12-fd-5c-species-buffer-cost` | `542fe70` | `report.md`; the three files `results/marks-*.csv`; `results/buffer/dilute-diagnosis.json` |
 
 The questions of the spikes come from the overview [00-overview.md](../../00-overview.md) and the
 replan from [01-project-replan-input.md](../../01-project-replan-input.md). The corrected

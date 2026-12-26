@@ -135,7 +135,7 @@ difference in force.
 | 0.7 | +25 mV, −4 e | 7.52 | 1.00 | 0.482 | 1.059 **undecided** | −7.52 | −7.04 | −6.46 | 0.387 | 0.540 |
 | 0.7 | +100 mV, −4 e | 30.05 | 1.00 | 2.070 **fails** | 4.332 **fails** | −30.05 | −27.98 | −25.72 | 1.032 | 1.714 |
 
-![Energy landscapes of the reference and of both force routes](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/results/landscapes.png)
+![Energy landscapes of the reference and of both force routes](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-3-open-pore-route/results/landscapes.png)
 
 Wherever the sphere is charged, the largest difference stands at the far end, +14 nm, because the
 error accumulates along the pore. At the ratios 0.1 and 0.2 the error in the force has one sign at all
@@ -198,7 +198,7 @@ after the comparison and does not enter the verdict.
 | C2 | 0.5 | holds | holds | holds | holds | undecided |
 | C2 | 0.7 | holds | holds | holds | holds | holds |
 
-![Current blockade of the reference and of both current routes](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-3-open-pore-route/results/blockades.png)
+![Current blockade of the reference and of both current routes](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-3-open-pore-route/results/blockades.png)
 
 - **C2 is right about the volume.** For the uncharged sphere at the centre it gives 0.046, 0.38, 1.33,
   6.75 and 21.1 % against 0.052, 0.42, 1.41, 6.74 and 20.5 %. C1 gives 0.60 to 0.68 of the reference

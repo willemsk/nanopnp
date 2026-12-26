@@ -33,7 +33,7 @@ A failed mark is in bold. M1 to M3 give the pooled ρ, the median over scored ce
 scored cell; the lowest cell counts only for M1. M4 gives the mean recall and the largest regret for
 each objective in turn: the largest `G`/V0, `t₊` and `Q`, then the largest `t₊` among designs with
 `G` at or above the median. `Q` does not count towards M4. M5 gives the difference in pooled ρ from
-the index, with its 95 % interval. [results/scores.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/scores.md) holds everything the
+the index, with its 95 % interval. [results/scores.md](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/results/scores.md) holds everything the
 scorer printed.
 
 ### Against the corrected reference, which gives the verdict
@@ -130,13 +130,13 @@ errors, with the two unscored cells in brackets:
 | 0.2 | 157 | 121 | 70 | 36 | 19 | 14 |
 | 0.6 | 69 | 45 | 18 | 8 | (4.1) | (3.1) |
 
-![Spearman's rho of the index, V3, W1 and W2 against the 2D reference, in each cell of concentration and radius, for G/V0, the cation transport number and the electro-osmotic flow](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/cells.png)
+![Spearman's rho of the index, V3, W1 and W2 against the 2D reference, in each cell of concentration and radius, for G/V0, the cation transport number and the electro-osmotic flow](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/results/cells.png)
 
 ## The errors in value
 
 These enter no mark. The table gives, for ln(model/reference) against the corrected reference, the
 median, the 95th percentile of the magnitude and the share of designs too high.
-[results/errors.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/errors.md) has V0, the extremes and the uncorrected reference.
+[results/errors.md](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/results/errors.md) has V0, the extremes and the uncorrected reference.
 
 | Range | Model | `G` | `t₊` | `Q` |
 |---|---|---|---|---|
@@ -157,7 +157,7 @@ median, the 95th percentile of the magnitude and the share of designs too high.
 - **On `t₊` the 95th percentile of the absolute error** is 0.046 for W1 and V3 and 0.051 for W2 on
   the whole set.
 
-![G/V0 of V3, W1 and W2 against that of the 2D reference, on logarithmic axes, coloured by concentration](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/conductance.png)
+![G/V0 of V3, W1 and W2 against that of the 2D reference, on logarithmic axes, coloured by concentration](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/results/conductance.png)
 
 ## Where W2 loses designs, and how firm the classes are
 
@@ -196,7 +196,7 @@ the brief's nominal 1 % the passes would not be safe. The error then widens the 
 **Why V3 fails again.** Charging a pore from 0 to −0.1 C/m² raises `G` in 71 of the reference's 72
 pores. V3 lowers it in 28 of those, W2 in one and W1 in none. At −0.1 C/m² and 0.02 M, V3 makes the
 mouths 1.6 to 2.2 times too resistive, W1 0.7 to 0.9 times and W2 1.0 to 1.15 times
-([results/series.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/series.md)).
+([results/series.md](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/results/series.md)).
 
 ## What it means for Tier B's Level 1
 
@@ -268,7 +268,7 @@ routes to the current agree to 9 × 10⁻⁷. No sweep aborted, so none was repe
 
 ### The models' checks
 
-All five pass ([results/checks.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/checks.txt)) and were committed with the models.
+All five pass ([results/checks.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/results/checks.txt)) and were committed with the models.
 
 | Check | Largest departure | Limit |
 |---|---|---|
@@ -277,7 +277,7 @@ All five pass ([results/checks.txt](https://github.com/willemsk/nanopnp-spikes/b
 | 3. A flow of bulk salt adds nothing to the current, for three values of `q₁` | 3.3 × 10⁻¹⁶ | 10⁻¹² |
 | 4. `f` at an enrichment of 1, 100 and 0.01 | 2.7 × 10⁻⁷ | 10⁻⁵ |
 | 4. `f` with the intervals doubled, both ions of all 408 designs | 1.7 × 10⁻⁷ | 10⁻⁴ |
-| 5. The 80 numbers [development.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/development.md) prints, on Spike 2's designs | 0 | 0.002 |
+| 5. The 80 numbers [development.md](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/development.md) prints, on Spike 2's designs | 0 | 0.002 |
 
 W1 and W2 were written from the brief and not from the development script.
 
@@ -299,7 +299,7 @@ than 1 % in 40 designs.
 
 ### The mouths' seams
 
-None is faulty, so no thickness was raised ([results/mouth-checks.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/mouth-checks.txt)).
+None is faulty, so no thickness was raised ([results/mouth-checks.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/results/mouth-checks.txt)).
 The check covered every geometry before any solve, and the seams of all 38 meshes afterwards. The
 factorial's 72 geometries are 25 distinct shapes, because the reservoir's rule does not depend on
 the concentration from 0.06 M upwards. The check finds the fault in two shapes known to have it.
@@ -308,7 +308,7 @@ the concentration from 0.06 M upwards. The check finds the fault in two shapes k
 
 `recheck.py` recomputes M1, M2, M4 and M5's difference with SciPy and imports nothing of `score.py`.
 It returns every number and every class above, against both references
-([results/recheck.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/results/recheck.txt)). Before the reference was scored, `score.py` was also
+([results/recheck.txt](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/results/recheck.txt)). Before the reference was scored, `score.py` was also
 run on Spike 2's designs, where it returned that spike's published marks for V3.
 
 ## Departures from the brief
@@ -330,7 +330,7 @@ None changes a design, a model, a mark or a limit.
 
 ### The lines changed in the copy of `score.py`
 
-[score.diff](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/score.diff) holds every changed line. By the line numbers of the new file:
+[score.diff](https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-2b-mouth-terms/score.diff) holds every changed line. By the line numbers of the new file:
 
 | The brief's change | Lines |
 |---|---|
