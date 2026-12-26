@@ -1,0 +1,14 @@
+/* The composer round's boards: two other ways to put a physics model together from its terms, drawn in the library
+   round's frame. Not the shell: boards to judge where the terms stand and how one is taken in or left out. */
+@import url("../library/board.css");
+
+.math { background: var(--canvas-plot); }
+.math .katex { font-size: 1.05em; }
+.switch { display: inline-flex; vertical-align: middle; align-items: center; gap: 6px; white-space: nowrap; }
+.switch::before { content: ""; box-sizing: border-box; width: 26px; height: 14px; border-radius: 7px; border: 1px solid var(--control-edge); background: radial-gradient(circle at 6px 50%, var(--control-edge) 0 4px, transparent 4.5px); }
+.switch.on::before { border-color: var(--accent); background: radial-gradient(circle at 18px 50%, var(--accent-ink) 0 4px, transparent 4.5px), var(--accent); }
+.lock { display: inline-flex; vertical-align: middle; align-items: center; gap: 5px; color: var(--muted); white-space: nowrap; }
+.unverified { border: 1px solid var(--warn); border-radius: 4px; padding: 0 6px; color: var(--warn); font-size: 12px; font-weight: 600; }
+.stacked { padding: 5px 10px; }
+.stacked label { display: block; margin-bottom: 3px; font-size: 12.5px; }
+.stacked .box { display: inline-flex; min-width: 90px; }

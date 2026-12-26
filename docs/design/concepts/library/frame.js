@@ -29,7 +29,7 @@
     title.className = "titlebar";
     title.innerHTML =
       '<b>nanopnp</b><span class="menus"><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Help</span></span>' +
-      `<span class="where"><b>2wcd</b> <span class="muted">› ${label}</span></span>` +
+      `<span class="where"><b>${screen.dataset.project || "2wcd"}</b> <span class="muted">› ${label}</span></span>` +
       `<span class="right"><span class="pill"><span class="changed">◆</span> ${screen.dataset.changed || "4"} changed</span>` +
       '<span class="pill">Commands <kbd>Ctrl K</kbd></span></span>';
     const bar = document.createElement("nav");

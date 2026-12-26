@@ -1,6 +1,6 @@
 # WP8.18 — The composer's tool
 
-**Status: planned, not started, 26 December 2026.** Written by Fable 5.2 at high, for the package's signals
+**Status: in progress, 26 December 2026.** Written by Fable 5.2 at high, for the package's signals
 (RUL-p927-1, RUL-p927-2): one helper drafted it (`docs: WP8.18 plan draft`) and, resumed with the author's answers,
 finished it; a fresh helper on Fable 5.2 at high, the author's choice, fixed the findings of
 [the plan's review](../../code_reviews/wp8.18.md).
@@ -8,7 +8,7 @@ Lanes where they pay and a stack of linked pull requests are the author's answer
 RUL-p986-1). It inherits the Phase 8 plan's entry and its criteria 4, 10 and 12, [the audit's ledger](audit-ledger.md)
 (4.4-1), [the kernel's design](../../design/kernel.md) and [the design document](../../design/workbench.md)'s *Later
 tools*. Its rulings are
-[RUL-8.18-1 and RUL-8.18-2](../../../specification/history/wp8.18-the-composers-tool.md).
+[RUL-8.18-1 to RUL-8.18-6](../../../specification/history/wp8.18-the-composers-tool.md).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.18 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer, and where this plan disagrees with it, the plan is wrong.
@@ -59,8 +59,9 @@ item amends the clause of the behaviour it builds.
 | D9. The design round | The first cut working on the charged tube of the shipped states, in five states (as shipped, a term left out, the flow off, refused beside the ladder, shared by two studies) and a sixth with a package's term added, beside two drawn boards of other designs (a table of terms; a builder of two columns), as one digest of cards; then at most two calls of questions on what stays open; the rulings as rows of the design document; the screens built as ruled; a closing digest of what the round changed | AJ8 and RUL-P8.3-5, the composer's tool keeps its round; WB-38; ruled by the author (RUL-8.18-2) |
 | D10. Where a composed model lives | It is the physics model being edited, a project item like any other: made, forked, shared and taken from a library as WB-134 to WB-136 say. The Library's *Description* and *Before the run* name the terms left out and added. Choosing another registered model drops the list and says so in its notice, with *Undo* | WB-134, WB-136, WB-142; the design document's *Later tools*, amended in item 11: a composed model is a project's physics model, not a seventh name in the list of registered models; decided by the plan |
 | D11. Verification | VER-127, Tier 1: the equal key and terms of D5, each refusal of D3 and D4, the fit, the records and the composed declaration's two differences. VER-128, Tier 2, from case files: without Advection the ion fields are those of `pnp`; without Body force there is no flow; a package's single term reproduces VER-85's closed form. VER-129: the chips, on the server, in component tests and in one browser test, amended by the round's rulings | FR-40 ("its own Tier 1 and Tier 2 tests"); the Phase 8 plan's criterion 10; RUL-p827-3; decided by the plan |
-| D12. Delivery | A stack: part 1 (items 1 to 5: the library, with the case key, the registry, the door, the manifest, VER-127 and VER-128), part 2 (items 6 to 17: the tool, with the first cut, the round, the screens as ruled, VER-129, the guide and the records), bottom to top | Part 1 passes the gate alone and is read without a screen; ruled by the author (RUL-p986-1) |
+| D12. Delivery | A stack: part 1 (items 1 to 5: the library, with the case key, the registry, the door, the manifest, VER-127 and VER-128), part 2 (items 6 to 19: the tool, with the first cut, the round, the screens as ruled, VER-129, the guide and the records), bottom to top | Part 1 passes the gate alone and is read without a screen; ruled by the author (RUL-p986-1) |
 | D13. Lanes | Serial | Part 1: serial 175 min, lanes 170 min, the reference and the extension guide beside item 2. Part 2: serial 190 min, lanes 165 min, the boards beside the first cut. Each saves under 30 min; the first cut's page reads its server's recorded answers, so point 3 of *Can it be split* fails for the larger split; ruled by the author (RUL-p722-1) and decided by the plan |
+| D14. What part 1's review left open | Both findings are fixed in part 2: item 18 refuses a package's variant whose term can never fit its base, and item 19 keeps the momentum from being shown with a zero force while the solve applies one | [The review](../../code_reviews/wp8.18-2.md); ruled by the author (RUL-8.18-3, RUL-8.18-4). The round settled how item 19 does it: the screen names the force |
 
 ### Grounding
 
@@ -451,10 +452,56 @@ is `on` with the write `{field: "out", value: <the names then out>}` or stands `
 which `render_workbench.py` hands to its server; if the server does not load it, draw that card as a third board.
 Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`, on `board.css`.
 
+  > **Outcome — seven states, and four faults that the round's work found.** The package's terms are a fixture of
+  > the renderer's own, `composer_terms.py`, which a server marked `terms` alone installs, because the fixture
+  > distribution of `tests/conftest.py` holds no term that states a force. A seventh state, `composer-force`, shows
+  > such a force with Body force out: the solve applies it while the momentum is written with a zero force.
+  > `composer-left-out` and `composer-force` are 1100 and 1200 pixels high, so that one shot holds an equation and
+  > the lists below it. Fixed on the way: *Equations* stopped on a list of parts alone, which presses reach only
+  > from a list that the solve already refuses; a package's symbol **f**₂ was written **0**₂ while Body force was
+  > out; an unverified chip's name did not begin with the words it shows; and `shoot.cjs` ignored
+  > `NANOPNP_CHROMIUM`. The digest has 11 cards (`docs/design/composer/round-1/`), published on a private page at
+  > `https://claude.ai/artifact/GZrd2ipqhUVpsEFoHWqBBR`. In the seven states, light and dark, K1, K2 and the cut
+  > boxes pass.
+
+**Item 12, the screens as ruled** (RUL-8.18-5, RUL-8.18-6; WB-156, WB-157). `EquationsScene.out` and `offered` give way
+to `offers`, a list of `TermOffer(term, latex, goes, package)`. `EquationBlock` gains `switches`, and `EquationTerm` a
+`switch`, a `TermSwitch` with what `_Form.field` says of the path. `physics/coupled.py:equations_of(term)` derives from
+the slots which essential terms' equations a term adds to, and `switch_equation(record)` which equation a switch is set
+at: the momentum's where the switch changes the momentum or no equation, else the first it changes. So Flow, Inertia,
+Variable density and Dielectric forces stand at Momentum, and Density continuity at Velocity continuity. An essential
+term out of force keeps its block, with an empty `latex` and a note, and a model with no momentum has that block too, for
+its locked switches. A switch of one term, set at an equation that the term adds to, is that term's chip; any other has a
+chip of its own, which its terms' chips lead to. A term out of force whose switch stands at its equation is in the column
+too, with a link to the switch in place of *Add*. The form's note `composed` has the action `terms:all`. In
+`commands.ts`, `focusField` looks for a path that no form holds in the view that sets it (`data-control`).
+
+**Item 18, the variant's fit.** `coupled_variant` refuses an added term for which `_unfit(term, declaration(of))` gives
+a reason, in a sentence that names the variant, the term, the base and the reason, and says to add the term to a model
+that has the flow, or to leave out the part that needs it. A term that is out under one setting of its base and in force
+under another, such as a force in a variant of `pnp-ns`, stays accepted. The variant `pnp-pushed` of
+`tests/tier1/pipeline/test_case_terms.py` is of `pnp` today, so its test takes `pnp-ns` with `physics.flow: false`.
+VER-127 (d), §5.5's NOTE on the door and `docs/guide/extensions.md` say so in the same commit. A refusal at registration
+stops nanopnp from running wherever the package is installed (`core/extensions.py`, exit code 3), as every refusal of a
+door does; the message is therefore the package author's whole guide to the fix.
+
+**Item 19, a package's force in the momentum.** What `physics/terms.py:written` gives today for a term that states a
+force, run on `pnp-ns` (the momentum's right side, with Body force in and with it out):
+
+| The term's display record | Body force in | Body force out |
+|---|---|---|
+| Joins Body force | `f`, whose equation holds the term | `f`, whose equation is the term |
+| An equation for `f` of its own | `f`, with two equations that disagree | `f`, whose equation is the term |
+| An equation for another symbol, `f_2` | `f`, whose equation lacks the term | `0` |
+| Joins Nernst–Planck, as a term with a flux and a force does | `f`, whose equation lacks the term | `0`, and nothing names the force |
+
+`Term` is a display record and does not say that the term states a force; `KernelTerm.slots` does, through `FORCE`. The
+fix is written here once the author has chosen it.
+
 | Part | Items | Writes | Test files |
 |---|---|---|---|
 | 1 | 1 to 5 | `src/nanopnp/{physics,pipeline,io,solve,core,validation,api/project,cli}/`, the readers in `src/nanopnp/gui/` that items 2 and 4 name, `web/tests/answers/`, `specification/05-software-design/`, `docs/guide/{case-files,extensions}.md` | `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_case_terms.py`, `tests/tier2/physics/test_composed_models.py` |
-| 2 | 6 to 17 | `src/nanopnp/gui/`, `src/nanopnp/physics/terms.py`, `web/`, `.claude/scripts/gui/`, `docs/design/`, the records | `tests/tier1/gui/test_gui_physics_side.py`, `web/tests/views/equations.test.ts`, `web/tests/suites/physics.test.ts`, `tests/gui/suites/test_gui_physics.py` |
+| 2 | 6 to 19 | `src/nanopnp/gui/`, `src/nanopnp/physics/{terms,registry}.py`, `web/`, `.claude/scripts/gui/`, `docs/design/`, the records | `tests/tier1/gui/test_gui_physics_side.py`, `web/tests/views/equations.test.ts`, `web/tests/suites/physics.test.ts`, `tests/gui/suites/test_gui_physics.py` |
 
 ### Work items
 
@@ -490,26 +537,34 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `gui/workbench/suites/study.py`, the recorded answers; done when `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_history.py`, `tests/tier1/gui/test_gui_library_side.py`,
   `tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/gui/test_gui_answers.py` pass and
-  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts` still does.
+  `uv run just web-test tests/views/equations.test.ts tests/suites/physics.test.ts` still does.
   **Executor:** main
 - [x] 7. The first cut on the page (D8): `web/src/scenes.d.ts`, `web/src/frame/Math.tsx`,
   `web/plugins/views/equations/view.ts`, `.claude/scripts/gui/gallery/gallery.py`, the recorded answers and
   `web/tests/writes.json`; done when `tests/tier1/gui/test_gui_answers.py` passes,
-  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts web/tests/writes.test.ts`
+  `uv run just web-test tests/views/equations.test.ts tests/suites/physics.test.ts tests/writes.test.ts`
   passes and, `ci`, `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`.
   **Executor:** main
 - [x] 8. Compaction checkpoint. **Executor:** main
-- [ ] 9. The round's cards (D9): `.claude/scripts/gui/physics.states.json`, `docs/design/concepts/composer/`; the
+- [x] 9. The round's cards (D9): `.claude/scripts/gui/physics.states.json`, `docs/design/concepts/composer/`; the
   digest (`/np-gui publish composer`); done when the digest is published. **Executor:** main
-- [ ] 10. Compaction checkpoint; the round (D9): the marks collected, the questions asked, the record in
+- [x] 10. Compaction checkpoint; the round (D9): the marks collected, the questions asked, the record in
   `docs/design/reviews/`; done when each card has its verdict and each question its answer. **Executor:** main
-- [ ] 11. The rulings (D9, D10): `docs/design/workbench.md` (new rows, *Later tools*, the Equations row of *Tools*),
+- [x] 11. The rulings (D9, D10): `docs/design/workbench.md` (new rows, *Later tools*, the Equations row of *Tools*),
   the ruling record's rows, VER-129 as ruled, `audit-ledger.md`; done when `uv run just docs` passes.
   **Executor:** main
 - [ ] 12. The screens as ruled (D8, D9): the files of items 6 and 7; done when
   `tests/tier1/gui/test_gui_physics_side.py` and
-  `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts` pass and, `ci`,
+  `uv run just web-test tests/views/equations.test.ts tests/suites/physics.test.ts` pass and, `ci`,
   `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`. **Executor:** main
+- [ ] 18. A variant refuses a term that can never fit its base (D14; RUL-8.18-3): `physics/registry.py`; VER-127 (d),
+  §5.5's NOTE on the door, `docs/guide/extensions.md`; done when `tests/tier1/physics/test_composition.py`,
+  `tests/tier1/pipeline/test_case_terms.py`, `tests/tier1/pipeline/test_extensions.py` and
+  `tests/tier1/gui/test_gui_physics_side.py` pass. **Executor:** main
+- [ ] 19. The momentum never shows a zero force while a package's force is applied (D14; RUL-8.18-4), as the round
+  settles it; VER-127 (d) or (g) with it, and the guide; done when `tests/tier1/physics/test_composition.py`,
+  `tests/tier1/pipeline/test_extensions.py` and `tests/tier1/gui/test_gui_physics_side.py` pass and the state
+  `composer-force` shows it. **Executor:** main
 - [ ] 13. Compaction checkpoint. **Executor:** main
 - [ ] 14. The measures (criterion 4): the round's states kept in `physics.states.json`; a `RUN`, a miss fixed or
   put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.18.json` holds K1 to K4 and K11 and the land's
