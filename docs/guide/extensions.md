@@ -80,6 +80,7 @@ extension point:
 |---|---|---|
 | `model(name, builder, declaration)` | Complete physics model | `physics.model` |
 | `variant(name, of, add)` | Coupled model (`pnp`, `pnp-ns`, `epnp-ns`, or another variant) with extra terms appended | `physics.model` |
+| `term(term)` | Single equation term, which a case adds to a coupled model | `physics.terms` list entry |
 | `correction_model(name, builder)` | Electrolyte property correction | `electrolyte.corrections.<property>.model` |
 | `steric_model(name, form)` | Steric exclusion flux model | `electrolyte.corrections.steric.model` |
 | `stabilisation(name, builder)` | Stabilisation scheme | `numerics.stabilisation` |
@@ -92,16 +93,60 @@ extension point:
 | `stage(function, *, name=None, manifest_group=None)` | Global post-pipeline stage run on every session walk | Always runs |
 | `workbench_plugin(name, folder, *, api, module="index.js", styles=(), reads=None, writes=None, title="", suites=(), kinds=(), settings=(), terms=(), holders=())` | Workbench front-end + Python plugin, with its own suites, kinds of item, settings, glossary terms and held values ([Plugins](plugins.md)) | Loaded by workbench |
 
-Duplicate names are rejected. Every `KernelTerm` added via `variant()` includes a `Term` display
-record so the workbench can render it in the equations view. Cases using a custom variant must set
-`numerics.continuation: none`—otherwise validation rejects the case (the built-in continuation
-ladder applies only to the standard models).
+Duplicate names are rejected. Every `KernelTerm` added via `variant()` or `term()` includes a `Term`
+display record so the workbench can render it in the equations view. Cases using a custom variant or
+an added term must set `numerics.continuation: none`—otherwise validation rejects the case (the
+built-in continuation ladder applies only to the standard models).
 
 Set `verified_by` on each `KernelTerm` to point to an analytic test (closed form, manufactured
 solution, or published benchmark) that fails if the term is omitted. Terms without `verified_by`
 still run, but are flagged as `unverified` in the manifest and beside the workbench equations. See
 the [terms and verification ledger](../_generated/reference/terms.md) for how built-in terms are
 verified.
+
+### A single term {#a-single-term}
+
+Use `registrar.term` to offer a term by itself instead of building a whole model around it. A user
+can then add your term to `pnp`, `pnp-ns` or `epnp-ns`, and combine it with the single terms of
+other packages. To offer the term of the example above alone, replace its `register` function with:
+
+```python
+def register(registrar):
+    registrar.written_for(0)
+    registrar.term(HALF)
+```
+
+A case adds the term by listing it in `physics.terms`, beside the terms that the model keeps:
+
+```yaml
+physics:
+  model: pnp
+  flow: false
+  variable_density: false
+  inertia: false
+  terms:
+    - Poisson
+    - Nernst–Planck
+    - Steric flux
+    - Corrections
+    - Extra migration
+numerics:
+  continuation: none
+```
+
+[Composing a model from its terms](case-files.md#composing-a-model) describes the list and the
+terms that a user can leave out.
+
+- **Names:** The name of a term identifies it, so `nanopnp` refuses a term whose name a coupled model
+  or another package already gives to a different term. You can register the same `KernelTerm` through
+  both `term` and `variant`, in either order.
+- **Where a term fits:** `nanopnp` works this out from the parts of the equations that your term
+  adds to, so you declare nothing. Every coupled model accepts a term that adds to an ion's flux. A
+  term that adds a force needs the flow: `pnp`, which never solves the flow, refuses it, and
+  `pnp-ns` and `epnp-ns` leave it out completely while `physics.flow` is `false`.
+- **What a run records:** The manifest names the terms that the case left out and added under
+  `deviations`, and your package, its version and the term's digest under `inputs.extensions`. No
+  reference verifies a composed model as a whole, even where each of its terms has a test.
 
 ### Correction models and the wall distance
 

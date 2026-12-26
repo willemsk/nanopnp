@@ -381,6 +381,16 @@ the two variants give *Extra migration* to two terms. `cli/workbench.py:_extensi
 `term` its `unverified` list too, the term's name where `TERMS.get(name).verified_by` is empty and else nothing, so
 `test_ver85_env_lists_the_installed_registrations` expects `("term", "Extra migration alone", [])` as a third entry.
 
+  > **Outcome — met on the first case, at rounding.** On the case above (−0.01 C m⁻², 25 mV, 4,850 elements, no
+  > stabilisation) each cold solve takes 6 iterations. Without Advection, and without Body force, the potential and
+  > both concentrations are within 10⁻¹⁶ relative of `pnp`'s and the current within 8 × 10⁻¹⁶, because the ions'
+  > equations then hold no velocity and Newton takes the same steps. `pnp-ns` differs from `pnp` by 1.3 % in the
+  > current and by 1 to 4 × 10⁻⁴ in the fields, which the test asserts above 10⁻⁶ too, so that its measure of a
+  > field's difference is seen to read one. Without Body force the flow rate is exactly zero. The package's term
+  > gives a conductance 0.155 % from its target. The terms reference reads `controls`, so the layering's record gains
+  > the edge from `cli` to `physics`, which points down. A third table column names *no case key* for a term that
+  > nothing switches.
+
 **Item 6, the scene.** `physics/terms.py:Written` gains `marked`, the equation with each joined part wrapped as
 `\htmlData{term=<k>}{...}`, `k` the part's index in `joined`. `scenes.py:EquationBlock` gains `marked: str` and
 `terms: list[EquationTerm]`; `EquationsScene` gains `out` and `offered`, lists of `EquationTerm`, and, as
@@ -453,7 +463,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `tests/tier1/gui/test_gui_library_side.py`, `tests/tier1/gui/test_gui_study_side.py` and
   `tests/tier1/gui/test_gui_answers.py` pass. **Executor:** main
 - [x] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. VER-128 and the references (D11): `tests/tier2/physics/test_composed_models.py`, `tests/conftest.py`,
+- [x] 4. VER-128 and the references (D11): `tests/tier2/physics/test_composed_models.py`, `tests/conftest.py`,
   `tests/tier2/mesh/test_installed_package.py` (the third registration), `cli/workbench.py`,
   `specification/07-verification/03-tier-2.md` (VER-128's row names the test file, which VER-79 refuses before it exists),
   `cli/reference.py` (the terms reference gains *Switched by*, from `controls`, and the registered single terms),
