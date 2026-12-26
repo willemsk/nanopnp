@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.typing import Expression
-from nanopnp.io.switches import governing
+from nanopnp.io.switches import Switch, governing
 from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
@@ -41,6 +41,7 @@ __all__ = [
     "DIELECTRIC_FORCE",
     "EPNP_NS",
     "MAXWELL_FORCES",
+    "MOMENTUM",
     "PNP",
     "PNP_NS",
     "PORE_CHARGE_FORCE",
@@ -49,12 +50,15 @@ __all__ = [
     "STABILISATION",
     "VARIABLE_DENSITY",
     "coupled_slots",
+    "equations_of",
     "slot_families",
+    "switch_equation",
     "term",
     "variant",
 ]
 
 BODY_FORCE = "Body force"
+MOMENTUM = "Momentum"
 DIELECTRIC_FORCE = "Dielectric-gradient force"
 PRESSURE_CONSTRAINT = "Pressure constraint"
 STABILISATION = "Stabilisation"
@@ -181,6 +185,37 @@ def slot_families(species: Sequence[str], fields: Collection[str]) -> frozenset[
     A term fits the model only where every family it adds to is among them.
     """
     return frozenset(slot.family for slot in coupled_slots(species, fields, None, ()))
+
+
+def equations_of(term: KernelTerm) -> tuple[str, ...]:
+    """Return the essential terms whose equations ``term`` adds to, in the models' order.
+
+    A term adds to an equation where one of its slots takes the equation's test function; one that
+    adds to no slot, as a density read by the others, adds to none.
+    """
+    every = (POTENTIAL, concentration_field_name("x"), VELOCITY, PRESSURE)
+    tested = {slot.family: slot.test for slot in coupled_slots(("x",), every, None, ())}
+
+    def fields(each: KernelTerm) -> set[str]:
+        return {tested[family] for family in each.slots if family in tested}
+
+    return tuple(
+        each.name for each in COUPLED_TERMS if each.essential and fields(each) & fields(term)
+    )
+
+
+def switch_equation(record: Switch) -> str | None:
+    """Return the essential term whose equation a switch is set at, or None for one of no term.
+
+    It is the momentum's where the switch changes the momentum, or changes no equation but a
+    property: the flow's own switch, which such a switch needs, is set there too.
+    """
+    if not record.terms:
+        return None
+    changed = [
+        name for each in COUPLED_TERMS if each.name in record.terms for name in equations_of(each)
+    ]
+    return MOMENTUM if MOMENTUM in changed or not changed else changed[0]
 
 
 def _source(context: Context) -> Expression | None:

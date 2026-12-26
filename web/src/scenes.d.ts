@@ -520,6 +520,21 @@ export interface MoleculeScene {
   drop?: { write: string; context: Record<string, string>; accepts: string[] } | null;
 }
 
+/** What a chip that sets a switch of the case says of the switch, as a form's field would. */
+export interface TermSwitch {
+  /** The switch's case path, by which `app:show-field` finds the chip. */
+  field: string;
+  on: boolean;
+  changed: "value" | "override" | null;
+  /** Whether a reset stands beside the chip: `field` sent to the scene's `writes.set` with `reset`. */
+  resets: boolean;
+  help: string | null;
+  /** Sentences in sight under the chips. */
+  notes: string[];
+  /** Whether the value is refused, and how. */
+  tone: "blocks" | "preview" | null;
+}
+
 /** One term's chip on the equations: whether the term is in force, why not, and what a press does. */
 export interface EquationTerm {
   name: string;
@@ -534,13 +549,27 @@ export interface EquationTerm {
   /** What a press sends to the scene's `writes.set`, beside the scene's `context`. */
   write: { field: string; value: boolean | string[] | null } | null;
   /** The field a press leads to, by `app:show-field`. */
-  leads: { item: string; field: string } | null;
+  leads: { item: string; field: string; label: string } | null;
+  /** The switch that the chip sets, for a term with one of its own; null for any other. */
+  switch: TermSwitch | null;
+}
+
+/** A term that is not in force, or that the model lacks, as the column of terms to add shows it. */
+export interface TermOffer {
+  term: EquationTerm;
+  /** The equation the term writes, or the part it adds to another. */
+  latex: string;
+  /** A sentence that names the equations the term adds to. */
+  goes: string;
+  /** `nanopnp`, or the package that registered the term, with its version. */
+  package: string;
 }
 
 /** One equation: its LaTeX, the symbols it defines and the notes under it. */
 export interface EquationBlock {
   id: string;
   title: string;
+  /** Empty for an equation that the model does not solve; a note then says why. */
   latex: string;
   defines: string[];
   /** Sentences, each with its mathematics between `$` signs. */
@@ -551,19 +580,21 @@ export interface EquationBlock {
   marked?: string;
   /** The chips of the block's terms, its own first. */
   terms?: EquationTerm[];
+  /** The chips of the switches set at the equation that are no single term's of it. */
+  switches?: EquationTerm[];
 }
 
 /**
- * The equations' blocks, then the chips of the terms not in force and of those that can be added, then their lists
- * and tables, each cell a sentence with its mathematics between `$` signs.
+ * The equations' blocks and the terms that can be added, then their lists and tables, each cell a sentence with its
+ * mathematics between `$` signs.
  */
 export interface EquationsScene {
   blocks: EquationBlock[];
   topics: string[];
   lists: { title: string; items: string[] }[];
   tables: { id: string; title: string; columns: string[]; rows: string[][] }[];
-  out?: EquationTerm[];
-  offered?: EquationTerm[];
+  /** The terms that can be added, each package's together. */
+  offers?: TermOffer[];
   /** The write a chip pressed is sent to, with `context` and what the chip writes. */
   writes?: { set?: string | null };
   context?: Record<string, string>;

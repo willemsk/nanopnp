@@ -14,6 +14,8 @@ const ITEM = `physics/${NAME}`;
 const MODEL = "physics.model";
 const DIFFUSIVITY = "electrolyte.corrections.diffusivity.model";
 const TEMPERATURE = "electrolyte.temperature_K";
+const LOG = "numerics.log_variables";
+const FLOW = "physics.flow";
 const SHIPPED = "willems2020_nacl";
 /** The topics a write of the model's file names, and those of a change to what the form shows. */
 const WRITTEN = ["physics:model", "frame:project", "frame:changes", "frame:problems", "frame:history"];
@@ -167,14 +169,14 @@ test("test_ver104_c_another_model_changes_the_file_as_choose_physics_and_undo_re
   const model = sections("equations").find((each) => each.title === "Model") as Section;
   answering("set", ({ value, action }) => {
     fieldOf("equations", MODEL).value = action === "undo" ? "pnp-ns" : value;
-    fieldOf("equations", "physics.flow").value = action === "undo";
+    fieldOf("equations", LOG).value = action !== "undo";
     model.notes =
       action === "undo"
         ? []
         : [
             {
               ...note("chosen", "Model set to pnp", ["These values changed."]),
-              list: ["Flow: unset → off"],
+              list: ["Log concentrations: off → on"],
               actions: [
                 { ...ACTION, id: "undo", label: "Undo" },
                 { ...ACTION, id: "dismiss", label: "Dismiss" },
@@ -184,28 +186,27 @@ test("test_ver104_c_another_model_changes_the_file_as_choose_physics_and_undo_re
   });
   const chosen = (): string | undefined =>
     all(`${field("equations", MODEL)} button.np-SelectButton`)[0]?.textContent?.trim();
-  const flow = (): boolean => first<HTMLInputElement>(`${field("equations", "physics.flow")} input`).checked;
+  const log = (): boolean => first<HTMLInputElement>(`${field("equations", LOG)} input`).checked;
   const recorded = await still(chosen);
   await choose("equations", MODEL, "pnp");
   const said = (): string | null => first(form("equations", "[data-note='chosen']")).textContent;
   await eventually(said).toContain("Model set to pnp");
   expect(sent()).toEqual([["physics:equations", MODEL, "pnp"]]);
-  await eventually(said).toContain("Flow: unset → off");
+  await eventually(said).toContain("Log concentrations: off → on");
   await eventually(chosen).not.toBe(recorded);
-  await eventually(flow).toBe(false);
+  await eventually(log).toBe(true);
   await pressed(form("equations", "[data-note='chosen'] [data-action='undo']"));
   await eventually(() => all(form("equations", "[data-note='chosen']"))).toHaveLength(0);
   expect(sent().slice(1)).toEqual([["physics:equations", "undo"]]);
   await eventually(chosen).toBe(recorded);
-  await eventually(flow).toBe(true);
+  await eventually(log).toBe(false);
   expect(page.errors).toEqual([]);
 });
 
 test("test_ver104_d_a_refused_pair_of_switches_is_a_problem_whose_link_focuses_its_field", async () => {
-  const PAIR = ["numerics.log_variables", "physics.dielectric_gradient_forces"];
-  await select("equations");
-  // Written elsewhere: the form holds the second switch once the first is on.
-  for (const path of PAIR) Object.assign(fieldOf("equations", path), { value: true, changed: "value" });
+  const PAIR = [LOG, "physics.dielectric_gradient_forces"];
+  const view = await opened("equations");
+  Object.assign(fieldOf("equations", LOG), { value: true, changed: "value" });
   page.answers["frame/problems"] = [
     {
       item: `study/${NAME}`,
@@ -228,8 +229,15 @@ test("test_ver104_d_a_refused_pair_of_switches_is_a_problem_whose_link_focuses_i
   await eventually(() =>
     all("[role=row][aria-selected=true] [data-tool-row]").map((each) => each.dataset.toolRow),
   ).toEqual([`${ITEM}#physics:equations`]);
-  const on = () => PAIR.map((path) => first<HTMLInputElement>(`${field("equations", path)} input`).checked);
-  await eventually(on).toEqual([true, true]);
+  await eventually(() => first<HTMLInputElement>(`${field("equations", LOG)} input`).checked).toBe(true);
+  // The other switch is no field of the form: its link focuses its chip at the momentum's equation.
+  await page.execute("app:suite-study");
+  await page.execute("app:show-field", { item: ITEM, path: PAIR[1] });
+  await eventually(() => {
+    const at = document.activeElement?.closest<HTMLElement>("[data-control]");
+    return [page.state().suite, at?.dataset.control, at?.closest<HTMLElement>("[data-block]")?.dataset.block];
+  }).toEqual(["physics", PAIR[1], "Momentum"]);
+  expect(panel(view).contains(document.activeElement)).toBe(true);
 });
 
 // -- (e) Electrolyte ----------------------------------------------------------------------------------------------
@@ -437,7 +445,7 @@ test("test_ver104_g_each_written_block_and_each_boundary_condition_is_drawn_with
       mathml: block.querySelectorAll(":scope > .np-views-equation-math math").length,
       errors: block.querySelectorAll(".katex-error, [data-error]").length,
     })),
-  ).toEqual(blocks.map(({ id }) => ({ id, mathml: 1, errors: 0 })));
+  ).toEqual(blocks.map(({ id, latex }) => ({ id, mathml: latex === "" ? 0 : 1, errors: 0 })));
   await select("conditions");
   const lines = table("conditions", "roles").flatMap((each) => each.lines);
   const formulas = lines.reduce((sum, line) => sum + Math.floor((line.split("$").length - 1) / 2), 0);
@@ -459,16 +467,43 @@ test("test_ver129_f_a_terms_chip_writes_the_models_list_and_the_block_is_drawn_w
     () => {
       const now = structuredClone(recorded);
       for (const each of now.blocks) each.terms = each.terms?.filter(({ name }) => name !== "Advection");
-      now.out = [{ ...advection, state: "off", mark: null, why: "Not among this model's terms." }];
+      const out = { ...advection, state: "off" as const, mark: null, why: "Not among this model's terms." };
+      now.offers = [{ term: out, latex: "x", goes: "Goes to Nernst–Planck.", package: "nanopnp" }];
       page.answers[`physics/equations?model=${NAME}`] = now;
     },
     WRITTEN,
   );
   await pressed(`[data-view-id='${CSS.escape(view)}'] [data-chip='Advection']`);
-  await eventually(() => all("[data-terms='out'] [data-chip]", panel(view)).map((each) => each.dataset.chip)).toEqual([
-    "Advection",
-  ]);
+  await eventually(() => all("[data-offer]", panel(view)).map((each) => each.dataset.offer)).toEqual(["Advection"]);
   expect(written("set")).toEqual([{ ...recorded.context, ...advection.write }]);
+});
+
+test("test_ver129_f_a_switchs_reset_sends_its_path_and_leaves_with_the_change", async () => {
+  // A reset that sent the switch's other value would leave the default written in the file.
+  const recorded = scene<EquationsScene>("equations");
+  const changed = (now: EquationsScene, on: boolean): EquationsScene => {
+    const flow = now.blocks.flatMap((each) => each.switches ?? []).find((each) => each.switch?.field === FLOW);
+    if (!flow?.switch) throw new Error("the recorded equations hold no switch of the flow");
+    Object.assign(flow, { state: on ? "on" : "off", write: { field: FLOW, value: !on } });
+    Object.assign(flow.switch, on ? { on, changed: null, resets: false } : { on, changed: "value", resets: true });
+    return now;
+  };
+  page.answers[`physics/equations?model=${NAME}`] = changed(structuredClone(recorded), false);
+  const view = await opened("equations");
+  answering(
+    "set",
+    () => {
+      page.answers[`physics/equations?model=${NAME}`] = changed(structuredClone(recorded), true);
+    },
+    WRITTEN,
+  );
+  const at = `[data-view-id='${CSS.escape(view)}'] [data-control='${FLOW}']`;
+  await pressed(`${at} [data-reset]`);
+  await eventually(() => first(`${at} [data-chip]`).getAttribute("aria-pressed")).toBe("true");
+  expect(written("set")).toEqual([{ ...recorded.context, field: FLOW, reset: true }]);
+  await eventually(() => all(`${at} [data-reset]`)).toHaveLength(0);
+  // The button pressed is gone, so the focus is on the switch it stood beside.
+  expect(document.activeElement).toBe(first(`${at} [data-chip]`));
 });
 
 // -- (h), (i) Another study, and Exposed --------------------------------------------------------------------------

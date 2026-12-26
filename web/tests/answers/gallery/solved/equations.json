@@ -9,8 +9,9 @@
    "unverified": ["Poisson"],
    "marked": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
    "terms": [
-    {"name": "Poisson", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": false, "mark": null, "write": null, "leads": null}
-   ]
+    {"name": "Poisson", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": false, "mark": null, "write": null, "leads": null, "switch": null}
+   ],
+   "switches": []
   },
   {
    "id": "Nernst–Planck",
@@ -21,7 +22,7 @@
    "unverified": [],
    "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi \\htmlData{term=0}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
    "terms": [
-    {"name": "Nernst–Planck", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null},
+    {"name": "Nernst–Planck", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
     {
      "name": "Advection",
      "state": "on",
@@ -29,9 +30,11 @@
      "verified": true,
      "mark": 0,
      "write": {"field": "out", "value": ["Advection"]},
-     "leads": null
+     "leads": null,
+     "switch": null
     }
-   ]
+   ],
+   "switches": []
   },
   {
    "id": "Momentum",
@@ -42,7 +45,7 @@
    "unverified": [],
    "marked": "\\htmlData{term=0}{\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u}} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "terms": [
-    {"name": "Momentum", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null},
+    {"name": "Momentum", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
     {
      "name": "Inertia",
      "state": "on",
@@ -50,9 +53,11 @@
      "verified": true,
      "mark": 0,
      "write": {"field": "out", "value": ["Inertia"]},
-     "leads": null
+     "leads": null,
+     "switch": null
     }
-   ]
+   ],
+   "switches": []
   },
   {
    "id": "Velocity continuity",
@@ -63,8 +68,9 @@
    "unverified": [],
    "marked": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
    "terms": [
-    {"name": "Velocity continuity", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null}
-   ]
+    {"name": "Velocity continuity", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null}
+   ],
+   "switches": []
   },
   {
    "id": "Body force",
@@ -75,8 +81,9 @@
    "unverified": [],
    "marked": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
    "terms": [
-    {"name": "Body force", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null}
-   ]
+    {"name": "Body force", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null}
+   ],
+   "switches": []
   },
   {
    "id": "No corrections",
@@ -94,9 +101,11 @@
      "verified": true,
      "mark": null,
      "write": null,
-     "leads": {"item": "physics/charged-tube", "field": "physics.flow"}
+     "leads": {"item": "physics/charged-tube", "field": "electrolyte.temperature_K", "label": "Temperature"},
+     "switch": null
     }
-   ]
+   ],
+   "switches": []
   }
  ],
  "topics": ["gallery:marks"],
@@ -133,8 +142,7 @@
    ]
   }
  ],
- "out": [],
- "offered": [],
+ "offers": [],
  "writes": {"set": "gallery/set-term"},
  "context": {"source": "gallery"}
 }
