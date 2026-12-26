@@ -537,7 +537,10 @@ applied, Body force alone included, so that its absence means that no force driv
   > found the faults, all where the view is narrow or the window small. The column of terms was drawn over by the
   > equations, a tooltip opened below the window, a focus ring was cut at its edge, and a press on *Flow* moved its chip
   > out of sight. VER-129 (f) holds the three that a component test can. No `RUN` was handed back, because each of the
-  > kit's runs takes under 4 minutes and none measures time.
+  > kit's runs takes under 4 minutes and none measures time. Part 2's review then added the *Remove* button, the form's
+  > note on a study's own terms and the absent column, which were measured after it, by reading for K4, with one fault
+  > fixed: the focus fell to the page after *Remove*, and now stands on the term's row. The 24 states' marks held again
+  > on `e1e754c31`.
 
 | Part | Items | Writes | Test files |
 |---|---|---|---|

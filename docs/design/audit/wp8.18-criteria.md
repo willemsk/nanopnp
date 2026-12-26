@@ -24,6 +24,14 @@ while the button that does so reads *Use every term of pnp-ns*; the author kept 
 [REV-8.18-2](../../project/review/REV-8.18-2.md): the hidden status of the form's pane, which every suite shares, still
 holds "Study blocked" after the block is gone, while the line *Queue* says "0 problems".
 
+After the walk, part 2's review added a *Remove* button on a listed term that the model can never solve, a note in the
+form where the shown study sets its own terms, and a view without the column where a scene composes no model. No state
+of the kit shows any of them, so K4 judges them by reading. The note and the absent column pass. The button's name,
+"Remove X from the model's list", begins with its visible word (2.5.3). The focus after its press fell to the page,
+because the term's row then has no button (2.4.3); it is fixed, and stands on the row, which is ringed and described by
+the term's reason. Component tests of VER-129 (f), one of them for that focus, and
+`tests/tier1/gui/test_gui_physics_side.py` hold the three.
+
 The walk drove the workbench with Playwright and Chromium 159.0.8154.112 on SwiftShader, on a `charged-tube` server with
 the package of the state `composer-added`, at 1440 × 900, 720 × 450 (1440 × 900 at 200 %) and 320 × 256 (1280 × 1024 at
 400 %), and again under the criterion's text spacing. At each size it took Advection out and back, turned Flow off,

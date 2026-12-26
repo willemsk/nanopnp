@@ -345,6 +345,56 @@ test("test_ver129_f_a_listed_term_that_cannot_be_solved_is_removed_and_not_added
   expect(one(view, "[data-offer='Push'] p").textContent).toBe("It needs the flow.");
 });
 
+test("test_ver129_f_the_focus_stays_on_the_row_of_a_removed_term_that_no_button_is_left_for", async () => {
+  const why = "The model never solves its equation.";
+  const offers = (now: EquationsScene, push: Partial<EquationTerm>, drops: boolean): void => {
+    const row = (given: Partial<EquationTerm>) => ({
+      term: chipIn(now.blocks[0], given),
+      latex: "x",
+      goes: "Goes to Momentum.",
+      package: "my-terms 1.0",
+    });
+    const others = Array.from({ length: 12 }, (_, k) =>
+      row({ name: `Term ${k}`, write: k === 11 ? null : { field: "out", value: [`Term ${k}`] } }),
+    );
+    now.offers = [...others.slice(0, 8), { ...row({ name: "Push", why, ...push }), drops }, ...others.slice(8)];
+  };
+  const view = await drawnWith((now) => offers(now, { write: { field: "out", value: null } }, true));
+  answering(answers, view, "set-term", () => {
+    const now = structuredClone(scene());
+    offers(now, {}, false);
+    answers["gallery/equations"] = now;
+  });
+  const [column, row] = [one(view, ".np-views-offers"), () => one(view, "[data-offer='Push']")];
+  column.style.height = "300px";
+  row().scrollIntoView({ block: "center" });
+  const [scrolled, top] = [column.scrollTop, row().getBoundingClientRect().top];
+  expect(scrolled).toBeGreaterThan(0);
+  chip(view, "Push").focus({ preventScroll: true });
+  await userEvent.keyboard("{Enter}");
+  await eventually(() => row().querySelector("button")).toBeNull();
+  await eventually(() => document.activeElement).toBe(row());
+  expect(Math.abs(column.scrollTop - scrolled)).toBeLessThan(2);
+  expect(Math.abs(row().getBoundingClientRect().top - top)).toBeLessThan(2);
+  expect(getComputedStyle(row()).outlineStyle).toBe("solid");
+  await expect.element(row()).toHaveAccessibleName("Push");
+  expect(row().getAttribute("aria-description")).toContain(why);
+  // The row is no stop of the Tab key, which goes on to the next term's button.
+  expect(row().tabIndex).toBe(-1);
+  await userEvent.keyboard("{Tab}");
+  expect(document.activeElement).toBe(chip(view, "Term 8"));
+  // Drawn again, the row keeps it.
+  row().focus();
+  const before = row();
+  view.changed(TOPIC);
+  await eventually(() => row() !== before).toBe(true);
+  await eventually(() => document.activeElement).toBe(row());
+  // A click on the text of another row with no button gives it no focus, which would hold the column at it.
+  expect(one(view, "[data-offer='Term 11']").querySelector("button")).toBeNull();
+  await userEvent.click(one(view, "[data-offer='Term 11'] p"));
+  expect(document.activeElement).toBe(column);
+});
+
 test("test_ver129_f_a_part_that_no_mark_can_hold_is_set_without_its_mark", async () => {
   // An alignment in a braced group is refused by KaTeX: the card would show the marked source.
   const id = scene().blocks[0].id;
