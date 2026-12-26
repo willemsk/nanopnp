@@ -110,6 +110,8 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import Variable
 from nanopnp.plot.data import (
     ARROWS_ACROSS,
+    CENTRED_KINDS,
+    SCALE_KINDS,
     cell_materials,
     field_arrows,
     field_streamlines,
@@ -212,6 +214,10 @@ TWO_RUNS: dict[str, str] = {
     "relative": "Relative difference",
 }
 """The four ways a map draws two runs compared, by the value its group holds."""
+DIFFERENCES = ("difference", "relative")
+"""The views of two runs that draw their difference, whose colours are centred on zero."""
+SCALES = {"linear": "Linear", "log": "Log", "symlog": "Symmetric log"}
+"""The colour scales a map takes, by the value its group holds."""
 ARROW_HEAD = 0.25
 """An arrow's head: two strokes a quarter of its length, each turned 30° from its shaft."""
 _HEAD_ANGLE = math.radians(30.0)
@@ -866,7 +872,7 @@ class AnalysisSide:
         with refused(project, context.look):
             node = _entry(self.results(project, context.look), found.data)
             if isinstance(node, ComparisonNode):
-                if found.view in ("difference", "relative"):
+                if found.view in DIFFERENCES:
                     return self.difference(context, group, **view)
                 return self.pair(context, group, **view)
             if isinstance(node, RevolutionNode):
@@ -3039,6 +3045,7 @@ class AnalysisSide:
                 FormSection(title="Materials", fields=self._materials(project, group)),
             ]
         if isinstance(group, MapGroup):
+            scales = CENTRED_KINDS if group.view in DIFFERENCES else SCALE_KINDS
             fields += [
                 FormField(
                     id="quantity",
@@ -3066,10 +3073,9 @@ class AnalysisSide:
                     id="scale",
                     label="Colour scale",
                     kind="choice",
-                    value=group.scale,
-                    choices=[
-                        Choice(value=v, label=v.capitalize()) for v in ("linear", "log", "symlog")
-                    ],
+                    # A difference of a group saved with a log scale is drawn on a symmetric log.
+                    value="symlog" if group.scale not in scales else group.scale,
+                    choices=[Choice(value=v, label=SCALES[v]) for v in scales],
                 ),
                 *(
                     FormField(

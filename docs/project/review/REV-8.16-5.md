@@ -3,8 +3,8 @@ id: REV-8.16-5
 title: A difference drawn on a logarithmic scale is not centred on zero
 area: interface
 severity: low
-status: open
-ruling: none; the author's, because it touches RUL-8.16-16
+status: fixed
+ruling: RUL-8.19-6
 ---
 
 # REV-8.16-5: a difference on a logarithmic scale is not centred on zero
@@ -20,3 +20,6 @@ which [REV-p973-1](REV-p973-1.md) holds.
 
 *Recommendation:* say in §5.3.5 that a logarithmic scale is the exception, or offer a difference *Linear* and *Symmetric
 log* alone. The choice is the author's.
+
+*Fixed:* WP8.19's item 2. A difference offers *Linear* and *Symmetric log* alone, and a group saved with *Log* draws its
+two difference views on *Symmetric log*, on the screen and in a saved figure.

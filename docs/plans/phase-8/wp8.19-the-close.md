@@ -575,7 +575,7 @@ without a root are under `src/nanopnp/`.
   the guide's page on Analysis (D4; REV-p973-1's lead 1); done when `tests/tier1/api/test_project_exports.py`,
   `tests/tier1/api/test_project_scripts.py` and `tests/tier1/gui/test_gui_analysis_side.py` pass.
   **Executor:** main
-- [ ] 2. The form of a map group in `gui/workbench/suites/analysis.py`, `gui/workbench/scenes.py`,
+- [x] 2. The form of a map group in `gui/workbench/suites/analysis.py`, `gui/workbench/scenes.py`,
   `exports.py:_map` and `_ends`, and `plot/groups.py:map_figure`: a difference's two scales, and a saved map that
   draws the group's scale and a sweep's common range (D11; REV-8.16-5, lead 2); done when the three test files of
   item 1 and `web/tests/suites/analysis.test.ts` pass. **Executor:** main

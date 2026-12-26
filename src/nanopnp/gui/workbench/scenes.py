@@ -30,6 +30,7 @@ from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.io.case import said
 from nanopnp.io.results import MaterialLook
 from nanopnp.plot.data import (
+    CENTRED_KINDS,
     MAP_PERCENTILE,
     SCALE_KINDS,
     MapScale,
@@ -171,7 +172,8 @@ class Bar(_Head):
     """A colour bar: its quantity, its ends and their texts, its scale and its two tables' arrays.
 
     ``low`` and ``high`` are values, ``low`` the lesser; ``span`` is their coordinate on the bar's
-    ``scale``, the ends its tables span, and each of ``ticks`` stands at a coordinate.
+    ``scale``, the ends its tables span, and each of ``ticks`` stands at a coordinate. ``scales``
+    are the scales the bar offers.
     ``clipped_ends`` says, low end then high, whether values beyond that end take its colour, the
     end's text marked; ``clipped`` whether either does.
     ``reversed`` is a range typed from the greater end: its tables run from the colour map's last
@@ -187,6 +189,7 @@ class Bar(_Head):
     clipped: bool
     clipped_ends: tuple[bool, bool]
     scale: ScaleKind = "linear"
+    scales: tuple[ScaleKind, ...] = SCALE_KINDS
     span: tuple[float, float]
     ticks: list[Tick] = Field(default_factory=list)
     reversed: bool = False
@@ -1048,7 +1051,7 @@ def colours_of(parameters: Mapping[str, object]) -> dict[str, BarColours]:
         }
         found[bar] = BarColours(
             palette=parts.get("palette"),
-            kind=kind,  # type: ignore[arg-type]
+            kind=kind,
             low=numbers.get("low"),
             high=numbers.get("high"),
             width=numbers.get("width"),
@@ -1074,6 +1077,7 @@ def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
     look: Look,
     arrays: dict[str, Any],
     reversed_: bool = False,
+    scales: tuple[ScaleKind, ...] = SCALE_KINDS,
 ) -> Bar:
     # A range typed from its greater end runs the colour map from its last colour.
     light, dark = (table[::-1].copy() for table in tables) if reversed_ else tables
@@ -1093,6 +1097,7 @@ def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
         clipped=any(clipped),
         clipped_ends=clipped,
         scale=scale.kind,
+        scales=scales,
         span=scale.span,
         ticks=ticks,
         reversed=reversed_,
@@ -1406,6 +1411,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     The bar is centred on zero whatever the values' signs and reaches the 99th percentile of the
     sizes in the close-up's cells, which are of one size, unless a range is typed; it is marked
     at each end that a cell of the whole box lies past, and the first run's fluid is outlined.
+    It is linear or a symmetric log: a log scale holds no zero, so one asked for is the latter.
 
     Where ``relative``, the values are the difference over the first's magnitude, never under
     ``floor`` (SI; None takes the library's share of the largest), in percent.
@@ -1460,6 +1466,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         look=look,
         arrays=arrays,
         reversed_=chosen.reversed,
+        scales=CENTRED_KINDS,
     )
     layers: list[Any] = [
         GridLayer(
@@ -1486,7 +1493,6 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         notes=[
             *notes,
             *_reach_notes(bar, shown, look),
-            *_fell_back(colours or {}, {"field": bar}),
         ],
         places=[
             # The whole of the map is the box it samples, not either run's whole region.

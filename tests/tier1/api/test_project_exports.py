@@ -11,6 +11,8 @@ from typing import Literal, cast
 
 import numpy as np
 import pytest
+from matplotlib.colors import Normalize
+from matplotlib.figure import Figure
 
 from nanopnp.api.project import Project, exports
 from nanopnp.api.results import RunData
@@ -35,7 +37,8 @@ from nanopnp.io.results import (
     SetNode,
     SweepNode,
 )
-from nanopnp.plot.data import cut_samples, pore_window, section_heights_nm
+from nanopnp.materials.electrolyte import MOLAR_PER_SI
+from nanopnp.plot.data import MapScale, cut_samples, pore_window, section_heights_nm
 from nanopnp.plot.groups import map_figure
 from nanopnp.post.fields import fluid_box_nm
 from nanopnp.post.sections import section_values
@@ -84,6 +87,8 @@ def grouped(solved: _Solved) -> Project:
                 SectionGroup(id="section", data="one", quantities=QUANTITIES, current=True),
                 PointGroup(id="point", data="bias", quantity="potential", probes=["p1", "p2"]),
                 MapGroup(id="map", data="one", quantity="potential"),
+                MapGroup(id="logged", data="one", quantity="c_Na+_mol_m3", scale="log"),
+                MapGroup(id="swept", data="bias", quantity="potential"),
                 MapGroup(
                     id="flow",
                     data="one",
@@ -261,7 +266,7 @@ def test_ver125_d_a_saved_difference_holds_the_fluids_overlap_in_the_close_ups_c
     colours: list[object] = []
 
     def drawn(*args: object, **given: object) -> object:
-        limits.append(cast("tuple[float, float]", given["limits"]))
+        limits.append(cast("MapScale", given["scale"]).ends)
         colours.append(given["cmap"])
         return map_figure(*args, **given)  # type: ignore[arg-type]
 
@@ -315,6 +320,61 @@ def test_ver114_j_a_saved_signed_map_gives_a_positive_value_the_screens_colour(
         assert _hue(drawn(1.0)) == positive
 
 
+def _norm(figure: Figure) -> Normalize:
+    return cast("Normalize", figure.axes[0].collections[0].norm)
+
+
+def test_ver114_j_a_saved_map_takes_its_groups_scale_and_a_sweeps_one_range(
+    grouped: Project, solved: _Solved
+) -> None:
+    # Drawn linear, or each point on its own range, a saved map shows other colours than the
+    # screen's, and two points of one sweep cannot be compared.
+    values = grouped.results.data("logged")["values"]
+    logged = _norm(grouped.results.figure("logged"))
+    low, high = float(values.min()) * MOLAR_PER_SI, float(values.max()) * MOLAR_PER_SI
+    assert (logged.vmin, logged.vmax) == pytest.approx((low, high), rel=1e-12)
+    middle = float(np.sqrt(low * high))
+    # A value at or below the low end takes its colour, and is not left clear.
+    np.testing.assert_allclose(logged(np.array([low, middle, high, -1.0])), [0.0, 0.5, 1.0, 0.0])
+
+    factor = DISPLAY["potential"].per_SI
+    every = [
+        grouped.results.data("map" if point == 0 else "swept", point=point)["values"] * factor
+        for point in (0, 1)
+    ]
+    whole = (min(float(v.min()) for v in every), max(float(v.max()) for v in every))
+    assert whole != (float(every[0].min()), float(every[0].max()))
+    for point in (0, 1):
+        norm = _norm(grouped.results.figure("swept", point=point))
+        assert (norm.vmin, norm.vmax) == pytest.approx(whole, rel=1e-12), point
+
+
+@pytest.mark.parametrize("view", ["difference", "relative"])
+def test_ver125_d_a_difference_saved_with_a_log_scale_is_centred_on_a_symmetric_log(
+    grouped: Project, view: str
+) -> None:
+    # A log scale holds no zero: every loss would take one colour, the low end's.
+    held = grouped.results.read()
+    logged = [
+        each.model_copy(update={"scale": "log"}) if each.id == f"pair-{view}" else each
+        for each in held.plot_groups
+    ]
+    linear = _norm(grouped.results.figure(f"pair-{view}"))
+    grouped.results.write(held.model_copy(update={"plot_groups": logged}))
+    try:
+        norm = _norm(grouped.results.figure(f"pair-{view}"))
+    finally:
+        grouped.results.write(held)
+    assert (norm.vmin, norm.vmax) == (linear.vmin, linear.vmax)
+    top = float(linear.vmax or 0.0)
+    width = 1e-3 * top
+    # The stated form, sign(v) log10(1 + |v|/w), its ends at the bar's.
+    at = np.array([-top, -width, 0.0, width, top])
+    spread = np.sign(at) * np.log10(1.0 + np.abs(at) / width) / np.log10(1.0 + top / width)
+    np.testing.assert_allclose(norm(at), 0.5 + 0.5 * spread, atol=1e-12)
+    np.testing.assert_allclose(norm.inverse(norm(at)), at, atol=1e-9 * top)
+
+
 def test_a_positive_colour_that_is_no_choice_is_refused(grouped: Project) -> None:
     with pytest.raises(InvalidValueError, match="blue or red"):
         grouped.results.figure("map", positive="green")  # type: ignore[arg-type]
@@ -352,6 +412,8 @@ GROUPS = (
     "point",
     "global",
     "map",
+    "logged",
+    "swept",
     "flow",
     "pair-mirrored",
     "pair-side_by_side",

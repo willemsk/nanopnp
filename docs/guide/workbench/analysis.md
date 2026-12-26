@@ -73,7 +73,9 @@ or *Shown run follows the newest*.
   percent. The relative difference divides by the first run's magnitude, or by a floor where that is
   smaller: a thousandth of its largest magnitude unless you type one in the form's *Floor*. A
   difference is drawn as cells, small over the pore and larger in the reservoirs. Its colours are
-  centred on zero, so the middle colour means no change, unless you type a range. Choose the
+  centred on zero, so the middle colour means no change, unless you type a range. A difference
+  offers the *Linear* and *Symmetric log* scales; a plain logarithmic scale has no zero to centre on,
+  so a plot group set to *Log* draws its difference on *Symmetric log*. Choose the
   drawing in the view's strip or the group's form; the open views redraw at once. The comparison's
   form tables *Numbers*: each number both runs record and each ion's current, with
   their difference and its share of the first run's value.
@@ -114,7 +116,8 @@ or *Shown run follows the newest*.
   file's metadata. On a map that crosses zero, a positive value takes the colour that the *Charge
   colours* setting gives it, as on the screen. *Save data* saves the plotted numbers in SI: a plot as CSV or NPZ, a map as
   NPZ or as VTU on the run's own mesh. The saved figure resembles the view without matching it
-  exactly; the *Save PNG* and *Save SVG* of a plot's own *Export* button save what the browser drew,
+  exactly: it takes the plot group's colour scale and range, but not a range you typed for one view
+  alone. The *Save PNG* and *Save SVG* of a plot's own *Export* button save what the browser drew,
   and its *Copy CSV* and *Copy LaTeX* copy the plot's table. *Copy LaTeX* gives a `tabular` for
   pdfLaTeX, with symbols written as LaTeX commands, and needs no package. A name in another script
   than Latin or Greek needs LuaLaTeX or XeLaTeX. The same files come

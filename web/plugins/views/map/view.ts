@@ -38,7 +38,7 @@ import {
   vertexHalf,
 } from "./furniture";
 import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
-import { type MapScene, sceneOf } from "./scene";
+import { type Bar, type MapScene, sceneOf } from "./scene";
 
 // A role's line: its token and its width in CSS pixels, as the Conditions view drew them.
 const ROLES: Record<string, [string, number]> = {
@@ -281,6 +281,11 @@ interface Kept {
   layers?: Record<string, boolean>;
   bars?: Record<string, BarKept>;
   linked?: boolean;
+}
+
+/** The scale a bar is drawn on: the one chosen, unless the bar as now drawn does not offer it. */
+function scaleOf(own: BarKept, bar: Bar): Bar["scale"] {
+  return own.scale !== undefined && bar.scales.includes(own.scale) ? own.scale : bar.scale;
 }
 
 /** Run `look` with the page in its light theme, and give the theme back before anything is painted. */
@@ -1776,7 +1781,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         reread();
       };
       const typed = own.low !== undefined && own.high !== undefined;
-      const scale = own.scale ?? bar.scale;
+      const scale = scaleOf(own, bar);
       const fields: Field[] = [
         {
           id: `bar:${name}:palette`,
@@ -1794,7 +1799,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           label: "Scale",
           kind: "choice",
           value: scale,
-          choices: SCALES,
+          choices: SCALES.filter((each) => bar.scales.includes(each.value)),
           changed: own.scale !== undefined ? "value" : undefined,
           help:
             scale === "log" ? "A log scale draws a value at or below its low end in the low end's colour." : undefined,
@@ -1890,7 +1895,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (own.scale) found[`${name}.scale`] = own.scale;
       // A typed range is sent with its unit: the server leaves out one the bar no longer has.
       if (own.unit === undefined) continue;
-      const scale = own.scale ?? scene?.head.bars[name]?.scale;
+      const bar = scene?.head.bars[name];
+      const scale = bar === undefined ? own.scale : scaleOf(own, bar);
       const typed = own.low !== undefined && own.high !== undefined;
       const wide = own.width !== undefined && scale === "symlog";
       if (typed) Object.assign(found, { [`${name}.low`]: own.low, [`${name}.high`]: own.high });

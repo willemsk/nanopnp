@@ -857,6 +857,38 @@ def test_ver125_d_a_difference_is_centred_on_zero_in_both_units_and_keeps_a_type
     assert bars[1] == pytest.approx(1000.0 * bars[0], rel=1e-12)
 
 
+def _scale_choices(bench: Bench) -> tuple[object, list[str]]:
+    item = "analysis/groups:map/tube-bias"
+    form = bench.side.pane(bench.context(), item, "analysis:group")
+    assert isinstance(form, dict)
+    fields = [each for section in form["sections"] for each in section["fields"]]
+    [found] = [each for each in fields if each["id"] == "scale"]
+    return found["value"], [each["value"] for each in found["choices"]]
+
+
+@pytest.mark.parametrize("view", ["difference", "relative"])
+def test_ver125_d_a_difference_of_a_log_group_is_centred_on_a_symmetric_log(
+    bench: Bench, view: str
+) -> None:
+    # On a log scale every value below zero takes the low end's colour, so a loss as large as a
+    # gain is drawn as no change.
+    _compared(bench, "mirrored")
+    item = "analysis/groups:map/tube-bias"
+    _set(bench, item, "group", field="scale", value="log")(bench.context())
+    assert _scale_choices(bench) == ("log", ["linear", "log", "symlog"])
+    _compared(bench, view)
+    assert _scale_choices(bench) == ("symlog", ["linear", "symlog"])
+    for asked in ({}, {"field.scale": "log"}):
+        head = bench.side.map(bench.context(), "tube-bias", **asked).head
+        bar = head["bars"]["field"]
+        assert (bar["scale"], list(bar["scales"])) == ("symlog", ["linear", "symlog"])
+        assert bar["low"] == -bar["high"] < 0.0
+        assert bar["span"][0] == -bar["span"][1]
+    # The group keeps its scale, which its other two views draw on.
+    _compared(bench, "mirrored")
+    assert _scale_choices(bench)[0] == "log"
+
+
 def _marked(
     bench: Bench, group: str = "tube-bias", read: str = "map", **view: str
 ) -> list[dict[str, Any]]:

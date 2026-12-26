@@ -23,6 +23,7 @@ from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.core.quantities import shown as display_unit
 from nanopnp.io.results import (
     ComparisonNode,
+    DataNode,
     DatasetNode,
     GlobalGroup,
     LineGroup,
@@ -37,6 +38,7 @@ from nanopnp.io.results import (
 )
 from nanopnp.io.runs import held_record
 from nanopnp.plot.data import (
+    MapScale,
     SweepCurves,
     cut_samples,
     difference_grid,
@@ -155,8 +157,7 @@ class _Map:
     panels: tuple[tuple[MapSide, ...], ...]
     titles: tuple[str, ...]
     label: str
-    signed: bool
-    limits: tuple[float, float]
+    scale: MapScale
     window_nm: tuple[float, float, float, float]
     runs: tuple[Path, ...]
     fields: SolutionFields | None = None
@@ -569,19 +570,20 @@ def _layers(
     return found
 
 
-def _ends(values: np.ndarray, group: MapGroup, factor: float, signed: bool) -> tuple[float, float]:
+def _scale(
+    owner: ProjectResults, group: MapGroup, node: DataNode, values: np.ndarray, factor: float
+) -> MapScale:
+    # The scale the workbench's map takes over the field's nodes: the group's range, else a
+    # sweep's one range over all its points, else the values' own.
     import numpy as np
 
-    if group.range is not None:
-        return group.range[0] * factor, group.range[1] * factor
+    span = group.range
+    if span is None and isinstance(node, SweepNode):
+        span = owner.scale_of(group.data, group.quantity)
+    typed = None if span is None else (span[0] * factor, span[1] * factor)
     finite = values[np.isfinite(values)]
-    if not finite.size:
-        return 0.0, 1.0
-    if signed:
-        reach = float(np.percentile(np.abs(finite), 99.0)) or 1.0
-        return -reach, reach
-    low, high = float(finite.min()), float(finite.max())
-    return (low, high) if high > low else (low - 1.0, high + 1.0)
+    nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
+    return map_scale(values, nodal, typed=typed, kind=group.scale)
 
 
 def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: int) -> _Map:
@@ -625,14 +627,13 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
                 per = 100.0 if view == "relative" else factor
                 ends = (group.range[0] * per, group.range[1] * per)
             # The scale the workbench's map takes, so that both show one difference in one range.
-            scale = map_scale(near, (0.0, 0.0), typed=ends, centred=True)
+            scale = map_scale(near, (0.0, 0.0), typed=ends, kind=group.scale, centred=True)
             return _Map(
                 arrays,
                 ((side,),),
                 (),
                 label,
-                scale.signed,
-                scale.ends,
+                scale,
                 window,
                 runs,
             )
@@ -656,7 +657,6 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
                 )
             )
         both = np.concatenate([side.values for side in sides])
-        signed = bool(np.nanmin(both) < 0.0 < np.nanmax(both))
         panels = ((sides[0], sides[1]),) if view == "mirrored" else ((sides[0],), (sides[1],))
         titles = () if view == "mirrored" else (runs[0].name, runs[1].name)
         return _Map(
@@ -664,8 +664,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
             panels,
             titles,
             _axis_label(name, unit),
-            signed,
-            _ends(both, group, factor, signed),
+            _scale(owner, group, node, both, factor),
             window,
             runs,
         )
@@ -675,7 +674,6 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
     points, cells, values = field_values(fields, quantity)
     split = field_split(points, cells)
     shown = values * factor
-    signed = bool(np.nanmin(shown) < 0.0 < np.nanmax(shown))
     side = MapSide(
         shown,
         nodes_nm=split.vertices_nm,
@@ -687,8 +685,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
         ((side,),),
         (run.name,) if len(runs) > 1 else (),
         _axis_label(name, unit),
-        signed,
-        _ends(shown, group, factor, signed),
+        _scale(owner, group, node, shown, factor),
         window,
         (run,),
         fields,
@@ -772,8 +769,8 @@ def _drawn(
             sampled.panels,
             width_mm=width,
             label=sampled.label,
-            cmap=_palette(found, sampled.signed, positive),
-            limits=sampled.limits,
+            cmap=_palette(found, sampled.scale.signed, positive),
+            scale=sampled.scale,
             titles=sampled.titles,
             window_nm=sampled.window_nm,
         )

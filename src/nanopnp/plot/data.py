@@ -64,6 +64,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "ARROWS_ACROSS",
+    "CENTRED_KINDS",
     "CLIP_PERCENTILE",
     "CUTLINE_POINTS",
     "DIFFERENCE_CELLS",
@@ -1043,8 +1044,11 @@ MAP_PERCENTILE = 99.0
 """The percentile of a quantity's size a field map's scale across zero opens on: a few nodes beside
 a charged atom then do not wash out the rest."""
 
-SCALE_KINDS = ("linear", "log", "symlog")
+SCALE_KINDS: tuple[ScaleKind, ...] = ("linear", "log", "symlog")
 """The colour scales a map's bar takes: linear, log, and a symmetric log linear about zero."""
+
+CENTRED_KINDS: tuple[ScaleKind, ...] = ("linear", "symlog")
+"""The colour scales a map centred on zero takes: a log scale holds no zero."""
 
 SYMLOG_SHARE = 1e-3
 """A symmetric log's linear width by default, as a share of the larger end's magnitude."""
@@ -1102,13 +1106,22 @@ class MapScale:
             return found
         return array.copy()
 
-    def value_of(self, coordinate: float) -> float:
-        """Return the value at a point of the scale's coordinate, :meth:`coordinate`'s inverse."""
+    def values_of(self, coordinates: object) -> np.ndarray:
+        """Return the values at points of the scale's coordinate, :meth:`coordinate`'s inverse."""
+        import numpy as np
+
+        array = np.asarray(coordinates, dtype=np.float64)
         if self.kind == "log":
-            return float(10.0**coordinate)
+            found: np.ndarray = 10.0**array
+            return found
         if self.kind == "symlog":
-            return math.copysign(self._width() * (10.0 ** abs(coordinate) - 1.0), coordinate)
-        return float(coordinate)
+            found = np.sign(array) * self._width() * (10.0 ** np.abs(array) - 1.0)
+            return found
+        return array.copy()
+
+    def value_of(self, coordinate: float) -> float:
+        """Return the value at one point of the scale's coordinate, as :meth:`values_of` does."""
+        return float(self.values_of(coordinate))
 
     def ticks(self) -> list[float]:
         """Return the values the bar's ticks stand at, ascending; none on a linear scale.
@@ -1190,7 +1203,7 @@ def map_scale(
 
     Where ``centred``, as for a difference of two runs, a scale with no typed range is signed
     whatever the values' signs, reads no nodal range, and is ``(-0.5, 0.5)`` where no value
-    differs from zero. A log scale holds no zero, so it is centred on nothing.
+    differs from zero. A log scale holds no zero, so a centred one is drawn as a symmetric log.
 
     A symmetric log takes the linear scale's ends, its linear width ``width`` or by default
     :data:`SYMLOG_SHARE` of the larger end's magnitude. A log scale's low end is the typed one
@@ -1204,7 +1217,7 @@ def map_scale(
         raise InvalidValueError(f"A colour scale is linear, log or symlog, not {kind}.")
     array = np.asarray(values, dtype=np.float64)
     linear = _linear_scale(array, nodal, typed, centred)
-    if kind == "symlog":
+    if kind == "symlog" or (centred and kind == "log"):
         larger = max(abs(linear.low), abs(linear.high))
         if width is None:
             width = SYMLOG_SHARE * larger if larger > 0.0 else 1.0
