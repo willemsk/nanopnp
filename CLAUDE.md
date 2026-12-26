@@ -143,6 +143,8 @@ agents, models, and maintained scripts. Any choice presented to the author follo
   `chore:` PR, or a stack of them (`.claude/workflow/stack.md`), for the author to merge.
 - `/np-adopt <pr> [take]` reviews an external PR (code, tests, and one review note) without checking
   it out; with `take`, a chore cherry-picks its reviewed commits and updates the records.
+- `/np-spike <question>` tests what a plan rests on with a short experiment in the repository
+  `willemsk/nanopnp-spikes`; nanopnp keeps only the outcome and a link.
 - `/np-qa` walks the workbench with the read-only QA agent, and `/np-triage` sorts what it filed; run
   either only when the author asks (`tools/qa-agent/README.md`).
 

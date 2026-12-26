@@ -143,6 +143,22 @@ and a change to either changes both in one commit.
   refuses only on its own checkout's state, and is reviewed unless it is Markdown alone, and always where it
   touches the paths that the skill lists. (§8.2.57 BG1 to BG6; §8.2.58 BH1; §8.2.61 BK3 to BK5; §8.2.67 BQ3;
   RUL-p950-1, RUL-p950-2; the concurrent-development plan, D13; `.claude/skills/np-chore/`)
+* `/np-spike <question>` tests what a plan rests on with a short experiment, a spike, before the plan is
+  built. Only the author starts one, by asking for it or by taking a planning session's proposal, which says
+  what the plan would do for each answer. (RUL-p1090-5; `.claude/skills/np-spike/`)
+  * A spike lives in the repository `willemsk/nanopnp-spikes`, in a folder with its own environment, and is one
+    pull request there. Its first commit is the brief that the author approved: one question, the pass marks,
+    the verdicts and a budget. The brief is not edited afterwards, and a change is a dated ruling beside it. The
+    author confirms the verdict by merging. (RUL-p1090-6)
+  * It has one of two sizes, which the author picks. A full spike's brief is reviewed before its approval, and
+    its check covers the method, the numbers and the conclusions. A light one has a brief of one page with no
+    review, and its check recomputes the scores. (RUL-p1090-1)
+  * It runs in a cloud session of its own, which stops and asks where the brief cannot be followed. The
+    session that the author talks to passes on its questions, and has a fresh agent check the result.
+    (RUL-p1090-2)
+  * nanopnp keeps the outcome and a link, in the plan that asked for the spike, and no copy of its documents. A
+    spike's code is never merged: a work package builds the feature again and compares it with the
+    spike's results. (RUL-p1090-3, RUL-p1090-4)
 * Work comes through two doors. The author's own Claude Code sessions run the workflow, unattended
   where the author starts them so. Every other contributor, another tool's agent or a person, sends a
   pull request of code, its tests and one note, `changelog.d/<name>.md`, that touches no plan, register
@@ -384,6 +400,7 @@ and a change to either changes both in one commit.
   | `np-shipper` | Sonnet 5.6 at medium | §8.2.56 BF1 |
   | `/np-chore` | Sonnet 5.6 at medium, or Opus 5.6 at high where it touches `src/` or `tests/` or its paths start the hunt | §8.2.57 BG6; RUL-p927-8; RUL-p950-1 |
   | `/np-adopt` | Sonnet 5.6 at medium; its take-over runs as a chore | RUL-p950-1 |
+  | A spike's session, its brief's reviewer and its checker | As the author picks for each spike, on the coordinating session's recommendation | RUL-p1090-7 |
   | A scoped item, one that a sub-agent takes whole with its checks | Sonnet 5.6 at high; WP6.04's three blind designers were excepted and ran on Fable 5.2 and Opus 5.5 | §8.2.52 BB3 |
   | Mechanical, repetitive work, fully specified, with an expected context under 100,000 tokens | Haiku 5.5 | §8.2.38 AN8 |
   | `np-surveyor` | Sonnet 5.6 at high; Haiku 5.5 where the question only locates things | RUL-p1058-1, RUL-p1058-2 |
