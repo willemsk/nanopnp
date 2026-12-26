@@ -576,7 +576,7 @@ applied, Body force alone included, so that its absence means that no force driv
   settles it; VER-127 (d) or (g) with it, and the guide; done when `tests/tier1/physics/test_composition.py`,
   `tests/tier1/pipeline/test_extensions.py` and `tests/tier1/gui/test_gui_physics_side.py` pass and the state
   `composer-force` shows it. **Executor:** main
-- [ ] 13. Compaction checkpoint. **Executor:** main
+- [x] 13. Compaction checkpoint. **Executor:** main
 - [ ] 14. The measures (criterion 4): the round's states kept in `physics.states.json`; a `RUN`, a miss fixed or
   put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.18.json` holds K1 to K4 and K11 and the land's
   push gate passes. **Executor:** main
