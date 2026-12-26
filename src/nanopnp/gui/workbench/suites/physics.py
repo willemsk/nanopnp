@@ -129,6 +129,7 @@ WALL_DISTANCE = ("numerics.wall_distance.sources", "numerics.wall_distance.max_d
 UNLISTED = "Not listed while the study is blocked"
 STRAY = "Not a field of this model"
 NOT_APPLIED = "Not applied in this release."
+NO_HOST = "The equation that this term joins is not in the model."
 CANNOT_RUN = "The shown study is blocked with this model"
 SET_FILE = "parameters-file"
 """The field that adds a parameter set from a file, copied into the project's inputs."""
@@ -1186,7 +1187,8 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
     )
     chips = {term.display.name: _chip(model, term) for term in terms if term.display is not None}
     states = {term.name: model.term_state(term) for term in records}
-    blocks = _block_terms(shown, [term for term in records if states[term.name] is None], chips)
+    in_force = [term for term in records if states[term.name] is None]
+    blocks = _block_terms(shown, in_force, chips)
     # A term no analytic case verifies is marked on its block (FR-45).
     marks = {
         name: unchecked
@@ -1194,6 +1196,12 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
         if (unchecked := [each.name for each in held if not each.verified])
     }
     out = [chips[name] for name, why in states.items() if why is not None]
+    if not blocks:
+        # A list of parts alone, which the solve refuses, writes no equation to put a chip in.
+        out += [
+            chips[term.name].model_copy(update={"state": "fixed", "why": NO_HOST, "write": None})
+            for term in in_force
+        ]
     texts = [item.equation for item in shown]
     texts += [each for item in shown for each in (*item.defines, *item.notes)]
     tables: list[tuple[str, str, list[str], list[list[str]]]] = [
@@ -1295,7 +1303,7 @@ def _block_terms(
             own.append(chips[part.name].model_copy(update={"mark": mark}))
         placed |= {each.name: item.term.name for each in (item.declared, *item.joined)}
     for term in in_force:
-        if term.name not in placed:
+        if blocks and term.name not in placed:
             blocks[placed.get(term.joins or "", next(iter(blocks)))].append(chips[term.name])
     return blocks
 

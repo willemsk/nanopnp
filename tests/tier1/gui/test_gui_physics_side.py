@@ -1535,6 +1535,27 @@ def test_ver129_b_a_list_the_solve_refuses_is_put_right_by_its_chip(bench: Bench
     assert bench.leaf(TERMS_PATH) is None
 
 
+def test_ver129_a_a_list_of_parts_alone_still_draws_a_chip_for_each_term(bench: Bench) -> None:
+    # No equation is written, so a part has no block: the scene must open for its chips to put
+    # the list right. The solve refuses the list, and a press on Body force leads to it.
+    bench.project.models.choose_physics(bench.name, "pnp-ns")
+    every = [term.name for term in declaration("pnp-ns").terms]
+    body = bench.body()
+    body["physics"]["terms"] = ["Advection", "Body force"]
+    location = bench.project.path("physics", bench.name)
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    _press(bench, "Body force")
+    assert bench.leaf(TERMS_PATH) == ["Advection"]
+    placed, out = _chips(_scene(bench))
+    assert not placed and set(out) == set(every)
+    chip = out["Advection"]
+    assert chip["state"] == "fixed" and chip["why"] and chip["write"] is None
+    for name in every:
+        if name != "Advection":
+            _press(bench, name)
+    assert bench.leaf(TERMS_PATH) is None
+
+
 def test_ver129_e_another_model_drops_the_list_and_says_so_and_each_undo_restores_it(
     bench: Bench,
 ) -> None:
