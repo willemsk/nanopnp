@@ -19,6 +19,8 @@ if TYPE_CHECKING:
     from playwright.sync_api import Page
 
 BUILD_WAIT_MS = 60_000
+# Whose values the tab keeps: the frame's, and each plugin's that keeps any.
+KEPT = "Object.keys(JSON.parse(sessionStorage.getItem('nanopnp/workbench/v0')).plugins)"
 STALE = "This tab shows another project. Reload it."
 
 # The file as the browser hands a drop over.
@@ -96,6 +98,11 @@ def test_ver126_q_a_tab_shows_nothing_of_a_project_whose_folder_another_was_made
         assert served.root is not None
         page.goto(served.url)
         ready(page)
+        # A plot's table shown is kept for the tab by the view's name, which the two may share.
+        tool = {"item": "physics/charged-tube", "tool": "physics:electrolyte"}
+        execute(page, "app:show-tool", tool)
+        page.locator(".np-views-strip button[data-tool='table']:visible").first.click()
+        page.wait_for_function(f"() => {KEPT}.length > 1")
         execute(page, "app:show-item", {"item": "study/charged-tube"})
         execute(page, "app:route")
         page.locator("[data-route]").wait_for()
@@ -110,6 +117,7 @@ def test_ver126_q_a_tab_shows_nothing_of_a_project_whose_folder_another_was_made
         quiet(page)
         now = state(page)
         assert (now["project"], now["selection"]) == ("second", None)
+        assert page.evaluate(f"() => {KEPT}") == ["frame"], "what the plugins kept went"
         assert page.locator("[data-route]").count() == 0
         saved = yaml.safe_load((served.root / PROJECT_FILENAME).read_text(encoding="utf-8"))
         assert "charged-tube" not in str(saved)

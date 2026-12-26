@@ -111,6 +111,11 @@ def forget_project(opened: Opened, root: Path) -> None:
     forget_edits(root)
     forget_chosen(root)
     forget_renders(root)
+    # What a plugin's tools hold; the suites' own holders read the tables emptied above.
+    for holder in list(opened.holders.values()):
+        held = holder.held(root)
+        if held:
+            holder.hold(root, dict.fromkeys(held))
 
 
 def forget_folder(tables: Iterable[dict[Any, Any] | set[Any]], root: Path) -> None:

@@ -18,8 +18,10 @@ a copy brought into another project forgets its parent (WB-155). The guide has a
 route. VER-126 (a) to (q) hold in the files under *Verification*, and the states meet every mark of criterion 4
 ([the audit](../../design/audit/wp8.17.json); [the criteria](../../design/audit/wp8.17-criteria.md)). The author kept
 all 16 cards of the digest ([the record](../../design/reviews/2026-12-26-route.md)). Parts 1 and 2 are reviewed
-([part 1's report](../../code_reviews/wp8.17-2.md); [part 2's](../../code_reviews/wp8.17-3.md)). Every review item of the
-status line is fixed. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists.
+([part 1's report](../../code_reviews/wp8.17-2.md); [part 2's](../../code_reviews/wp8.17-3.md)), and so is part 3
+([its report](../../code_reviews/wp8.17-4.md)), which left
+[REV-8.17-1](../../project/review/REV-8.17-1.md) to [REV-8.17-3](../../project/review/REV-8.17-3.md) open. Every review
+item that the package inherits is fixed. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.17 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -444,7 +446,8 @@ called where the workbench makes a project: `frame.py:_created`, for *New projec
 folder's queue, drops its history and its delayed calls, has the follower, the staleness watch, the console and the
 notebook server forget it, counts one more clean-up, since `preflight` keeps its answers by that count, and calls each
 suite's `Opened.forgets`; and then what `gui/web` holds by the folder: builds, drafts, outline edits, chosen models and
-drawings. The console keeps its count of lines, because a page takes only the lines past the last it shows.
+drawings; and last what a plugin's holders hold. `Opened.vacate` runs before the project is made, and waits for the
+earlier one's solves to end. The console keeps its count of lines, because a page takes only the lines past the last it shows.
 
 **Items 23 to 25.** Added after part 2's review (RUL-8.17-8). *23:* `CodeControl` tells what is typed from a reference
 set with the text, as `TypedControl` does since `7abde82`. *24:* the readers' bare exceptions become
@@ -598,6 +601,12 @@ case that is no study's and a sweep of another case, both under the deleted stud
 nothing uses. D6's *always asks* is (n)'s: the third removal asks with the confirmations off and sends nothing before
 the answer, as *Delete…* does. (h)'s *every* is the walk of each side's dictionaries. (j)'s *every* is the walk of the
 tools, with its listed exceptions.
+
+> **Outcome — the cost, against the In brief's estimate.** It was about 3 sessions, 12 to 18 agent hours and about 6
+> more times the author acts. Up to part 3's last land, by `usage.py --summary`, the package took 3 sessions, 27
+> sub-agents, 10.9 agent hours and 13 touches (claude-fable-5-2 0.09 M out, 14 M cached; claude-opus-5-6 1.42 M out,
+> 265 M cached; claude-sonnet-5-6 0.11 M out, 7 M cached). Six first windows of `/np-implement` read over the
+> 10,000-word limit: 23,799, 23,205, 19,724, 13,216, 12,566 and 11,292 words.
 
 ### Out of scope
 

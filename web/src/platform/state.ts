@@ -126,6 +126,12 @@ export const state = {
     persist();
     emit("state");
   },
+  /** Drop every plugin's values but those of `own`. */
+  forget(own: string): void {
+    saved.plugins = { [own]: saved.plugins[own] ?? {} };
+    persist();
+    emit("state");
+  },
   on(topic: Topic, listener: () => void): () => void {
     const each = listeners.get(topic) ?? new Set<() => void>();
     listeners.set(topic, each);

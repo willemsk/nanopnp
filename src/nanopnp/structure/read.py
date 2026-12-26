@@ -148,7 +148,7 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
 
 
 def _unreadable(path: Path, error: Exception) -> StructureInputError:
-    """Say that a structure file does not read: its readers' own errors seldom name a cause."""
+    # The readers' own errors seldom name a cause, so the likely ones are said first.
     if isinstance(error, OSError) and error.errno:
         why = f"{error.strerror}."
     else:
@@ -156,8 +156,8 @@ def _unreadable(path: Path, error: Exception) -> StructureInputError:
             "it is empty, cut short or damaged, or it does not hold exactly one structure. Check "
             "the file, or fetch it again."
         )
-        if isinstance(error, ValueError) and str(path) in str(error):
-            # The mmCIF reader names the file, the line and what is wrong there.
+        if isinstance(error, ValueError) and not isinstance(error, UnicodeError):
+            # The mmCIF reader names the line and what is wrong there, the PDB reader the bad value.
             why = f"{why} Its reader says: {str(error).replace(str(path), path.name)}"
     return StructureInputError(
         f"{path.name} does not read as a structure: {why}", case_paths=("structure.source.path",)

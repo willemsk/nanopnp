@@ -284,6 +284,16 @@ def test_ver48_a_damaged_structure_is_refused_by_name_and_not_by_its_readers_own
     assert refused.value.case_paths == ("structure.source.path",)
 
 
+def test_ver48_a_structure_with_one_bad_value_is_refused_with_its_readers_words(
+    tmp_path: Path,
+) -> None:
+    # Said to be empty, cut short or damaged alone, a file with one bad value left it to be found.
+    path = tmp_path / "typed.pdb"
+    path.write_text(_ATOMS.replace("1.000", "1.0a0", 1), encoding="utf-8")
+    with pytest.raises(StructureInputError, match=r"Its reader says: .*1\.0a0"):
+        load_universe(path)
+
+
 def test_ver48_stage_one_and_the_preparation_refuse_a_damaged_structure_by_name(
     tmp_path: Path,
 ) -> None:

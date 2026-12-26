@@ -195,8 +195,9 @@ def move_drafts(root: Path, name: str, new: str | None) -> None:
 def forget_drafts(root: Path) -> None:
     """Drop every draft and staged edit held for a project."""
     for table in (_DRAFTS, _STAGED):
-        for key in [key for key in table if key[0] == root]:
-            del table[key]
+        # A copy: a read in another thread may hold a new model's draft meanwhile.
+        for key in [key for key in list(table) if key[0] == root]:
+            table.pop(key, None)
 
 
 # A structure file's chains, by its path and modification time: reading them loads the file.
