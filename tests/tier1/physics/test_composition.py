@@ -178,8 +178,6 @@ def test_ver127_a_term_that_states_a_force_is_out_whole_while_the_flow_is_off(
     _variant("pnp-ns-pushed", "pnp-ns", forced)
     assert forced.name in in_force("pnp-ns-pushed")
     assert forced.name not in in_force("pnp-ns-pushed", **off)
-    _variant("pnp-pushed", "pnp", forced)
-    assert forced.name not in in_force("pnp-pushed")
 
     # Neither part is assembled: with the flow off the residual is the one without the term.
     fluid = "electrolyte"
@@ -206,6 +204,24 @@ def test_ver127_a_term_that_adds_to_no_slot_a_case_has_is_refused(scoped: None) 
         TERMS.register(term.name, term)
         with pytest.raises(InvalidValueError, match="an equation that this model does not have"):
             composed("epnp-ns", [*_shown("epnp-ns"), term.name])
+
+
+def test_ver127_a_variant_is_refused_a_term_its_base_can_never_have_in_force(scoped: None) -> None:
+    # Accepted, the model runs without the term, and only its absence from the record says so.
+    with pytest.raises(InvalidValueError, match="which this model never solves") as refused:
+        _variant("pnp-pushed", "pnp", _forced("Push"))
+    said = str(refused.value)
+    assert "'pnp-pushed' of 'pnp' cannot use the added term 'Push'" in said
+    assert "pnp-ns" in said and "epnp-ns" in said
+    assert "pnp-pushed" not in registry.MODELS.names()
+    stray = replace(_added("Stray"), drift=None, contributions=(Contribution("magnetic", _push),))
+    with pytest.raises(
+        InvalidValueError, match=r"an equation that this model does not have\. Leave"
+    ):
+        _variant("pnp-ns-stray", "pnp-ns", stray)
+    # A term that one setting alone keeps out is in the model.
+    _variant("pnp-ns-pushed", "pnp-ns", _forced("Push"))
+    assert "Push" in {term.name for term in declaration("pnp-ns-pushed").terms}
 
 
 def test_ver127_a_variant_is_refused_a_name_the_registry_gives_to_another_term(

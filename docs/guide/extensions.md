@@ -143,7 +143,9 @@ terms that a user can leave out.
 - **Where a term fits:** `nanopnp` works this out from the parts of the equations that your term
   adds to, so you declare nothing. Every coupled model accepts a term that adds to an ion's flux. A
   term that adds a force needs the flow: `pnp`, which never solves the flow, refuses it, and
-  `pnp-ns` and `epnp-ns` leave it out completely while `physics.flow` is `false`.
+  `pnp-ns` and `epnp-ns` leave it out completely while `physics.flow` is `false`. The same holds for
+  a term that `variant` adds: `nanopnp` refuses to register a variant of `pnp` that adds a force, so
+  build such a model from `pnp-ns` or `epnp-ns`.
 - **How the equations show a force:** For a term that adds a force, set `joins="Body force"` in its
   `Term`, and write its equation as the part to add, such as `r"+ \varrho\, \mathbf{g}"`. The
   *Equations* screen then shows your force also where a user leaves out *Body force*.

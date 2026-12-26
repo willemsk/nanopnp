@@ -7,7 +7,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Option
 from nanopnp.io.switches import SWITCHES, Switch, governing, switch
@@ -307,7 +307,8 @@ def coupled_variant(
 ) -> tuple[ModelBuilder, ModelDeclaration]:
     """Return the builder and declaration of a coupled model ``of`` with the terms ``add`` appended.
 
-    The variant takes no ladder: the NUM-18 ladder is a path through named models.
+    The variant takes no ladder: the NUM-18 ladder is a path through named models. A term that
+    ``of`` can have in force under no setting is refused, because no run would assemble it.
     """
     arguments = _COUPLED_ARGUMENTS.get(of)
     if arguments is None:
@@ -328,6 +329,18 @@ def coupled_variant(
             raise InvalidValueError(
                 f"The added term {term.name!r} has the name of another registered term. One name "
                 "is one term. Give the added term a name of its own."
+            )
+        why = _unfit(term, declaration(of))
+        if why:
+            fitting = [
+                model
+                for model, registered in _coupled_models().items()
+                if not _unfit(term, registered.declaration)
+            ]
+            remedy = f"Make a variant of {listed(fitting, 'or')} instead, or l" if fitting else "L"
+            raise InvalidValueError(
+                f"The variant {name!r} of {of!r} cannot use the added term {term.name!r}. {why} "
+                f"{remedy}eave out the part of the term that does not fit."
             )
     terms = (*declaration(of).kernel_terms, *add)
     declared = replace(declaration(of), kernel_terms=terms, strategies=("none",), title="")
