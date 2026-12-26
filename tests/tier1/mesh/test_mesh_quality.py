@@ -285,6 +285,8 @@ def test_ver10_phase_zero_geometries_clear_the_gate(
 
 # CON-10
 def test_ver10_gmsh_agrees_on_the_magnitude_of_both_measures(gmsh_module: ModuleType) -> None:
+    from nanopnp.mesh import gmsh_backend
+
     gmsh = gmsh_module
     corners = [
         ((0.0, 0.0), (1.0, 0.0), (0.5, ROOT_THREE_HALF)),
@@ -293,7 +295,7 @@ def test_ver10_gmsh_agrees_on_the_magnitude_of_both_measures(gmsh_module: Module
         ((0.0, 0.0), (1.0, 0.0), (0.5, 0.05)),
         ((0.0, 0.0), (0.5, ROOT_THREE_HALF), (1.0, 0.0)),
     ]
-    gmsh.initialize(["-noenv"])
+    gmsh_backend.start()
     try:
         for index, triangle in enumerate(corners):
             gmsh.model.add(f"triangle-{index}")
@@ -317,8 +319,10 @@ def test_ver10_gmsh_agrees_on_the_magnitude_of_both_measures(gmsh_module: Module
 
 # CON-10
 def test_ver10_gmsh_agrees_on_tetrahedra(gmsh_module: ModuleType) -> None:
+    from nanopnp.mesh import gmsh_backend
+
     gmsh = gmsh_module
-    gmsh.initialize(["-noenv"])
+    gmsh_backend.start()
     try:
         for index, (label, corners, _, _) in enumerate(TETRAHEDRA):
             gmsh.model.add(f"tetrahedron-{index}")

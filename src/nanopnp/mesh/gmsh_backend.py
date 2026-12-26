@@ -5,6 +5,8 @@ from __future__ import annotations
 import itertools
 import logging
 import math
+import signal
+import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
@@ -96,12 +98,30 @@ def _options(sizes: SizeTable) -> dict[str, float]:
     }
 
 
+def start() -> None:
+    """Start Gmsh in this process, and keep a write to a closed pipe an exception.
+
+    From another thread than the main one the signal cannot be set, and stays as Gmsh leaves it.
+    """
+    # Gmsh puts the broken-pipe signal back to its default, which ends the process at such a write
+    # with no message, and leaves it so once it is finalised. Python still answers the handler that
+    # it set, so the handler is set again whatever it reads. Windows has no such signal.
+    broken_pipe = getattr(signal, "SIGPIPE", None)
+    ours = threading.current_thread() is threading.main_thread()
+    handler = signal.getsignal(broken_pipe) if broken_pipe is not None and ours else None
+    try:
+        gmsh.initialize(list(_ARGV), readConfigFiles=False, interruptible=False)
+    finally:
+        if broken_pipe is not None and handler is not None:
+            signal.signal(broken_pipe, handler)
+
+
 @contextmanager
 def _session(options: Mapping[str, float]) -> Iterator[None]:
     opened = not gmsh.isInitialized()
     if opened:
         try:
-            gmsh.initialize(list(_ARGV), readConfigFiles=False, interruptible=False)
+            start()
         except Exception as error:
             raise GmshInitialisationError(f"gmsh.initialize failed: {error}") from error
     undo: list[Callable[[], None]] = []
