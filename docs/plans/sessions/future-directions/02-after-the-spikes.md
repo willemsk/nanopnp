@@ -1,7 +1,8 @@
 # After the spikes: rulings and follow-up experiments
 
-**Status:** planning note, written 26 December 2026 from the author's answers of that day. It is
-input for the project re-plan after Phase 8 (`/np-plan project`, `RUL-P8.4-13`) and adds to
+**Status:** planning note, written 26 December 2026 from the author's answers of that day, with
+the result of the full-text literature check of the same day. It is input for the project
+re-plan after Phase 8 (`/np-plan project`, `RUL-P8.4-13`) and adds to
 [01-project-replan-input.md](01-project-replan-input.md), which stays as written. The results it
 rests on are in [the spikes' report](report-out/paper/report.md); *decision 1* to *decision 11*
 below are that report's eleven open decisions. Planning only, not normative requirements:
@@ -83,10 +84,12 @@ concentrations were not given.
 The work has three parts, in this order: the full-text check (A14), five spikes in pairs (A9),
 and, beside the last spike, a reading study on force fields (A13).
 
-**The full-text check.** The works named in the last section are read in full, with the works
-that cite the 2020 paper, and each claim of novelty is confirmed or dropped. The topic of A10 is
-left out. The author supplies the texts that cannot be fetched. The result is added to this note
-before the first brief is put to the author.
+**The full-text check.** It ran on 26 December 2026 in four batches, and its result is the
+section *The paper, and what the full-text check found* below. Three claims were dropped as
+worded and a fourth for a theory, the others stand, most in a narrower wording, and none stays
+open on an unread work. The topic of
+A10 was left out. The first brief is put to the author with this result, and the author decides
+whether a spike waits for an unread work.
 
 **The spikes.** Each is a spike under `/np-spike`, in the group `fd` of
 [willemsk/nanopnp-spikes](https://github.com/willemsk/nanopnp-spikes), with a brief that the
@@ -123,7 +126,8 @@ Five points belong in the briefs.
   accepted 2 to 4 times a step of ePNP-NS.
 - **`fd-9` first needs fits.** The repository holds the fit of NaCl alone
   (`data/corrections/willems2020_nacl.yaml`), so the spike fits the single salts of its mixtures
-  from literature data before it can compare rules.
+  from literature data before it can compare rules. Miller's rule of 1967 is one of the rules it
+  compares (the full-text check, below).
 
 **The reading study on force fields (A8, A13).** It is no spike. From full texts it reports what
 the published models fitted to transport, the polarisable ones and the machine-learned ones reach
@@ -163,62 +167,195 @@ These are suggestions to `/np-plan project`, except where an answer above alread
   for the salts' parameters (A5). The reading study comes before any plan of a companion package
   for calibration.
 
-## The paper, and what a first look at the literature found
+## The paper, and what the full-text check found
 
-Four questions went to a literature search on 26 December 2026. It read abstracts and search
-summaries, not full texts, and it is not a clearance: *found nothing* means nothing in those
-searches. The full-text check (A14) replaces this section's findings, and nothing here is cited
-before it.
+The check of A14 ran on 26 December 2026 and replaces the first look at abstracts of the same
+day. It covered the 34 works that the first look named or that the author supplied, with their
+supporting information where it was at hand, and the works that cite the 2020 paper. An open
+citation index lists 49 of these, and thirteen were selected from their titles and abstracts as
+works that might bear on a claim: one was among the 34, five more had a copy that could be
+fetched, and seven had none. One further work came from a lead. A reading agent read each work
+in full and wrote a note that gives a verdict on each claim with the page and a quotation; two
+long works, the review of DeCoursey and the thesis of Agnew, were read in the parts that concern
+the project. The passages that change a claim were then compared with the source by the main
+session. A second batch on the same day covered copies that the author supplied after the first:
+fifteen further works and four supplements, among them five of the seven citing works that had
+had no copy and the leads that the first batch named. Two leads of the second batch had an open
+copy and were read in the same way. A third batch on the same day covered twelve further
+copies from the author: eight works that the second batch had listed as unread, the supplement
+of Baldelli *et al.*, and three works that the author added (Monroe *et al.*, 2015; Siegel *et
+al.*, 2021; von Bülow *et al.*, 2020). A fourth batch covered seven more: a smaller file of
+Saurabh and Solovchuk (2025), which the third batch had read from its text layer alone and which
+was now read again against its pages, four supplements, and a comment with its reply on a source
+of Dufrêche *et al.* (2005). The texts, their extracts and the
+notes are in the author's private store and not in this repository, because most of the texts are
+under copyright. Page numbers below count the pages of the copy read, which for a preprint or
+an author's manuscript differ from the journal's; for Decker and Levitt they are the journal's
+printed pages. The topic of A10 was left out.
 
-- **The consistent model with ion friction.** The search found no model that combines
-  concentration-dependent coefficients, driving forces from one free energy and flow on the
-  geometry of a real biological pore, and no resolved nanopore model with friction between cation
-  and anion and electro-osmotic flow. The nearest relatives are the thermodynamically consistent
-  Nernst–Planck–Poisson–Navier–Stokes scheme of Fuhrmann *et al.*
-  ([arXiv:1901.06941](https://arxiv.org/abs/1901.06941)), applied to a nanochannel, and its use
-  on an idealised calcium channel without flow (Keller *et al.*, 2025,
-  [doi:10.3390/e27090981](https://doi.org/10.3390/e27090981)).
-- **Reciprocity and the reversal potential.** The symmetric matrix of a long pore's responses is
-  known analytically (Peters *et al.*, 2016,
-  [doi:10.1103/PhysRevE.93.053108](https://doi.org/10.1103/PhysRevE.93.053108); Werkhoven and van
-  Roij, 2020, [arXiv:1911.13156](https://arxiv.org/abs/1911.13156)). The search found no test of
-  whether a model with separately fitted diffusivity and mobility violates it, and no work that
-  uses the reversal potential to tell such models apart.
-- **The buffer.** The search found no nanopore or nanochannel model with finite-rate buffer
-  reactions, and none that compares a buffer's reaction length with the pore. The nearest is a
-  one-dimensional model of a buffered electrolyte at an ion-selective membrane (Andersen *et
-  al.*, 2014, [doi:10.1021/la5014297](https://doi.org/10.1021/la5014297)), whose abstract also
-  says that chemical equilibrium can still be a good approximation at steady state. A buffer
-  supplies protons to gramicidin (Decker and Levitt, 1988,
-  [doi:10.1016/S0006-3495(88)83062-5](https://doi.org/10.1016/S0006-3495(88)83062-5)). The
-  conductance of the porin NanC falls with the concentration of HEPES at fixed pH (Giri *et al.*,
-  2012, [doi:10.1007/s00249-011-0781-5](https://doi.org/10.1007/s00249-011-0781-5)), which its
-  authors put down to binding sites and not to reaction rates; the same abstract reports that
-  Tris reacts with Ag/AgCl electrodes, which concerns the author's buffers. Sourced rate
-  constants and diffusivities of those buffers were not found, so the brief of `fd-7` has to
-  source them.
-- **The sensitivity map.** Not searched (A10).
-- **Force fields, for the reading study.** Madrid-Transport's authors compute the conductivity
-  with whole charges, as Spike 4 did (Blazquez *et al.*, 2023,
-  [doi:10.1021/acs.jctc.3c00562](https://doi.org/10.1021/acs.jctc.3c00562)). Their abstract
-  reports high accuracy for the conductivity, viscosity and diffusion of NaCl and KCl, which
-  Spike 4's diffusivities, 7 to 13% off, do not confirm; the study has to resolve this. The force
-  field prosECCo75 scales the charged groups of proteins and lipids to 0.75 and states that the
-  ions must be scaled alike
-  ([doi:10.1021/acs.jctc.4c00743](https://doi.org/10.1021/acs.jctc.4c00743)), which bears on
-  decision 11. A published Green–Kubo viscosity of TIP4P/2005 water is 0.83 ± 0.05 mPa s at 300 K
-  ([arXiv:1204.2501](https://arxiv.org/abs/1204.2501)), against Spike 4's 0.691 at 298 K, which
-  points to our method and not to the water model. Cross-coefficients between the ions of ten
-  aqueous electrolytes were calculated from measured data (Woolf and Harris, 1978,
-  [doi:10.1039/F19787400933](https://doi.org/10.1039/F19787400933)); their numbers were not
-  retrieved. The search found no fit of aqueous NaCl to diffusivity, conductivity and transport
-  number together.
+*Stands* below means that no work read does the thing. It is no proof that nobody has, and the
+works that were not read, which could still change a verdict, are listed after the table.
+
+| Claim | Stands as | The nearest works |
+|---|---|---|
+| A model that is thermodynamically consistent and has electro-osmotic flow on a real pore is new | **Dropped as worded.** Keller, Münch and Wagner solve one on the contour of ClyA, taken from the 2020 paper's supplementary data ([arXiv:2603.08214](https://arxiv.org/abs/2603.08214), pp. 25 to 27) | Their model is a reduction for narrow channels with an ideal and volume-exclusion chemical potential, a uniform wall charge, and a constant permittivity, diffusivity and mobility. They compare with the 2020 paper's selectivity and flow and with no measurement. The classical model that the 2020 paper ran beside ePNP-NS, with constant coefficients, is consistent in the same sense. |
+| The combination of measured, concentration-dependent coefficients with consistent driving forces and flow, on a real pore with its fixed charge and compared with measurement, is new | **Stands, narrowed to this wording.** No work read has it, and the two works that it was open on are now read | On a real pore with flow the nearest are two. Saurabh and Solovchuk (2025, [doi:10.1063/5.0274994](https://doi.org/10.1063/5.0274994), pp. 3, 4 and 11, Eqs. 8 to 11) solve a steric Poisson–Nernst–Planck model of fourth order with Navier–Stokes on the structure of ClyA (2WCD) in three dimensions by a lattice Boltzmann method. Their fluxes keep the Einstein relation, their viscosity depends on the electric field, and they give no law for the diffusivity, no ionic current and no measurement; they call their profiles of velocity and concentration "qualitatively similar" to those of the 2020 paper. Li and Muthukumar (2024, [doi:10.1063/5.0185574](https://doi.org/10.1063/5.0185574), p. 5) follow the 2020 paper's framework on α-haemolysin, MspA and CsgG with charges from the structures, and state that they "ignored the concentration dependencies of ion diffusion coefficients, electrophoretic mobilities, electrolyte viscosity, density, and relative permittivity". For the coefficients the nearest is Allaire *et al.* (2014, [arXiv:1309.3679](https://arxiv.org/abs/1309.3679), pp. 5 to 8, 42 and 43). They drive every flux by the gradient of an electrochemical potential with activity terms, take the transport coefficients from the mean spherical approximation, a theory of concentrated electrolytes, as functions of the local concentrations, and couple Stokes flow. They solve this for NaCl in periodic two-dimensional cells of 3 to 50 nm with a uniform wall charge, in linear response about equilibrium, with a constant viscosity and permittivity, and compare with their own ideal model and with no measurement. Consistent with flow, with constant coefficients and on ideal channels: Fuhrmann *et al.* (2019), Peters *et al.* (2016), Werkhoven and van Roij (2020), Xu *et al.* (2014), Hoffmann and Gillespie (2013) in a slit, and Baldelli *et al.* (2024) on cylinders and cones. Keller *et al.* (2025) write down the flow and set it to zero in every computation. Coefficients that depend on the state, with flow, in bulk cells without a double layer: Baier-Reinio *et al.* (2025). Coefficients that depend on the electric field, with steric and correlation terms and flow, in a flat channel: Saurabh and Solovchuk (2023). A real pore without flow: Noskov *et al.* (2004), Queralt-Martín *et al.* (2016, 2025), and Saurabh *et al.* (2022) on the E protein of two coronaviruses, with steric and correlation terms and a diffusivity that depends on position. Constant coefficients with flow on the outline of MspA, beside the authors' own measurement: Eriksson *et al.* (2026). |
+| A resolved continuum model of a pore with friction between cation and anion and electro-osmotic flow is new | **Dropped as worded.** Allaire *et al.* (2014) solve a full matrix of transport coefficients, with terms between cation and anion, together with Stokes flow under the electric body force, in the resolved pore space of a charged porous medium (Eqs. 2, 6 and 14, pp. 5 and 7; the computation, p. 42). What no work read has is narrower: such a model on a single pore between two reservoirs at a finite voltage, with the friction fitted to measurement, and a run that shows what the friction alone changes | Allaire *et al.* work in linear response on periodic cells, take the cross terms from theory, and compare the whole non-ideal model with the ideal one, so their results do not show the effect of the cross terms alone. Tedesco *et al.* (2017) combine that friction with water flow across an ion-exchange membrane, in one dimension and without a resolved pore; the friction is one constant fitted to membrane data. Baier-Reinio *et al.* have it in bulk. Balu and Khair (2018) have it between two blocking electrodes in one dimension, with the solvent at rest (p. 3). Marini Bettolo Marconi and Melchionna (2012, [arXiv:1209.2500](https://arxiv.org/abs/1209.2500), pp. 6 and 7) write the friction between the ions in a kinetic model of a slit with flow and neglect it as small in dilute solution. Keller *et al.* (2025) write a full mobility matrix and set its off-diagonal terms to zero. A simulation of explicit ions holds the friction implicitly. |
+| A test of whether separately fitted diffusivity and mobility break the symmetry of a pore's responses is new | **Stands** | The symmetric matrix is derived for coefficients that obey the Einstein relation: for dilute ions in a periodic medium of any geometry, wall charge and thickness of the double layer by Brunet and Ajdari (2004, Eqs. 30 to 32), and between ports where these are smooth cylinders or long inlets (p. 5); for a homogenised periodic medium by Allaire *et al.* (2014, with cross terms, for ions of equal diameter; their paper of 2013 states it for the ideal case); and by Peters *et al.*, Werkhoven and van Roij, Malgaretti *et al.* (2019) for three fluxes, Xu *et al.* for two. Obliger *et al.* (2013) compute the matrix of a charged cylinder and leave the symmetry on the scale of a network of pores to later work (p. 11). A molecular simulation finds the symmetry within 6% for two fluxes (Yoshida *et al.*, 2014). Against a resolved solve it is tested once, for a consistent model: Marino *et al.* (2001, pp. 7, 10 and 11) take the symmetry from Onsager's theorem, with the pressure less the osmotic pressure as the force of the flow, and check it as a test of their numerics for dilute ions with constant coefficients in a reconstructed sandstone and a fracture, where paired coefficients differ by up to a few per cent in their Table 5 (the reader's arithmetic). Werkhoven and van Roij's finite-element comparison imposes salt differences alone. Monroe, Wheeler and Newman (2015, pp. 5 to 7) show that the Stefan–Maxwell coefficients of a non-ideal solution are symmetric too, and that a matrix is symmetric only where each flux is paired with its own force. None of these considers a model that breaks the Einstein relation. Tedesco *et al.* use separately fitted coefficients for diffusion and migration in a channel and make no such test. |
+| The reversal potential as the quantity that tells these three models apart is new | **Stands, as an application of a known method** | Mofidi and Liu (2020) use the reversal potential to separate the Poisson–Nernst–Planck result from the constant-field equation, and equal from unequal diffusivities, in one dimension. Noskov *et al.* compare the reversal potential of a continuum and a particle model of α-haemolysin with measurement. For OmpF between pH 2 and pH 12 the continuum model gives −6.9 mV against a measured −15.4 mV in KCl (Queralt-Martín *et al.*, p. 4). Tedesco *et al.* separate two variants of a membrane stack by the voltage at zero current. Baldelli *et al.* conclude from continuum runs on cones that the flow cannot be quantified directly from the reversal potential (p. 8). Their supplement computes reversal potentials between 2 M and 0.5 M KCl from the continuum model, on cones and on an outline shaped like MspA (Figs. S16 and S17), with one model, and does not set them beside the measured ones of its Table S1. |
+| A pore model with a buffer that reacts at finite rate is new | **Dropped.** Bohra *et al.* (2020, a preprint on ChemRxiv, p. 12) and Butt, Padding and Hartkamp (2024, [doi:10.1149/1945-7111/ad1cb4](https://doi.org/10.1149/1945-7111/ad1cb4), pp. 3 and 4, and p. 2 of the supporting information) solve the carbonate reactions at finite rate in a cylinder of 5 nm radius and of 1 to 10 nm radius, with a resolved double layer and without flow. Andersen *et al.* (2014) do so for phosphate in a membrane treated as a uniform medium | Both model the pore of an electrode, and neither discusses a reaction length or a departure from equilibrium, in the article or, for Butt *et al.*, in the supporting information. Bohra *et al.* find a pore length beyond which the buffer fails, and explain it by diffusion along the pore against the exchange at its end (p. 16). The predecessor of the 2024 paper, Butt *et al.* (2023), is a model of a planar electrode. |
+| A pH buffer that is transported and reacts at finite rate inside a biological pore between two reservoirs, a comparison of its reaction length with the pore's length, and a test of the equilibrium reduction against explicit reactions inside the pore are new | **Stands, narrowed to the inside of the pore** | Nunogaki and Kasai (1988) solve the capture and release of protons by a buffer at finite rate in the solution outside the mouth of a channel, analytically, with a uniform buffer, no field and no interior of the pore. They give the distance that a proton diffuses before capture, 44, 14 and 4.4 nm in 1, 10 and 100 mM of the buffer's base (p. 2), compare the decay length of the proton's profile with the radius of the mouth (pp. 6 and 7) and the distance over which the flux falls to 5% with the size of a vesicle (p. 7), and state that the assumption of local equilibrium gives a wrong steady profile there (p. 8). DeCoursey and Cherny (1996) measure that 1 mM external buffer in place of 100 mM lowers the current of a proton channel by typically 10 to 30% (p. 1), and internal buffer by up to 50%, in part through depletion in the bulk (p. 8); they apply that model at the mouth. Decker and Levitt (1988) compare a reaction length with the capture radius outside the mouth of gramicidin and solve nothing inside the channel. DeCoursey (2003) estimates how far a proton travels before a buffer takes it, 2.3 to 8.3 nm in cytoplasm, and compares it with the distance between proteins. Andersen *et al.* conclude that equilibrium fails for the dynamics and can hold at steady state. They show runs in which the rate constant of water was varied, state without data that the buffer's constant matters little, and solve no equilibrium model. Queralt-Martín *et al.* transport H⁺ and OH⁻ at the local equilibrium of water. |
+| A model of aqueous NaCl fitted to diffusivity, conductivity and transport number together is new | **Stands for a force field fitted to all three; dropped for a theory.** Dufrêche *et al.* (2005, pp. 1, 3 and 9) show that the mean spherical approximation, with ion diameters from equilibrium data and no parameter fitted to transport, reproduces the conductivity and the self and mutual diffusion of NaCl and KCl up to 1 to 2 M. They state the same for the transport number and show no comparison for it. Wheeler and Newman (2004, part 1, p. 6) adjusted their ions to the density and to the cation's transport number at 1 mol/kg. Their conductivity of NaCl still falls short, by more at higher concentration (their Fig. 5), they report no computed transport number or salt diffusivity, and they know of no simple model of NaCl or KCl that overcomes the too strong association of the ions (part 2, p. 5). Felderhof (2003) disputes the reference frame of the mutual diffusion in the theory's source of 2002; its authors concede one term and maintain the result (Dufrêche *et al.*, 2003), and neither letter gives numbers | Madrid-Transport chose its charge of 0.75 against viscosity and diffusion and predicted the conductivity afterwards, within −11 to +3% for NaCl (Blazquez *et al.*, 2023, both papers). The force field that Su *et al.* (2025) use was fitted to self-diffusion. Reiser *et al.* (2014) fit one energy parameter, shared by all ions, to self-diffusion and to the structure of the hydration shell, take the ions' sizes from the fit to density of Deublein *et al.*, and predict the conductivity of NaCl; for Na⁺ the diffusion could not fix the parameter, and Na⁺ stays about 20% slow (pp. 9 and 11). Deublein *et al.* (2012) fit to the density alone, and Mamatkulov and Schwierz (2018) to solvation free energies and activities. None of these three reports a transport number. Miller (1966, 1967) and Woolf and Harris (1978) turn conductance, transport number and diffusion into coefficients at each concentration, Miller (1981) gives the relations between them, and none fits a model. |
+
+The candidate claims of a paper on the continuum model are therefore the second, fourth, fifth
+and seventh rows, and what is left of the third belongs with the second; the eighth concerns the
+reading study on force fields. Such a paper has to cite Keller, Münch and Wagner for a
+consistent model with volume exclusion and flow on the contour of ClyA, and Allaire *et al.*
+(2014) for coefficients that depend on the concentration, with cross terms and flow, in a porous
+medium, and Saurabh and Solovchuk (2025) for a steric model with flow on the structure of ClyA,
+and to state what it adds to each.
+
+**Unread, and what rests on it.** After the fourth batch no verdict above rests on an unread
+work. These remain.
+
+- The supporting information of Keller *et al.* (2025).
+- Two sources of Dufrêche *et al.* (2005): their paper in *J. Chem. Phys.* 116, 2085 (2002),
+  whose derivation of the mutual diffusion Felderhof disputes, and the extension of the theory
+  to mixtures by Durand-Vidal, Turq and Bernard, *J. Phys. Chem.* 100, 17345 (1996). The second
+  bears on `fd-9`.
+
+The supplements read in the fourth batch change no verdict. That of Bohra *et al.* lists three
+reactions with finite rates and holds no reaction length and no equilibrium model. That of
+Queralt-Martín *et al.* (2025) holds a circuit model of the access resistance and a table of
+published conductances and permeability ratios, and neither the model's equations nor a computed
+reversal potential beside a measured one. Those of Mamatkulov and Schwierz and of von Bülow *et
+al.* hold no table of a transport property.
+
+**What the check found for the spikes.**
+
+- **`fd-6`.** Its two questions stand as new, and the second batch sharpens the second. For
+  dilute ions that obey the Einstein relation the symmetry is proved in linear response for a
+  periodic medium of any geometry, wall charge and thickness of the double layer, and between
+  ports where these are smooth cylinders or long inlets (Brunet and Ajdari, 2004, Eqs. 30 to
+  32 and p. 5); with cross terms and activity terms it is proved for a periodic medium and ions
+  of equal diameter (Allaire *et al.*, 2014, pp. 31 and 32). Neither proof covers our consistent
+  model as it stands, with its steric term and its permittivity, between two reservoirs. There
+  the symmetry is expected, and the test checks both that and our solve; Brunet and Ajdari
+  propose this use (p. 8), and Marino *et al.* (2001, pp. 7, 10 and 11) made it of a dilute
+  model in periodic porous media, with the force that the brief of `fd-6` takes for the flow,
+  the pressure less the osmotic pressure. The result that no work read has is the size of the
+  violation in ePNP-NS. Obliger *et
+  al.* (2013) give closed forms for the whole matrix of an infinite charged cylinder in the
+  ideal model, with added salt for the linearised Poisson–Boltzmann equation alone (p. 5): a
+  reference for that check at low wall charge. The reader found that their Eq. 27 lacks a sign
+  for the anion.
+- **`fd-7`.** Sourced constants: acetic acid dissociates at 7.8 × 10⁵ s⁻¹ and formic acid at
+  8.6 × 10⁶ s⁻¹ (Decker and Levitt, p. 29); H⁺ and OH⁻ recombine at 1.4 × 10¹¹ M⁻¹ s⁻¹
+  (Eigen's Nobel lecture of 1967, p. 24; DeCoursey attributes the same value to the 1964
+  review); the diffusivity of protonated Tris is 0.778 × 10⁻⁹ m² s⁻¹ (Mei *et al.*, 2015,
+  p. 3). Eigen's review of 1964, read in the third batch, tabulates the constants at zero ionic
+  strength (Table 4, pp. 8 and 9): H⁺ binds OH⁻ at 1.4 × 10¹¹, acetate at 4.5 × 10¹⁰ and
+  imidazole at 1.5 × 10¹⁰ M⁻¹ s⁻¹; OH⁻ takes a proton from ammonium at 3.4 × 10¹⁰, from
+  imidazolium at 2.5 × 10¹⁰ and from HPO₄²⁻ at about 2 × 10⁹ M⁻¹ s⁻¹. Between two buffers the
+  transfer runs at the diffusion limit down in pK and falls tenfold for each unit up (pp. 13
+  and 14). The rates that the approved brief of `fd-7` assumes lie within these: 3 × 10¹⁰ for
+  binding a proton and 1 × 10¹⁰ for the transfer to OH⁻. Its low value of 3 × 10⁸ for that
+  transfer is reached in the table only by acids of high negative charge or with an internal
+  hydrogen bond, and its 10⁸ for the exchange with a site is below the 3 to 9 × 10⁸ that the
+  reader took from Eigen's Fig. 9 for bulk pairs of equal pK, inside the range that the brief
+  scans. No work read gives measured rate constants for Tris, HEPES or MES. Nunogaki and Kasai
+  (1988, p. 2) give a rule for a buffer of simple structure: it binds a proton at the diffusion
+  limit, about 3 × 10¹⁰ M⁻¹ s⁻¹ whatever the buffer, and the rate of release follows from the
+  pKa, 3 × 10³ s⁻¹ at pKa 7. By this rule a free proton lives 33, 3.3 and 0.33 ns in 1, 10 and
+  100 mM of the buffer's base. The decay length $\sqrt{D\tau}$ that follows, which is what the
+  report calls the reaction length, is about 18, 5.7 and 1.8 nm (our arithmetic from their
+  numbers; they print $\sqrt{6D\tau}$, 44, 14 and 4.4 nm). Between 1 and 10 mM of base it is of
+  the order of the pore's length: the regime that `fd-7` maps. The brief can start from this rule and still has to source
+  measured constants. Andersen *et al.* print their buffer's rate constant with two units that
+  differ by a factor of 1000 and are no source for it. Butt *et al.* tabulate the constants of
+  the carbonate reactions (supporting information, Table 2); their constant for the
+  recombination of H⁺ and OH⁻, 2.4 × 10⁹ M⁻¹ s⁻¹, is about 60 times below Eigen's, so it is no
+  source for water; the supplement of Bohra *et al.* uses the same value (pp. 3 and 6). Three effects of a buffer other than its reaction rate bear on the author's
+  conditions: 5 mM HEPES lowers the conductance of NanC by 38% against a control without
+  buffer at another pH, which its authors put down to HEPES bound in the pore (Giri *et al.*,
+  2012, pp. 8 and 9); the same paper states, without data, that Tris reacts with Ag/AgCl
+  electrodes; and a lower current through gramicidin in 1 and 2 M Tris suggests that Tris binds
+  and blocks it (Decker and Levitt, p. 27).
+- **`fd-8`.** No measured flow of ClyA was found. Eriksson *et al.* (2026,
+  [doi:10.64898/2026.11.10.765596](https://doi.org/10.64898/2026.11.10.765596)) measure the work
+  that the flow does on a trapped peptide in five charge mutants of MspA, 5.6 to 12.5
+  $k_\mathrm{B}T$ at 80 mV in 0.9 M KCl relative to a reference pore, with selectivities from
+  reversal potentials (supplement, Tables S5 and S6). It is a measured quantity that follows the
+  flow and a series of charge mutants, in another pore. Their water flux is estimated from the
+  selectivity and not measured (Table S7), and their continuum model with constant coefficients
+  underestimates the measured work, more so the farther the charge lies from the constriction
+  (supplement, Fig. S10). Baldelli *et al.* (2024) measure the reversal potentials of MspA with
+  one and two rings of lysines at several depths, and take the flow from molecular dynamics and
+  from an estimate based on the selectivity; their supplement lists the reversal potentials of
+  ten variants between 2 M and 0.5 M KCl, −2.6 to −19.1 mV over three repeats each (Table S1).
+  Saurabh and Solovchuk (2025) give profiles of velocity and concentration for the wild-type
+  structure of ClyA in three dimensions, without a current.
+  Queralt-Martín *et al.* (2025) name the 2020 paper as a refined method that they set aside
+  for its computing cost and for structural detail lost in averaging (p. 7). Keller, Münch and Wagner report a largest flow of
+  7.5 nm³ ns⁻¹ V⁻¹ at 0.5 M against the 11.5 of the 2020 paper (p. 27), so `fd-8` has a
+  published number from a consistent model to compare with; their table of parameters gives
+  another wall charge than their text.
+- **`fd-9`.** A mixture rule for the transport coefficients exists. Miller (1967) estimates the
+  coefficients of NaCl–KCl and other mixtures from those of the single salts: the term between
+  like cations is taken at that cation's own concentration and every other term at the total
+  normality, and the estimates lie within 0.003 for the transport numbers (pp. 11 to 13). The
+  conductances and transport numbers that he compares with were not measured: he computed them
+  from rules for single salts that had been checked against data on mixtures (p. 6). For these
+  two quantities the agreement is therefore no independent test; the mixtures' diffusion
+  coefficients were measured. `fd-9` tests this rule
+  beside the ionic strength. A second rule comes from theory: the mean spherical approximation
+  gives the whole matrix of a mixture from the ions' diameters and their diffusivities at
+  infinite dilution, with a relaxation term that is weighted by those diffusivities and not by
+  the plain ionic strength (Allaire *et al.*, 2014, Eqs. 14 to 19). Its source, Dufrêche *et al.*
+  (2005), gives the formulas for a single salt and one comparison for a mixture, the
+  conductivity of NaCl–KCl (Fig. 7, p. 9), and refers the mixture's formulas to a paper of 1996
+  that is unread. The reader found that the relaxation term of Allaire *et al.* differs from
+  Eqs. 49 to 51 of Dufrêche *et al.*, which the main session did not check. Miller's first paper
+  (1966, Tables III and IV, p. 9) tabulates the three coefficients of NaCl and of KCl at sixteen
+  concentrations from 0 to 3 M in the solvent's frame, computed from conductance, transport
+  number and diffusion (Eq. 41). The cross coefficient is positive throughout and reaches a
+  quarter of the cation's own at 3 M NaCl. One entry is a misprint: for NaCl at 1.0 M the
+  anion's coefficient is printed 6.772 and has to be 6.722, as the transport number printed
+  beside it, 0.3691, requires. Woolf and Harris (1978) tabulate the same from 0.01 to 3.0 M as
+  velocity correlation coefficients, with a correction in Miller (1981, footnote 27). Agnew's
+  thesis (1975) holds no such table for NaCl or KCl in the parts read.
+- **The reading study on force fields.** The check read its sources, and these findings go into
+  its note. Of three further parametrisations, Reiser *et al.* (2014) alone fit to a transport
+  property, the ions' self-diffusion in SPC/E water, and they compute the conductivity by
+  Green–Kubo with the cross-correlations (pp. 5 and 10). Wheeler and Newman (2004) adjusted
+  ions in SPC/E water to the density and to the cation's transport number, and compute the
+  Stefan–Maxwell coefficients by Green–Kubo and by a non-equilibrium method, which agree with
+  each other and not with measurement. Deublein *et al.* (2012) fit to the
+  density alone. Mamatkulov and Schwierz (2018) predict the diffusion afterwards, corrected for
+  the size of the box and rescaled by the ratio of the viscosity of TIP3P water to the measured
+  one (pp. 4 and 7). Three published viscosities of TIP4P/2005 water, 0.83 ± 0.05 mPa s at 300 K (Tazi *et
+  al.*, 2012, Table II) and 0.85 ± 0.05 and 0.82 ± 0.01 mPa s at 298.15 K (Blazquez *et al.*,
+  2023, the conductivity paper, p. 4). Spike 4's 0.691 lies 16 to 19% below them, which points
+  to our run and not to the water model. Madrid-Transport's authors compare the ions'
+  diffusivities with measurement at infinite dilution alone, so their claim of accuracy and
+  Spike 4's deviation of 7 to 13% at finite concentration do not contradict each other; their
+  water diffusivity is 4 to 8% low and their viscosity of NaCl within 7%. They compute the
+  conductivity with whole charges on trajectories run with scaled ones, as Spike 4 did. For
+  decision 11: prosECCo75 scales every charged group of proteins, lipids and ions by 0.75
+  and states that scaled biomolecules need compatible ions (Nencini *et al.*, 2024, p. 9); Duboué-Dijon *et al.* (2020, pp. 20, 22 and 23)
+  find that scaling the ions alone is not enough; the factor is tied to the water model, 0.81 in
+  Fan *et al.* (2025). The rule of prosECCo75 covers the charged groups of a protein pore; no
+  work read tests ions beside a wall that is scaled differently, or gives a rule for a wall
+  that is not a protein. For any calibration: the common way of unwrapping a trajectory run at
+  constant pressure inflates the diffusivity on long runs, about 2.3-fold for 515 water
+  molecules after 1 µs (von Bülow *et al.*, 2020, Fig. 2, read by eye), and the paper gives the
+  correct scheme (Eq. 1, p. 4) and the run time from which the error matters (Eq. 7, p. 5).
 
 ## What the author supplies
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
-| The full texts that the full-text check cannot fetch (A14) | The full-text check, and through it every spike | The claims that rest on an unread text are dropped from the paper's scope, and the spikes wait on the author's word. |
+| The sources listed under *Unread, and what rests on it* (A14) | The mixture rule from theory for `fd-9` | `fd-9` compares the rules that it has. |
 | The buffers and their concentrations in the PlyAB and FraC pH series and the ClyA measurements | The brief of `fd-7` | The map covers the four one-proton buffers generically, and the author's conditions are added later. |
 | Prior work on adjoint sensitivity maps of pores, and published series of charge mutants to test a map against (A10) | The brief of `fd-10` | The spike still serves `FR-47`'s plan, and the paper does not rest on the map. |
 | A measured flow in ClyA, or a quantity that follows it, and any measured conductance or selectivity beyond the 2020 paper | The brief of `fd-8` | The comparison uses the conductance and the selectivity of the knowledge base, and the flow is compared between the models alone. |
