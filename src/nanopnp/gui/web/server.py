@@ -34,6 +34,7 @@ from uvicorn.supervisors.watchfilesreload import WatchFilesReload
 
 from nanopnp.api.project import Project
 from nanopnp.core.public import __version__
+from nanopnp.gui.processes import end_tree
 from nanopnp.gui.web import background, settings
 from nanopnp.gui.web.builds import cancel_builds
 from nanopnp.gui.web.states import (
@@ -51,6 +52,7 @@ from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.opened import Opened, pump
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from multiprocessing.process import BaseProcess
     from types import FrameType
 
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -276,7 +278,10 @@ ANNOUNCE_WAIT_S = 60.0
 """How long ``--dev`` waits for its address to accept a connection before it prints nothing."""
 
 STOP_GRACE_S = 5.0
-"""How long a ``--dev`` worker has to stop on its own before its supervisor terminates it."""
+"""How long a ``--dev`` worker has to stop on its own before its supervisor ends it."""
+
+WORKER_END_S = 5.0
+"""How long the supervisor waits, on Windows, for a worker's ended tree to have gone."""
 
 # Its shutdown gives the open responses 5 s, then each console and, last, each notebook server up to
 # 10 s: a worker killed before that end leaves its notebook servers running for good.
@@ -329,11 +334,21 @@ def _watch_input(server: uvicorn.Server | None, source: int) -> None:
         _stop_dev(Path(os.environ["NANOPNP_GUI_WORK"]))
 
 
+# A worker ends its notebook servers last. Elsewhere than on Windows the signal only asks it to stop
+# again, so it still does; on Windows it would end the worker outright and leave them running, so
+# there its whole tree ends.
+def _end_worker(worker: BaseProcess) -> None:
+    if sys.platform == "win32":
+        end_tree(worker, WORKER_END_S)
+    else:
+        worker.terminate()
+
+
 # The reloading supervisor asks its workers to stop through a file in the folder they share, and
 # stops on SIGINT in its main thread. On Windows uvicorn's supervisor only waits for its worker,
 # which a console's Ctrl+C would end, and os.kill with SIGINT would orphan the worker. So it
-# repeats the signal until it exits, and terminates each worker, one started by a reload included,
-# that outlives STOP_GRACE_S.
+# repeats the signal until it exits, and ends each worker, one started by a reload included, that
+# outlives STOP_GRACE_S.
 def _stop_dev(work: Path) -> None:
     (work / _DEV_STOP).touch()
     seen: dict[int | None, float] = {}
@@ -342,7 +357,7 @@ def _stop_dev(work: Path) -> None:
         now = time.monotonic()
         for worker in multiprocessing.active_children():
             if now - seen.setdefault(worker.pid, now) > STOP_GRACE_S:
-                worker.terminate()
+                _end_worker(worker)
         time.sleep(0.2)
 
 

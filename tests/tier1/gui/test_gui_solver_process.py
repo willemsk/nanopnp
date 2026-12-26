@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import multiprocessing
 import os
 import signal
 import subprocess
@@ -31,6 +32,7 @@ from nanopnp.gui.solver import (
     Stage,
     Started,
 )
+from nanopnp.gui.web import server
 from nanopnp.gui.web.background import process_alive
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, open_run
@@ -204,6 +206,50 @@ def test_fr27_a_child_deaf_to_its_cancel_is_ended_whole_after_the_grace_and_read
         # Ended whole whatever the test found: the child, and what it started with it.
         if process._process is not None:
             end_tree(process._process, STARTED_WAIT_S)
+
+
+ASKED = 7
+"""The exit code of a worker that heard its signal and ended what it had started itself."""
+
+
+def _late_worker(told: str) -> None:
+    # A --dev worker past its grace, whose own stop ends what it started, as it does its notebook
+    # servers.
+    started = subprocess.Popen([sys.executable, "-c", "import threading; threading.Event().wait()"])
+
+    def stop(*_: object) -> None:
+        started.kill()
+        started.wait()
+        os._exit(ASKED)
+
+    signal.signal(signal.SIGTERM, stop)
+    Path(told).write_text(str(started.pid), encoding="utf-8")
+    threading.Event().wait()
+
+
+def test_fr27_a_dev_worker_past_its_grace_leaves_nothing_it_started_running(
+    tmp_path: Path,
+) -> None:
+    # On Windows a plain terminate ended the worker outright and left its notebook server running.
+    told = tmp_path / "started.pid"
+    worker = multiprocessing.get_context("spawn").Process(target=_late_worker, args=(str(told),))
+    worker.start()
+    started = 0
+    try:
+        until(
+            lambda: told.is_file() and told.read_text(encoding="utf-8"), "the start", STARTED_WAIT_S
+        )
+        started = int(told.read_text(encoding="utf-8"))
+        server._end_worker(worker)
+        worker.join(STARTED_WAIT_S)
+        until(lambda: not process_alive(started), "the end of what it started", STARTED_WAIT_S)
+        if sys.platform != "win32":
+            assert worker.exitcode == ASKED, "the worker was ended, and not asked to stop"
+    finally:
+        worker.kill()
+        worker.join(STARTED_WAIT_S)
+        if started and process_alive(started):
+            _end_whole(started)
 
 
 # A workbench holding a solve in its first step, as `_deaf_to_its_cancel` holds one; the child's
