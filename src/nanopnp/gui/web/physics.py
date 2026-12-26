@@ -47,8 +47,11 @@ from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, governing
 from nanopnp.materials.corrections import load_corrections, own_sets
 from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
+from nanopnp.physics.coupled import equations_of, switch_equation
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.registry import (
+    MODELS,
+    TERMS,
     TERMS_PATH,
     Control,
     build_case_model,
@@ -187,6 +190,8 @@ class Chip:
         The case path a press sets and the value it takes, or None.
     leads
         The case path of the field that a press leads to, or None.
+    sets
+        The case path of the switch that the chip is, whose reset and marks it draws; or None.
     """
 
     name: str
@@ -195,6 +200,7 @@ class Chip:
     verified: bool
     write: tuple[str, bool | list[str] | None] | None = None
     leads: str | None = None
+    sets: str | None = None
 
 
 @dataclass
@@ -744,6 +750,9 @@ class PhysicsModel(BuiltModel):
             # The solve refuses this list, so the press puts right what it says of the term.
             terms = with_term(model, listed, term.name, kept=own)
             return replace(shown, state="off", write=(TERMS_PATH, _names(terms)))
+        record = switch_at(str(control.path)) if control.by == "switch" else None
+        if record is not None:
+            return self._switched(replace(shown, sets=self.own_switch(term)), record, term)
         out = self.kept_out(term.display)
         if control.fits and out is not None:
             return replace(shown, leads=out[1])
@@ -752,13 +761,56 @@ class PhysicsModel(BuiltModel):
         path = str(control.path)
         if control.by == "correction":
             return replace(shown, leads=path)
-        if control.by == "list":
-            terms = with_term(model, listed, term.name, kept=kept)
-            return replace(shown, write=(path, _names(terms)))
-        held = self.held(path)
+        terms = with_term(model, listed, term.name, kept=kept)
+        return replace(shown, write=(path, _names(terms)))
+
+    def own_switch(self, term: KernelTerm) -> str | None:
+        """Return the path of the switch that a term's chip is, or None where it is of none.
+
+        A switch of one term, set at an equation the term adds to, is that term's chip. Any
+        other, as the flow's, has a chip of its own, which its terms' chips lead to.
+        """
+        for record in SWITCHES:
+            if record.terms == (term.name,) and switch_equation(record) in equations_of(term):
+                return record.path
+        return None
+
+    def _switched(self, chip: Chip, record: Switch, term: KernelTerm) -> Chip:
+        # The chip of a term under a switch of its own.
+        assert term.display is not None
+        conflict = _conflict_on(record, self) if self.shown(record.path) else None
+        if chip.sets is not None and conflict is not None:
+            # A switch refused on is turned off here, though what refuses it keeps the term out.
+            why = _conflict_text(record, conflict)
+            return replace(chip, state="on", why=why, write=(record.path, False))
+        out = self.kept_out(term.display)
+        if out is not None:
+            return replace(chip, leads=out[1])
+        if chip.sets is None:
+            return replace(chip, leads=record.path)
+        held = self.held(record.path)
         if held is not None:
-            return replace(shown, state="fixed", why=held)
-        return replace(shown, write=(path, kept))
+            return replace(chip, state="fixed", why=held)
+        return replace(chip, write=(record.path, chip.state == "off"))
+
+    def switch_chip(self, record: Switch) -> Chip:
+        """Return the chip of a switch that is no single term's, by the switch's label."""
+        on = bool(self.shown(record.path))
+        chip = Chip(
+            _label(record.path), "on" if on else "off", None, verified=True, sets=record.path
+        )
+        held = self.held(record.path)
+        if held is not None:
+            return replace(chip, state="fixed", why=held)
+        return replace(chip, write=(record.path, not on))
+
+    def package(self, term: KernelTerm) -> str:
+        """Return the package a term comes from, an installed one with its version."""
+        for name, entry in MODELS.items():
+            if MODELS.used(name) is None and term in entry.declaration.kernel_terms:
+                return "nanopnp"
+        found = TERMS.used(term.name) or MODELS.used(str(self.shown(MODEL)))
+        return "nanopnp" if found is None else f"{found.package} {found.version}"
 
     def controls(self) -> dict[str, Control]:
         """Return each term's control by name; none for a model that takes no list of terms."""

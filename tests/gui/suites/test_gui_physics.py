@@ -206,24 +206,21 @@ def test_ver129_g_a_term_left_out_is_followed_to_the_file_through_a_reload_and_u
         ),
         "Advection left out of the file",
     )
-    expect(page.locator("[data-terms='out'] [data-chip='Advection']")).to_have_attribute(
-        "aria-pressed", "false", timeout=WRITTEN_WAIT_MS
-    )
+    offered = page.locator("[data-offer='Advection'] [data-chip='Advection']")
+    expect(offered).to_be_visible(timeout=WRITTEN_WAIT_MS)
     expect(flux.locator("[data-term]")).to_have_count(0)
     assert flux.text_content() != whole
     quiet(page)
     page.reload()
     page.wait_for_function("() => document.body.dataset.ready === 'true'", timeout=90_000)
-    expect(page.locator("[data-terms='out'] [data-chip='Advection']")).to_be_visible(
-        timeout=WRITTEN_WAIT_MS
-    )
+    expect(offered).to_be_visible(timeout=WRITTEN_WAIT_MS)
     page.wait_for_function(
         "() => window.__nanopnp.state().history.undo !== null", timeout=WRITTEN_WAIT_MS
     )
     page.keyboard.press("ControlOrMeta+z")
     until(lambda: shown.file.read_bytes() == before, "the term's step undone")
     expect(chip).to_have_attribute("aria-pressed", "true", timeout=WRITTEN_WAIT_MS)
-    expect(page.locator("[data-terms='out']")).to_have_count(0)
+    expect(offered).to_have_count(0)
     assert flux.text_content() == whole
     assert shown.errors == []
 

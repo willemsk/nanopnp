@@ -701,10 +701,39 @@ class TermWrite(_Head):
 
 
 class TermLead(_Head):
-    """The field that pressing a term's chip leads to: its item, and its case path."""
+    """The field that pressing a term's chip leads to: its item, its case path and its label."""
 
     item: str
     field: str
+    label: str = ""
+
+
+class TermSwitch(_Head):
+    """What a chip that sets a switch of the case says of the switch, as a form's field would.
+
+    Parameters
+    ----------
+    field
+        The switch's case path, which a link to the field focuses the chip by.
+    changed
+        ``value`` where it is away from its default, ``override`` where it overrides a model's.
+    resets
+        Whether the chip offers a reset, sent to the scene's write as ``reset`` of ``field``.
+    help
+        What the switch does, in a sentence or two.
+    notes
+        Sentences in sight under the chips: why the value is refused, or what gives another.
+    tone
+        ``blocks`` or ``preview`` where the value is refused, as a form's field has it.
+    """
+
+    field: str
+    on: bool
+    changed: Literal["value", "override"] | None = None
+    resets: bool = False
+    help: str | None = None
+    notes: list[str] = Field(default_factory=list)
+    tone: Literal["blocks", "preview"] | None = None
 
 
 class EquationTerm(_Head):
@@ -726,6 +755,8 @@ class EquationTerm(_Head):
         What a press sends, or None where it sends nothing.
     leads
         The field a press leads to, or None.
+    switch
+        The switch that the chip sets, for a term with one of its own; None for any other.
     """
 
     name: str
@@ -735,6 +766,26 @@ class EquationTerm(_Head):
     mark: int | None = None
     write: TermWrite | None = None
     leads: TermLead | None = None
+    switch: TermSwitch | None = None
+
+
+class TermOffer(_Head):
+    """A term that is not in the model as solved, as the column of terms to add shows it.
+
+    Parameters
+    ----------
+    latex
+        The equation the term writes, or the part it adds to another.
+    goes
+        A sentence that names the equations the term adds to.
+    package
+        ``nanopnp``, or the name and the version of the package that registered the term.
+    """
+
+    term: EquationTerm
+    latex: str
+    goes: str
+    package: str
 
 
 class TermWrites(_Head):
@@ -751,6 +802,8 @@ class EquationBlock(_Head):
     its own and the parts joined to it, that no analytic case verifies; the view marks the block
     *Unverified* where it names any. ``terms`` holds the chips of the block's terms, its own first,
     and ``marked`` the equation with the place of each joined part marked by its chip's ``mark``.
+    ``switches`` holds the chips of the switches set at the equation that are no single term's of
+    it. An equation that the model does not solve has an empty ``latex``, and a note that says why.
     """
 
     id: str
@@ -761,6 +814,7 @@ class EquationBlock(_Head):
     unverified: list[str] = Field(default_factory=list)
     marked: str = ""
     terms: list[EquationTerm] = Field(default_factory=list)
+    switches: list[EquationTerm] = Field(default_factory=list)
 
 
 class SentenceList(_Head):
@@ -780,19 +834,17 @@ class SentenceTable(_Head):
 
 
 class EquationsScene(_Head):
-    """The equations' blocks, the terms not in force, then the lists and tables.
+    """The equations' blocks, the terms that can be added, then the lists and tables.
 
-    ``out`` holds the chips of the model's terms that are not in force, and ``offered`` those of
-    the terms that can be added to it. A chip pressed is sent to ``writes.set`` with ``context``
-    and what the chip writes.
+    ``offers`` holds the terms not in force, the model's own and those that installed packages
+    register. A chip pressed is sent to ``writes.set`` with ``context`` and what the chip writes.
     """
 
     blocks: list[EquationBlock]
     topics: list[str]
     lists: list[SentenceList] = Field(default_factory=list)
     tables: list[SentenceTable] = Field(default_factory=list)
-    out: list[EquationTerm] = Field(default_factory=list)
-    offered: list[EquationTerm] = Field(default_factory=list)
+    offers: list[TermOffer] = Field(default_factory=list)
     writes: TermWrites = Field(default_factory=TermWrites)
     context: dict[str, str] = Field(default_factory=dict)
 
@@ -2198,8 +2250,10 @@ def equations(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     tables: Sequence[tuple[str, str, Sequence[str], Sequence[Sequence[str]]]] = (),
     unverified: Mapping[str, Sequence[str]] | None = None,
     terms: Mapping[str, Sequence[EquationTerm]] | None = None,
-    out: Sequence[EquationTerm] = (),
-    offered: Sequence[EquationTerm] = (),
+    unsolved: Sequence[EquationBlock] = (),
+    switches: Mapping[str, Sequence[EquationTerm]] | None = None,
+    order: Sequence[str] = (),
+    offers: Sequence[TermOffer] = (),
     switch: str | None = None,
     context: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
@@ -2215,8 +2269,14 @@ def equations(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         ``(id, title, columns, rows)`` of sentences written after the lists, such as the symbols.
     terms
         The chips of each block's terms, by the block's id.
-    out, offered
-        The chips of the terms not in force, and of those that can be added to the model.
+    unsolved
+        A block, with no equation, for each equation that the model does not solve.
+    switches
+        The chips of the switches set at each equation, by the block's title.
+    order
+        The titles of the blocks in the order they are drawn; one it does not name follows.
+    offers
+        The terms that can be added to the model.
     switch
         The write, ``<plugin>/<name>``, that a chip pressed is sent to, with ``context``.
     """
@@ -2234,6 +2294,13 @@ def equations(  # noqa: PLR0913 - each part of the scene is a keyword of its own
                 terms=list((terms or {}).get(each.term.name, ())),
             )
         )
+    set_at = switches or {}
+    blocks = [
+        each.model_copy(update={"switches": list(set_at.get(each.title, ()))})
+        for each in (*blocks, *unsolved)
+    ]
+    place = {title: k for k, title in enumerate(order)}
+    blocks.sort(key=lambda each: place.get(each.title, len(place)))
     return _checked(
         EquationsScene,
         blocks=blocks,
@@ -2248,8 +2315,7 @@ def equations(  # noqa: PLR0913 - each part of the scene is a keyword of its own
             }
             for key, title, columns, rows in tables
         ],
-        out=list(out),
-        offered=list(offered),
+        offers=list(offers),
         writes={"set": switch},
         context=dict(context or {}),
     ).model_dump(mode="json")

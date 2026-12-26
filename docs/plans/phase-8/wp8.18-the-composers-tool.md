@@ -476,6 +476,14 @@ chip of its own, which its terms' chips lead to. A term out of force whose switc
 too, with a link to the switch in place of *Add*. The form's note `composed` has the action `terms:all`. In
 `commands.ts`, `focusField` looks for a path that no form holds in the view that sets it (`data-control`).
 
+  > **Outcome — what the build settled.** The column always stands, and says so where no term can be added, because a
+  > column that came with the first term taken out would move the model from under the pointer. The link of the form's
+  > box is drawn as the button that every form's action is, since the forms keep links for what writes nothing. The
+  > box counts the terms of the list alone: a switch away from its default shows its own mark and reset. A switch that
+  > the records refuse on is turned off at its chip though its term is out, so that both remedies of the refusal
+  > stay. Chips that the model locks stand last in their row. An eighth state, `composer-narrow`, shows the column
+  > above the equations. In the eight states, light and dark, K1, K2 and the cut boxes pass.
+
 **Item 18, the variant's fit.** `coupled_variant` refuses an added term for which `_unfit(term, declaration(of))` gives
 a reason, in a sentence that names the variant, the term, the base and the reason, and says to add the term to a model
 that has the flow, or to leave out the part that needs it. A term that is out under one setting of its base and in force
@@ -553,7 +561,7 @@ fix is written here once the author has chosen it.
 - [x] 11. The rulings (D9, D10): `docs/design/workbench.md` (new rows, *Later tools*, the Equations row of *Tools*),
   the ruling record's rows, VER-129 as ruled, `audit-ledger.md`; done when `uv run just docs` passes.
   **Executor:** main
-- [ ] 12. The screens as ruled (D8, D9): the files of items 6 and 7; done when
+- [x] 12. The screens as ruled (D8, D9): the files of items 6 and 7; done when
   `tests/tier1/gui/test_gui_physics_side.py` and
   `uv run just web-test tests/views/equations.test.ts tests/suites/physics.test.ts` pass and, `ci`,
   `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`. **Executor:** main

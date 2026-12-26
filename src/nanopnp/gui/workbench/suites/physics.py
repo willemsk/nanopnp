@@ -6,17 +6,18 @@ import re
 import tempfile
 import threading
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import ValidationError
 
-from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.core.paths import correction_source
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.blocked import Blocked, blocked_by
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import FIELDS, plain
+from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.physics import (
     CONCENTRATION,
     CORRECTIONS,
@@ -85,20 +86,24 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import CorrectionDocument, load_corrections, parse_corrections
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY
+from nanopnp.physics.coupled import MOMENTUM, equations_of, switch_equation
 from nanopnp.physics.registry import (
     TERMS_PATH,
     case_model,
+    composes,
+    composition,
     declaration,
     role_conditions,
     terms_in_force,
 )
-from nanopnp.physics.terms import CONDITIONS, symbols_in, written
+from nanopnp.physics.terms import CONDITIONS, alone, symbols_in, written
 from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
 from nanopnp.post.definitions import DefinitionError, field_names
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.errors import Refusal
     from nanopnp.core.plugins import Handler
+    from nanopnp.gui.web.physics import Chip
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
@@ -129,7 +134,6 @@ WALL_DISTANCE = ("numerics.wall_distance.sources", "numerics.wall_distance.max_d
 UNLISTED = "Not listed while the study is blocked"
 STRAY = "Not a field of this model"
 NOT_APPLIED = "Not applied in this release."
-NO_HOST = "The equation that this term joins is not in the model."
 CANNOT_RUN = "The shown study is blocked with this model"
 SET_FILE = "parameters-file"
 """The field that adds a parameter set from a file, copied into the project's inputs."""
@@ -241,7 +245,8 @@ class PhysicsSide:
         """Return the equations' scene of the physics model ``model``."""
         shown = self.model(context, model)
         with shown.keyed_once():
-            return _equations(shown, context.look)
+            form = _Form(self, shown, _tool("equations"), None, False, context.look)
+            return _equations(shown, context.look, form)
 
     def electrolyte(self, context: Context, model: str, **_view: str) -> object:
         """Return the plot's scene of the electrolyte's corrections of ``model``."""
@@ -411,6 +416,10 @@ class PhysicsSide:
             self._rename(context, model, what, "")
         elif verb == "unexpose" and what:
             self.exposing.unexpose(model, what)
+            file_changed(context, TOPIC)
+        elif verb == "terms" and what == "all":
+            _write_terms(model, None, reset=False)
+            model.dismiss()
             file_changed(context, TOPIC)
         elif verb == "clone" and not what:
             self._clone(context, model)
@@ -678,14 +687,14 @@ class _Form:
         self.loads = model.loads()
         self.unloaded = "" if self.loads else unloaded(model)
         try:
-            listed = model.project.changes("physics", model.name)
+            changes = model.project.changes("physics", model.name)
         except (*REFUSED, OSError):
-            listed = ()
-        self.changes = {change.path: change.kind for change in listed}
+            changes = ()
+        self.changes = {change.path: change.kind for change in changes}
         self.corrections = {
             path: value for path, value in VALIDATED_CORRECTIONS.items() if not model.unread(path)
         }
-        self.fork = fork_of(look, model.project, "physics", model.name, listed)
+        self.fork = fork_of(look, model.project, "physics", model.name, changes)
         problem = model.problem()
         self.problem = problem
         self.card = None if problem is None else model.card(problem)
@@ -876,15 +885,56 @@ class _Form:
                     ],
                 )
             )
-        switches = [record.path for record in SWITCHES]
-        rest = [path for path in self.tool.fields if path not in (MODEL, TERMS_PATH, *switches)]
+        composed = self.composed()
+        if composed is not None:
+            notes.append(composed)
+        # A switch of terms is set at its equation, in the view: the form holds the other one.
+        moved = {record.path for record in SWITCHES if record.terms}
+        others = [record.path for record in SWITCHES if not record.terms]
+        rest = [
+            path
+            for path in self.tool.fields
+            if path not in (MODEL, TERMS_PATH) and path not in moved and path not in others
+        ]
         return [
             FormSection(title="Model", fields=[self.field(MODEL)], notes=notes),
-            FormSection(title="Switches", fields=[self.field(path) for path in switches]),
             FormSection(
-                title="Elements and stabilisation", fields=[self.field(path) for path in rest]
+                title="Elements and stabilisation",
+                fields=[self.field(path) for path in (*rest, *others)],
             ),
         ]
+
+    def composed(self) -> FormNote | None:
+        """Return the note of the terms that the model's list leaves out and adds, or None.
+
+        Its action takes the list away, so that the model is the registered one again.
+        """
+        terms, name = self.model.listed(), str(self.model.shown(MODEL))
+        if terms is None:
+            return None
+        try:
+            taken = composes(name)
+            left_out, added = composition(name, terms)
+        except UnknownNameError:
+            return None
+        count = len(left_out) + len(added)
+        if taken and count == 0:
+            return None
+        title = f"{count} term{' differs' if count == 1 else 's differ'} from {name}"
+        lines = [
+            f"{listed(names)} {'is' if len(names) == 1 else 'are'} {said}."
+            for names, said in ((left_out, "left out"), (added, "added"))
+            if names
+        ]
+        if not taken:
+            title, lines = f"{name} takes no list of terms", ["The file of this model holds one."]
+        return FormNote(
+            id="composed",
+            tone="info",
+            title=title,
+            lines=lines,
+            actions=[Action(id="terms:all", label=f"Use every term of {name}")],
+        )
 
     def _electrolyte(self) -> list[FormSection]:
         rows = []
@@ -1165,8 +1215,8 @@ class _Form:
         return [section]
 
 
-# Return the equations' scene: the blocks in force, then what is not, symbols and fields.
-def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
+# Return the equations' scene: a block for each equation, the terms to add, symbols and fields.
+def _equations(model: PhysicsModel, look: Look, form: _Form) -> dict[str, Any]:
     name = str(model.shown(MODEL))
     try:
         declared = declaration(name)
@@ -1185,23 +1235,22 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
         constant=model.constant(),
         driver="ionic_strength" if driver == "ionic_strength" else "average",
     )
-    chips = {term.display.name: _chip(model, term) for term in terms if term.display is not None}
+    chips = {
+        term.display.name: _chip(model, model.chip(term), form)
+        for term in terms
+        if term.display is not None
+    }
     states = {term.name: model.term_state(term) for term in records}
     in_force = [term for term in records if states[term.name] is None]
-    blocks = _block_terms(shown, in_force, chips)
+    unsolved = _unsolved(name, terms, states)
+    blocks = _block_terms(shown, unsolved, in_force, chips)
     # A term no analytic case verifies is marked on its block (FR-45).
     marks = {
         name: unchecked
         for name, held in blocks.items()
         if (unchecked := [each.name for each in held if not each.verified])
     }
-    out = [chips[name] for name, why in states.items() if why is not None]
-    if not blocks:
-        # A list of parts alone, which the solve refuses, writes no equation to put a chip in.
-        out += [
-            chips[term.name].model_copy(update={"state": "fixed", "why": NO_HOST, "write": None})
-            for term in in_force
-        ]
+    switches = _block_switches(model, terms, form, blocks, chips)
     texts = [item.equation for item in shown]
     texts += [each for item in shown for each in (*item.defines, *item.notes)]
     tables: list[tuple[str, str, list[str], list[list[str]]]] = [
@@ -1220,8 +1269,10 @@ def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
         topics=SCENE_TOPICS,
         unverified=marks,
         terms=blocks,
-        out=out,
-        offered=[_chip(model, term) for term in model.offered_terms()],
+        unsolved=[each.model_copy(update={"terms": blocks.get(each.id, [])}) for each in unsolved],
+        switches=switches,
+        order=[term.name for term in records],
+        offers=_offers(model, terms, states, form, driver),
         switch=f"{NAME}/set",
         context={
             "root": str(model.project.root),
@@ -1272,12 +1323,17 @@ def _fields_said(
     return lists
 
 
-# Return a term's chip as the scene draws it. A file that does not load takes no write.
-def _chip(model: PhysicsModel, term: KernelTerm) -> scenes.EquationTerm:
-    chip = model.chip(term)
+# Return a chip as the scene draws it, with what the form's field says of the switch it is. A file
+# that does not load takes no write.
+def _chip(model: PhysicsModel, chip: Chip, form: _Form) -> scenes.EquationTerm:
+    switch = None if chip.sets is None else _switch(form, chip.sets)
     if not model.loads():
         return scenes.EquationTerm(
-            name=chip.name, state="fixed", why=unloaded(model), verified=chip.verified
+            name=chip.name,
+            state="fixed",
+            why=unloaded(model),
+            verified=chip.verified,
+            switch=switch,
         )
     write, leads = chip.write, chip.leads
     return scenes.EquationTerm(
@@ -1286,14 +1342,54 @@ def _chip(model: PhysicsModel, term: KernelTerm) -> scenes.EquationTerm:
         why=chip.why,
         verified=chip.verified,
         write=None if write is None else scenes.TermWrite(field=write[0], value=write[1]),
-        leads=None if leads is None else scenes.TermLead(item=f"{NAME}/{model.name}", field=leads),
+        leads=None if leads is None else _lead(model, leads),
+        switch=switch,
     )
+
+
+def _lead(model: PhysicsModel, path: str) -> scenes.TermLead:
+    return scenes.TermLead(item=f"{NAME}/{model.name}", field=path, label=label_of(path))
+
+
+def _switch(form: _Form, path: str) -> scenes.TermSwitch:
+    field = form.field(path)
+    said = [each for each in (field.refusal, field.hint, field.aside) if each]
+    return scenes.TermSwitch(
+        field=path,
+        on=field.value is True,
+        changed=field.changed,
+        resets=field.resets and field.changed is not None and field.held is None,
+        help=field.help,
+        notes=[f"{field.label}: {each}" for each in said],
+        tone=field.tone,
+    )
+
+
+# Return a block with no equation for each equation that is not solved: an essential term's that is
+# out of force, and the momentum's, where the flow's switch is set, in a model that has none.
+def _unsolved(
+    name: str, terms: Sequence[KernelTerm], states: Mapping[str, str | None]
+) -> list[scenes.EquationBlock]:
+    said = {
+        term.name: f"{states[term.name]} This equation is not solved."
+        for term in terms
+        if term.essential and states[term.name] is not None
+    }
+    if MOMENTUM not in {term.name for term in terms}:
+        said[MOMENTUM] = f"{name} never solves this equation."
+    return [
+        scenes.EquationBlock(id=each, title=each, latex="", defines=[], notes=[why])
+        for each, why in said.items()
+    ]
 
 
 # Return each block's chips by the block's id: its own term, then the parts, each with its mark. A
 # term in force that joins no equation has no place of its own: its chip stands in its host's block.
 def _block_terms(
-    shown: Sequence[Written], in_force: Sequence[Term], chips: Mapping[str, scenes.EquationTerm]
+    shown: Sequence[Written],
+    unsolved: Sequence[scenes.EquationBlock],
+    in_force: Sequence[Term],
+    chips: Mapping[str, scenes.EquationTerm],
 ) -> dict[str, list[scenes.EquationTerm]]:
     blocks: dict[str, list[scenes.EquationTerm]] = {}
     placed: dict[str, str] = {}
@@ -1302,10 +1398,79 @@ def _block_terms(
         for mark, part in enumerate(item.joined):
             own.append(chips[part.name].model_copy(update={"mark": mark}))
         placed |= {each.name: item.term.name for each in (item.declared, *item.joined)}
+    for block in unsolved:
+        # The momentum's block of a model that has no momentum holds no term's chip.
+        blocks[block.id] = [chips[block.id]] if block.id in chips else []
+        placed[block.id] = block.id
     for term in in_force:
-        if blocks and term.name not in placed:
+        if term.name not in placed:
             blocks[placed.get(term.joins or "", next(iter(blocks)))].append(chips[term.name])
     return blocks
+
+
+# Return the chips of the switches that are no single term's, by the title of the block each stands
+# in, and add to ``blocks`` the chip of each term out of force that has a switch of its own there:
+# a switch stands in one place, whether it is on or off.
+def _block_switches(
+    model: PhysicsModel,
+    terms: Sequence[KernelTerm],
+    form: _Form,
+    blocks: dict[str, list[scenes.EquationTerm]],
+    chips: Mapping[str, scenes.EquationTerm],
+) -> dict[str, list[scenes.EquationTerm]]:
+    single = {path: term.name for term in terms if (path := model.own_switch(term)) is not None}
+    found: dict[str, list[scenes.EquationTerm]] = {}
+    for record in SWITCHES:
+        equation = switch_equation(record)
+        if equation is None:
+            continue
+        at = equation if equation in blocks else MOMENTUM
+        term = single.get(record.path) if model.controls() else None
+        if term is None:
+            chip = _chip(model, model.switch_chip(record), form)
+            found.setdefault(at, []).append(chip)
+        elif term not in {each.name for held in blocks.values() for each in held}:
+            blocks[at].append(chips[term])
+    return found
+
+
+# Return the terms that can be added: the model's own out of force, but for one whose equation has
+# a block of its own, then those that installed packages register, each package's together.
+def _offers(
+    model: PhysicsModel,
+    terms: Sequence[KernelTerm],
+    states: Mapping[str, str | None],
+    form: _Form,
+    driver: object,
+) -> list[scenes.TermOffer]:
+    out = [term for term in terms if states[term.name] is not None and not term.essential]
+    found = []
+    for term in (*out, *model.offered_terms()):
+        assert term.display is not None
+        chip = model.chip(term)
+        if chip.sets is not None and chip.leads is None and (chip.write or ("",))[0] != TERMS_PATH:
+            # The switch stands at its equation alone: the column leads to it.
+            chip = replace(chip, write=None, leads=chip.sets)
+        named = equations_of(term)
+        found.append(
+            scenes.TermOffer(
+                term=_chip(model, replace(chip, sets=None), form),
+                latex=alone(
+                    term.display,
+                    constant=model.constant(),
+                    driver="ionic_strength" if driver == "ionic_strength" else "average",
+                ),
+                goes=f"Goes to {listed(named)}."
+                if named
+                else "Sets a property that the equations read.",
+                package=model.package(term),
+            )
+        )
+    order = {
+        package: k
+        for k, package in enumerate(dict.fromkeys(["nanopnp", *(e.package for e in found)]))
+    }
+    return sorted(found, key=lambda each: order[each.package])
 
 
 # Return a field's name as a formula reads it: a vector's by its components.

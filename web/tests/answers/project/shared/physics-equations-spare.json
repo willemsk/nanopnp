@@ -9,8 +9,9 @@
    "unverified": [],
    "marked": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\langle c \\rangle, \\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
    "terms": [
-    {"name": "Poisson", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null}
-   ]
+    {"name": "Poisson", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null}
+   ],
+   "switches": []
   },
   {
    "id": "Nernst–Planck",
@@ -21,7 +22,7 @@
    "unverified": [],
    "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i(\\langle c \\rangle, d)\\, \\nabla c_i + z_i\\, \\mu_i(\\langle c \\rangle, d)\\, c_i \\nabla \\phi \\\\ &\\qquad \\htmlData{term=0}{+ D_i(\\langle c \\rangle, d)\\, \\beta_i\\, c_i} \\htmlData{term=1}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
    "terms": [
-    {"name": "Nernst–Planck", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null},
+    {"name": "Nernst–Planck", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
     {
      "name": "Steric flux",
      "state": "on",
@@ -29,7 +30,8 @@
      "verified": true,
      "mark": 0,
      "write": null,
-     "leads": {"item": "physics/spare", "field": "electrolyte.corrections.steric.model"}
+     "leads": {"item": "physics/spare", "field": "electrolyte.corrections.steric.model", "label": "Steric flux"},
+     "switch": null
     },
     {
      "name": "Advection",
@@ -41,9 +43,11 @@
       "field": "physics.terms",
       "value": ["Poisson", "Nernst–Planck", "Steric flux", "Dielectric decrement", "Momentum", "Inertia", "Velocity continuity", "Variable density", "Density continuity", "Body force", "Dielectric-gradient force", "Corrections"]
      },
-     "leads": null
+     "leads": null,
+     "switch": null
     }
-   ]
+   ],
+   "switches": []
   },
   {
    "id": "Momentum",
@@ -54,7 +58,7 @@
    "unverified": [],
    "marked": "\\htmlData{term=0}{\\varrho\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u}} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "terms": [
-    {"name": "Momentum", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null},
+    {"name": "Momentum", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
     {
      "name": "Inertia",
      "state": "on",
@@ -62,7 +66,56 @@
      "verified": true,
      "mark": 0,
      "write": {"field": "physics.inertia", "value": false},
-     "leads": null
+     "leads": null,
+     "switch": {"field": "physics.inertia", "on": true, "changed": null, "resets": false, "help": null, "notes": [], "tone": null}
+    }
+   ],
+   "switches": [
+    {
+     "name": "Flow",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": null,
+     "write": {"field": "physics.flow", "value": false},
+     "leads": null,
+     "switch": {"field": "physics.flow", "on": true, "changed": null, "resets": false, "help": null, "notes": [], "tone": null}
+    },
+    {
+     "name": "Variable density",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": null,
+     "write": {"field": "physics.variable_density", "value": false},
+     "leads": null,
+     "switch": {
+      "field": "physics.variable_density",
+      "on": true,
+      "changed": null,
+      "resets": false,
+      "help": null,
+      "notes": [],
+      "tone": null
+     }
+    },
+    {
+     "name": "Dielectric forces",
+     "state": "off",
+     "why": null,
+     "verified": true,
+     "mark": null,
+     "write": {"field": "physics.dielectric_gradient_forces", "value": true},
+     "leads": null,
+     "switch": {
+      "field": "physics.dielectric_gradient_forces",
+      "on": false,
+      "changed": null,
+      "resets": false,
+      "help": null,
+      "notes": [],
+      "tone": null
+     }
     }
    ]
   },
@@ -75,8 +128,27 @@
    "unverified": [],
    "marked": "\\varrho\\, \\nabla \\cdot \\mathbf{u} = 0",
    "terms": [
-    {"name": "Velocity continuity", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null}
-   ]
+    {"name": "Velocity continuity", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
+    {
+     "name": "Density continuity",
+     "state": "off",
+     "why": "Density continuity is off.",
+     "verified": true,
+     "mark": null,
+     "write": {"field": "physics.density_continuity", "value": true},
+     "leads": null,
+     "switch": {
+      "field": "physics.density_continuity",
+      "on": false,
+      "changed": null,
+      "resets": false,
+      "help": null,
+      "notes": [],
+      "tone": null
+     }
+    }
+   ],
+   "switches": []
   },
   {
    "id": "Variable density",
@@ -93,10 +165,12 @@
      "why": null,
      "verified": true,
      "mark": null,
-     "write": {"field": "physics.variable_density", "value": false},
-     "leads": null
+     "write": null,
+     "leads": {"item": "physics/spare", "field": "physics.variable_density", "label": "Variable density"},
+     "switch": null
     }
-   ]
+   ],
+   "switches": []
   },
   {
    "id": "Body force",
@@ -117,9 +191,11 @@
       "field": "physics.terms",
       "value": ["Poisson", "Nernst–Planck", "Steric flux", "Advection", "Dielectric decrement", "Momentum", "Inertia", "Velocity continuity", "Variable density", "Density continuity", "Dielectric-gradient force", "Corrections"]
      },
-     "leads": null
+     "leads": null,
+     "switch": null
     }
-   ]
+   ],
+   "switches": []
   },
   {
    "id": "Corrections",
@@ -130,8 +206,9 @@
    "unverified": [],
    "marked": "\\begin{aligned} X(\\langle c \\rangle, d) &= X^0\\, f^c(\\bar{c})\\, f^w(\\bar{d}), \\\\ \\bar{c} &= \\frac{\\langle c \\rangle}{1\\,\\mathrm{M}}, \\qquad \\bar{d} = \\max\\!\\left(\\frac{d}{1\\,\\mathrm{nm}}, 0\\right) \\end{aligned}",
    "terms": [
-    {"name": "Corrections", "state": "fixed", "why": "It adds nothing by itself. It sets how the other terms read their properties.", "verified": true, "mark": null, "write": null, "leads": null}
-   ]
+    {"name": "Corrections", "state": "fixed", "why": "It adds nothing by itself. It sets how the other terms read their properties.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null}
+   ],
+   "switches": []
   }
  ],
  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
@@ -182,36 +259,53 @@
    ]
   }
  ],
- "out": [
+ "offers": [
   {
-   "name": "Dielectric decrement",
-   "state": "off",
-   "why": "Dielectric forces is off.",
-   "verified": true,
-   "mark": null,
-   "write": {"field": "physics.dielectric_gradient_forces", "value": true},
-   "leads": null
+   "term": {
+    "name": "Dielectric decrement",
+    "state": "off",
+    "why": "Dielectric forces is off.",
+    "verified": true,
+    "mark": null,
+    "write": null,
+    "leads": {"item": "physics/spare", "field": "physics.dielectric_gradient_forces", "label": "Dielectric forces"},
+    "switch": null
+   },
+   "latex": "+ \\frac{D_i(\\langle c \\rangle, d)\\, c_i}{R T}\\, \\nabla \\mu_i^{\\mathrm{ex}}",
+   "goes": "Goes to Nernst–Planck.",
+   "package": "nanopnp"
   },
   {
-   "name": "Density continuity",
-   "state": "off",
-   "why": "Density continuity is off.",
-   "verified": true,
-   "mark": null,
-   "write": {"field": "physics.density_continuity", "value": true},
-   "leads": null
+   "term": {
+    "name": "Density continuity",
+    "state": "off",
+    "why": "Density continuity is off.",
+    "verified": true,
+    "mark": null,
+    "write": null,
+    "leads": {"item": "physics/spare", "field": "physics.density_continuity", "label": "Density continuity"},
+    "switch": null
+   },
+   "latex": "\\mathbf{u} \\cdot \\nabla \\varrho +",
+   "goes": "Goes to Velocity continuity.",
+   "package": "nanopnp"
   },
   {
-   "name": "Dielectric-gradient force",
-   "state": "off",
-   "why": "Dielectric forces is off.",
-   "verified": true,
-   "mark": null,
-   "write": {"field": "physics.dielectric_gradient_forces", "value": true},
-   "leads": null
+   "term": {
+    "name": "Dielectric-gradient force",
+    "state": "off",
+    "why": "Dielectric forces is off.",
+    "verified": true,
+    "mark": null,
+    "write": null,
+    "leads": {"item": "physics/spare", "field": "physics.dielectric_gradient_forces", "label": "Dielectric forces"},
+    "switch": null
+   },
+   "latex": "- \\tfrac{1}{2}\\, \\varepsilon_0\\, |\\nabla \\phi|^2\\, \\nabla \\varepsilon_r",
+   "goes": "Goes to Momentum.",
+   "package": "nanopnp"
   }
  ],
- "offered": [],
  "writes": {"set": "physics/set"},
  "context": {"root": "/project", "item": "physics/spare", "tool": "equations"}
 }

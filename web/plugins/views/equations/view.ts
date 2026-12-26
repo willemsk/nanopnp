@@ -1,10 +1,11 @@
 // The equations: the workbench's mathematics writes each block of the scene, the LaTeX of the model's terms in
 // force, as HTML with MathML beside it for a reader that cannot see it (D8). A block's notes are sentences whose
 // mathematics stands between `$` signs. *Copy LaTeX* copies each block's LaTeX, a blank line between two (WB-112).
-// Each term is a chip, in its block where it is in force and in a list below where it is not. A press sends what the
-// server named for it, or leads to the field that sets it; the page decides nothing of a term itself.
+// The model stands at the right, a card for each equation with the chips of its terms and of its switches, and the
+// terms that can be added in a column at the left, or above where the view is narrow (WB-156, WB-157). A press sends
+// what the server named for it, or leads to the control that sets it; the page decides nothing of a term itself.
 
-import type { EquationBlock, EquationsScene, EquationTerm } from "../../../src/scenes";
+import type { EquationBlock, EquationsScene, EquationTerm, TermOffer } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { copyText, frame, readout, rules, strip, svgOf, tipped } from "../chrome";
 import { ICONS } from "../icons";
@@ -13,12 +14,33 @@ import { Source } from "../source";
 import { inWords, reasonOf } from "../words";
 
 const RULES = `
-.np-views-equations-body { overflow: auto; }
-.np-views-equations-body:focus-visible {
+.np-views-equations-body { container: equations / inline-size; overflow: hidden; }
+.np-views-composer { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100%; }
+.np-views-cards, .np-views-offers { min-height: 0; overflow: auto; padding: var(--gap); }
+.np-views-offers { border-inline-end: 1px solid var(--line); }
+@container equations (width < 640px) {
+  .np-views-composer { grid-template-columns: minmax(0, 1fr); overflow: auto; align-content: start; }
+  .np-views-composer .np-views-cards, .np-views-composer .np-views-offers { overflow: visible; }
+  .np-views-offers { border-inline-end: 0; border-block-end: 1px solid var(--line); }
+}
+.np-views-cards:focus-visible, .np-views-offers:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
-.np-views-equation, .np-views-equations-part { padding: var(--gap) var(--pad); border-bottom: 1px solid var(--line); }
-.np-views-equation h3, .np-views-equations-part h3 { margin: 0; font-size: var(--text-md); }
+.np-views-equation, .np-views-offer {
+  margin: 0 0 var(--gap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+}
+.np-views-equation { padding: var(--gap) var(--pad); }
+.np-views-equation-math { overflow-x: auto; overflow-y: hidden; }
+.np-views-equations-part { padding: var(--gap) var(--pad); border-bottom: 1px solid var(--line); }
+.np-views-equation h3, .np-views-equations-part h3, .np-views-offers h3 { margin: 0; font-size: var(--text-md); }
+.np-views-offers h4 { margin: var(--gap) 0; color: var(--muted); font-size: var(--text-sm, 13px); font-weight: 600; }
+.np-views-offers ul { margin: 0; padding: 0; list-style: none; }
+.np-views-offer { padding: var(--gap); }
+.np-views-offer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap); font-weight: 600; }
+.np-views-offer-head > button { margin-inline-start: auto; }
+.np-views-offer-math { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.np-views-offer p, .np-views-offers > p { margin: 0; color: var(--muted); font-size: var(--text-sm, 13px); }
+.np-views-offer-verified { color: var(--muted); font-size: var(--text-xs); font-weight: 400; }
 .np-views-equation-note { margin: var(--gap) 0 0; color: var(--muted); }
 .np-views-equation-unverified {
   margin-inline-start: var(--gap); padding: 0 6px; border: 1px solid var(--warn); border-radius: var(--radius);
@@ -28,9 +50,13 @@ const RULES = `
   background: var(--sel); border-radius: var(--radius-compact, 3px);
 }
 .np-views-terms { display: flex; flex-wrap: wrap; gap: var(--gap); margin: var(--gap) 0 0; }
-.np-views-terms-out { display: grid; gap: var(--gap); margin: var(--gap) 0 0; padding: 0; list-style: none; }
-.np-views-terms-out li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap) var(--pad); }
-.np-views-terms-out p { margin: 0; color: var(--muted); }
+.np-views-term-slot { display: inline-flex; align-items: center; gap: 2px; }
+.np-views-term-word { color: var(--muted); }
+.np-views-term-changed { color: var(--changed); font-size: var(--text-xs); }
+.np-views-term.np-views-term-reset { padding: 2px 4px; border-color: transparent; background: none; }
+.np-views-term-note { margin: var(--gap) 0 0; color: var(--muted); }
+.np-views-term-note[data-tone="blocks"] { color: var(--error); }
+.np-views-term-note[data-tone="preview"] { color: var(--warn); }
 .np-views-term {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 2px 8px;
   border: 1px solid var(--control-edge); border-radius: var(--radius); background: var(--panel); color: var(--ink);
@@ -75,68 +101,163 @@ async function formula(
   return element;
 }
 
-/** What a chip pressed does: sends its write or leads to its field, or says why it does neither. */
-type Press = (term: EquationTerm, chip: HTMLElement) => void;
+/** What a chip or a button pressed does: sends its write or leads to its control, or says why it does neither. */
+type Press = (term: EquationTerm, from: HTMLElement) => void;
 
 /** What a press on a chip does, in words, after why its term is out of force. */
 function pressSaid(term: EquationTerm): string {
   if (term.state === "fixed") return "";
-  if (term.write !== null) return term.state === "on" ? "Press to leave the term out." : "Press to bring the term in.";
-  return term.leads === null ? "" : "Press to go to the field that sets it.";
+  if (term.leads !== null) return `Press to go to ${term.leads.label}, which sets it.`;
+  if (term.write === null) return "";
+  if (term.switch !== null) return `Press to switch it ${term.state === "on" ? "off" : "on"}.`;
+  return term.state === "on" ? "Press to leave the term out." : "Press to bring the term in.";
 }
 
-/** A term's chip: a button named by its term and state, its reason and what a press does its description. */
-function chipOf(term: EquationTerm, inForce: boolean, press: Press): HTMLButtonElement {
+/** The word of a switch's changed mark, as a form's field has it. */
+const CHANGED = { value: "changed from its default", override: "overrides its model's value" } as const;
+
+/** The mark that no analytic case verifies a term, in its chip or beside its name. */
+function unverifiedMark(): HTMLElement {
+  const mark = document.createElement("span");
+  mark.className = "np-views-term-unverified";
+  mark.textContent = "Unverified";
+  return mark;
+}
+
+/**
+ * A chip in its slot: a button named by its term and state, its reason and what a press does its description. A chip
+ * that sets a switch says on or off, wears the mark of a changed value, and has its reset beside it. `solved` is
+ * whether its equation is, which says whether a fixed term is in force.
+ */
+function chipOf(term: EquationTerm, item: string, solved: boolean, press: Press, reset: Press): HTMLElement {
+  const slot = document.createElement("span");
+  slot.className = "np-views-term-slot";
   const chip = document.createElement("button");
   chip.type = "button";
   chip.className = "np-views-term";
   chip.dataset.chip = term.name;
   chip.dataset.state = term.state;
+  const set = term.switch;
+  const on = term.state === "on" || (term.state === "fixed" && (set === null ? solved : set.on));
+  slot.dataset.slot = term.name;
+  if (set !== null) Object.assign(slot.dataset, { control: set.field, item });
   // A term out that leads to another control has nothing to add by a press: its arrow alone says so.
   if (term.state !== "off" || term.leads === null) chip.append(svgOf(ICONS[`term-${term.state}`]));
   chip.append(term.name);
   // The button's name begins with the words it shows, in their order (WCAG 2.2 2.5.3).
-  const shown = term.verified ? term.name : `${term.name} Unverified`;
+  let shown = term.name;
+  if (set !== null) {
+    const word = document.createElement("span");
+    word.className = "np-views-term-word";
+    word.textContent = on ? "on" : "off";
+    chip.append(" ", word);
+    shown += ` ${word.textContent}`;
+  }
   if (!term.verified) {
-    chip.append(" ");
-    const mark = document.createElement("span");
-    mark.className = "np-views-term-unverified";
-    mark.textContent = "Unverified";
-    chip.append(mark);
+    chip.append(" ", unverifiedMark());
+    shown += " Unverified";
   }
   if (term.leads !== null) chip.append(svgOf(ICONS["term-leads"]));
-  const words = [inForce ? "in force" : "not in force"];
+  const words = set === null ? [on ? "in force" : "not in force"] : [];
   if (term.state === "fixed") {
     words.push("fixed");
     chip.setAttribute("aria-disabled", "true");
   } else chip.setAttribute("aria-pressed", String(term.state === "on"));
-  chip.setAttribute("aria-label", `${shown}, ${words.join(", ")}`);
-  const said = [term.why, term.verified ? null : `No analytic case verifies ${term.name}.`, pressSaid(term)]
+  if (set?.changed) {
+    const mark = document.createElement("span");
+    mark.className = "np-views-term-changed";
+    mark.dataset.changed = set.changed;
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = set.changed === "override" ? "◇" : "◆";
+    chip.append(mark);
+    words.push(CHANGED[set.changed]);
+  }
+  chip.setAttribute("aria-label", [shown, ...words].join(", "));
+  const said = [
+    term.why,
+    term.verified ? null : `No analytic case verifies ${term.name}.`,
+    set?.help,
+    set?.changed ? `${term.name} ${CHANGED[set.changed]}.` : null,
+    pressSaid(term),
+  ]
     .filter(Boolean)
     .join(" ");
   chip.setAttribute("aria-description", said);
   tipped(chip, said);
   chip.addEventListener("click", () => press(term, chip));
-  return chip;
+  slot.append(chip);
+  if (set?.resets) {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "np-views-term np-views-term-reset";
+    back.dataset.reset = set.field;
+    back.setAttribute("aria-label", `Reset ${term.name}`);
+    back.append(svgOf(ICONS["term-reset"]));
+    tipped(back, `Reset ${term.name}`);
+    back.addEventListener("click", () => reset(term, back));
+    slot.append(back);
+  }
+  return slot;
+}
+
+/** Make the buttons of a row one stop of the Tab key, the arrow keys, Home and End moving among them. */
+function oneStop(row: HTMLElement): void {
+  const buttons = [...row.querySelectorAll<HTMLButtonElement>("button")];
+  const stop = (at: HTMLElement): void => {
+    for (const each of buttons) each.tabIndex = each === at ? 0 : -1;
+  };
+  if (buttons.length > 0) stop(buttons[0]);
+  row.addEventListener("focusin", (event) => stop(event.target as HTMLElement));
+  row.addEventListener("keydown", (event) => {
+    const at = buttons.indexOf(event.target as HTMLButtonElement);
+    const last = buttons.length - 1;
+    const to = {
+      ArrowRight: at === last ? 0 : at + 1,
+      ArrowLeft: at === 0 ? last : at - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (at < 0 || to === undefined || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    buttons[to].focus();
+  });
 }
 
 /** The row of a block's chips. A chip focused or pointed at marks its term's place in the block's equation. */
-function chipsOf(each: EquationBlock, equation: HTMLElement, press: Press): HTMLElement | null {
-  const terms = each.terms ?? [];
-  if (terms.length === 0) return null;
+function chipsOf(
+  each: EquationBlock,
+  equation: HTMLElement | null,
+  item: string,
+  press: Press,
+  reset: Press,
+): HTMLElement[] {
+  const switches = each.switches ?? [];
+  const own = each.terms?.[0];
+  // The switches to press stand first, and those the model locks last.
+  const terms = [
+    ...switches.filter(({ state }) => state !== "fixed"),
+    ...(each.terms ?? []),
+    ...switches.filter(({ state }) => state === "fixed"),
+  ];
+  if (terms.length === 0) return [];
   const row = document.createElement("div");
   row.className = "np-views-terms";
-  row.setAttribute("role", "group");
+  row.setAttribute("role", "toolbar");
   row.setAttribute("aria-label", `Terms of ${each.title}`);
   const places = new Map<HTMLElement, Element | null>();
   let pointed: HTMLElement | null = null;
   const mark = (): void => {
     const at = pointed ?? (row.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null);
-    for (const [chip, place] of places) place?.toggleAttribute("data-marked", chip === at);
+    for (const [chip, place] of places) if (chip !== at) place?.removeAttribute("data-marked");
+    if (at !== null) places.get(at)?.setAttribute("data-marked", "");
   };
   for (const term of terms) {
-    const chip = chipOf(term, true, press);
-    places.set(chip, term.mark === null ? equation : equation.querySelector(`[data-term="${term.mark}"]`));
+    const slot = chipOf(term, item, each.latex !== "", press, reset);
+    const chip = slot.querySelector("button") as HTMLButtonElement;
+    // The block's own term has the whole equation; a switch, and a term out of force, have no place in it.
+    const whole = term === own && term.state !== "off" ? equation : null;
+    const place = term.mark === null ? null : `[data-term="${term.mark}"]`;
+    places.set(chip, place === null ? whole : (equation?.querySelector(place) ?? null));
     chip.addEventListener("focus", mark);
     chip.addEventListener("blur", mark);
     chip.addEventListener("pointerenter", () => {
@@ -147,39 +268,79 @@ function chipsOf(each: EquationBlock, equation: HTMLElement, press: Press): HTML
       pointed = null;
       mark();
     });
-    row.append(chip);
+    row.append(slot);
   }
+  oneStop(row);
+  const notes = terms.flatMap(({ switch: set }) =>
+    (set?.notes ?? []).map((text) => {
+      const note = document.createElement("p");
+      note.className = "np-views-term-note";
+      if (set?.tone) note.dataset.tone = set.tone;
+      note.textContent = text;
+      return note;
+    }),
+  );
+  return [row, ...notes];
+}
+
+/** One term that can be added: its name, whether a case verifies it, its equation, where it goes and its button. */
+async function offerOf(workbench: WorkbenchApi, { term, latex, goes }: TermOffer, press: Press): Promise<HTMLElement> {
+  const row = document.createElement("li");
+  row.className = "np-views-offer";
+  row.dataset.slot = term.name;
+  row.dataset.offer = term.name;
+  const head = document.createElement("div");
+  head.className = "np-views-offer-head";
+  const name = document.createElement("span");
+  name.textContent = term.name;
+  let verified = unverifiedMark();
+  if (term.verified) {
+    verified = document.createElement("span");
+    verified.className = "np-views-offer-verified";
+    verified.textContent = "Verified";
+  }
+  verified.title = term.verified ? "An analytic case verifies this term." : "No analytic case verifies this term.";
+  head.append(name, verified);
+  if (term.write !== null || term.leads !== null) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "np-views-term";
+    button.dataset.chip = term.name;
+    const words = term.leads === null ? "Add" : `Go to ${term.leads.label}`;
+    if (term.leads === null) button.append(svgOf(ICONS["term-off"]), words);
+    else button.append(words, svgOf(ICONS["term-leads"]));
+    button.setAttribute("aria-label", term.leads === null ? `Add ${term.name}` : `${words}, for ${term.name}`);
+    button.addEventListener("click", () => press(term, button));
+    head.append(button);
+  }
+  const text = document.createElement("p");
+  text.textContent = term.write === null && term.why ? `${goes} ${term.why}` : goes;
+  row.append(head, await formula(workbench, latex, "np-views-offer-math"), text);
   return row;
 }
 
-/** A titled list of the chips of terms not in force, each with its reason beside it where `reasons` gives one. */
-function chipList(
-  id: string,
-  title: string,
-  terms: EquationTerm[],
-  press: Press,
-  reasons: (term: EquationTerm) => string | null,
-): HTMLElement {
-  const section = document.createElement("section");
-  section.className = "np-views-equations-part";
-  section.dataset.terms = id;
+/** The column of the terms that can be added, each package's under its name. */
+async function offersOf(workbench: WorkbenchApi, offers: TermOffer[], press: Press): Promise<HTMLElement[]> {
   const head = document.createElement("h3");
-  head.textContent = title;
-  const list = document.createElement("ul");
-  list.className = "np-views-terms-out";
-  for (const term of terms) {
-    const row = document.createElement("li");
-    row.append(chipOf(term, false, press));
-    const reason = reasons(term);
-    if (reason !== null) {
-      const said = document.createElement("p");
-      said.textContent = reason;
-      row.append(said);
-    }
-    list.append(row);
+  head.textContent = "Terms you can add";
+  const found: HTMLElement[] = [head];
+  if (offers.length === 0) {
+    const none = document.createElement("p");
+    none.textContent = "The model has every term that it can take.";
+    found.push(none);
   }
-  section.append(head, list);
-  return section;
+  const rows = await Promise.all(offers.map((each) => offerOf(workbench, each, press)));
+  let list: HTMLElement | null = null;
+  offers.forEach((each, k) => {
+    if (list === null || each.package !== offers[k - 1].package) {
+      const title = document.createElement("h4");
+      title.textContent = each.package;
+      list = document.createElement("ul");
+      found.push(title, list);
+    }
+    list.append(rows[k]);
+  });
+  return found;
 }
 
 /** The mark beside a block's title that no analytic case verifies the terms it names: its sentence its name. */
@@ -196,8 +357,14 @@ function unverified(names: string[]): HTMLElement {
   return mark;
 }
 
-/** One block: its title, marked where a term of it is unverified, its equation, its chips, definitions and notes. */
-async function block(workbench: WorkbenchApi, each: EquationBlock, press: Press): Promise<HTMLElement> {
+/** One card: its title, marked where a term of it is unverified, its equation, its chips, definitions and notes. */
+async function block(
+  workbench: WorkbenchApi,
+  each: EquationBlock,
+  item: string,
+  press: Press,
+  reset: Press,
+): Promise<HTMLElement> {
   const section = document.createElement("section");
   section.className = "np-views-equation";
   section.dataset.block = each.id;
@@ -205,12 +372,14 @@ async function block(workbench: WorkbenchApi, each: EquationBlock, press: Press)
   title.textContent = each.title;
   if ((each.unverified ?? []).length > 0) title.append(unverified(each.unverified ?? []));
   const [equation, defined, notes] = await Promise.all([
-    formula(workbench, each.latex, "np-views-equation-math", each.marked),
+    each.latex === "" ? null : formula(workbench, each.latex, "np-views-equation-math", each.marked),
     Promise.all(each.defines.map((define) => formula(workbench, define, "np-views-equation-define"))),
     Promise.all(each.notes.map((note) => said(workbench, note, "np-views-equation-note"))),
   ]);
-  const chips = chipsOf(each, equation, press);
-  section.append(title, equation, ...(chips === null ? [] : [chips]), ...defined, ...notes);
+  const chips = chipsOf(each, equation, item, press, reset);
+  // Why an equation is not solved stands in its place, above its chips.
+  section.append(title, ...(equation === null ? notes : [equation]), ...chips, ...defined);
+  if (equation !== null) section.append(...notes);
   return section;
 }
 
@@ -262,14 +431,22 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const line = readout();
   bottom.append(line.element);
   body.classList.add("np-views-equations-body");
-  // The list scrolls, and an equation wider than the view scrolls with it: a named region the keys
-  // reach and scroll (WCAG 2.2 2.1.1).
-  body.tabIndex = 0;
-  body.setAttribute("role", "region");
-  body.setAttribute("aria-label", "Equations");
-  const list = document.createElement("div");
-  list.className = "np-views-equations";
-  body.append(list);
+  // Each column scrolls, and an equation wider than the view scrolls in its card: a named region each, which the
+  // keys reach and scroll (WCAG 2.2 2.1.1).
+  const region = (className: string, label: string): HTMLElement => {
+    const element = document.createElement("div");
+    element.className = className;
+    element.tabIndex = 0;
+    element.setAttribute("role", "region");
+    element.setAttribute("aria-label", label);
+    return element;
+  };
+  const composer = document.createElement("div");
+  composer.className = "np-views-composer";
+  const list = region("np-views-cards", "Equations");
+  const column = region("np-views-offers", "Terms you can add");
+  composer.append(column, list);
+  body.append(composer);
 
   rules("equations", RULES);
 
@@ -299,49 +476,56 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         .catch((error: unknown) => line.set(`Not shown: ${reasonOf(error)}`));
       return;
     }
-    const name = shown?.writes?.set;
-    if (term.write === null || !name) {
+    if (term.write === null || !shown?.writes?.set) {
       line.set(`${term.name}: ${term.why ?? "nothing switches it here."}`);
       return;
     }
+    send(term.write, chip);
+  };
+  const reset: Press = (term, button) => {
+    if (!sending && term.switch !== null) send({ field: term.switch.field, reset: true }, button);
+  };
+  const send = (write: Record<string, unknown>, from: HTMLElement): void => {
     sending = true;
-    chip.setAttribute("aria-busy", "true");
+    from.setAttribute("aria-busy", "true");
     void workbench.server
-      .write(name, { ...(shown?.context ?? {}), ...term.write })
+      .write(shown?.writes?.set ?? "", { ...(shown?.context ?? {}), ...write })
       .then(() => source.again())
       .then(() => drawing)
       .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`))
       .finally(() => {
         sending = false;
-        chip.removeAttribute("aria-busy");
+        from.removeAttribute("aria-busy");
       });
   };
   // A scene read while an earlier one is still being set waits its turn, so the last read is the one drawn.
   let drawing = Promise.resolve();
   const draw = async (scene: EquationsScene): Promise<void> => {
-    const [out, offered] = [scene.out ?? [], scene.offered ?? []];
-    const parts = await Promise.all([
-      ...scene.blocks.map((each) => block(workbench, each, press)),
-      ...(out.length > 0 ? [chipList("out", "Terms not used", out, press, (term) => term.why)] : []),
-      ...(offered.length > 0
-        ? [
-            chipList("offered", "Terms that can be added", offered, press, (term) =>
-              term.write === null ? term.why : null,
-            ),
-          ]
-        : []),
+    const item = scene.context?.item ?? "";
+    const [added, ...parts] = await Promise.all([
+      offersOf(workbench, scene.offers ?? [], press),
+      ...scene.blocks.map((each) => block(workbench, each, item, press, reset)),
       ...(scene.lists ?? []).map((each) => listed(workbench, each.title, each.items)),
       ...(scene.tables ?? []).map((each) => tabled(workbench, each)),
     ]);
-    // The chip that held the focus holds it again, wherever its term now stands, and the view stays where it is.
+    // The term whose button held the focus holds it again, wherever it now stands. The view stays where it is, but
+    // for a term that has crossed between the columns, which is brought into sight.
     const at = document.activeElement;
-    const held = at instanceof HTMLElement && list.contains(at) ? at.dataset.chip : undefined;
+    const slot = at instanceof HTMLElement && composer.contains(at) ? at.closest<HTMLElement>("[data-slot]") : null;
+    const from = slot !== null && column.contains(slot) ? column : list;
+    const scrolled = [list, column, composer].map((each) => [each, each.scrollTop] as const);
     list.replaceChildren(...parts);
+    column.replaceChildren(...added);
+    for (const [each, top] of scrolled) each.scrollTop = top;
     shown = scene;
-    if (held !== undefined)
-      list.querySelector<HTMLElement>(`[data-chip="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
-    blocks = scene.blocks.length;
-    latex = scene.blocks.map((each) => each.latex);
+    if (slot?.dataset.slot !== undefined) {
+      const named = `[data-slot="${CSS.escape(slot.dataset.slot)}"] button`;
+      const now = [list, column].map((each) => each.querySelector<HTMLElement>(named)).find((each) => each !== null);
+      now?.focus({ preventScroll: true });
+      if (now && !from.contains(now)) now.scrollIntoView({ block: "nearest" });
+    }
+    latex = scene.blocks.map((each) => each.latex).filter((each) => each !== "");
+    blocks = latex.length;
     tools.enable(blocks > 0);
     line.set(`${blocks} ${blocks === 1 ? "equation" : "equations"}`);
     workbench.drawn(context.id);

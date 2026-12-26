@@ -170,14 +170,18 @@ const STILL_FRAMES = 5;
 /**
  * Focus the field of a case path in the properties pane once its form is drawn; false where it never is. With `tool`,
  * a path that is a row of that tool's form and no field, as a study's model, focuses the row's button; the form shown
- * before may hold a row of the same path, which is not taken.
+ * before may hold a row of the same path, which is not taken. A path in no form, as a switch of a model's terms, is
+ * focused where a view in sight sets it for `item`, by its `data-control`.
  */
-async function focusField(path: string, tool?: string): Promise<boolean> {
+async function focusField(path: string, tool?: string, item?: string): Promise<boolean> {
   const [pane, named] = ['[data-region="properties"]', CSS.escape(path)];
+  const inView = `[data-region="views"] [data-control="${named}"][data-item="${CSS.escape(item ?? "")}"]`;
   const row = tool === undefined ? null : `${pane} [data-tool="${CSS.escape(tool)}"] [data-row="${named}"]`;
   const find = (): HTMLElement | null =>
     document.querySelector<HTMLElement>(`${pane} [data-field="${named}"]`) ??
-    (row === null ? null : document.querySelector<HTMLElement>(row));
+    (row === null ? null : document.querySelector<HTMLElement>(row)) ??
+    [...document.querySelectorAll<HTMLElement>(inView)].find((each) => each.offsetParent !== null) ??
+    null;
   const until = performance.now() + FIELD_WAIT_MS;
   while (performance.now() < until) {
     const field = find();
@@ -310,7 +314,7 @@ export function showField(item: string, path: string, within?: string): void {
   const tool = toolbox.of(suite).find((each) => each.id === within) ?? toolbox.of(suite).find(holds);
   selectItem(item, tool?.id ?? null);
   showProperties();
-  if (tool !== undefined) void focusField(path, tool.id);
+  if (tool !== undefined) void focusField(path, tool.id, item);
 }
 
 // The queue's entry whose line asked for a tool, held until that tool's next `shown` write carries it.
