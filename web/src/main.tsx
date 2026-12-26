@@ -7,7 +7,7 @@ import "./frame/frame.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
 import { keptRoute, layOutDefault, registerHostCommands } from "./frame/commands";
-import { takeKept, trackPlaces } from "./frame/places";
+import { dropOutlived, takeKept, trackPlaces } from "./frame/places";
 import { FRAME_DEFAULTS, type FrameSizes, Stale, store } from "./frame/store";
 import { commands } from "./platform/commands";
 import type { SavedArea } from "./platform/dock";
@@ -156,6 +156,7 @@ async function start(): Promise<void> {
     applySettings();
   });
 
+  dropOutlived();
   const listing = await server.listing();
   // The bar's suites and the tree's kinds are the listing's, a refused plugin's among them.
   suitebox.set(listing);

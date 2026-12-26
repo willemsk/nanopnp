@@ -416,6 +416,12 @@ def _project(context: Context, root: str | None) -> Project:
     return current
 
 
+def _queue_of(context: Context, root: str | None) -> None:
+    # The queue is there with no project open too, so a write of it that names none is taken.
+    if root is not None:
+        _project(context, root)
+
+
 # The item whose form holds a path of an item: for a study's own value of a model's path, the
 # model the study names; an override is the study's own.
 def _target(project: Project, item: str, path: str | None, *, override: bool = False) -> str:
@@ -1035,9 +1041,17 @@ class FrameSide:
         return root
 
     def _created(self, folder: str | Path, name: str | None) -> Project:
-        project = Project.create(folder, name)
-        # The folder was empty: what is held of an earlier project there is not the new one's.
-        forget_project(self.opened, project.root)
+        root = Path(folder).expanduser().resolve()
+        if not root.exists() or (root.is_dir() and not any(root.iterdir())):
+            # An earlier project of the folder is gone, and its solves must not write into this one.
+            self.opened.vacate(root)
+        project = Project.create(root, name)
+        try:
+            forget_project(self.opened, project.root)
+        except BaseException:
+            # As a case that does not import: a second try finds the folder empty again.
+            project.discard()
+            raise
         return project
 
     def import_case(
@@ -1320,27 +1334,31 @@ class FrameSide:
         _files_changed(context, "plugin" if is_plugin_kind(kind) else kind)
         return None if select is None else {"select": select}
 
-    def drop(self, context: Context, entry: int) -> object:
+    def drop(self, context: Context, entry: int, root: str | None = None) -> object:
         """Drop a waiting entry of the queue, or ask a running one to stop."""
+        _queue_of(context, root)
         self.opened.bench.queue.drop(_entry(self.opened, int(entry)))
         context.changed("frame:queue")
         return None
 
-    def clear_finished(self, context: Context) -> object:
+    def clear_finished(self, context: Context, root: str | None = None) -> object:
         """Hide every ended entry from the queue's list."""
+        _queue_of(context, root)
         self.opened.bench.queue.clear_finished()
         context.changed("frame:queue")
         return None
 
-    def cancel_all(self, context: Context) -> object:
+    def cancel_all(self, context: Context, root: str | None = None) -> object:
         """Drop every waiting entry of the queue, and ask every running one to stop."""
+        _queue_of(context, root)
         self.opened.bench.queue.stop()
         context.changed("frame:queue")
         context.changed("frame:log")
         return None
 
-    def retry(self, context: Context, entry: int) -> object:
+    def retry(self, context: Context, entry: int, root: str | None = None) -> object:
         """Queue a failed entry's work again, as a new entry, from the files as they are."""
+        _queue_of(context, root)
         found = _entry(self.opened, int(entry))
         project = self.opened.bench.project
         if found.counted and project is not None and found.study in project.items("study"):

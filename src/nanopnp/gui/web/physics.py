@@ -136,8 +136,9 @@ def move_chosen(root: Path, name: str, new: str | None) -> None:
 
 def forget_chosen(root: Path) -> None:
     """Forget every last change of model held for a project."""
-    for key in [key for key in _CHOSEN if key[0] == root]:
-        del _CHOSEN[key]
+    # A copy: a read in another thread may hold a new model's change meanwhile.
+    for key in [key for key in list(_CHOSEN) if key[0] == root]:
+        _CHOSEN.pop(key, None)
 
 
 @dataclass(frozen=True)

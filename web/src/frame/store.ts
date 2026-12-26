@@ -401,6 +401,10 @@ const PROJECT_WRITES = new Set([
   "redo",
   "store-clean",
   "clear-deleted",
+  "drop",
+  "clear-finished",
+  "cancel-all",
+  "retry",
 ]);
 
 // The project this page laid out, by its folder, as the first read of the project found it; undefined before it.

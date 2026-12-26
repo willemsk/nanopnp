@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import remember_project
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
@@ -24,12 +25,16 @@ from nanopnp.gui.workbench.history import History, Holder
 from nanopnp.gui.workbench.notebooks import Notebooks
 from nanopnp.gui.workbench.outdated import Outdated
 
-__all__ = ["PUMP_S", "QUEUE_TOPICS", "Later", "Moved", "Opened", "pump"]
+__all__ = ["PUMP_S", "QUEUE_TOPICS", "VACATE_S", "Later", "Moved", "Opened", "pump"]
 
 logger = logging.getLogger(__name__)
 
 PUMP_S = 0.25
 """How often the server moves the queue on, in seconds."""
+
+VACATE_S = 15.0
+"""How long a new project waits for the solves of an earlier one of its folder to end, in seconds:
+past the grace of a cancel, after which a solve is ended with what it started."""
 
 QUEUE_TOPICS = ("frame:queue", "frame:log", "frame:problems")
 """The topics the pump names when the queue or its log moved: a build that ends may leave a refusal,
@@ -144,6 +149,32 @@ class Opened:
         where an earlier one was shows nothing of it.
         """
         self.forgetters.append(forget)
+
+    def vacate(self, root: Path) -> None:
+        """Stop the queue of the folder ``root``, and wait until nothing that it ran runs on.
+
+        A solve writes into its project's folder until it ends, so another project is made there
+        only after this returns.
+
+        Raises
+        ------
+        InvalidValueError
+            If something still runs :data:`VACATE_S` later.
+        """
+        with self._lock:
+            queue = self.queues.get(root)
+        if queue is None:
+            return
+        queue.stop()
+        end = time.monotonic() + VACATE_S
+        while queue.running():
+            if time.monotonic() > end:
+                raise InvalidValueError(
+                    f"What the earlier project in {root} was running has not stopped yet, so no "
+                    "project is made there. Try again in a moment, or choose another folder."
+                )
+            time.sleep(PUMP_S)
+            queue.tick()
 
     def forget(self, root: Path) -> None:
         """Forget what is held here and by the suites for the project folder ``root``.

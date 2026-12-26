@@ -422,6 +422,30 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   expect(page.errors).toEqual([]);
 });
 
+test("test_ver126_n_each_button_of_the_queue_names_the_project_whose_queue_it_shows", async () => {
+  // Sent without it, a tab that had lost its connection cancelled the runs of a project made since in the same folder.
+  const settings = page.answers["frame/settings"] as { id: string; value: unknown; source: string }[];
+  Object.assign(settings.find((each) => each.id === "confirm") ?? {}, { value: false, source: "user" });
+  const queue = page.answers["frame/queue"] as { entries: Record<string, unknown>[] };
+  const [entry] = queue.entries;
+  queue.entries.push({ ...entry, number: 3, status: "waiting" });
+  queue.entries.push({ ...entry, number: 4, status: "failed", cause: "fault", again: true });
+  page.changed("frame:settings", "frame:queue");
+  await page.execute("app:show-queue");
+  await pressed("[data-entry='3'] button.np-IconButton");
+  await pressed("[data-retry='4']");
+  await button("Cancel all…", ".np-QueueActions");
+  await button("Clear finished", ".np-QueueActions");
+  const root = "/project";
+  await eventually(() => page.writes.map(({ name, values }) => [name, values])).toEqual([
+    ["frame/drop", { entry: 3, root }],
+    ["frame/retry", { entry: 4, root }],
+    ["frame/cancel-all", { root }],
+    ["frame/clear-finished", { root }],
+  ]);
+  expect(page.errors).toEqual([]);
+});
+
 test("test_ver126_n_a_study_deleted_with_the_last_view_leaves_the_project_map_in_its_place", async () => {
   // Study was left with a blank view area, in a project whose other studies stand in the tree.
   const { name } = treeOf(page).studies[0];

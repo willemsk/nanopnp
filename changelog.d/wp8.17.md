@@ -32,7 +32,8 @@ from a structure, and a route leads from there to a conductance. The
     staged edits, drafts, picks and dismissed warnings.
   - A project made in a folder where the workbench had another open starts with nothing held for that one. A tab that
     still shows the earlier project reloads. One whose connection was lost can no longer write into the new project: its
-    write is refused, and it says so.
+    write is refused, and it says so. *New project* there first stops a solve of the earlier project, and where one does
+    not end in 15 s it makes nothing and says so.
   - A damaged or empty structure file, or a trajectory that is no NetCDF file, is refused by name in plain words wherever
     it is read. It ended some reads with an internal error.
   - A box left while its value is read again no longer sends its old text over a newer value, in a form's boxes and in

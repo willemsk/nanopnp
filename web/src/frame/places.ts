@@ -118,6 +118,16 @@ function keep(): void {
 }
 
 /**
+ * Drop what the plugins kept in this tab, as a plot's hidden series, where an earlier project stood in the open one's
+ * folder: they keep it by names that the two may share. It comes before the plugins load, which read it as they do.
+ */
+export function dropOutlived(): void {
+  const root = store.laidOut();
+  const kept = root === null ? undefined : (state.get(OWNER, root) as { mark?: string | null } | undefined);
+  if (kept !== undefined && store.outlived(kept.mark)) state.forget(OWNER);
+}
+
+/**
  * The place this tab kept for the project open, its suite and tool set at once where they are still listed; false
  * where it kept none, as a new tab, whose selection is then none of this project's.
  */

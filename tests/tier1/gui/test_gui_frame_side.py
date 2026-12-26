@@ -6,7 +6,7 @@ import asyncio
 import io
 import shutil
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from pathlib import Path
@@ -34,6 +34,7 @@ from nanopnp.gui.workbench import opened as opened_module
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.frame import FrameSide
+from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Context, Upload
 from nanopnp.gui.workbench.opened import Opened, pump
 from nanopnp.gui.workbench.suites.library import LibrarySide
@@ -540,6 +541,16 @@ def test_ver126_p_a_project_made_where_an_earlier_one_was_keeps_nothing_held_for
         named.fill_results(held)
     assert named.of_folder(root) == named.of_folder(other.root) != set()
     queue.add("charged-tube run", start=_idle).study = "charged-tube"
+    # A plugin's tool holds its drafts by the folder too, and may tell of them by its holder alone.
+    drafts: dict[Path, dict[str, object]] = {root: {"a": 1, "a:text": "x"}, other.root: {"a": 2}}
+
+    def hold(folder: Path, values: Mapping[str, object | None]) -> None:
+        kept = {**drafts.get(folder, {}), **values}
+        drafts[folder] = {key: value for key, value in kept.items() if value is not None}
+
+    opened.hold(
+        "probe:draft", Holder("Draft", "probe/note", lambda folder: drafts.get(folder, {}), hold)
+    )
     opened.consoles.of(root, None)._add("out", "said in the earlier project")
     opened.later(("study", str(root), "charged-tube"), 0.0, lambda: ("late",))
     opened.later(("study", str(other.root), "charged-tube"), 0.0, lambda: ("other",))
@@ -560,6 +571,7 @@ def test_ver126_p_a_project_made_where_an_earlier_one_was_keeps_nothing_held_for
     assert {kind: made.items(kind) for kind in items} == before
     assert named.of_folder(root) == set()
     assert named.of_folder(other.root), "another project keeps what is held for it"
+    assert drafts == {root: {}, other.root: {"a": 2}}
     assert opened.bench.queue is not queue
     assert not opened.bench.queue.entries
     assert queue.entries[-1].word == "stopped"
@@ -571,6 +583,67 @@ def test_ver126_p_a_project_made_where_an_earlier_one_was_keeps_nothing_held_for
     lines = opened.consoles.of(root, None).lines()
     assert [(line["n"], line["kind"]) for line in lines] == [(2, "note")]
     assert opened.cleaned > cleaned, "what a run would build is asked of the empty store"
+
+
+def test_ver126_p_a_project_waits_for_the_solves_of_the_earlier_one_of_its_folder(
+    opened: Opened, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A solve holds its project's paths until it ends, so one asked to stop and not yet ended
+    # could write its stages and its record into the project made next.
+    monkeypatch.setattr(opened_module, "PUMP_S", 0.001)
+    side, project, queue = FrameSide(opened, _idle), opened.project, opened.bench.queue
+    assert project is not None
+    root, asked, made = project.root, [], []
+    entry = queue.add("charged-tube run", start=_idle, cancel=lambda: asked.append(True))
+    queue.pump()
+
+    def poll() -> None:
+        made.append(root.exists())
+        if len(made) == 3:
+            queue.set(entry, "failed", "dropped")
+
+    entry.poll = poll
+    with pytest.raises(ProjectError, match="is not empty"):
+        side.new_project(_context(opened), str(root))
+    assert (asked, entry.status) == ([], "running"), "a project that stands keeps its solves"
+    shutil.rmtree(root)
+    side.new_project(_context(opened), str(root))
+    assert (asked, made) == ([True], [False] * 3)
+
+    # One that does not end refuses the project, and nothing is made beside it.
+    monkeypatch.setattr(opened_module, "VACATE_S", 0.0)
+    opened.bench.queue.add("a job", start=_idle)
+    opened.bench.queue.pump()
+    shutil.rmtree(root)
+    with pytest.raises(InvalidValueError, match="has not stopped yet"):
+        side.new_project(_context(opened), str(root))
+    assert not root.exists()
+
+
+def test_ver126_p_a_write_of_the_queue_names_the_project_whose_queue_its_page_shows(
+    opened: Opened,
+) -> None:
+    # A tab that heard of no other project cancelled, dropped, cleared and retried the entries of
+    # the queue held now by the numbers of the one that it shows.
+    side, project, queue = FrameSide(opened, _idle), opened.project, opened.bench.queue
+    assert project is not None
+    waiting = queue.add("waits", start=_idle)
+    failed = queue.add("failed", "failed")
+    again: list[bool] = []
+    failed.again = lambda: again.append(True)
+    writes: list[Callable[[str], object]] = [
+        lambda root: side.drop(_context(opened), waiting.number, root),
+        lambda root: side.retry(_context(opened), failed.number, root),
+        lambda root: side.cancel_all(_context(opened), root),
+        lambda root: side.clear_finished(_context(opened), root),
+    ]
+    for write in writes:
+        with pytest.raises(InvalidValueError, match="shows another project"):
+            write(str(project.root.parent))
+    assert (waiting.status, failed.cleared, again) == ("waiting", False, [])
+    for write in writes:
+        write(str(project.root))
+    assert (waiting.word, failed.cleared, again) == ("stopped", True, [True])
 
 
 def test_ver126_g_a_first_study_is_made_of_one_structure_sent_named_or_fetched(

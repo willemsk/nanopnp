@@ -1461,8 +1461,11 @@ def render_of(model: MesoModel, quantity: ChargeQuantity = "charge") -> RenderPr
 
 def forget_renders(root: Path) -> None:
     """End and forget every drawing of a run record of the project at ``root``."""
-    for key in [key for key in _RENDERS if key[0].is_relative_to(root)]:
-        _RENDERS.pop(key).terminate()
+    # A copy: a read in another thread may start a drawing meanwhile.
+    for key in [key for key in list(_RENDERS) if key[0].is_relative_to(root)]:
+        process = _RENDERS.pop(key, None)
+        if process is not None:
+            process.terminate()
 
 
 def cancel_render(model: MesoModel, quantity: ChargeQuantity = "charge") -> bool:

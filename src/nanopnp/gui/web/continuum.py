@@ -125,8 +125,9 @@ def move_edits(root: Path, name: str, new: str | None) -> None:
 
 def forget_edits(root: Path) -> None:
     """Drop every outline edit held for a project."""
-    for key in [key for key in _EDITS if key[0] == root]:
-        del _EDITS[key]
+    # A copy: a read in another thread may hold a new model's edits meanwhile.
+    for key in [key for key in list(_EDITS) if key[0] == root]:
+        _EDITS.pop(key, None)
 
 
 @dataclass

@@ -213,6 +213,19 @@ test("test_ver126_l_the_card_takes_no_press_before_it_has_its_place", async () =
   expect(unplaced).toBeGreaterThanOrEqual(10);
   await eventually(() => places.size).toBeGreaterThan(0);
   expect([...places]).toHaveLength(1);
+  // Placed once, it still takes a press where its control goes for a moment, within the time that it waited for it.
+  // A request under way keeps the control looked for.
+  const { server } = await import("../../src/platform/server");
+  const underWay = vi.spyOn(server, "pending").mockReturnValue(1);
+  onTestFinished(() => underWay.mockRestore());
+  first("[data-route-show]").click();
+  await eventually(() => document.activeElement?.closest(CARD) ?? null).toBeNull();
+  const { sections, actions, ...bare } = answered as Record<string, unknown>;
+  page.answers[form] = { ...bare, sections: [], actions: [] };
+  page.changed("study:study");
+  await eventually(() => all(LIT.run).length).toBe(0);
+  await eventually(() => first(CARD).dataset.alone).toBeDefined();
+  expect(first(CARD).dataset.waits).toBeUndefined();
 });
 
 test("test_ver126_l_next_is_held_with_the_refusals_words_until_the_project_answers_otherwise", async () => {

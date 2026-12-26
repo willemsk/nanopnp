@@ -245,6 +245,8 @@ function Layer() {
       const at = inSight(first, lit) ? placed(lit, own.offsetWidth, own.offsetHeight) : null;
       if (at === null) continue;
       next = { spot, waits: false, lit, card: at, drawer: false, over };
+      // Placed once, the card is not hidden again where its control goes for a moment, as when a form is read again.
+      placing.current = 0;
       if (seeks && focusing.current) {
         focusing.current = false;
         const control = first.matches("button, input")
@@ -268,6 +270,7 @@ function Layer() {
         }
         const at = lit && placed(lit, own.offsetWidth, own.offsetHeight);
         next = { spot, waits: false, lit, card: at, drawer: true, over };
+        placing.current = 0;
         closed.current = true;
       } else if (seeks && whole !== undefined) bring(whole);
     }

@@ -121,7 +121,8 @@ def register(registrar):
   hold)]`: `held(root)` returns each value held for the project folder `root` by its key (an item's
   name, or `<item>:<more>`), and `hold(root, values)` sets each value named, removing one given as
   `None`. Undo and redo then set these values back and forward with the project's files; a step that
-  changes them alone is named by `title`.
+  changes them alone is named by `title`. The workbench also calls `hold` to remove what `held`
+  returns for an item that is deleted, and for a whole folder where another project is made in it.
 
 ## Jobs and streams
 

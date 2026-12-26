@@ -731,6 +731,8 @@ class LibrarySide:
             )
         folder = library_root().resolve()
         made = not (folder / PROJECT_FILENAME).is_file()
+        if made:
+            self.opened.vacate(folder)
         with refused(project, context.look):
             project.library.save(kind, name, replace=replace)
         if made:
