@@ -469,7 +469,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `cli/reference.py` (the terms reference gains *Switched by*, from `controls`, and the registered single terms),
   `docs/guide/extensions.md` (the door, and a term's fit); done when `tests/tier2/physics/test_composed_models.py`
   and `tests/tier2/mesh/test_installed_package.py` pass and `uv run just docs` builds. **Executor:** main
-- [ ] 5. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
+- [x] 5. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
 - [ ] 6. The first cut on the server (D8, D10): `physics/terms.py`, `gui/workbench/scenes.py`,
   `gui/workbench/suites/physics.py`, `gui/web/physics.py`, `gui/web/screens.py`, `gui/web/library.py`,
   `gui/workbench/suites/study.py`, the recorded answers; done when `tests/tier1/gui/test_gui_physics_side.py`,
