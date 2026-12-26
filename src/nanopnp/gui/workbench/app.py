@@ -446,6 +446,14 @@ def _read(
         return _call("reads", plugin, name, context, parameters, held=held)
 
 
+def _recording(
+    opened: Opened, called: tuple[str, str], context: Context, values: dict[str, object]
+) -> Recording | None:
+    # Over the history of the project open when the write arrives.
+    history = None if called in frame.UNRECORDED else opened.history()
+    return None if history is None else history.recording(context, values)
+
+
 def _write_followed(
     opened: Opened,
     events: Events,
@@ -596,9 +604,7 @@ def install(
     ) -> Response:
         host = Host(opened, plugin, events)
         context = Context(opened.project, look=frame.look(opened), host=host, tab=tab)
-        # Recorded over the history of the project open when the write arrives.
-        history = None if (plugin, name) in frame.UNRECORDED else opened.history()
-        recording = None if history is None else history.recording(context, values)
+        recording = _recording(opened, (plugin, name), context, values)
         answer = await run_in_threadpool(
             _write_followed, opened, events, (plugin, name), context, values, recording, mark
         )

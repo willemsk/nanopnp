@@ -3,8 +3,8 @@ id: REV-8.22-1
 title: The history's cost in time and memory
 area: interface
 severity: low
-status: open
-ruling: 'found by the review of WP8.22 (finding 6, a nit), left to the author because one step per write and the 1,000-step limit are the plan''s ruled design (D1, D8); the reviewer recommends a follow-up that also bounds the history by bytes and skips the reading for writes that can never make a step'
+status: fixed
+ruling: none; WP8.19's item 14, as recommended
 ---
 
 # REV-8.22-1: The history's cost in time and memory
@@ -19,3 +19,7 @@ and a limit of 1,000 steps.
 
 *Recommendation:* a follow-up bounds the history by bytes as well as by steps, and skips the reading for the frame's
 window-only writes (`open-item`, `save-workspace`, `setting`), which can never make a step.
+
+*Fixed:* WP8.19's item 14. The history keeps at most 10⁹ bytes of files beside its 1,000 steps, the oldest going first
+and the newest always kept (RUL-8.19-7), and the writes of the window's own keys (the layout, a setting, the item
+open) read no tracked file.

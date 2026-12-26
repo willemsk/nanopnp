@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,8 @@ from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.web.study import StudyModel, listed_runs
+from nanopnp.gui.workbench import app
+from nanopnp.gui.workbench import history as history_module
 from nanopnp.gui.workbench.frame import FrameSide, look
 from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step, value_changed
 from nanopnp.gui.workbench.interface import Context
@@ -448,6 +451,37 @@ def test_ver111_c_a_write_that_changes_no_edit_records_no_step(bench: Bench, wri
     assert history.next_undo() is None
 
 
+def test_ver111_c_a_write_of_the_windows_own_keys_reads_no_tracked_file(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Each drag of a panel's edge, each item opened and each setting read every file twice.
+    root, item = str(bench.root), f"physics/{NAME}"
+    calls: dict[tuple[str, str], Call] = {
+        ("frame", "workspace"): lambda c: bench.frame.save_workspace(
+            c, {"frame": {"rail_px": 250}}, root
+        ),
+        ("frame", "open-item"): lambda c: bench.frame.open_item(c, item, root),
+        ("frame", "setting"): lambda c: bench.frame.setting(
+            c, "significant_figures", 4, "project", root
+        ),
+        ("physics", "set"): bench.set("physics", "conditions", item, field=BIAS, value=0.1),
+    }
+    read: list[tuple[str, str]] = []
+    snapshot = history_module.History.snapshot
+    for called, call in calls.items():
+
+        def counted(self: history_module.History, called: tuple[str, str] = called) -> object:
+            read.append(called)
+            return snapshot(self)
+
+        monkeypatch.setattr(history_module.History, "snapshot", counted)
+        context = bench.context()
+        with app._recording(bench.opened, called, context, {}) or nullcontext():
+            call(context)
+    assert read == [("physics", "set")] * 2
+    assert bench.project.window.settings["significant_figures"] == 4
+
+
 def test_ver111_a_an_undo_answers_the_one_value_it_went_from_and_to(bench: Bench) -> None:
     # "Undone: Temperature" alone leaves the user to look up what the value now is.
     context = bench.context()
@@ -543,6 +577,28 @@ def test_ver111_d_the_step_beyond_the_limit_drops_the_oldest(bench: Bench) -> No
     assert len(history.done) == LIMIT
     assert first not in history.done
     assert history.done[0].label == "step 0"
+
+
+def test_ver111_d_the_step_beyond_the_bytes_limit_drops_the_oldest_and_never_the_newest(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A step keeps whole files: a thousand steps of a large results file filled the memory.
+    monkeypatch.setattr(history_module, "BYTES_LIMIT", 100)
+    history = bench.opened.history()
+    assert history is not None
+
+    def kept(name: str, before: int | None, after: int | None) -> list[str]:
+        pair = tuple(None if size is None else bytes(size) for size in (before, after))
+        history.keep(Step(name, None, None, {Path(name): pair}, {}, {}))  # type: ignore[dict-item]
+        return [step.label for step in history.done]
+
+    assert kept("first", None, 30) == ["first"]
+    assert kept("second", 10, 30) == ["first", "second"]
+    assert kept("third", 30, None) == ["first", "second", "third"], "the limit itself is held"
+    assert kept("fourth", 0, 1) == ["second", "third", "fourth"]
+    assert kept("fifth", 20, 20) == ["third", "fourth", "fifth"]
+    assert kept("large", 300, 300) == ["large"]
+    assert kept("small", 1, 1) == ["small"]
 
 
 def test_ver111_d_two_projects_each_keep_their_history_through_a_switch(
