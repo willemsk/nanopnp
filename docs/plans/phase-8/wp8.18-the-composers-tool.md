@@ -278,8 +278,8 @@ of the plan's commits; the facts that the plan's review added, at `45fbf85be`.
 
 **Item 1, the rule and the registry.**
 
-- `coupled.py:slot_families(fields)` returns the names of `coupled_slots(("x",), fields, None, ())`, with `FLUX` and
-  `FORCE` among them where their slots are. A term fits a set of fields where `set(term.slots)` is within it.
+- `coupled.py:slot_families(species, fields)` returns the families of `coupled_slots(species, fields, None, ())`, with
+  `FLUX` and `FORCE` among them where their slots are. A term fits a set of fields where `set(term.slots)` is within it.
 - `CoupledModel._in_force` returns False for a displayed term that does not fit the model's own fields, after its
   switches and before its correction.
 - `registry.py:TERMS` is `Registry("term", found=...)`, with no door and no case path until item 2, where `found`
@@ -294,9 +294,14 @@ of the plan's commits; the facts that the plan's review added, at `45fbf85be`.
   `flow` names beside the essential terms.
 - `needs` holds the paths of the switches outside `governing(term.name)` that must be on for the term to fit:
   `("physics.flow",)` where the model admits the flow and the term fits the fields with it (the potential, a
-  concentration, the velocity, the pressure and the pressure's mean) and not those without. `fits` is False, and
+  concentration, the velocity and the pressure) and not those without. `fits` is False, and
   `by` `"fixed"`, where the term fits neither, or fits only with a flow that the model does not admit (`pnp` and a
-  force).
+  force), or is governed by a switch that the model never honours true.
+
+  > **Outcome — the pressure's mean is not among the fields.** No case key turns the pressure constraint on, so a
+  > term that adds to its slot would be recorded and never assembled; it is refused instead. A registered term that
+  > the model lacks and that a switch or a correction governs is `"fixed"` too, because neither adds a term to a
+  > list.
 - `registry.py:composed(of, terms)` returns the base's `Model` where the names are exactly its displayed ones, in
   any order. Otherwise it returns `Model(coupled_builder(of, kept, **_COUPLED_ARGUMENTS[of]), replace(declaration(of),
   kernel_terms=kept, strategies=("none",)))`, where `kept` is the base's terms without those left out, in the base's
@@ -421,7 +426,7 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
 
 ### Work items
 
-- [ ] 1. The rule and the registry of terms, which no door fills yet (D3, D4, D7): `physics/kernel.py`,
+- [x] 1. The rule and the registry of terms, which no door fills yet (D3, D4, D7): `physics/kernel.py`,
   `physics/coupled.py`, `physics/coupled_model.py`, `physics/registry.py`; §5.4.4's NOTE (an essential term; a
   term's fit); done when `tests/tier1/physics/test_composition.py`, `tests/tier1/pipeline/test_extensions.py`,
   `tests/tier1/physics/test_model_interface.py`, `tests/tier1/physics/test_kernel.py` and
