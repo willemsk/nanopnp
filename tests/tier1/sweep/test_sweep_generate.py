@@ -296,9 +296,10 @@ def test_ver123_a_sample_crossed_with_another_barrier_counts_every_member_that_c
     grounded = "  - {name: ground, path: boundary_conditions.ground, values: [cis, trans]}\n"
     plan = _plan(base, _sample("sobol") + grounded)
     assert [point.parent for point in plan.points] == [None] * 16
-    lines = [line for line in plan.warnings if "climb" in line]
-    assert len(lines) == 2
-    assert all("16 members" in line for line in lines)
+    (sample,) = [line for line in plan.warnings if "climb" in line]
+    assert "'draw'" in sample and "16 members" in sample
+    (barrier,) = [line for line in plan.warnings if "solved from scratch" in line]
+    assert "'ground'" in barrier and "16 points" in barrier
 
 
 def test_ver123_a_sampled_axis_that_declares_an_origin_is_refused() -> None:

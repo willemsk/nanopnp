@@ -3,8 +3,8 @@ id: REV-8.29-2
 title: The warning of an axis that no warm start crosses is written in solver words
 area: interface
 severity: low
-status: open
-ruling: none; owned by Phase 8, for the next change of a sweep plan's warnings
+status: fixed
+ruling: none; WP8.19's item 5, as recommended
 ---
 
 # REV-8.29-2: the warning of an axis that no warm start crosses is written in solver words
@@ -18,3 +18,6 @@ that review's fix Sweep's *Plan* lists it too, so a user of the workbench reads 
 
 *Recommendation:* say in plain words that each value of the axis is solved from scratch, and how many points that makes
 the slow ones.
+
+*Fixed:* WP8.19's item 5. The warning says that each value of the axis is solved from scratch, and how many points of the
+sweep start with no neighbour.

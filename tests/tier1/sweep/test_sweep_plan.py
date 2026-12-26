@@ -529,7 +529,7 @@ def test_ver36_an_axis_over_the_mesh_warns_and_does_not_refuse(base: Path) -> No
     assert len(plan.points) == 2
     assert len(plan.warnings) == 1
     assert "inputs.mesh.path" in plan.warnings[0]
-    assert "cold" in plan.warnings[0] or "full NUM-18 ladder" in plan.warnings[0]
+    assert "solved from scratch: 2 points of this sweep" in plan.warnings[0]
 
 
 PROTEIN = """
