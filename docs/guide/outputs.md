@@ -213,7 +213,8 @@ $ nanopnp project data my-project potential-map --out potential.vtu
 
 - **Figures:** the suffix of `--out` chooses PDF, SVG, or PNG. Each figure is drawn by Matplotlib on
   white, 85 mm (one journal column) or 175 mm (a full page) wide, a PNG at 300 or 600 dpi, and the
-  width and resolution default to those saved with the group. The file's metadata (`Description` in
+  width and resolution default to those saved with the group. On a map that crosses zero, a positive
+  value is blue; `--positive red` swaps the two colours. The file's metadata (`Description` in
   a PNG or SVG, `Subject` in a PDF) names the `nanopnp` version and, for each run drawn, its folder
   and its manifest, case and mesh hashes, so the figure leads back to the runs that made it.
 - **Data:** a line, point, section or global plot is written as CSV (a `#` line naming the runs,
@@ -224,7 +225,8 @@ $ nanopnp project data my-project potential-map --out potential.vtu
   cells' centres, and `r_edges_nm` and `z_edges_nm` their edges, which give each cell's own size for
   an integral.
 
-From Python, call `project.results.export_figure(group, path, width_mm=None, dpi=None)` and
+From Python, call
+`project.results.export_figure(group, path, width_mm=None, dpi=None, positive="blue")` and
 `project.results.export_data(group, path)`; each returns the path written.
 
 ### Measured data

@@ -111,7 +111,8 @@ or *Shown run follows the newest*.
 - **Figures and data:** every plot group except a 3D revolution ends its form with *Export*. *Save
   figure* draws the group with Matplotlib as PDF, SVG, or PNG, 85 mm (one journal column) or
   175 mm (a full page) wide, on white, with each drawn run's manifest, case and mesh hashes in the
-  file's metadata. *Save data* saves the plotted numbers in SI: a plot as CSV or NPZ, a map as
+  file's metadata. On a map that crosses zero, a positive value takes the colour that the *Charge
+  colours* setting gives it, as on the screen. *Save data* saves the plotted numbers in SI: a plot as CSV or NPZ, a map as
   NPZ or as VTU on the run's own mesh. The saved figure resembles the view without matching it
   exactly; the *Save PNG* and *Save SVG* of a plot's own *Export* button save what the browser drew,
   and its *Copy CSV* and *Copy LaTeX* copy the plot's table. *Copy LaTeX* gives a `tabular` for

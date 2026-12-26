@@ -2017,6 +2017,30 @@ def test_ver114_k_a_groups_saved_data_is_the_librarys_export_and_its_figure_the_
     ]
 
 
+def test_ver114_j_a_saved_map_and_its_script_follow_the_charge_colours_setting(
+    bench: Bench, tmp_path: Path
+) -> None:
+    # A save that ignores the look gives a figure whose signs read opposite to the screen's.
+    saved = {}
+    for positive in ("blue", "red"):
+        context = Context(project=bench.project, look=Look(positive=positive))  # type: ignore[arg-type]
+        item = "analysis/groups:map/potential"
+        bench.side.set(
+            context, bench.root, item, "analysis:group", field="export.figure", value="png"
+        )
+        figure = bench.side.export(context, "potential", "figure")
+        saved[positive] = np.asarray(figure.arrays["file"]).tobytes()
+        expected = bench.project.results.export_figure(
+            "potential",
+            tmp_path / f"{positive}.png",
+            positive=positive,  # type: ignore[arg-type]
+        )
+        assert saved[positive] == expected.read_bytes()
+        script = bench.side.python(context, "potential")
+        assert isinstance(script, dict) and f"POSITIVE = '{positive}'" in script["script"]
+    assert saved["blue"] != saved["red"]
+
+
 def test_ver115_n_a_revolutions_group_gives_no_script_and_no_notebook(bench: Bench) -> None:
     # Its script would save a flat map of the run, not the 3D view in front.
     _turned(bench, "potential")

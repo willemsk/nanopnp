@@ -1354,7 +1354,8 @@ class AnalysisSide:
     def export(self, context: Context, group: str, kind: str = "figure", **_view: str) -> Arrays:
         """Return a plot group saved as its figure or as its data: one file, as bytes.
 
-        ``kind`` is ``figure``, drawn by the plotting library as the group's ``export`` says, or
+        ``kind`` is ``figure``, drawn by the plotting library as the group's ``export`` says, a
+        positive value in the colour that the setting *Charge colours* gives it, or
         ``data``, its numbers in SI; the array ``file`` holds the file's bytes and the head its
         ``name``. A map over a sweep saves the point the scrubber holds.
         """
@@ -1370,7 +1371,9 @@ class AnalysisSide:
             with tempfile.TemporaryDirectory(prefix="nanopnp-export-") as folder:
                 if kind == "figure":
                     path = Path(folder) / f"{group}.{found.export.figure}"
-                    project.results.export_figure(group, path, point=point)
+                    project.results.export_figure(
+                        group, path, point=point, positive=context.look.positive
+                    )
                 else:
                     plotted = "npz" if isinstance(found, MapGroup) else "csv"
                     path = Path(folder) / f"{group}.{found.export.data or plotted}"
@@ -1398,7 +1401,7 @@ class AnalysisSide:
         found = _scripted_group(results, group)
         with refused(project, context.look):
             point = self._saved_point(project, results, found)
-            script = project.results.script(group, point=point)
+            script = project.results.script(group, point=point, positive=context.look.positive)
         return {"script": script, "name": self.group_label(project, context.look, results, found)}
 
     def notebook(self, context: Context, root: str, group: str) -> object:
@@ -1417,7 +1420,9 @@ class AnalysisSide:
         if not path.exists():
             with refused(project, context.look):
                 text = project.results.notebook(
-                    group, point=self._saved_point(project, results, found)
+                    group,
+                    point=self._saved_point(project, results, found),
+                    positive=context.look.positive,
                 )
             path.parent.mkdir(exist_ok=True)
             # Made exclusively, so that a notebook written meanwhile by another hand is kept.

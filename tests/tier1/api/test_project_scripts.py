@@ -62,6 +62,19 @@ def test_ver115_a_a_groups_script_run_elsewhere_prints_its_arrays_and_saves_its_
     assert figure.stat().st_size > 1000
 
 
+def test_ver115_a_a_script_and_a_notebook_name_the_colour_of_a_positive_value(
+    grouped: Project,
+) -> None:
+    # Left out, a script copied under positive red saves its signed map the other way round.
+    for text in (grouped.results.script("map"), grouped.results.notebook("map")):
+        assert "POSITIVE = 'blue'" in text and "positive=POSITIVE" in text
+    for text in (
+        grouped.results.script("map", positive="red"),
+        grouped.results.notebook("map", positive="red"),
+    ):
+        assert "POSITIVE = 'red'" in text
+
+
 def test_ver115_b_a_notebook_runs_in_its_project_moved_and_exported(
     grouped: Project, tmp_path: Path
 ) -> None:
