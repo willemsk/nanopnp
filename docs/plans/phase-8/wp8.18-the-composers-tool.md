@@ -415,6 +415,14 @@ empty table, so that a fork whose source holds a list keeps an explicit null and
 value is refused. `screens.py`'s tool gains the path `physics.terms`, and `_Form._equations` leaves it out of its
 sections, because the chips are its control. Record again each folder that `test_gui_answers.py` names.
 
+  > **Outcome — five additions to the rules above.** `PhysicsModel.chip` holds them. A term that the model can never
+  > hold is `fixed` before rule 1 is asked. Where the file's list disagrees with a term that the list does not
+  > control, as one that lacks Poisson does, the chip is `off` and its write puts the list right, because the chips
+  > are the list's only control. A model that takes no list has `fixed` chips alone, and so has a file that does not
+  > load. A `reset` of `physics.terms` makes a fork read its source's list again. `registry.py:composition` names the
+  > terms left out and added, for the solve's deviation, the Library's description, *Overview* and *Before the run*;
+  > a fork's description still counts its changed values alone.
+
 **Item 7, the page.** `Math.tsx`'s options gain `trust: (context) => context.command === "\\htmlData"`.
 `equations/view.ts` typesets `marked`, keeps `latex` for *Copy LaTeX*, and draws each `EquationTerm` as a `button`
 with `aria-pressed` for `on` and `off`, `aria-disabled` and its `why` as its description for `fixed`, and the
@@ -428,6 +436,13 @@ is `on` with the write `{field: "out", value: <the names then out>}` or stands `
 `fixed` chip with a reason, the first one unverified as today, except the last, which is `on` and `leads` to
 `physics.flow` of the project's first physics model, as a correction's chip leads. Record again each folder that
 `test_gui_answers.py` names, `gallery/solved` among them, and the writes with `uv run just web-answers writes`.
+
+  > **Outcome — how the page draws a chip.** A chip takes one press at a time: the next one waits until the scene read
+  > after the write is drawn (`source.ts:Source.again`), because a list is written whole and a press on an older scene
+  > would take the last write back. The focus stays on the term pressed, wherever its chip then stands, and the view
+  > does not scroll. A fixed chip has a lock and no border, because a border at 1.37:1 missed WCAG 2.2 1.4.11. The
+  > mark beside a block's title stays, which VER-118 (m) asks for, beside the chip's own. The gallery's equations
+  > follow the gallery's topic. On `charged-tube` in four states, light and dark, K1, K2 and the cut boxes pass.
 
 **Item 9, the round's cards.** States in `physics.states.json` on `charged-tube`: `composer-shipped`,
 `composer-left-out` (Advection out), `composer-flow-off`, `composer-refused` (a study on the ladder),
@@ -470,20 +485,20 @@ Boards: `docs/design/concepts/composer/a-terms-table.html` and `b-builder.html`,
   `docs/guide/extensions.md` (the door, and a term's fit); done when `tests/tier2/physics/test_composed_models.py`
   and `tests/tier2/mesh/test_installed_package.py` pass and `uv run just docs` builds. **Executor:** main
 - [x] 5. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
-- [ ] 6. The first cut on the server (D8, D10): `physics/terms.py`, `gui/workbench/scenes.py`,
+- [x] 6. The first cut on the server (D8, D10): `physics/terms.py`, `gui/workbench/scenes.py`,
   `gui/workbench/suites/physics.py`, `gui/web/physics.py`, `gui/web/screens.py`, `gui/web/library.py`,
   `gui/workbench/suites/study.py`, the recorded answers; done when `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_history.py`, `tests/tier1/gui/test_gui_library_side.py`,
   `tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/gui/test_gui_answers.py` pass and
   `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts` still does.
   **Executor:** main
-- [ ] 7. The first cut on the page (D8): `web/src/scenes.d.ts`, `web/src/frame/Math.tsx`,
+- [x] 7. The first cut on the page (D8): `web/src/scenes.d.ts`, `web/src/frame/Math.tsx`,
   `web/plugins/views/equations/view.ts`, `.claude/scripts/gui/gallery/gallery.py`, the recorded answers and
   `web/tests/writes.json`; done when `tests/tier1/gui/test_gui_answers.py` passes,
   `uv run just web-test web/tests/views/equations.test.ts web/tests/suites/physics.test.ts web/tests/writes.test.ts`
   passes and, `ci`, `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`.
   **Executor:** main
-- [ ] 8. Compaction checkpoint. **Executor:** main
+- [x] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. The round's cards (D9): `.claude/scripts/gui/physics.states.json`, `docs/design/concepts/composer/`; the
   digest (`/np-gui publish composer`); done when the digest is published. **Executor:** main
 - [ ] 10. Compaction checkpoint; the round (D9): the marks collected, the questions asked, the record in

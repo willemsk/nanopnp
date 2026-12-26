@@ -6,7 +6,11 @@
    "latex": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
    "defines": [],
    "notes": ["In the electrolyte, $\\varepsilon_{r,f} = \\varepsilon_{r,f}^0$."],
-   "unverified": []
+   "unverified": [],
+   "marked": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
+   "terms": [
+    {"name": "Poisson", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null}
+   ]
   },
   {
    "id": "Nernst–Planck",
@@ -14,7 +18,23 @@
    "latex": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi - \\mathbf{u}\\, c_i\\bigr] \\end{aligned}",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi \\htmlData{term=0}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
+   "terms": [
+    {"name": "Nernst–Planck", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null},
+    {
+     "name": "Advection",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": {
+      "field": "physics.terms",
+      "value": ["Poisson", "Nernst–Planck", "Momentum", "Inertia", "Velocity continuity", "Body force", "No corrections"]
+     },
+     "leads": null
+    }
+   ]
   },
   {
    "id": "Momentum",
@@ -22,7 +42,20 @@
    "latex": "\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "defines": ["\\boldsymbol{\\sigma} = -p\\, \\mathbf{I} + \\eta^0 \\left[ \\nabla \\mathbf{u} + (\\nabla \\mathbf{u})^{\\top} \\right]"],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\htmlData{term=0}{\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u}} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
+   "terms": [
+    {"name": "Momentum", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null},
+    {
+     "name": "Inertia",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": {"field": "physics.inertia", "value": false},
+     "leads": null
+    }
+   ]
   },
   {
    "id": "Velocity continuity",
@@ -30,7 +63,11 @@
    "latex": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
+   "terms": [
+    {"name": "Velocity continuity", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null}
+   ]
   },
   {
    "id": "Body force",
@@ -38,7 +75,22 @@
    "latex": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
+   "terms": [
+    {
+     "name": "Body force",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": null,
+     "write": {
+      "field": "physics.terms",
+      "value": ["Poisson", "Nernst–Planck", "Advection", "Momentum", "Inertia", "Velocity continuity", "No corrections"]
+     },
+     "leads": null
+    }
+   ]
   },
   {
    "id": "No corrections",
@@ -46,7 +98,11 @@
    "latex": "\\beta_i = 0, \\qquad f^c = f^w = 1",
    "defines": [],
    "notes": ["The model reads no correction and no steric flux."],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\beta_i = 0, \\qquad f^c = f^w = 1",
+   "terms": [
+    {"name": "No corrections", "state": "fixed", "why": "It adds nothing by itself. It sets how the other terms read their properties.", "verified": true, "mark": null, "write": null, "leads": null}
+   ]
   }
  ],
  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
@@ -93,5 +149,9 @@
     ["$p$", "Lagrange, scalar", "P1", "electrolyte, cis, trans"]
    ]
   }
- ]
+ ],
+ "out": [],
+ "offered": [],
+ "writes": {"set": "physics/set"},
+ "context": {"root": "/project", "item": "physics/nacl-fork", "tool": "equations"}
 }

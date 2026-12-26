@@ -70,6 +70,7 @@
  "gallery/reset": {"required": [], "optional": [], "others": false},
  "gallery/sample-set": {"required": ["root", "item", "tool"], "optional": ["field", "value", "reset", "action"], "others": false},
  "gallery/select-vertices": {"required": [], "optional": [], "others": true},
+ "gallery/set-term": {"required": ["field"], "optional": ["value", "source"], "others": false},
  "gallery/switch": {"required": ["id", "on"], "optional": ["source"], "others": false},
  "gallery/vertex-tool": {"required": ["id"], "optional": [], "others": false},
  "gallery/widen-outline": {"required": [], "optional": ["wide"], "others": false},

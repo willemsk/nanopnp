@@ -203,6 +203,7 @@ class Gallery:
         self.residues: list[str] = []
         self.row: str | None = None
         self.cells: dict[str, str] = {}
+        self.terms_out: list[str] = []
         self.open = {"b"}
         self.beats = 0
         self.background = "#ffffff"
@@ -748,10 +749,12 @@ class Gallery:
         )
 
     def equations(self, context: Context) -> object:
-        """Return the equations of the project's first study's model, every term in force.
+        """Return the equations of the project's first study's model, less the terms taken out.
 
         The first block is marked unverified, naming its own term, as a block of a term that states
-        no analytic case is: every shipped term states one.
+        no analytic case is: every shipped term states one. Each part that joins an equation has a
+        chip that takes it out or puts it back, by :meth:`set_term`; each equation's own term has a
+        fixed one, and the last leads to a field of the project's first physics model.
         """
         from nanopnp.core.errors import InvalidValueError
         from nanopnp.gui.workbench import scenes
@@ -765,14 +768,50 @@ class Gallery:
         case = project.studies.case(project.items("study")[0])
         resolved = resolve(case, base=case.source.base)
         declared = declaration(resolved.model)
-        shown = written(declared.terms, lambda _term: True)
+        with self.lock:
+            left_out = list(self.terms_out)
+        shown = written(declared.terms, lambda term: term.name not in left_out)
         texts = [each.equation for each in shown]
         first = shown[0].term.name if shown else ""
+
+        def joined(name: str, out: list[str], **chip: object) -> scenes.EquationTerm:
+            write = {"field": "out", "value": out}
+            return scenes.EquationTerm(name=name, write=write, **chip)
+
+        chips = {}
+        for each in shown:
+            own = scenes.EquationTerm(
+                name=each.declared.name,
+                state="fixed",
+                why="The gallery keeps each equation's own term.",
+                verified=each.term.name != first,
+            )
+            if each is shown[-1]:
+                lead = {"item": f"physics/{project.items('physics')[0]}", "field": "physics.flow"}
+                own = scenes.EquationTerm(name=each.declared.name, state="on", leads=lead)
+            parts = [
+                joined(part.name, [*left_out, part.name], state="on", mark=mark)
+                for mark, part in enumerate(each.joined)
+            ]
+            chips[each.term.name] = [own, *parts]
         return scenes.equations(
             shown,
             lists=[("Terms", [each.term.name for each in shown])],
             tables=[("symbols", "Symbols", ("Symbol", "Meaning", "Unit"), self.symbols(texts))],
             unverified={first: [first]} if shown else None,
+            terms=chips,
+            out=[
+                joined(
+                    name,
+                    [other for other in left_out if other != name],
+                    state="off",
+                    why="It is taken out of the gallery's equations.",
+                )
+                for name in left_out
+            ],
+            switch=f"{NAME}/set-term",
+            context={"source": NAME},
+            topics=[TOPIC],
         )
 
     @staticmethod
@@ -1087,6 +1126,20 @@ class Gallery:
         context.changed(TOPIC)
         return value
 
+    def set_term(
+        self, context: Context, field: str, value: list[str] | None = None, source: str = ""
+    ) -> object:
+        """Keep the terms ``value`` names out of the equations, as a term's chip writes it."""
+        from nanopnp.core.errors import InvalidValueError
+
+        self._ours(source)
+        if field != "out":
+            raise InvalidValueError(f"The equations take the terms left out, not {field}.")
+        with self.lock:
+            self.terms_out = list(value or [])
+        context.changed(TOPIC)
+        return None
+
     def molecule_look(
         self,
         context: Context,
@@ -1122,6 +1175,7 @@ class Gallery:
             self.residues = []
             self.row = None
             self.cells = {}
+            self.terms_out = []
             self.open = {"b"}
             self.background = "#ffffff"
             self.representation = "cartoon"
@@ -1354,6 +1408,13 @@ def edit_cell(context: Context, key: str, field: str, value: str, source: str = 
     return HELD.edit_cell(context, key, field, value, source)
 
 
+def set_term(
+    context: Context, field: str, value: list[str] | None = None, source: str = ""
+) -> object:
+    """Keep the terms named out of the equations."""
+    return HELD.set_term(context, field, value, source)
+
+
 def molecule_look(
     context: Context, background: str = "#ffffff", picked: str = "", representation: str = "cartoon"
 ) -> object:
@@ -1520,6 +1581,7 @@ def register(registrar: Registrar) -> None:
             "pick-residue": pick_residue,
             "pick-row": pick_row,
             "edit-cell": edit_cell,
+            "set-term": set_term,
             "open-row": open_row,
             "beat": beat,
             "molecule-look": molecule_look,

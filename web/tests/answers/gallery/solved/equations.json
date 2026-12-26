@@ -6,7 +6,11 @@
    "latex": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
    "defines": [],
    "notes": ["In the electrolyte, $\\varepsilon_{r,f} = \\varepsilon_{r,f}^0$."],
-   "unverified": ["Poisson"]
+   "unverified": ["Poisson"],
+   "marked": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
+   "terms": [
+    {"name": "Poisson", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": false, "mark": null, "write": null, "leads": null}
+   ]
   },
   {
    "id": "Nernst–Planck",
@@ -14,7 +18,20 @@
    "latex": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi - \\mathbf{u}\\, c_i\\bigr] \\end{aligned}",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi \\htmlData{term=0}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
+   "terms": [
+    {"name": "Nernst–Planck", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null},
+    {
+     "name": "Advection",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": {"field": "out", "value": ["Advection"]},
+     "leads": null
+    }
+   ]
   },
   {
    "id": "Momentum",
@@ -22,7 +39,20 @@
    "latex": "\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "defines": ["\\boldsymbol{\\sigma} = -p\\, \\mathbf{I} + \\eta^0 \\left[ \\nabla \\mathbf{u} + (\\nabla \\mathbf{u})^{\\top} \\right]"],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\htmlData{term=0}{\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u}} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
+   "terms": [
+    {"name": "Momentum", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null},
+    {
+     "name": "Inertia",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": {"field": "out", "value": ["Inertia"]},
+     "leads": null
+    }
+   ]
   },
   {
    "id": "Velocity continuity",
@@ -30,7 +60,11 @@
    "latex": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
+   "terms": [
+    {"name": "Velocity continuity", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null}
+   ]
   },
   {
    "id": "Body force",
@@ -38,7 +72,11 @@
    "latex": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
    "defines": [],
    "notes": [],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
+   "terms": [
+    {"name": "Body force", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null}
+   ]
   },
   {
    "id": "No corrections",
@@ -46,10 +84,22 @@
    "latex": "\\beta_i = 0, \\qquad f^c = f^w = 1",
    "defines": [],
    "notes": ["The model reads no correction and no steric flux."],
-   "unverified": []
+   "unverified": [],
+   "marked": "\\beta_i = 0, \\qquad f^c = f^w = 1",
+   "terms": [
+    {
+     "name": "No corrections",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": null,
+     "write": null,
+     "leads": {"item": "physics/charged-tube", "field": "physics.flow"}
+    }
+   ]
   }
  ],
- "topics": [],
+ "topics": ["gallery:marks"],
  "lists": [
   {
    "title": "Terms",
@@ -82,5 +132,9 @@
     ["$\\mathbf{x}$", "position, $(r, z)$", "nm"]
    ]
   }
- ]
+ ],
+ "out": [],
+ "offered": [],
+ "writes": {"set": "gallery/set-term"},
+ "context": {"source": "gallery"}
 }

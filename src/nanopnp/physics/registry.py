@@ -48,6 +48,7 @@ __all__ = [
     "case_model",
     "composed",
     "composes",
+    "composition",
     "controls",
     "coupled_builder",
     "coupled_variant",
@@ -553,6 +554,15 @@ def with_term(
         return None
     order = [*own, *(each for each in TERMS.order() if each not in own)]
     return tuple(each for each in order if each in chosen)
+
+
+def composition(of: str, terms: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return the displayed terms of ``of`` that ``terms`` leaves out, and those it adds to them."""
+    own = [term.name for term in declaration(of).terms]
+    return (
+        tuple(name for name in own if name not in terms),
+        tuple(name for name in terms if name not in own),
+    )
 
 
 def terms_in_force(model: PhysicsModel) -> tuple[KernelTerm, ...]:

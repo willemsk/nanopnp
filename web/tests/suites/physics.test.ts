@@ -1,4 +1,4 @@
-// VER-104 and VER-118 (o), on the page's side: Physics over the recorded charged tube's project, its five tools' forms
+// VER-104, VER-118 (o) and VER-129 (f), on the page's side: Physics over the recorded charged tube's project, its five tools' forms
 // and views, what they write, and what they draw of a chosen model, a correction, a pick, an exposed value and a clone.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
@@ -445,6 +445,30 @@ test("test_ver104_g_each_written_block_and_each_boundary_condition_is_drawn_with
   await eventually(() =>
     all(form("conditions", "[data-table='roles'] .np-Formula")).map((each) => each.querySelectorAll("math").length),
   ).toEqual(Array(formulas).fill(1));
+});
+
+test("test_ver129_f_a_terms_chip_writes_the_models_list_and_the_block_is_drawn_without_it", async () => {
+  const view = await opened("equations");
+  const recorded = scene<EquationsScene>("equations");
+  const block = recorded.blocks.find((each) => (each.terms ?? []).some(({ name }) => name === "Advection"));
+  const advection = block?.terms?.find(({ name }) => name === "Advection");
+  if (block === undefined || advection === undefined) throw new Error("the recorded equations hold no Advection");
+  expect(advection.write?.field).toBe("physics.terms");
+  answering(
+    "set",
+    () => {
+      const now = structuredClone(recorded);
+      for (const each of now.blocks) each.terms = each.terms?.filter(({ name }) => name !== "Advection");
+      now.out = [{ ...advection, state: "off", mark: null, why: "Not among this model's terms." }];
+      page.answers[`physics/equations?model=${NAME}`] = now;
+    },
+    WRITTEN,
+  );
+  await pressed(`[data-view-id='${CSS.escape(view)}'] [data-chip='Advection']`);
+  await eventually(() => all("[data-terms='out'] [data-chip]", panel(view)).map((each) => each.dataset.chip)).toEqual([
+    "Advection",
+  ]);
+  expect(written("set")).toEqual([{ ...recorded.context, ...advection.write }]);
 });
 
 // -- (h), (i) Another study, and Exposed --------------------------------------------------------------------------

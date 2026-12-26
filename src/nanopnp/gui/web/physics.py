@@ -56,6 +56,7 @@ from nanopnp.physics.registry import (
     composes,
     controls,
     declaration,
+    with_term,
 )
 from nanopnp.physics.terms import Term, held_by
 from nanopnp.pipeline.case import block_electrolyte, resolve
@@ -81,6 +82,7 @@ __all__ = [
     "PARAMETERS",
     "PERMITTIVITIES",
     "Card",
+    "Chip",
     "Chosen",
     "PhysicsModel",
     "corrections_in_force",
@@ -114,6 +116,9 @@ FIELD_WORDS = {
     "pressure": "Pressure",
 }
 """What each field a model solves is, in words; an ion's concentration and current say their ion."""
+
+FIXED_MODEL = "The terms of this model cannot be switched one by one."
+"""Why no chip of a model of one field switches its term."""
 
 # The change of model last made and the values it changed, by project and model, which Undo
 # writes back; kept across the pages that show the change.
@@ -165,6 +170,31 @@ class Chosen:
 
     title: str
     lines: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Chip:
+    """What *Equations* shows of one term, and what pressing it does.
+
+    Parameters
+    ----------
+    state
+        ``"on"`` and ``"off"`` for a term that a press switches or leads from; ``"fixed"`` for
+        one that nothing switches in this model.
+    why
+        Why the term is not in force, or why it cannot be switched; None while it is on.
+    write
+        The case path a press sets and the value it takes, or None.
+    leads
+        The case path of the field that a press leads to, or None.
+    """
+
+    name: str
+    state: Literal["on", "off", "fixed"]
+    why: str | None
+    verified: bool
+    write: tuple[str, bool | list[str] | None] | None = None
+    leads: str | None = None
 
 
 @dataclass
@@ -675,8 +705,7 @@ class PhysicsModel(BuiltModel):
             return out[0]
         if control is not None and control.by == "switch" and not self.shown(str(control.path)):
             return f"{_label(str(control.path))} is off."
-        listed = self.listed()
-        if control is not None and listed is not None and term.name not in listed:
+        if control is not None and term.name not in self.held_terms():
             return "Not among this model's terms."
         if term.correction is not None and self.shown(term.correction) == "none":
             return f"{FIELDS[term.correction].label} is set to none."
@@ -700,6 +729,37 @@ class PhysicsModel(BuiltModel):
         leaf = _correction_leaf(held)
         return f"{FIELDS[leaf].label} is set to none, so this term is zero.", leaf
 
+    def chip(self, term: KernelTerm) -> Chip:
+        """Return the chip of a displayed term: its state, its reason, and what a press does."""
+        assert term.display is not None
+        why = self.term_state(term.display)
+        shown = Chip(term.name, "on" if why is None else "off", why, bool(term.verified_by))
+        control = self.controls().get(term.name)
+        if control is None:
+            return replace(shown, state="fixed", why=why or FIXED_MODEL)
+        model, listed = str(self.shown(MODEL)), self.listed()
+        own = term.name in self._own_names()
+        kept = why is not None
+        if listed is not None and control.by != "list" and (term.name in listed) is not own:
+            # The solve refuses this list, so the press puts right what it says of the term.
+            terms = with_term(model, listed, term.name, kept=own)
+            return replace(shown, state="off", write=(TERMS_PATH, _names(terms)))
+        out = self.kept_out(term.display)
+        if control.fits and out is not None:
+            return replace(shown, leads=out[1])
+        if control.by == "fixed":
+            return replace(shown, state="fixed", why=control.why)
+        path = str(control.path)
+        if control.by == "correction":
+            return replace(shown, leads=path)
+        if control.by == "list":
+            terms = with_term(model, listed, term.name, kept=kept)
+            return replace(shown, write=(path, _names(terms)))
+        held = self.held(path)
+        if held is not None:
+            return replace(shown, state="fixed", why=held)
+        return replace(shown, write=(path, kept))
+
     def controls(self) -> dict[str, Control]:
         """Return each term's control by name; none for a model that takes no list of terms."""
         return self._once("controls", self._controls)
@@ -717,14 +777,31 @@ class PhysicsModel(BuiltModel):
 
     def terms(self) -> tuple[KernelTerm, ...]:
         """Return the shown model's own terms with a display, then each its list adds to them."""
-        own = declaration(str(self.shown(MODEL))).kernel_terms
-        held = {term.name for term in own}
         listed = self.listed() or ()
-        added = (each.term for each in self.controls().values() if each.term.name not in held)
         return (
-            *(term for term in own if term.display is not None),
-            *(term for term in added if term.name in listed),
+            *(term for term in self._own_terms() if term.display is not None),
+            *(term for term in self._lacked() if term.name in listed),
         )
+
+    def offered_terms(self) -> tuple[KernelTerm, ...]:
+        """Return the registered terms that neither the shown model nor its list holds."""
+        listed = self.listed() or ()
+        return tuple(term for term in self._lacked() if term.name not in listed)
+
+    def held_terms(self) -> tuple[str, ...]:
+        """Return the names of the terms the model holds: its list's, else its own."""
+        listed = self.listed()
+        return self._own_names() if listed is None else tuple(listed)
+
+    def _own_terms(self) -> tuple[KernelTerm, ...]:
+        return declaration(str(self.shown(MODEL))).kernel_terms
+
+    def _own_names(self) -> tuple[str, ...]:
+        return tuple(term.name for term in self._own_terms())
+
+    def _lacked(self) -> list[KernelTerm]:
+        own = self._own_names()
+        return [each.term for each in self.controls().values() if each.term.name not in own]
 
     def constant(self) -> frozenset[str]:
         """Return the corrected properties the shown model holds at their reference values."""
@@ -921,6 +998,10 @@ def _default(path: str) -> Any:  # noqa: ANN401 - whatever the schema declares
 
 def _correction_leaf(name: str) -> str:
     return f"electrolyte.corrections.{name}.model"
+
+
+def _names(terms: tuple[str, ...] | None) -> list[str] | None:
+    return None if terms is None else list(terms)
 
 
 def _label(path: str) -> str:
