@@ -61,7 +61,7 @@ item amends the clause of the behaviour it builds.
 | D11. Verification | VER-127, Tier 1: the equal key and terms of D5, each refusal of D3 and D4, the fit, the records and the composed declaration's two differences. VER-128, Tier 2, from case files: without Advection the ion fields are those of `pnp`; without Body force there is no flow; a package's single term reproduces VER-85's closed form. VER-129: the chips, on the server, in component tests and in one browser test, amended by the round's rulings | FR-40 ("its own Tier 1 and Tier 2 tests"); the Phase 8 plan's criterion 10; RUL-p827-3; decided by the plan |
 | D12. Delivery | A stack: part 1 (items 1 to 5: the library, with the case key, the registry, the door, the manifest, VER-127 and VER-128), part 2 (items 6 to 19: the tool, with the first cut, the round, the screens as ruled, VER-129, the guide and the records), bottom to top | Part 1 passes the gate alone and is read without a screen; ruled by the author (RUL-p986-1) |
 | D13. Lanes | Serial | Part 1: serial 175 min, lanes 170 min, the reference and the extension guide beside item 2. Part 2: serial 190 min, lanes 165 min, the boards beside the first cut. Each saves under 30 min; the first cut's page reads its server's recorded answers, so point 3 of *Can it be split* fails for the larger split; ruled by the author (RUL-p722-1) and decided by the plan |
-| D14. What part 1's review left open | Both findings are fixed in part 2: item 18 refuses a package's variant whose term can never fit its base, and item 19 keeps the momentum from being shown with a zero force while the solve applies one | [The review](../../code_reviews/wp8.18-2.md); ruled by the author (RUL-8.18-3, RUL-8.18-4). How item 19 does it is a question of the round |
+| D14. What part 1's review left open | Both findings are fixed in part 2: item 18 refuses a package's variant whose term can never fit its base, and item 19 keeps the momentum from being shown with a zero force while the solve applies one | [The review](../../code_reviews/wp8.18-2.md); ruled by the author (RUL-8.18-3, RUL-8.18-4). The round settled how item 19 does it: the screen names the force |
 
 ### Grounding
 
@@ -536,7 +536,7 @@ fix is written here once the author has chosen it.
 - [x] 8. Compaction checkpoint. **Executor:** main
 - [x] 9. The round's cards (D9): `.claude/scripts/gui/physics.states.json`, `docs/design/concepts/composer/`; the
   digest (`/np-gui publish composer`); done when the digest is published. **Executor:** main
-- [ ] 10. Compaction checkpoint; the round (D9): the marks collected, the questions asked, the record in
+- [x] 10. Compaction checkpoint; the round (D9): the marks collected, the questions asked, the record in
   `docs/design/reviews/`; done when each card has its verdict and each question its answer. **Executor:** main
 - [ ] 11. The rulings (D9, D10): `docs/design/workbench.md` (new rows, *Later tools*, the Equations row of *Tools*),
   the ruling record's rows, VER-129 as ruled, `audit-ledger.md`; done when `uv run just docs` passes.
