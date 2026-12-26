@@ -282,7 +282,7 @@ def test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options(
 
     gmsh = gmsh_module
     watched = tuple(backend._options(SIZES.scaled(20.0)))
-    gmsh.initialize(["-noenv"], readConfigFiles=False, interruptible=False)
+    backend.start()
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.model.add("theirs")
@@ -300,6 +300,32 @@ def test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options(
         assert {name: gmsh.option.getNumber(name) for name in watched} == before
     finally:
         gmsh.finalize()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no broken-pipe signal")
+@pytest.mark.parametrize(
+    "use",
+    [
+        "from nanopnp.mesh import gmsh_backend\nwith gmsh_backend._session({}): pass",
+        "from nanopnp.gui.web.selftest import _exercise_gmsh\n_exercise_gmsh()",
+    ],
+    ids=["mesh", "selftest"],
+)
+def test_ver54_a_write_to_a_closed_pipe_still_raises_after_gmsh_ran(
+    gmsh_module: ModuleType, use: str
+) -> None:
+    # Gmsh left the signal at its default, so a later write ended the process with no message. In a
+    # process of its own: `signal.getsignal` answers the handler Python set, whatever Gmsh did.
+    code = (
+        f"import os\n{use}\n"
+        "read, write = os.pipe()\nos.close(read)\n"
+        "try:\n    os.write(write, b'x')\n"
+        "except BrokenPipeError:\n    os.write(1, b'raised')\n"
+    )
+    child = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=False
+    )
+    assert (child.returncode, child.stdout) == (0, "raised"), child.stderr
 
 
 def test_ver54_a_gmsh_session_leaves_the_search_paths_of_later_processes(
@@ -404,7 +430,9 @@ def test_ver54_an_import_error_of_another_module_is_not_blamed_on_gmsh(
 def test_ver54_borrowed_session_preserves_callers_log(
     gmsh_module: ModuleType, workspace: Path, region
 ) -> None:
-    gmsh_module.initialize(["-noenv"], readConfigFiles=False, interruptible=False)
+    from nanopnp.mesh import gmsh_backend as backend
+
+    backend.start()
     try:
         gmsh_module.logger.start()
         gmsh_module.logger.write("caller custom log message")
@@ -460,7 +488,7 @@ def test_ver54_a_borrowed_session_keeps_the_callers_model_on_a_setup_failure(
 ) -> None:
     from nanopnp.mesh import gmsh_backend as backend
 
-    gmsh_module.initialize(["-noenv"], readConfigFiles=False, interruptible=False)
+    backend.start()
     try:
         gmsh_module.model.add("caller")
 
