@@ -17,7 +17,7 @@ Before naming a new version, check that these sources agree, and bring any disag
 
 ## Draft the decisions
 
-A phase decision is a choice that more than one package depends on, or that the author must own: the order of evidence, a choice every later package inherits, scope and deferrals, a new dependency, a specification amendment, versioning, or the phase's closure. Where a decision rests on something that nothing has measured and a short run could settle, offer a spike (`/np-spike`) as one of the options, and say what the plan would do for each answer (RUL-p1090-5). Every phase round covers these three:
+A phase decision is a choice that more than one package depends on, or that the author must own: the order of evidence, a choice every later package inherits, scope and deferrals, a new dependency, a specification amendment, versioning, or the phase's closure. Where a decision rests on something that nothing has measured and a short run could settle, offer a spike (`/np-spike`) as one of the options, and say what the plan would do for each answer. The author starts it with that command, never this session (RUL-p1090-5). Every phase round covers these three:
 
 - **Pre-registered gate:** Each completion criterion names its test, its tolerance and where that was argued, and a predicted value where possible. It also names the **fallback on a miss**: investigate, re-argue the tolerance (as a spec amendment, never a quiet slackening), or waive and carry.
 - **What the author supplies:** Archive data, author-only rulings, and human observations (`QR-10`), with the package that needs each and what happens if it does not arrive.
