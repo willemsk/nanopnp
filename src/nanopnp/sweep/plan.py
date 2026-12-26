@@ -12,7 +12,7 @@ from math import prod
 from pathlib import Path
 from typing import cast
 
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, worded
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, listed, worded
 from nanopnp.core.hashing import (
     Canonicalisable,
     canonical,
@@ -648,12 +648,9 @@ def _warnings(
         crossed = sorted({*_crossed(axis, base), *resized})
         found.append(
             # §5.3.2; NUM-18 for the ladder
-            f"axis {axis.name!r} varies {', '.join(crossed)}, which a warm "
-            "start cannot cross: a coefficient vector is a function only relative "
-            "to its space and its operator, and reading one onto another either raises on a "
-            "length mismatch or silently seeds Newton with a meaningless state. Each value of "
-            f"this axis is therefore its own warm-start component, rooted and cold, so "
-            f"{rooted} members of this sweep climb the full continuation ladder"
+            f"axis {axis.name!r} varies {listed(crossed)}. No solve can start from a neighbouring "
+            "point's result across such a change, so each value of this axis is solved from "
+            f"scratch: {rooted} points of this sweep start with no neighbour and take longer"
         )
     record = base.variables_record
     for axis in document.axes:
