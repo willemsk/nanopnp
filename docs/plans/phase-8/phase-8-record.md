@@ -792,3 +792,11 @@ package as a fourth pull request. The entry read:
 >   REV-8.21-2, REV-8.28-6, REV-8.15-2). The audit
 >   marks on the whole workbench; the wording; the digests' wishes; the ledger walked, each line fixed or ruled
 >   (criterion 14).
+
+## Amended 26 December 2026 (RUL-8.18-1, RUL-8.18-2)
+
+At WP8.18's plan the author ruled what the composer may compose, single terms from installed packages among them, and
+how its design round runs. The entry read:
+
+> - **WP8.18 — The composer's tool** (FR-40; S3; BC6). Opens with its design round; the library's side first, with its
+>   Tier 1 test. From the audit: *Equations*' terms as chips that show and switch a term and lead to its slot.

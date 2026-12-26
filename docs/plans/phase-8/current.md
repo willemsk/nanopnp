@@ -7,18 +7,21 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 
 ## In brief
 
-**What changes.** The guided route and the full guide are built. A new user drops a structure, or takes an example
-pore, and is led step by step to a conductance. Every empty screen has one button that leads to what is missing. A study
-can be deleted, and its runs stay until you clean them up. New physics models start with the published corrections on.
-The guide has a page for each suite.
+**What changes.** The next package is planned: the composer's tool. A physics model can be put together from its
+terms. On the Equations screen every term becomes a chip that shows whether it is in force and why, and that you press
+to switch it. Two terms that could never be switched alone become free: the flow carrying the ions, and the ions
+driving the flow. As you ruled, an installed package can register single terms, and you can mix the terms of several
+packages in one model. The screens open with your design round: one working cut and two drawn boards.
 
-**Cost.** The guided route and the guide are done. Next is a plan for the composer, which you approve by merging it.
+**Cost.** About 4 sessions, 11 to 19 agent hours and about 7 times you act, in two linked pull requests, the library
+first.
 
-**What could go wrong.** The route points at controls of each screen, so a later change of a screen could break it; a
-test walks the whole route. The clean-up of a deleted study's runs cannot be undone; it always asks.
+**What could go wrong.** A composed model solves in one stage, without the continuation ladder, so on a strongly
+charged pore it may not converge; nanopnp then stops and says so. Nobody has verified a model mixed from several
+packages' terms as a whole; every run's record names the terms left out and added.
 
-**Your call.** Which colour should a positive value have in a saved figure? The workbench draws it blue and a figure red.
-*Recommendation:* blue, because you ruled it for positive everywhere.
+**Your call.** Will you merge the plan's pull request, or name a decision to change?
+*Recommendation:* merge: your two rulings settle every open choice.
 
 ## Position
 
@@ -37,6 +40,10 @@ test walks the whole route. The clean-up of a deleted study's runs cannot be und
   REV-8.17-1.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Next:** `/np-plan wp 8.18`.
-- **Waiting on the author:** word that their other Colab session has ended, before the chore on the card
-  ([REV-258](../../project/review/REV-258.md)).
+- **Planned:** [WP8.18](wp8.18-the-composers-tool.md), a stack of two (VER-127 to VER-129,
+  [RUL-8.18-1 and RUL-8.18-2](../../../specification/history/wp8.18-the-composers-tool.md)). It waits on no other
+  package.
+- **Next:** the plan's review (`/np-plan wp 8.18 review`), then `/np-implement 8.18` once the author has merged its
+  plan.
+- **Waiting on the author:** the merge of WP8.18's plan; and word that their other Colab session has ended, before
+  the chore on the card ([REV-258](../../project/review/REV-258.md)).
