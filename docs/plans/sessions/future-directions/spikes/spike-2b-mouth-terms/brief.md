@@ -25,7 +25,7 @@ one bias, within the ranges of the design set. It says nothing about a shaped po
 varies along the axis, charged membrane faces, or rectification.
 
 **Why the designs must be new.** Both terms were chosen with Spike 2's 450 reference values in
-view, and [development.md](development.md) records what was tried. On those designs their scores
+view, and [development.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/development.md) records what was tried. On those designs their scores
 are a fit and not a test.
 
 **How far the new designs test.** Every level of the factorial below lies between levels that Spike
@@ -114,7 +114,7 @@ scored:
    more than 10⁻⁴.
 5. On Spike 2's 450 designs, with its stored reference and its `score.py`, both unchanged in
    `spike2/`, the session's W1 and W2 return every number of
-   [development.md](development.md) to 0.002. If they do not, the brief
+   [development.md](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/spikes/spike-2b-mouth-terms/development.md) to 0.002. If they do not, the brief
    and the development script disagree, and the session stops and reports to the parent session.
 
 A variant beyond W1 and W2 is exploratory and cannot carry a verdict.

@@ -2,7 +2,7 @@
 
 **Status:** beside [report.md](report.md), for its reader who wants to verify a number or an equation.
 
-[The old source list](../sources.md) traces every number of the old report, and it holds for those
+[The old source list](https://github.com/willemsk/nanopnp-spikes/blob/main/docs/plans/sessions/future-directions/report-out/sources.md) traces every number of the old report, and it holds for those
 numbers here too. This list gives what it does not hold: the equations, the parameters and the new
 numbers, chapter by chapter. A path without a folder is relative to the spike's own folder under
 `docs/plans/sessions/future-directions/spikes/`, at the commit that Table E.3 of the
