@@ -41,7 +41,7 @@
      "reads": null,
      "choices": [
       {"value": "tube-bias", "label": "bias +50 or −50 mV, and 1 more difference", "held": null},
-      {"value": "shown", "label": "charged-tube, +50 mV, 11:20:06", "held": null},
+      {"value": "shown", "label": "charged-tube, +50 mV, 23:20:32", "held": null},
       {"value": "charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV", "held": null}
      ],
      "default": null,
@@ -139,11 +139,7 @@
      "value": "linear",
      "unit": null,
      "reads": null,
-     "choices": [
-      {"value": "linear", "label": "Linear", "held": null},
-      {"value": "log", "label": "Log", "held": null},
-      {"value": "symlog", "label": "Symlog", "held": null}
-     ],
+     "choices": [{"value": "linear", "label": "Linear", "held": null}, {"value": "symlog", "label": "Symmetric log", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,

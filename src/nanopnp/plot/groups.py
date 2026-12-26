@@ -10,11 +10,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.plot.data import MapScale
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
     from matplotlib.axes import Axes
     from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize
     from matplotlib.figure import Figure
 
 __all__ = [
@@ -146,14 +148,23 @@ def _new(width_mm: float, height_mm: float) -> Figure:
     )
 
 
-def _side(
-    ax: Axes, side: MapSide, cmap: str, limits: tuple[float, float], top: float
-) -> ScalarMappable:
+def _norm(scale: MapScale) -> Normalize:
+    from matplotlib.colors import FuncNorm, LogNorm, Normalize
+
+    low, high = scale.ends
+    if scale.kind == "log":
+        # Clipped, a value at or below the low end takes its colour, as on the screen's map.
+        return LogNorm(low, high, clip=True)
+    if scale.kind == "symlog":
+        return FuncNorm((scale.coordinate, scale.values_of), low, high)
+    return Normalize(low, high)
+
+
+def _side(ax: Axes, side: MapSide, cmap: str, norm: Normalize, top: float) -> ScalarMappable:
     import numpy as np
     from matplotlib.tri import Triangulation
 
     image: ScalarMappable
-    low, high = limits
     if side.edges_nm is not None:
         r_nm, z_nm = side.edges_nm
         image = ax.pcolormesh(
@@ -162,8 +173,7 @@ def _side(
             np.ma.masked_invalid(side.values),
             shading="flat",
             cmap=cmap,
-            vmin=low,
-            vmax=high,
+            norm=norm,
             rasterized=True,
         )
     else:
@@ -178,8 +188,7 @@ def _side(
             np.where(finite, side.values, 0.0),
             shading="gouraud",
             cmap=cmap,
-            vmin=low,
-            vmax=high,
+            norm=norm,
             rasterized=True,
         )
     if side.outline_nm is not None and len(side.outline_nm):
@@ -211,7 +220,7 @@ def map_figure(
     width_mm: float,
     label: str,
     cmap: str,
-    limits: tuple[float, float],
+    scale: MapScale,
     titles: Sequence[str] = (),
     window_nm: tuple[float, float, float, float] | None = None,
 ) -> Figure:
@@ -221,8 +230,8 @@ def map_figure(
     ----------
     label
         The colour bar's label, with its unit.
-    limits
-        The colour bar's ends, in the values' unit.
+    scale
+        The colour bar's scale and ends, in the values' unit.
     window_nm
         The ``(r0, r1, z0, z1)`` drawn on each panel; a side at negative r is framed mirrored.
     """
@@ -235,6 +244,7 @@ def map_figure(
         if side.arrows is not None and len(side.arrows)
     ]
     top = float(np.nanmax(np.concatenate(sizes))) if sizes else 0.0
+    norm = _norm(scale)
     with _style():
         count = max(len(panels), 1)
         figure = _new(width_mm, width_mm * (1.2 if count == 1 else 0.8))
@@ -242,7 +252,7 @@ def map_figure(
         image = None
         for index, (ax, sides) in enumerate(zip(axes, panels, strict=False)):
             for side in sides:
-                image = _side(ax, side, cmap, limits, top)
+                image = _side(ax, side, cmap, norm, top)
             if window_nm is not None:
                 r0, r1, z0, z1 = window_nm
                 mirrored = any(side.sign < 0 for side in sides)
@@ -255,7 +265,14 @@ def map_figure(
             if index < len(titles):
                 ax.set_title(titles[index])
         if image is not None:
-            figure.colorbar(image, ax=list(axes), label=label, shrink=0.8)
+            bar = figure.colorbar(image, ax=list(axes), label=label, shrink=0.8)
+            if scale.kind == "symlog":
+                # Matplotlib's own ticks for this norm are linear, and crowd at the bar's ends.
+                ticks = scale.ticks()
+                bar.set_ticks(
+                    ticks, labels=[f"{tick:.3g}".replace("-", "\u2212") for tick in ticks]
+                )
+                bar.minorticks_off()
     return figure
 
 

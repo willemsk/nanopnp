@@ -389,6 +389,7 @@ def test_lumen_window_follows_the_lumen_not_the_proteins_outer_face() -> None:
 def test_two_runs_arrows_on_one_figure_are_drawn_to_one_scale() -> None:
     from matplotlib.quiver import Quiver
 
+    from nanopnp.plot.data import MapScale
     from nanopnp.plot.groups import MapSide, map_figure
 
     r, z = np.linspace(0.5, 4.5, 5), np.linspace(-4.0, 4.0, 5)
@@ -401,7 +402,12 @@ def test_two_runs_arrows_on_one_figure_are_drawn_to_one_scale() -> None:
 
     for panels in (((side(-1, 0.01), side(1, 1.0)),), ((side(1, 0.01),), (side(1, 1.0),))):
         figure = map_figure(
-            panels, width_mm=85, label="x", cmap="viridis", limits=(0, 1), window_nm=(0, 5, -5, 5)
+            panels,
+            width_mm=85,
+            label="x",
+            cmap="viridis",
+            scale=MapScale(0.0, 1.0, False, False),
+            window_nm=(0, 5, -5, 5),
         )
         drawn = [each for ax in figure.axes for each in ax.collections if isinstance(each, Quiver)]
         assert len(drawn) == 2

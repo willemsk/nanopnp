@@ -1,4 +1,4 @@
-// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-117 (k), VER-125 (i) and (k), on the page's side: the
+// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-117 (k), VER-125 (d), (i) and (k), on the page's side: the
 // shared map over the gallery's recorded scenes. What a map does with the frame about it is linked.test.ts's.
 
 import type vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
@@ -719,6 +719,36 @@ test("test_ver125_o_a_range_typed_in_a_unit_the_bar_no_longer_has_is_dropped_and
     "field.unit": "kV",
   });
   expect(next).not.toHaveProperty(["field.width"]);
+});
+
+test("test_ver125_d_a_bar_centred_on_zero_offers_no_log_and_a_log_chosen_before_is_not_its_scale", async () => {
+  const read = "gallery/field?quantity=potential";
+  const { head } = answers[read] as Arrays;
+  head.topics = [TOPIC];
+  const { bars } = head as unknown as MapHead;
+  const sent: Record<string, unknown>[] = [];
+  answers["gallery/field"] = (parameters: Record<string, unknown>) => {
+    sent.push(parameters);
+    return answers[read];
+  };
+  const view = await potential();
+  const offered = (): string[] => (property(view, "bar:field:scale").choices ?? []).map((each) => each.value);
+  expect(offered()).toEqual(["linear", "log", "symlog"]);
+  // The two in one read: the logarithmic scale alone is a recorded answer.
+  await property(view, "bar:field:palette").set?.("viridis");
+  await eventually(() => sent.length).toBe(1);
+  await property(view, "bar:field:scale").set?.("log");
+  await eventually(() => sent.at(-1)).toMatchObject({ "field.scale": "log" });
+  await eventually(() => property(view, "bar:field:scale").value).toBe("log");
+
+  // The view now draws a difference, whose bar the server gives on a symmetric log.
+  Object.assign(bars.field, { scale: "symlog", scales: ["linear", "symlog"] });
+  await readAgain(view);
+  expect(offered()).toEqual(["linear", "symlog"]);
+  expect(property(view, "bar:field:scale").value).toBe("symlog");
+  // Its linear width is typed on the scale drawn, and is sent.
+  await property(view, "bar:field:width").set?.("0.5");
+  await eventually(() => sent.at(-1)).toMatchObject({ "field.width": 0.5, "field.unit": bars.field.unit });
 });
 
 test("test_ver103_d_a_cut_moved_by_a_typed_value_an_arrow_and_a_drag_stands_where_it_was_written", async () => {

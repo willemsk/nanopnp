@@ -35,6 +35,8 @@ export interface Bar {
    * `symlog`. The layer's values, its contour levels and the ticks are in this coordinate.
    */
   scale: "linear" | "log" | "symlog";
+  /** The scales the bar offers: one centred on zero, as a difference's is, offers no `log`. */
+  scales: ("linear" | "log" | "symlog")[];
   /** The ends in the bar's coordinate, which its tables span from first entry to last. */
   span: [number, number];
   /** Where each tick stands in the bar's coordinate, and its value's text; none on a linear scale. */
