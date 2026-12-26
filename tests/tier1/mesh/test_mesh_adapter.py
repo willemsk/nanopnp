@@ -5,6 +5,7 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType
 
 import ngsolve as ngs
 import numpy as np
@@ -20,6 +21,7 @@ from nanopnp.mesh.adapter import (
     to_ngsolve,
     write_msh41,
 )
+from nanopnp.mesh.ingest import MeshVocabularyError, apply_groups
 from nanopnp.mesh.primitives import SlabGeometry
 
 
@@ -243,6 +245,64 @@ def test_if06_a_cell_that_is_not_a_straight_sided_triangle_is_refused_not_droppe
     meshio.write(str(path), mesh, file_format="gmsh22", binary=False)
     with pytest.raises(MeshFormatError, match=rf"1 '{kind}' cells"):
         read(path)
+
+
+def test_if06_an_unnamed_surface_and_curve_of_one_number_can_each_be_mapped(
+    tmp_path: Path,
+) -> None:
+    # Both were called group-1, so no mapping could make one a domain and the other a boundary.
+    import meshio
+
+    points = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    lines, triangles = np.array([[0, 1], [1, 2]]), np.array([[0, 1, 2], [0, 2, 3]])
+    mesh = meshio.Mesh(
+        points,
+        [("line", lines), ("triangle", triangles)],
+        cell_data={
+            "gmsh:physical": [np.array([1, 2]), np.array([1, 1])],
+            "gmsh:geometrical": [np.array([1, 2]), np.array([1, 1])],
+        },
+    )
+    path = tmp_path / "unnamed.msh"
+    meshio.write(str(path), mesh, file_format="gmsh22", binary=False)
+    found = read(path)
+    # A number that one dimension alone uses keeps the name it always had.
+    assert (found.materials, found.boundaries) == (("surface-1",), ("curve-1", "group-2"))
+    groups = {"surface-1": "electrolyte", "curve-1": "wall", "group-2": "axis"}
+    mapped, _ = apply_groups(found, groups)
+    assert (mapped.materials, mapped.boundaries) == (("electrolyte",), ("wall", "axis"))
+    assert len(mapped.edges_of("wall")) == 1
+
+
+@pytest.mark.parametrize("version", [2.2, 4.1])
+def test_if06_a_gmsh_file_saved_with_all_elements_is_refused_with_how_to_save_it(
+    gmsh_module: ModuleType, tmp_path: Path, version: float
+) -> None:
+    # The refusal gave the reader's own words, of cell data and blocks, or asked to map group-0.
+    from nanopnp.mesh import gmsh_backend
+
+    path = tmp_path / "all.msh"
+    gmsh_backend.start()
+    try:
+        gmsh_module.option.setNumber("General.Terminal", 0)
+        gmsh_module.model.add("square")
+        gmsh_module.model.occ.addRectangle(0.0, 0.0, 0.0, 1.0, 1.0)
+        gmsh_module.model.occ.synchronize()
+        gmsh_module.model.addPhysicalGroup(2, [1], 1, "electrolyte")
+        gmsh_module.model.addPhysicalGroup(1, [1, 2, 3, 4], 2, "wall")
+        gmsh_module.model.mesh.generate(2)
+        gmsh_module.option.setNumber("Mesh.MshFileVersion", version)
+        gmsh_module.write(str(path))
+        assert apply_groups(read(path), {})[0].boundaries == ("wall",)
+        gmsh_module.option.setNumber("Mesh.SaveAll", 1)
+        gmsh_module.write(str(path))
+    finally:
+        gmsh_module.finalize()
+    with pytest.raises((MeshFormatError, MeshVocabularyError)) as refused:
+        apply_groups(read(path), {})
+    said = str(refused.value)
+    assert "in no physical group" in said and "Mesh.SaveAll = 0" in said
+    assert "cell_data" not in said and "blocks" not in said
 
 
 def _regrouped(path: Path, dimension: int, tag: int, groups: str) -> Path:

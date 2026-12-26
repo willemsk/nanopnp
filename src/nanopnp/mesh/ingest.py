@@ -27,7 +27,7 @@ from nanopnp.io.vocabulary import (
     VELOCITY,
     VELOCITY_AXIS,
 )
-from nanopnp.mesh.adapter import MeshData, detect_format, read
+from nanopnp.mesh.adapter import SAVE_GROUPED, UNGROUPED, MeshData, detect_format, read
 from nanopnp.mesh.primitives import (
     ELECTROLYTE_DOMAINS,
     PERMITTIVITY_EXEMPT,
@@ -341,7 +341,12 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
             "the solver does not speak. Each group must map onto one of the vocabulary names "
             f"{listed(sorted(VOCABULARY))}. A boundary that nothing selects on carries the "
             "natural "
-            "condition and is silently free. Map each group in inputs.mesh.groups.",
+            "condition and is silently free. Map each group in inputs.mesh.groups."
+            + (
+                f" The cells of {UNGROUPED!r} are in no physical group. {SAVE_GROUPED}"
+                if UNGROUPED in {*unclaimed_m, *unclaimed_b}
+                else ""
+            ),
             case_paths=("inputs.mesh.groups",),
             rule=("NUM-06",),
         )

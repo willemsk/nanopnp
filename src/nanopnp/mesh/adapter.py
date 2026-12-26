@@ -15,6 +15,7 @@ from nanopnp.core.typing import Mesh
 from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import meshio
     import numpy as np
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,6 +49,18 @@ writes.
 
 # Filename suffixes recognised when ``inputs.mesh.format`` is absent.
 _SUFFIXES: dict[str, str] = {".msh": "gmsh", ".vol": "netgen", ".vol.gz": "netgen"}
+
+
+UNGROUPED = "group-0"
+"""What a cell in no physical group is called: Gmsh writes the tag 0 for it."""
+
+SAVE_GROUPED = (
+    "In Gmsh put each surface and each curve of the mesh in one physical group, and save the file "
+    "again with 'Save all elements' off (Mesh.SaveAll = 0)."
+)
+"""How a file is saved from Gmsh so that it reads."""
+
+_KINDS = {1: "curve", 2: "surface"}
 
 
 class MeshFormatError(NanopnpError):
@@ -391,18 +404,28 @@ def read(path: Path, *, format: str | None = None) -> MeshData:
     return _read_netgen(path)
 
 
-def _read_meshio(path: Path) -> MeshData:
+def _gmsh_mesh(path: Path) -> meshio.Mesh:
     import meshio
-    import numpy as np
 
     try:
         # Not ``meshio.read``, which ends the process with ``sys.exit(1)`` on a file it cannot
         # read, and tries ANSYS first for ``.msh``, printing an empty line to stdout (IF-02).
-        mesh = meshio.gmsh.read(str(path))
+        return meshio.gmsh.read(str(path))
     except Exception as error:  # meshio raises a dozen unrelated types
+        if "Incompatible cell data 'gmsh:physical'" in str(error):
+            # meshio pairs the cell blocks with the groups by position, so one without breaks it.
+            raise MeshFormatError(
+                f"{path} holds cells in no physical group, points included, as Gmsh writes where "
+                f"every element is saved. {SAVE_GROUPED}"
+            ) from error
         reason = str(error) or "it is no Gmsh mesh"
         raise MeshFormatError(f"The meshio library cannot read {path}: {reason}") from error
 
+
+def _read_meshio(path: Path) -> MeshData:
+    import numpy as np
+
+    mesh = _gmsh_mesh(path)
     points = np.asarray(mesh.points, dtype=np.float64)
     if points.ndim != 2 or points.shape[1] < 2:
         raise MeshFormatError(f"{path}: expected point coordinates, got shape {points.shape}.")
@@ -439,12 +462,19 @@ def _read_meshio(path: Path) -> MeshData:
         for tag in np.unique(tags):
             blocks[block.type].setdefault(int(tag), []).append(connectivity[tags == tag])
 
+    def unnamed(dim: int, tag: int) -> str:
+        # Gmsh numbers the groups of each dimension on its own, and one name for a surface and a
+        # curve could only be mapped to a name that both may carry.
+        other = 3 - dim
+        both = tag in blocks["line" if other == 1 else "triangle"] and (other, tag) not in names
+        return f"{_KINDS[dim]}-{tag}" if both and tag else f"group-{tag}"
+
     def table(kind: str, dim: int, width: int) -> tuple[tuple[str, ...], np.ndarray, np.ndarray]:
         table_names: list[str] = []
         rows: list[np.ndarray] = []
         group: list[np.ndarray] = []
         for tag, chunks in sorted(blocks[kind].items()):
-            name = names.get((dim, tag), f"group-{tag}")
+            name = names.get((dim, tag), unnamed(dim, tag))
             if name in table_names:
                 raise MeshFormatError(
                     f"{path}: two physical groups of dimension {dim} are both called {name!r}."
