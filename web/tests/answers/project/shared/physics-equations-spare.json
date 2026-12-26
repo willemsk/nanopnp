@@ -54,7 +54,7 @@
    "title": "Momentum",
    "latex": "\\varrho\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "defines": ["\\boldsymbol{\\sigma} = -p\\, \\mathbf{I} + \\eta(\\langle c \\rangle, d) \\left[ \\nabla \\mathbf{u} + (\\nabla \\mathbf{u})^{\\top} \\right]"],
-   "notes": [],
+   "notes": ["The solve applies this force here: Body force."],
    "unverified": [],
    "marked": "\\htmlData{term=0}{\\varrho\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u}} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
    "terms": [
