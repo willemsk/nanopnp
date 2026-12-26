@@ -2,18 +2,16 @@
 
 Run from the repository's root, with the spikes' branches fetched::
 
-    uv run --frozen python <report-out>/scripts/check.py            # print the outcome
-    uv run --frozen python <report-out>/scripts/check.py --write    # and write it into build.md
+    uv run --frozen python <report-out>/scripts/check.py
 
-It covers B2, the tests of reproduction of B7, B5, and the contrast of the colours of B9. It solves
-nothing. A check that fails ends the run with exit code 1; it corrects nothing.
+It sets each table beside the spike's own numbers, and the four animations beside the states that
+the spikes solved. It solves nothing. A check that fails ends the run with exit code 1; it corrects
+nothing.
 """
 
 from __future__ import annotations
 
-import html
 import json
-import re
 import sys
 from typing import Any
 
@@ -23,27 +21,21 @@ import checks_storyboard
 from rows import FOUND, Row, checks, many, printed
 from sources import (
     CHECKS,
-    FIGURES,
     REPORT,
     REPORT_OUT,
     SPIKES,
-    STORYBOARD,
     Reader,
     markdown_table,
-    show,
 )
-from visuals import VISUALS
 
-DATA = REPORT_OUT / "pages" / "data"
-ABOUT = REPORT_OUT / "build.md"
+DATA = REPORT_OUT / "data"
 ALSO = (checks_spike4, checks_spikes, checks_storyboard)
 """The modules that register the checks of the figures drawn from the spikes' tables."""
 
 
 @checks("I0-1")
 def _waves(table: dict[str, Any], reader: Reader) -> list[Row]:
-    # The approved text and the file of this branch are read apart, so that neither can drift.
-    here = (REPORT_OUT / "report.md").read_text(encoding="utf-8")
+    here = reader.text(REPORT, "report.md")
     header, rows = markdown_table(here, "Item of the replan")
     cards = [row["cells"] for band in table["bands"] for row in band["rows"]]
     pairs = list(zip(header, table["columns"], strict=True))
@@ -112,11 +104,7 @@ def _classes(table: dict[str, Any], reader: Reader) -> list[Row]:
     }
     w2 = {row["classes"][2]["value"] for row in table["rows"] if row["error_t"] == "0.0002"}
     check = reader.text(CHECKS, "spike-2b-mouth-terms/check.md")
-    # Slide 2b-09 names each row in words, which its setting gives.
-    named = [label.partition(": ")[2] for label in VISUALS["2b-09"].labels["rows"]]
-    errors = [f"{row['error_G']}, {row['error_t']}" for row in table["rows"]]
     return [
-        many("S2b-2", "The errors that slide 2b-09 names", list(zip(errors, named, strict=True))),
         Row("S2b-2", "M1 for W1 in its fails", "0.454", ", ".join(sorted(w1)), w1 == {"0.454"}),
         Row(
             "S2b-2",
@@ -304,83 +292,7 @@ def _recorded(figure: str, table: dict[str, Any]) -> list[Row]:
     ]
 
 
-# -- the text ----------------------------------------------------------------------------------
-
-
-WRITTEN = {
-    "report.md": REPORT,
-    "sources.md": REPORT,
-    "figures.md": FIGURES,
-    "deck.md": STORYBOARD,
-    "deck-sources.md": STORYBOARD,
-}
-"""The writer's files, each a copy of the commit that the build reads it from."""
-
-
-def text_rows() -> list[Row]:
-    """Return B5's comparisons of the writer's files, the illustrated report and the deck's tag."""
-    here = (REPORT_OUT / "report.md").read_text(encoding="utf-8")
-    rows = []
-    for name, origin in WRITTEN.items():
-        held = (REPORT_OUT / name).read_text(encoding="utf-8")
-        same = _same(held, show(origin, name).decode("utf-8"))
-        rows.append(Row("Text", f"`{name}` is the writer's at `{origin.commit}`", "equal", *same))
-    lines = (REPORT_OUT / "report-illustrated.md").read_text(encoding="utf-8").splitlines()
-    kept = [
-        line for line in lines[1:] if not re.fullmatch(r"!\[[^]]+\]\(figures/[^)]+\.png\)", line)
-    ]
-    rows.append(
-        Row(
-            "Text",
-            "`report-illustrated.md` less its first line and its image lines",
-            "equal",
-            *_same("\n".join(kept) + "\n", here),
-        )
-    )
-    deck = REPORT_OUT / "pages" / "slides.html"
-    if deck.exists():
-        about = " ".join(ABOUT.read_text(encoding="utf-8").replace("\n>", "\n").split())
-        tag = re.search(r'<meta name="claude:search" content="([^"]*)">', deck.read_text("utf-8"))
-        assert tag is not None
-        words = html.unescape(tag[1])
-        said = f"{len(words)} characters, {'quoted' if words in about else 'not quoted'}"
-        good = words in about and len(words) < 600
-        rows.append(Row("Text", "The deck's search tag", "under 600, quoted here", said, good))
-    return rows
-
-
-def _same(one: str, other: str) -> tuple[str, bool]:
-    return ("equal", True) if one == other else ("different", False)
-
-
-INKS = (
-    ("ink on white", "#16181d", "#ffffff"),
-    ("muted on white", "#4f5563", "#ffffff"),
-    ("muted on the frame", "#4f5563", "#f6f7f9"),
-    ("the accent on white", "#5b3fd6", "#ffffff"),
-    ("pass on the frame", "#1b7043", "#f6f7f9"),
-    ("fail on the frame", "#b4231a", "#f6f7f9"),
-    ("ink on the grid's fourth step", "#16181d", "#a896ec"),
-    ("white on the grid's fifth step", "#ffffff", "#7b61dd"),
-    ("white on the grid's last step", "#ffffff", "#4a2fb8"),
-    ("ink on the membrane", "#16181d", "#d3d6de"),
-)
-
-
-def contrast_rows() -> list[Row]:
-    """Return the contrast of every pair of ink and ground that carries text."""
-
-    def light(colour: str) -> float:
-        parts = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-        r, g, b = (p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-    rows = []
-    for name, ink, ground in INKS:
-        low, high = sorted((light(ink), light(ground)))
-        ratio = (high + 0.05) / (low + 0.05)
-        rows.append(Row("Contrast", name, "at least 4.5", f"{ratio:.1f}", ratio >= 4.5))
-    return rows
+# -- the run -----------------------------------------------------------------------------------
 
 
 def lines(rows: list[Row]) -> str:
@@ -403,17 +315,8 @@ def main() -> None:
         path = DATA / f"{name}.json"
         if path.exists():
             rows += build(json.loads(path.read_text(encoding="utf-8")), Reader())
-    rows += [*checks_storyboard.limit_rows(), *checks_storyboard.word_rows()]
-    rows += [*text_rows(), *contrast_rows()]
-    made = lines(rows)
-    if "--write" in sys.argv:
-        about = ABOUT.read_text(encoding="utf-8")
-        start, end = "<!-- checks: scripts/check.py -->", "<!-- end of checks -->"
-        before, _, rest = about.partition(start)
-        after = rest.partition(end)[2]
-        ABOUT.write_text(f"{before}{start}\n\n{made}\n\n{end}{after}", encoding="utf-8")
     failed = [row for row in rows if not row.holds]
-    sys.stdout.write(f"{made}\n\n{len(rows)} checks, {len(failed)} failed\n")
+    sys.stdout.write(f"{lines(rows)}\n\n{len(rows)} checks, {len(failed)} failed\n")
     if failed:
         raise SystemExit(1)
 

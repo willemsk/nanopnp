@@ -1,12 +1,14 @@
 # Report-out of the future-directions spikes — the sources of its numbers
 
-**Status:** stage 1 of the report-out, written on 23 December 2026 with [report.md](report.md) under
+**Status:** stage 1 of the report-out, written on 23 December 2026 with the first report under
 the [brief](brief.md) and its ruling 1. It traces every number of the report to a committed file,
 lists what the report leaves out under mark R3, and records where sources disagree. The rows of
 Spike 2b's *Why W2* follow the corrections of rulings 11 and 13, and the rows that name ruling 12
 its three corrections. Spike 4's rows were written on 25 December 2026 under ruling 15, at `aa7bff5`
 on `claude/festive-allen-gqh2w1`. Planning only, not normative requirements: `SPECIFICATION.md`
-always governs.
+always governs. The first report was removed on 26 December 2026, when the author approved the
+report and the deck that replaced it, and stands last at `98ec6da03`. *The report* means that one
+here. [paper/sources.md](paper/sources.md) builds on this list.
 
 ## How to read the tables
 

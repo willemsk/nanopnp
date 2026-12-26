@@ -1,4 +1,4 @@
-"""The one form in which every table under ``pages/data/`` is written.
+"""The one form in which every table under ``data/`` is written.
 
 The form is deterministic, so that a second run of the extraction gives the same bytes, and has one
 short record per line, so that a difference can be read.

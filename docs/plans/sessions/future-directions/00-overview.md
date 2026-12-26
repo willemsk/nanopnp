@@ -132,16 +132,12 @@ The eight spikes are reported out for the replan in [report-out/](report-out/), 
   spike, the equations, the methods and 39 figures, under
   [brief-paper.md](report-out/brief-paper.md). The author approved it on 25 December 2026.
   `report-out/paper/page/index.html` is its page.
-- [slides/deck.md](report-out/slides/deck.md) holds the words and visuals of a deck of 48 slides
-  that tells the report, under [brief-slides.md](report-out/brief-slides.md), and
-  `report-out/slides/page/index.html` is the built deck. It awaits the author's review.
-- [report.md](report-out/report.md) is the earlier report, with
-  [report-illustrated.md](report-out/report-illustrated.md) and `report-out/pages/report.html`, and
-  [deck.md](report-out/deck.md) the storyboard of the present deck of 73 slides,
-  `report-out/pages/slides.html`, which is built and checked against it. Both are superseded once the
-  new deck is approved.
-- [figures.md](report-out/figures.md) specifies every figure, and `report-out/scripts/` rebuilds
-  the figures and the deck from the spikes' result files.
+- [slides/deck.md](report-out/slides/deck.md) holds the words and visuals of **the deck** of 48
+  slides that tells the report, under [brief-slides.md](report-out/brief-slides.md). The author
+  approved it on 26 December 2026. `report-out/slides/page/index.html` is the built deck.
+- [figures.md](report-out/figures.md) and [sources.md](report-out/sources.md) specify the figures
+  and trace the numbers that both take from the first report, which is removed.
+  [scripts/](report-out/scripts/README.md) makes their tables in `report-out/data/`.
 
 [^willems2020]: K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia,
 and P. Van Dorpe, *Accurate modeling of a biological nanopore with an extended continuum framework*,

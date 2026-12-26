@@ -1167,3 +1167,22 @@ into its module, because no table holds them.
 
 **Not checked:** a browser other than Chromium, the deck on a phone, and every frame of the
 animations by the parent session.
+
+## The report-out closed, 26 December 2026
+
+**Status:** record of the parent session. The author approved the report on 25 December and the deck
+on 26 December: "Slides are a bit text heavy, but fine otherwise. Let's keep them like that."
+
+**Removed,** on the author's word "you may remove the old artifacts when done", and last at
+`98ec6da03`: the first report and its illustrated form, the storyboard and page of the deck of 73
+slides, their exported figures, `build.md`, and the scripts that built only these. The briefs, the
+rulings and the earlier sections of this file name them and are not edited, so read those names at
+that commit.
+
+**Kept,** because the report and the deck build on them: `sources.md`, `figures.md`, the tables, now
+in `data/`, and the scripts that make and check them, described in `scripts/README.md`.
+
+**Checked after the removal.** `scripts/extract.py` writes every table again byte for byte, and all
+191 checks of `scripts/check.py` that concern a kept table hold. The deck's check finds no fault. It
+did report once that *Reset the view* does nothing. The check looked before the browser had drawn the
+box again, and now waits for that.

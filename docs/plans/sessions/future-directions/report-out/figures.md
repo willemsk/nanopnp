@@ -1,9 +1,10 @@
 # Report-out of the future-directions spikes — the specification of the figures
 
-**Status:** stage 1 of the report-out, written on 23 December 2026 with [report.md](report.md) under
+**Status:** stage 1 of the report-out, written on 23 December 2026 with the first report under
 the [brief](brief.md) and its rulings 1 to 3. It specifies every figure and animation that stage 2
 builds, and builds none. Planning only, not normative requirements: `SPECIFICATION.md` always
-governs.
+governs. The first report was removed on 26 December 2026 and stands last at `98ec6da03`. *The
+report* means that one here. [paper/figures.md](paper/figures.md) builds on this list.
 
 ## How to read an entry
 
@@ -31,7 +32,7 @@ filled. The spike has no interactive figure and no animation.
 
 - **Spike and claim.** All eight spikes; the front table of the report.
 - **Kind and status.** Interactive; registered, with each ruling shown beside its verdict.
-- **Data.** The table of *In brief* in [report.md](report.md), as the author approves it: its seven
+- **Data.** The table of *In brief* in the first report, as the author approves it: its seven
   columns, one row for each item of the replan.
 - **Layout.** One band for each wave, in the order Wave 1, Wave 2, Wave 2b, Wave 3 and *v1's own
   phases*, with one card for each row. A card shows the item, the spike and the verdict in its

@@ -20,7 +20,7 @@ THREADS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 SPIKES = "docs/plans/sessions/future-directions/spikes"
 HERE = Path(__file__).resolve().parent
 REPORT_OUT = HERE.parents[1]
-DATA = REPORT_OUT / "pages" / "data"
+DATA = REPORT_OUT / "data"
 LOGS = HERE / "logs"
 HOURS = LOGS / "core-hours.csv"
 
@@ -104,7 +104,7 @@ def source(branch: str, commit: str, path: str, content: bytes) -> dict[str, str
 
 
 def write_table(name: str, content: dict[str, Any]) -> None:
-    """Write a table under ``pages/data/`` in the form the extraction uses."""
+    """Write a table under ``data/`` in the form the extraction uses."""
     sys.path.insert(0, str(REPORT_OUT / "scripts"))
     from tables import dump
 

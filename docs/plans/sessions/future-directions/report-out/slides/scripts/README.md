@@ -34,7 +34,7 @@ deck needed no new solve.
 
 - **The words** are those of `deck.md`. The labels stand in the modules of `page/modules/`, and
   `check.py` looks for each quoted label and control of `deck.md` in its slide.
-- **The tables** in `page/data/` are copies of those in `paper/page/data/` or `pages/data/`, byte for
+- **The tables** in `page/data/` are copies of those in `paper/page/data/` or `../data/`, byte for
   byte. `check.py` compares their SHA-256 hashes.
 - **The colours:** only Na⁺ is purple and only Cl⁻ is orange. `LOOKS` in `page/modules/shared/kit.js`
   gives each model of the electrolyte its colour and its shape for the whole deck.

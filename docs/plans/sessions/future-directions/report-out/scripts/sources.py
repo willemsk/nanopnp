@@ -68,12 +68,6 @@ SPIKES = {
 REPORT = Origin("claude/report-out", "fd6a59d", f"{PLANS}/report-out")
 """The report's text: approved at ``ed83736``, corrected as its status line says, with Spike 4."""
 
-FIGURES = REPORT
-"""The specification of the figures, with Spike 4's three."""
-
-STORYBOARD = REPORT
-"""The storyboard of the whole deck, as the parent session named it under ruling 15."""
-
 CHECKS = Origin(PARENT, "412391b", f"{PLANS}/spikes")
 """The spikes' ``check.md`` files, at the commit that records this stage's approval."""
 

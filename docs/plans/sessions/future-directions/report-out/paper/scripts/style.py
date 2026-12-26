@@ -50,7 +50,7 @@ BODY, SMALL, HEAD = 10.5, 9.5, 11.5
 def _fonts() -> None:
     """Register Inter in the three weights the figures use, made from the page's variable font."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    source = REPORT_OUT / "pages" / "vendor" / "inter" / "InterVariable.woff2"
+    source = REPORT_OUT / "paper" / "page" / "vendor" / "inter" / "InterVariable.woff2"
     for weight, name in ((400, "Regular"), (600, "SemiBold"), (700, "Bold")):
         target = CACHE / f"Inter-{name}.ttf"
         if not target.exists():

@@ -1,4 +1,4 @@
-"""Write the reduced table of each figure to ``pages/data/`` and name its sources in the manifest.
+"""Write the reduced table of each figure to ``data/`` and name its sources in the manifest.
 
 Run from the repository's root, with the spikes' branches fetched::
 
@@ -28,7 +28,7 @@ from registry import TABLES, table
 from sources import REPORT, REPORT_OUT, Reader, markdown_table
 from tables import dump
 
-DATA = REPORT_OUT / "pages" / "data"
+DATA = REPORT_OUT / "data"
 ANIMATIONS = ("A1-1", "A2-1", "A5b-1", "A5c-1")
 FROM = (from_spike5, from_spike3, from_spike2, from_spike1, from_spike4, from_storyboard)
 """The modules that register the spikes' tables, in the report's order."""

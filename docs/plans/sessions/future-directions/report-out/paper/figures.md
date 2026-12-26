@@ -21,8 +21,8 @@ agree with the report. The governing brief is [brief-paper.md](../brief-paper.md
   the chapters on Spikes 5a and 5b.
 - **Frames.** The pore's axis is $z$, with *cis* at positive $z$ and drawn at the top. The bias is
   the potential of *trans* against *cis*.
-- **Data paths** are relative to a spike's folder, at the commit that the old report lists under
-  *Where everything is*.
+- **Data paths** are relative to a spike's folder, at the commit that Table E.3 of the
+  report gives.
 
 A figure solved anew says in its caption that it is an illustration solved for this report. For the
 figures kept from the old report, [the old specification](../figures.md) still gives the data, the

@@ -1,4 +1,4 @@
-"""The checks of the storyboard's own diagrams, and of its count of each slide's words."""
+"""The checks of the diagrams that print a number or draw to scale."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ from typing import Any
 from from_storyboard import levels
 from rows import Row, checks
 from sources import REPORT_OUT, SPIKES, Reader, stated
-from storyboard import counted, storyboard
-from visuals import VISUALS
 
 PARAMETERS = ("NaCl concentration", "Pore radius", "Wall charge", "Membrane thickness")
 
@@ -18,7 +16,7 @@ PARAMETERS = ("NaCl concentration", "Pore radius", "Wall charge", "Membrane thic
 @checks("D2-03")
 def _groups(table: dict[str, Any], reader: Reader) -> list[Row]:
     brief = reader.text(SPIKES["2"], "brief.md")
-    cells = json.loads((REPORT_OUT / "pages" / "data" / "S2-1.json").read_text("utf-8"))["cells"]
+    cells = json.loads((REPORT_OUT / "data" / "S2-1.json").read_text("utf-8"))["cells"]
     drawn = {(salt, r) for salt in table["concentration_M"] for r in table["radius_nm"]}
     judged = {(each["concentration_M"], each["radius_nm"]) for each in cells}
     in_one = table["wall_charges"] * table["thicknesses"]
@@ -35,7 +33,7 @@ def _groups(table: dict[str, Any], reader: Reader) -> list[Row]:
 
 @checks("D2-08")
 def _circuits(table: dict[str, Any], reader: Reader) -> list[Row]:
-    held = json.loads((REPORT_OUT / "pages" / "data" / "S2-1.json").read_text("utf-8"))
+    held = json.loads((REPORT_OUT / "data" / "S2-1.json").read_text("utf-8"))
     scored = [f"{held[key]:.3f}" for key in ("pooled", "median", "lowest")]
 
     def row(what: str, source: str, drawn: list[str]) -> Row:
@@ -92,7 +90,7 @@ def _kept(table: dict[str, Any], reader: Reader) -> list[Row]:
     stated(report, r'"9 of 12" needs no correction: no near-best design is counted there')
     stated(report, r"0.8 of the median both terms keep every one of the best designs, with no")
     # The same recalls, as I2b-1's table has them from the scorer's own marks.
-    held = json.loads((REPORT_OUT / "pages" / "data" / "I2b-1.json").read_text("utf-8"))
+    held = json.loads((REPORT_OUT / "data" / "I2b-1.json").read_text("utf-8"))
     marks = held["marks"]["corrected"]
 
     def recall(within: str, model: str) -> dict[str, str]:
@@ -147,7 +145,7 @@ def _classes(table: dict[str, Any], reader: Reader) -> list[Row]:
         return " on ".join(filter(None, (each["class"], each.get("mark"))))
 
     # The same classes, as S2b-2's table has them from the report's other table.
-    held = json.loads((REPORT_OUT / "pages" / "data" / "S2b-2.json").read_text("utf-8"))["rows"]
+    held = json.loads((REPORT_OUT / "data" / "S2b-2.json").read_text("utf-8"))["rows"]
     drawn = {each["model"]: ", ".join(map(told, each["classes"])) for each in table["rows"]}
     first = [told(each) for each in held[0]["classes"]]
     last = [told(each) for each in held[-1]["classes"]]
@@ -251,39 +249,3 @@ def _passed(table: dict[str, Any], reader: Reader) -> list[Row]:
             f"{lost:.1f}" == "-21.9",
         ),
     ]
-
-
-def limit_rows() -> list[Row]:
-    """Compare the limits that two diagrams name with those that the figure of the results draws."""
-    table = json.loads((REPORT_OUT / "pages" / "data" / "S5c-1.json").read_text("utf-8"))
-    limits = {row["entry"]: row["bound"] for row in table["species"] if row["bound"] is not None}
-    over = {row["over"]: row["bound"] for row in table["consistent"]}
-    board = storyboard()
-    said = [
-        ("5c-02", f"limit with one: {limits['A3']}, with two: {limits['A4']}"),
-        ("5c-02", f"limit with one: {limits['A3m']}, with two: {limits['A4m']}"),
-        ("5c-09", f"limit: {over['A']:g} times v1's step"),
-        ("5c-09", f"limit: {over['B']:g} times this step"),
-    ]
-    rows = []
-    for name, label in said:
-        module = VISUALS[name]
-        assert module is not None
-        drawing = REPORT_OUT / "pages" / "modules" / f"{module.module}.js"
-        good = label in drawing.read_text("utf-8") and label in board[name].visual
-        rows.append(Row(module.module, "A limit, as S5c-1 draws it", label, label, good))
-    return rows
-
-
-def word_rows() -> list[Row]:
-    """Return the words of each built slide and of its notes, counted, beside the entry's count."""
-    board = storyboard()
-    rows = []
-    for name in (each for each in board if each in VISUALS):
-        entry = board[name]
-        found = (sum(map(counted, entry.words)), counted(entry.notes))
-        source, drawn = (" and ".join(map(str, pair)) for pair in (entry.counts, found))
-        rows.append(
-            Row(name, "The words on the slide and in its notes", source, drawn, source == drawn)
-        )
-    return rows

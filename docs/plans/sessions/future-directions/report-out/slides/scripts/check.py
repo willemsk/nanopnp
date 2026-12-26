@@ -27,7 +27,7 @@ sys.path.insert(0, str(SLIDES.parent / "paper" / "scripts"))
 from serving import served
 
 PAGE = SLIDES / "page"
-SOURCES = (SLIDES.parent / "paper" / "page" / "data", SLIDES.parent / "pages" / "data")
+SOURCES = (SLIDES.parent / "paper" / "page" / "data", SLIDES.parent / "data")
 SIZES = ((1280, 720), (1920, 1080))
 FOLDER_MB = 8
 
@@ -232,7 +232,9 @@ def turns(page: Page, name: str) -> Iterator[str]:
         page.mouse.move(x + 60, y + 25, steps=4)
         page.mouse.up()
 
-    seen = partial(box.evaluate, "(c) => c.toDataURL()")
+    # The box is drawn at the browser's next frame, so the look waits until that one has passed.
+    after = "requestAnimationFrame(() => requestAnimationFrame(() => done(c.toDataURL())))"
+    seen = partial(box.evaluate, f"(c) => new Promise((done) => {after})")
     yield from changes("a drag of the box", seen, drag)
     for key in ("ArrowLeft", "ArrowUp"):
         yield from changes(f"the key {key} on the box", seen, partial(box.press, key))
