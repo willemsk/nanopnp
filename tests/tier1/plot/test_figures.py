@@ -414,3 +414,27 @@ def test_two_runs_arrows_on_one_figure_are_drawn_to_one_scale() -> None:
         lengths = [float(each.V[0]) / float(each.scale) for each in drawn]
         assert lengths[1] == pytest.approx(100.0 * lengths[0], rel=1e-12)
         assert len({each.scale_units for each in drawn}) == 1
+
+
+def test_ver114_k_a_grids_contours_stand_at_their_places_on_cells_of_two_sizes() -> None:
+    # Placed by a cell's index, a line is drawn off its value wherever the cells are not of one
+    # size, as a difference's are beyond the pore; read across a gap, it crosses the membrane.
+    from nanopnp.plot.data import grid_contours
+
+    r = np.concatenate([np.arange(0.05, 2.0, 0.1), np.arange(2.5, 20.0, 1.0)])
+    z = np.concatenate([np.arange(-20.5, -3.0, 1.0), np.arange(-2.95, 3.0, 0.1)])
+    grid_r, grid_z = np.meshgrid(r, z)
+    values = 2.0 * grid_r + grid_z
+    gap = (grid_r > 1.0) & (np.abs(grid_z) < 1.0)
+    values[gap] = np.nan
+    levels = [-7.3, 0.4, 3.1]
+    segments = grid_contours(r, z, values, levels)
+    assert segments.shape[1:] == (2, 2)
+    held = 2.0 * segments[..., 0] + segments[..., 1]
+    for level in levels:
+        on = np.isclose(held, level, rtol=0.0, atol=1e-9).all(axis=1)
+        assert on.any(), level
+    assert np.isclose(held[..., None], levels, rtol=0.0, atol=1e-9).any(axis=-1).all()
+    middles = segments.mean(axis=1)
+    assert not ((middles[:, 0] > 1.1) & (np.abs(middles[:, 1]) < 0.9)).any()
+    assert grid_contours(r, z, np.full_like(values, np.nan), levels).shape == (0, 2, 2)

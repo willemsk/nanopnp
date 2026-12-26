@@ -579,12 +579,12 @@ without a root are under `src/nanopnp/`.
   `exports.py:_map` and `_ends`, and `plot/groups.py:map_figure`: a difference's two scales, and a saved map that
   draws the group's scale and a sweep's common range (D11; REV-8.16-5, lead 2); done when the three test files of
   item 1 and `web/tests/suites/analysis.test.ts` pass. **Executor:** main
-- [ ] 3. `scenes.difference` and `suites/analysis.py:difference`: a difference's contours, its first run's arrows
+- [x] 3. `scenes.difference` and `suites/analysis.py:difference`: a difference's contours, its first run's arrows
   and streamlines, and no *Mesh* in its form (D8; REV-8.16-2); done when
   `tests/tier1/gui/test_gui_analysis_side.py` (its `ci` tests run by name), `tests/tier1/gui/test_gui_scenes.py`
   and `web/tests/suites/analysis.test.ts` pass, the recorded answers recorded again where VER-122 (c) asks.
   **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. `sweep/plan.py:_warnings`, the warning's words (D8; REV-8.29-2); done when
   `tests/tier1/sweep/test_sweep_plan.py`, `test_sweep_generate.py` and `test_forecast.py` pass.
   **Executor:** np-builder, lane A

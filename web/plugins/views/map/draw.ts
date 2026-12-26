@@ -364,12 +364,9 @@ export class Drawing extends Staged {
         const fill = layer.kind === "regions" ? fillOf(layer, look) : null;
         if (fill !== null) each.fill?.getProperty().setColor(...fill);
       } else if (layer.kind === "surface") {
-        const [, casing, core] = each.actors;
-        casing?.getProperty().setColor(...look.background);
-        casing?.getProperty().setLineWidth(CASING_WIDTH * devicePixelRatio);
-        core?.getProperty().setColor(...look.ink);
-        core?.getProperty().setLineWidth(CONTOUR_WIDTH * devicePixelRatio);
+        inkContours(each.actors.slice(1), look);
       } else if (layer.kind === "grid" && each.tiles !== undefined) {
+        inkContours(each.actors.slice(each.tiles.length), look);
         const bar = barOf(scene, layer);
         if (bar === null) continue;
         const rows = scene.table(look.theme === "dark" ? bar.dark : bar.light);
@@ -519,10 +516,7 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
       mapper.setInterpolateScalarsBeforeMapping(true);
       const surface = actorOf(mapper);
       const lines = isolines(points, triangles, values, layer.contours.levels);
-      const [casing, core] = [z + STEP_Z / 4, z + STEP_Z / 2].map((height) =>
-        linesActor(lifted(lines, height), lineCells(lines.length / 2, true)),
-      );
-      return { id: layer.id, actors: [surface, casing, core], bar: layer.bar, table, values, mapper };
+      return { id: layer.id, actors: [surface, ...contourActors(lines, z)], bar: layer.bar, table, values, mapper };
     }
     case "cells": {
       const points = from.points(layer.points);
@@ -603,7 +597,9 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
           tiles.push({ ...tile, i, j, across, up });
         }
       }
-      return { id: layer.id, actors: tiles.map((tile) => tile.actor), bar: layer.bar, table: null, values, tiles };
+      const actors = tiles.map((tile) => tile.actor);
+      if (layer.contours) actors.push(...contourActors(from.points(layer.contours.lines), z));
+      return { id: layer.id, actors, bar: layer.bar, table: null, values, tiles };
     }
     case "lines": {
       const points = from.points(layer.points);
@@ -629,6 +625,20 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
       // Points and labels are the furniture's.
       return null;
   }
+}
+
+/** A field's contour lines over it: their casing, then their core. */
+function contourActors(lines: Float32Array, z: number): vtkActor[] {
+  return [z + STEP_Z / 4, z + STEP_Z / 2].map((height) =>
+    linesActor(lifted(lines, height), lineCells(lines.length / 2, true)),
+  );
+}
+
+function inkContours([casing, core]: vtkActor[], look: Look): void {
+  casing?.getProperty().setColor(...look.background);
+  casing?.getProperty().setLineWidth(CASING_WIDTH * devicePixelRatio);
+  core?.getProperty().setColor(...look.ink);
+  core?.getProperty().setLineWidth(CONTOUR_WIDTH * devicePixelRatio);
 }
 
 function actorOf(mapper: vtkMapper): vtkActor {

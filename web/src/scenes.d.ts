@@ -57,6 +57,11 @@ export interface Contours {
   texts: string[];
 }
 
+/** A grid's contour lines, traced by the server: `lines` names their segments, two points each. */
+export interface GridContours extends Contours {
+  lines: string;
+}
+
 /** One label at a point of the plane. */
 export interface Label {
   text: string;
@@ -102,6 +107,7 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       z: string;
       values: string;
       bar: string;
+      contours?: GridContours | null;
     }
   | {
       /**

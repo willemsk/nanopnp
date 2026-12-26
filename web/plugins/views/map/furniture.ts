@@ -566,7 +566,7 @@ export class Furniture {
         drawnBars.add(layer.bar);
         const bar = scene.head.bars[layer.bar];
         if (bar === undefined) continue;
-        const levels = layer.kind === "surface" ? layer.contours.levels : [];
+        const levels = layer.kind === "cells" ? [] : (layer.contours?.levels ?? []);
         parts.push(this.bar(scene, bar, look, at.below, levels, layer.bar));
       } else if (layer.kind === "cells" && layer.palette && layer.legend?.length) {
         const legend = made("ul", "np-map-legend");

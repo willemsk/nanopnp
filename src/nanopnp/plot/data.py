@@ -132,6 +132,7 @@ __all__ = [
     "field_values",
     "fields_lumen_nm",
     "fluid_outline_nm",
+    "grid_contours",
     "in_window",
     "inside_outline",
     "lumen_window_nm",
@@ -1238,6 +1239,31 @@ def map_scale(
     if high <= low:
         high = 10.0 * low
     return MapScale(low, high, bool((finite < low).any()), False, "log")
+
+
+def grid_contours(
+    r_nm: np.ndarray, z_nm: np.ndarray, values: np.ndarray, levels: Sequence[float]
+) -> np.ndarray:
+    """Return the contour lines of a grid's values as segments ``[n, 2, 2]`` of points ``(r, z)``.
+
+    ``values`` is ``[iz, ir]`` at the cells' centres ``r_nm`` and ``z_nm``, read straight between
+    them; a cell with no value ends the lines beside it.
+    """
+    import numpy as np
+    from skimage.measure import find_contours
+
+    array = np.asarray(values, dtype=np.float64)
+    found = [np.empty((0, 2, 2))]
+    if min(array.shape) < 2:
+        return found[0]
+    rows, columns = np.arange(len(z_nm)), np.arange(len(r_nm))
+    for level in levels:
+        for line in find_contours(array, level):  # type: ignore[no-untyped-call]
+            at = np.column_stack(
+                [np.interp(line[:, 1], columns, r_nm), np.interp(line[:, 0], rows, z_nm)]
+            )
+            found.append(np.stack([at[:-1], at[1:]], axis=1))
+    return np.concatenate(found)
 
 
 OVERLAY_SPACING_NM = 0.2

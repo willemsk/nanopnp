@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 import pytest
 import yaml
+from scipy.interpolate import RegularGridInterpolator
 
 from nanopnp.api.project import Project
 from nanopnp.api.project.results import ProjectResults
@@ -47,9 +48,11 @@ from nanopnp.gui.workbench.suites.analysis import (
     SCENE_TOPICS,
     SCRUB_TOPIC,
     AnalysisSide,
+    _arrow_top,
     _Run,
     _told_apart,
     arrow_segments,
+    streamline_segments,
 )
 from nanopnp.io.project import _TURNS
 from nanopnp.io.results import (
@@ -887,6 +890,57 @@ def test_ver125_d_a_difference_of_a_log_group_is_centred_on_a_symmetric_log(
     # The group keeps its scale, which its other two views draw on.
     _compared(bench, "mirrored")
     assert _scale_choices(bench)[0] == "log"
+
+
+@pytest.mark.parametrize("view", ["difference", "relative"])
+def test_ver114_k_a_difference_draws_its_contours_and_its_first_runs_arrows_and_streamlines(
+    bench: Bench, view: str
+) -> None:
+    # Offered in the form and not drawn, or the second run's lines under the first's name.
+    first, _ = _compared(bench, view)
+    item = "analysis/groups:map/tube-bias"
+    for layer in ("arrows", "streamlines"):
+        _set(bench, item, "group", field=f"layers.{layer}", value="u_m_s")(bench.context())
+    drawn = bench.side.map(bench.context(), "tube-bias")
+    layers = {layer["id"]: layer for layer in drawn.head["layers"]}
+    window = tuple(drawn.head["window_nm"])
+    top = _arrow_top(first, "u_m_s", window)
+    assert np.array_equal(
+        np.asarray(drawn.arrays[layers["arrows"]["points"]]),
+        arrow_segments(first, "u_m_s", window, top=top).astype(np.float32),
+    )
+    lines = field_streamlines(first, "u_m_s", window).lines
+    assert np.array_equal(
+        np.asarray(drawn.arrays[layers["streamlines"]["points"]]),
+        streamline_segments(lines, window).astype(np.float32),
+    )
+    # Every end of a contour line stands where the difference drawn is one of the levels: read
+    # by an interpolation of its own on the grid's centres.
+    contours = layers["field"]["contours"]
+    levels = np.asarray(contours["levels"])
+    bar = drawn.head["bars"]["field"]
+    low, high = bar["span"]
+    assert np.allclose(levels, low + (np.arange(12) + 0.5) * (high - low) / 12)
+    points = np.asarray(drawn.arrays[contours["lines"]], dtype=np.float64)
+    assert len(points) and len(points) % 2 == 0
+    r, z = (np.asarray(drawn.arrays[f"field.{axis}"], dtype=np.float64) for axis in "rz")
+    centres = tuple(0.5 * (edges[:-1] + edges[1:]) for edges in (z, r))
+    values = np.asarray(drawn.arrays["field.values"], dtype=np.float64)
+    at = RegularGridInterpolator(centres, values, bounds_error=False)(points[:, ::-1])
+    at = at[np.isfinite(at)]
+    assert len(at) > 0.9 * len(points)
+    near = np.abs(at[:, None] - levels[None, :]).min(axis=1)
+    assert near.max() < 1e-4 * (high - low)
+    # A layer the group turns off is not drawn, and a difference offers no mesh.
+    _set(bench, item, "group", field="layers.contours", value=False)(bench.context())
+    off = bench.side.map(bench.context(), "tube-bias")
+    assert off.head["layers"][0]["contours"] is None
+    assert "contours.points" not in off.arrays
+    form = bench.side.pane(bench.context(), item, "analysis:group")
+    assert isinstance(form, dict)
+    offered = {each["id"] for section in form["sections"] for each in section["fields"]}
+    assert {"layers.contours", "layers.arrows", "layers.streamlines"} <= offered
+    assert "mesh" not in offered
 
 
 def _marked(

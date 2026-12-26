@@ -224,7 +224,9 @@ close-up of the pore, and beyond it cells as small as 750,000 in all allow, neve
 alone, which are of one size: centred on zero whatever the values' signs, and reaching the 99th percentile of their
 sizes on each side, on the map and in a saved figure alike, unless a range is typed, which is kept (RUL-8.16-16). Its scale is `linear` or `symlog`, since a logarithmic
 scale holds no zero: a group whose `scale` is `log` draws its difference and its relative difference on `symlog`, on
-the map and in a saved figure, and its form offers and shows that (RUL-8.19-6). The
+the map and in a saved figure, and its form offers and shows that (RUL-8.19-6). The map draws the difference's own contours
+(`plot.data.grid_contours`), and the first run's arrows and streamlines, as a saved figure does; it draws no mesh, and
+its form offers none. The
 saved data hold the cells' edges, `r_edges_nm` and `z_edges_nm`, beside their
 centres, `r_nm` and `z_nm`, because an area or an integral over them needs each cell's own widths. From that package, the project's **results**
 are one file, `results.yaml` (`nanopnp/results/v0.9`, the release that ships it: §8.2.7 G6; §8.2.47 AW1; §8.2.49 AY1; §8.2.53 BC7) beside the project file, holding no physics: the tree
