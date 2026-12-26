@@ -60,6 +60,11 @@ def _mesh(args: argparse.Namespace) -> int:
     from nanopnp.mesh.idealised import write_gated_msh
 
     out = _destination(args, ".msh")
+    if out.suffix.lower() != ".msh":
+        args.parser.error(
+            f"--out {out.name}: the mesh is written in Gmsh's format, whatever the file is called. "
+            "Give it a name that ends in .msh."
+        )
     if args.source == "reference":
         for flag, value in (("--maxh-nm", args.maxh_nm), ("--wall-h-nm", args.wall_h_nm)):
             if value is not None:

@@ -238,6 +238,22 @@ def test_ver32_a_geometry_file_plots_and_a_structures_region_is_not_meshed(
     assert "structure" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("name", ["pore.vol", "pore"])
+def test_ver32_mesh_refuses_a_name_of_another_format(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str
+) -> None:
+    # Gmsh's text in a file named as a Netgen one is refused by whatever reads it next.
+    geometry = tmp_path / "pore.yaml"
+    assert main(["geometry", "cylinder", "--out", str(geometry)]) == EXIT_OK
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as refused:
+        main(["mesh", str(geometry), "--out", str(tmp_path / name)])
+    assert refused.value.code == EXIT_USAGE
+    said = capsys.readouterr().err
+    assert f"--out {name}:" in said and "ends in .msh" in said
+    assert not (tmp_path / name).exists()
+
+
 # VER-10
 def test_ver32_mesh_failing_the_quality_gate_exits_four_and_leaves_no_file(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
