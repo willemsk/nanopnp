@@ -1,6 +1,6 @@
 # WP8.17 — The guided route and the full guide
 
-**Status: delivered, 25 December 2026.** Written by Opus 5.6 at xhigh, for speed: the author's pick over the
+**Status: delivered, 26 December 2026.** Written by Opus 5.6 at xhigh, for speed: the author's pick over the
 recommended Fable 5.2 at high (RUL-p927-1, RUL-p927-2). One helper drafted and finished it, resumed twice with the
 author's answers; a fresh helper on Fable 5.2 at high, the author's pick, fixed the eleven findings of its review
 ([the report](../../code_reviews/wp8.17.md)), and one on Sonnet 5.6 at high, the author's pick, brought it in line with
@@ -16,9 +16,10 @@ empty table, plot, map and molecule holds the button of its next action. A PQR f
 deleted with its runs kept until a clean-up (WB-153), a new physics model holds the published corrections (WB-154), and
 a copy brought into another project forgets its parent (WB-155). The guide has a page for each suite and one for the
 route. VER-126 (a) to (q) hold in the files under *Verification*, and the states meet every mark of criterion 4
-([the audit](../../design/audit/wp8.17.json); [the criteria](../../design/audit/wp8.17-criteria.md)). Parts 1 and 2 are
-reviewed ([part 1's report](../../code_reviews/wp8.17-2.md); [part 2's](../../code_reviews/wp8.17-3.md)). Every review
-item of the status line is fixed. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists.
+([the audit](../../design/audit/wp8.17.json); [the criteria](../../design/audit/wp8.17-criteria.md)). The author kept
+all 16 cards of the digest ([the record](../../design/reviews/2026-12-26-route.md)). Parts 1 and 2 are reviewed
+([part 1's report](../../code_reviews/wp8.17-2.md); [part 2's](../../code_reviews/wp8.17-3.md)). Every review item of the
+status line is fixed. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.17 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -569,7 +570,7 @@ Part 3. Items 22 to 26 are the author's additions (RUL-8.17-7 to RUL-8.17-9). It
   with the walk of WCAG 2.2's criteria that the route's layer meets; the review items of the status line closed;
   `changelog.d/wp8.17.md`; the phase plan's entry and this plan's Outcomes (D13); done when the code and review say so.
   **Executor:** main
-- [ ] 21. The digest (`/np-gui publish`) (D13); done when its marks are collected. **Executor:** main
+- [x] 21. The digest (`/np-gui publish`) (D13); done when its marks are collected. **Executor:** main
 
 ### Verification
 
