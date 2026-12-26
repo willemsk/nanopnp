@@ -20,7 +20,7 @@ const RULES = `
 .np-views-offers { border-inline-end: 1px solid var(--line); }
 @container equations (width < 640px) {
   .np-views-composer { grid-template-columns: minmax(0, 1fr); overflow: auto; align-content: start; }
-  .np-views-composer .np-views-cards, .np-views-composer .np-views-offers { overflow: visible; }
+  .np-views-composer .np-views-cards, .np-views-composer .np-views-offers { min-height: auto; overflow: visible; }
   .np-views-offers { border-inline-end: 0; border-block-end: 1px solid var(--line); }
 }
 .np-views-cards:focus-visible, .np-views-offers:focus-visible {
@@ -60,7 +60,7 @@ const RULES = `
 .np-views-term {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 2px 8px;
   border: 1px solid var(--control-edge); border-radius: var(--radius); background: var(--panel); color: var(--ink);
-  font: inherit; font-size: var(--text-sm, 13px); cursor: pointer;
+  font: inherit; font-size: var(--text-sm, 13px); cursor: pointer; scroll-margin: 6px;
 }
 .np-views-term svg { flex: none; width: 14px; height: 14px; }
 .np-views-term[aria-pressed="true"] { background: var(--sel); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -508,11 +508,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       ...(scene.lists ?? []).map((each) => listed(workbench, each.title, each.items)),
       ...(scene.tables ?? []).map((each) => tabled(workbench, each)),
     ]);
-    // The term whose button held the focus holds it again, wherever it now stands. The view stays where it is, but
-    // for a term that has crossed between the columns, which is brought into sight.
+    // The term whose button held the focus holds it again, wherever it now stands. It keeps its place in the window
+    // where what stands above it grew or shrank, as the column does above the equations in a narrow view, and a term
+    // that has crossed between the columns is brought into sight.
     const at = document.activeElement;
     const slot = at instanceof HTMLElement && composer.contains(at) ? at.closest<HTMLElement>("[data-slot]") : null;
     const from = slot !== null && column.contains(slot) ? column : list;
+    const stood = slot?.getBoundingClientRect().top ?? 0;
     const scrolled = [list, column, composer].map((each) => [each, each.scrollTop] as const);
     list.replaceChildren(...parts);
     column.replaceChildren(...added);
@@ -522,7 +524,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const named = `[data-slot="${CSS.escape(slot.dataset.slot)}"] button`;
       const now = [list, column].map((each) => each.querySelector<HTMLElement>(named)).find((each) => each !== null);
       now?.focus({ preventScroll: true });
-      if (now && !from.contains(now)) now.scrollIntoView({ block: "nearest" });
+      const stands = now?.closest("[data-slot]");
+      if (stands && from.contains(stands)) {
+        for (const each of [from, composer]) each.scrollTop += stands.getBoundingClientRect().top - stood;
+      }
+      now?.scrollIntoView({ block: "nearest" });
     }
     latex = scene.blocks.map((each) => each.latex).filter((each) => each !== "");
     blocks = latex.length;
