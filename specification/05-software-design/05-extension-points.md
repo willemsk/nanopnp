@@ -98,7 +98,10 @@ apart from one that handed such a model a constant (FR-16, FR-25).
 A single term comes through the door `term` (FR-40; RUL-8.18-1): a case adds it to a coupled model by naming it in
 `physics.terms` (§5.3.1's NOTE on it), beside the terms of any other package. One name is one term. The door SHALL refuse a
 term with no display record, a name already registered, and a name that a registered coupled model gives to another
-term; and a variant SHALL be refused an added term whose name the door has given to another term. Both SHALL refuse a
+term; and a variant SHALL be refused an added term whose name the door has given to another term. A variant SHALL also be
+refused an added term that its base cannot have in force under any setting, as `pnp`, which never solves the flow, cannot a
+force, in a refusal that names the term, the base and the reason; a term that one setting alone keeps out, as a force in a
+variant of `pnp-ns` with the flow off, is accepted (RUL-8.18-3). Both SHALL refuse a
 term whose display record has another name than the term, because a case and the equations name it by one. A package may
 register one term singly and in a variant, in either order. The door asks for no statement of where the term fits,
 because its slots tell (§5.4.4).

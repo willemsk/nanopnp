@@ -565,7 +565,7 @@ fix is written here once the author has chosen it.
   `tests/tier1/gui/test_gui_physics_side.py` and
   `uv run just web-test tests/views/equations.test.ts tests/suites/physics.test.ts` pass and, `ci`,
   `tests/gui/suites/test_gui_physics.py` and `tests/gui/views/test_gui_views_others.py`. **Executor:** main
-- [ ] 18. A variant refuses a term that can never fit its base (D14; RUL-8.18-3): `physics/registry.py`; VER-127 (d),
+- [x] 18. A variant refuses a term that can never fit its base (D14; RUL-8.18-3): `physics/registry.py`; VER-127 (d),
   §5.5's NOTE on the door, `docs/guide/extensions.md`; done when `tests/tier1/physics/test_composition.py`,
   `tests/tier1/pipeline/test_case_terms.py`, `tests/tier1/pipeline/test_extensions.py` and
   `tests/tier1/gui/test_gui_physics_side.py` pass. **Executor:** main
