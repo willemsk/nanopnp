@@ -1932,8 +1932,16 @@ def run_state(
     return "blocked", "stopped"
 
 
+# Whether a path takes a list of words, as a composed model's terms.
+def _takes_words(path: str) -> bool:
+    return path in FIELDS and FIELDS[path].kind == "list" and bool(options_at(path))
+
+
 # The words a path takes, or None: a study's file may write a key that is no path of a case.
 def _words_at(path: str) -> tuple[str, ...] | None:
+    if _takes_words(path):
+        # No one of them is the value.
+        return None
     try:
         return options_at(path)
     except UnknownCasePathError:
@@ -1945,6 +1953,10 @@ def _typed(path: str, value: object, look: Look, unit: str | None = None) -> obj
     # unit is read in the field's, or in ``unit``, a swept variable's; any other text is an
     # expression, as `v` or `2 * v`.
     symbol = path_symbol(path) if unit is None else unit_symbol(unit)
+    if isinstance(value, str) and _takes_words(path):
+        # As YAML writes a list, or as its box shows one: its members with commas between.
+        found = parsed(value)
+        return found if isinstance(found, list) else [each.strip() for each in value.split(",")]
     if isinstance(value, str) and not _words_at(path):
         try:
             return number_typed(value, path, unit)

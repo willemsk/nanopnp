@@ -513,9 +513,9 @@ def _needs_none(body: Mapping[str, Any], location: Path) -> bool:
         if model is None:
             model = schema_default(_MODEL)[1]
         return LADDER_STRATEGY not in declaration(str(model), terms).strategies
-    except (NanopnpError, OSError, ValueError):
-        # A file that is refused, or an installed package's model that is not here: the study's
-        # problem, said there.
+    except (NanopnpError, OSError, TypeError, ValueError):
+        # A file or a list of terms that is refused, or an installed package's model that is not
+        # here: the study's problem, said there.
         return False
 
 

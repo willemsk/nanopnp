@@ -675,7 +675,7 @@ class PhysicsModel(BuiltModel):
             return out[0]
         if control is not None and control.by == "switch" and not self.shown(str(control.path)):
             return f"{_label(str(control.path))} is off."
-        listed = self.shown(TERMS_PATH)
+        listed = self.listed()
         if control is not None and listed is not None and term.name not in listed:
             return "Not among this model's terms."
         if term.correction is not None and self.shown(term.correction) == "none":
@@ -710,11 +710,16 @@ class PhysicsModel(BuiltModel):
             return {}
         return {control.term.name: control for control in controls(name)}
 
+    def listed(self) -> list[str] | None:
+        """Return the names in the model's list of terms, or None where the file holds no list."""
+        found = self.shown(TERMS_PATH)
+        return [str(each) for each in found] if isinstance(found, list) else None
+
     def terms(self) -> tuple[KernelTerm, ...]:
         """Return the shown model's own terms with a display, then each its list adds to them."""
         own = declaration(str(self.shown(MODEL))).kernel_terms
         held = {term.name for term in own}
-        listed = self.shown(TERMS_PATH) or ()
+        listed = self.listed() or ()
         added = (each.term for each in self.controls().values() if each.term.name not in held)
         return (
             *(term for term in own if term.display is not None),
@@ -788,7 +793,8 @@ class PhysicsModel(BuiltModel):
                 for record in SWITCHES
                 if record.name in options
             }
-            listed = {} if self.shown(TERMS_PATH) is None else {"terms": self.shown(TERMS_PATH)}
+            terms = self.listed()
+            listed = {} if terms is None else {"terms": terms}
             return build_case_model(name, electrolyte, STAND_IN_M, {**switches, **listed})
         except REFUSED:
             return None

@@ -880,7 +880,9 @@ def _check_terms(document: CaseDocument) -> None:
         composed(document.physics.model, document.physics.terms)
     except InvalidValueError as error:
         raise CaseValidationError(
-            str(error), case_paths=(TERMS_PATH, "physics.model"), rule=error.rule
+            str(error),
+            case_paths=tuple(dict.fromkeys((*error.case_paths, "physics.model"))),
+            rule=error.rule,
         ) from error
 
 
