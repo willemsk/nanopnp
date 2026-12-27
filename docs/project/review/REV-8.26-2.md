@@ -3,8 +3,8 @@ id: REV-8.26-2
 title: A form's labels do not explain their terms on hover
 area: interface
 severity: low
-status: open
-ruling: 'none; the author''s pin on WP8.26''s round 2, the card outline-form: a wish, not yet planned'
+status: deferred
+ruling: 'none; the author''s pin on WP8.26''s round 2, the card outline-form: a wish. Deferred to the project''s re-plan (RUL-8.19-4)'
 ---
 
 # REV-8.26-2: a form's labels do not explain their terms on hover
@@ -26,3 +26,6 @@ link from the glossary's entry to the guide's section where one exists. It walks
 technical terms its labels name, writes their glossary entries, and then folds the rule into WB-72 in
 `docs/design/workbench.md` and the GUI reviewer's checklist (RUL-p801-5). The changed form must keep REV-8.14-2's
 fix in view, since both touch `Form.tsx`.
+
+*Carried* (27 December 2026). The author deferred this to the project's re-plan (RUL-8.19-4). Help on a form's labels
+opens with a design round, so it is not built at the close. The project's re-plan holds it next.

@@ -3,8 +3,8 @@ id: REV-8.16-4
 title: Every aspect of a plot to be customised, where a few can be set today
 area: interface
 severity: low
-status: open
-ruling: 'none; the author''s note on WP8.16''s digest, round 1, the card contours: a review item for a later package on plotting, not yet planned'
+status: deferred
+ruling: 'none; the author''s note on WP8.16''s digest, round 1, the card contours: a review item for a later package on plotting. Deferred to the project''s re-plan (RUL-8.19-4)'
 ---
 
 # REV-8.16-4: customising every aspect of a plot
@@ -51,3 +51,6 @@ package can take the four.
 *Recommendation:* ask the author at the next plan which aspects come first. Keep each one in the plot's group in
 `results.yaml`, so that the view, *Copy Python*, the notebook and a saved figure draw the same, and give each a default
 that changes no plot of today.
+
+*Carried* (27 December 2026). The author deferred this to the project's re-plan (RUL-8.19-4). Customising a plot opens
+with a design round, so it is not built at the close. The project's re-plan holds it next.

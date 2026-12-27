@@ -3,8 +3,8 @@ id: REV-8.32-5
 title: VER-103 (y)'s margin on CI is nearly all subpixel text
 area: verification
 severity: low
-status: open
-ruling: 'none; left by WP8.32''s review, finding 20'
+status: fixed
+ruling: 'none; left by WP8.32''s review, finding 20. Closed by record at WP8.19''s item 55'
 ---
 
 # REV-8.32-5: VER-103 (y)'s margin on CI is nearly all subpixel text
@@ -17,3 +17,6 @@ by subpixels, so more text on the screen can turn the case red again. The cloud 
 
 *Recommendation:* start the suite's browser with `--disable-lcd-text` in `BROWSER_ARGS`
 (`tests/gui/gui_server.py`), in a chore. The limit then stands and measures the picture alone.
+
+*Closed* (27 December 2026). WP8.19's plan closes this by record, because the tree already holds the recommended change:
+`BROWSER_ARGS` in `tests/gui/gui_server.py` holds `--disable-lcd-text`. Nothing is left for anyone to do.

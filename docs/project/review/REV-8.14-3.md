@@ -3,8 +3,8 @@ id: REV-8.14-3
 title: The layer list takes much of the form's height for what it holds
 area: interface
 severity: low
-status: open
-ruling: 'none; the author''s pin on WP8.14''s round 3, the card layered: looked into later, not yet planned'
+status: deferred
+ruling: 'none; the author''s pin on WP8.14''s round 3, the card layered: looked into later. Deferred to the project''s re-plan (RUL-8.19-4)'
 ---
 
 # REV-8.14-3: the layer list takes much of the form's height for what it holds
@@ -25,3 +25,6 @@ row (its visibility, what it draws, a swatch of its colour and its style), opene
 other values, and shows *Residues or chain* and *One colour* only where the layer reads them. Its design goes to the
 author as a choice panel before it is built (`/np-gui`), since the author asks for a list that is lean yet keeps every
 feature.
+
+*Carried* (27 December 2026). The author deferred this to the project's re-plan (RUL-8.19-4). A leaner layer list opens
+with a design round, so it is not built at the close. The project's re-plan holds it next.

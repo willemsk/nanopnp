@@ -3,8 +3,8 @@ id: REV-8.12-7
 title: Each drawing lists its own materials; a material system of its own is wanted
 area: interface
 severity: low
-status: open
-ruling: 'none; the author''s direction on WP8.12''s round 2, the card revolved: a material system brainstormed with the author and built in a package of its own, not yet planned'
+status: deferred
+ruling: 'none; the author''s direction on WP8.12''s round 2, the card revolved: a material system brainstormed with the author and built in a package of its own. Deferred to the project''s re-plan (RUL-8.19-4)'
 ---
 
 # REV-8.12-7: Each drawing lists its own materials; a material system of its own is wanted
@@ -27,3 +27,6 @@ edges, and colours a material the field does not map, keeps its own follow-up ch
 *Recommendation:* a package of its own, added by `/np-plan amend 8` once the author asks for it, that opens with a
 design round brainstorming a material system with the author (where a material's look is set once, how a view
 overrides it, and how the model's domains name their materials), then builds the chosen system into the shared views.
+
+*Carried* (27 December 2026). The author deferred this to the project's re-plan (RUL-8.19-4). A material system opens
+with a design round, so it is not built at the close. The project's re-plan holds it next.
