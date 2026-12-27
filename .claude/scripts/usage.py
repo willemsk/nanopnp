@@ -17,6 +17,14 @@ of its sub-agents beside it, and prints one Markdown line for a report or a pull
   message) and the answered ``AskUserQuestion`` calls.
 - **Tokens** count each API message once, by model, over the main transcript and its sub-agents':
   the output tokens, thinking included, and the input read from the prompt cache.
+- **Steps** split those tokens into plan, build, review, ship and other, for ``--json``, the log and
+  ``--summary``. A sub-agent's step is its agent's, ``agentType`` in ``<stem>.meta.json`` beside its
+  transcript: ``np-planner``, ``np-builder``, ``np-reviewer`` or ``np-shipper``. One with a
+  ``parentAgentId`` there takes its parent's step, and any other the main session's step at the
+  time of its own first message. The main session is in "other" until it runs ``/np-plan``,
+  ``/np-implement`` or ``/np-ship``, calls the ``code-review`` skill (review) or starts one of those
+  four agents. ``/np-carry`` changes nothing, and any other ``/np-`` command gives "other". The
+  message that makes a call counts in the step before it.
 
 The window opens at the last prompt that ran an ``/np-`` command, or at the ``/compact`` typed just
 before it; at ``--since`` (an ISO time, or a
@@ -34,7 +42,9 @@ push gate and commits the line, so no session reports its cost (RUL-p771-1).
 ``--summary [<branch>]`` sums a branch's log, taking each session's last line as its total and,
 on the branch checked out, the running session's measure in place of its last line; it names each
 first window of ``/np-implement`` over the reading limit: the ship's line for the pull request and
-the plan.
+the plan. After the "Measured" line it prints the tokens of each step by model, on a line that
+starts "By step:". A log line that was written without steps is left out of those sums, and the
+line ends with how many sessions gave none.
 
 ``--reading`` measures instead what each window that an ``/np-`` command opens read before its first
 ``Edit``, ``Write`` or ``NotebookEdit`` (§8.2.50 AZ9): the words of project text (instructions,
@@ -100,6 +110,14 @@ NP_COMMAND = re.compile(r"(?<![\w.])/(np-[\w-]+)")
 RUNS_CLAUSE = re.compile(
     r"\buv run (?:-\S+ )*\S*clause\.py\b|\bpython3? \S*clause\.py\b|\bjust clause\b"
 )
+STEPS = ("plan", "build", "review", "ship", "other")
+AGENT_STEPS = {
+    "np-planner": "plan",
+    "np-builder": "build",
+    "np-reviewer": "review",
+    "np-shipper": "ship",
+}
+COMMAND_STEPS = {"np-plan": "plan", "np-implement": "build", "np-ship": "ship"}
 
 
 def _transcript(*, own: bool = False) -> Path | None:
@@ -173,8 +191,88 @@ def _subagents(path: Path) -> list[Path]:
     return sorted((path.parent / path.stem / "subagents").glob("*.jsonl"))
 
 
+def _step_after(event: dict[str, Any]) -> str | None:
+    # The step that an event of the main transcript moves the session to, or None.
+    if _typed(event):
+        command = _np_command(_text((event.get("message") or {}).get("content")))
+        if command is None or command.group(1) == "np-carry":
+            return None
+        return COMMAND_STEPS.get(command.group(1), "other")
+    step = None
+    for block in _blocks(event):
+        if block.get("type") != "tool_use":
+            continue
+        given = block.get("input") or {}
+        if block.get("name") == "Skill" and given.get("skill") == "code-review":
+            step = "review"
+        elif block.get("name") == "Agent":
+            step = AGENT_STEPS.get(str(given.get("subagent_type")), step)
+    return step
+
+
+def _step_at(changes: list[tuple[float, str]], time: float) -> str:
+    return next((step for changed, step in reversed(changes) if changed < time), "other")
+
+
+def _helper_step(
+    transcript: Path, changes: list[tuple[float, str]], below: frozenset[Path] = frozenset()
+) -> str:
+    try:
+        meta = json.loads(transcript.with_suffix(".meta.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        meta = None
+    meta = meta if isinstance(meta, dict) else {}
+    if parent := meta.get("parentAgentId"):
+        above = transcript.with_name(f"agent-{parent}.jsonl")
+        if above.is_file() and above not in below:
+            return _helper_step(above, changes, below | {transcript})
+    if step := AGENT_STEPS.get(str(meta.get("agentType"))):
+        return step
+    # Its own first message: the attachments before it can carry the main session's earlier times.
+    first = next(
+        (e["_t"] for e in _events(transcript) if e.get("type") in ("user", "assistant")), None
+    )
+    return "other" if first is None else _step_at(changes, first)
+
+
+def _by_model(tokens: Counter[tuple[str, str]]) -> dict[str, dict[str, int]]:
+    return {
+        model: {kind: tokens[model, kind] for kind in ("out", "cached")}
+        for model in sorted({model for model, _ in tokens})
+    }
+
+
+def _spent(path: Path, start: float) -> dict[str, Any]:
+    # The tokens by model, and by step and model. One pass counts both, so the steps add up.
+    # The whole main transcript sets the steps, because a window can open in the middle of one.
+    changes = [(event["_t"], step) for event in _events(path) if (step := _step_after(event))]
+    tokens: Counter[tuple[str, str]] = Counter()
+    steps: dict[str, Counter[tuple[str, str]]] = {step: Counter() for step in STEPS}
+    seen: set[str] = set()
+    for transcript in [path, *_subagents(path)]:
+        helper = None if transcript == path else _helper_step(transcript, changes)
+        for event in _events(transcript):
+            message = event.get("message") or {}
+            usage, key = message.get("usage"), message.get("id") or event.get("uuid")
+            if event.get("type") != "assistant" or not usage or key in seen or event["_t"] < start:
+                continue
+            seen.add(key)
+            model = str(message.get("model", "unknown"))
+            step = helper or _step_at(changes, event["_t"])
+            for kind, field in (("out", "output_tokens"), ("cached", "cache_read_input_tokens")):
+                tokens[model, kind] += usage.get(field) or 0
+                steps[step][model, kind] += usage.get(field) or 0
+    return {
+        "tokens": _by_model(tokens),
+        "steps": {step: _by_model(used) for step, used in steps.items() if used},
+    }
+
+
 def measure(path: Path, start: float) -> dict[str, Any]:
-    """Return the sessions, agent hours, touches and tokens by model of ``path`` from ``start``."""
+    """Return the sessions, agent hours, touches and tokens of ``path`` from ``start``.
+
+    The tokens are given by model, and again by step and model.
+    """
     events = [event for event in _events(path) if event["_t"] >= start]
     asked = {
         block["id"]
@@ -203,27 +301,12 @@ def measure(path: Path, start: float) -> dict[str, Any]:
     opening = next((event for event in events if _typed(event)), None)
     if opening is not None and "<command-name>/compact" in json.dumps(opening):
         sessions -= 1
-    tokens: Counter[tuple[str, str]] = Counter()
-    seen: set[str] = set()
-    for transcript in [path, *_subagents(path)]:
-        for event in _events(transcript):
-            message = event.get("message") or {}
-            usage, key = message.get("usage"), message.get("id") or event.get("uuid")
-            if event.get("type") != "assistant" or not usage or key in seen or event["_t"] < start:
-                continue
-            seen.add(key)
-            model = str(message.get("model", "unknown"))
-            tokens[model, "out"] += usage.get("output_tokens") or 0
-            tokens[model, "cached"] += usage.get("cache_read_input_tokens") or 0
-    models = sorted({model for model, _ in tokens})
     return {
         "sessions": sessions,
         "helpers": sum(1 for run in helpers if run),
         "agent_hours": round(seconds / 3600, 1),
         "touches": touches,
-        "tokens": {
-            model: {kind: tokens[model, kind] for kind in ("out", "cached")} for model in models
-        },
+        **_spent(path, start),
     }
 
 
@@ -372,12 +455,28 @@ def _page_events(path: Path) -> dict[str, list[dict[str, Any]]]:
             }
             if "isMeta" in inner:
                 event["isMeta"] = inner["isMeta"]
+            if "tool_use_result" in inner:
+                # A page's name for a transcript's ``toolUseResult``.
+                event["toolUseResult"] = inner["tool_use_result"]
             key = raw[kind].get("uuid") or f"{inner['timestamp']}{json.dumps(event['message'])}"
             found.setdefault(session, {})[key] = event
     return {
         session: sorted(events.values(), key=lambda event: event["_t"])
         for session, events in found.items()
     }
+
+
+def _paged(pages: list[Path]) -> dict[str, list[dict[str, Any]]]:
+    # Several agents can page one session, so the events of one session are merged.
+    sessions: dict[str, list[dict[str, Any]]] = {}
+    for page in pages:
+        for session, events in _page_events(page).items():
+            merged = {
+                json.dumps(event, sort_keys=True): event
+                for event in [*sessions.get(session, []), *events]
+            }
+            sessions[session] = sorted(merged.values(), key=lambda event: event["_t"])
+    return sessions
 
 
 def _np_command(text: str) -> re.Match[str] | None:
@@ -552,11 +651,30 @@ def main() -> int:
     return 0
 
 
-def _line(label: str, result: dict[str, Any]) -> str:
-    spend = ", ".join(
+def _spend(tokens: dict[str, dict[str, int]]) -> str:
+    return ", ".join(
         f"{model} {use['out'] / 1e6:.2f} M out, {use['cached'] / 1e6:.0f} M cached"
-        for model, use in result["tokens"].items()
+        for model, use in tokens.items()
     )
+
+
+def _step_line(entries: list[dict[str, Any]]) -> str:
+    logged = [entry["steps"] for entry in entries if "steps" in entry]
+    if not logged:
+        return "By step: not logged"
+    spent: dict[str, Counter[tuple[str, str]]] = {step: Counter() for step in STEPS}
+    for steps in logged:
+        for step, models in steps.items():
+            for model, use in models.items():
+                spent[step].update({(model, kind): count for kind, count in use.items()})
+    parts = "; ".join(f"{step}: {_spend(_by_model(used))}" for step, used in spent.items() if used)
+    missing = len(entries) - len(logged)
+    note = f"; {missing} of {_count(len(entries), 'session')} gave no steps" if missing else ""
+    return f"By step: {parts or 'no tokens'}{note}"
+
+
+def _line(label: str, result: dict[str, Any]) -> str:
+    spend = _spend(result["tokens"])
     helpers = f"{_count(result['helpers'], 'sub-agent')}, " if result["helpers"] else ""
     return (
         f"Measured ({label}): {_count(result['sessions'], 'session')}, {helpers}"
@@ -584,13 +702,7 @@ def _windows(
     claude_md = len((ROOT / "CLAUDE.md").read_text(encoding="utf-8").split())
     sessions: dict[str, list[dict[str, Any]]] = {}
     if pages:
-        for page in pages:
-            for session, events in _page_events(page).items():
-                merged = {
-                    json.dumps(event, sort_keys=True): event for event in sessions.get(session, [])
-                }
-                merged.update({json.dumps(event, sort_keys=True): event for event in events})
-                sessions[session] = sorted(merged.values(), key=lambda event: event["_t"])
+        sessions = _paged(pages)
     else:
         found = transcript or _transcript()
         if found is None:
@@ -677,11 +789,9 @@ def _main_summary(branch: str | None) -> int:
         for key in ("sessions", "helpers", "touches")
     }
     total["agent_hours"] = round(sum(entry["agent_hours"] for entry in last.values()), 1)
-    total["tokens"] = {
-        model: {kind: tokens[model, kind] for kind in ("out", "cached")}
-        for model in sorted({model for model, _ in tokens})
-    }
+    total["tokens"] = _by_model(tokens)
     print(_line(branch, total))
+    print(_step_line(list(last.values())))
     # The limit binds the first window of /np-implement, a helper's included (§8.4.4).
     over = [
         window

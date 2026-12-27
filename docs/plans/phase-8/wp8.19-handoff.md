@@ -1,9 +1,9 @@
-# WP8.19 hand-off, implement, part 3 up to item 45's worker
+# WP8.19 hand-off, implement, part 3 closed
 
-- **Step:** Implement. Part 3 of the stack (D2), on `claude/loving-ride-9az0rw-part3`: items 41 to 44 and 46 are ticked.
-  Item 45 is with a Sonnet worker, handed back as `WORKER`; item 47 closes the part.
-- **Done:** `git log --grep "WP8.19 item 4[12346]"`, one commit an item.
-- **Measured:** in the review items' files and the plan's Outcomes.
+- **Step:** Implement. Part 3 of the stack (D2), on `claude/loving-ride-9az0rw-part3`, is built: items 41 to 47 are
+  ticked, and its pull request is written for the main session to open. Part 4 is next and has no branch yet.
+- **Done:** `git log --grep "WP8.19 item 4[1-7]"`.
+- **Measured:** in the review items' files, the plan's Outcomes and the pull request's *Measured*.
 - **Decided,** for every helper until part 4 ends:
   - The author is away since the evening of 26 December and wrote: "I will go to bed now. Work autonomously. Take
     decisions using your best judgement, and in the long-term usability and maintainability of the program." An `ASK` is
@@ -37,11 +37,8 @@
   - A render of the whole pore builds it for 12 minutes, a `RUN`. `NANOPNP_GUI_CACHE=<folder>` with a pore cut by
     `.git/np-item38/cutpore.py` in `<folder>/wp8.08/pore-<digest>` takes 18 s; `outline-measured` fails on it.
 - **Open:** nothing.
-- **Next:** Check item 45's commit: run `uv run .claude/scripts/usage.py --summary claude-loving-ride-9az0rw-part2` and
-  `session_events.py` as REV-p927-1 and REV-p927-2 now say, and tick item 45. Then item 47:
-  - Run `uv run pytest tests/tier1/architecture/test_worker_ended.py tests/tier1/validation/test_error_base.py
-    tests/tier1/architecture/test_layering.py tests/tier1/api/test_public_api.py`.
-  - The pull request's body is drafted in `.git/wp8.19-p3/np-pr.md`. Fill its two `<ITEM 45: …>` places, copy it to
-    `.git/np-pr.md`, write `claude/loving-ride-9az0rw-part2` to `.git/np-pr-base`, and to `.git/np-pr-title`
-    `feat: WP8.19 — The close of Phase 8: the tooling of tests and sessions (part 3 of 4)`.
-  - Tick item 47, name part 4's start (item 59, then item 48) in this note, and hand back `DONE` with `land: yes`.
+- **Next:** On part 4's branch, `claude/loving-ride-9az0rw-part4`:
+  1. Write item 59 into the plan, before item 48, with its line in `specification/history/wp8.19-the-close.md` and D2's
+     row (part 4: items 48 to 59), then build it: the two findings above, each first shown by a failing test.
+  2. Item 48: hand back the audit run as `RUN` (`alone: no`), with the first block of *The two runs* in the plan's
+     *Implementation details*.

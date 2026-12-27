@@ -762,12 +762,12 @@ without a root are under `src/nanopnp/`.
   > 25 December 2026 that was tried ([REV-8.28-2](../../project/review/REV-8.28-2.md)).
 - [x] 44. `.claude/scripts/gui/shoot.cjs`, `digest.py` and `digest.tpl.html`: a try card's animated picture
   (D10; REV-p782-1); done when the code and review say so. **Executor:** main
-- [ ] 45. `.claude/scripts/usage.py`, tokens by step, and `.claude/scripts/session_events.py`, new (D10;
+- [x] 45. `.claude/scripts/usage.py`, tokens by step, and `.claude/scripts/session_events.py`, new (D10;
   REV-p927-1, REV-p927-2); done when the code and review say so. **Executor:** `general-purpose` on Sonnet at
   high effort
 - [x] 46. REV-p1058-1's comparison written into its file, from `usage.py --summary` of WP8.17's and WP8.18's
   branches (D10); done when the code and review say so. **Executor:** main
-- [ ] 47. Close part 3 (D2); done when it lands and its pull request is open. **Executor:** main
+- [x] 47. Close part 3 (D2); done when it lands and its pull request is open. **Executor:** main
 
 **Part 4: the close.**
 
