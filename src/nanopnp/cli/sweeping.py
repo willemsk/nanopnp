@@ -31,6 +31,9 @@ def _sweep(args: argparse.Namespace) -> int:
 
     if args.action == "run":
         _refuse_unread_options(args, args.parser)
+    if args.action == "collect":
+        # The members' records beside the plan hold all that a dataset needs: no store is read.
+        return _sweep_collect(args, read_plan(args.plan), Path(args.plan).parent)
     store = Store(args.store, runs=getattr(args, "runs", None))
     if args.action == "plan":
         plan = plan_from_document(args.document, check_meshes=not args.no_mesh_check)
@@ -109,8 +112,6 @@ def _sweep(args: argparse.Namespace) -> int:
 
     plan = read_plan(args.plan)
     directory = Path(args.plan).parent
-    if args.action == "collect":
-        return _sweep_collect(args, plan, directory)
     return _sweep_run(args, plan, directory, store=store)
 
 
@@ -436,9 +437,6 @@ def register(subparsers: Subparsers) -> None:
 
     collector = _common(actions.add_parser("collect", help="Build the dataset from the members."))
     collector.add_argument("plan", type=Path, help="The plan file that 'sweep plan' wrote.")
-    collector.add_argument(
-        "--store", type=Path, default=None, help="The root of the artefact store."
-    )
     collector.add_argument("--csv", action="store_true", help="Also write the flat CSV export.")
     collector.set_defaults(handler=_sweep)
 

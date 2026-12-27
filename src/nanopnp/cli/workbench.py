@@ -154,6 +154,8 @@ def _project_to_open(args: argparse.Namespace, *, open_last: bool = True) -> Pat
                 f"`nanopnp project import {folder} <project folder>`.",
             )
         _refuse(args, f"{folder} is a file, not a project folder.")
+    # Asked before the project is made: a page that was never built then leaves no folder behind.
+    importlib.import_module("nanopnp.gui.workbench.app").require_built()
     if (folder / PROJECT_FILENAME).is_file():
         project = Project.open(folder)
     else:

@@ -381,6 +381,21 @@ def test_ver32_stage_export_help_imports_no_stage_module() -> None:
     assert "--export" in result.stdout and ".mrc" in result.stdout
 
 
+def test_gui_with_no_page_built_leaves_no_project_behind(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The command made the folder's project and then stopped on the page that was never built.
+    from nanopnp.core.paths import last_project
+
+    monkeypatch.setenv("NANOPNP_CONFIG", str(tmp_path / "config"))
+    monkeypatch.setattr("nanopnp.gui.workbench.app.require_built.__defaults__", (tmp_path,))
+    folder = tmp_path / "new"
+    assert main(["gui", "--no-browser", str(folder)]) != EXIT_OK
+    assert "front end is not built" in capsys.readouterr().err
+    assert not folder.exists()
+    assert last_project() is None
+
+
 GUI_ENTRY = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
 
 
