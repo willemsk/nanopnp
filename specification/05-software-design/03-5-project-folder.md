@@ -103,13 +103,15 @@ file's plane z = 0, whichever end is *cis* (WP8.19; RUL-8.19-8; VER-116 (a)). A 
 axis within 10⁻³ rad of level are refused. The preparation record holds the height that resulted and whether it was `typed` or the `file`'s.
 The workbench SHALL keep the height of a file from OPM, known by its name's ending `.opm.pdb.gz`, until the user types one, show the height that
 results, and keep the file's again where the typed one is removed; of any other file it takes the membrane's centre (WP8.19; VER-116 (n)).
+It SHALL warn where a file from OPM keeps its height and the membrane of the study that names the model is not centred at z = 0.
 A prepared structure (FR-37) names each chain by one character, as a PDB file's chain column holds one (WP8.19;
 REV-8.14-1; VER-116 (a)). Where every chain kept has a name of one character, the names stand. Otherwise each protein chain of the source
 file, those left out included, SHALL take a character of its own in file order, as stage 1's export gives them, and the
 preparation record's `chain_names` gives the source's name by character; a file of more than 62 such chains is refused. A molecular
 model that names a prepared file names its chains, `structure.source.chains`, as that file does. The workbench SHALL write them so in the
 write that names the file, show and tick them by the source file's names, and give them those names again where the model comes to name another file. It
-SHALL do the same, after that write, to the chains of each linked variant that holds chains of its own and reads the file through the model.
+SHALL do the same, in that write, to the chains of each linked variant that holds chains of its own and reads the file through the model, one
+refused for another value included; every file is written or none.
 A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
 `models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable
@@ -224,8 +226,9 @@ embeds alike; the manifest's hash covers neither and is unchanged, and its Input
 and hashes (RUL-8.12-8). A run read where its record was not written (`pipeline/run.py:read_run`) takes each input its
 case names under the folder its record names, less the run's place there, from the folder the run stands in, where
 the file is there, so a moved project's run reads the inputs copied into it; an input found only where the case
-names it is read there. The folder where the project stood is read from the paths of the store, the case and the
-models that the run recorded too, and the project is the one that the caller names, else the one above the path given
+names it is read there. The folder where the project stood is read from the paths of the store and the
+case that the run recorded too, and from its models' where its case names no project; a run that stands in its project where its record was
+written is read as its case names each input, one of another project included. The project is the one that the caller names, else the one above the path given
 for the run, else above the place that path leads to, so that a moved project whose `runs/`, and whose `store/`, are
 linked elsewhere has its runs read, and exported, from the inputs that it holds (REV-8.31-1). A sweep's member names its run folder absolute, which `ProjectRuns.member` reads as the
 project's own `runs/<folder>/<run>` of the same place where that holds a run record, and else as written, so a moved

@@ -312,6 +312,25 @@ def test_ver115_k_the_launcher_ends_marimo_and_its_child_once_its_pipe_closes(
         module._end(process)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a process that has gone names no tree there")
+def test_ver115_k_a_server_whose_launcher_was_killed_alone_is_ended_all_the_same(
+    tmp_path: Path, stand_in: Path
+) -> None:
+    # The end stopped at the launcher that had gone, so that Marimo and its kernels ran on.
+    process, _port, _token = module._start(tmp_path / "notebooks")
+    try:
+        started = stand_in / "started-0"
+        until(lambda: started.exists() and bool(started.read_text()), "the token read", READY_S)
+        child = psutil.Process(int(started.read_text(encoding="utf-8").split()[1]))
+        held = [child.parent(), child]
+        process.kill()
+        process.wait(STOP_S)
+        assert all(map(_runs, held))
+    finally:
+        module._end(process)
+    until(lambda: not any(map(_runs, held)), "both ended", STOP_S)
+
+
 def test_ver115_k_the_launcher_ends_where_marimo_ends_first(tmp_path: Path, stand_in: Path) -> None:
     # The workbench asks the launcher whether its server still stands.
     process, _port, _token = module._start(tmp_path / "notebooks")

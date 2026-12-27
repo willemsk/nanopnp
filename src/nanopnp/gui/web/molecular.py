@@ -16,8 +16,10 @@ from nanopnp.gui.web.molview import _chain_id, residues, titration_states
 from nanopnp.io.case import ChargeEdit, Membrane
 from nanopnp.io.models import ModelKind, read_model_file
 from nanopnp.io.project import INPUTS_FOLDER
+from nanopnp.io.resolved import parse_chains
 from nanopnp.structure.fetch import OPM_SUFFIX
 from nanopnp.structure.orient import (
+    MEMBRANE_OFF_NM,
     Placement,
     PoreAtoms,
     PreparationRecord,
@@ -343,6 +345,16 @@ class MolecularModel(BuiltModel):
         characters = {name: each for each, name in self._chain_names(file).items()}
         return renamed_chains(self.source_chains() if chains is None else chains, characters)
 
+    def renamed(self) -> dict[str, str]:
+        """Return the character of each chain that the prepared file holds under a new name."""
+        record = self.record()
+        kept = None if record is None else parse_chains(record.chains)
+        return {
+            name: here
+            for here, name in self._chain_names(self.source()).items()
+            if here != name and (kept is None or name in kept)
+        }
+
     def _chain_names(self, file: Path | None) -> Mapping[str, str]:
         # The names in the file a preparation reads, by the characters of one prepared from it.
         raw = self.raw_source()
@@ -526,16 +538,25 @@ class MolecularModel(BuiltModel):
         return found
 
     def membrane_warning(self, text: Shown) -> list[tuple[str, str]]:
-        """Warn where the prepared registration residues sit off the paired study's membrane."""
+        """Warn where the pore, or OPM's membrane with it, sits off the paired study's membrane."""
         record = self.record()
-        if record is None or record.registration_residues is None:
+        if record is None:
             return []
         membrane, study = self.membrane()
+        whose = f"study {study}'s membrane" if study is not None else "the default membrane"
+        centre = text(membrane.centre_z_nm, "nm")
+        if record.height == "file" and placed_in_membrane(Path(record.source.name)):
+            if abs(membrane.centre_z_nm) <= MEMBRANE_OFF_NM:
+                return []
+            said = (
+                f"The pore keeps its place in the OPM file, whose membrane is centred at z = 0, "
+                f"and {whose} is centred at {centre}. Centre the membrane at 0 in the continuum "
+                "model, or type a height in Centre, z and save."
+            )
+            return [(f"membrane-file-{membrane.centre_z_nm}", said)]
         off = record.off_membrane_nm(membrane.centre_z_nm)
         if off is None:
             return []
-        whose = f"study {study}'s membrane" if study is not None else "the default membrane"
-        centre = text(membrane.centre_z_nm, "nm")
         said = (
             f"The registration residues' centre is at z = {text(record.centroid_z_nm, 'nm')}"
             f" and {whose} is centred at {centre}, so the pore sits {text(abs(off), 'nm')} "

@@ -145,8 +145,9 @@ on the command line (or `nanopnp.structure.orient_pore()` in Python). It selects
 aligns the pore axis onto `z` with your chosen *cis* end (`"wider"` or `"narrower"`), optionally
 shifts a registration residue centroid to `z = 0`, and saves a `<output>.prepare.json` sidecar
 recording the input digest and every alignment decision. If your file already stands at the right
-height, add `--keep-height` (`keep_height=True` in Python): `z = 0` then stays where the pore axis
-crosses the file's own `z = 0`, whichever end you make *cis*. See `examples/06-pdb-to-mesh/prepare.py`
+height, add `--keep-height` (`keep_height=True` in Python): `z = 0` then stays where the pore axis,
+taken through the centroid of the C-alpha atoms you keep, crosses the file's own `z = 0`, whichever
+end you make *cis*. See `examples/06-pdb-to-mesh/prepare.py`
 for a worked example on ClyA (PDB `2WCD`).
 
 A PDB file names a chain by a single character. A biological assembly's file often uses longer names

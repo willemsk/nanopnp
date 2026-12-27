@@ -140,9 +140,7 @@ def _broken_off(who: str, what: str) -> str:
     )
 
 
-def _take(
-    answer: http.client.HTTPResponse, handle: IO[bytes] | gzip.GzipFile, who: str, what: str
-) -> None:
+def _take(answer: IO[bytes], handle: IO[bytes] | gzip.GzipFile, who: str, what: str) -> None:
     taken = 0
     while block := answer.read(_CHUNK):
         taken += len(block)
@@ -153,8 +151,9 @@ def _take(
                 "another program, then add it by hand."
             )
         handle.write(block)
-    # A read by blocks ends in silence where the connection closes short of the length promised.
-    if answer.length:
+    # A read by blocks ends in silence where the connection closes short of the length promised. The
+    # answer of a mirror's file:// address promises none.
+    if getattr(answer, "length", None):
         raise FetchError(_broken_off(who, what))
 
 

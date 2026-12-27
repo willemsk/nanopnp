@@ -87,6 +87,8 @@ type _Role = Literal["study", "sweep", "fork", "copy"]
 # The last stage a model of each kind builds alone; a kind without a row is built by its studies.
 BUILD_UPTO: Mapping[ModelKind, str] = {"molecular": "protonation", "continuum": "mesh"}
 
+_SOURCE, _CHAINS = "structure.source.path", "structure.source.chains"
+
 OWN_OUTLINE: tuple[str, ...] = ("geometry.pore", "inputs.profile", "inputs.mesh")
 """The values with which a continuum model draws its own pore, and reads no molecular model."""
 
@@ -844,6 +846,64 @@ class ProjectModels:
         body = self._edited(kind, name, values, defaults=defaults, resets=resets)
         self._checked_write(kind, name, body, edited=(*values, *defaults, *resets))
 
+    @_changing
+    def name_structure(
+        self, name: str, values: Mapping[str, FieldValue], renamed: Callable[[str], str]
+    ) -> None:
+        """Set a molecular model's structure file, and rename its variants' chains with it.
+
+        A linked variant that reads the file through the model keeps chains of its own in the
+        file's names, also where it is refused for another value. Every file is written or none.
+
+        Parameters
+        ----------
+        values
+            The model's ``structure.source.path`` and its chains, as :meth:`set_values` takes them.
+        renamed
+            Gives a value of ``structure.source.chains`` in the names of the file set.
+
+        Raises
+        ------
+        CaseValidationError
+            If the edited model or a fork of it is refused; nothing is written.
+        """
+        kind: ModelKind = "molecular"
+        body = self._edited(kind, name, values)
+        self._check_forks(kind, name, body)
+        staged: list[tuple[Path, Path]] = []
+        try:
+            staged.append(self._staged(kind, name, body, edited=tuple(values)))
+            for variant, own in self._linked_to(kind, name):
+                chains = _value_in(own, _CHAINS)
+                if _value_in(own, _SOURCE) is not None or not isinstance(chains, str):
+                    continue
+                here = renamed(chains)
+                if here != chains:
+                    _put(own, _CHAINS, here)
+                    # It selects the atoms it did, over the file not yet named: it is not read.
+                    staged.append(self._staged(kind, variant, own, check=False))
+            _replaced(staged)
+        finally:
+            for ready, _ in staged:
+                ready.unlink(missing_ok=True)
+        self._folder.add_to_index(kind, name)
+
+    def _linked_to(self, kind: ModelKind, name: str) -> list[tuple[str, dict[str, Any]]]:
+        # Each linked variant of a model, by name, with its own file's body; one refused included.
+        folder = self._folder
+        place = folder.path(kind, name).resolve()
+        found = []
+        for each in folder.names(kind):
+            try:
+                body = _body(folder.path(kind, each))
+                if _linked(body) and (
+                    folder.resolved(kind, str(body["variant_of"].get("model"))) == place
+                ):
+                    found.append((each, body))
+            except (ProjectError, OSError):
+                continue
+        return found
+
     def _edited(
         self,
         kind: ModelKind,
@@ -1436,6 +1496,18 @@ class ProjectModels:
             staged.unlink(missing_ok=True)
             raise
         return staged, location
+
+
+def _replaced(staged: Sequence[tuple[Path, Path]]) -> None:
+    # Each staged file put in its place; where one cannot be, those before it are put back.
+    before = [(place, place.read_bytes()) for _, place in staged]
+    for count, (ready, place) in enumerate(staged):
+        try:
+            ready.replace(place)
+        except OSError:
+            for put, content in before[:count]:
+                atomic_write_bytes(put, content)
+            raise
 
 
 def own_outline(body: Mapping[str, Any]) -> str | None:

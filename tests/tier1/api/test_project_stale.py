@@ -414,6 +414,31 @@ def _inputs(document: CaseDocument) -> list[Path]:
     return [Path(value) for value in input_paths(document).values() if Path(value).is_absolute()]
 
 
+def test_ver119_b_a_run_that_read_another_projects_input_is_read_from_there(
+    tmp_path: Path,
+) -> None:
+    # Both projects hold a file of the input's name, so a reader that took one for the other named
+    # an input that the run never read, with no word.
+    project, other = (Project.create(tmp_path / name) for name in ("project", "other"))
+    for each in (project, other):
+        each.import_case(Case.load(write_charged_tube(tmp_path / each.root.name / "tube")))
+        each.models.choose_physics(TUBE, "poisson")
+        shutil.copyfile(CORRECTIONS_DIR / "willems2020_nacl.yaml", each.root / SET)
+    other.models.set_value("physics", TUBE, "electrolyte.parameters", "../../inputs/salt.yaml")
+    with (project.root / SET).open("a", encoding="utf-8") as own:
+        own.write("# another file\n")
+    _study(project, TUBE, (TUBE, TUBE, TUBE))
+    named = yaml.safe_load(project.path("study", TUBE).read_text("utf-8"))
+    named["models"]["physics"] = str(other.path("physics", TUBE))
+    project.path("study", TUBE).write_text(yaml.safe_dump(named), "utf-8")
+    run = project.root / _run(project, TUBE)
+    read = other.root.resolve() / SET
+    assert read in _inputs(Session.read(run).document)
+    moved = Project.open(shutil.move(project.root, tmp_path / "moved"))
+    [run] = moved.runs.of(TUBE)
+    assert read in _inputs(Session.read(run).document)
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
 @pytest.mark.parametrize("far", [("runs",), ("runs", "store")], ids=["runs", "runs-and-store"])
 def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(

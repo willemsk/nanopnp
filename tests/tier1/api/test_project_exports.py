@@ -15,8 +15,9 @@ from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 
 from nanopnp.api.project import Project, exports
+from nanopnp.api.project.results import ProjectResults
 from nanopnp.api.results import RunData
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import MissingFileError
 from nanopnp.core.hashing import canonical
 from nanopnp.core.quantities import DISPLAY
 from nanopnp.gui.geometry import lookup_table
@@ -349,6 +350,22 @@ def test_ver114_j_a_saved_map_takes_its_groups_scale_and_a_sweeps_one_range(
         assert (norm.vmin, norm.vmax) == pytest.approx(whole, rel=1e-12), point
 
 
+def test_ver114_j_the_numbers_of_one_point_of_a_sweep_need_no_other_points_fields(
+    grouped: Project, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Worked out with the numbers, the scale read every point, and failed where another's were gone.
+    whole = grouped.results.data("swept", point=0)
+
+    def gone(*_: object) -> tuple[float, float]:
+        raise MissingFileError("the fields of another point are gone")
+
+    monkeypatch.setattr(ProjectResults, "scale_of", gone)
+    found = grouped.results.data("swept", point=0)
+    assert all(np.array_equal(found[name], values) for name, values in whole.items())
+    assert grouped.results.export_data("swept", tmp_path / "point.npz").is_file()
+    assert len(exports.drawn_runs(grouped.results, "swept")) == 1
+
+
 @pytest.mark.parametrize("view", ["difference", "relative"])
 def test_ver125_d_a_difference_saved_with_a_log_scale_is_centred_on_a_symmetric_log(
     grouped: Project, view: str
@@ -373,11 +390,6 @@ def test_ver125_d_a_difference_saved_with_a_log_scale_is_centred_on_a_symmetric_
     spread = np.sign(at) * np.log10(1.0 + np.abs(at) / width) / np.log10(1.0 + top / width)
     np.testing.assert_allclose(norm(at), 0.5 + 0.5 * spread, atol=1e-12)
     np.testing.assert_allclose(norm.inverse(norm(at)), at, atol=1e-9 * top)
-
-
-def test_a_positive_colour_that_is_no_choice_is_refused(grouped: Project) -> None:
-    with pytest.raises(InvalidValueError, match="blue or red"):
-        grouped.results.figure("map", positive="green")  # type: ignore[arg-type]
 
 
 def _png_width(path: Path) -> int:

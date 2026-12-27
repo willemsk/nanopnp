@@ -415,7 +415,8 @@ def _across(entries: Mapping[str, Mapping[str, object]]) -> dict[str, object] | 
         return None
     return {
         "not_compared": f"The runs {listed(machines)} do not name one machine, so no speed-up is "
-        "given. Time them again on one machine.",
+        "given. A run recorded by an earlier version names no processor. Time them all again on "
+        "one machine.",
         "machines": machines,
     }
 
