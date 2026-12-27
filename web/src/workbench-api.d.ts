@@ -557,9 +557,17 @@ export interface WorkbenchApi {
     list(): { id: string; label: string; keys: string[] }[];
   };
   state: {
-    /** The plugin's own value under `key`, kept for the browser tab. */
+    /**
+     * The plugin's own value under `key` for the project open, kept for the browser tab: a tab that opens a project in
+     * another folder finds none there, though the two name their items alike.
+     */
     get(key: string): unknown;
     set(key: string, value: unknown): void;
+    /** The plugin's own values for every project the browser tab opens, as a preference of its views. */
+    shared: {
+      get(key: string): unknown;
+      set(key: string, value: unknown): void;
+    };
     theme(): "light" | "dark";
     /** The selected item's id, or null. */
     selection(): string | null;

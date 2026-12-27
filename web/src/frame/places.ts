@@ -114,17 +114,19 @@ function keep(): void {
   const root = store.laidOut();
   if (root === null || last === null) return;
   const { trail, shown } = store.get();
-  state.set(OWNER, root, { ...last, trail, shown, mark: store.mark() });
+  state.shared.set(OWNER, root, { ...last, trail, shown, mark: store.mark() });
 }
 
 /**
- * Drop what the plugins kept in this tab, as a plot's hidden series, where an earlier project stood in the open one's
- * folder: they keep it by names that the two may share. It comes before the plugins load, which read it as they do.
+ * Take up what the plugins kept in this tab of the open project's folder, as a plot's hidden series, and drop it where an
+ * earlier project stood there: they keep it by names that the two may share. It comes before the plugins load, which
+ * read it as they do.
  */
-export function dropOutlived(): void {
+export function takeValues(): void {
   const root = store.laidOut();
-  const kept = root === null ? undefined : (state.get(OWNER, root) as { mark?: string | null } | undefined);
-  if (kept !== undefined && store.outlived(kept.mark)) state.forget(OWNER);
+  state.openIn(root);
+  const kept = root === null ? undefined : (state.shared.get(OWNER, root) as { mark?: string | null } | undefined);
+  if (kept !== undefined && store.outlived(kept.mark)) state.forget();
 }
 
 /**
@@ -134,7 +136,7 @@ export function dropOutlived(): void {
 export function takeKept(): boolean {
   const root = store.laidOut();
   if (root === null) return false;
-  const kept = state.get(OWNER, root) as
+  const kept = state.shared.get(OWNER, root) as
     | (Place & { trail?: Place[]; shown?: Record<string, string>; mark?: string | null })
     | undefined;
   if (kept === undefined || store.outlived(kept.mark)) {

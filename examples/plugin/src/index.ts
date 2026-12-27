@@ -36,8 +36,8 @@ const NOTE = "example:note";
 const COUNTS = "example:counts";
 const COUNTED = "example:count";
 
-// Whether the view lists the studies: the tab keeps it, the default is to list them.
-const showsStudies = (workbench: WorkbenchApi): boolean => workbench.state.get(SHOW_STUDIES) !== false;
+// Whether the view lists the studies: the tab keeps it for every project, the default is to list them.
+const showsStudies = (workbench: WorkbenchApi): boolean => workbench.state.shared.get(SHOW_STUDIES) !== false;
 
 // A list in words, as a text a user reads says it: `a`, `a and b`, `a, b and c`.
 const inWords = (items: string[]): string =>
@@ -113,7 +113,7 @@ const plugin: Plugin = {
         // A write of another plugin that names this topic changes what the read returns.
         const stop = workbench.server.on("studies", () => void show(list, workbench, view));
         const set = (value: boolean): void => {
-          workbench.state.set(SHOW_STUDIES, value);
+          workbench.state.shared.set(SHOW_STUDIES, value);
           void show(list, workbench, view);
           workbench.views.changed(view.id);
         };

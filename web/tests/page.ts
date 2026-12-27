@@ -322,8 +322,12 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
   };
   const lasting = (): Record<string, unknown> =>
     JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(hook.state()).filter(([name]) => !LIFE.has(name)))));
-  const kept = (): Record<string, Record<string, unknown>> =>
-    JSON.parse(window.sessionStorage.getItem(KEPT) ?? "{}").plugins ?? {};
+  type Values = Record<string, Record<string, unknown>>;
+  /** What the tab keeps of the project open, and for every project. */
+  const kept = (): { own: Values; shared: Values } => {
+    const { projects = {}, shared = {} } = JSON.parse(window.sessionStorage.getItem(KEPT) ?? "{}");
+    return { own: projects[store.laidOut() ?? ""] ?? {}, shared };
+  };
 
   await quiet();
   const start = {
@@ -369,11 +373,16 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
       await given();
       await answeredAll();
       for (const { id } of notices.list()) notices.withdraw(id);
-      for (const [owner, values] of Object.entries(kept())) {
-        for (const name of Object.keys(values)) state.set(owner, name, start.kept[owner]?.[name]);
-      }
-      for (const [owner, values] of Object.entries(start.kept)) {
-        for (const [name, value] of Object.entries(values)) state.set(owner, name, value);
+      for (const [which, to] of [
+        ["own", state],
+        ["shared", state.shared],
+      ] as const) {
+        for (const [owner, values] of Object.entries(kept()[which])) {
+          for (const name of Object.keys(values)) to.set(owner, name, start.kept[which][owner]?.[name]);
+        }
+        for (const [owner, values] of Object.entries(start.kept[which])) {
+          for (const [name, value] of Object.entries(values)) to.set(owner, name, value);
+        }
       }
       workspace.keepingSelection(() => {
         workspace.closeAll();

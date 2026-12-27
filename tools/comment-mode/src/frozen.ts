@@ -191,7 +191,7 @@ export class Frozen {
     this.surface.addEventListener("pointerdown", (event) => this.press(event));
     this.surface.addEventListener("pointermove", (event) => this.move(event));
     this.surface.addEventListener("pointerup", (event) => this.release(event));
-    const stored = this.workbench.state.get(TITLE);
+    const stored = this.workbench.state.shared.get(TITLE);
     this.titleBox.value = typeof stored === "string" ? stored : "";
     this.titleBox.placeholder = "What these comments are about";
     this.titleBox.setAttribute("aria-label", "Title");
@@ -418,8 +418,8 @@ export class Frozen {
     }
     const title = this.title();
     const session =
-      this.workbench.state.get(TITLE) === title && typeof this.workbench.state.get(SESSION) === "string"
-        ? String(this.workbench.state.get(SESSION))
+      this.workbench.state.shared.get(TITLE) === title && typeof this.workbench.state.shared.get(SESSION) === "string"
+        ? String(this.workbench.state.shared.get(SESSION))
         : "";
     this.saveButton.disabled = true;
     this.tell("Saving…");
@@ -438,8 +438,8 @@ export class Frozen {
         },
       };
       const saved = await this.workbench.server.upload<Saved>("save", { payload }, { raw, annotated: drawn });
-      this.workbench.state.set(SESSION, saved.session);
-      this.workbench.state.set(TITLE, title);
+      this.workbench.state.shared.set(SESSION, saved.session);
+      this.workbench.state.shared.set(TITLE, title);
       this.root.dataset.saved = saved.session;
       this.close();
       this.workbench.notify(`Comment Mode saved capture ${saved.capture} into ${saved.folder}.`);

@@ -195,7 +195,7 @@ built workbench and copied into the example plugin's `src/`):
 | `views` | `register(kind)`, `open(kind, subject)`, `active()`, `changed(id)`, `refused(id, reason)`, and `retitle(id, title)` to name an open view anew |
 | `commands` | `register(command)`, `execute(id, args)`, and `list()` |
 | `server` | `read(name, params)`, `arrays(name, params, held)`, `write(name, values)`, `upload(name, values, files, sending)`, `on(topic, listener)`, and `stream(channel, listener)` |
-| `state` | Per-tab state, active theme, and current selection |
+| `state` | What the browser tab keeps for your plugin (`get(key)` and `set(key, value)` for the open project, `shared.get(key)` and `shared.set(key, value)` for every project), the active theme, and the current selection |
 | `plugin` | Plugin name and `asset(path)` URL helper |
 | `plugins()` | List of all plugins reported by the server, including any refusal reasons |
 | `tools` | `register(tool)` to add a tool row under a suite's project-tree items |
@@ -207,6 +207,11 @@ built workbench and copied into the example plugin's `src/`):
 | `term(id, text)` | Inline glossary link that opens Help at the specified term |
 | `math(latex, display)` | Render LaTeX via the workbench's bundled KaTeX (inline or display block) |
 | `picture()` | A PNG of the window as shown, at the screen's pixel density, with each visible view's WebGL drawing in place |
+
+Use `state.get` and `state.set` for what belongs to a project, such as the series a user hid: a tab
+that opens another project folder finds none of it, even where both projects name an item alike.
+Keep a preference that should hold in every project, such as how a view is laid out, in
+`state.shared`. Both last as long as the browser tab.
 
 A view kind's `mount(element, context)` builds its UI inside `element` and returns a handle with
 `dispose()` for cleanup when closed. Views are uniquely identified by their kind plus sorted,

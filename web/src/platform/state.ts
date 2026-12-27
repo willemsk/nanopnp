@@ -1,6 +1,7 @@
 // A browser tab's state: what a reload of this tab restores, kept in sessionStorage, which a browser
-// keeps per tab: the selection, each plugin's values under its name, and the workspace where no project
-// is open. The server holds no tab's state. The theme is the user's, from the settings.
+// keeps per tab: the selection, each plugin's values under its name by the project's folder, its values for every
+// project, the frame's among them, and the workspace where no project is open. The server holds no tab's state. The
+// theme is the user's, from the settings.
 
 export type Theme = "light" | "dark";
 /** A user's own theme: its base, light or dark, and the rule that sets its colours on the root. */
@@ -10,9 +11,15 @@ export interface UserTheme {
 }
 export type Topic = "theme" | "selection" | "state";
 
+/** Values by the plugin that keeps them, and by its own key. */
+type Values = Record<string, Record<string, unknown>>;
+
 interface Saved {
   selection: string | null;
-  plugins: Record<string, Record<string, unknown>>;
+  /** What each plugin keeps of a project, by the project's folder, `` for none open. */
+  projects: Record<string, Values>;
+  /** What each plugin keeps for every project. */
+  shared: Values;
   workspace: unknown;
 }
 
@@ -35,15 +42,17 @@ function load(): Saved {
   } catch {
     /* a value this version cannot read starts the tab afresh */
   }
-  const plugins = raw.plugins && typeof raw.plugins === "object" ? (raw.plugins as Saved["plugins"]) : {};
+  const held = <T extends object>(value: unknown): T => (value && typeof value === "object" ? value : {}) as T;
   return {
     selection: typeof raw.selection === "string" ? raw.selection : null,
-    plugins,
+    projects: held(raw.projects),
+    shared: held(raw.shared),
     workspace: raw.workspace ?? null,
   };
 }
 
 const saved = load();
+let folder = "";
 const prefersDark = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 let theme: Theme = prefersDark() ? "dark" : "light";
@@ -70,6 +79,15 @@ function emit(...topics: Topic[]): void {
     }
   }
 }
+
+const valueAt = (values: Values | undefined, plugin: string, key: string): unknown => {
+  const value = values?.[plugin]?.[key];
+  return value === undefined ? undefined : structuredClone(value);
+};
+const withValue = (values: Values | undefined, plugin: string, key: string, value: unknown): Values => ({
+  ...values,
+  [plugin]: { ...values?.[plugin], [key]: structuredClone(value) },
+});
 
 export const state = {
   /** The theme the page shows: the user's, or the system's where the user follows it. */
@@ -116,21 +134,31 @@ export const state = {
     persist();
     emit("selection", "state");
   },
-  /** A plugin's own value; a copy, so a plugin changes it only by `set`. */
-  get(plugin: string, key: string): unknown {
-    const value = saved.plugins[plugin]?.[key];
-    return value === undefined ? undefined : structuredClone(value);
+  /** The folder of the project the page laid out, null for none, whose values `get` and `set` then hold. */
+  openIn(root: string | null): void {
+    folder = root ?? "";
   },
+  /** A plugin's own value in the project open; a copy, so a plugin changes it only by `set`. */
+  get: (plugin: string, key: string): unknown => valueAt(saved.projects[folder], plugin, key),
   set(plugin: string, key: string, value: unknown): void {
-    saved.plugins[plugin] = { ...saved.plugins[plugin], [key]: structuredClone(value) };
+    saved.projects[folder] = withValue(saved.projects[folder], plugin, key, value);
     persist();
     emit("state");
   },
-  /** Drop every plugin's values but those of `own`. */
-  forget(own: string): void {
-    saved.plugins = { [own]: saved.plugins[own] ?? {} };
+  /** Drop what every plugin keeps of the project open. */
+  forget(): void {
+    delete saved.projects[folder];
     persist();
     emit("state");
+  },
+  /** A plugin's own values for every project, as a preference. */
+  shared: {
+    get: (plugin: string, key: string): unknown => valueAt(saved.shared, plugin, key),
+    set(plugin: string, key: string, value: unknown): void {
+      saved.shared = withValue(saved.shared, plugin, key, value);
+      persist();
+      emit("state");
+    },
   },
   on(topic: Topic, listener: () => void): () => void {
     const each = listeners.get(topic) ?? new Set<() => void>();

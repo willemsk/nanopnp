@@ -168,7 +168,9 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   workbench SHALL discover the plugins at start and load each in the browser as a plain ES module, and
   its own suites SHALL ship that way; installing a plugin SHALL change no file of the workbench. A plugin
   is handed a panel and one interface, for data, commands, the selection, the theme, its tools and notices,
-  and MAY be written with any framework or none. The workbench draws a plugin's values in its one form, each
+  and MAY be written with any framework or none. What it keeps in the browser tab SHALL be kept by the open project's
+  folder, so that another project with an item of the same name shows none of it, and it MAY keep a preference for
+  every project apart (RUL-8.19-1). The workbench draws a plugin's values in its one form, each
   field with its unit, default, changed mark, reset and refusal, and the names `frame`, `app` and `workspace`
   are its own: a plugin installed under one is refused (WP8.04). A suite's tool MAY be served: it names a
   read and a write of its plugin's Python side, the read builds the tool's form for an item, the workbench

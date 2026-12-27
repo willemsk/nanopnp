@@ -699,7 +699,7 @@ without a root are under `src/nanopnp/`.
   package that the patch does not fit fails. **Executor:** main
 - [x] 30. `web/tests/frame/layout.test.ts`, then `web/src/platform/workspace.ts:setActive` where the test fails
   (D9; REV-8.16-6); done when that file passes. **Executor:** main
-- [ ] 31. `web/src/platform/state.ts`, `workbench.ts`, `web/src/workbench-api.d.ts` and `web/src/frame/places.ts`: a
+- [x] 31. `web/src/platform/state.ts`, `workbench.ts`, `web/src/workbench-api.d.ts` and `web/src/frame/places.ts`: a
   plugin's values by project, and `state.shared` in the published interface, with ADR-004's *Plugins* and the guide
   for plugins (D9; REV-8.17-3); done when `web/tests/frame/plugins.test.ts` and `web/tests/frame/route.test.ts` pass.
   **Executor:** main

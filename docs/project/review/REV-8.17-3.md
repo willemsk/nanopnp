@@ -3,8 +3,8 @@ id: REV-8.17-3
 title: Another project with an item of the same name shows the first project's hidden series and ranges
 area: interface
 severity: low
-status: open
-ruling: 'none; left by WP8.17''s review of part 3, finding 11'
+status: fixed
+ruling: none; WP8.19's item 31, as recommended
 ---
 
 # REV-8.17-3: another project with an item of the same name shows the first project's hidden series and ranges
@@ -17,3 +17,6 @@ item of the same name therefore shows the first project's hidden series, ranges 
 
 *Recommendation:* a chore that keeps each plugin's values by the project's folder, with a way for a plugin to keep a
 preference across projects.
+
+*Fixed:* WP8.19's item 31. `state.get` and `state.set` of a plugin hold its values under the project's folder, and
+`state.shared` holds a preference for every project.

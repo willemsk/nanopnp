@@ -92,6 +92,7 @@ export async function mountView(
   const kinds = new Map<string, ViewKind>();
   const commands = new Map<string, Command>();
   const kept = new Map<string, unknown>();
+  const shared = new Map<string, unknown>();
   const topics = new Map<string, Set<() => void>>();
   const states = new Map<string, Set<() => void>>();
   const heardOnBus = new Map<string, Set<(value: unknown) => void>>();
@@ -194,6 +195,13 @@ export async function mountView(
       set(key, value) {
         kept.set(key, structuredClone(value));
         run(states, "state");
+      },
+      shared: {
+        get: (key) => structuredClone(shared.get(key)),
+        set(key, value) {
+          shared.set(key, structuredClone(value));
+          run(states, "state");
+        },
       },
       theme: () => (dark.matches ? "dark" : "light"),
       selection: () => null,
