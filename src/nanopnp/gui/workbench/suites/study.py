@@ -214,11 +214,12 @@ SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue", "frame:store")
 """The topics on which Study's forms and views read again: a write of one of its models and a store
 cleaned, too."""
 
-LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC)
-"""The topics on which *Runs* and Study's forms read again: a run that came out of date too."""
-
 RESULTS_TOPIC = "analysis:results"
 """The topic the server's follower names where another process wrote a run (Analysis's own)."""
+
+LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC, RESULTS_TOPIC)
+"""The topics on which *Runs* and Study's forms read again: a run that came out of date and one made
+outside the workbench too."""
 
 MAP_TOPICS = (
     TOPIC,

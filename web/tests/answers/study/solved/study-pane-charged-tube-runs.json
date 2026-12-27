@@ -19,7 +19,7 @@
      "id": "progress",
      "tone": "info",
      "title": null,
-     "lines": ["Reached: report.", "Threads: 1.", "17 rungs, 83 Newton steps: complete."],
+     "lines": ["Reached: report.", "17 rungs, 83 Newton steps: complete."],
      "list": null,
      "terms": null,
      "actions": [],

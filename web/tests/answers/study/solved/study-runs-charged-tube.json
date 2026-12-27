@@ -6,7 +6,7 @@
   ["Sweep over bias, 26 Dec 11:58", "2 solved", "", "", ""]
  ],
  "notes": [],
- "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store", "study:stale"],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store", "study:stale", "analysis:results"],
  "keys": ["record:000000000001", "sweep:charged-tube-000000000002"],
  "picked": ["record:000000000001"],
  "filter": true,

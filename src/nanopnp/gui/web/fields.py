@@ -386,11 +386,26 @@ def labelled(text: str, paths: Collection[str] = ()) -> str:
     return _OPENS.sub(opening, _DOTTED.sub(dotted, text))
 
 
+# What a message quotes, as a name, an expression or a command that the user typed or may type: not
+# an apostrophe, which a letter comes before.
+_QUOTED = re.compile(r"""(?<!\w)(?P<mark>['"`])(?P<text>[^\n]+?)(?P=mark)(?!\w)""")
+
+
+def _typeset_unquoted(text: str) -> str:
+    # A true minus sign or a raised power in a quotation is not what was typed, and does not paste
+    # back.
+    parts, last = [], 0
+    for found in _QUOTED.finditer(text):
+        parts += [typeset(text[last : found.start()]), found[0]]
+        last = found.end()
+    return "".join([*parts, typeset(text[last:])])
+
+
 def plain(text: str, look: Look, paths: Collection[str] = ()) -> str:
     """Return a library's message as a user reads it.
 
-    It holds no identifier, names each value by its label, typesets each number and says a
-    concentration and a charge in the look's units. ``paths`` are the case paths of the message's
-    refusal, as :func:`labelled` takes them.
+    It holds no identifier, names each value by its label, typesets each number outside quotation
+    marks and says a concentration and a charge in the look's units. ``paths`` are the case paths
+    of the message's refusal, as :func:`labelled` takes them.
     """
-    return typeset(labelled(uncited(text, look, paths), paths))
+    return _typeset_unquoted(labelled(uncited(text, look, paths), paths))

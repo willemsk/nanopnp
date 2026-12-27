@@ -756,4 +756,4 @@ class Exposing:
 
 # Return what an open end of a range says: the field's own bound, else that none is set.
 def _open_end(look: Look, path: str, bound: float | None) -> str:
-    return NO_LIMIT if bound is None else f"{value_at_box(look, path, bound):g}"
+    return NO_LIMIT if bound is None else typeset(f"{value_at_box(look, path, bound):g}")
