@@ -3,8 +3,8 @@ id: REV-8.16-6
 title: A number typed in a tool's form may be lost when a key brings another item's view forward
 area: interface
 severity: low
-status: open
-ruling: none; owned by Phase 8
+status: fixed
+ruling: none; WP8.19's item 30, as recommended
 ---
 
 # REV-8.16-6: a number typed in a tool's form and not sent
@@ -19,3 +19,6 @@ sends the number first, and since that review a change of the active view takes 
 
 *Recommendation:* first try the case in a component test. If the number is lost, have `setActive` take the focus from the
 whole properties pane where the item changes.
+
+*Fixed:* WP8.19's item 30. A component test beside VER-102 (q)'s showed the number lost. Where the item changes, `setActive`
+now takes the focus from the whole pane before the form goes, so the box sends its number, and gives the focus back.

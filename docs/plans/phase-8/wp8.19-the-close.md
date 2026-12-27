@@ -697,7 +697,7 @@ without a root are under `src/nanopnp/`.
   VER-121 (j); `npm --prefix web ci` and `npm --prefix web run build`, `release.yml`'s two commands, build from an
   empty `node_modules`; `just web-test` on a checkout installed before the item installs again; and a build over a
   package that the patch does not fit fails. **Executor:** main
-- [ ] 30. `web/tests/frame/layout.test.ts`, then `web/src/platform/workspace.ts:setActive` where the test fails
+- [x] 30. `web/tests/frame/layout.test.ts`, then `web/src/platform/workspace.ts:setActive` where the test fails
   (D9; REV-8.16-6); done when that file passes. **Executor:** main
 - [ ] 31. `web/src/platform/state.ts`, `workbench.ts`, `web/src/workbench-api.d.ts` and `web/src/frame/places.ts`: a
   plugin's values by project, and `state.shared` in the published interface, with ADR-004's *Plugins* and the guide
