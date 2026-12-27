@@ -128,6 +128,18 @@ def _stored_descriptor(neighbour: Neighbour) -> dict[str, Any]:
     return record
 
 
+def _rewritten(neighbour: Neighbour, descriptor: dict[str, Any], name: str) -> Path:
+    import numpy as np
+
+    with np.load(neighbour.path, allow_pickle=False) as archive:
+        arrays = {entry: archive[entry] for entry in archive.files}
+    arrays[DESCRIPTOR_ENTRY] = np.array(json.dumps(descriptor, sort_keys=True))
+    path = neighbour.path.parent / name
+    with path.open("wb") as handle:
+        np.savez_compressed(handle, **arrays)
+    return path
+
+
 def _load(neighbour: Neighbour, document: CaseDocument, *, path: Path | None = None) -> WarmStart:
     resolved = resolve(document)
     ingested = ingest(resolved.mesh, resolved)
@@ -315,17 +327,9 @@ def test_ver37_the_log_variable_branch_is_a_space_key() -> None:
 
 
 def test_ver37_a_descriptor_this_version_cannot_gate_is_refused(neighbour: Neighbour) -> None:
-    import numpy as np
-
-    with np.load(neighbour.path, allow_pickle=False) as archive:
-        arrays = {name: archive[name] for name in archive.files}
-    descriptor = json.loads(str(arrays[DESCRIPTOR_ENTRY]))
+    descriptor = _stored_descriptor(neighbour)
     del descriptor["stabilisation"]
-    arrays[DESCRIPTOR_ENTRY] = np.array(json.dumps(descriptor, sort_keys=True))
-    path = neighbour.path.parent / "short.npz"
-    with path.open("wb") as handle:
-        np.savez_compressed(handle, **arrays)
-
+    path = _rewritten(neighbour, descriptor, "short.npz")
     with pytest.raises(WarmStartError, match="cannot gate"):
         _load(neighbour, _document(neighbour.mesh_path), path=path)
 
@@ -348,18 +352,10 @@ def test_ver37_a_superseded_payload_schema_is_refused_by_schema(neighbour: Neigh
 
 
 def test_ver37_a_reworded_stabilisation_note_loads_and_is_recorded(neighbour: Neighbour) -> None:
-    import numpy as np
-
-    with np.load(neighbour.path, allow_pickle=False) as archive:
-        arrays = {name: archive[name] for name in archive.files}
-    descriptor = json.loads(str(arrays[DESCRIPTOR_ENTRY]))
+    descriptor = _stored_descriptor(neighbour)
     provenance = descriptor["model"]["stabilisation_provenance"]
     provenance["note"] = f"{provenance['note']}, reworded"
-    arrays[DESCRIPTOR_ENTRY] = np.array(json.dumps(descriptor, sort_keys=True))
-    path = neighbour.path.parent / "reworded-note.npz"
-    with path.open("wb") as handle:
-        np.savez_compressed(handle, **arrays)
-
+    path = _rewritten(neighbour, descriptor, "reworded-note.npz")
     warm = _load(neighbour, _document(neighbour.mesh_path), path=path)
     assert warm.differing == ("model.stabilisation_provenance",)
     assert "model.stabilisation_provenance" in OPERATOR_KEYS
@@ -367,6 +363,15 @@ def test_ver37_a_reworded_stabilisation_note_loads_and_is_recorded(neighbour: Ne
     assert {"stabilisation", "model.stabilisation", "model.stabilisation_parameters"} <= set(
         SPACE_KEYS
     )
+
+
+def test_ver133_a_neighbour_stored_before_the_migration_switch_starts_with_nothing_differing(
+    neighbour: Neighbour,
+) -> None:
+    stored = _stored_descriptor(neighbour)
+    assert stored["model"]["switches"].pop("migration") is True
+    path = _rewritten(neighbour, stored, "before-migration.npz")
+    assert _load(neighbour, neighbour.document, path=path).differing == ()
 
 
 def test_ver37_every_registered_stabilisation_mode_records_mode_and_terms() -> None:

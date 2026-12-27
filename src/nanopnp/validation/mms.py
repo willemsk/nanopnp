@@ -498,10 +498,13 @@ class ManufacturedSolution:
         mobility = self.mobility(name)
         valence = constants.valence[name]
         bracket = [
-            diffusivity * sp.diff(concentration, coordinate)
-            + valence * mobility * concentration * sp.diff(self.potential, coordinate)
-            for coordinate in (RADIAL, AXIAL)
+            diffusivity * sp.diff(concentration, coordinate) for coordinate in (RADIAL, AXIAL)
         ]
+        if self.model.migration:
+            bracket = [
+                term + valence * mobility * concentration * sp.diff(self.potential, coordinate)
+                for term, coordinate in zip(bracket, (RADIAL, AXIAL), strict=True)
+            ]
         if self.model.steric:
             named = self.model.electrolyte.switches.steric
             if named != VALIDATED_STERIC_MODEL:

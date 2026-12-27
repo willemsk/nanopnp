@@ -88,6 +88,8 @@ class CoupledModel:
     ----------
     flow
         Whether the Navier-Stokes block is solved; False gives ``pnp``.
+    migration
+        Whether each ion drifts in the electric field; off is a deviation from the validated model.
     dielectric_gradient_forces
         Assembled together and never alone; a deviation from the validated model, default off.
     velocity_order
@@ -102,6 +104,7 @@ class CoupledModel:
     concentration_M: float = 1.0
     name: str = "epnp-ns"
     flow: bool = True
+    migration: bool = True
     variable_density: bool = True
     inertia: bool = True
     density_continuity: bool = False
@@ -264,6 +267,7 @@ class CoupledModel:
             },
             "switches": {
                 "flow": self.flow,
+                "migration": self.migration,
                 "variable_density_flow": self.variable_density,
                 "inertia": self.inertia,
                 "density_continuity": self.density_continuity,

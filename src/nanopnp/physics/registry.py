@@ -572,10 +572,13 @@ def with_term(
 
 
 def composition(of: str, terms: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """Return the displayed terms of ``of`` that ``terms`` leaves out, and those it adds to them."""
+    """Return the displayed terms of ``of`` that ``terms`` leaves out, and those it adds to them.
+
+    No list leaves out a term with a switch of its own, so a record that lacks one has it on.
+    """
     own = [term.name for term in declaration(of).terms]
     return (
-        tuple(name for name in own if name not in terms),
+        tuple(name for name in own if name not in terms and _own_switch(name) is None),
         tuple(name for name in terms if name not in own),
     )
 
@@ -661,6 +664,7 @@ _BOTH: tuple[bool, ...] = (False, True)
 _COUPLED_OPTIONS: tuple[str, ...] = (
     "terms",
     "solid_permittivities",
+    "migration",
     "variable_density",
     "inertia",
     "density_continuity",
@@ -703,8 +707,9 @@ _COUPLED = ModelDeclaration(
     title="ePNP-NS",
 )
 
+# Migration is on by default, so each case of these models states it: they solve no ion's flux.
 _ELECTROSTATIC_SWITCHES: dict[str, tuple[bool, ...]] = {
-    record.name: (False,) for record in SWITCHES
+    record.name: (record.name == "migration",) for record in SWITCHES
 }
 
 

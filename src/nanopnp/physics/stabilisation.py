@@ -6,7 +6,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
-from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Expression, Numeric
 from nanopnp.io.vocabulary import PRESSURE, VELOCITY
@@ -144,17 +143,17 @@ class FlowState:
 
 
 def transport_state(context: Context, side: Side, species: str) -> TransportState:
-    """Return one species' transport state on ``side``, its wind summed over ``context.terms``."""
+    """Return one species' transport state on ``side``, its wind summed over ``context.terms``.
+
+    The wind is zero where no term in force states a drift.
+    """
     drift = wind(context, side, species)
-    if drift is None:
-        raise InvalidValueError(
-            f"No term in force states a drift of {species!r}, so there is no wind."
-        )
+    gradient = side.variables.gradients[species]
     return TransportState(
         species=species,
         diffusivity=side.coefficients.diffusivity(species),
-        gradient=side.variables.gradients[species],
-        wind=drift,
+        gradient=gradient,
+        wind=0.0 * gradient if drift is None else drift,
         ops=context.ops,
         geometry=context.geometry,
     )

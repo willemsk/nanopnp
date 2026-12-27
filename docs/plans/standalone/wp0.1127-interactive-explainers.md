@@ -1,11 +1,11 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: planned, not started, 27 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+**Status: part 1 being built, 27 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
 decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
 same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
 WP8.18's composed models, WP8.24's section currents and the figure style of [figures.md](../../design/figures.md). Next:
-this plan's pull request merges, and `/np-implement wp 0.1127` builds part 1.
+`/np-implement wp 0.1127` builds on at the first item without a tick.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
 ([RUL-0.1127-1 to RUL-0.1127-15](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
@@ -342,7 +342,10 @@ Checked at `7c4298e`. Lines marked ◆ correct or add to the draft.
     `_report_peclet` calls it after every solve, in every mode. Without migration, flow and steric flux no term does.
   - ◆ `pipeline/case.py` `_model_options` keys a composed model's solve by its terms' names. With *Migration* among
     them, a state solved from such a case would no longer open, since the key is part of what `_gate` compares. The key
-    therefore leaves that name out while the switch is on, as it leaves out the switch.
+    therefore leaves that name out while the switch is on, as it leaves out the switch. As built, `_model_options` keeps
+    the whole list, since the solver's model is built from it, and `io/resolved.py` `provenance`, which the key is taken
+    over, leaves the name out. `registry.composition` then reads such a record as holding the term, so that the manifest
+    names no term left out.
   - ◆ `api/project/studies.py` and `api/project/models.py` write an edited earlier file under the current identifier by
     changing that line alone, so its list of terms must be upgraded there too.
   - ◆ `CoupledModel.provenance` writes its `switches` by hand and `solve/state.py` `OPERATOR_KEYS` reads them, so both
@@ -395,8 +398,8 @@ stop naming it where migration is off.
   the `TransportModel` protocol, `solve/state.py` `OPERATOR_KEYS`, `validation/case_leaves.py` and `gui/web/fields.py`
   `FIELDS`, whose lookup fails on a path it lacks.
 - **States already stored.** `solve/state.py` `_load_descriptor` gives `migration: true` to a record whose
-  `model.switches` holds `flow` and no `migration`, before either gate reads it. `pipeline/case.py` `_model_options`
-  leaves *Migration* out of the names in `terms` while the switch is on.
+  `model.switches` holds `flow` and no `migration`, before either gate reads it. `io/resolved.py` `provenance` leaves
+  *Migration* out of the names in `terms` while the switch is on.
 - **No drift in force.** `transport_state` takes the wind as `0.0 * gradient`, and `wind_text` returns `0`.
 - **A list of terms.** One that lacks *Migration* is refused with its switch's path, by the rule that every term with a
   switch already has. `EARLIER_SCHEMAS` and `io/models.py` `EARLIER_MODEL_SCHEMAS` gain `v0.8` beside `v0.6`, and
@@ -610,7 +613,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
 
 ### Work items
 
-- [ ] 1. The split and its switch, with no drift in force handled:
+- [x] 1. The split and its switch, with no drift in force handled:
   `physics/{coupled,terms,coupled_model,registry,interface,stabilisation,kernel}.py`, `io/{switches,case}.py`,
   `pipeline/case.py`, `solve/state.py`, `validation/case_leaves.py` and `gui/web/fields.py` (D11), with the amended
   PHY-04, PHY-22 and NUM-14; done when `tests/tier1/physics/test_migration_term.py` (new), `test_composition.py`,

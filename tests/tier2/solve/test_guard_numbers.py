@@ -29,6 +29,7 @@ SINGLE_RUNG: dict[str, FieldValue] = {"numerics.continuation": "none"}
 
 DEFAULT = {
     "flow": True,
+    "migration": True,
     "variable_density_flow": True,
     "inertia": True,
     "density_continuity": False,

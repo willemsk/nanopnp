@@ -56,6 +56,9 @@ LEAVES: dict[str, Leaf] = {
         "solve", "solve", "names the terms a model composed of registered terms assembles"
     ),
     "physics.flow": Leaf("solve", "solve", "switches fluid momentum coupling on or off"),
+    "physics.migration": Leaf(
+        "solve", "solve", "switches each ion's drift in the electric field on or off"
+    ),
     "physics.variable_density": Leaf(
         "solve", "solve", "switches concentration-dependent fluid density on or off"
     ),

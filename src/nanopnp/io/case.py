@@ -710,6 +710,14 @@ class Physics(_Strict):
         ),
     )
     flow: bool = True
+    migration: Annotated[bool, KEYED_WHEN_SET] = Field(
+        default=True,
+        description=(
+            "Keep the drift of each ion in the electric field in its flux: on by default and a "
+            "deviation when off. The electrostatic models take it on alone, and the "
+            "continuation ladder refuses it off."
+        ),
+    )
     variable_density: bool = True
     inertia: bool = True
     # PHY-07's density continuity; the ladder is NUM-18's.

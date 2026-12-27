@@ -60,7 +60,7 @@ def _build(
     return variables, coefficients
 
 
-FLUX_TERMS = ("Nernst\N{EN DASH}Planck", "Steric flux")
+FLUX_TERMS = ("Nernst\N{EN DASH}Planck", "Migration", "Steric flux")
 
 
 def _species_flux(

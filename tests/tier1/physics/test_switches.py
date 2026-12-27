@@ -29,6 +29,7 @@ PHY23 = ("Dielectric decrement", "Dielectric-gradient force")
 UNDER: dict[str, tuple[str, ...]] = {
     "Poisson": (),
     "Nernst\N{EN DASH}Planck": (),
+    "Migration": ("migration",),
     "Steric flux": (),
     "Advection": ("flow",),
     "Dielectric decrement": ("flow", "dielectric_gradient_forces"),
@@ -175,17 +176,20 @@ def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
 DEFAULT_CASE_HASH = "d3fff55de5382704bbadd3ee4938711297cb328438dc2506ce696f48fd8d926f"
 
 
-@pytest.mark.parametrize("path", ["numerics.log_variables", "physics.density_continuity"])
+@pytest.mark.parametrize(
+    "path", ["numerics.log_variables", "physics.density_continuity", "physics.migration"]
+)
 def test_ver82_an_unset_key_moves_no_case_hash_and_no_model_option(path: str) -> None:
     assert CaseArtefact(VALIDATED_DEFAULT_CASE).hash == DEFAULT_CASE_HASH
     single = VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None})
     single = _assigned(single, "numerics.continuation", "none")
     block, name = path.split(".")
+    default = value_at(VALIDATED_DEFAULT_CASE, path)
     for value in (False, True):
         document = _assigned(single, path, value)
         parameters = CaseArtefact(document).parameters
-        assert (name in parameters[block]) is value
+        assert (name in parameters[block]) is (value is not default)
         options = resolve(document).model_options
-        assert (name in options) is value
-        if value:
-            assert options[name] is True
+        assert (name in options) is (value is not default)
+        if value is not default:
+            assert options[name] is value

@@ -111,6 +111,7 @@ FIELDS: dict[str, Field] = {
     "physics.model": Field("Model", "choice"),
     "physics.terms": Field("Terms", "list"),
     "physics.flow": Field("Flow", "switch"),
+    "physics.migration": Field("Migration", "switch"),
     "physics.variable_density": Field("Variable density", "switch"),
     "physics.inertia": Field("Inertia", "switch"),
     "physics.density_continuity": Field("Density continuity", "switch"),

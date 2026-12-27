@@ -286,6 +286,10 @@ small enough to be invisible against any magnitude a solve produces, and the pro
 verified on the assembled Jacobian and not on the residual, which is finite there in every mode
 (VER-41).
 
+NOTE (NUM-14, no drift in force; RUL-0.1127-8; VER-133): where no term in force states a drift, as with
+`physics.migration` and `physics.flow` off and no steric flux, the wind `b̃_i` SHALL be zero and no error. The cell
+Péclet number is then zero, and so is each stabilisation term.
+
 **NUM-15.** In the mode of NUM-14 the crosswind term SHALL be assembled at integration order 6 and
 the streamline term at integration order 4.
 
