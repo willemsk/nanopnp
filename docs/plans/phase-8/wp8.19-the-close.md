@@ -703,7 +703,7 @@ without a root are under `src/nanopnp/`.
   plugin's values by project, and `state.shared` in the published interface, with ADR-004's *Plugins* and the guide
   for plugins (D9; REV-8.17-3); done when `web/tests/frame/plugins.test.ts` and `web/tests/frame/route.test.ts` pass.
   **Executor:** main
-- [ ] 32. `web/src/platform/commands.ts` and `web/src/frame/Form.tsx`: the box typed in forgotten at a commit,
+- [x] 32. `web/src/platform/commands.ts` and `web/src/frame/Form.tsx`: the box typed in forgotten at a commit,
   with ADR-004's *Plugins*, VER-102 (t) and the three pages that describe it (D9; REV-8.22-2); done when
   `web/tests/frame/undo.test.ts` and `tests/gui/frame/test_gui_frame_undo.py` pass. **Executor:** main
 - [ ] 33. `web/src/platform/server.ts:tab`: a copied tab's own identifier, with VER-118 (l) and the guide's

@@ -147,6 +147,37 @@ test("test_ver102_t_ctrl_z_in_a_text_box_is_left_to_the_box_and_undoes_no_step",
   expect(temperature().value).toBe(303.25);
 });
 
+test("test_ver102_t_ctrl_z_in_a_box_whose_text_was_committed_undoes_the_edit", async () => {
+  // A form that writes the box's text anew leaves the browser nothing to undo there, and the chord did nothing.
+  const before = await still(shown);
+  const box = await found<HTMLInputElement>(`${BOX} input`);
+  await userEvent.fill(box, "305.25");
+  await userEvent.keyboard("{Enter}");
+  await eventually(history).toEqual({ undo: LABEL, redo: null });
+  await page.quiet();
+  expect(document.activeElement).toBe(box);
+  await undo();
+  await eventually(shown).toBe(before);
+  expect(written("frame/undo")).toEqual([{ root: "/project" }]);
+  await redo();
+  await eventually(shown).toBe("305.25");
+  // Text typed since is the box's own again, and so is text that the server refused.
+  await userEvent.keyboard("{End}5");
+  await undo();
+  await page.quiet();
+  page.answers["write/physics/set"] = () => {
+    throw { refusal: "The temperature must be above 273.15 K." };
+  };
+  await userEvent.fill(box, "1");
+  await userEvent.keyboard("{Enter}");
+  await eventually(() => all(`${BOX} [role='alert']`).length).toBe(1);
+  await page.quiet();
+  await undo();
+  await page.quiet();
+  expect(written("frame/undo").length).toBe(1);
+  await userEvent.keyboard("{Escape}");
+});
+
 test("test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_its_field", {
   tags: ["ci"],
 }, async () => {

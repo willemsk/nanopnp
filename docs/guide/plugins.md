@@ -384,8 +384,9 @@ listener)`. The bus keeps no value, so a listener added later hears only what is
 
 A command registered with `hidden: true` stays out of the command palette, for a command that a
 button or a key alone runs. A command registered with `outsideText: true` leaves its keys to a text
-or number box once the user has typed there, as the workbench's *Undo* and *Redo* leave `Ctrl+Z` and
-`Ctrl+Shift+Z` to the box's own text; elsewhere, the command runs as usual. Command keyboard shortcuts use Lumino chord notation (e.g. `Accel K`). Global commands must include
+or number box while it holds typing that is not yet saved, as the workbench's *Undo* and *Redo*
+leave `Ctrl+Z` and `Ctrl+Shift+Z` to the box's own text; elsewhere, the command runs as usual.
+Command keyboard shortcuts use Lumino chord notation (e.g. `Accel K`). Global commands must include
 a modifier key (`Accel`, `Alt`, `Cmd`, `Ctrl`, or `Meta`); plain keys are permitted only when
 scoped to a specific `view`.
 

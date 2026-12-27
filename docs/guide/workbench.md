@@ -242,7 +242,7 @@ store's folders every 5 seconds, which can be slow on a network drive.
 Press `Ctrl+Z` to undo your last edit to the project and `Ctrl+Shift+Z` to redo it, or use the
 **Edit** menu (which names the edit each command would undo or redo) or the command palette. While
 you are typing in a text or number box, `Ctrl+Z` undoes your typing in that box instead; before you
-type there, or once you leave the box, it undoes the last project edit.
+type there, or once you press `Enter` or leave the box, it undoes the last project edit.
 
 The history covers every edit except your settings: values set or reset, models and studies created,
 renamed, or deleted, study variables and sweep axes, outline vertices, a molecular model's layers,
