@@ -3,8 +3,8 @@ id: REV-8.18-1
 title: Whether a term or an equation may be typed as mathematics
 area: physics
 severity: low
-status: open
-ruling: 'none; the author''s question of 26 December 2026, kept for the project''s re-plan (RUL-P8.4-13)'
+status: deferred
+ruling: 'none; the author''s question of 26 December 2026, kept for the project''s re-plan (RUL-P8.4-13; RUL-8.19-1)'
 ---
 
 # REV-8.18-1: whether a term or an equation may be typed as mathematics
@@ -37,3 +37,7 @@ be one more name in that list (the plan's D2). No code is built for it.
 
 *Recommendation:* put the question to the author at the project's re-plan after Phase 8's close, the two sizes
 separately.
+
+*Carried* (27 December 2026). Deferred to the project's re-plan under the author's rule for the close (RUL-8.19-1), by
+the item's own question: the author asked for it to be recorded for that re-plan (RUL-P8.4-13). The re-plan holds it
+next.

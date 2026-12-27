@@ -3,8 +3,8 @@ id: REV-8.32-4
 title: The window's picture has no classic scrollbar on a scrolled box
 area: interface
 severity: low
-status: open
-ruling: 'none; left by WP8.32''s review, finding 19'
+status: wontfix
+ruling: 'none; left by WP8.32''s review, finding 19. Closed with no change as the reviewer advises (RUL-8.19-1)'
 ---
 
 # REV-8.32-4: the window's picture has no classic scrollbar on a scrolled box
@@ -17,3 +17,7 @@ SnapDOM 3.11.0 does this itself, and did before WP8.32's fix. VER-103 (y) runs w
 ([the note](../../../knowledge/07-software-stack/a-picture-of-the-window-copied-by-snapdom.md)).
 
 *Recommendation:* keep it, and report it to SnapDOM.
+
+*Closed* (27 December 2026). No change, as the reviewer advises, under the author's rule for the close (RUL-8.19-1).
+SnapDOM hides the bars of a scrolled box itself, and did so before WP8.32's fix. No one holds it next. The reviewer also
+advises a report to SnapDOM, and this item records none as sent.

@@ -3,8 +3,8 @@ id: REV-8.19-5
 title: Views laid side by side on a wide page stay side by side when it is zoomed to 320 px
 area: interface
 severity: low
-status: open
-ruling: 'none; found by the criteria''s walk of WP8.19''s item 54; its item 55 puts the status to a ruling'
+status: deferred
+ruling: 'none; found by the criteria''s walk of WP8.19''s item 54. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change'
 ---
 
 # REV-8.19-5: views laid side by side stay side by side at 320 px
@@ -26,3 +26,9 @@ Electrolyte's, keeps some 35 px for its curves even at the whole width of 320 px
 once the page is wide again. `web/src/platform/workspace.ts` holds the whole arrangement in the same way while an area is
 maximised. What a view opened, closed or moved meanwhile does to the kept arrangement has to be settled first, which is
 why it was not built at the close. A key of many entries would then stand under its plot, as a map's does (WB-159).
+
+*Carried* (27 December 2026). Deferred to the project's re-plan. The session that carries WP8.19 decided this and not
+the author, on the author's delegation. The stacked arrangement needs a design of its own, and *Maximise* serves until
+then. The re-plan holds it next, and its design round settles what a view opened, closed or moved in the stacked
+arrangement does to the wide one. The decision is open to the author's change, and is recorded in [WP8.19's ruling
+record](../../../specification/history/wp8.19-the-close.md).

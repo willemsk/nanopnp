@@ -3,8 +3,8 @@ id: REV-8.24-3
 title: Export saves a plot group's figure and data as a first cut, to be expanded and refined
 area: interface
 severity: low
-status: open
-ruling: 'none; the author''s note on WP8.24''s round 3, the card export: kept as functional for now, expanded and refined later, not yet planned'
+status: deferred
+ruling: 'none; the author''s note on WP8.24''s round 3, the card export: kept as functional for now, expanded and refined later. Deferred to the project''s re-plan (RUL-8.19-4)'
 ---
 
 # REV-8.24-3: Export's figure and data, a first cut
@@ -28,3 +28,6 @@ with its icon before its word (WB-122). The rework turns them into a toolbar of 
 
 *Recommendation:* ask the author what the expansion holds (more formats or sizes, fonts, a figure's own labels,
 several groups on one figure) when the phase is re-planned, and add it to the package that owns figures.
+
+*Carried* (27 December 2026). The author deferred this to the project's re-plan (RUL-8.19-4). The expansion of *Export*
+opens with a design round, so it is not built at the close. The project's re-plan holds it next.
