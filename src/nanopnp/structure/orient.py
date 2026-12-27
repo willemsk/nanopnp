@@ -521,9 +521,8 @@ def placement(
         level = calpha.mean(axis=0)
         if abs(float(axis_used[2])) < LEVEL_AXIS:
             raise InvalidValueError(
-                "The pore axis lies at right angles to the file's z, so it crosses no plane of "
-                "one height there, and the file's height cannot be kept. Give the centroid's "
-                "height."
+                "The pore axis lies at right angles to the file's z, so the file gives it no "
+                "height to keep. Give the centroid's height."
             )
         crossing = level - (level[2] / axis_used[2]) * axis_used
         height_nm = float((centroid - crossing) @ axis_used) / _ANGSTROM_PER_NM

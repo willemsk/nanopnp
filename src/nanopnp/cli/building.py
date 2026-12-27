@@ -301,8 +301,8 @@ def _register_prepare(subparsers: Subparsers) -> None:
     prepare.add_argument(
         "--keep-height",
         action="store_true",
-        help="Keep the source's own height in place of --centroid-z-nm: z = 0 stays where the "
-        "pore axis crosses the source's z = 0, which in a file from OPM is the membrane's centre.",
+        help="Keep the source's own height in place of --centroid-z-nm. z = 0 stays where the "
+        "pore axis crosses the source's z = 0. In a file from OPM, that is the membrane's centre.",
     )
     prepare.add_argument(
         "--axis",

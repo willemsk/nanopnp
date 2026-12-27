@@ -536,9 +536,10 @@ def _register_project(subparsers: Subparsers) -> None:
             "fetch",
             help="Download a structure by its PDB ID into the project's inputs.",
             description="Download an entry into the project's inputs/ folder and print its path "
-            "and SHA-256. The entry comes from the RCSB databank, as deposited or, with "
-            "--assembly, as a biological assembly; or from the OPM database, which places a "
-            "membrane protein in its membrane, centred at z = 0 with its normal along z. "
+            "and SHA-256. The entry comes from the RCSB databank as deposited, or with "
+            "--assembly as a biological assembly. With --source opm it comes from the OPM "
+            "database, which places a membrane protein in its membrane. The membrane's centre is "
+            "then at z = 0 and its normal lies along z. "
             "NANOPNP_STRUCTURE_SERVER and NANOPNP_OPM_SERVER name other servers.",
         )
     )
