@@ -229,6 +229,7 @@ class Session:
     def read(
         directory: str | Path,
         *,
+        project: Path | None = None,
         manifest: Mapping[str, Canonicalisable] | None = None,
         record: Mapping[str, Canonicalisable] | None = None,
     ) -> RecordedRun:
@@ -236,6 +237,9 @@ class Session:
 
         Parameters
         ----------
+        project
+            The folder of the project that the run belongs to, whose inputs are read where it was
+            moved since; the one above the run's folder where None.
         manifest, record
             The files' content already parsed and float-decoded by the caller, so it is read once.
 
@@ -246,7 +250,9 @@ class Session:
         """
         from nanopnp.pipeline.run import read_run
 
-        return read_run(directory, manifest_document=manifest, record_document=record)
+        return read_run(
+            directory, project=project, manifest_document=manifest, record_document=record
+        )
 
     @property
     def stages(self) -> tuple[StageInfo, ...]:

@@ -61,7 +61,12 @@ from nanopnp.io.project import (
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_record
 from nanopnp.io.store import LOCKS, Store, atomic_write_bytes
-from nanopnp.pipeline.run import CORRECTIONS_DIRNAME
+from nanopnp.pipeline.run import (
+    CORRECTIONS_DIRNAME,
+    earlier_projects,
+    recorded_base,
+    recorded_files,
+)
 
 __all__ = ["export", "import_case", "importing", "model_files", "named_files"]
 
@@ -517,7 +522,7 @@ def _export_runs(
                     shutil.copyfile(run / name, place / name)
             if (run / CORRECTIONS_DIRNAME).is_dir():
                 shutil.copytree(run / CORRECTIONS_DIRNAME, place / CORRECTIONS_DIRNAME)
-            _moved_case(root, run, place, partial, target)
+            _moved_case(root, run, record, place, partial, target)
             files: list[str] = []
             for entry in record.files:
                 result = _result_here(root, run, record, Path(entry))
@@ -556,15 +561,32 @@ def _result_here(root: Path, run: Path, record: RunRecord, result: Path) -> Path
     return result if result.is_file() else None
 
 
-def _moved_case(root: Path, run: Path, place: Path, partial: Path, target: Path) -> None:
+def _moved_case(
+    root: Path, run: Path, record: RunRecord, place: Path, partial: Path, target: Path
+) -> None:
     # The copy's case names each input copied into it at its place in the copy, in case.yaml and
     # in the case its manifest embeds alike, which the run reader requires to match; the manifest's
-    # hash covers neither, and its Inputs group keeps the original's paths and hashes.
+    # hash covers neither, and its Inputs group keeps the original's paths and hashes. A project
+    # moved since the run finds its inputs named where it stood.
     if not (run / MANIFEST_FILENAME).is_file() or not (run / CASE_FILENAME).is_file():
         return
     manifest = Manifest.from_document(json.loads((run / MANIFEST_FILENAME).read_bytes()))
+    here = root.resolve()
+    stood = (
+        here,
+        *earlier_projects(
+            here,
+            run,
+            written=Path(record.directory),
+            store=record.store,
+            base=recorded_base(manifest.inputs),
+            files=recorded_files(manifest.inputs),
+        ),
+    )
     body = load_yaml(manifest.case_text)
-    if isinstance(body, dict) and moved_inputs(body, root.resolve(), target, where=partial):
+    if isinstance(body, dict) and any(
+        [moved_inputs(body, each, target, where=partial) for each in stood]
+    ):
         text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
         dataclasses.replace(manifest, case_text=text).write(place)
 

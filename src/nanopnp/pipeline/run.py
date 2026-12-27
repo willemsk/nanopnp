@@ -77,8 +77,15 @@ from nanopnp.io.manifest import (
     build,
     merged,
 )
-from nanopnp.io.models import read_mapping
-from nanopnp.io.project import PROJECT_FILENAME
+from nanopnp.io.models import MODEL_KINDS, read_mapping
+from nanopnp.io.project import (
+    PROJECT_FILENAME,
+    RUNS_FOLDER,
+    STORE_FOLDER,
+    SWEEPS_FOLDER,
+    in_item_folder,
+    item_folder,
+)
 from nanopnp.io.runs import (
     RUN_RECORD_FILENAME,
     RUN_SCHEMA,
@@ -106,6 +113,7 @@ from nanopnp.post.export import (
     solution_fields,
 )
 from nanopnp.post.fields import FIELDS_FILENAME, write_solution_fields
+from nanopnp.post.outputs import check_selection
 from nanopnp.post.qoi import cis_referenced_bias
 from nanopnp.post.sections import SECTION_CURRENTS, SectionCurrents, section_currents
 from nanopnp.post.stage import membrane_band
@@ -130,6 +138,7 @@ __all__ = [
     "RunResult",
     "StageRecord",
     "UnknownStageError",
+    "earlier_projects",
     "export_run",
     "held_corrections",
     "input_files",
@@ -138,6 +147,7 @@ __all__ = [
     "open_run",
     "read_run",
     "recorded_base",
+    "recorded_files",
     "resolve_recorded",
     "run_document",
     "selected_stages",
@@ -599,13 +609,19 @@ def _json_file(path: Path, what: str) -> dict[str, Canonicalisable]:
 def read_run(
     directory: str | Path,
     *,
+    project: Path | None = None,
     manifest_document: Mapping[str, Canonicalisable] | None = None,
     record_document: Mapping[str, Canonicalisable] | None = None,
 ) -> RecordedRun:
     """Read a run directory's case, manifest and run record.
 
+    An input that the case names in a folder where the run's project stood earlier is read from the
+    project, where it holds the file.
+
     Parameters
     ----------
+    project
+        The folder of the project that the run belongs to; the one above the run's where None.
     manifest_document, record_document
         The file's content already parsed and float-decoded by the caller, so it is read once.
 
@@ -623,10 +639,23 @@ def read_run(
     manifest, record = check_run(
         source, manifest_document=manifest_document, record_document=record_document
     )
+    root = _project_of(source) if project is None else project.resolve()
+    earlier = (
+        []
+        if root is None
+        else earlier_projects(
+            root,
+            source,
+            written=Path(record.directory),
+            store=record.store,
+            base=recorded_base(manifest.inputs),
+            files=recorded_files(manifest.inputs),
+        )
+    )
     return RecordedRun(
         directory=source,
         document=_moved_case(
-            manifest.case_text, Path(record.directory), source, str(source / CASE_FILENAME)
+            manifest.case_text, earlier, root or source, str(source / CASE_FILENAME)
         ),
         manifest=manifest,
         record=record,
@@ -678,26 +707,95 @@ def check_run(
     return manifest, record
 
 
-def _moved_case(text: str, recorded: Path, source: Path, name: str) -> CaseDocument:
-    # A run read where its record was not written takes each input of its project's folder, as
-    # the case names it, from the folder the run now stands in, where the file is there. Only
-    # the project's folder moves: an input beside it, outside, is read where the case names it.
-    here = source.resolve()
-    root = next((each for each in here.parents if (each / PROJECT_FILENAME).is_file()), None)
-    if root is None or recorded.resolve() == here:
-        return loads_case(text, source=name)
-    place = here.relative_to(root).parts
-    old = recorded.parts
-    if len(old) <= len(place) or old[len(old) - len(place) :] != place:
+def _moved_case(text: str, earlier: Sequence[Path], project: Path, name: str) -> CaseDocument:
+    # Each input under a folder that the project stood in earlier, as the case names it, is taken
+    # from the project, where the file is there. An input beside the project, outside, is read
+    # where the case names it.
+    if not earlier:
         return loads_case(text, source=name)
     try:
         body = load_yaml(text)
     except yaml.YAMLError:
         # The case's own reader refuses it, and names its file.
         return loads_case(text, source=name)
-    if isinstance(body, dict) and moved_inputs(body, Path(*old[: len(old) - len(place)]), root):
+    if isinstance(body, dict) and any([moved_inputs(body, each, project) for each in earlier]):
         return check_document(read_mapping(body, source=name), source=name)
     return loads_case(text, source=name)
+
+
+def _project_of(directory: Path) -> Path | None:
+    # The project above a run's folder: by the path given first, since a runs folder may be a link
+    # that leads out of its project.
+    above = (*directory.absolute().parents, *directory.resolve().parents)
+    found = next((each for each in above if (each / PROJECT_FILENAME).is_file()), None)
+    return None if found is None else found.resolve()
+
+
+def earlier_projects(
+    project: Path,
+    directory: Path,
+    *,
+    written: Path,
+    store: str | Path | None,
+    base: Path | None,
+    files: Mapping[str, Path],
+) -> list[Path]:
+    """Return the folders that ``project`` may have stood in when it wrote a run, if not here.
+
+    Parameters
+    ----------
+    directory
+        The run's folder now.
+    written, store
+        The run's folder and its store, as the run record names them.
+    base
+        The directory that the run read its case's paths against (:func:`recorded_base`).
+    files
+        Each input file that the manifest records, by its role (:func:`recorded_files`).
+    """
+    # An export writes the record's folder anew and keeps the manifest's paths, and a record
+    # written behind a linked runs folder names the link's target, so the paths of the store, the
+    # case and the models are read too. A folder that a link leads to may stand in no project, so
+    # one that is there without a project file is left out.
+    linked = (project / RUNS_FOLDER).resolve()
+    earlier: list[Path] = []
+    behind: list[Path] = []
+    here = directory.resolve()
+    if here.is_relative_to(project):
+        inside = here.relative_to(project).parts
+        if written.parts[-len(inside) :] == inside:
+            earlier.append(Path(*written.parts[: -len(inside)]))
+    elif here.is_relative_to(linked):
+        inside = (RUNS_FOLDER, *here.relative_to(linked).parts)
+        if written.parts[-len(inside) :] == inside:
+            behind.append(Path(*written.parts[: -len(inside)]))
+    if store is not None and Path(store).name == STORE_FOLDER:
+        behind.append(Path(store).parent)
+    if base is not None:
+        # A study's own folder, or that of a sweep, whose points are read beside its base case.
+        if base.name == item_folder("study"):
+            behind.append(base.parent)
+        elif base.parent.name == SWEEPS_FOLDER:
+            behind.append(base.parents[1])
+    earlier += [each for each in behind if not each.is_dir() or (each / PROJECT_FILENAME).is_file()]
+    for kind in MODEL_KINDS:
+        model = files.get(f"models.{kind}")
+        if model is not None and in_item_folder(kind, model):
+            root = model.parents[2]
+            # One there still, in no project, is a file beside the project.
+            if not model.is_file() or (root / PROJECT_FILENAME).is_file():
+                earlier.append(root)
+    return [each for each in dict.fromkeys(earlier) if each != project]
+
+
+def recorded_files(inputs: Mapping[str, Canonicalisable]) -> dict[str, Path]:
+    """Return each file a run read, by its role in the manifest's Inputs group, as recorded."""
+    files = inputs.get("files")
+    return {
+        role: Path(str(entry["path"]))
+        for role, entry in (files.items() if isinstance(files, Mapping) else ())
+        if isinstance(entry, Mapping)
+    }
 
 
 def recorded_base(inputs: Mapping[str, Canonicalisable]) -> Path | None:
@@ -754,7 +852,9 @@ def resolve_recorded(recorded: RecordedRun) -> ResolvedCase:
     )
 
 
-def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
+def open_run(
+    directory: str | Path, *, store: Store | None = None, project: Path | None = None
+) -> RunResult:
     """Return a finished run with its artefacts from the store and its resolved case.
 
     An artefact the store no longer holds is left out of ``artefacts``. A correction file the
@@ -764,8 +864,10 @@ def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
     ----------
     store
         Artefact store overriding the one the run record names.
+    project
+        The folder of the project that the run belongs to, as :func:`read_run` takes it.
     """
-    recorded = read_run(directory)
+    recorded = read_run(directory, project=project)
     configured = recorded.record.store
     holding = store if store is not None else Store(configured or None)
     artefacts: dict[str, Artefact] = {}
@@ -1287,6 +1389,8 @@ def run_document(  # noqa: PLR0913
     ------
     MissingUpstreamError
         If ``only`` is set and an upstream artefact is not in the store.
+    nanopnp.post.outputs.SelectionError
+        If the walk reaches the quantities and ``outputs`` names one that no single run gives.
     nanopnp.core.stages.Cancelled
         If ``cancel`` turns true; no run directory is written.
     """
@@ -1302,6 +1406,9 @@ def run_document(  # noqa: PLR0913
         overwrite_workspace=overwrite_workspace,
         own=with_installed(stages),
     )
+    if "qoi" in selected_stages(walk.resolved, upto, stages=walk.own):
+        # The stage refuses the same words, after a solve that may take hours.
+        check_selection(walk.resolved.outputs)
     # Taken before they are read: a file edited while the solve runs is not the one it read.
     late = {role for roles in _READ_BY.values() for role in roles}
     walk.hash_inputs(role for role in input_files(walk.resolved, None) if role not in late)

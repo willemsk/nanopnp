@@ -75,10 +75,5 @@ def test_a_value_typed_that_contains_itself_or_nests_too_deep_stays_its_text() -
 
 
 def test_a_moved_runs_case_nested_too_deep_is_refused_by_its_reader(tmp_path: Path) -> None:
-    root = tmp_path / "moved"
-    run = root / "runs" / "one" / "a"
-    run.mkdir(parents=True)
-    (root / PROJECT_FILENAME).write_text("", "utf-8")
-    recorded = tmp_path / "before" / "runs" / "one" / "a"
     with pytest.raises(CaseValidationError, match=r"case\.yaml"):
-        _moved_case(DEEP, recorded, run, "case.yaml")
+        _moved_case(DEEP, [tmp_path / "before"], tmp_path / "moved", "case.yaml")

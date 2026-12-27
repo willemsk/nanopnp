@@ -18,14 +18,16 @@ from nanopnp import Project
 from nanopnp.api.case import Case
 from nanopnp.api.project import runs as project_runs
 from nanopnp.api.project.runs import ProjectRuns, Staleness
+from nanopnp.api.session import Session
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
-from nanopnp.io.case_paths import schema_default
+from nanopnp.io.case import CaseDocument
+from nanopnp.io.case_paths import input_paths, schema_default
 from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelKind, read_model_file
 from nanopnp.io.stamps import Stamped
 from nanopnp.io.store import Store
-from nanopnp.pipeline.run import CORRECTIONS_DIRNAME, open_run
+from nanopnp.pipeline.run import CORRECTIONS_DIRNAME, open_run, read_run
 from nanopnp.solve.state import LostRecordError
 from nanopnp.sweep.collect import read_members
 from nanopnp.validation.charged_tube import write_charged_tube
@@ -407,18 +409,25 @@ def test_ver119_b_a_model_file_outside_the_project_is_read_where_the_run_recorde
     assert change[:3] == ("physics", shared.as_posix(), BIAS)
 
 
+def _inputs(document: CaseDocument) -> list[Path]:
+    # Each file that a run's case names, by its absolute path.
+    return [Path(value) for value in input_paths(document).values() if Path(value).is_absolute()]
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
+@pytest.mark.parametrize("far", [("runs",), ("runs", "store")], ids=["runs", "runs-and-store"])
 def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], far: tuple[str, ...]
 ) -> None:
     project = Project.create(tmp_path / "project")
     project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
     models = project.models
     models.choose_physics(TUBE, "poisson")
-    runs = project.root / "runs"
-    # The target has the folder's own name, beside no project.
-    (tmp_path / "runs").mkdir()
-    runs.symlink_to(tmp_path / "runs", target_is_directory=True)
+    for folder in far:
+        # The target has the folder's own name, beside no project.
+        shutil.rmtree(project.root / folder, ignore_errors=True)
+        (tmp_path / folder).mkdir()
+        (project.root / folder).symlink_to(tmp_path / folder, target_is_directory=True)
     shutil.copyfile(CORRECTIONS_DIR / "willems2020_nacl.yaml", project.root / SET)
     models.set_value("physics", TUBE, "electrolyte.parameters", "../../inputs/salt.yaml")
     _study(project, TUBE, (TUBE, TUBE, TUBE))
@@ -456,6 +465,24 @@ def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(
     moved = Project.open(shutil.move(project.root, tmp_path / "moved"))
     assert moved.runs.stale(TUBE) == ()
     assert moved.runs.stale("shared") == ()
+    # Every other reader of a run finds its inputs in the moved project too: they were read in the
+    # old folder, and refused as missing.
+    listed_runs = [*moved.runs.of(TUBE), *moved.runs.of("shared")]
+    assert len(listed_runs) == 2
+    for run in listed_runs:
+        for document in (Session.read(run).document, read_run(run, project=moved.root).document):
+            assert _inputs(document)
+            assert all(path.is_relative_to(moved.root) for path in _inputs(document))
+        opened = open_run(run, store=moved.session().store)
+        assert opened.resolved is not None and "solve" in opened.artefacts
+        # By its own place, behind the link, only the caller knows the project.
+        assert _inputs(Session.read(run.resolve(), project=moved.root).document) == _inputs(
+            Session.read(run).document
+        )
+    exported = Project.open(moved.export(tmp_path / "exported"))
+    for run in exported.runs.of(TUBE):
+        inputs = _inputs(Session.read(run).document)
+        assert inputs and all(path.is_relative_to(exported.root) for path in inputs)
     moved.models.set_value("physics", TUBE, "electrolyte.temperature_K", 310.0)
     assert len(moved.runs.stale(TUBE)) == 2
     location = moved.root / SET

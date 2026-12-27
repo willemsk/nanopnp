@@ -31,6 +31,7 @@ from nanopnp.post.outputs import (
     EXTENSION_OUTER,
     Extraction,
     SelectionError,
+    check_selection,
     extension_shell,
     output,
 )
@@ -113,13 +114,6 @@ def _band(data: MeshData, options: Mapping[str, Canonicalisable]) -> tuple[float
     return (float(lower), float(upper))
 
 
-def _check_selection(outputs: tuple[str, ...]) -> None:
-    for word in outputs:
-        refusal = output(word).refusal
-        if refusal is not None:
-            raise SelectionError(refusal)
-
-
 def _key_parameters(
     data: MeshData, outputs: tuple[str, ...], options: Mapping[str, Canonicalisable]
 ) -> dict[str, Canonicalisable]:
@@ -175,7 +169,7 @@ class QoIStage:
         resolved = inputs.resolved
         outputs = tuple(resolved.outputs)
         # Before the mesh is read, so that a walk keyed with no mesh built yet is refused too.
-        _check_selection(outputs)
+        check_selection(outputs)
         ingested = deployed_mesh(resolved, inputs.upstream.get("mesh"))
         parameters = _key_parameters(ingested.data, outputs, inputs.options)
         # A model without transport has no current to take, and its mesh may carry no membrane.

@@ -30,6 +30,7 @@ __all__ = [
     "Need",
     "Output",
     "SelectionError",
+    "check_selection",
     "extension_shell",
     "output",
     "provided",
@@ -140,6 +141,20 @@ OUTPUTS: Registry[Output] = Registry("output", door="output", case_paths=("outpu
 def output(name: str) -> Output:
     """Return the output registered as ``name``; refuse an unknown name."""
     return OUTPUTS.get(name)
+
+
+def check_selection(words: Iterable[str]) -> None:
+    """Refuse a word of ``outputs`` that one run cannot give, as only a sweep does.
+
+    Raises
+    ------
+    SelectionError
+        For the first such word, in the words that its output states.
+    """
+    for word in words:
+        refusal = output(word).refusal
+        if refusal is not None:
+            raise SelectionError(refusal)
 
 
 def record_keys(words: Iterable[str]) -> frozenset[str]:
