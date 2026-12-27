@@ -760,7 +760,7 @@ without a root are under `src/nanopnp/`.
 
   > **Outcome — measured with no change.** The kit reports `cut-table`, and the refusal does not show on any tree since
   > 25 December 2026 that was tried ([REV-8.28-2](../../project/review/REV-8.28-2.md)).
-- [ ] 44. `.claude/scripts/gui/shoot.cjs`, `digest.py` and `digest.tpl.html`: a try card's animated picture
+- [x] 44. `.claude/scripts/gui/shoot.cjs`, `digest.py` and `digest.tpl.html`: a try card's animated picture
   (D10; REV-p782-1); done when the code and review say so. **Executor:** main
 - [ ] 45. `.claude/scripts/usage.py`, tokens by step, and `.claude/scripts/session_events.py`, new (D10;
   REV-p927-1, REV-p927-2); done when the code and review say so. **Executor:** `general-purpose` on Sonnet at
