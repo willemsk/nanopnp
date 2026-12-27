@@ -1201,6 +1201,58 @@ def test_ver116_a_a_save_writes_the_models_chains_as_the_prepared_file_names_the
     assert _value(bench.body(), CHAINS) == "A,A-2,B"
 
 
+def test_ver116_a_a_kept_height_is_the_drafts_the_views_and_the_files(
+    bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A form that showed one height, a view drawn at another and a file saved at a third would
+    # each pass for the membrane's place.
+    from nanopnp.structure.orient import read_pore
+    from tests.tier1.structure.test_structure_axis import opm_pdb
+
+    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    source = tmp_path / "2wcd.opm.pdb"
+    source.write_bytes(opm_pdb(turned_deg=8.0))
+    item = bench.new()
+    bench.set(item, "prepare", field=SOURCE, value=str(source))
+
+    def model() -> MolecularModel:
+        return MolecularModel(bench.project, FRESH)
+
+    def shown() -> float:
+        value = _prepare_fields(bench, item)["prepare.centre"]["value"]
+        assert isinstance(value, float)
+        return value
+
+    draft(model()).update(keep_height=True, typed=True)
+    _, placed, (low, high) = molecular_logic.draft_placement(model(), draft(model()))
+    assert placed.height == "file"
+    assert shown() == placed.centroid_z_nm != 0.0
+
+    bench.set(item, "prepare", action="save-prepared")
+    record = model().record()
+    prepared = model().source()
+    assert record is not None
+    assert prepared is not None
+    assert (record.height, record.centroid_z_nm) == ("file", placed.centroid_z_nm)
+    z = read_pore(prepared).calpha_a[:, 2]
+    assert (z.min(), z.max()) == pytest.approx((low, high), rel=0.0, abs=1e-2)
+
+    # The draft follows the record, and a flip keeps the height of the file, now below.
+    assert draft(model()).keep_height
+    assert shown() == record.centroid_z_nm
+    bench.set(item, "prepare", action="flip")
+    assert shown() == pytest.approx(-record.centroid_z_nm, rel=0.0, abs=1e-6)
+
+    # A height typed takes the place of the file's, 0 as any other.
+    bench.set(item, "prepare", field="prepare.centre", value=0)
+    assert not draft(model()).keep_height
+    assert shown() == 0.0
+    bench.set(item, "prepare", action="save-prepared")
+    record = model().record()
+    assert record is not None
+    assert (record.height, record.centroid_z_nm) == ("typed", 0.0)
+
+
 def _prepare_fields(bench: Bench, item: str) -> dict[str, dict[str, Any]]:
     form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
     return {field["id"]: field for section in form["sections"] for field in section["fields"]}

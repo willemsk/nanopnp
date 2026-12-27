@@ -97,6 +97,10 @@ OPM database, `<id>.pdb` at `$NANOPNP_OPM_SERVER` (by default `https://biomembhu
 it compressed as `<id>.opm.pdb.gz`, its text unchanged; the file is the whole protein placed in its membrane, whose centre is z = 0 and whose normal is z.
 RCSB SHALL be the default. A choice that the source does not hold is refused before any request, and a fetch from OPM
 SHALL ask the user to cite the database's paper.
+A preparation SHALL take the height of the registration centroid (FR-37), 0 where none is given, or keep the source
+file's: z = 0 of the prepared file is then the point where the pore axis, through the centroid of the C-alphas kept, crosses the source
+file's plane z = 0, whichever end is *cis* (WP8.19; RUL-8.19-7; VER-116 (a)). A height given with a kept one, 0 included, and an
+axis within 10⁻³ rad of level are refused. The preparation record holds the height that resulted and whether it was `typed` or the `file`'s.
 A prepared structure (FR-37) names each chain by one character, as a PDB file's chain column holds one (WP8.19;
 REV-8.14-1; VER-116 (a)). Where every chain kept has a name of one character, the names stand. Otherwise each protein chain of the source
 file, those left out included, SHALL take a character of its own in file order, as stage 1's export gives them, and the

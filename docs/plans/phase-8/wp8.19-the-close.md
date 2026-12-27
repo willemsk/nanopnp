@@ -658,7 +658,7 @@ without a root are under `src/nanopnp/`.
   structures and OPM's four papers in `bibliography/references.yaml` (D11); done when
   `tests/tier1/structure/test_structure_fetch.py`, `tests/tier1/api/test_project.py` and
   `tests/tier1/cli/test_cli.py` pass. **Executor:** main
-- [ ] 23. The kept height: `structure/orient.py` (`placement`, `Placement`, `orient_pore`, `prepared_pore`,
+- [x] 23. The kept height: `structure/orient.py` (`placement`, `Placement`, `orient_pore`, `prepared_pore`,
   `PreparationRecord.height`), `gui/web/molecular.py` (`Draft`, `draft`, `prepare_choices`, and through them
   `estimate`, `draft_placement` and `save_prepared`) and `nanopnp prepare --keep-height`, with §5.3.5 and the guide
   (D11); done when `tests/tier1/structure/test_structure_axis.py`, `tests/tier1/gui/test_gui_molecular_side.py` and
@@ -795,6 +795,7 @@ without a root are under `src/nanopnp/`.
       holds the original names, and the workbench writes a model's `chains` to match.
     - `nanopnp project fetch` and `Project.inputs.fetch` take a biological assembly (`--assembly`) and a file from the
       OPM database (`--source opm`), and `nanopnp --env` prints OPM's address, `NANOPNP_OPM_SERVER`.
+    - `nanopnp prepare --keep-height`, and `keep_height` of `orient_pore`, keep the height that a file came with.
 
 ### Verification
 
