@@ -94,7 +94,9 @@ sources, CI builds them into the wheel that each release attaches, a release SHA
 wheel lacks them, and the documented install of the
 workbench names a release's wheel. An install from the source tree holds the rebuilt workbench only
 where Node has built it, and without its built files `nanopnp gui` SHALL say that the front end is not
-built and name the command that builds it, `uv run just web` (RUL-P8.3-3; WP8.03). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
+built and name the command that builds it, `uv run just web` (RUL-P8.3-3; WP8.03). A change to one of the front end's
+packages that its project has not released SHALL be a patch file against the pinned version in `web/patches/`. Every
+install of the packages applies it, and a build over a package that it does not fit fails (RUL-P8.2-9; RUL-8.19-1). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
 naming the payload: NGSolve and Netgen meshing a square, and a server child serving the built
 workbench's files, compared by their bytes with the installed ones, a front end not built failing
 naming `uv run just web`; MDAnalysis and gemmi reading a structure, scikit-image's contour

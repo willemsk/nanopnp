@@ -68,12 +68,12 @@ the following by default, and the frame carries a repair for each.[^plan] [verif
   option, now reads and writes `currentIndex` through `super` and holds a change only while Lumino handles the
   `pointerdown`; Escape drops the held change, and so does `releaseMouse`, which the dock calls when a tab is dragged
   out of its bar (RUL-P8.2-9).[^plan] [verified]
-- **Lumino's drag in a scrolled tab bar, repaired with one private member.** `TabBar` measures each tab's place by
+- **Lumino's drag in a scrolled tab bar, repaired by a patch file.** `TabBar` measures each tab's place by
   `offsetLeft`, from the start of the bar's content, and the pointer from the bar's edge in sight, so in a bar scrolled
   sideways a dragged tab jumps over its neighbours by the width scrolled. No option of Lumino 2.11.0 changes this, so
-  since WP8.28 the same subclass reads the private `_dragData` as a drag begins and takes the scroll from its `tabPos`
-  and from each `tabLayout[i].pos`. It is the one private member of Lumino that the frame touches, a named exception to
-  the rule that it touches none (RUL-P8.4-12, RUL-8.16-15); the change to propose to Lumino is in REV-8.16-3.
+  `web/patches/@lumino+widgets+2.11.0.patch` takes the bar's scroll from each place as the drag begins (WP8.19). The
+  frame touches no private member of Lumino any more (RUL-P8.4-12, RUL-8.16-15); the pull request's text for Lumino is
+  in REV-8.16-3.
   [tested: test_ver121_j_a_tab_dragged_in_a_bar_scrolled_sideways_lands_where_it_is_let_go]
 - **React Aria announces a waiting button through a node that outlives it.** A button with `isPending` is said through a
   node in `[data-live-announcer]` that has the role `img`, points at the button by `aria-labelledby` and stays for 7 s;

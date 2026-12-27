@@ -6,7 +6,7 @@
 // design's tokens, KaTeX, the plugin interface's files and the licence texts. Last, refuse a package the
 // builds bundled whose licence is off licences/index.json's list or whose text licences/ lacks, and
 // remove what they built: a package npm installed and no build rendered ships nothing. `npm run
-// build` type-checks first.
+// build` first applies patches/, failing on a package that a patch does not fit, and type-checks.
 //
 // `node build.mjs --watch <file>` builds nothing at its start. On each change under web/src/, web/plugins/,
 // web/index.html or docs/design/tokens.css it rebuilds the host and the plugins that change reaches through

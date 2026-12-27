@@ -1,0 +1,65 @@
+diff --git a/node_modules/@lumino/widgets/dist/index.es6.js b/node_modules/@lumino/widgets/dist/index.es6.js
+index 71a786f..8c647bb 100644
+--- a/node_modules/@lumino/widgets/dist/index.es6.js
++++ b/node_modules/@lumino/widgets/dist/index.es6.js
+@@ -9250,15 +9250,19 @@ class TabBar extends Widget {
+         }
+         // Activate the drag if necessary.
+         if (!data.dragActive) {
+-            // Fill in the rest of the drag data measurements.
++            // Fill in the rest of the drag data measurements. A tab's position counts
++            // from the visible edge of the content, as the pointer's does.
+             let tabRect = data.tab.getBoundingClientRect();
++            let scroll = this._orientation === 'horizontal'
++                ? this.contentNode.scrollLeft
++                : this.contentNode.scrollTop;
+             if (this._orientation === 'horizontal') {
+-                data.tabPos = data.tab.offsetLeft;
++                data.tabPos = data.tab.offsetLeft - scroll;
+                 data.tabSize = tabRect.width;
+                 data.tabPressPos = data.pressX - tabRect.left;
+             }
+             else {
+-                data.tabPos = data.tab.offsetTop;
++                data.tabPos = data.tab.offsetTop - scroll;
+                 data.tabSize = tabRect.height;
+                 data.tabPressPos = data.pressY - tabRect.top;
+             }
+@@ -9266,7 +9270,7 @@ class TabBar extends Widget {
+                 x: data.pressX - tabRect.left,
+                 y: data.pressY - tabRect.top
+             };
+-            data.tabLayout = Private$7.snapTabLayout(tabs, this._orientation);
++            data.tabLayout = Private$7.snapTabLayout(tabs, this._orientation, scroll);
+             data.contentRect = this.contentNode.getBoundingClientRect();
+             data.override = Drag.overrideCursor('default');
+             // Add the dragging style classes.
+@@ -9914,23 +9918,24 @@ var Private$7;
+     }
+     Private.parseTransitionDuration = parseTransitionDuration;
+     /**
+-     * Get a snapshot of the current tab layout values.
++     * Get a snapshot of the current tab layout values, with each position
++     * counted from the visible edge of a content node scrolled by `scroll`.
+      */
+-    function snapTabLayout(tabs, orientation) {
++    function snapTabLayout(tabs, orientation, scroll) {
+         let layout = new Array(tabs.length);
+         for (let i = 0, n = tabs.length; i < n; ++i) {
+             let node = tabs[i];
+             let style = window.getComputedStyle(node);
+             if (orientation === 'horizontal') {
+                 layout[i] = {
+-                    pos: node.offsetLeft,
++                    pos: node.offsetLeft - scroll,
+                     size: node.offsetWidth,
+                     margin: parseFloat(style.marginLeft) || 0
+                 };
+             }
+             else {
+                 layout[i] = {
+-                    pos: node.offsetTop,
++                    pos: node.offsetTop - scroll,
+                     size: node.offsetHeight,
+                     margin: parseFloat(style.marginTop) || 0
+                 };

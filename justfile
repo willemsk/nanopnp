@@ -73,10 +73,8 @@ docs-build $UV_NO_SYNC="1":
 # the example plugin and its wheel, which VER-101 loads, and Comment Mode, the development plugin, and its
 # wheel (tools/comment-mode/); Biome first checks the three folders' format and lint,
 # and npm installs a folder's packages again only where its lock moved (ADR-004's packaging NOTE)
-web:
-    node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' 2>/dev/null || \
-        { echo "just web needs Node 22.12 or later on PATH (https://nodejs.org)" >&2; exit 1; }
-    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npx biome ci --colors=off . ../examples/plugin ../tools/comment-mode && npm run build
+web: web-install
+    cd web && npx biome ci --colors=off . ../examples/plugin ../tools/comment-mode && npm run build
     cd examples/plugin && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
     uv build --wheel examples/plugin --out-dir examples/plugin/dist --quiet
     cd tools/comment-mode && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
@@ -85,8 +83,16 @@ web:
 # Each draws one view, or the whole page, in a headless Chromium over the answers of web/tests/answers/, with no
 # server (web/vitest.config.mjs). The arguments go to `vitest run`, as `just web-test tests/views/table.test.ts`
 # Run the workbench's component tests
-web-test *args:
-    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npx vitest run "$@"
+web-test *args: web-install
+    cd web && npx patch-package --error-on-fail && npx vitest run "$@"
+
+# web/'s packages as its lock and web/patches/ have them, installed again where either moved: `npm ci` applies the
+# patches, and the build and `web-test` fail on a package that a patch does not fit
+[private]
+web-install:
+    node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' 2>/dev/null || \
+        { echo "the workbench's build needs Node 22.12 or later on PATH (https://nodejs.org)" >&2; exit 1; }
+    cd web && { cat package-lock.json patches/* | cmp -s - node_modules/.lock || { npm ci --no-audit --no-fund && cat package-lock.json patches/* > node_modules/.lock; }; }
 
 # <folder> is <suite>/<state> under web/tests/answers/, whose index.json, written by hand, names the reads,
 # or `all`, or `writes` for web/tests/writes.json, the arguments each write takes, which `all` records too;
