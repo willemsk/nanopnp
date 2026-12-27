@@ -69,7 +69,7 @@ measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuil
   - In Meso, the button of a picture or a table that is not built reads *Go to Build* where the tool that builds it is
     already shown.
   - The compact density and the tight spacing reach the guided route's card, the status line and a form's switches. A
-    table's chevron follows *Reduced motion*. The tables *Built* and *Charges* have no column head.
+    table's chevron follows *Reduced motion*. The tables *Built*, *Charges* and *Record* have no column head.
   - A difference's map says which run is the first and which the second, where its colours end, and that its arrows and
     streamlines are the first run's. A comparison's differences leave out the case's name and show each value with its
     unit, and a worst plane's label on the charge map names its side.
@@ -83,8 +83,10 @@ measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuil
   - On Windows, a structure's file stayed open after it was read, so a first study made from a file that you had sent to
     the workbench failed, and *Prepare structure* held a model's input open. The file is now closed once it is read
     (VER-48, VER-126).
-  - A model whose prepared file holds only some of a structure's chains keeps those chains when every chain is ticked, and
-    a run whose study names another project's model is no longer always out of date.
+  - Where a model's prepared file holds only some of a structure's chains, *Prepare structure* ticks those alone. A
+    further chain that you tick is no longer left out of the build without a word: the build stops with a message that
+    names it, until you save the prepared structure again.
+  - A run whose study names another project's model is no longer always out of date.
   - A run that asks for a quantity that only a sweep gives is refused before its first stage.
   - A Gmsh file saved with all elements is refused, with how to save it.
   - *Runs* lists a run made outside the workbench at once, and a click on a map is shown before the views beside it are

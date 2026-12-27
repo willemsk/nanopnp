@@ -421,6 +421,11 @@ on its own at the ship. The commits:
   again.
 - The card's: `633ae41`, on a Colab Tesla T4.
 
+The ship's screen fixes and the review of part 4 changed styles, words and the drawing of a map's key after these. On the
+review's code K1 to K3, K11, `cut` and `words` hold again on the 84 states of Analysis, Meso, Molecular and the shared
+views, and so does Analysis's C3. The other suites' states and the speed marks were not taken again (the audit's
+`after_the_ship`).
+
 A number that only a record holds names its record. One thing is the ship's and this report does not hold it: the three
 platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
 
@@ -550,8 +555,9 @@ platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
   screens of this package were chosen by the main session on the author's delegation, and wait for the author's look (pull
   request 1105): the map's column, Analysis's narrow tree, and a long list in a table's cell.
 
-- **The review items** (§8.4.6). None is open. Ten items that this phase raised go to `/np-plan project`:
-  REV-8.12-7, REV-8.14-3, REV-8.16-4, REV-8.18-1, REV-8.19-2, REV-8.19-4 to REV-8.19-6, REV-8.24-3 and REV-8.26-2.
+- **The review items** (§8.4.6). None is open. Fifteen items that this phase raised go to `/np-plan project`:
+  REV-8.12-7, REV-8.14-3, REV-8.16-4, REV-8.18-1, REV-8.19-2, REV-8.19-4 to REV-8.19-6, REV-8.19-8 to REV-8.19-12, the
+  screen faults found at the ship, REV-8.24-3 and REV-8.26-2.
   REV-8.19-1 waits for Phase 11, REV-8.05-2 for Phase 10, REV-p945-1 for the first change that shows a WebGL view in the
   bottom panel, and REV-p1090-1 for the author.
 

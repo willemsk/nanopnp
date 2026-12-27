@@ -45,8 +45,8 @@ row with the lowest and highest of ``axial_cutline``'s, ``radial_cutline``'s or,
 between two points, ``segment_cutline``'s samples and their places, and a cut along r its average
 over the section by ``post.sections.section_values`` (WP8.24) with what that average covers; and
 each quantity's row with the shown run's record by ``plot.data.qoi_rows``, each ion's charge raised,
-in the results file's order. A place's minus is U+2212 (RUL-8.12-15). It prints one JSON object and
-exits 0 once compared, met or not.
+in the results file's order. A place's minus is U+2212 (RUL-8.12-15) and its spaces break no line
+(WB-21). It prints one JSON object and exits 0 once compared, met or not.
 """
 
 from __future__ import annotations
@@ -252,9 +252,14 @@ def _within(shown: object, want: float, largest: float) -> float | None:
     return abs(float(shown) - want) / largest if largest > 0 else abs(float(shown) - want)
 
 
-def _signed(value: float) -> str:
-    """Return a place's number to four figures, its minus U+2212, written apart from the server."""
-    return f"{value:.4g}".replace("-", "\u2212")
+def _placed(axis: str, value: float) -> str:
+    """Return a place, ``r = 1 nm``, written apart from the server.
+
+    Its number has four figures and the minus U+2212, and no line breaks within it: U+00A0 stands
+    beside the equals sign and U+202F before the unit.
+    """
+    number = f"{value:.4g}".replace("-", "\u2212")
+    return f"{axis}\u00a0=\u00a0{number}\u202fnm"
 
 
 def _raised(name: str) -> str:
@@ -317,8 +322,7 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
     # A probe's mark reads its name and place, then the value, each minus U+2212 (RUL-8.12-15):
     # "Probe p1 at r = 1 nm, z = 2 nm: 9.633 mV".
     leads = [
-        probe.label
-        or f"Probe {probe.id} at r = {_signed(probe.r_nm)} nm, z = {_signed(probe.z_nm)} nm"
+        probe.label or f"Probe {probe.id} at {_placed('r', probe.r_nm)}, {_placed('z', probe.z_nm)}"
         for probe in probes
     ]
     led = len(texts) == len(leads) and all(

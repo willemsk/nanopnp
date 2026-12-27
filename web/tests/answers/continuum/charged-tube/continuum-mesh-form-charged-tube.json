@@ -569,12 +569,12 @@
     {
      "id": "record-mesh",
      "title": null,
-     "columns": ["Value"],
+     "columns": [],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-27 11:40:38 UTC"],
+       "lines": ["2026-12-27 13:18:04 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
