@@ -103,6 +103,7 @@ interface Node {
   label: string;
   icon: string;
   tool: string;
+  mark?: string;
   word?: string;
   count?: number;
   stale?: string;
@@ -265,6 +266,34 @@ test("test_ver112_i_with_the_tree_folded_no_strip_stands_and_analysis_carries_no
   await eventually(() => all("[data-region='rail']")[0]?.getBoundingClientRect().width ?? 0).toBe(0);
   const names = all("[data-region='suites'] [data-suite='analysis']").map((each) => each.getAttribute("aria-label"));
   expect(names).toEqual(["Analysis"]);
+});
+
+test("test_ver112_i_a_runs_name_stands_whole_in_the_tree_and_its_mark_stays_while_it_is_selected_or_pointed_at", async () => {
+  const marked = branch("data").flatMap(function every(node: Node): Node[] {
+    return [node, ...(node.nodes ?? []).flatMap(every)];
+  });
+  const [first_, other] = marked.filter((each) => each.mark && (each.actions ?? []).length > 0);
+  await pressed(row(first_.id));
+  await eventually(() => all(`${row(first_.id)} [data-mark]`).length).toBe(1);
+  const at = middle(await found(row(other.id)));
+  await commands.mouse([{ do: "move", ...at }]);
+  await eventually(() => first(`${row(other.id)} .np-RowMenu`).matches(":hover, [role=row]:hover *")).toBe(true);
+  for (const { id, label } of [first_, other]) {
+    const [name, mark, menu] = [".np-RowLabel", "[data-mark]", ".np-RowMenu"].map((part) =>
+      first(`${row(id)} ${part}`),
+    );
+    expect(name.textContent).toBe(label);
+    expect(mark.checkVisibility({ opacityProperty: true, visibilityProperty: true })).toBe(true);
+    // Neither the mark nor the button stands over a line of the name, nor does the row's edge cut one.
+    const edge = first(row(id)).getBoundingClientRect();
+    const boxes = [mark, menu].map((each) => each.getBoundingClientRect());
+    for (const line of name.getClientRects()) {
+      expect(line.right).toBeLessThanOrEqual(edge.right + 0.5);
+      expect(
+        boxes.some((box) => line.right > box.left + 1 && line.top < box.top + 9 && line.bottom > box.top + 9),
+      ).toBe(false);
+    }
+  }
 });
 
 // -- (j) the maps -------------------------------------------------------------------------------------------------

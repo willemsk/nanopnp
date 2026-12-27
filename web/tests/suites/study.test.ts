@@ -74,6 +74,9 @@ const field = (tool: Tool, path: string): string => form(tool, `[data-field='${p
 const action = (tool: Tool, name: string): string => form(tool, `button[data-action='${name}']`);
 const input = (tool: Tool, path: string): Promise<HTMLInputElement> => found(`${field(tool, path)} input`);
 
+/** The box of an axis' values, which wraps onto more lines. */
+const listBox = (path: string): Promise<HTMLTextAreaElement> => found(`${field("sweep", path)} textarea`);
+
 /** A view's own element. */
 const panel = (view: string): HTMLElement => {
   const each = all("[data-view-id]").find((one) => one.dataset.viewId === view);
@@ -697,6 +700,26 @@ test("test_ver123_m_each_way_of_combining_rows_shows_them_and_draws_points", asy
   ]);
   expect(all(".np-ViewRefusal:not([hidden])")).toHaveLength(0);
   expect(page.errors).toEqual([]);
+});
+
+test("test_ver123_m_an_axis_of_eight_values_stands_whole_in_its_box_and_enter_sends_it_on_one_line", async () => {
+  const eight = "-0.2, -0.15, -0.1, -0.05, 0.05, 0.1, 0.15, 0.2";
+  answering("study/set", ({ value }) => Object.assign(fieldOf("sweep", "axis:0"), { value }));
+  await select("sweep");
+  const low = (await listBox("axis:0")).getBoundingClientRect().height;
+  await userEvent.fill(await listBox("axis:0"), eight);
+  await userEvent.keyboard("{Enter}");
+  await eventually(sent).toEqual([["study:sweep", "axis:0", eight]]);
+  await page.quiet();
+  const box = await listBox("axis:0");
+  expect(box.value).toBe(eight);
+  expect(box.getBoundingClientRect().height).toBeGreaterThan(1.5 * low);
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+  expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight);
+  // The unit and the row's remove button stay in the pane beside it.
+  const edge = first(form("sweep", "[data-table='axes']")).getBoundingClientRect().right;
+  for (const part of ["[data-field='axis:0'] .np-Unit", "button[data-action='remove-axis:0']"])
+    expect(first(form("sweep", part)).getBoundingClientRect().right).toBeLessThanOrEqual(edge);
 });
 
 test("test_ver124_r_points_and_the_form_waiting_for_the_plan_fill_once_its_topic_is_named", async () => {

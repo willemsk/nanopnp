@@ -91,8 +91,9 @@ class FormField(_Part):
     keeps_unit
         Whether the box shows ``unit`` under every *Units* setting. It is not served.
     lists
-        Whether a text holds a list of values, each number of which is in ``unit``: any other text
-        is shown as written under every *Units* setting. It is not served.
+        Whether a text holds a list of values, each number of which is in ``unit``: the host's box
+        wraps it onto more lines, and any other text is shown as written under every *Units*
+        setting. It is served only where it holds.
     changed
         ``value`` where it is away from its default, ``override`` where it overrides a model's.
     refusal, tone
@@ -139,7 +140,7 @@ class FormField(_Part):
     unit: str | None = None
     reads: str | None = None
     keeps_unit: bool = Field(default=False, exclude=True)
-    lists: bool = Field(default=False, exclude=True)
+    lists: bool = Field(default=False, exclude_if=lambda given: not given)
     choices: list[Choice] | None = None
     default: Value | None = None
     changed: Literal["value", "override"] | None = None

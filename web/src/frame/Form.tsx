@@ -765,7 +765,17 @@ function TypedControl({
       aria-label={field.label}
       aria-describedby={described}
     >
-      <Input className={number ? "np-Input np-Num" : "np-Input"} inputMode={number ? "decimal" : undefined} />
+      {field.lists ? (
+        // A list of values wraps onto more lines, so that none is cut; Enter sends it, and breaks no line (WB-120).
+        <TextArea
+          className="np-Input np-List"
+          rows={1}
+          spellCheck={false}
+          onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
+        />
+      ) : (
+        <Input className={number ? "np-Input np-Num" : "np-Input"} inputMode={number ? "decimal" : undefined} />
+      )}
       {unit}
     </TextField>
   );

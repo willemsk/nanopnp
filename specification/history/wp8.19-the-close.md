@@ -34,6 +34,18 @@ the membrane's place is why a user picks OPM, and the other option loses it with
 for a wrongly placed membrane. It is open to the author's change, and part 1's pull request names it. It holds in
 §5.3.5 and is tested in VER-116 (n).
 
+NOTE: *Decided by the carrying session on 27 December 2026, not ruled by the author, while part 2 was built (the plan's
+item 38).* RUL-8.19-4 has the author's verdict on three drawn screens settle REV-8.26-1, REV-8.32-3 and REV-p888-1. The
+author was away under the same delegation, so the session chose from the rendered panels, two variants a screen beside
+today's, in both themes. For the map's column it took "B: lean, key below (Recommended)", over a lean column that keeps
+its key, because B gives the largest map and keeps each entry of the key on one line. For the names in Analysis' tree it
+took "A: names wrap (Recommended)", over an ellipsis with a tooltip, because runs cut to the same letters cannot be
+compared, which is what Analysis is for. For a long list in a table's cell it took "A: the box wraps (Recommended)", over
+a list that scrolls, because every value of a sweep can then be checked before it starts, with the unit and the remove
+button in sight. It also asked that a row's warning mark stay in sight while the row is selected or pointed at. Each is
+open to the author's change, and part 2's pull request names the panels' screens. They hold in WB-120, WB-127, WB-159
+and WB-160, and are tested in VER-103 (ab), VER-112 (i) and VER-123 (m).
+
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
 | RUL-8.19-1 | *Added 26 December 2026, at WP8.19's plan.* **The close fixes every open review item that matches no existing phase or package and can be fixed already.** Asked "Phase 8 cannot close while a review item is open, and 56 are: each must be fixed or given a ruled status (§8.4.6). 39 come from Phase 8's packages and 17 from chores; most are small faults, wishes from your design rounds, or doubts left for you. The drafted placement of every item is in the brief above. What should the close do with them?", the author picked no option and wrote: "I would like to fix all those that do not have a clear match with an existing phase or work package, and can be fixed already (i.e., don't have any hard prerequisites which have not been implemented yet)." | As read, and shown to the author with RUL-8.19-4's question: 42 items are fixed in WP8.19, each as its reviewer recommends; five are closed with no change, as their reviewers advise (REV-8.20-1 `declined`; REV-8.27-2, REV-8.32-4, REV-8.32-7 and REV-p986-1 `wontfix`); four are carried by a match or a prerequisite (REV-8.18-1, REV-p945-1, REV-p979-1, REV-p1090-1). Four fixes change an earlier design: a project's identity in its file (RUL-8.17-7), the history's second bound (WP8.22's D8), Ctrl+Z after a committed box (WP8.22's D5), and a reproduction that forgives a moved revision counter (RUL-p1033-1's consequence). The chore of RUL-8.16-15 is done here | The Phase 8 plan's WP8.19 entry, in this commit. §5.3.5, §5.3.2's NOTE on reproduction with QR-08, ADR-004's *Plugins*, VER-102 (t), VER-111, VER-115, VER-118 (l), VER-120 (i) and VER-124 (l), each with the item of the plan that builds its fix |

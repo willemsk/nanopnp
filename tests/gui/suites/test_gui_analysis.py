@@ -174,21 +174,23 @@ def test_ver112_k_a_probe_placed_on_the_map_and_moved_moves_its_row_each_value_t
     until(lambda: len(bottom_rows(page)) == 1, "the probe's row")
     placed_row = bottom_rows(page)[0]
     select(page, f"analysis/marks:probe/{placed.id}", "marks")
-    box = page.locator(f"{field('marks', 'z_nm')} input")
-    box.fill("-2")
-    box.press("Enter")
-    page.wait_for_function(
-        "(id) => (window.__nanopnp.probe(id)?.probes ?? [])[0]?.z_nm === -2",
-        arg=view,
-        timeout=WRITTEN_WAIT_MS,
-    )
+    # The keys place it at the plot's middle, which over a low, wide map lies outside the reservoir.
+    for name, value in (("r_nm", 10), ("z_nm", -2)):
+        box = page.locator(f"{field('marks', name)} input")
+        box.fill(str(value))
+        box.press("Enter")
+        page.wait_for_function(
+            "([id, name, to]) => (window.__nanopnp.probe(id)?.probes ?? [])[0]?.[name] === to",
+            arg=[view, name, value],
+            timeout=WRITTEN_WAIT_MS,
+        )
     table = _probes_read(page)
     until(lambda: bottom_rows(page) == [table["rows"][0]], "the moved probe's row")
     fields = shown.fields()
     held = probe_quantities(fields)
     (values,) = table["values"]
-    located = fields.locate(np.array([placed.r_nm]), np.array([-2.0]))
-    assert values[1:3] == [placed.r_nm, -2.0]
+    located = fields.locate(np.array([10.0]), np.array([-2.0]))
+    assert values[1:3] == [10.0, -2.0]
     assert placed_row != bottom_rows(page)[0]
     for at, key in enumerate(held, start=3):
         expected = float(located.read(key)[0]) * scenes.display_of(key, Look())[1]

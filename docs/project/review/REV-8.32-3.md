@@ -3,8 +3,8 @@ id: REV-8.32-3
 title: Analysis' narrow tree squeezes the names of runs
 area: interface
 severity: low
-status: open
-ruling: 'none; left by WP8.32''s review, finding 17'
+status: fixed
+ruling: 'the NOTE of WP8.19''s ruling record on item 38, the carrying session''s choice; WP8.19''s item 39 (D9)'
 ---
 
 # REV-8.32-3: Analysis' narrow tree squeezes the names of runs
@@ -15,3 +15,6 @@ ruling: 'none; left by WP8.32''s review, finding 17'
 Analysis' narrow tree squeezes the names of runs. The review did not look at it in a browser.
 
 *Recommendation:* a layout chore, with a render.
+
+*Fixed:* WP8.19's item 39 (WB-160). A name wraps in every suite's tree, its marks in sight at the end of the first line
+and the menu's button off the name.

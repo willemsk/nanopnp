@@ -350,7 +350,8 @@ models under Physics, studies under Study, and a plugin's items under its own su
   `typed_number(value, path)` converts a number typed with its unit into a case path's unit, refusing
   a unit of another dimension. To show a field in M or e in the units the user chose, call
   `ServedForm(...).shown_in(context.look)` on the form you return: it converts the value and sets
-  `reads`, in a `text` field too where you give the field `lists=True` for its list of numbers:
+  `reads`, in a `text` field too where you give the field `lists=True` for its list of numbers. The
+  box of such a field wraps a long list onto more lines:
 
 ```python
 from nanopnp.io.variables import typed_number
@@ -600,6 +601,9 @@ you pass it, so leave it out once the stage it leads to is built.
 Every view adds copy and save buttons on its own: plots and tables copy as CSV and LaTeX, equations as
 LaTeX, and maps, plots and molecules save as PNG (plots also as SVG). Maps and molecules can be
 linked so that pinned views of the same kind share their camera.
+
+A line of `scenes.from_plane(...)` whose `title` you give is named in the map's key. For a line across
+the map at one height, put the height in `label`, such as `z = 1.5 nm`: the map writes it on the line.
 
 A map's colour bars take a colour map, a linear, log or symmetric-log scale, and a range that the user
 sets in the properties pane. The map sends them to your read as parameters named after the bar

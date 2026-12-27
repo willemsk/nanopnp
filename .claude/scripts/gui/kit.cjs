@@ -658,7 +658,8 @@ function cutBoxes() {
   const NUMERIC = /^[\s\d.,;eE+\-\u2212\u00d7^()]+$/;
   const SKIP = new Set(["checkbox", "radio", "file", "range", "hidden", "color", "button", "submit", "reset", "image"]);
   const found = [];
-  for (const box of document.querySelectorAll("input")) {
+  // A list of values wraps in a text area, which cuts its value where it is lower than its lines.
+  for (const box of document.querySelectorAll("input, textarea.np-List")) {
     if (SKIP.has(box.type) || box.value === "") continue;
     const rect = box.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0 || getComputedStyle(box).visibility !== "visible") continue;
@@ -678,7 +679,8 @@ function cutBoxes() {
       shown = Math.min(shown, Math.max(0, Math.min(rect.right, edge.right) - Math.max(rect.left, edge.left)));
     }
     const clipped = shown < rect.width - 1;
-    if (box.scrollWidth <= box.clientWidth && !clipped) continue;
+    const low = box.localName === "textarea" && box.scrollHeight > box.clientHeight + 1;
+    if (box.scrollWidth <= box.clientWidth && !clipped && !low) continue;
     found.push({
       region: box.closest("[data-region]")?.dataset.region ?? null,
       field: box.closest("[data-field]")?.dataset.field ?? null,

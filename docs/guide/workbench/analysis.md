@@ -52,7 +52,7 @@ or *Shown run follows the newest*.
 - **Streamlines:** choose a vector field under the map group's *Streamlines*, beside its arrows. The
   library traces the lines across the map's window, each with an arrowhead at its middle, once for
   each run and window; a fine mesh may take a second or more the first time.
-- **Colour bar:** the numbers between the bar's ends are round values, zero among them, and the line
+- **Colour bar:** its title gives the quantity and the unit of its numbers. The numbers between the bar's ends are round values, zero among them, and the line
   under it gives the lowest and highest value of the whole field, also when you zoom in. The potential's bar is centred on zero, so
   it can reach further than the values drawn.
 - **Value under the pointer:** rest the pointer on a map, and the line under it gives r, z and the value

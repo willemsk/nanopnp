@@ -1475,15 +1475,16 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
         over = {leg.name for leg in conservation.legs if leg.ratio is not None and leg.ratio > 1.0}
         for label, z_nm in conservation.planes:
             side = label.removeprefix("worst plane (").rstrip(")")
-            layers.append(
-                _line(
-                    f"worst-{side}",
-                    # A plane within its tolerance is a place, not a warning.
-                    "worst" if label in over else "plane",
-                    [(extent[0], z_nm), (extent[1], z_nm)],
-                    f"{label.capitalize()}, z = {z_nm:.4g} nm".replace("-", "\N{MINUS SIGN}"),
-                )
+            line = _line(
+                f"worst-{side}",
+                # A plane within its tolerance is a place, not a warning.
+                "worst" if label in over else "plane",
+                [(extent[0], z_nm), (extent[1], z_nm)],
+                label.capitalize(),
             )
+            # The height stands on the plot, beside the line, so that the key's entry stays short.
+            height = f"z = {z_nm:.4g} nm".replace("-", "\N{MINUS SIGN}")
+            layers.append({**line, "label": height})
     if picked is not None and picked[1] and layers:
         residue, markers = picked
         layers.append(
