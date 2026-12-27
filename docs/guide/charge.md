@@ -123,8 +123,11 @@ and radii, re-supplying an exported PQR reproduces the exact same charge field.
 
 ## Charge deposition
 
-![Fixed-charge deposition from protonated atoms to weighted finite-element projection with conservation checks](../assets/figures/charge-deposition-light.svg#only-light)
-![Fixed-charge deposition from protonated atoms to weighted finite-element projection with conservation checks](../assets/figures/charge-deposition-dark.svg#only-dark)
+![ClyA's fixed charge as protonated atoms, as the azimuthally averaged lattice and as the deposit on each mesh element](../assets/figures/charge-deposition-light.svg#only-light)
+![ClyA's fixed charge as protonated atoms, as the azimuthally averaged lattice and as the deposit on each mesh element](../assets/figures/charge-deposition-dark.svg#only-dark)
+
+The charge of the protonated atoms reaches the mesh unchanged, and the run checks this before it solves.
+{ .np-caption }
 
 Each charged atom is smeared into a 3D Gaussian of width `sharpness × atomic radius`, whose exact
 azimuthal average around the pore axis is evaluated in closed form without constructing a 3D grid.

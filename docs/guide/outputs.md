@@ -32,8 +32,11 @@ negative biases.
 
 ## Dual-route current verification
 
-![Comparison of 1D cutline flux against nanopnp's two finite-element current evaluations and section bands](../assets/figures/dual-route-current-light.svg#only-light)
-![Comparison of 1D cutline flux against nanopnp's two finite-element current evaluations and section bands](../assets/figures/dual-route-current-dark.svg#only-dark)
+![Three ways to obtain a current: one cross-section cut, which is not used, a domain indicator, and the reaction flux on the cis boundary](../assets/figures/dual-route-current-light.svg#only-light)
+![Three ways to obtain a current: one cross-section cut, which is not used, a domain indicator, and the reaction flux on the cis boundary](../assets/figures/dual-route-current-dark.svg#only-dark)
+
+`nanopnp` evaluates each current two ways and, except at zero bias with equal reservoirs, stops the run if they disagree ([definitions](../_generated/model/specification/06-numerics.md#67-quantity-of-interest-extraction)).
+{ .np-caption }
 
 `nanopnp` computes every species' ionic current **two ways**: a domain-indicator functional and a
 variational reaction flux ([Hughes et al. (2000)][hughes2000]). Both are the same integral, so

@@ -9,8 +9,11 @@ Stages 2 through 6 convert the aligned protein structure from stage 1 into a qua
 - **Stage 5 (`region`):** registers the lipid bilayer and assembles the fluid and solid domains.
 - **Stage 6 (`mesh`):** generates and validates the finite-element mesh.
 
-![Transformation from an aligned protein structure to a graded 2D-axisymmetric finite-element mesh](../assets/figures/structure-to-mesh-light.svg#only-light)
-![Transformation from an aligned protein structure to a graded 2D-axisymmetric finite-element mesh](../assets/figures/structure-to-mesh-dark.svg#only-dark)
+![ClyA from PDB 2WCD after each stage: structure, protonated atoms, density, azimuthal average, contour, region and mesh](../assets/figures/structure-to-mesh-light.svg#only-light)
+![ClyA from PDB 2WCD after each stage: structure, protonated atoms, density, azimuthal average, contour, region and mesh](../assets/figures/structure-to-mesh-dark.svg#only-dark)
+
+The pipeline turns an atomic structure, here ClyA (PDB 2WCD), into a finite-element mesh by averaging it around the pore axis and tracing its outline.
+{ .np-caption }
 
 See [Structures and trajectories](structures.md) for stage 1 and
 [example 06](../_generated/examples/06-pdb-to-mesh.md) for a complete walkthrough from a PDB file.

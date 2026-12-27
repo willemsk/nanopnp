@@ -1,0 +1,106 @@
+# Figure style
+
+This page specifies how the documentation's figures are drawn (QR-15, VER-45). It applies to the figures that
+`docs/scripts/figures.py` writes into `docs/assets/figures/`. The same style module ships in the package as
+`nanopnp.plot.style`, so that the result plots can adopt it later; they have not adopted it yet.
+
+The style sits between that of [Willems (2021)][willems2021thesis] and the figures it replaced. It takes its
+principles from Jean-luc Doumont's [*Effective graphical displays*][doumont]: a figure shows its essential
+information on the drawing, and nothing that does not carry information competes with it.
+
+## The author's choices
+
+The author chose these on 27 December 2026, from a set of proposals.
+
+| Question | Choice | What it means |
+|---|---|---|
+| Scope | "Docs now, plots later" | Restyle the documentation's figures with a kit that `nanopnp.plot` can adopt. |
+| Text | "On drawing + caption" | Labels, values and equations stand beside what they describe; the page gives one sentence under the figure. |
+| Pore shape | "Real where it matters" | Geometry, mesh and charge figures use a real ClyA outline; concept sketches use a simple wall. |
+| Direction | "A's colours, B's restraint" | The thesis's colour meanings on grey scaffolding, with one emphasis per figure. |
+| Lettering | "Inter" | One open-licensed typeface, kept in the repository. |
+| Axis ticks | "Meaningful values" | Ticks stand at ends, limits and reference values only. |
+
+## Rules
+
+- A figure has no title, subtitle, legend or bullet panel. Each curve and part is labelled where it is, in its
+  own colour.
+- Panels carry a bold letter and, where it helps, a quiet title of a few words (`panel_label`).
+- Axes are range frames: two detached spines that span the ticked values (`range_axes`). The ticks are the values
+  a reader needs, written in full, with the unit on the last one.
+- Grey is for everything that is not data: spines, leaders, zoom guides and notes. Data and the drawn model use
+  ink or a colour that means something.
+- A colour keeps its meaning in every figure. A second colour is never added only to tell two neighbours apart;
+  line style or a direct label does that.
+- A value that `nanopnp` can compute is read from `nanopnp`, never typed into the figure. This covers correction
+  factors, stage order, mesh sizes, sweep parents and waves, tolerances and vocabularies.
+- A drawing that claims to show a result shows a real one. Sketches are recognisable as sketches.
+- An equation follows its specification clause symbol for symbol, and the caption links that clause's section.
+- The caption is one sentence that states what the reader should take away, not what the figure contains.
+- The alt text describes what is drawn.
+- A drawing that is not to scale says so.
+
+## Palette
+
+Each figure is drawn twice, for the light and the dark page. The values are those of `nanopnp.plot.style`.
+
+| Name | Meaning | Light | Dark |
+|---|---|---|---|
+| `ink` | Data, text, the drawn model | `#16181d` | `#e8eaef` |
+| `muted` | Notes and axis text | `#646a76` | `#a9afbd` |
+| `scaffold` | Spines, guides and boxes | `#b3b7bf` | `#5a606c` |
+| `cis` | The cis side and its boundary | `#2f7ed8` | `#6db1ff` |
+| `trans` | The trans side and its boundary | `#d62728` | `#ff7b72` |
+| `wall` | No-slip walls and the membrane's outline | `#2e8b45` | `#5cc47a` |
+| `cation` | Cations and positive charge | `#1f6fb4` | `#74b3ee` |
+| `anion` | Anions and negative charge | `#c8322b` | `#ff857c` |
+| `protein` | The pore's body | `#c6c8cc` | `#4b505b` |
+| `membrane` | The bilayer | `#cfe8da` | `#24402f` |
+| `fluid` | Electrolyte | `#f1f7f7` | `#232a31` |
+| `flag` | What fails, stops or is not used | `#a85c00` | `#e0a040` |
+
+Positive charge is blue and negative charge red, as WB-39 has it in the workbench. A reader with red-green colour
+blindness cannot tell `wall` from `anion` or `trans` by colour, so each of those marks also carries a label or a
+sign.
+
+## Type and size
+
+Lettering is Inter, with `cmsy10` for script capitals in equations. The sizes are 11 pt for panel letters, 9.5 pt
+for text, 8.5 pt for labels and ticks and 8 pt for notes. A figure is 7.8 in wide, which the site shows at about
+0.9 of that size in its 688 px column. A figure is judged at that width, in both themes.
+
+## The parts
+
+| Part | Where | Holds |
+|---|---|---|
+| Palettes, lettering, axes, labels, saving | `src/nanopnp/plot/style.py` | `house_style`, `range_axes`, `label`, `leader`, `dimension`, `panel_label`, `save_svg` |
+| Drawn parts | `src/nanopnp/plot/glyphs.py` | pore, membrane, axis, ions, arrows and flow nodes |
+| Shared drawings | `docs/scripts/_figures/common.py` | the whole domain, the pore window, the mesh, charge colours |
+| Figures | `docs/scripts/_figures/{physics,geometry,workflows}.py` | one `draw(palette)` function each |
+| Data from a run | `docs/scripts/_figures/data/clya-2wcd.npz` | PDB 2WCD through the pipeline, built by `make_data.py` |
+| Fonts | `docs/scripts/_figures/fonts/` | Inter, subset, under the SIL Open Font Licence (`OFL.txt`) |
+
+The outline in concept figures is the shipped `clya_reference_profile`. The mesh, charge and structure figures use
+the outline that `nanopnp` traced from 2WCD, because they show that run.
+
+## Adding or changing a figure
+
+1. Write or edit a `draw(palette)` function, and register it in `REGISTRY` in `docs/scripts/figures.py`.
+2. Run `uv run docs/scripts/figures.py --only <slug>`.
+3. Render both SVGs to PNG and look at them at the page's width.
+4. Embed the light and the dark file with `#only-light` and `#only-dark`, and put the caption under them with
+   `{ .np-caption }`.
+5. Run `uv run just docs`.
+
+To rebuild the data after a change to the structure or meshing stages, run
+`uv run docs/scripts/_figures/make_data.py`, which takes a few minutes.
+
+## Reproducibility
+
+An SVG holds no date and no random identifier, and its text is drawn as paths from the fonts in the repository.
+Meshes, atoms and fields are stored as pictures at 200 dpi in 256 colours. CI runs `figures.py --check`, which
+redraws every figure and compares the wording exactly, the numbers to 0.01 and the pictures by their mean
+difference, so that another machine's last decimal does not fail the build.
+
+[willems2021thesis]: https://doi.org/10.48550/arXiv.2103.05043
+[doumont]: https://www.principiae.be/pdfs/TM&Th-4.0-summary.pdf

@@ -1,1193 +1,410 @@
-"""Physics and numerical-method SVG figures (domain/BCs, ePNP-NS vs PNP, dual-route I, curves)."""
+"""The physics figures: domain and boundaries, corrections, the two models and the current."""
 
 from __future__ import annotations
 
-import math
-from collections.abc import Callable
-
 import numpy as np
+from matplotlib.figure import Figure
+from matplotlib.patches import ConnectionPatch, Rectangle
 
-from _figures.common import (
-    FigurePalette,
-    arrow_marker,
-    badge,
-    canvas_frame,
-    circle_el,
-    fmt,
-    line_el,
-    path_el,
-    polyline_d,
-    rect,
-    svg_doc,
-    text_el,
-)
+from _figures import common
 from nanopnp.materials.models import FittedCorrection, create
-from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY, FLUID_MATERIALS, MATERIAL_VOCABULARY
+from nanopnp.plot import glyphs
+from nanopnp.plot.style import (
+    NOTE,
+    SMALL,
+    Palette,
+    dimension,
+    label,
+    leader,
+    panel_label,
+    range_axes,
+)
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 
 
-def render_axisymmetric_domain(pal: FigurePalette) -> str:
-    """Render Figure 2: 2D-axisymmetric (r, z) nanopore geometry, domains, and boundaries."""
-    w, h = 920, 480
-    p = f"np-axisymmetric-domain-{pal.name}"
-    defs = arrow_marker(f"{p}-arr", pal.ink, size=7.5)
-    parts: list[str] = [
-        canvas_frame(w, h, pal),
-        text_el(
-            24,
-            30,
-            "2D-axisymmetric nanopore geometry: domains and boundaries",
-            fill=pal.ink,
-            size=15,
-            weight=700,
-        ),
-        text_el(
-            24,
-            48,
-            (
-                "All meshes lie in the (r, z) half-plane (r ≥ 0) in nanometres, with +z "
-                "pointing from trans to cis and the membrane midplane at z = 0."
-            ),
-            fill=pal.muted,
-            size=11.5,
-        ),
-    ]
+def axisymmetric_domain(p: Palette) -> Figure:
+    """Draw the domain with each boundary's name and conditions, and the pore up close."""
+    fig = common.canvas(5.0)
+    dom = fig.add_axes((0.0, 0.0, 0.56, 1.0))
+    zoom = fig.add_axes((0.645, 0.11, 0.33, 0.82))
+    outline = list(common.reference_outline())
 
-    # Geometry coordinate centre for the semicircle diagram: axis at x0 = 130, z = 0 at y0 = 266
-    x0 = 130.0
-    y0 = 266.0
-    r_res = 180.0  # hemispherical reservoir radius in px
-
-    mem_top = y0 - 24.0
-    mem_bot = y0 + 24.0
-    dy_top = mem_top - y0
-    arc_x = x0 + math.sqrt(r_res * r_res - dy_top * dy_top)
-
-    # Protein wall polygon (ClyA-like tapered cross-section). The edge (72, +24) -> (80, -24)
-    # lies against the membrane; every other edge faces the electrolyte.
-    protein_pts = [
-        (x0 + 58, y0 - 82),
-        (x0 + 52, y0 - 44),
-        (x0 + 40, y0 + 4),
-        (x0 + 46, y0 + 52),
-        (x0 + 68, y0 + 52),
-        (x0 + 72, mem_bot),
-        (x0 + 80, mem_top),
-        (x0 + 96, y0 - 62),
-        (x0 + 82, y0 - 84),
-    ]
-    contact_lo, contact_hi = protein_pts[5], protein_pts[6]
-    wall_loop = protein_pts[6:] + protein_pts[:6]
-
-    # Fluid background (the whole reservoir disc; protein and membrane are drawn over it)
-    disc_d = (
-        f"M{fmt(x0)},{fmt(y0 - r_res)} "
-        f"A{fmt(r_res)},{fmt(r_res)} 0 0,1 {fmt(x0)},{fmt(y0 + r_res)} Z"
+    dom.set_xlim(-0.36, 1.62)
+    dom.set_ylim(-1.22, 1.22)
+    dom.set_aspect("equal")
+    dom.axis("off")
+    scale = 0.036
+    half = common.domain_overview(dom, p, pore_scale=scale)
+    dom.text(0.04, 1.1, r"$z$", fontsize=10)
+    dom.text(0.14, 0.72, "cis reservoir", color=p.muted, fontsize=9)
+    dom.text(0.33, -0.55, "trans reservoir", color=p.muted, fontsize=9)
+    common.boundary_note(
+        dom,
+        (float(np.cos(0.73)), float(np.sin(0.73))),
+        (0.98, 0.9),
+        "cis",
+        r"$\varphi = 0$"
+        + "\n"
+        + r"$c_i = c_{i,\mathrm{cis}}$"
+        + "\n"
+        + r"$\sigma\cdot\mathbf{n} = 0$",
+        p.cis,
     )
-    parts.append(path_el(disc_d, fill=pal.fluid_fill, stroke="none"))
-    parts.append(path_el(polyline_d(protein_pts, close=True), fill=pal.protein_fill, stroke="none"))
-
-    # Lipid bilayer membrane (from the protein's outer face to the reservoir arc)
-    membrane_d = (
-        f"M{fmt(contact_hi[0])},{fmt(mem_top)} L{fmt(arc_x)},{fmt(mem_top)} "
-        f"A{fmt(r_res)},{fmt(r_res)} 0 0,1 {fmt(arc_x)},{fmt(mem_bot)} "
-        f"L{fmt(contact_lo[0])},{fmt(mem_bot)} Z"
+    common.boundary_note(
+        dom,
+        (float(np.cos(-0.73)), float(np.sin(-0.73))),
+        (0.98, -0.9),
+        "trans",
+        r"$\varphi = V_\mathrm{bias}\ +$"
+        + "\n"
+        + r"$V_T\,\ln(c_\mathrm{Cl,trans}/c_\mathrm{Cl,cis})$"
+        + "\n"
+        + r"$c_i = c_{i,\mathrm{trans}}$"
+        + "\n"
+        + r"$\sigma\cdot\mathbf{n} = 0$",
+        p.trans,
     )
-    parts.append(path_el(membrane_d, fill=pal.membrane, stroke="none", fill_opacity=0.30))
-    parts.append(line_el(contact_hi[0], mem_top, arc_x, mem_top, stroke=pal.ink, width=1.6))
-    parts.append(line_el(contact_lo[0], mem_bot, arc_x, mem_bot, stroke=pal.ink, width=1.6))
-    # Membrane midplane z = 0 dashed guide
-    parts.append(line_el(x0 - 12, y0, arc_x + 18, y0, stroke=pal.muted, width=1.0, dash="4 3"))
-    parts.append(text_el(arc_x + 22, y0 + 4, "z = 0", fill=pal.muted, size=10, mono=True))
-
-    # membrane_outer rim
-    parts.append(
-        path_el(
-            f"M{fmt(arc_x)},{fmt(mem_top)} "
-            f"A{fmt(r_res)},{fmt(r_res)} 0 0,1 {fmt(arc_x)},{fmt(mem_bot)}",
-            stroke=pal.teal,
-            width=2.6,
-        )
+    leader(
+        dom,
+        (0.62, half),
+        (0.34, 0.31),
+        "wall and membrane\n" + r"$\mathbf{n}\cdot\mathbf{J}_i = 0,\ \ \mathbf{u} = 0$",
+        p.wall,
     )
-
-    # 'wall': every protein edge that faces the electrolyte
-    parts.append(path_el(polyline_d(wall_loop), stroke=pal.err, width=2.4))
-
-    # 'interface' seams: protein against membrane, and the two pore mouths (cis/trans domains)
-    parts.append(line_el(*contact_lo, *contact_hi, stroke=pal.teal, width=2.0, dash="4 3"))
-    mouth_top_x = x0 + 52 - 12 * (mem_top - (y0 - 44)) / 48
-    mouth_bot_x = x0 + 40 + 6 * (mem_bot - (y0 + 4)) / 48
-    parts.append(line_el(x0, mem_top, mouth_top_x, mem_top, stroke=pal.teal, width=1.4, dash="4 3"))
-    parts.append(line_el(x0, mem_bot, mouth_bot_x, mem_bot, stroke=pal.teal, width=1.4, dash="4 3"))
-
-    # Outer cis and trans boundary arcs
-    cis_arc = (
-        f"M{fmt(x0)},{fmt(y0 - r_res)} A{fmt(r_res)},{fmt(r_res)} 0 0,1 {fmt(arc_x)},{fmt(mem_top)}"
+    leader(
+        dom,
+        (1.0, 0.0),
+        (1.12, 0.0),
+        "membrane_outer\n" + r"$\mathbf{n}\cdot\mathbf{D} = 0$",
+        p.muted,
     )
-    trans_arc = (
-        f"M{fmt(arc_x)},{fmt(mem_bot)} A{fmt(r_res)},{fmt(r_res)} 0 0,1 {fmt(x0)},{fmt(y0 + r_res)}"
-    )
-    parts.append(path_el(cis_arc, stroke=pal.ion_pos, width=2.4))
-    parts.append(path_el(trans_arc, stroke=pal.ion_pos, width=2.4))
+    leader(dom, (0.0, -0.62), (-0.08, -0.62), "axis\n" + r"$u_r = 0$", p.ink, ha="right")
+    end = (float(np.cos(np.radians(-66))), float(np.sin(np.radians(-66))))
+    dimension(dom, (0.0, 0.0), end, "", p.muted)
+    dom.text(0.27, -0.42, r"$R = 250$ nm", fontsize=SMALL, color=p.muted)
+    common.footnote(dom, -0.34, -1.19, "not to scale", p, style="italic")
 
-    # Symmetry axis r = 0
-    parts.append(
-        line_el(x0, y0 - r_res - 18, x0, y0 + r_res + 16, stroke=pal.ink, width=1.8, dash="7 3 2 3")
+    zoom.set_xlim(0.0, 7.4)
+    zoom.set_ylim(-3.6, 14.2)
+    zoom.set_aspect("equal", adjustable="box")
+    common.pore_window(zoom, p, outline, z=(-3.6, 14.2), linewidth=1.3)
+    # The pore meets the bilayer along an interior seam, which is not a wall.
+    heights = np.linspace(-common.HALF_MEMBRANE_NM, common.HALF_MEMBRANE_NM, 57)
+    zoom.plot(
+        [glyphs.outer_radius(outline, z) for z in heights],
+        heights,
+        color=p.paper,
+        lw=1.6,
+        ls=(0, (2, 1.5)),
+        zorder=3.5,
     )
-    parts.append(
-        line_el(
-            x0,
-            y0 - r_res - 18,
-            x0,
-            y0 - r_res - 22,
-            stroke=pal.ink,
-            width=1.8,
-            marker_end=f"{p}-arr",
-        )
+    radii = [r for r, _ in outline]
+    range_axes(
+        zoom,
+        [0.0, min(radii), max(radii)],
+        [-1.85, 0.0, 12.25],
+        x_labels=["0", f"{min(radii):.2f}", f"{max(radii):.2f}"],
+        y_labels=["\N{MINUS SIGN}1.85", "0", "12.25"],
+        offset_pt=5,
     )
-    for dy, label in ((-r_res - 12, "+z (cis)"), (r_res + 14, "\u2212z (trans)")):
-        parts.append(
-            text_el(
-                x0 - 10,
-                y0 + dy,
-                label,
-                fill=pal.ink,
-                size=10.5,
-                weight=700,
-                anchor="end",
-                mono=True,
+    zoom.text(-0.16, 1.012, r"$z$ (nm)", transform=zoom.transAxes, fontsize=SMALL, color=p.muted)
+    zoom.set_xlabel(r"$r$ (nm)")
+    zoom.text(
+        0.22,
+        5.6,
+        "electrolyte\n"
+        + r"$\mathcal{D}_i,\ \mu_i,\ \eta$"
+        + "\n"
+        + r"$(\langle c\rangle,\ d)$"
+        + "\n"
+        + r"$\varepsilon_r,\ \rho$"
+        + "\n"
+        + r"$(\langle c\rangle)$",
+        fontsize=SMALL,
+        linespacing=1.6,
+        va="center",
+    )
+    leader(zoom, (4.6, 11.0), (5.0, 13.2), "protein\n" + r"$\varepsilon_r = 20$", p.ink)
+    leader(
+        zoom,
+        (glyphs.outer_radius(outline, 0.6), 0.6),
+        (5.5, 2.9),
+        "interface",
+        p.muted,
+    )
+    zoom.text(
+        4.2,
+        -2.6,
+        "membrane\n" + r"$\varepsilon_r = 3.2$",
+        fontsize=SMALL,
+        linespacing=1.45,
+        va="center",
+    )
+    dimension(zoom, (6.6, -1.4), (6.6, 1.4), "2.8", p.ink, offset_pt=(10, -3))
+    glyphs.arrow(zoom, (0.45, -3.3), (0.45, -1.8), p.ink, linewidth=0.9, head=7)
+    zoom.text(0.7, -2.6, r"$I > 0$", fontsize=SMALL, va="center")
+
+    for y_dom, y_zoom in (((12.25 - 3.0) * scale, 14.2), ((-1.85 - 3.0) * scale, -3.6)):
+        fig.add_artist(
+            ConnectionPatch(
+                (7.4 * scale, y_dom),
+                (0.0, y_zoom),
+                "data",
+                "data",
+                axesA=dom,
+                axesB=zoom,
+                color=p.scaffold,
+                lw=0.6,
+                ls=(0, (1, 2)),
             )
         )
-    parts.append(line_el(x0 - 8, y0 + 98, x0 - 1, y0 + 98, stroke=pal.ink, width=1.1))
-    parts.append(
-        text_el(
-            x0 - 12,
-            y0 + 101,
-            "axis (r = 0)",
-            fill=pal.ink,
-            size=10,
-            weight=600,
-            anchor="end",
-            mono=True,
-        )
-    )
+    panel_label(fig, 0.015, 0.955, "a")
+    panel_label(fig, 0.59, 0.955, "b")
+    return fig
 
-    # r-axis arrow at bottom
-    parts.append(
-        line_el(
-            x0 + 18,
-            y0 + r_res + 14,
-            x0 + 96,
-            y0 + r_res + 14,
-            stroke=pal.ink,
-            width=1.4,
-            marker_end=f"{p}-arr",
-        )
-    )
-    parts.append(
-        text_el(x0 + 102, y0 + r_res + 18, "+r (nm)", fill=pal.ink, size=10, weight=600, mono=True)
-    )
 
-    # Positive ionic current through the lumen (trans to cis)
-    parts.append(
-        line_el(
-            x0 + 13,
-            y0 + 18,
-            x0 + 13,
-            y0 - 18,
-            stroke=pal.ink,
-            width=1.6,
-            marker_end=f"{p}-arr",
-        )
-    )
-    parts.append(text_el(x0 + 18, y0 - 8, "I", fill=pal.ink, size=10, weight=700, mono=True))
+def _factor(prop: str, species: str | None, *, wall: bool) -> FittedCorrection:
+    model = create("willems2020_nacl", prop, species=species, concentration=not wall, wall=wall)
+    assert isinstance(model, FittedCorrection)
+    return model
 
-    # In-diagram domain labels
-    for dy, name, note in (
-        (-122, "cis", "(grounded, φ = 0)"),
-        (114, "trans", "(applied V_bias)"),
+
+def correction_curves(p: Palette) -> Figure:
+    """Draw the shipped NaCl factors against concentration and against wall distance."""
+    top = _factor("viscosity", None, wall=False).validity_M[1]
+    c = np.linspace(0.0, top, 240)
+    d = np.linspace(0.0, 2.0, 240)
+    conc = {
+        (prop, species): np.asarray(_factor(prop, species, wall=False).evaluate(c, 10.0), float)
+        for prop, species in (
+            ("diffusivity", "Na+"),
+            ("diffusivity", "Cl-"),
+            ("mobility", "Na+"),
+            ("mobility", "Cl-"),
+            ("viscosity", None),
+            ("density", None),
+            ("permittivity", None),
+        )
+    }
+    ion = np.asarray(_factor("diffusivity", "Na+", wall=True).evaluate(0.0, d), float)
+    thick = np.asarray(_factor("viscosity", None, wall=True).evaluate(0.0, d), float)
+
+    fig = common.canvas(3.05)
+    axes = fig.subplots(1, 3)
+    fig.subplots_adjust(left=0.06, right=0.93, bottom=0.21, top=0.83, wspace=0.68)
+    a, b, w = axes
+    low = float(conc["mobility", "Na+"][-1])
+    high = float(conc["viscosity", None][-1])
+    high_d = float(conc["diffusivity", "Na+"][-1])
+    low_b = float(conc["permittivity", None][-1])
+    frames = (
+        (a, (0.25, 1.06), [low, high_d, 1.0]),
+        (b, (0.4, 2.05), [low_b, 1.0, high]),
+    )
+    for ax, limits, ticks in frames:
+        ax.set_xlim(0, top)
+        ax.set_ylim(*limits)
+        range_axes(
+            ax,
+            [0, 1, 3, top],
+            ticks,
+            x_labels=["0", "1", "3", f"{top:g} M"],
+            y_labels=["1" if value == 1.0 else f"{value:.2f}" for value in ticks],
+        )
+        ax.set_xlabel(r"salt concentration $c$")
+    w.set_xlim(0, 2)
+    w.set_ylim(0, 2.75)
+    range_axes(
+        w,
+        [0, 0.5, 2],
+        [float(ion[0]), 1.0, float(thick[0])],
+        x_labels=["0", "0.5", "2"],
+        y_labels=[f"{ion[0]:.2f}", "1", f"{thick[0]:.2f}"],
+    )
+    w.set_xlabel(r"distance from pore wall $d$ (nm)")
+    for ax in axes:
+        ax.axhline(1.0, color=p.scaffold, lw=0.6, ls=(0, (1, 3)), zorder=0)
+
+    dashed = (0, (4, 2))
+    ends = {"Na+": (p.cation, r"\mathrm{Na}"), "Cl-": (p.anion, r"\mathrm{Cl}")}
+    offsets = {
+        ("diffusivity", "Na+"): 4.0,
+        ("diffusivity", "Cl-"): -1.0,
+        ("mobility", "Cl-"): 1.0,
+        ("mobility", "Na+"): -3.0,
+    }
+    for (prop, species), dy in offsets.items():
+        color, name = ends[species]
+        a.plot(c, conc[prop, species], color=color, ls="-" if prop == "diffusivity" else dashed)
+        symbol = r"\mathcal{D}" if prop == "diffusivity" else r"\mu"
+        label(a, (top, conc[prop, species][-1]), f"${symbol}_{{{name}}}$", color, offset_pt=(4, dy))
+    label(a, (0.2, 0.29), r"solid $\mathcal{D}$  ·  dashed $\mu$", p.muted, offset_pt=(0, 0))
+
+    for key, color, text in (
+        (("viscosity", None), p.ink, r"viscosity $\eta$"),
+        (("density", None), p.second, r"density $\rho$"),
+        (("permittivity", None), p.second, r"$\varepsilon_r$"),
     ):
-        parts.append(
-            text_el(
-                x0 + 76,
-                y0 + dy,
-                name,
-                fill=pal.ion_pos,
-                size=12,
-                weight=700,
-                anchor="middle",
-                mono=True,
-            )
-        )
-        parts.append(
-            text_el(x0 + 76, y0 + dy + 15, note, fill=pal.muted, size=9.5, anchor="middle")
-        )
-    parts.append(
-        text_el(
-            x0 + 142,
-            y0 - 10,
-            "membrane",
-            fill=pal.ink,
-            size=9.5,
-            weight=700,
-            anchor="middle",
-            mono=True,
-        )
-    )
-    parts.append(
-        text_el(
-            x0 + 70,
-            y0 - 48,
-            "protein",
-            fill=pal.accent,
-            size=7.4,
-            weight=700,
-            anchor="middle",
-            mono=True,
-        )
-    )
+        b.plot(c, conc[key], color=color)
+        if key[0] != "viscosity":
+            label(b, (top, conc[key][-1]), text, color)
+    # The steepest curve is labelled on its flank, clear of the next panel.
+    viscosity = conc["viscosity", None]
+    label(b, (c[200], viscosity[200]), r"viscosity $\eta$", p.ink, offset_pt=(-4, 5), ha="right")
 
-    # electrolyte leader
-    parts.append(line_el(x0 + 28, y0 + 38, x0 - 16, y0 + 44, stroke=pal.ion_pos, width=1.1))
-    parts.append(circle_el(x0 + 28, y0 + 38, 2.4, fill=pal.ion_pos))
-    parts.append(
-        text_el(
-            x0 - 20,
-            y0 + 45,
-            "electrolyte",
-            fill=pal.ion_pos,
-            size=10,
-            weight=700,
-            anchor="end",
-            mono=True,
-        )
-    )
-    parts.append(text_el(x0 - 20, y0 + 57, "(pore lumen)", fill=pal.muted, size=8.5, anchor="end"))
+    w.plot(d, thick, color=p.ink)
+    w.plot(d, ion, color=p.cation)
+    label(w, (0.28, thick[34]), r"viscosity $\eta$", p.ink, offset_pt=(4, 8))
+    label(w, (0.3, ion[36]), r"$\mathcal{D}_i,\ \mu_i$", p.cation, offset_pt=(4, -9))
 
-    # Right column: Structured reference panels (x=378..896)
-    fluid = [n for n in ("electrolyte", "cis", "trans") if n in FLUID_MATERIALS]
-    solid = ["protein", "membrane", "analyte"]
-    dom_rows = [
-        ("Fluid (solved for φ, cᵢ, u, p)", ", ".join(fluid), pal.ion_pos),
-        ("Solid (solved for φ with ε_r)", ", ".join(solid), pal.accent),
-        ("Optional ion-free water shell", "exclusion (moves wall outwards)", pal.teal),
+    titles = ("Ions, relative to dilute", "Solvent, relative to water", "Near the wall")
+    for ax, title, letter in zip(axes, titles, "abc", strict=True):
+        panel_label(fig, ax.get_position().x0 - 0.034, 0.93, letter, title)
+    return fig
+
+
+def epnpns_vs_pnp(p: Palette) -> Figure:
+    """Draw the classical and the extended model at a charged wall, with their factors."""
+    fig = common.canvas(4.4)
+    d = np.linspace(0.0, 2.0, 200)
+    ion = np.asarray(_factor("diffusivity", "Na+", wall=True).evaluate(0.0, d), float)
+    thick = np.asarray(_factor("viscosity", None, wall=True).evaluate(0.0, d), float)
+    point_ions = [
+        (0.1, 0.35), (0.13, 0.8), (0.08, 1.2), (0.16, 1.55), (0.1, 1.9), (0.14, 2.3), (0.09, 2.7),
+        (0.22, 1.0), (0.2, 2.05), (0.26, 2.55), (0.3, 0.55), (0.35, 1.75), (0.62, 2.3), (0.8, 0.9),
+    ]  # fmt: skip
+    sized_ions = [(0.2, y) for y in (0.35, 0.95, 1.55, 2.15, 2.75)] + [
+        (0.56, y) for y in (0.65, 1.55, 2.45)
     ]
-    listed = {*fluid, *solid, "exclusion"}
-    if listed != set(MATERIAL_VOCABULARY):
-        raise ValueError("The domain legend does not match the mesh vocabulary.")
-    parts.append(rect(382, 68, 514, 126, fill=pal.bg, stroke=pal.line, stroke_width=1.0, rx=8))
-    parts.append(
-        text_el(
-            396,
-            88,
-            f"Recognised 2D domains ({len(MATERIAL_VOCABULARY)})",
-            fill=pal.ink,
-            size=12,
-            weight=700,
-        )
+    far_cations = [(1.55, 0.6), (1.85, 2.5)]
+    anions = [(1.2, 1.9), (1.75, 1.4), (1.0, 2.75)]
+    titles = (
+        ("a", "PNP-NS  ·  physics.model: pnp-ns"),
+        ("b", "ePNP-NS  ·  physics.model: epnp-ns, the default"),
     )
-    for idx, (cat, names, col) in enumerate(dom_rows):
-        ry = 110 + idx * 24
-        parts.append(circle_el(404, ry - 4, 4.5, fill=col))
-        parts.append(text_el(416, ry, cat, fill=pal.ink, size=10.5, weight=600))
-        parts.append(text_el(636, ry, names, fill=col, size=10, weight=600, mono=True))
-    parts.append(
-        text_el(
-            416,
-            184,
-            "analyte: supplied meshes only; a generated region cannot embed one yet.",
-            fill=pal.muted,
-            size=9.5,
-        )
-    )
-
-    # Panel B: boundaries
-    bc_rows: list[tuple[str, tuple[str, ...], str]] = [
-        ("axis", ("r = 0 symmetry: ∂φ/∂r = ∂cᵢ/∂r = 0 (natural), u_r = 0",), pal.ink),
-        ("wall", ("No-slip, no ion flux; the wall distance is measured from it",), pal.err),
-        ("membrane", ("Bilayer face: no-slip, no ion flux (no wall distance)",), pal.ink),
-        (
-            "cis / trans",
-            (
-                "cᵢ bulk, \u03c3·n = 0; φ = 0 (cis) and V_bias (trans)",
-                "(unequal reservoirs add an Ag/AgCl electrode term)",
-            ),
-            pal.ion_pos,
-        ),
-        ("analyte", ("No-slip, no ion flux on the body; force integration surface",), pal.warn),
-        (
-            "interface / membrane_outer",
-            ("Interior seams; the membrane's outer rim (no condition)",),
-            pal.teal,
-        ),
-    ]
-    named = {n for bname, _desc, _col in bc_rows for n in bname.split(" / ")}
-    if named != set(BOUNDARY_VOCABULARY):
-        raise ValueError("The boundary legend does not match the mesh vocabulary.")
-    parts.append(rect(382, 206, 514, 154, fill=pal.bg, stroke=pal.line, stroke_width=1.0, rx=8))
-    parts.append(
-        text_el(
-            396,
-            226,
-            f"Recognised 1D boundaries ({len(BOUNDARY_VOCABULARY)})",
-            fill=pal.ink,
-            size=12,
-            weight=700,
-        )
-    )
-    by = 246.0
-    for bname, lines, col in bc_rows:
-        parts.append(text_el(396, by, bname, fill=col, size=9.5, weight=700, mono=True))
-        for line in lines:
-            parts.append(text_el(566, by, line, fill=pal.muted, size=9.5))
-            by += 14.0 if len(lines) > 1 else 0.0
-        by += 18.0 if len(lines) == 1 else 5.0
-
-    # Panel C: wall versus membrane callout
-    parts.append(
-        rect(382, 370, 514, 64, fill=pal.panel_alt, stroke=pal.err, stroke_width=1.2, rx=8)
-    )
-    parts.append(
-        badge(
-            396,
-            380,
-            "wall vs membrane",
-            fill=pal.panel,
-            text_fill=pal.err,
-            stroke=pal.err,
-            width=122,
-            height=20,
-            size=9.5,
-        )
-    )
-    parts.append(
-        text_el(
-            528,
-            394,
-            "Wall-distance corrections",
-            fill=pal.ink,
-            size=11,
-            weight=700,
-        )
-    )
-    parts.append(
-        text_el(
-            396,
-            413,
-            "By default measured from the red wall boundary only, not from the lipid bilayer.",
-            fill=pal.ink,
-            size=10,
-        )
-    )
-    parts.append(
-        text_el(
-            396,
-            427,
-            "Tagging a membrane face as wall therefore changes the physics.",
-            fill=pal.muted,
-            size=10,
-        )
-    )
-    parts.append(
-        text_el(
-            382,
-            453,
-            "Positive current I flows trans → cis (+z); with ground: cis, a positive V_bias",
-            fill=pal.ink,
-            size=10.5,
-            weight=600,
-        )
-    )
-    parts.append(
-        text_el(382, 468, "drives it, and G = I / V_bias.", fill=pal.ink, size=10.5, weight=600)
-    )
-
-    return svg_doc(
-        width=w,
-        height=h,
-        title=(
-            "2D-axisymmetric nanopore geometry in the (r, z) half-plane "
-            "showing all seven domains and eight boundaries"
-        ),
-        defs=defs,
-        body="\n".join(parts),
-    )
-
-
-def _draw_flow(
-    parts: list[str],
-    bx: float,
-    by: float,
-    *,
-    label_y: float,
-    scale: float,
-    marker: str,
-    pal: FigurePalette,
-) -> None:
-    # The electro-osmotic shear profile next to the wall, common to both models.
-    base = by + 118
-    for ax, alen in ((bx + 122, 30), (bx + 144, 52), (bx + 166, 70), (bx + 188, 76)):
-        parts.append(
-            line_el(
-                ax, base, ax, base - alen * scale, stroke=pal.teal, width=1.6, marker_end=marker
-            )
-        )
-    parts.append(
-        text_el(
-            bx + 155,
-            label_y,
-            "Electro-osmotic flow u",
-            fill=pal.teal,
-            size=9.5,
-            weight=700,
-            anchor="middle",
-        )
-    )
-
-
-def render_epnpns_vs_pnp(pal: FigurePalette) -> str:
-    """Render Figure 3: conceptual comparison of classical PNP-NS vs extended ePNP-NS."""
-    w, h = 920, 420
-    p = f"np-epnpns-vs-pnp-{pal.name}"
-    defs = "\n".join(
-        [
-            arrow_marker(f"{p}-arr-blue", pal.ion_pos, size=7.5),
-            arrow_marker(f"{p}-arr-teal", pal.teal, size=7.5),
-            arrow_marker(f"{p}-arr-acc", pal.accent, size=7.5),
-        ]
-    )
-    parts: list[str] = [
-        canvas_frame(w, h, pal),
-        text_el(
-            24,
-            30,
-            "Classical PNP-NS vs extended ePNP-NS inside a charged nanopore",
-            fill=pal.ink,
-            size=15,
-            weight=700,
-        ),
-        text_el(
-            24,
-            48,
-            (
-                "In nanopnp, classical PNP-NS is simply ePNP-NS with its electrolyte "
-                "corrections switched off — both share the same solver."
-            ),
-            fill=pal.muted,
-            size=11.5,
-        ),
-    ]
-
-    # Two side-by-side cards: Left = Classical PNP-NS, Right = Extended ePNP-NS
-    for panel_idx, (px, title, tag, border_col) in enumerate(
-        [
-            (24, "Classical PNP-NS (model: pnp-ns)", "Dilute point-ion limit", pal.border),
-            (
-                472,
-                "Extended ePNP-NS (model: epnp-ns, default)",
-                "High-salt & nanoscale confinement",
-                pal.accent,
-            ),
-        ]
-    ):
-        parts.append(rect(px, 64, 424, 336, fill=pal.bg, stroke=border_col, stroke_width=1.4, rx=8))
-        parts.append(text_el(px + 16, 86, title, fill=pal.ink, size=12.5, weight=700))
-        parts.append(
-            badge(
-                px + 16,
-                94,
-                tag,
-                fill=pal.panel,
-                text_fill=pal.accent if panel_idx == 1 else pal.muted,
-                stroke=border_col,
-                height=19,
-                size=9.5,
-                mono=False,
-            )
-        )
-
-        # Mini pore cross-section box (y=122..266)
-        bx, by, bw, bh = px + 16, 122, 392, 144
-        parts.append(
-            rect(bx, by, bw, bh, fill=pal.fluid_fill, stroke=pal.line, stroke_width=1.0, rx=6)
-        )
-        # Charged protein wall along the left side of the mini box
-        parts.append(
-            rect(bx, by, 44, bh, fill=pal.protein_fill, stroke=pal.accent, stroke_width=1.2, rx=4)
-        )
-        parts.append(
-            text_el(
-                bx + 22,
-                by + 22,
-                "wall",
-                fill=pal.accent,
-                size=9.5,
-                weight=700,
-                anchor="middle",
-                mono=True,
-            )
-        )
-        for cy in (by + 44, by + 72, by + 100, by + 128):
-            parts.append(circle_el(bx + 22, cy, 8, fill=pal.panel, stroke=pal.ion_neg, width=1.2))
-            parts.append(
-                text_el(
-                    bx + 22,
-                    cy + 3.5,
-                    "\u2212",
-                    fill=pal.ion_neg,
-                    size=11,
-                    weight=700,
-                    anchor="middle",
-                )
-            )
-
-        if panel_idx == 0:
-            # Classical: point ions piled unphysically tight at the wall
-            for cx, cy in [
-                (bx + 50, by + 32),
-                (bx + 53, by + 44),
-                (bx + 49, by + 56),
-                (bx + 54, by + 68),
-                (bx + 50, by + 80),
-                (bx + 53, by + 92),
-                (bx + 49, by + 104),
-                (bx + 54, by + 116),
-                (bx + 51, by + 128),
-                (bx + 61, by + 50),
-                (bx + 62, by + 84),
-                (bx + 60, by + 112),
-            ]:
-                parts.append(circle_el(cx, cy, 3.2, fill=pal.ion_pos))
-            # Bulk sparse ions
-            for cx, cy in [
-                (bx + 244, by + 46),
-                (bx + 250, by + 92),
-                (bx + 320, by + 55),
-                (bx + 290, by + 122),
-            ]:
-                parts.append(circle_el(cx, cy, 3.2, fill=pal.ion_pos))
-            for cx, cy in [(bx + 226, by + 116), (bx + 286, by + 40), (bx + 345, by + 96)]:
-                parts.append(circle_el(cx, cy, 3.2, fill=pal.ion_neg))
-            _draw_flow(parts, bx, by, label_y=by + 40, scale=0.75, marker=f"{p}-arr-teal", pal=pal)
-            # Flat constant property bar
-            parts.append(
-                line_el(
-                    bx + 76, by + 24, bx + 364, by + 24, stroke=pal.muted, width=1.4, dash="4 3"
-                )
-            )
-            parts.append(
-                text_el(
-                    bx + 220,
-                    by + 19,
-                    "Infinite-dilution D, μ, η, \u03c1 and ε_r everywhere",
-                    fill=pal.muted,
-                    size=9.5,
-                    anchor="middle",
-                )
-            )
-            # Callout on crowding
-            parts.append(
-                text_el(
-                    bx + 72,
-                    by + 137,
-                    "Unphysical point-ion crowding at wall",
-                    fill=pal.err,
-                    size=9.5,
-                    weight=700,
-                )
-            )
-            # Bullet summary below box
-            bullets = [
-                ("Point ions:", "no steric size limit (concentrations can blow up)"),
-                ("Constant properties:", "infinite-dilution values even at molar salt"),
-                ("No wall drag:", "same diffusivity and viscosity right at the pore wall"),
-                ("Coupled flow:", "Navier\u2013Stokes with constant \u03c1 and η; same EOF"),
-            ]
+    for column, (letter, title) in enumerate(titles):
+        x0 = 0.035 + column * 0.5
+        extended = column == 1
+        top = fig.add_axes((x0, 0.45, 0.43, 0.44))
+        top.set_xlim(-0.3, 2.2)
+        top.set_ylim(0.0, 3.1)
+        top.axis("off")
+        top.add_patch(Rectangle((0.0, 0.1), 2.15, 2.9, facecolor=p.fluid, edgecolor="none"))
+        top.add_patch(Rectangle((-0.28, 0.1), 0.28, 2.9, facecolor=p.protein, edgecolor="none"))
+        top.plot([0, 0], [0.1, 3.0], color=p.wall, lw=1.6)
+        for y in (0.5, 1.1, 1.7, 2.3, 2.8):
+            top.text(-0.14, y, "\N{MINUS SIGN}", ha="center", va="center", fontsize=11)
+        if extended:
+            glyphs.ions(top, sized_ions, 1, p, size=8, halo=True)
+            glyphs.ions(top, far_cations, 1, p, size=8, halo=True)
+            glyphs.ions(top, anions, -1, p, size=8, halo=True)
         else:
-            # ePNP-NS: shaded wall-hydration zone
-            parts.append(
-                rect(
-                    bx + 44,
-                    by + 1,
-                    56,
-                    bh - 2,
-                    fill=pal.exclusion_fill,
-                    stroke="none",
-                    rx=0,
-                    opacity=0.65,
-                )
-            )
-            parts.append(
-                line_el(
-                    bx + 100, by + 2, bx + 100, by + bh - 2, stroke=pal.teal, width=1.0, dash="3 3"
-                )
-            )
-            parts.append(
-                text_el(
-                    bx + 72,
-                    by + 16,
-                    "d_wall",
-                    fill=pal.teal,
-                    size=9,
-                    weight=700,
-                    anchor="middle",
-                    mono=True,
-                )
-            )
-            # Finite-size hydrated cations nicely packed (Borukhov steric limit)
-            for cx, cy in [
-                (bx + 58, by + 36),
-                (bx + 58, by + 58),
-                (bx + 58, by + 80),
-                (bx + 58, by + 102),
-                (bx + 58, by + 124),
-                (bx + 80, by + 47),
-                (bx + 80, by + 69),
-                (bx + 80, by + 91),
-                (bx + 80, by + 113),
-            ]:
-                parts.append(
-                    circle_el(
-                        cx,
-                        cy,
-                        8.5,
-                        fill=pal.ion_pos,
-                        stroke=pal.panel,
-                        width=1.2,
-                        fill_opacity=0.28,
-                    )
-                )
-                parts.append(circle_el(cx, cy, 3.8, fill=pal.ion_pos))
-            # Bulk finite ions (right half of lumen, clear of EOF shear profile)
-            for cx, cy in [(bx + 242, by + 44), (bx + 324, by + 54), (bx + 266, by + 116)]:
-                parts.append(circle_el(cx, cy, 7.5, fill=pal.ion_pos, fill_opacity=0.22))
-                parts.append(circle_el(cx, cy, 3.5, fill=pal.ion_pos))
-            for cx, cy in [(bx + 292, by + 38), (bx + 354, by + 106), (bx + 226, by + 102)]:
-                parts.append(circle_el(cx, cy, 7.5, fill=pal.ion_neg, fill_opacity=0.22))
-                parts.append(circle_el(cx, cy, 3.5, fill=pal.ion_neg))
-            _draw_flow(parts, bx, by, label_y=by + 24, scale=1.0, marker=f"{p}-arr-teal", pal=pal)
-            for dy, label in ((76, "D, μ, η (⟨c⟩, d)"), (91, "\u03c1, ε_r (⟨c⟩)")):
-                parts.append(
-                    text_el(
-                        bx + 296,
-                        by + dy,
-                        label,
-                        fill=pal.accent,
-                        size=9.5,
-                        weight=700,
-                        anchor="middle",
-                    )
-                )
-            bullets = [
-                ("Steric exclusion:", "Borukhov finite-size packing cap prevents piling"),
-                ("Concentration fits:", "D, μ, η, \u03c1 and ε_r vary with the local ⟨c⟩"),
-                ("Wall-distance layer:", "higher viscosity & lower mobility near wall"),
-                ("Coupled flow:", "variable-density Navier\u2013Stokes with EOF advection"),
-            ]
-
-        for idx, (head, desc) in enumerate(bullets):
-            ty = 290 + idx * 26
-            parts.append(
-                circle_el(px + 24, ty - 4, 3.5, fill=pal.accent if panel_idx == 1 else pal.muted)
-            )
-            parts.append(text_el(px + 34, ty, head, fill=pal.ink, size=10, weight=700))
-            parts.append(text_el(px + 148, ty, desc, fill=pal.muted, size=9.8))
-
-    return svg_doc(
-        width=w,
-        height=h,
-        title=(
-            "Conceptual comparison between classical PNP-NS and "
-            "extended ePNP-NS inside a charged nanopore"
-        ),
-        defs=defs,
-        body="\n".join(parts),
-    )
-
-
-def render_dual_route_current(pal: FigurePalette) -> str:
-    """Render Figure 9: 1D cutline flux trap vs dual-route verification and section bands."""
-    w, h = 920, 340
-    p = f"np-dual-route-current-{pal.name}"
-    defs = "\n".join(
-        [
-            arrow_marker(f"{p}-arr", pal.muted, size=7.5),
-            arrow_marker(f"{p}-arr-ok", pal.ok, size=7.5),
-        ]
-    )
-    parts: list[str] = [
-        canvas_frame(w, h, pal),
-        text_el(
-            24,
-            30,
-            "Dual-route ionic current verification vs the 1D cutline flux trap",
-            fill=pal.ink,
-            size=15,
-            weight=700,
-        ),
-        text_el(
-            24,
-            48,
-            (
-                "nanopnp avoids 1D cutline integrals and accepts a run only when two "
-                "evaluations of one finite-element current agree species by species."
-            ),
-            fill=pal.muted,
-            size=11.5,
-        ),
-    ]
-
-    panels = [
-        (24, "Avoided: 1D cutline integral", "Slow convergence & cut-sensitive", pal.err),
-        (
-            320,
-            "Route A: Domain-indicator band",
-            "Volume integral (also section_currents)",
-            pal.accent,
-        ),
-        (
-            616,
-            "Route B: Variational reaction flux",
-            "Weak-form boundary functional (cis)",
-            pal.teal,
-        ),
-    ]
-    pw = 280.0
-    for idx, (px, title, sub, col) in enumerate(panels):
-        parts.append(rect(px, 66, pw, 204, fill=pal.bg, stroke=col, stroke_width=1.3, rx=8))
-        parts.append(text_el(px + 14, 86, title, fill=col, size=11.5, weight=700))
-        parts.append(text_el(px + 14, 101, sub, fill=pal.muted, size=9.5))
-
-        # Mini pore diagram inside each panel (x=px+18..px+262, y=112..226)
-        mx, my, mw, mh = px + 18, 112, 244, 112
-        parts.append(
-            rect(mx, my, mw, mh, fill=pal.fluid_fill, stroke=pal.line, stroke_width=1.0, rx=5)
+            glyphs.ions(top, point_ions, 1, p, size=4.5)
+            glyphs.ions(top, far_cations, 1, p, size=4.5)
+            glyphs.ions(top, anions, -1, p, size=4.5)
+        for x in (0.95, 1.3, 1.65, 2.0):
+            speed = 1.0 - np.exp(-x / 0.8)
+            glyphs.arrow(top, (x, 0.25), (x, 0.25 + 1.1 * speed), p.ink, linewidth=0.9, head=7)
+        top.text(
+            1.3, 0.02, r"electro-osmotic flow $\mathbf{u}$", fontsize=NOTE, va="top", ha="center"
         )
-        # Top and bottom membrane/protein blocks leaving central horizontal channel
-        parts.append(
-            rect(
-                mx + 62,
-                my,
-                120,
-                28,
-                fill=pal.protein_fill,
-                stroke=pal.border,
-                stroke_width=1.0,
-                rx=2,
-            )
+        note = (
+            "finite ion size caps the crowding at the wall"
+            if extended
+            else "point ions crowd at the wall without limit"
         )
-        parts.append(
-            rect(
-                mx + 62,
-                my + mh - 28,
-                120,
-                28,
-                fill=pal.protein_fill,
-                stroke=pal.border,
-                stroke_width=1.0,
-                rx=2,
-            )
-        )
-        parts.append(text_el(mx + 14, my + mh / 2 + 4, "cis", fill=pal.muted, size=9, mono=True))
-        parts.append(
-            text_el(
-                mx + mw - 14,
-                my + mh / 2 + 4,
-                "trans",
-                fill=pal.muted,
-                size=9,
-                anchor="end",
-                mono=True,
-            )
-        )
+        top.text(0.0, 3.1, note, fontsize=SMALL, va="bottom", color=p.ink)
 
-        if idx == 0:
-            # 1D cutline across pore
-            parts.append(
-                line_el(
-                    mx + 122, my + 24, mx + 122, my + mh - 24, stroke=pal.err, width=2.4, dash="4 3"
-                )
-            )
-            parts.append(
-                text_el(
-                    mx + 122, my + 18, "1D cut", fill=pal.err, size=9.5, weight=700, anchor="middle"
-                )
-            )
-            parts.append(
-                text_el(
-                    px + 14, 244, "Sampling j_i on continuous FEM spaces", fill=pal.ink, size=9.8
-                )
-            )
-            parts.append(
-                text_el(
-                    px + 14,
-                    258,
-                    "drifts with cut placement and wall cancellation.",
-                    fill=pal.muted,
-                    size=9.5,
-                )
-            )
-        elif idx == 1:
-            # Shaded volume band across pore + dashed movable section bands
-            parts.append(
-                rect(
-                    mx + 92,
-                    my + 28,
-                    60,
-                    mh - 56,
-                    fill=pal.accent,
-                    stroke=pal.accent,
-                    stroke_width=1.2,
-                    rx=2,
-                    opacity=0.22,
-                )
-            )
-            parts.append(
-                line_el(
-                    mx + 76,
-                    my + 28,
-                    mx + 76,
-                    my + mh - 28,
-                    stroke=pal.accent,
-                    width=1.0,
-                    dash="3 2",
-                )
-            )
-            parts.append(
-                line_el(
-                    mx + 168,
-                    my + 28,
-                    mx + 168,
-                    my + mh - 28,
-                    stroke=pal.accent,
-                    width=1.0,
-                    dash="3 2",
-                )
-            )
-            parts.append(
-                text_el(
-                    mx + 122,
-                    my + mh / 2 + 4,
-                    "∇ψ band",
-                    fill=pal.accent,
-                    size=10,
-                    weight=700,
-                    anchor="middle",
-                    mono=True,
-                )
-            )
-            parts.append(
-                text_el(
-                    px + 14,
-                    244,
-                    "Smooth indicator ψ: 1 in cis, 0 in trans;",
-                    fill=pal.ink,
-                    size=9.8,
-                )
-            )
-            parts.append(
-                text_el(
-                    px + 14,
-                    258,
-                    "movable between membrane faces for sections.",
-                    fill=pal.muted,
-                    size=9.5,
-                )
+        low = fig.add_axes((x0 + 0.055, 0.12, 0.33, 0.2))
+        low.set_xlim(0, 2)
+        low.set_ylim(0, 2.75)
+        range_axes(
+            low,
+            [0, 2],
+            [float(ion[0]), 1.0, float(thick[0])],
+            x_labels=["wall", "2 nm"],
+            y_labels=[f"{ion[0]:.2f}", "1", f"{thick[0]:.2f}"],
+            offset_pt=5,
+        )
+        if extended:
+            low.plot(d, thick, color=p.ink)
+            low.plot(d, ion, color=p.cation)
+            label(low, (0.3, thick[30]), r"$\eta$", p.ink, offset_pt=(3, 6))
+            label(low, (0.3, ion[30]), r"$\mathcal{D}_i,\ \mu_i$", p.cation, offset_pt=(3, -8))
+            label(
+                low,
+                (2.0, 2.3),
+                "all properties also\nchange with " + r"$\langle c\rangle$",
+                p.muted,
+                offset_pt=(0, 0),
+                ha="right",
+                size=NOTE,
             )
         else:
-            # Highlighted cis electrode boundary
-            parts.append(line_el(mx + 2, my + 4, mx + 2, my + mh - 4, stroke=pal.teal, width=3.5))
-            parts.append(
-                text_el(
-                    mx + 122,
-                    my + mh / 2 + 4,
-                    "R(u, v_bc)",
-                    fill=pal.teal,
-                    size=10,
-                    weight=700,
-                    anchor="middle",
-                    mono=True,
-                )
+            low.axhline(1.0, color=p.ink, lw=1.6)
+            label(
+                low,
+                (1.0, 1.0),
+                r"$\mathcal{D}_i,\ \mu_i,\ \eta,\ \rho,\ \varepsilon_r$ constant",
+                p.ink,
+                offset_pt=(0, 10),
+                ha="center",
             )
-            parts.append(
-                text_el(
-                    px + 14,
-                    244,
-                    "Evaluates the weak-form residual on the cis",
-                    fill=pal.ink,
-                    size=9.8,
-                )
-            )
-            parts.append(
-                text_el(
-                    px + 14,
-                    258,
-                    "boundary's test functions (Hughes et al. 2000).",
-                    fill=pal.muted,
-                    size=9.5,
-                )
-            )
+        panel_label(fig, x0, 0.965, letter, title)
+    return fig
 
-    # Bottom agreement gate bar connecting Route A and Route B
-    parts.append(line_el(460, 270, 460, 286, stroke=pal.ok, width=1.6, marker_end=f"{p}-arr-ok"))
-    parts.append(line_el(756, 270, 756, 286, stroke=pal.ok, width=1.6, marker_end=f"{p}-arr-ok"))
-    parts.append(rect(320, 288, 576, 42, fill=pal.panel_alt, stroke=pal.ok, stroke_width=1.3, rx=6))
-    parts.append(
-        badge(
-            334,
-            299,
-            "route_agreement gate",
-            fill=pal.panel,
-            text_fill=pal.ok,
-            stroke=pal.ok,
-            width=148,
-            height=20,
-            size=9.5,
-        )
+
+def dual_route_current(p: Palette) -> Figure:
+    """Draw the cross-section integral nanopnp avoids, and the two evaluations it compares."""
+    fig = common.canvas(3.95)
+    outline = list(common.reference_outline())
+    heights = (-4.0, 14.0)
+    axes = [fig.add_axes((x, 0.22, 0.26, 0.65)) for x in (0.02, 0.37, 0.72)]
+    for ax in axes:
+        common.window(ax, (0.0, 9.5), heights)
+
+    cut, band, flux = axes
+    common.pore_window(cut, p, outline, r_max=7.4, linewidth=0.9)
+    lumen = max(
+        0.0,
+        min(r for r, z in outline if 4.0 <= z <= 6.0),
     )
-    parts.append(
-        text_el(
-            494,
-            306,
-            f"Both must agree species by species within {ROUTE_AGREEMENT_TOLERANCE:g}, "
-            "else exit 4.",
-            fill=pal.ink,
-            size=10.2,
-            weight=600,
-        )
+    cut.plot([0, lumen], [5.0, 5.0], color=p.flag, lw=1.6, ls=(0, (4, 2)), zorder=5)
+    leader(cut, (lumen * 0.8, 5.0), (6.3, 8.0), "cut", p.flag)
+    cut.plot(lumen / 2, 5.0, "x", color=p.flag, ms=11, mew=2, zorder=6)
+
+    # psi: 1 in cis, 0 in trans, turning across the bilayer's thickness.
+    z = np.linspace(heights[0], heights[1], 361)
+    psi = np.clip((z + common.HALF_MEMBRANE_NM) / (2 * common.HALF_MEMBRANE_NM), 0, 1)
+    shade = common.ink_rgba((psi * 70).reshape(-1, 1), p.cis)
+    band.imshow(shade, origin="lower", extent=(0, 7.4, *heights), aspect="auto", zorder=0.5)
+    common.window(band, (0.0, 9.5), heights)
+    common.pore_window(band, p, outline, r_max=7.4, linewidth=0.9, fluid=False, membrane=False)
+    for level in (-common.HALF_MEMBRANE_NM, common.HALF_MEMBRANE_NM):
+        band.plot([0, 7.4], [level, level], color=p.cis, lw=0.8, ls=(0, (2, 2)), zorder=1)
+    band.text(7.7, 8.0, r"$\psi = 1$", color=p.cis, fontsize=SMALL)
+    band.text(7.7, -3.4, r"$\psi = 0$", color=p.muted, fontsize=SMALL)
+    band.text(7.7, 0.0, r"$\nabla\psi \neq 0$", color=p.cis, fontsize=SMALL, va="center")
+
+    common.pore_window(flux, p, outline, r_max=7.4, linewidth=0.9)
+    flux.plot([0, 7.4], [14.0, 14.0], color=p.cis, lw=3.0, zorder=5)
+    leader(flux, (6.0, 14.0), (7.7, 11.5), "cis\nboundary", p.cis)
+
+    notes = (
+        "A flux integrated across one cut\ndrifts with where the cut is: not used.",
+        r"$I = F\,\Sigma_i z_i \int_\Omega \mathbf{J}_i\cdot\nabla\psi\; r\,dr\,dz$",
+        "The weak-form residual tested\nwith 1 on the cis boundary.",
     )
-    parts.append(
-        text_el(
-            494,
-            321,
-            "Not applied at zero bias with equal reservoirs (both are round-off).",
-            fill=pal.muted,
-            size=9.8,
-        )
+    for ax, note in zip(axes, notes, strict=True):
+        box = ax.get_position()
+        fig.text(box.x0, 0.19, note, fontsize=SMALL, va="top", color=p.muted, linespacing=1.4)
+    agree = (
+        f"b and c must agree for every species within {ROUTE_AGREEMENT_TOLERANCE:g}, "
+        "or the run stops with exit code 4."
     )
-
-    return svg_doc(
-        width=w,
-        height=h,
-        title=(
-            "Comparison of 1D cutline flux against nanopnp's two "
-            "finite-element current evaluations and section bands"
-        ),
-        defs=defs,
-        body="\n".join(parts),
-    )
-
-
-def _draw_panel_axes(  # noqa: PLR0913
-    parts: list[str],
-    *,
-    x0: float,
-    y0: float,
-    pw: float,
-    ph: float,
-    x_ticks: list[float],
-    y_ticks: list[float],
-    x_min: float,
-    x_max: float,
-    y_min: float,
-    y_max: float,
-    x_label: str,
-    y_label: str,
-    title: str,
-    pal: FigurePalette,
-) -> tuple[Callable[[float], float], Callable[[float], float]]:
-    def sx(val: float) -> float:
-        return x0 + (val - x_min) / (x_max - x_min) * pw
-
-    def sy(val: float) -> float:
-        return y0 + ph - (val - y_min) / (y_max - y_min) * ph
-
-    parts.append(rect(x0, y0, pw, ph, fill=pal.panel, stroke=pal.border, stroke_width=1.0, rx=0))
-    parts.append(text_el(x0, y0 - 10, title, fill=pal.ink, size=12, weight=700))
-
-    for yt in y_ticks:
-        yy = sy(yt)
-        parts.append(
-            line_el(
-                x0, yy, x0 + pw, yy, stroke=pal.line, width=0.9, dash="3 3" if yt != 1.0 else None
-            )
-        )
-        parts.append(
-            text_el(x0 - 8, yy + 3.5, f"{yt:g}", fill=pal.muted, size=9.5, anchor="end", mono=True)
-        )
-
-    for xt in x_ticks:
-        xx = sx(xt)
-        parts.append(line_el(xx, y0, xx, y0 + ph, stroke=pal.line, width=0.9, dash="3 3"))
-        parts.append(
-            text_el(
-                xx, y0 + ph + 15, f"{xt:g}", fill=pal.muted, size=9.5, anchor="middle", mono=True
-            )
-        )
-
-    parts.append(
-        text_el(
-            x0 + pw / 2, y0 + ph + 33, x_label, fill=pal.ink, size=10.5, weight=600, anchor="middle"
-        )
-    )
-    parts.append(
-        f'  <text x="{fmt(x0 - 36)}" y="{fmt(y0 + ph / 2)}" '
-        f'transform="rotate(-90 {fmt(x0 - 36)} {fmt(y0 + ph / 2)})" '
-        f'font-family="\'Inter\', sans-serif" font-size="10.5" font-weight="600" '
-        f'text-anchor="middle" fill="{pal.ink}">{y_label}</text>'
-    )
-    return sx, sy
-
-
-def render_correction_curves(pal: FigurePalette) -> str:
-    """Render Figure 11: live-evaluated willems2020_nacl concentration & wall-distance curves."""
-    w, h = 940, 380
-    parts: list[str] = [
-        canvas_frame(w, h, pal),
-        text_el(
-            24,
-            30,
-            "Shipped electrolyte correction factors: willems2020_nacl (298.15 K)",
-            fill=pal.ink,
-            size=15,
-            weight=700,
-        ),
-        text_el(
-            24,
-            48,
-            (
-                "Evaluated directly from data/corrections/willems2020_nacl.yaml via "
-                "nanopnp.materials.models; values above validity_M clamp at the endpoint."
-            ),
-            fill=pal.muted,
-            size=11.2,
-        ),
-    ]
-
-    # Left panel: concentration factors f_c(c_avg) over [0, 6.0] M
-    c_grid = np.linspace(0.0, 6.0, 121)
-    conc_specs: list[tuple[str, str | None, str, str, str | None]] = [
-        ("viscosity", None, "η / η₀ (viscosity)", pal.accent, None),
-        ("density", None, "\u03c1 / \u03c1₀ (density)", pal.ok, None),
-        ("permittivity", None, "ε_r / ε_r0 (permittivity)", pal.teal, None),
-        ("diffusivity", "Na+", "D(Na⁺) / D₀", pal.ion_pos, None),
-        ("diffusivity", "Cl-", "D(Cl⁻) / D₀", pal.ion_neg, None),
-        ("mobility", "Na+", "μ(Na⁺) / μ₀", pal.ion_pos, "5 3"),
-        ("mobility", "Cl-", "μ(Cl⁻) / μ₀", pal.ion_neg, "5 3"),
-    ]
-
-    sx_l, sy_l = _draw_panel_axes(
-        parts,
-        x0=68,
-        y0=84,
-        pw=384,
-        ph=210,
-        x_ticks=[0, 1, 2, 3, 4, 5, 6],
-        y_ticks=[0.5, 1.0, 1.5, 2.0],
-        x_min=0.0,
-        x_max=6.0,
-        y_min=0.2,
-        y_max=2.1,
-        x_label="Mean ion concentration ⟨c⟩ (M)",
-        y_label="Correction factor f_c",
-        title="Concentration dependence f_c(⟨c⟩)",
-        pal=pal,
-    )
-
-    # Shaded clamping band beyond validity_M upper bound (read live from model)
-    sample_model = create("willems2020_nacl", "viscosity", concentration=True, wall=False)
-    assert isinstance(sample_model, FittedCorrection)
-    valid_hi = sample_model.validity_M[1]
-    clamp_x = sx_l(valid_hi)
-    parts.append(
-        rect(
-            clamp_x, 84, sx_l(6.0) - clamp_x, 210, fill=pal.warn, stroke="none", rx=0, opacity=0.14
-        )
-    )
-    parts.append(line_el(clamp_x, 84, clamp_x, 294, stroke=pal.warn, width=1.1, dash="4 3"))
-    parts.append(
-        text_el(
-            clamp_x - 4,
-            98,
-            f"clamped > {valid_hi:g} M",
-            fill=pal.warn,
-            size=8.8,
-            weight=600,
-            anchor="end",
-            mono=True,
-        )
-    )
-
-    # Plot live concentration curves
-    for prop, sp, _lbl, col, dash in conc_specs:
-        model = create("willems2020_nacl", prop, species=sp, concentration=True, wall=False)
-        vals = np.asarray(model.evaluate(c_grid, 100.0), dtype=float)
-        pts = [(sx_l(float(cx)), sy_l(float(cy))) for cx, cy in zip(c_grid, vals, strict=True)]
-        parts.append(path_el(polyline_d(pts), stroke=col, width=2.0, dash=dash))
-
-    # Left panel legend (below x-axis, y=344..364)
-    lx = 32.0
-    for idx, (_prop, _sp, lbl, col, dash) in enumerate(conc_specs):
-        # Row one holds the solvent properties, row two the ions'.
-        row, col_idx = (0, idx) if idx < 3 else (1, idx - 3)
-        item_x = lx + col_idx * (148.0 if row == 0 else 111.0)
-        item_y = 344.0 + row * 18.0
-        parts.append(
-            line_el(item_x, item_y - 3, item_x + 16, item_y - 3, stroke=col, width=2.2, dash=dash)
-        )
-        parts.append(text_el(item_x + 21, item_y, lbl, fill=pal.ink, size=9.2, weight=500))
-
-    # Right panel: wall-distance factors f_w(d_wall) over [0, 2.0] nm
-    d_grid = np.linspace(0.0, 2.0, 121)
-    wall_specs: list[tuple[str, str | None, str, str]] = [
-        ("viscosity", None, "η_w / η (wall viscosity)", pal.accent),
-        ("diffusivity", "Na+", "D_w / D, μ_w / μ (ion wall function)", pal.teal),
-    ]
-
-    sx_r, sy_r = _draw_panel_axes(
-        parts,
-        x0=524,
-        y0=84,
-        pw=384,
-        ph=210,
-        x_ticks=[0.0, 0.5, 1.0, 1.5, 2.0],
-        y_ticks=[0.0, 0.5, 1.0, 1.5, 2.0, 2.5],
-        x_min=0.0,
-        x_max=2.0,
-        y_min=0.0,
-        y_max=2.8,
-        x_label="Distance to pore wall d_wall (nm)",
-        y_label="Correction factor f_w",
-        title="Wall-distance dependence f_w(d_wall)",
-        pal=pal,
-    )
-
-    for prop, sp, _lbl, col in wall_specs:
-        model = create("willems2020_nacl", prop, species=sp, concentration=False, wall=True)
-        vals = np.asarray(model.evaluate(0.0, d_grid), dtype=float)
-        pts = [(sx_r(float(dx)), sy_r(float(dy))) for dx, dy in zip(d_grid, vals, strict=True)]
-        parts.append(path_el(polyline_d(pts), stroke=col, width=2.2))
-
-    # Bulk reference label at f_w = 1
-    parts.append(
-        text_el(
-            sx_r(1.96), sy_r(1.0) - 5, "bulk limit (1.0)", fill=pal.muted, size=8.8, anchor="end"
-        )
-    )
-
-    # Right panel legend
-    for idx, (_prop, _sp, lbl, col) in enumerate(wall_specs):
-        ry = 344.0 + idx * 18.0
-        parts.append(line_el(524, ry - 3, 542, ry - 3, stroke=col, width=2.2))
-        parts.append(text_el(548, ry, lbl, fill=pal.ink, size=9.5, weight=500))
-
-    return svg_doc(
-        width=w,
-        height=h,
-        title=(
-            "Dimensionless concentration and wall-distance correction "
-            "factors for the shipped willems2020_nacl electrolyte"
-        ),
-        defs="",
-        body="\n".join(parts),
-    )
+    fig.text(0.37, 0.025, agree, fontsize=SMALL)
+    for ax, letter, title in zip(
+        axes, "abc", ("Cross-section cut", "Domain indicator", "Reaction flux"), strict=True
+    ):
+        panel_label(fig, ax.get_position().x0, 0.945, letter, title)
+    return fig

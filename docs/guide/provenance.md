@@ -5,8 +5,11 @@ manifest uses the exact same canonical serialisation format that `nanopnp` hashe
 floating-point numbers in lossless hexadecimal—so the archived record and the hashed bytes can
 never disagree. Use `nanopnp inspect <run-dir>` to read it in plain text (or `--json` for scripts).
 
-![Provenance lifecycle from case file and inputs through content-hashed artefacts and manifest to nanopnp reproduce](../assets/figures/provenance-flow-light.svg#only-light)
-![Provenance lifecycle from case file and inputs through content-hashed artefacts and manifest to nanopnp reproduce](../assets/figures/provenance-flow-dark.svg#only-dark)
+![Inputs, content hashes, the run directory and nanopnp reproduce, from left to right](../assets/figures/provenance-flow-light.svg#only-light)
+![Inputs, content hashes, the run directory and nanopnp reproduce, from left to right](../assets/figures/provenance-flow-dark.svg#only-dark)
+
+A run directory records the inputs, the software and every departure from the validated model, so `nanopnp reproduce` can solve it again and compare.
+{ .np-caption }
 
 ## Manifest sections
 

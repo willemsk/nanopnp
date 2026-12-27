@@ -627,6 +627,7 @@ nav:
               - Modularity measurements: _generated/project/modularity-measurements.md
               - Workbench design: _generated/design/workbench.md
               - Kernel design: design/kernel.md
+              - Figure style: design/figures.md
           - Ground-up review:
               - Overview: project/ground-up-review.md
               - How it was made: project/ground-up-review/method.md
