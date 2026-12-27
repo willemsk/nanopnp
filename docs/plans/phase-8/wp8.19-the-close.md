@@ -48,7 +48,7 @@ Pointers: QR-08, QR-13, QR-16, RSK-15, RSK-20, §8.1's Phase 8 gate, §8.4.1, §
 | Decision | Choice | Why/source |
 |---|---|---|
 | **D1. The 56 open review items** | The author's rule: "I would like to fix all those that do not have a clear match with an existing phase or work package, and can be fixed already (i.e., don't have any hard prerequisites which have not been implemented yet)." As read and confirmed: 42 are fixed here, the four among them that need one choice or one look at a drawn screen (REV-8.16-5, REV-8.26-1, REV-8.32-3, REV-p888-1); five wait for the project's re-plan, because each opens with a design round (REV-8.12-7, REV-8.14-3, REV-8.16-4, REV-8.24-3, REV-8.26-2); five are closed with no change, as their reviewers advise; four are carried by a phase's match or a prerequisite that is not built. *Implementation details* gives each item's fix | §8.4.6; `np-ship/phase.md`, step 3. Ruled by the author (RUL-8.19-1, RUL-8.19-4) |
-| **D2. Delivery** | a stack: part 1 (items 1 to 28: the library's and the server's fixes), part 2 (items 29 to 40: the page's fixes), part 3 (items 41 to 47: the tooling of tests and sessions), part 4 (items 48 to 59: the close, with two findings of part 1's review fixed first, the measurements, the card's attempt, the two walks, the report and the records), bottom to top | About 45 changes cannot be read in one pull request, and one failing fix would hold the release; the changelog note, the report and the stream's page are part 4's (`stack.md`, rule 6). Ruled by the author (RUL-8.19-5; RUL-p986-1) |
+| **D2. Delivery** | a stack: part 1 (items 1 to 28: the library's and the server's fixes), part 2 (items 29 to 40: the page's fixes), part 3 (items 41 to 47: the tooling of tests and sessions), part 4 (items 48 to 60: the close, with two findings of part 1's review fixed first, the measurements, the card's attempt, the two walks, the report and the records), bottom to top | About 45 changes cannot be read in one pull request, and one failing fix would hold the release; the changelog note, the report and the stream's page are part 4's (`stack.md`, rule 6). Ruled by the author (RUL-8.19-5; RUL-p986-1) |
 | **D3. Criterion 7, the speed on a graphics card** | One attempt during the close: once the author says that their other Colab session has ended, part 4 makes the second and last attempt of WP8.15's D10, by REV-258's steps, and the report holds the card's numbers or the second refusal. A miss of a line that gates on the card is D6's. It takes the chore's place. Up to three runs more may check a fix | RUL-P8.3-7; it amends RUL-8.15-5's placement. Ruled by the author (RUL-8.19-2, amended by RUL-8.19-9) |
 | **D4. A positive value's colour in a saved figure** | A saved figure follows *Charge colours*: blue for a positive value by default, red where the user set it. `export_figure` and `figure` take `positive`, `"blue"` by default; the form passes the look's; `nanopnp project figure` takes `--positive blue|red`; a copied script names it in a constant | REV-p973-1's first lead. Ruled by the author (RUL-8.19-3); the argument's and the option's names decided by the plan |
 | **D5. What is measured again** | Every mark that a kept script measures, on part 4's tree, after every fix, in two runs on the main checkout, in software: the audit marks (K1, K2, `cut`, `words`, K3, K11 and the view area's width) over the nine states files, and the speed and exactness marks (C1, C2, K7, P1 to P3, C3, `bytes`, `redraw`, `cold`, `control`, `big`) over the files that name them. The numbers go to `docs/design/audit/wp8.19.json`. The trial's seventeen marks and WP8.02's name their records, because the trial's screen has left the tree (criterion 1). A criterion that a kept test checks names its test, read from the land's push gate and the ship's run on three platforms | The phase plan's *End-of-phase report*; RUL-8.15-1; `np-ship/phase.md`, step 3; decided by the plan |
@@ -792,9 +792,9 @@ without a root are under `src/nanopnp/`.
   each of the nine files' results is under `<git common dir>/wp8.19/audit/`. **Executor:** main
 
   > **Outcome — every mark holds, one of them at its second taking.** K1, K2, `cut` and `words` hold on 228 states at
-  > `1b56aeb`. K3 missed one action of 440 there: a residue typed in *Charge edit* was taken as another one. It could not
-  > be made to happen again ([REV-8.19-7](../../project/review/REV-8.19-7.md)). K3 and K11 were taken again over all nine
-  > files on the final code, and hold: 440 of 440.
+  > `1b56aeb`. K3 missed one action of 440 there: a residue typed in *Charge edit* was taken as another one. Item 60
+  > found the cause and fixed it ([REV-8.19-7](../../project/review/REV-8.19-7.md)). K3 and K11 were taken again over
+  > all nine files at `f7e094f`, and hold: 440 of 440.
 - [x] 49. The speed and exactness run, handed back as `RUN` (`alone: yes`) with the second block (D5); done when
   each mark's result is under `<git common dir>/wp8.19/speed/`. **Executor:** main
 
@@ -842,6 +842,19 @@ without a root are under `src/nanopnp/`.
   > **Outcome — two records follow their own items.** The card's `open:` lines (AR7, RUL-P8.1-5, RUL-P8.3-7, RUL-8.15-5,
   > RUL-8.19-2) end with item 50, and the phase plan's delivered entry, with RUL-8.19-5's line, is written as the build
   > finishes.
+- [x] 60. REV-8.19-7: a residue typed in *Charge edit* and taken as another one, tried before the release by the carrying
+  session's decision (the [record](../../../specification/history/wp8.19-the-close.md)'s last NOTE). The keys of K3 sent
+  at least a hundred times to the real screen, with the machine free and beside a second kit; the cause fixed in
+  `web/src/frame/Form.tsx:SearchControl` for every box that finds its choice by typing, with VER-125 (q); and K3 taken
+  again on Molecular and Study. Done when `web/tests/frame/form.test.ts`, `web/tests/suites/molecular.test.ts` and
+  `web/tests/suites/study.test.ts` pass. **Executor:** main
+
+  > **Outcome — the typed residue was never taken, and the held one stayed.** The box can be drawn before its value, and a
+  > value that lands in a box with the focus stood before the keys, so that the text matched nothing and Enter kept what
+  > was held. Two tests written first, and a third for a second way to the same fault, fail without the fix. The guard
+  > that the item recommended would not have helped and was not built.
+  > K3 and K11 hold again on both suites, 114 actions of 114. No markup, style or word changed, so no other mark was
+  > taken again.
 - [ ] 57. The *End-of-phase report* in the phase plan, each line with its number, its command or its record
   (D13); done when the code and review say so. **Executor:** main
 - [ ] 58. `changelog.d/wp8.19.md`, with `sweep collect`'s option gone and `state.get` by project among its lines;

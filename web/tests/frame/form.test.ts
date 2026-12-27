@@ -3,7 +3,7 @@
 
 import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent, page as window_ } from "vitest/browser";
-import { press } from "../browser";
+import { focus, frames, press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { PATIENCE_MS } from "../patience";
 import {
@@ -200,6 +200,87 @@ test("test_ver125_p_a_choice_with_a_minus_is_found_by_the_hyphen_typed", async (
   await eventually(() => all("[role='option']").map((each) => each.textContent)).toEqual(["\u22120.05"]);
   await userEvent.keyboard("{ArrowDown}{Enter}");
   expect(await chosen(2)).toMatchObject({ field: "panes.found", value: "-0.05" });
+});
+
+// A field found by typing, of the residues `LYS 8` to `GLU 129`, holding the first, and what its box sent.
+const RESIDUES = [...Array(122).keys()].map((at) => `${["LYS", "GLU", "ASP"][at % 3] ?? ""} ${at + 8}`);
+const HELD = "LYS 8";
+const TYPED = "GLU 129";
+type Fields = ReturnType<typeof section>["fields"];
+const residue = (): HTMLInputElement => one("panes.residue", "input");
+function residues(): Fields[0] {
+  const { fields } = section(page);
+  const mode = fields.find((each) => each.id === "panes.mode");
+  const choices = RESIDUES.map((name) => ({ value: name, label: name }));
+  const field = { ...mode, id: "panes.residue", label: "Residue", search: true, value: HELD, choices } as Fields[0];
+  fields.push(field);
+  return field;
+}
+const taken = (): unknown[] => page.writes.map((each) => each.values.value);
+
+test("test_ver125_q_a_box_found_by_typing_that_takes_the_focus_as_it_is_drawn_takes_the_choice_typed", async () => {
+  // A box first drawn empty had its held value written behind the focus, unselected: the keys were added after it,
+  // matched nothing, and Enter left another residue in the box than the one typed (REV-8.19-7).
+  const first: string[] = [];
+  const drawn = new MutationObserver(() => {
+    const box = document.querySelector<HTMLInputElement>(`${SERVED} [data-field='panes.residue'] input`);
+    if (box === null || first.length > 0) return;
+    first.push(box.value);
+    // As Tab does, which selects what the box holds at that moment.
+    box.focus();
+    box.select();
+  });
+  onTestFinished(() => drawn.disconnect());
+  drawn.observe(document.body, { subtree: true, childList: true });
+  residues();
+  page.changed("panes:form");
+  await eventually(() => first.length).toBe(1);
+  await frames(2);
+  await userEvent.keyboard(`${TYPED}{ArrowDown}{Enter}`);
+  await eventually(taken).toEqual([TYPED]);
+  expect(first).toEqual([HELD]);
+});
+
+test("test_ver125_q_a_value_read_into_a_box_that_has_the_focus_is_replaced_by_the_text_typed", async () => {
+  // A form drawn from an earlier read has its value a moment later: written behind the caret, it stayed before the keys.
+  const field = residues();
+  field.value = null;
+  page.changed("panes:form");
+  await found(`${SERVED} [data-field='panes.residue'] input`);
+  await focus(residue);
+  expect(residue().value).toBe("");
+  field.value = HELD;
+  page.changed("panes:form");
+  await eventually(() => residue().value).toBe(HELD);
+  await userEvent.keyboard(`${TYPED}{ArrowDown}{Enter}`);
+  await eventually(taken).toEqual([TYPED]);
+  // The box's own choice, read back, leaves the caret where it was.
+  field.value = TYPED;
+  page.changed("panes:form");
+  await page.quiet();
+  expect(residue().selectionStart).toBe(residue().selectionEnd);
+});
+
+test("test_ver125_q_a_value_read_while_a_choice_is_typed_leaves_the_text_typed", async () => {
+  const field = residues();
+  page.changed("panes:form");
+  await found(`${SERVED} [data-field='panes.residue'] input`);
+  await focus(residue);
+  residue().select();
+  await userEvent.keyboard("GLU");
+  // The residue picked in the molecule meanwhile, as a slow read of the form brings it.
+  field.value = "ASP 10";
+  page.changed("panes:form");
+  await page.quiet();
+  expect(residue().value).toBe("GLU");
+  await userEvent.keyboard(" 129{ArrowDown}{Enter}");
+  await eventually(taken).toEqual([TYPED]);
+  // Left with a text that names no choice, the box goes back to the value read last.
+  await userEvent.keyboard("{Control>}a{/Control}GLU");
+  expect(residue().value).toBe("GLU");
+  residue().blur();
+  await eventually(() => residue().value).toBe("ASP 10");
+  expect(taken()).toEqual([TYPED]);
 });
 
 test("test_ver120_k_a_choices_list_shows_as_it_gets_its_place_after_the_window_is_made_smaller", async () => {
