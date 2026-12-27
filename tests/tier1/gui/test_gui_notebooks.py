@@ -48,10 +48,12 @@ if __name__ == "__main__":
 
 def _request(port: int, path: str, cookie: str = "") -> http.client.HTTPResponse:
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-    connection.request("GET", path, headers={"Cookie": cookie} if cookie else {})
-    answer = connection.getresponse()
-    answer.read()
-    connection.close()
+    try:
+        connection.request("GET", path, headers={"Cookie": cookie} if cookie else {})
+        answer = connection.getresponse()
+        answer.read()
+    finally:
+        connection.close()
     return answer
 
 
@@ -120,6 +122,9 @@ def _refuses(port: int) -> bool:
         _request(port, "/health")
     except ConnectionRefusedError:
         return True
+    except (ConnectionError, http.client.HTTPException):
+        # A server that is ending cuts a connection it had taken: its port may not refuse yet.
+        return False
     return False
 
 
