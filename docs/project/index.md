@@ -68,8 +68,6 @@ currently pre-alpha and maintained by a single author.
 ## Engineering records
 
 These open records document the architecture, design reviews, and development history of `nanopnp`.
-In the sidebar they are collapsed into three subsections under **Engineering records** so
-day-to-day navigation stays focused on user and contributor guides.
 
 | Area | Pages |
 |---|---|

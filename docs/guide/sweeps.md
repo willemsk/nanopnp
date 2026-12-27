@@ -80,10 +80,11 @@ axes:
 - Identical `method`, `count`, `seed`, and `ranges` always produce the same points (all four are
   recorded in the plan and collected dataset).
 - `scale: log` samples logarithmically across decades (`min` must be positive).
-- Sobol sequences achieve optimal uniformity when `count` is a power of two; `nanopnp` warns on
+- A Sobol sample covers its ranges evenly only where `count` is a power of 2; `nanopnp` warns on
   other counts.
-- Because sampled points are not adjacent on a grid, every point solves from scratch in parallel
-  and `origin` does not apply.
+- Sampled points are not adjacent on a grid, so no point warm-starts from another along the sample
+  axis and `origin` does not apply to it. A sweep with no grid axis therefore solves every point from
+  scratch, all in parallel.
 
 ### Points from a CSV file
 
@@ -130,10 +131,15 @@ warm-started solve to fail, the child automatically falls back to the full conti
 scratch and records the fallback reason in its manifest.
 
 Axes across which solutions cannot transfer cleanly act as **warm-start barriers**, starting an
-independent tree for each value along that axis: mesh inputs (`inputs.mesh`, `numerics.mesh`),
-element orders, stabilisation mode, physics model, flow switch, and grounded electrode. For meshes
-built from protonated protein structures, `charge.ph`, titration method, force field, and residue
-state or radius edits also act as barriers because they alter the mesh.
+independent tree for each value along that axis:
+
+- model files (`models.`), physics model, flow switch, element orders, stabilisation mode, and
+  grounded electrode;
+- anything that moves the mesh: `inputs.mesh`, `numerics.mesh`, `structure`, `geometry`,
+  `inputs.profile`, and `charge.exclusion_offset_nm`; where the mesh is built from protonated atoms,
+  also `charge.ph`, titration method, force field, and residue state or radius edits;
+- salt, temperature, and other `electrolyte` axes that change the wall element size under
+  `wall_h_nm: auto`.
 
 ## Running a sweep locally
 
@@ -172,14 +178,15 @@ estimate About 2 h 10 min at 4 workers, from 12 earlier solves of this base case
 ```
 
 The estimate sums median stage timings from prior runs and sweeps of the same base case in the
-store (plus `--directory`), counts only uncached stages, and divides each wave across `workers`:
+store (plus `--directory`), counts only uncached stages, and divides each wave across the sweep
+file's `workers`:
 
 - **No prior runs:** No estimate is printed until at least one solve exists—run the base case or
   wave 0 (`nanopnp sweep run <plan.json> --wave 0`) and re-plan.
 - **Before warm-start timings exist:** Every point is estimated as a full cold solve, so the output
   notes that the actual sweep will likely be faster.
-- **Varying solve times:** Re-plan after a wave or two for a sharper estimate, as completed points
-  are excluded automatically.
+- **Varying solve times:** The estimate can be well off where solve times differ much across the
+  sweep. Re-plan after a wave or two for a sharper one; completed points are excluded.
 
 ??? note "Adopting parallel-sweep runs from earlier versions"
     Earlier versions of `nanopnp` wrote parallel project sweep runs (`--workers > 1`) into
@@ -213,7 +220,7 @@ dependent job array followed by a final collection job.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--time` | `02:00:00` | Per-point job wall-time limit |
+| `--time` | `02:00:00` | Wall-time limit of each job, the collection job included |
 | `--concurrency` | `64` | Maximum concurrent array tasks |
 | `--array-size` | `1000` | Maximum tasks per job array (larger waves split automatically; keep below your cluster's `MaxArraySize`, commonly `1001`) |
 | `--directive NAME=VALUE` | none | Extra `sbatch` directive applied to every job (repeatable) |

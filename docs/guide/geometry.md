@@ -9,8 +9,8 @@ Stages 2 through 6 convert the aligned protein structure from stage 1 into a qua
 - **Stage 5 (`region`):** registers the lipid bilayer and assembles the fluid and solid domains.
 - **Stage 6 (`mesh`):** generates and validates the finite-element mesh.
 
-![Six-stage transformation from an aligned protein structure to a graded 2D-axisymmetric finite-element mesh](../assets/figures/structure-to-mesh-light.svg#only-light)
-![Six-stage transformation from an aligned protein structure to a graded 2D-axisymmetric finite-element mesh](../assets/figures/structure-to-mesh-dark.svg#only-dark)
+![Transformation from an aligned protein structure to a graded 2D-axisymmetric finite-element mesh](../assets/figures/structure-to-mesh-light.svg#only-light)
+![Transformation from an aligned protein structure to a graded 2D-axisymmetric finite-element mesh](../assets/figures/structure-to-mesh-dark.svg#only-dark)
 
 See [Structures and trajectories](structures.md) for stage 1 and
 [example 06](../_generated/examples/06-pdb-to-mesh.md) for a complete walkthrough from a PDB file.

@@ -141,18 +141,19 @@ feeding a structure to stage 1, ensure that it:
 
 To handle the final orientation step explicitly outside the solver pipeline, use `nanopnp prepare`
 on the command line (or `nanopnp.structure.orient_pore()` in Python). It selects your chains,
-aligns the pore axis onto `z` with your chosen *cis* end (`"wider"` or `"narrower"`), optionally
-shifts a registration residue centroid to `z = 0`, and saves a `<output>.prepare.json` sidecar
-recording the input digest and every alignment decision. If your structure is already positioned at
-the desired axial height, pass `--keep-height` (`keep_height=True` in Python) to keep `z = 0` where
-the detected pore axis crosses the input file's `z = 0` plane regardless of which end faces *cis*.
+aligns the pore axis onto `z` with your chosen *cis* end (`"wider"` or `"narrower"`), puts the
+C-alpha centroid (of all kept residues, or of those named by `--registration`) on the axis at
+`--centroid-z-nm` (default 0), and saves a `<output>.prepare.json` sidecar recording the input digest
+and every alignment decision. If your structure is already at the desired axial height, pass
+`--keep-height` (`keep_height=True` in Python) instead to keep `z = 0` where the pore axis crosses
+the input file's `z = 0` plane, whichever end faces *cis*.
 See `examples/06-pdb-to-mesh/prepare.py` for a worked example on ClyA (PDB `2WCD`).
 
-Because PDB format restricts chain identifiers to a single character, biological assembly files
-often contain multi-character copy IDs such as `A-2`. When any selected chain has a multi-character
-ID, `nanopnp prepare` assigns every chain a unique single-character ID, prints the mapping, and
-records the original names under `chain_names` in the sidecar. Reference the prepared single-character
-IDs in `structure.source.chains` (the workbench handles this automatically).
+A PDB file names a chain by a single character. A biological assembly's file often uses longer names
+for its copied chains, such as `A-2`. When any selected chain has such a name, `nanopnp prepare`
+assigns every chain a unique single-character ID, prints the mapping, and records the original names
+under `chain_names` in the sidecar. Reference the prepared single-character IDs in
+`structure.source.chains` (the workbench handles this automatically).
 
 To preview a placement without writing a file, call `nanopnp.structure.orient.read_pore(path, chains)`
 followed by `nanopnp.structure.orient.placement(atoms, cis_end="wider")`. It returns the rotation
@@ -171,7 +172,7 @@ This writes `inputs/2wcd.cif.gz` (pass `--format pdb` for `2wcd.pdb.gz`) and pri
 and SHA-256 digest (add `--json` for structured output). In Python, call
 `project.inputs.fetch("2WCD")` or `nanopnp.structure.fetch.fetch_structure("2WCD", folder)`.
 Downloads are atomic, never overwrite an existing file with different contents, require a valid
-four-character PDB ID, and time out after 30 s.
+four-character PDB ID, and fail if the server is silent for 30 s.
 
 | Download target | Command | Output file |
 |---|---|---|
@@ -193,21 +194,23 @@ Settings ([Fetching a structure by its PDB ID](workbench/molecular.md#fetching-a
 ### Structures from the OPM database
 
 The Orientations of Proteins in Membranes (OPM) database ([Lomize et al. (2012)][lomize2012])
-provides complete biological assemblies pre-oriented in their lipid bilayer
-([Lomize et al. (2006)][lomize2006]; [Lomize et al. (2011)][lomize2011];
+holds membrane proteins as whole biological assemblies, each placed in its lipid bilayer by
+calculation ([Lomize et al. (2006)][lomize2006]; [Lomize et al. (2011)][lomize2011];
 [Lomize et al. (2022)][lomize2022]), with the membrane normal along `z` and the bilayer midplane at
 `z = 0`. Keep four details in mind when using OPM structures:
 
 - OPM covers membrane proteins only; if your entry is absent, fetch it from RCSB instead.
-- OPM's `+z` axis points towards the extracellular/outer leaflet, which may not match your *cis*
+- OPM's `+z` axis points to the outer side of the membrane, which may not match your *cis*
   side—verify orientation during preparation.
-- Run `nanopnp prepare --keep-height` to preserve OPM's `z = 0` bilayer placement (the workbench
-  preserves it automatically unless you enter an explicit z-centre).
+- Run `nanopnp prepare --keep-height` to preserve OPM's `z = 0` bilayer placement; without it, the
+  centroid goes to `--centroid-z-nm` (default 0). The workbench preserves the placement unless you
+  enter an explicit z-centre.
 - OPM marks membrane boundaries with dummy atoms (`DUM`); `nanopnp prepare` and stage 1 select
   protein atoms only, so `DUM` and water atoms are excluded automatically.
 
-Please cite the OPM database when using its structures (printed by the fetch command). OPM's API is
-Apache-2.0 licensed; check OPM's terms before redistributing downloaded structure files.
+Please cite the OPM database when using its structures (the fetch command prints the reference).
+OPM publishes its programming interface under the Apache 2.0 licence. We found no licence or terms
+of use for the structure files themselves, so check with the database before you redistribute one.
 
 ## Inspecting and exporting stage 1
 

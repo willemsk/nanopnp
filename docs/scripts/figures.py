@@ -1,14 +1,14 @@
 """Generate the nanopnp documentation SVG figures into ``docs/assets/figures/``.
 
 Every figure is emitted as a deterministic light/dark pair sharing the colour tokens
-of ``docs/design/tokens.css`` and ``docs/scripts/brand.py``. The electrolyte
-correction-curves figure is evaluated live from ``data/corrections/willems2020_nacl.yaml``
-via ``nanopnp.materials.models`` so no fitted numbers are ever transcribed by hand.
+of ``docs/design/tokens.css`` and ``docs/scripts/brand.py``. Where it can, a figure reads
+what it draws from ``nanopnp`` itself (correction models, stage order, mesh sizes, vocabularies,
+sweep planner), so that a change in the code shows as a stale figure.
 
 Run::
 
     uv run docs/scripts/figures.py          # regenerate all 24 SVGs into docs/assets/figures/
-    uv run docs/scripts/figures.py --check  # exit 1 if committed SVGs differ
+    uv run docs/scripts/figures.py --check  # exit 1 if committed SVGs differ or are orphaned
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="fail with exit status 1 if any generated SVG differs from disk",
+        help="fail with exit status 1 if an SVG differs from disk or no renderer makes it",
     )
     parser.add_argument(
         "--only",
@@ -94,10 +94,20 @@ def main(argv: list[str] | None = None) -> int:
             for path, content in assets.items()
             if not path.is_file() or path.read_text(encoding="utf-8") != content
         ]
+        orphans = (
+            []
+            if only is not None
+            else sorted(
+                path.relative_to(ROOT) for path in set(FIGURES_DIR.glob("*.svg")) - set(assets)
+            )
+        )
+        for rel in stale:
+            print(f"figures: out of date: {rel}", file=sys.stderr)
+        for rel in orphans:
+            print(f"figures: no renderer makes {rel}; delete it", file=sys.stderr)
         if stale:
-            for rel in stale:
-                print(f"figures: out of date: {rel}", file=sys.stderr)
             print("Run 'uv run docs/scripts/figures.py' to regenerate.", file=sys.stderr)
+        if stale or orphans:
             return 1
         print(f"figures: {len(assets)} SVG assets up to date.")
         return 0

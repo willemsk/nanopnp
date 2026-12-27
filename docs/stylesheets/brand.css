@@ -8,8 +8,8 @@
   --md-primary-fg-color--dark: #4a31b8;
   --md-primary-bg-color: #ffffff;
   --md-primary-bg-color--light: rgba(255, 255, 255, 0.78);
-  --md-accent-fg-color: #0f6b75;
-  --md-accent-fg-color--transparent: rgba(15, 107, 117, 0.1);
+  --md-accent-fg-color: #5b3fd6;
+  --md-accent-fg-color--transparent: rgba(91, 63, 214, 0.1);
   --md-typeset-a-color: #5b3fd6;
   --np-badge-bg: #ece7ff;
   --np-badge-fg: #4a31b8;
@@ -28,13 +28,18 @@
   --md-primary-fg-color--dark: #36228f;
   --md-primary-bg-color: #ffffff;
   --md-primary-bg-color--light: rgba(255, 255, 255, 0.78);
-  --md-accent-fg-color: #5fd0d9;
-  --md-accent-fg-color--transparent: rgba(95, 208, 217, 0.12);
+  --md-accent-fg-color: #b4a2ff;
+  --md-accent-fg-color--transparent: rgba(180, 162, 255, 0.12);
   --md-typeset-a-color: #b4a2ff;
   --np-badge-bg: #2e2752;
   --np-badge-fg: #d5ccff;
   --np-surface: #1c2027;
   --np-border: #2f3440;
+}
+
+/* The accent is the link colour too, so a plain link marks its hover with an underline */
+.md-typeset a:not([class]):hover {
+  text-decoration: underline;
 }
 
 /* Landing page hero */

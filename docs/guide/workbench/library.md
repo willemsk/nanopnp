@@ -6,7 +6,8 @@ library* (your personal collection shared across projects), and *Shipped* (built
 
 Under those sources, three filters group your project's models by status: *In use*, *Unused*, and
 *Updates* (models whose library source has changed since you copied them). The *Models* table
-summarises each model's key parameters, linked studies, build state, and source; the *Matrix* tab
+summarises each model's key parameters, linked studies, state (*in use*, *unused*, *update
+offered*, or *taken*), and source; the *Matrix* tab
 maps studies against models—click any empty cell to assign that model to that study.
 
 ![The Library suite: the tree of sources, and the table of the project's and the shipped molecular, continuum and physics models, each with a description, the studies that use it, its state and its source](../img/workbench-library.png)
@@ -22,9 +23,9 @@ maps studies against models—click any empty cell to assign that model to that 
   *My library* or *Shipped* into the active project so the project stays self-contained. When a
   library source is updated later, *Updates* compares the value you originally copied, your current
   project value, and the library's new value—tick whichever changes you want to adopt.
-- **Tidy unused models:** Open *Unused* to see models not referenced by any study (pre-selected) and
-  click *Tidy unused* to remove them. Existing runs retain their recorded values, and `Ctrl+Z`
-  restores deleted models.
+- **Tidy unused models:** Open *Unused* to see the models not referenced by any study, each ticked.
+  *Tidy unused* deletes the ticked ones after asking. Existing runs retain their recorded values,
+  and `Ctrl+Z` restores deleted models.
 - **Your personal library:** Stored in `library/` inside your `nanopnp` configuration directory
   (override via *Settings → Runs and storage → Your library's folder* or `$NANOPNP_LIBRARY`). Click
   *Open my library* to edit your library directly as a project. Undoing *Save to my library*

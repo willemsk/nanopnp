@@ -11,37 +11,32 @@
   <text x="24" y="48" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" text-anchor="start" fill="#4f5563">Default reference target sizes resolve the electrical double layer at the wall while keeping far-field reservoirs compact.</text>
   <rect x="24" y="66" width="492" height="312" rx="8" fill="#f6f7f9" stroke="#d9dce3" stroke-width="1" />
   <path d="M86,84 A138,138 0 0,1 86,360 Z" fill="#e8f3fa" stroke="#1f5fae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M86,110 A112,112 0 0,1 86,334" fill="none" stroke="#1f5fae" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" stroke-opacity="0.6" />
-  <path d="M86,144 A78,78 0 0,1 86,300" fill="none" stroke="#1f5fae" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3" stroke-opacity="0.6" />
-  <line x1="108.82" y1="173.06" x2="144.32" y2="96.93" stroke="#1f5fae" stroke-width="0.8" stroke-linecap="round" stroke-opacity="0.45" />
-  <line x1="130.23" y1="191.03" x2="199.04" y2="142.85" stroke="#1f5fae" stroke-width="0.8" stroke-linecap="round" stroke-opacity="0.45" />
-  <line x1="130.23" y1="252.97" x2="199.04" y2="301.15" stroke="#1f5fae" stroke-width="0.8" stroke-linecap="round" stroke-opacity="0.45" />
-  <line x1="108.82" y1="270.94" x2="144.32" y2="347.07" stroke="#1f5fae" stroke-width="0.8" stroke-linecap="round" stroke-opacity="0.45" />
-  <rect x="148" y="206" width="75" height="32" rx="0" fill="#6b7280" stroke="#b8becb" stroke-width="1.2" fill-opacity="0.35" />
-  <path d="M128,164 L122,198 L112,230 L118,266 L144,266 L150,238 L152,206 L164,178 L150,162 Z" fill="#ece7ff" stroke="#5b3fd6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M128,164 L122,198 L112,230 L118,266" fill="none" stroke="#b4231a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M128,164 L122,198 L112,230 L118,266 L144,266 L150,238 L152,206 L164,178 L150,162 Z" fill="#ece7ff" />
+  <path d="M152,206 L223.07,206 A138,138 0 0,1 223.07,238 L150,238 Z" fill="#6b7280" stroke="#b8becb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill-opacity="0.35" />
+  <line x1="150" y1="238" x2="152" y2="206" stroke="#5b3fd6" stroke-width="1.6" stroke-linecap="round" />
+  <path d="M152,206 L164,178 L150,162 L128,164 L122,198 L112,230 L118,266 L144,266 L150,238" fill="none" stroke="#b4231a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
   <line x1="118" y1="178" x2="125" y2="178" stroke="#b4231a" stroke-width="1.1" stroke-linecap="round" />
   <line x1="112" y1="210" x2="119" y2="210" stroke="#b4231a" stroke-width="1.1" stroke-linecap="round" />
   <line x1="107" y1="236" x2="114" y2="236" stroke="#b4231a" stroke-width="1.1" stroke-linecap="round" />
   <line x1="109" y1="254" x2="116" y2="254" stroke="#b4231a" stroke-width="1.1" stroke-linecap="round" />
   <line x1="86" y1="76" x2="86" y2="368" stroke="#16181d" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="6 3" />
   <line x1="86" y1="164" x2="86" y2="266" stroke="#0f6b75" stroke-width="3.2" stroke-linecap="round" />
-  <line x1="218" y1="138" x2="266" y2="93" stroke="#1f5fae" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2" />
-  <circle cx="218" cy="138" r="2.8" fill="#1f5fae" />
+  <line x1="191.71" y1="133.3" x2="266" y2="93" stroke="#1f5fae" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2" />
+  <circle cx="191.71" cy="133.3" r="2.8" fill="#1f5fae" />
   <text x="272" y="96" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#1f5fae">arc_nm: 5 nm</text>
   <text x="272" y="110" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.2" font-weight="500" text-anchor="start" fill="#4f5563">Outer reservoir arc</text>
   <line x1="182" y1="176" x2="266" y2="143" stroke="#1f5fae" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2" />
   <circle cx="182" cy="176" r="2.8" fill="#1f5fae" />
   <text x="272" y="146" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#1f5fae">electrolyte_nm: 2.8 nm</text>
-  <text x="272" y="160" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.2" font-weight="500" text-anchor="start" fill="#4f5563">Bulk reservoir fluid</text>
+  <text x="272" y="160" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.2" font-weight="500" text-anchor="start" fill="#4f5563">Whole electrolyte, lumen included</text>
   <line x1="152" y1="186" x2="266" y2="195" stroke="#5b3fd6" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2" />
   <circle cx="152" cy="186" r="2.8" fill="#5b3fd6" />
   <text x="272" y="198" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#5b3fd6">protein_nm: 0.1 nm</text>
   <text x="272" y="212" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.2" font-weight="500" text-anchor="start" fill="#4f5563">Fixed-charge solid domain</text>
-  <line x1="120" y1="232" x2="266" y2="249" stroke="#b4231a" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2" />
-  <circle cx="120" cy="232" r="2.8" fill="#b4231a" />
-  <text x="272" y="252" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#b4231a">wall_h_nm: auto (~λ_D)</text>
-  <text x="272" y="266" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.2" font-weight="500" text-anchor="start" fill="#4f5563">Pore wall boundary layer</text>
+  <line x1="112.5" y1="233" x2="266" y2="249" stroke="#b4231a" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2" />
+  <circle cx="112.5" cy="233" r="2.8" fill="#b4231a" />
+  <text x="272" y="252" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#b4231a">wall_h_nm: auto</text>
+  <text x="272" y="266" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.2" font-weight="500" text-anchor="start" fill="#4f5563">min(0.05 nm, λ_D/5) × size_scale</text>
   <line x1="88" y1="256" x2="266" y2="303" stroke="#0f6b75" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2" />
   <circle cx="88" cy="256" r="2.8" fill="#0f6b75" />
   <text x="272" y="306" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#0f6b75">axis_in_pore_nm: 0.075 nm</text>
@@ -56,11 +51,11 @@
   <text x="552" y="143" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" text-anchor="start" fill="#16181d">sizes.arc_nm</text>
   <rect x="712" y="130" width="68" height="18" rx="9" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
   <text x="746" y="142.24" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" font-weight="600" text-anchor="middle" fill="#5b3fd6">5 nm</text>
-  <text x="552" y="156" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9" font-weight="500" text-anchor="start" fill="#4f5563">Outer cis / trans reservoir arcs</text>
+  <text x="552" y="156" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9" font-weight="500" text-anchor="start" fill="#4f5563">Cis / trans arcs and the membrane&#x27;s rim</text>
   <text x="552" y="174" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" text-anchor="start" fill="#16181d">sizes.electrolyte_nm</text>
   <rect x="712" y="161" width="68" height="18" rx="9" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
   <text x="746" y="173.24" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" font-weight="600" text-anchor="middle" fill="#5b3fd6">2.8 nm</text>
-  <text x="552" y="187" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9" font-weight="500" text-anchor="start" fill="#4f5563">Fluid bulk reservoirs</text>
+  <text x="552" y="187" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9" font-weight="500" text-anchor="start" fill="#4f5563">Whole electrolyte domain, lumen included</text>
   <text x="552" y="205" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" text-anchor="start" fill="#16181d">sizes.protein_nm</text>
   <rect x="712" y="192" width="68" height="18" rx="9" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
   <text x="746" y="204.24" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" font-weight="600" text-anchor="middle" fill="#5b3fd6">0.1 nm</text>
@@ -72,7 +67,7 @@
   <text x="552" y="267" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" text-anchor="start" fill="#16181d">wall_h_nm</text>
   <rect x="712" y="254" width="68" height="18" rx="9" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
   <text x="746" y="266.24" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" font-weight="600" text-anchor="middle" fill="#5b3fd6">auto</text>
-  <text x="552" y="280" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9" font-weight="500" text-anchor="start" fill="#4f5563">Scales with Debye length λ_D (capped)</text>
+  <text x="552" y="280" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9" font-weight="500" text-anchor="start" fill="#4f5563">min(0.05 nm, λ_D/5), times size_scale</text>
   <rect x="552" y="304" width="328" height="62" rx="6" fill="#ffffff" stroke="#0f6b75" stroke-width="1.2" />
   <text x="564" y="323" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700" text-anchor="start" fill="#0f6b75">Uniform convergence sweeps: size_scale</text>
   <text x="564" y="340" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Multiplies every target size together while keeping</text>

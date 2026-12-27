@@ -90,11 +90,12 @@ sensitive the net charge is to pH, call `nanopnp.charge.titration.averaged_net_c
 which returns each frame's fractional net charge across any pH values using PROPKA's per-frame pKa
 values (defined under
 [§4.4](../_generated/model/specification/04-physics.md#44-fixed-charge-and-dielectric-model)).
-Edited residues, unapplied force-field states, and groups without a pKa retain their assigned
-charge. Pass `rounded=True` to use integer charges (matching each frame's `Q_net` at `charge.ph`),
-and call `titrated_groups(table)` to list titrated groups with their mean, minimum, and maximum pKa
-across frames. This curve is for inspection only—every solve uses integer charges. The workbench
-plots it under **Protonation** ([Molecular](workbench/molecular.md#ensemble-protonation-and-charge-edits)).
+Residues whose state or charge you edited, unapplied force-field states, and groups without a pKa
+keep their assigned charge. Pass `rounded=True` to use integer charges (matching each frame's
+`Q_net` at `charge.ph`), and call `titrated_groups(table)` to list titrated groups with their mean,
+minimum, and maximum pKa across frames. This curve is for inspection only—every solve uses whole
+protonation states. The workbench plots it under **Protonation**
+([Molecular](workbench/molecular.md#ensemble-protonation-and-charge-edits)).
 
 To preview the impact of per-residue edits before running deposition, call
 `nanopnp.charge.edits.net_charge_change(table, edits)` with the unedited table and resolved edits:
@@ -211,8 +212,8 @@ Both switches are rejected if they would have no effect (for example, alongside 
 if set below the resolution of the underlying density grid.
 
 In a workbench project, both widths belong to the continuum model (studies can override them per
-study). Setting a nonzero *Dielectric transition width* enables the *Dielectric on the mesh* layer
-in **Meso → Charge map** ([Meso](workbench/meso.md#charge-map)).
+study). Set *Dielectric transition width* in **Meso → Charge map**; a nonzero value enables the
+*Dielectric on the mesh* layer there ([Meso](workbench/meso.md#charge-map)).
 
 Place a probe on the **Charge map** to inspect which residues dominate the local fixed charge: the
 workbench reports the deposited volume charge density at that point and lists the top five

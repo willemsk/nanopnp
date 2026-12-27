@@ -73,9 +73,8 @@ specification clause that defines its physics or numerics:
 ## Verification
 
 Section 7 of the specification describes the four-tier verification and validation strategy (unit
-tests, analytic benchmarks, cross-implementation checks, and experimental reproduction). The worked
-examples in this documentation are executed as part of that test suite to ensure every documented
-workflow remains accurate.
+tests, analytic benchmarks, cross-implementation checks, and experimental reproduction). The test
+suite also runs the worked examples' commands, most of them nightly.
 
 <!-- bibliography-refs:start -->
 [willems2020]: ../reference/bibliography.md#willems2020

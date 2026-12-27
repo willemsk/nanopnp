@@ -13,14 +13,14 @@ structure to a pore conductance in eight steps.
 
 | Suite | What you do there |
 |---|---|
-| [Library](workbench/library.md) | Browse, reuse, fork, and tidy models across projects |
+| [Library](workbench/library.md){#library} | Browse, reuse, fork, and tidy models across projects |
 | [Molecular](workbench/molecular.md) | Load, orient, and protonate a structure, and stage charge edits |
-| [Meso](workbench/meso.md) | Compute 3D density, refine the pore outline, and inspect the fixed-charge map |
-| [Continuum](workbench/continuum.md) | Configure the membrane and reservoirs, and generate or inspect the mesh |
-| [Physics](workbench/physics.md) | Choose the governing equations, electrolyte corrections, and boundary conditions |
-| [Study](workbench/study.md) | Pair models into a study, run simulations, and configure parameter sweeps |
-| [Analysis](workbench/analysis.md) | Plot fields, cutlines, sections, and I–V curves, compare runs, and export figures |
-| [Python beside the workbench](workbench/python.md) | Continue in a Python script, a marimo notebook, or the built-in console |
+| [Meso](workbench/meso.md){#meso} | Compute 3D density, refine the pore outline, and inspect the fixed-charge map |
+| [Continuum](workbench/continuum.md){#continuum} | Configure the membrane and reservoirs, and generate or inspect the mesh |
+| [Physics](workbench/physics.md){#physics} | Choose the governing equations, electrolyte corrections, and boundary conditions |
+| [Study](workbench/study.md){#study} | Pair models into a study, run simulations, [set up sweeps](workbench/study.md#setting-up-a-sweep){#setting-up-a-sweep}, and [follow sweeps and compare runs](workbench/study.md#sweeps-manifests-and-differences-in-runs){#sweeps-manifests-and-differences-in-runs} |
+| [Analysis](workbench/analysis.md){#analysis} | Plot fields, cutlines, sections, and I–V curves, compare runs, and export figures |
+| [Python beside the workbench](workbench/python.md){#python-beside-the-workbench} | Continue in a [script or marimo notebook](workbench/python.md#copy-python-and-open-in-marimo){#copy-python-and-open-in-marimo} or the [console](workbench/python.md#the-console){#the-console}; the workbench also follows [changes from outside](workbench/python.md#changes-from-outside){#changes-from-outside} |
 
 ## Installation and self-test
 
@@ -64,7 +64,7 @@ reopens your most recent project; a missing or empty directory is initialised as
     $ nanopnp gui --no-browser
     ```
 
-    On a single-user computer, launching with the default browser flag is safe.
+    On a computer that only you use, starting without `--no-browser` is safe.
 
 Closing the browser tab leaves the server and any queued runs active; use **File → Quit**,
 `Ctrl+C`, or close the terminal to stop the server. All open browser tabs share the server's active
@@ -110,8 +110,9 @@ reachable at `localhost` from Windows.
 ![Five-region layout of the nanopnp browser workbench with keyboard shortcuts](../assets/figures/workbench-layout-light.svg#only-light)
 ![Five-region layout of the nanopnp browser workbench with keyboard shortcuts](../assets/figures/workbench-layout-dark.svg#only-dark)
 
-The top bar provides menus, the active project name, a modified-settings counter, and the command
-palette (`Ctrl+K`). Below it sit five coordinated regions:
+The top bar provides menus, the active project name, an *N changed* button counting the values
+changed from their defaults, and the command palette (`Ctrl+K`). Below it sit five coordinated
+regions:
 
 - **Suite bar (far left):** switches between **Library**, the model-building suites (**Molecular**,
   **Meso**, **Continuum**, **Physics**), and the execution/inspection suites (**Study**,
@@ -124,12 +125,13 @@ palette (`Ctrl+K`). Below it sit five coordinated regions:
   selected tool or active view.
 - **View area:** tabbed, splittable panels (`Ctrl+\` splits right) synchronised with the project
   tree.
-- **Bottom panel (`Ctrl+J`):** run queue, live log, problems list, and modified values, followed by
-  any suite- or plugin-specific tabs and the [Python console](workbench/python.md).
+- **Bottom panel (`Ctrl+J`):** the *Queue*, *Log*, *Problems*, and *Changed values* tabs, followed
+  by any that a suite or plugin adds and the [*Console*](workbench/python.md#the-console) tab.
 
 Open **Settings** with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unbound) and **Help**
-with `F1` (including a searchable glossary). On viewports narrower than 960 px, regions stack
-vertically in a single scrollable column.
+with `F1` (including a searchable glossary). In windows from 768 to 960 px wide, the project tree
+and properties move into a drawer, opened by *Project and properties* at the head of the suite bar.
+Below 768 px, the regions stack in a single scrollable column.
 
 **Tables and number formatting:** Drag the right edge of any table column header (or focus it with
 `Tab` and press `←`/`→`) to resize it; double-click or press `Enter` on the edge to fit the
@@ -162,15 +164,15 @@ remembers the last 50 locations.
 Click the project's name at the top of the tree to open the **project map**—a grid with one column
 per study and one row per pipeline stage, where shared models span neighbouring columns. Hover or
 navigate with arrow keys to highlight everything affected by editing a model. Click a cell or tool
-to open it, or press *Change…* to swap a study's model. Newly opened projects start on the project
-map.
+to open it, or press *Change…* to swap a study's model. A project opened for the first time in a
+browser tab starts on the project map.
 
 ### Shared models, forks, and out-of-date runs
 
 Editing a model updates every study that uses it. When multiple studies share the model you are
 editing, a banner above the form lists them and counts how many finished runs the edit would mark
 out of date (counting each sweep point as a run). Click *Fork for this study* to give the active
-study an independent fork instead: a fork stores only the values you override and inherits every
+study a fork of its own instead: a fork stores only the values you override and inherits every
 other field from its source model, displaying source values beside overrides and letting you reset
 any field back to the source.
 
@@ -199,10 +201,12 @@ setting or a project override is active, with a button to reset it.
   automatically for contrast, so ensure text remains legible. If a chosen theme file is missing,
   the workbench falls back to system light/dark.
 - **The store (*Runs and storage*):** Displays total disk usage alongside space actively referenced
-  by project runs and open views. Three buttons—*Remove the unused results…*, *Remove every
-  result…*, and *Remove the runs of deleted studies…*—always prompt for confirmation and cannot be
-  undone. Set *Store size cap* to automatically evict the least recently used unreferenced
-  artefacts once the store exceeds the cap. If another process cleans the store (for example,
+  by project runs and open views. *Remove the unused results…* deletes the stored results that no
+  run, sweep, model build, or open window uses; *Remove every result…* deletes them all, and a later
+  run computes again what it needs; *Remove the runs of deleted studies…* deletes those runs and the
+  results only they used. All three ask first, and undo brings nothing back. Set *Store size cap* to
+  automatically evict the least recently used unreferenced artefacts once the store exceeds the cap.
+  If another process cleans the store (for example,
   `project.storage.clean()`), the workbench updates within a second; enable *Notice files deleted
   from the store by hand* if you manually delete store files (polls every 5 seconds, which can be
   slow on network drives).
@@ -220,7 +224,8 @@ parameter sets, and uncommitted staged edits (such as orientation in **Prepare s
 staged charge edits). Each undo or redo shows a toast stating the change with a *Show* link to
 focus the affected field without switching suites automatically. Deleting a study preserves its
 runs under *Study x, deleted* in **Analysis** until you remove them in **Settings**, so undoing a
-study deletion restores its runs too.
+study deletion restores its runs too, unless you have removed them since. While its runs are kept,
+no new study can take the deleted study's name.
 
 Because edits are undoable, the workbench does not prompt before resetting fields, removing
 variables or axes, discarding edits, or deleting entries from **Analysis**' results tree. *Cancel
@@ -235,7 +240,8 @@ Keep these limits in mind:
 - **External modifications:** Undo never overwrites a file modified outside the workbench (by a
   text editor, script, [console](workbench/python.md), or `nanopnp project`). If a tracked file has
   changed on disk, undo refuses with a diagnostic naming the file and clears the history.
-- **Scope:** Undo restores project metadata files (and project-owned parameter sets in `inputs/`)
-  only; it never cancels running jobs, deletes cached store artefacts, or removes imported
-  structure/profile files. Models currently building and studies currently running cannot be
-  deleted or undone until they finish or are cancelled.
+- **Scope:** Undo restores project files only. Of the files in `inputs/`, it tracks only the
+  project's own parameter sets, not structures, profiles, or saved outline edits, and a file that an
+  import or *Clone* copied in stays after an undo. Undo never cancels a build or run or deletes
+  stored results. A model that is building, or a study that is running, cannot be deleted or removed
+  by an undo until it finishes or you cancel it.

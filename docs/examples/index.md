@@ -5,9 +5,9 @@
 README, case or sweep YAML files, and any accompanying scripts. The pages in this section are
 rendered directly from those READMEs.
 
-Every tagged command block in these examples is executed verbatim by the automated test suite on a
-fresh copy of the directory, verifying physical and software invariants rather than brittle
-hard-coded numbers.
+The automated test suite runs the commands of examples 01–07 on a fresh copy of each directory,
+checking physical and software invariants rather than hard-coded numbers. Most of these tests run
+nightly rather than on every change, and example 05's sweep planning is not run.
 
 <div class="grid cards" markdown>
 
@@ -77,8 +77,7 @@ hard-coded numbers.
 
 - **Examples 01–04** use coarse idealised cylindrical pores and complete in seconds to under a
   minute.
-- **Example 05** solves on the full ClyA reference mesh (tens of minutes on a single node), so
-  automated testing verifies its sweep-planning step on every push.
+- **Example 05** solves on the full ClyA reference mesh (tens of minutes on a single core).
 - **Example 06** builds a finite-element mesh from a PDB structure in roughly a minute without
   solving the PDEs.
 - **Example 07** takes the same structure all the way through protonation and a charged solve on a

@@ -66,10 +66,10 @@ an `exclusion` domain is recorded as a deviation from the validated model.
 
 Every mesh—whether supplied or generated—must pass an element quality gate before any solve starts.
 `nanopnp` rejects inverted elements and requires two triangle-quality metrics—**SICN** (Signed
-Inverse Condition Number, in `[0, 1]`) and **gamma** (inscribed-to-circumscribed radius ratio,
-normalised to `1` for an equilateral triangle)—to exceed their minimum thresholds. If a mesh fails,
-`nanopnp` exits with code `4` and reports the failing metric, its value, and the centroid of the
-worst element so you know exactly where to refine.
+Inverse Condition Number, from `−1` to `1`; zero or below marks an inverted element) and **gamma**
+(inscribed-to-circumscribed radius ratio, normalised to `1` for an equilateral triangle)—each to
+exceed `0.3`. If a mesh fails, `nanopnp` exits with code `4` and reports the failing metric, its
+value, and the centroid of the worst element so you know exactly where to refine.
 
 When wall corrections are enabled, a second **wall-distance gate** checks that the mesh is fine
 enough near the pore wall to resolve the rapid wall-correction gradients.
@@ -129,8 +129,8 @@ content hash.
 ![Multi-scale mesh sizing regions across the pore wall, symmetry axis, protein, electrolyte, and reservoir arc](../assets/figures/mesh-grading-dark.svg#only-dark)
 
 Meshes generated from `inputs.profile` or a `structure:` block default to the reference size table:
-10 nm globally, 0.1 nm inside the protein domain, 2.8 nm in the electrolyte reservoirs, 5 nm along
-the outer reservoir arc, and 0.075 nm along the symmetry axis inside the pore, plus `wall_h_nm` on
+10 nm globally, 0.1 nm inside the protein domain, 2.8 nm in the electrolyte domain (reservoirs and
+lumen), 5 nm along the outer reservoir arc, and 0.075 nm along the symmetry axis inside the pore, plus `wall_h_nm` on
 the pore wall. You can override any individual region size or scale the entire mesh uniformly:
 
 ```yaml

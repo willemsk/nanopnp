@@ -1,11 +1,11 @@
 # Meso
 
-The **Meso** suite bridges atomic structures and the continuum domain: it computes the 3D atomic
-density map, extracts and refines the 2D pore outline, and inspects the deposited fixed-charge
-distribution. **Density**, **Outline**, and **Charge map** share a synchronised three-panel layout:
-a cutaway 3D *Structure*, a full-height `(r, z)` *Map*, and a *Residues* table (stacking into tabs
-below 640 px). All three tools share the molecular model's *Layers* list
-([Layers](molecular.md#layers)).
+The **Meso** suite averages the atomic structure around the pore axis, the approximation that
+reduces it to the 2D-axisymmetric `(r, z)` model: it computes the density, extracts and refines the
+pore outline, and inspects the deposited fixed-charge distribution. **Density**, **Outline**, and
+**Charge map** share a synchronised three-panel layout: a cutaway 3D *Structure*, a full-height
+`(r, z)` *Map*, and a *Residues* table (stacking into tabs below 640 px). All three tools share the
+molecular model's *Layers* list ([Layers](molecular.md#layers)).
 
 ![The Charge map tool of the Meso suite on the ClyA pore: the conservation checks and charges beside the molecule in 3D, the residues table, and a map of areal charge density in r and z with the two worst planes marked](../img/workbench-meso.png)
 
@@ -41,8 +41,10 @@ residues along with their distance in Gaussian kernel widths.
 3D charge overlay on the structure, and a *One subunit* wedge toggle:
 
 - **Charge probe:** Click the map (or press `P` and use arrow keys) to read the deposited volume
-  charge density in `e nm⁻³` at that point. *Residues at the probe* lists the five highest-contributing
-  residues with their signed densities and fractional shares until you click *Clear probe*.
+  charge density at that point, in e nm⁻³ or, with SI units chosen in
+  [Settings](../workbench.md#settings), C m⁻³. *Residues at the probe* lists the five
+  highest-contributing residues with their signed densities and fractional shares until you click
+  *Clear probe*.
 - **Dielectric layer:** Select *Dielectric on the mesh* in *Layer* to view each mesh element's mean
   solid fraction `χ ∈ [0, 1]` along with per-material averages. This layer is enabled once the
   charge stage has a solid-fraction field (for example, after setting a nonzero *Dielectric
