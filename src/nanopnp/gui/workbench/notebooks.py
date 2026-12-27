@@ -45,6 +45,8 @@ STOP_S = 5.0
 
 _POLL_S = 0.1
 
+_LAUNCHER = "nanopnp.gui.workbench.notebook_launcher"
+
 _SEE_WHY = "Run `marimo edit` in a terminal to see why."
 
 MARIMO_MISSING = (
@@ -85,7 +87,8 @@ class Notebooks:
 
     A server is ``marimo edit`` over the project's ``notebooks/`` folder: on the loopback, on a
     free port, with a token of its own that its command line never holds, no browser and no
-    update check. Its page is Marimo's own, opened in a tab of its own.
+    update check. Its page is Marimo's own, opened in a tab of its own. It runs under a launcher,
+    which ends it where the workbench is killed.
     """
 
     def __init__(self) -> None:
@@ -213,8 +216,8 @@ def _command(folder: Path, port: int) -> list[str]:
         HOST,
         "--port",
         str(port),
-        # The token is read from the standard input, so that no other user reads it in the
-        # process list.
+        # The token is read from the standard input, which the launcher writes, so that no other
+        # user reads it in the process list.
         "--token-password-file",
         "-",
         "--skip-update-check",
@@ -226,7 +229,9 @@ def _start(folder: Path) -> tuple[subprocess.Popen[bytes], int, str]:
     folder.mkdir(parents=True, exist_ok=True)
     port = _free_port()
     token = secrets.token_urlsafe(16)
-    command = _command(folder, port)
+    # Under a process that ends Marimo once its own standard input closes, as it does with the
+    # workbench, however that ends.
+    command = [sys.executable, "-P", "-m", _LAUNCHER, *_command(folder, port)]
     # A group of its own, which the stop ends whole: Marimo runs each notebook in a child.
     if sys.platform == "win32":
         process = subprocess.Popen(
@@ -247,8 +252,8 @@ def _start(folder: Path) -> tuple[subprocess.Popen[bytes], int, str]:
             start_new_session=True,
         )
     assert process.stdin is not None
-    process.stdin.write(token.encode())
-    process.stdin.close()
+    process.stdin.write(f"{token}\n".encode())
+    process.stdin.flush()
     return process, port, token
 
 
@@ -286,4 +291,6 @@ def _end(process: subprocess.Popen[bytes]) -> None:
     if process.poll() is None:
         process.kill()
         process.wait(STOP_S)
+    if process.stdin is not None:
+        process.stdin.close()
     logger.debug("A notebook server ended: process %d", process.pid)

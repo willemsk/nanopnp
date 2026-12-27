@@ -3,8 +3,8 @@ id: REV-8.25-2
 title: A Marimo server outlives a workbench that is killed rather than shut down
 area: interface
 severity: medium
-status: open
-ruling: 'none; WP8.25 D3 ends the server with the workbench''s lifespan, which a killed process never runs'
+status: fixed
+ruling: none; WP8.19's item 16, by the launcher that the item recommends
 ---
 
 # REV-8.25-2: a Marimo server outlives a killed workbench
@@ -21,3 +21,6 @@ input is closed once the token is read.
 at the next start (checking that the id still names a Marimo), or start Marimo under a small launcher that ends it
 when its parent's pipe closes. The second needs no state on disk and is the one to try first. Not a small edit, so
 not done in the review.
+
+*Fixed:* WP8.19's item 16. Marimo runs under a launcher of the package, which ends its tree and itself once its
+standard input closes, as the system closes it with a workbench that was killed.

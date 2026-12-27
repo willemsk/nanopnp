@@ -264,7 +264,12 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   `notebooks/<group>.py` where no file is there, never over one, and opens it in a tab of its own (WP8.25;
   RUL-8.25-1, RUL-8.25-2). The workbench starts one `marimo edit` server per project folder, on the loopback, on a
   free port, with a token of its own given on its standard input and never on its command line, with no browser and
-  no update check, and ends it and its children with the workbench; without Marimo, *Open in Marimo* is refused,
+  no update check, and ends it and its children with the workbench. The server runs under a launcher of the package,
+  `nanopnp.gui.workbench.notebook_launcher`, whose standard input the workbench holds open: the launcher reads the
+  token there, hands it to Marimo by a pipe of their own, and ends Marimo's tree and itself once its input closes, so
+  that no server outlives a workbench that was killed (REV-8.25-2; WP8.19). The write that opens a notebook does not
+  wait for the server: a thread starts it, and the page reads its address once a topic says that the start has ended
+  (REV-8.25-1; WP8.19). Without Marimo, *Open in Marimo* is refused,
   naming the `notebook` extra. The console is one process per project folder, spawned at the first source sent
   and not daemonic, in a process group of its own, with `project` bound to the project, its file read again before a
   source where it changed since, and `nanopnp` imported. It
