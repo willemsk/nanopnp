@@ -64,6 +64,7 @@ READY_WAIT_S = 120
 WEB = REPOSITORY / "web"
 STOP_WITHIN_S = 10
 TAIL_CHARACTERS = 4000
+LOG_LINES = 20
 
 CLI = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
 MODULE = ["-m", "nanopnp.gui.web.server"]
@@ -457,6 +458,12 @@ def get(served: Served, owner: str, name: str) -> Any:  # noqa: ANN401
     status, body = _ask(served, "GET", f"/api/read/{owner}/{name}")
     assert status == 200, f"the read {owner}/{name} answered {status}: {body}"
     return body["value"]
+
+
+def log_end(served: Served) -> str:
+    """Return the last lines of the server's log, which say why a run failed."""
+    lines = get(served, "frame", "log")["lines"][-LOG_LINES:]
+    return "\n".join(["The log ends:", *(line["text"] for line in lines)])
 
 
 def served_at(url: str, config: Path) -> Served:

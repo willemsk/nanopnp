@@ -313,12 +313,16 @@ class Walked:
         self.write(target["item"], target["tool"], **given)
 
     def reaches(self, step: str, timeout_s: float) -> None:
-        """Wait until the route stands at ``step``; fail with what the step before it says."""
+        """Wait until the route stands at ``step``; fail with what the step before it says.
+
+        The end of the log follows it, which alone says why a run did not start.
+        """
 
         def there() -> bool:
             found = self.read()
             at = next(each for each in found["steps"] if each["id"] == found["at"])
-            assert at["held"] in {None, BUILDING, RUNNING} or found["at"] == step, at["held"]
+            if found["at"] != step and at["held"] not in {None, BUILDING, RUNNING}:
+                pytest.fail(f"{at['held']} {gui_server.log_end(self.served)}")
             return bool(found["at"] == step)
 
         gui_server.until(there, f"the route at {step}", timeout_s)
