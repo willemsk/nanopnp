@@ -324,10 +324,13 @@ class MolecularModel(BuiltModel):
         case = self.case()
         return "all" if case is None or case.structure is None else case.structure.source.chains
 
-    def source_chains(self) -> str:
-        """Return the chains the model keeps, as the file a preparation reads names them."""
+    def source_chains(self, chains: str | None = None) -> str:
+        """Return ``chains``, or the chains the model keeps, as a preparation's file names them.
+
+        ``chains`` are named as the model's own file names them.
+        """
         names = self._chain_names(self.source())
-        return renamed_chains(self.named_chains(), names)
+        return renamed_chains(self.named_chains() if chains is None else chains, names)
 
     def chains_in(self, file: Path, chains: str | None = None) -> str:
         """Return ``chains``, or the chains the model keeps, as ``file`` names them.

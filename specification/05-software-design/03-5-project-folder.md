@@ -106,7 +106,8 @@ REV-8.14-1; VER-116 (a)). Where every chain kept has a name of one character, th
 file, those left out included, SHALL take a character of its own in file order, as stage 1's export gives them, and the
 preparation record's `chain_names` gives the source's name by character; a file of more than 62 such chains is refused. A molecular
 model that names a prepared file names its chains, `structure.source.chains`, as that file does. The workbench SHALL write them so in the
-write that names the file, show and tick them by the source file's names, and give them those names again where the model comes to name another file.
+write that names the file, show and tick them by the source file's names, and give them those names again where the model comes to name another file. It
+SHALL do the same, after that write, to the chains of each linked variant that holds chains of its own and reads the file through the model.
 A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
 `models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable

@@ -64,7 +64,8 @@ is explained in place of the molecule. *Save prepared structure* stays in view b
 
 *Chains* lists the chains of your original file. A prepared file names each chain by a single
 character, so a copied chain such as `A-2` gets a new name when you save. Its row then also shows the
-name it has in the prepared file, which is the name that the later tools use.
+name it has in the prepared file, which is the name that the later tools use. A linked variant that keeps chains of its own follows its
+parent's file in the same way.
 
 ## Ensemble, protonation, and charge edits
 
