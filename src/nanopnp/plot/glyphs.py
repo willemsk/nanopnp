@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.plot.style import NOTE, SMALL, Palette
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -28,7 +29,7 @@ def outer_radius(outline: Sequence[Point], z: float) -> float:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the outline does not reach the height ``z``.
     """
     crossings = []
@@ -36,7 +37,7 @@ def outer_radius(outline: Sequence[Point], z: float) -> float:
         if min(z0, z1) <= z <= max(z0, z1):
             crossings.append(max(r0, r1) if z0 == z1 else r0 + (r1 - r0) * (z - z0) / (z1 - z0))
     if not crossings:
-        raise ValueError(f"The outline does not reach z = {z:g}.")
+        raise InvalidValueError(f"The outline does not reach z = {z:g} nm.")
     return float(max(crossings))
 
 

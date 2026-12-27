@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.plot import glyphs, style
 
 
@@ -53,5 +54,5 @@ def test_outer_radius_is_where_the_outline_crosses_not_its_nearest_vertex() -> N
     # A wedge whose outer face slopes from r = 2 at z = 0 to r = 4 at z = 2: halfway is r = 3.
     wedge = [(1.0, 0.0), (2.0, 0.0), (4.0, 2.0), (1.0, 2.0)]
     assert glyphs.outer_radius(wedge, 1.0) == pytest.approx(3.0, rel=1e-12)
-    with pytest.raises(ValueError, match="does not reach"):
+    with pytest.raises(InvalidValueError, match="does not reach"):
         glyphs.outer_radius(wedge, 5.0)
