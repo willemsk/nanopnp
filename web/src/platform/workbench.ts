@@ -91,6 +91,10 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
     state: {
       get: (key) => state.get(owner, key),
       set: (key, value) => state.set(owner, key, value),
+      shared: {
+        get: (key) => state.shared.get(owner, key),
+        set: (key, value) => state.shared.set(owner, key, value),
+      },
       theme: () => state.theme(),
       selection: () => state.selection(),
       select: (id) => state.select(id),

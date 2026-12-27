@@ -491,7 +491,7 @@ const ROUTE = "route";
 /** Show the guided route in this tab; with no project open, once the new project it asks for is. */
 export function openRoute(): void {
   const root = store.laidOut();
-  state.set("frame", ROUTE, { root, mark: store.mark() });
+  state.shared.set("frame", ROUTE, { root, mark: store.mark() });
   if (root === null) {
     open("new-project");
     return;
@@ -500,14 +500,14 @@ export function openRoute(): void {
 }
 
 export function leaveRoute(): void {
-  state.set("frame", ROUTE, null);
+  state.shared.set("frame", ROUTE, null);
   store.set({ route: false });
 }
 
 /** Give up a route that waits for a new project, where that project is not made. */
 export function dropAskedRoute(): void {
-  const kept = state.get("frame", ROUTE) as { root: string | null } | null | undefined;
-  if (kept != null && kept.root === null) state.set("frame", ROUTE, null);
+  const kept = state.shared.get("frame", ROUTE) as { root: string | null } | null | undefined;
+  if (kept != null && kept.root === null) state.shared.set("frame", ROUTE, null);
 }
 
 /**
@@ -515,7 +515,7 @@ export function dropAskedRoute(): void {
  * there was a project goes on in the empty project made for it, and in no other.
  */
 export function keptRoute(): void {
-  const kept = state.get("frame", ROUTE) as { root: string | null; mark?: string | null } | null | undefined;
+  const kept = state.shared.get("frame", ROUTE) as { root: string | null; mark?: string | null } | null | undefined;
   const root = store.laidOut();
   if (kept == null || root === null) return;
   if ((kept.root === root && !store.outlived(kept.mark)) || (kept.root === null && unstarted(store.get().project)))

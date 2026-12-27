@@ -325,7 +325,7 @@ test("test_ver126_l_the_help_menu_opens_the_route_and_a_reload_keeps_it", async 
   await pressed(() => all("[role='menuitem']").find((each) => each.textContent?.includes("Guided route")) as Element);
   await eventually(step).toBe("run");
   const kept = (): unknown =>
-    JSON.parse(window.sessionStorage.getItem("nanopnp/workbench/v0") ?? "{}").plugins?.frame?.route;
+    JSON.parse(window.sessionStorage.getItem("nanopnp/workbench/v0") ?? "{}").shared?.frame?.route;
   expect(kept()).toEqual({ root: "/project", mark: null });
   await pressed("[data-route-leave]");
   await eventually(step).toBeUndefined();
