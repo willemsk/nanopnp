@@ -1,6 +1,6 @@
 {
- "about": "Every mark that a kept script measures, taken again at the close of Phase 8 (WP8.19, items 48 to 51; its D5) on 27 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, at 1440 x 900 unless a state names its own size, with no solve timed and so no stabilisation mode. K1, K2, `cut`, `words` and the view area's width: 228 states of the nine states files at 1b56aeb (audit.sh). K3 and K11: the nine files again at f7e094f, the package's last change to code, and at 4e44bb0, which changes records alone. The speed and exactness marks at 633ae41 (speed.sh, alone on the machine), but Analysis's C3 and P3, taken again at f7e094f with the instrument corrected. Times are in ms, the median and the 95th percentile. The trial's seventeen marks are in docs/design/trial/report.md and WP8.02's in docs/design/trial/map-report.md; the trial's screen has left the tree.",
- "after_the_audit": "Between 1b56aeb and f7e094f the page changed in three files: gui/web/turn.py and gui/workbench/app.py, which set the order in which reads are answered, and web/plugins/views/molecule/view.ts, which asks for a graphics context before it builds a viewer again. No markup, style or word changed, so K1, K2, `cut` and `words` were not taken again; K3, K11, P1 and the redraw were.",
+ "about": "Every mark that a kept script measures, taken again at the close of Phase 8 (WP8.19, items 48 to 51; its D5) on 27 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, at 1440 x 900 unless a state names its own size, with no solve timed and so no stabilisation mode. K1, K2, `cut`, `words` and the view area's width: 228 states of the nine states files at 1b56aeb (audit.sh). K3 and K11: the nine files again at f7e094f and at 4e44bb0, which changes records alone; then Molecular and Study once more with item 60's fix, the package's last change to code. The speed and exactness marks at 633ae41 (speed.sh, alone on the machine), but Analysis's C3 and P3, taken again at f7e094f with the instrument corrected. Times are in ms, the median and the 95th percentile. The trial's seventeen marks are in docs/design/trial/report.md and WP8.02's in docs/design/trial/map-report.md; the trial's screen has left the tree.",
+ "after_the_audit": "Between 1b56aeb and f7e094f the page changed in three files: gui/web/turn.py and gui/workbench/app.py, which set the order in which reads are answered, and web/plugins/views/molecule/view.ts, which asks for a graphics context before it builds a viewer again. No markup, style or word changed, so K1, K2, `cut` and `words` were not taken again; K3, K11, P1 and the redraw were. Item 60 then changed web/src/frame/Form.tsx, in what a box that finds its choice by typing holds and selects as it takes the focus, with no markup, style or word: K3 and K11 were taken again on Molecular and Study, the two suites that have such a box.",
  "instrument": "exact.py and kit.cjs had not followed three rulings made after WP8.12 took Analysis's C3: a minus is U+2212 and an ion's charge is raised (RUL-8.12-15), a probe's r and z stand in boxes (RUL-8.12-7), and Cut values says what a section's average covers (REV-p961-1), a column that is now compared too. No tolerance changed.",
  "marks": {
   "K1": {
@@ -668,7 +668,7 @@
    },
    "good": 440,
    "of": 440,
-   "first_take": "At 1b56aeb, 439 of 440: Molecular's `residue`, in the light theme, left LYS 8 in the box where GLU 129 was typed. It held in the six theme runs after it and in the two on the final code; the cause is not known (REV-8.19-7)."
+   "first_take": "At 1b56aeb, 439 of 440: Molecular's `residue`, in the light theme, left LYS 8 in the box where GLU 129 was typed. The box had taken the focus before its held value was written into it, and kept that value. It is fixed by item 60, with VER-125 (q) (REV-8.19-7)."
   },
   "K11": {
    "met": true,
@@ -1024,11 +1024,11 @@
  },
  "faults_fixed": [
   "The charge map's redraw waited for the molecule beside it where the molecule's scene was answered first (REV-258; VER-124).",
-  "A molecule refused a graphics context built its viewer again at each scene (REV-258)."
+  "A molecule refused a graphics context built its viewer again at each scene (REV-258).",
+  "A box that finds its choice by typing kept the choice it held where another was typed as the box was drawn (REV-8.19-7; VER-125)."
  ],
  "open": [
-  "REV-8.19-6: through Vulkan on a Tesla T4 the browser takes the molecule's graphics context.",
-  "REV-8.19-7: a residue typed was once taken as another one."
+  "REV-8.19-6: through Vulkan on a Tesla T4 the browser takes the molecule's graphics context."
  ],
  "page_errors": 0
 }

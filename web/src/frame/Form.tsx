@@ -3,7 +3,7 @@
 // a value set aside; a section's notes, tables of rows and actions. Beside a number, a text, a choice, a toggle and
 // a file, a field is a slider, a range, a multiple choice, a code box or a colour (D9).
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   Button,
   Checkbox,
@@ -630,6 +630,10 @@ function Control({
 
 // A choice found by typing: a box that filters its choices as the user types, by a "contains" match, and the list's
 // button beside it. Only a listed choice is taken; a text that names none goes back to the choice held on leaving.
+// The box holds its choice from its first draw: React Aria reads the choice's text off a list that it builds after that
+// draw, and a box that takes the focus empty has the text written unselected, before what is typed. A value read while
+// a text is typed waits until the text is taken or left, since the box writes a new value over the text. One read into
+// a box that has the focus and nothing typed is selected, as Tab selects it, so that the keys replace it.
 function SearchControl({
   field,
   commit,
@@ -643,19 +647,44 @@ function SearchControl({
 }) {
   const held = Boolean(field.held);
   const { contains } = useFilter({ sensitivity: "base" });
+  const read = field.value === null ? null : String(field.value);
+  const [typing, setTyping] = useState(false);
+  const [shown, setShown] = useState(read);
+  if (!typing && shown !== read) setShown(read);
+  const box = useRef<HTMLInputElement>(null);
+  const sent = useRef<string | null>(null);
+  // The value is in the box only from the draw after the one that brings it, so that draw is asked for with it.
+  const [written, setWritten] = useState(0);
+  useEffect(() => {
+    // The box's own choice, read back, leaves the caret where the user has it.
+    if (shown !== sent.current) setWritten((count) => count + 1);
+    sent.current = null;
+  }, [shown]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a text typed since is left as it stands
+  useLayoutEffect(() => {
+    if (written > 0 && !typing && document.activeElement === box.current) box.current?.select();
+  }, [written]);
+  const text = field.choices?.find((choice) => choice.value === shown)?.label ?? "";
   return (
     <ComboBox
       className="np-ComboBox"
       defaultFilter={(label, typed) => contains(typable(label), typable(typed))}
-      selectedKey={field.value === null ? null : String(field.value)}
-      onSelectionChange={(key) => key !== null && commit(String(key))}
+      defaultInputValue={text}
+      onInputChange={(typed) => setTyping(typed !== text)}
+      selectedKey={shown}
+      onSelectionChange={(key) => {
+        if (key === null) return;
+        setTyping(false);
+        sent.current = String(key);
+        commit(String(key));
+      }}
       isDisabled={held}
       menuTrigger="input"
       disabledKeys={(field.choices ?? []).filter((choice) => choice.held).map((choice) => choice.value)}
       aria-label={field.label}
       aria-describedby={described}
     >
-      <Input id={inputId} className="np-Input" placeholder={held ? "None" : "Type to find one"} />
+      <Input ref={box} id={inputId} className="np-Input" placeholder={held ? "None" : "Type to find one"} />
       <Button className="np-Button np-ComboButton" aria-label={`Show every ${field.label.toLowerCase()}`}>
         <span aria-hidden="true">▾</span>
       </Button>
