@@ -430,8 +430,10 @@ the marks below are the later takes where one was made (the audit's `after_the_s
 - K1, K2, `cut`, `words`, K3 and K11 on the other 145 states, and C1, C2, K7, P2, the redraw and the empty page's
   control in software: `e503172a5`, the speed marks alone on the machine. Continuum's keys missed one action at their
   first take, beside three other measures, and met alone: the script checked a build before it had ended (mended in
-  `68a3d09eb`). Since `e503172a5` no file under `web/` has changed, and under `src/` only the text of two log lines
-  and the refusal of a damaged structure file.
+  `68a3d09eb`). From `e503172a5` up to and including the fix of REV-8.19-13, no file under `web/` changed. Under `src/`
+  three things did: the text of two log lines, the refusal of a damaged structure file, and how the server reads the
+  queue, a study's runs and a model's stages while a run or a build ends (REV-8.19-13). No mark was taken again after
+  these.
 - Not taken again: the card's measure, P1, P3, the bytes, the cold views, the big project and the shared views' C3.
 
 A number that only a record holds names its record. The three platforms ran at the ship (criterion 13;
@@ -484,7 +486,7 @@ A number that only a record holds names its record. The three platforms ran at t
   On the shared views' map of 438,776 triangles the first draw takes at most 1,614 ms and the drag with the zoom 44.2 ms.
   Against the take of `633ae41`, the first draws and the typed cut are slower (K7 then 77.6 ms) and the drag is a little
   faster; every line holds. The difference is the machine's: at the ship `633ae41` and `33a6874a4`, whose `src/` and
-  `web/` differ from the head's in two log lines alone, were measured in turn, alone, twice each. K7 took 115.1 and
+  `web/` are those of `bdac41e88`, were measured in turn, alone, twice each. K7 took 115.1 and
   113.6 ms on the older code against 109.5 and 99.9 ms, and the software redraw 122.5 and 107.4 ms against 111.1 and
   114.5 ms. The map's key drawing therefore costs nothing that can be measured there, and the card was not measured
   again for it: its 92.8 ms is of `633ae41`.
