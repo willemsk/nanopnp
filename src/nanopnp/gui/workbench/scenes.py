@@ -1461,11 +1461,13 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
             if not np.isfinite(shown).any()
             else f"Where |first| < {floor_text}, the difference is divided by {floor_text}."
         )
+        percentile = RELATIVE_PERCENTILE
     else:
         shown = np.asarray(found.difference, dtype=np.float64) * factor
         near = in_window(shown, found.r_nm, found.z_nm, window)
         typed = chosen.typed
         name = f"{field_title(quantity, names)}, second less first"
+        percentile = MAP_PERCENTILE
     # Centred on zero whatever the values' signs (RUL-8.16-16; WB-53), so no nodal range is read.
     scale = map_scale(
         near, (0.0, 0.0), typed=typed, kind=chosen.scale, width=chosen.width, centred=True
@@ -1489,6 +1491,11 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         reversed_=chosen.reversed,
         scales=CENTRED_KINDS,
     )
+    if chosen.typed is None and bar.clipped:
+        notes.append(
+            f"Colours to ±{bar.high_text}, the {percentile:g}th percentile of |values| near the "
+            "pore."
+        )
     lines = None
     if contours:
         levels = _levels(scale, look, unit)

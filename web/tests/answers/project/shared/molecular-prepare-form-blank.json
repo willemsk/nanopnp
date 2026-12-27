@@ -222,7 +222,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": ["Value"],
+     "columns": [],
      "rows": [],
      "empty": "Not built yet.",
      "next": {

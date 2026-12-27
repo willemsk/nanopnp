@@ -192,10 +192,14 @@ def test_ver60_the_charge_map_draws_the_stages_and_planes_the_walk_recorded(char
         (pytest.approx(z_nm, abs=1e-5), pytest.approx(z_nm, abs=1e-5))
         for _, z_nm in recorded.planes
     ]
-    # The map writes each plane's height on its line, and its key the plane's name alone (WB-159).
+    # The map writes each plane's side and height on its line, since the key draws the two alike,
+    # and its key the plane's name alone (WB-127, WB-159).
     assert [rule["title"] for rule in rules] == [name.capitalize() for name, _ in recorded.planes]
+    heights = [f"{z_nm:.4g}".replace("-", "\N{MINUS SIGN}") for _, z_nm in recorded.planes]
+    assert [name for name, _ in recorded.planes] == ["worst plane (lattice)", "worst plane (mesh)"]
     assert [rule["label"] for rule in rules] == [
-        f"z = {z_nm:.4g} nm".replace("-", "\N{MINUS SIGN}") for _, z_nm in recorded.planes
+        f"Lattice, z = {heights[0]} nm",
+        f"Mesh, z = {heights[1]} nm",
     ]
     plane = charge_plane(model.charge_map(), shown, image_url="/map.png")
     alone = tuple(layer for layer in plane.layers if layer["kind"] == "line")

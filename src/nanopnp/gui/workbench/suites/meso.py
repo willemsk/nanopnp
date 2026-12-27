@@ -238,7 +238,7 @@ def _no_molecule(model: MesoModel, tool: str) -> tuple[str, Action | None]:
         return NO_MOLECULE, None
     if source.problem() is None and not source.has_structure() and source.pqr() is None:
         return EMPTY_ELSEWHERE, to_structure(source.name)
-    waits = to_build(model, f"{NAME}:{tool}", source.name)
+    waits = _to_build_shown(model, tool)
     if model.problem() is not None or model.running_stage() is not None:
         return meso.plane_note(model), waits
     if waits is None:
@@ -256,18 +256,37 @@ def _to_outline(model: MesoModel) -> Action:
     return to_build(model, tool, model.molecular()) or to_tool(f"continuum/{model.name}", tool)
 
 
+def _on_outline(model: MesoModel) -> Action | None:
+    """Return the button to what builds the outline while Outline is the tool shown.
+
+    None where it is built or supplied: the form shown holds *Edit outline*.
+    """
+    return None if "contour" in model.artefacts() else _to_build_shown(model, "outline")
+
+
+def _to_build_shown(model: MesoModel, tool: str) -> Action | None:
+    """Return the button to what the unbuilt picture of ``tool`` waits for while ``tool`` is shown.
+
+    The button to the tool itself moves the focus to the form's *Build*, and says so.
+    """
+    waits = to_build(model, f"{NAME}:{tool}", model.molecular())
+    if waits is None or waits.id != "to-tool":
+        return waits
+    return waits.model_copy(update={"label": "Go to Build"})
+
+
 def _no_residues(model: MesoModel, look: meso.MesoLook) -> Action | None:
     """Return the button to what the empty table of residues waits for; None where none is found."""
     stored = model.artefacts()
     if look.tool == "outline":
-        return None if model.editor() is not None else _to_outline(model)
+        return None if model.editor() is not None else _on_outline(model)
     if look.tool == "density" and "density" in stored:
         if look.point is not None:
             return None
         return to_box(f"continuum/{model.name}", "point.r", f"{NAME}:density", "Type a point")
     if look.tool in stored:
         return None
-    return to_build(model, f"{NAME}:{look.tool}", model.molecular())
+    return _to_build_shown(model, look.tool)
 
 
 class MesoSide:
@@ -537,7 +556,7 @@ class MesoSide:
                 places=[dataclasses.asdict(place) for place in places],
                 leads_to=None
                 if BUILDS[look.tool][0] in shown.artefacts()
-                else to_build(shown, f"{NAME}:{look.tool}", shown.molecular()),
+                else _to_build_shown(shown, look.tool),
             )
 
     def value(
@@ -704,7 +723,7 @@ class MesoSide:
                 [],
                 notes=[note],
                 topics=topics,
-                leads_to=_to_outline(shown),
+                leads_to=(_on_outline(shown) if held.tool == "outline" else _to_outline(shown)),
             )
         loop = [(float(r), float(z)) for r, z in editor.vertices]
         count = len(loop)
@@ -1890,7 +1909,7 @@ class _MesoForm(_Form):
         figures = FormTable(
             id="figures",
             title="Charges",
-            columns=["Value"],
+            columns=[],
             rows=[
                 TableRow(
                     id=f"figure-{k}",

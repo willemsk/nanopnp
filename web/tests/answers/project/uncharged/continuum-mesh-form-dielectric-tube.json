@@ -529,7 +529,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": ["Value"],
+     "columns": [],
      "rows": [
       {"id": "Elements", "label": "Elements", "lines": ["1047"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
@@ -574,7 +574,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-27 06:30:43 UTC"],
+       "lines": ["2026-12-27 11:41:40 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

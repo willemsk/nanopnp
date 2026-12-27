@@ -20,7 +20,7 @@
      "id": "structure.source.path",
      "label": "Structure file",
      "kind": "file",
-     "value": "../../inputs/pore-3e721e04aa89.pdb",
+     "value": "../../inputs/pore-89c5143b1d30.pdb",
      "unit": null,
      "reads": null,
      "choices": null,
@@ -343,7 +343,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": ["Value"],
+     "columns": [],
      "rows": [
       {
        "id": "Axis found by",
@@ -414,7 +414,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-27 06:29:23 UTC"],
+       "lines": ["2026-12-27 11:41:03 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -663,7 +663,7 @@
       {
        "id": "41",
        "label": "source, file",
-       "lines": ["pore-3e721e04aa89.pdb"],
+       "lines": ["pore-89c5143b1d30.pdb"],
        "fields": [],
        "pressed": null,
        "actions": [],

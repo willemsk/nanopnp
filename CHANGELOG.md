@@ -62,11 +62,17 @@ measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuil
     case that maps such a group in `inputs.mesh.groups` must name it so.
   - `nanopnp mesh --out` takes a `.msh` name only.
   - Ctrl+Z in a box undoes the edit once its text is committed.
-  - A map's colour bar takes less of its width, and its key stands under the plot. Names in Analysis's tree of results
-    wrap, and a long list of values in a sweep wraps in its box.
+  - A map's colour bar takes less of its width, and its key stands under the plot. In a low view its notes scroll, and a
+    saved picture holds them all. Names in Analysis's tree of results wrap, and a long list of values in a sweep wraps
+    in its box.
   - *Delete* in Analysis's tree of results asks nothing first, since undo takes it back.
+  - In Meso, the button of a picture or a table that is not built reads *Go to Build* where the tool that builds it is
+    already shown.
   - The compact density and the tight spacing reach the guided route's card, the status line and a form's switches. A
-    table's chevron follows *Reduced motion*. A column headed *Figure* reads *Value*.
+    table's chevron follows *Reduced motion*. The tables *Built* and *Charges* have no column head.
+  - A difference's map says which run is the first and which the second, where its colours end, and that its arrows and
+    streamlines are the first run's. A comparison's differences leave out the case's name and show each value with its
+    unit, and a worst plane's label on the charge map names its side.
   - `nanopnp gui <new folder>` makes no project where the front end is not built.
   - In the plugin interface, still version 0, what a plugin keeps through `state.get` is held by project. Use
     `state.shared` for a value that every project shares.

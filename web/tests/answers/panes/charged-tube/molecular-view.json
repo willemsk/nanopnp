@@ -281,7 +281,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": ["Value"],
+     "columns": [],
      "rows": [],
      "empty": "Nothing to build.",
      "next": null,

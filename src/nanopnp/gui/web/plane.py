@@ -1482,8 +1482,9 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
                 [(extent[0], z_nm), (extent[1], z_nm)],
                 label.capitalize(),
             )
-            # The height stands on the plot, beside the line, so that the key's entry stays short.
-            height = f"z = {z_nm:.4g} nm".replace("-", "\N{MINUS SIGN}")
+            # The side and its height stand on the plot, beside the line, which the key draws alike
+            # for both sides.
+            height = f"{side.capitalize()}, z = {z_nm:.4g} nm".replace("-", "\N{MINUS SIGN}")
             layers.append({**line, "label": height})
     if picked is not None and picked[1] and layers:
         residue, markers = picked

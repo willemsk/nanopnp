@@ -21,7 +21,7 @@
  "stale": null,
  "next": {
   "id": "to-tool",
-  "label": "Go to Density",
+  "label": "Go to Build",
   "icon": null,
   "symbol": null,
   "primary": false,

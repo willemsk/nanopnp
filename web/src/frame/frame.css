@@ -3294,8 +3294,28 @@ code {
   }
 }
 
-/* Where a tree is narrower still, as beside the tiles, the marks and the button stand under the name, which they would
-   break inside its words. */
+/* The marks and the button stand under a name that they would break inside its words: a deep row's in a narrow tree,
+   and every row's where the tree is narrower still, as beside the tiles. */
+@container (width < 240px) {
+  [data-suite-tree] :is([data-level="3"], [data-level="4"]) .np-RowText:has(> .np-RowEnd) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  [data-suite-tree] :is([data-level="3"], [data-level="4"]) .np-RowText:has(> .np-RowEnd) > .np-RowLabel {
+    order: -1;
+    flex: 1 0 100%;
+  }
+
+  [data-suite-tree] :is([data-level="3"], [data-level="4"]) .np-RowText > .np-RowEnd {
+    margin-left: 0;
+  }
+
+  [data-suite-tree] :is([data-level="3"], [data-level="4"]) .np-RowText > .np-RowEnd + .np-RowMenuPlace {
+    margin-left: auto;
+  }
+}
+
 @container (width < 170px) {
   [data-suite-tree] .np-RowText:has(> .np-RowEnd) {
     display: flex;

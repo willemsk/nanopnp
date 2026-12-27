@@ -571,6 +571,13 @@ def test_ver105_a_picked_domains_values_stand_in_a_section_titled_with_its_name(
     assert "geometry.membrane.thickness_nm" not in titled["Other values"]
 
 
+def test_ver105_a_head_stands_over_the_names_of_the_region_built(bench: Bench) -> None:
+    # Each row's value stands under its name, so a column's head would name the names.
+    table = _table(_pane(bench, "region"), "built")
+    assert table["rows"] and all(row["lines"] and not row["fields"] for row in table["rows"])
+    assert (table["title"], table["columns"]) == ("Built", [])
+
+
 def test_ver118_mesh_parts_is_one_table_whose_rows_carry_the_three_groups(bench: Bench) -> None:
     pane = _pane(bench, "mesh")
     (section,) = [s for s in pane["sections"] if s["title"] == "Mesh parts"]

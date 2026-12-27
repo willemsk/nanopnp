@@ -1,6 +1,6 @@
 {
  "probes": [],
- "cuts": [{"id": "axis", "axis": "r", "at_nm": 0.0, "text": "Cut axis, r = 0 nm", "mirrored": false}],
+ "cuts": [{"id": "axis", "axis": "r", "at_nm": 0.0, "text": "Cut axis, r = 0 nm", "mirrored": false}],
  "vertices": null,
  "handles": [],
  "tools": [],

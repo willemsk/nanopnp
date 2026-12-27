@@ -1145,8 +1145,8 @@ function furnished(across: number): void {
   scene.window_nm = [r0, r0 + across * (r1 - r0), z0, z1];
   const line = { kind: "lines", shown: true, segments: false, role: "plane", keyed: true } as const;
   scene.layers.push(
-    { ...line, id: "low", title: "Worst plane (lattice)", points: "low.points", label: "z = 1.5 nm" },
-    { ...line, id: "high", title: "Worst plane (mesh)", points: "high.points", label: "z = 1.6 nm" },
+    { ...line, id: "low", title: "Worst plane (lattice)", points: "low.points", label: "Lattice, z = 1.5 nm" },
+    { ...line, id: "high", title: "Worst plane (mesh)", points: "high.points", label: "Mesh, z = 1.6 nm" },
   );
   const level = (name: string, z: number): Record<string, NamedArray> => ({
     [name]: { name, key: name, dtype: "float32", shape: [2, 2], values: Float32Array.from([0, z, 100, z]) },
@@ -1237,14 +1237,23 @@ test("test_ver103_ab_a_level_lines_height_stands_on_the_plot_and_covers_no_other
   furnished(2);
   const view = await potential([560, 900]);
   await eventually(() => all(view, ".np-map-height").map((each) => each.textContent)).toEqual([
-    "z = 1.5 nm",
-    "z = 1.6 nm",
+    "Lattice, z = 1.5 nm",
+    "Mesh, z = 1.6 nm",
   ]);
   const shown = await settled(view);
   const [low, high] = all(view, ".np-map-height").map((each) => each.getBoundingClientRect());
   // One stands on its line, at its right end, and the other clear of it: 0.1 nm apart, the two lines are a few pixels.
   expect(Math.abs(low.bottom - pixel(shown, [0, 1.5]).y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(low.right - shown.plot.left - shown.plot.width)).toBeLessThanOrEqual(1);
+  // Each stands 2 px or more inside the plot's frame, a line 1 px wide, and hides no patch of the map behind it.
+  const inside = shown.plot.left + shown.plot.width - 1;
+  for (const label of all(view, ".np-map-height")) {
+    expect(inside - label.getBoundingClientRect().right).toBeGreaterThanOrEqual(2);
+    expect(inside - label.getBoundingClientRect().right).toBeLessThan(4);
+    const style = getComputedStyle(label);
+    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(style.webkitTextStrokeColor).toBe(getComputedStyle(one(view, ".np-views-body")).backgroundColor);
+    expect([style.webkitTextStrokeWidth, style.paintOrder.split(" ")[0]]).toEqual(["3px", "stroke"]);
+  }
   expect(high.bottom <= low.top || high.top >= low.bottom).toBe(true);
   // The key's entries are the planes' names alone.
   expect(all(view, `${KEY} li`).map((each) => each.textContent)).toEqual(
@@ -1279,6 +1288,118 @@ test("test_ver103_ab_a_saved_picture_holds_the_key_under_the_plot_and_the_bars_t
   // Words painted flat would leave their upright boxes all but blank.
   expect(ink(".np-map-bar-title")).toBeGreaterThan(0.02);
   expect(ink(".np-map-bar-title .np-map-bar-unit")).toBeGreaterThan(0.02);
+});
+
+/** The notes of a relative difference with its arrows and its streamlines on, the most that a map holds. */
+const FIVE = [
+  "First: charged-tube, +50 mV, 05:35:24. Second: charged-tube, −50 mV, 05:36:02.",
+  "Colours to ±212.4 %, the 98th percentile of |values| near the pore.",
+  "Grey where |first| is under 0.1 % of its largest.",
+  "Arrows and streamlines of the first run, near the pore only.",
+  "The mesh is mirrored at r = 0.",
+];
+function noted(): void {
+  const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  answers["gallery/field?quantity=potential"] = {
+    head: { ...structuredClone(head), notes: FIVE, topics: [TOPIC] } as unknown as Arrays["head"],
+    arrays,
+  };
+}
+const notes = (view: Mounted): HTMLElement[] => all(view, ".np-map-note");
+/** The boxes beside or below the plot that the keys reach: the parts that scroll. */
+const scrolling = (view: Mounted): HTMLElement[] =>
+  all(view, ".np-map-column, .np-map-foot").filter((each) => each.tabIndex === 0);
+
+for (const [name, size, below, box] of [
+  ["low", [560, 350], false, "Key and notes"],
+  ["narrow_low", [400, 460], false, "Key and notes"],
+  // The bar leaves the notes under three lines, so it scrolls with them.
+  ["very_low", [560, 250], false, "Colour bars and notes"],
+  ["narrower_low", [300, 460], true, "Colour bars and notes"],
+] as const)
+  test(`test_ver103_ab_the_last_note_of_a_${name}_view_is_cut_with_no_key_that_scrolls_to_it`, async () => {
+    noted();
+    const view = await potential([...size]);
+    await eventually(() => one(view, ".np-map-column").classList.contains("np-map-column-below")).toBe(below);
+    await settled(view);
+    await eventually(() => scrolling(view).length).toBe(1);
+    const [scroller] = scrolling(view);
+    expect(scroller.getAttribute("aria-label")).toBe(box);
+    const { camera } = probe(view);
+    const within = (note: HTMLElement): boolean => {
+      const [edge, { top, bottom, left, right }] = [scroller.getBoundingClientRect(), note.getBoundingClientRect()];
+      return top >= edge.top - 1 && bottom <= edge.bottom + 1 && left >= edge.left - 1 && right <= edge.right + 1;
+    };
+    expect(notes(view).map((each) => each.textContent)).toEqual(FIVE);
+    expect(within(notes(view)[4])).toBe(false);
+    // Three lines or more are seen at once, so each note is read as the box scrolls past it.
+    expect(scroller.clientHeight).toBeGreaterThanOrEqual(48);
+    scroller.focus();
+    await keys("{End}");
+    await eventually(() => within(notes(view)[4])).toBe(true);
+    await settled(view);
+    // The map drawn again keeps the box's place and the keys on it, and the keys moved nothing on the map.
+    const [{ frames: drawn }, { scrollTop }] = [probe(view), scroller];
+    view.changed(TOPIC);
+    await eventually(() => probe(view).frames).toBeGreaterThan(drawn);
+    await settled(view);
+    expect(scroller.scrollTop).toBe(scrollTop);
+    expect(document.activeElement).toBe(scroller);
+    expect(probe(view).camera).toEqual(camera);
+    await keys("{Home}");
+    await eventually(() => scroller.scrollTop).toBe(0);
+  });
+
+test("test_ver103_ab_at_full_height_the_notes_stand_whole_and_take_no_key", async () => {
+  noted();
+  const view = await potential([760, 760]);
+  await settled(view);
+  const edge = one(view, ".np-map").getBoundingClientRect();
+  for (const note of notes(view)) expect(note.getBoundingClientRect().bottom).toBeLessThanOrEqual(edge.bottom);
+  expect(scrolling(view)).toEqual([]);
+  expect(getComputedStyle(one(view, ".np-map-foot")).overflowY).toBe("visible");
+  // Made low, the notes scroll; made high again, they stand as before.
+  const before = notes(view).map((each) => each.getBoundingClientRect().toJSON());
+  view.element.style.height = "350px";
+  await eventually(() => scrolling(view).length).toBe(1);
+  view.element.style.height = "760px";
+  await eventually(() => scrolling(view).length).toBe(0);
+  await eventually(() => notes(view).map((each) => each.getBoundingClientRect().toJSON())).toEqual(before);
+});
+
+test("test_ver103_ab_a_saved_picture_of_a_low_map_leaves_out_the_notes_that_scroll", async () => {
+  noted();
+  const files = saved();
+  const view = await potential([300, 350]);
+  await settled(view);
+  await eventually(() => scrolling(view).length).toBe(1);
+  const [box] = scrolling(view);
+  box.scrollTop = 20;
+  const [map, foot] = [one(view, ".np-map"), one(view, ".np-map-foot")].map((each) => each.getBoundingClientRect());
+  await press(() => tool(view, "save-png"));
+  await eventually(() => files).toHaveLength(1);
+  const { data, width, height } = await pixels(files[0].blob);
+  // The picture is as tall as the notes ask, laid out from their first line on.
+  const [top, bottom] = [foot.top + 20 - map.top, foot.bottom + 20 - map.top];
+  expect(bottom).toBeGreaterThan(map.height);
+  expect(height).toBeGreaterThanOrEqual(Math.floor(2 * bottom));
+  // Each line of the notes holds ink, the last note's too.
+  const inkedRows = (from: number, to: number): number => {
+    let count = 0;
+    for (let y = Math.ceil(2 * from); y < Math.floor(2 * to); y += 1)
+      for (let x = 0; x < width; x += 1) {
+        const at = 4 * (y * width + x);
+        if (data[at] + data[at + 1] + data[at + 2] < 600) {
+          count += 1;
+          break;
+        }
+      }
+    return count;
+  };
+  for (let from = top; from + 24 <= bottom; from += 24) expect(inkedRows(from, from + 24)).toBeGreaterThan(8);
+  expect(inkedRows(bottom - 16, bottom)).toBeGreaterThan(4);
+  // The page's own box is left where it was scrolled.
+  expect(box.scrollTop).toBe(20);
 });
 
 // -- (q), (r): what is read under the pointer and between two ends --------------------------------------------------

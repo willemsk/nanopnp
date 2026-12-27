@@ -20,7 +20,7 @@ from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.fields import label_of
-from nanopnp.gui.web.numbers import MINUS, science, typeset
+from nanopnp.gui.web.numbers import MINUS, science, typeset, with_unit
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.gui.web.study import text_of
 from nanopnp.io.manifest import MANIFEST_FILENAME
@@ -961,7 +961,7 @@ def group_words(
             text = typeset(f"{float(value) * factor:.4g}")
         except ValueError:
             text, unit = value, ""
-        said.append(f"{_axis_name(path)} {text} {unit}".rstrip())
+        said.append(f"{_axis_name(path)} {with_unit(text, unit)}")
     return ", ".join(said)
 
 

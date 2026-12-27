@@ -6,6 +6,7 @@ import dataclasses
 import io
 import json
 import math
+import re
 import shutil
 import threading
 from collections.abc import Callable, Iterator
@@ -20,7 +21,7 @@ from scipy.interpolate import RegularGridInterpolator
 
 from nanopnp.api.project import Project
 from nanopnp.api.project.results import ProjectResults
-from nanopnp.api.results import RunData, quantity_differences
+from nanopnp.api.results import RunData, differences, quantity_differences
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.analysis import (
@@ -48,7 +49,10 @@ from nanopnp.gui.workbench.suites.analysis import (
     SCENE_TOPICS,
     SCRUB_TOPIC,
     AnalysisSide,
+    _along,
     _arrow_top,
+    _cut_label,
+    _probe_label,
     _Run,
     _told_apart,
     arrow_segments,
@@ -914,6 +918,8 @@ def test_ver114_k_a_difference_draws_its_contours_and_its_first_runs_arrows_and_
         np.asarray(drawn.arrays[layers["streamlines"]["points"]]),
         streamline_segments(lines, window).astype(np.float32),
     )
+    # The map says whose they are, and that they stop at the close-up they are traced over.
+    assert "Arrows and streamlines of the first run, near the pore only." in drawn.head["notes"]
     # Every end of a contour line stands where the difference drawn is one of the levels: read
     # by an interpolation of its own on the grid's centres.
     contours = layers["field"]["contours"]
@@ -941,6 +947,76 @@ def test_ver114_k_a_difference_draws_its_contours_and_its_first_runs_arrows_and_
     offered = {each["id"] for section in form["sections"] for each in section["fields"]}
     assert {"layers.contours", "layers.arrows", "layers.streamlines"} <= offered
     assert "mesh" not in offered
+
+
+NEAR = "near the pore only."
+"""What the note on a map's arrows and streamlines ends in."""
+
+
+def _notes(bench: Bench, group: str, **view: str) -> list[str]:
+    return list(bench.side.map(bench.context(), group, **view).head["notes"])  # type: ignore[arg-type]
+
+
+def test_ver114_k_a_maps_arrows_and_streamlines_end_at_the_close_up_with_no_word_of_it(
+    bench: Bench,
+) -> None:
+    # Unsaid, a difference's are taken for its own flow, and the flow for one that ends there.
+    flow, pair = "analysis/groups:map/u_z", "analysis/groups:map/tube-bias"
+    for group, item, whose in (("u_z", flow, ":"), ("tube-bias", pair, " of the first run,")):
+        if item == pair:
+            _compared(bench, "difference")
+        said = {
+            (arrows, lines): [
+                note
+                for note in _layered_notes(bench, group, item, arrows, lines)
+                if note.endswith(NEAR)
+            ]
+            for arrows in (None, "u_m_s")
+            for lines in (None, "u_m_s")
+        }
+        assert said == {
+            (None, None): [],
+            ("u_m_s", None): [f"Arrows{whose} {NEAR}"],
+            (None, "u_m_s"): [f"Streamlines{whose} {NEAR}"],
+            ("u_m_s", "u_m_s"): [f"Arrows and streamlines{whose} {NEAR}"],
+        }
+    form = bench.side.pane(bench.context(), pair, "analysis:group")
+    assert isinstance(form, dict)
+    fields = {each["id"]: each for section in form["sections"] for each in section["fields"]}
+    for layer in ("arrows", "streamlines"):
+        field = fields[f"layers.{layer}"]
+        assert (field["hint"], field["help"]) == ("The first run's.", None)
+
+
+def _layered_notes(
+    bench: Bench, group: str, item: str, arrows: str | None, lines: str | None
+) -> list[str]:
+    _set(bench, item, "group", field="layers.arrows", value=arrows)(bench.context())
+    _set(bench, item, "group", field="layers.streamlines", value=lines)(bench.context())
+    return _notes(bench, group)
+
+
+@pytest.mark.parametrize("view", ["difference", "relative"])
+def test_ver125_d_a_difference_says_neither_which_run_is_subtracted_nor_where_its_colours_end(
+    bench: Bench, view: str
+) -> None:
+    # Swapped, the two runs' names turn the sign of every value read off the map.
+    _compared(bench, view)
+    first, second = (
+        bench.side.label_of(bench.project, Look(), run)
+        for run in bench.project.results.runs_of("tube-bias")
+    )
+    assert first != second
+    drawn = bench.side.map(bench.context(), "tube-bias")
+    bar, notes = drawn.head["bars"]["field"], drawn.head["notes"]
+    assert f"First: {first}. Second: {second}." in notes
+    assert bar["clipped"]
+    ends = f"Colours to ±{bar['high_text']}, the 99th percentile of |values| near the pore."
+    assert ends in notes
+    typed = {"field.low": "-1", "field.high": "1"}
+    ranged = _notes(bench, "tube-bias", **typed)
+    assert f"First: {first}. Second: {second}." in ranged
+    assert not [note for note in ranged if "percentile" in note]
 
 
 def _marked(
@@ -1903,10 +1979,66 @@ def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_numb
     found = quantity_differences(RunData.open(first), RunData.open(second))
     assert found and [row["id"] for row in table["rows"]] == [each.key for each in found]
     current = next(row for row in table["rows"] if row["id"] == "current_A")
-    assert current["label"] == "current" and " nA" in current["lines"][0]
+    assert current["label"] == "current" and "\u202fnA" in current["lines"][0]
+    # Two points of a sweep differ in their bias, and in the name each point's case is given,
+    # which is no difference a reader looks for.
+    cases = next(
+        t for section in form["sections"] for t in section["tables"] if t["id"] == "differences"
+    )
+    assert "name" in [path for path, *_ in differences(RunData.open(first), RunData.open(second))]
+    assert [(row["label"], row["lines"]) for row in cases["rows"]] == [
+        ("Bias", ["+50\u202fmV and \u221250\u202fmV"])
+    ]
+    node = next(each for each in bench.results().data if each.id == "tube-bias")
+    unlabelled = node.model_copy(update={"label": None})
+    assert (
+        bench.side.entry_label(bench.project, Look(), unlabelled) == "bias +50 or \u221250\u202fmV"
+    )
     # An ion's current is named with its charge raised, as every other table names the ion.
     species = {row["id"]: row["label"] for row in table["rows"] if row["id"].startswith("currents")}
     assert species == {"currents_A.Cl-": "Cl⁻ current", "currents_A.Na+": "Na⁺ current"}
+
+
+PARTED = re.compile(r"\d[)]? +(?:nm|[mpnk]?[VAS]|m?M|%)(?![\w])")
+"""A number whose unit a line can leave behind it."""
+
+
+def test_ver125_g_a_name_analysis_writes_parts_a_number_from_its_unit(bench: Bench) -> None:
+    # A line of the tree, or of a table, would end in a number and the next start with its unit.
+    project, look = bench.project, Look()
+    results = bench.results()
+    names = {
+        node.id: bench.side.entry_label(project, look, node.model_copy(update={"label": None}))
+        for node in results.data
+    }
+    names |= {
+        f"run {k}": run.label for k, run in enumerate(bench.side.runs(project, look)) if run.label
+    }
+    names |= {
+        f"group {group.id}": bench.side.group_label(project, look, results, group)
+        for group in results.plot_groups
+    }
+    form = bench.side.pane(bench.context(), "analysis/data:tube-bias", "analysis:data")
+    assert isinstance(form, dict)
+    names |= {
+        f"{table['id']} {row['id']}": line
+        for section in form["sections"]
+        for table in section["tables"]
+        for row in table["rows"]
+        for line in row["lines"]
+    }
+    cuts = {
+        "axis": Cut(id="axis", axis="r", at_nm=0.0),
+        "wall": Cut(id="wall", axis="z", at_nm=-1.5),
+        "ends": Cut(id="ends", axis="points", ends_nm=((0.0, -3.0), (1.0, 3.0))),
+    }
+    names |= {f"cut {name}": _cut_label(cut) for name, cut in cuts.items()}
+    names |= {f"along {name}": _along(cut) for name, cut in cuts.items()}
+    names["probe"] = _probe_label(Probe(id="p1", r_nm=0.5, z_nm=-1.0))
+    assert "\u202fmV" in names["tube-bias"] and "\u202fnA" in names["numbers current_A"]
+    assert {name: said for name, said in names.items() if PARTED.search(said)} == {}
+    assert names["cut axis"] == "Cut axis, r\u00a0=\u00a00\u202fnm"
+    assert names["along wall"] == "along r at z\u00a0=\u00a0\u22121.5\u202fnm"
 
 
 # -- VER-114 (k): the section plot, a set, a measured file and its residuals -----------------
@@ -2212,9 +2344,9 @@ def test_ver125_g_an_analysis_maps_stale_range_gives_way_to_its_groups_own(bench
 def test_ver125_g_a_sweeps_line_names_its_concentration_in_the_unit_shown() -> None:
     line = "concentration_M=0.15, ph=7.4"
     rows = [{"assignments": {"electrolyte.concentration_M": 0.15, "charge.ph": 7.4}}]
-    assert group_words(Look(), line, rows, {}) == "concentration 0.15 M, pH 7.4"
+    assert group_words(Look(), line, rows, {}) == "concentration 0.15\u202fM, pH 7.4"
     assert group_words(Look(units="si"), line, rows, {}) == (
-        "concentration 150 mol m\u207b\u00b3, pH 7.4"
+        "concentration 150\u202fmol m\u207b\u00b3, pH 7.4"
     )
 
 
@@ -2250,10 +2382,10 @@ def test_ver125_g_a_swept_variable_reads_in_the_unit_its_sweeps_case_declares(
 
     molar = "mol m\u207b\u00b3"
     si = Look(units="si")
-    assert drawn(Look(), "c0", "salt_M") == ("c0 (M)", (100.0, 200.0), "S, salt 0.1 mM")
-    assert drawn(si, "c0", "salt_M") == (f"c0 ({molar})", (1e5, 2e5), f"S, salt 0.1 {molar}")
-    assert drawn(Look(), "salt_M", "v") == ("salt (mM)", (100.0, 200.0), "S, v 100 mV")
-    assert drawn(si, "salt_M", "v") == (f"salt ({molar})", (100.0, 200.0), "S, v 100 mV")
+    assert drawn(Look(), "c0", "salt_M") == ("c0 (M)", (100.0, 200.0), "S, salt 0.1\u202fmM")
+    assert drawn(si, "c0", "salt_M") == (f"c0 ({molar})", (1e5, 2e5), f"S, salt 0.1\u202f{molar}")
+    assert drawn(Look(), "salt_M", "v") == ("salt (mM)", (100.0, 200.0), "S, v 100\u202fmV")
+    assert drawn(si, "salt_M", "v") == (f"salt ({molar})", (100.0, 200.0), "S, v 100\u202fmV")
 
 
 def test_ver125_g_one_variable_in_two_units_is_not_drawn_on_one_axis() -> None:

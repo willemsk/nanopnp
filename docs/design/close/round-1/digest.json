@@ -1,0 +1,243 @@
+{
+ "title": "The close: six choices made while you were away",
+ "lede": "Six things on screen were decided on your behalf. Mark each one; anything you leave unmarked stays as built.",
+ "round": 1,
+ "label": "Round 1, the close",
+ "earlier": {
+  "render": "/tmp/claude-0/s/113256381731/scratchpad/digest/close/earlier",
+  "label": "before the last fixes"
+ },
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-charge-90-light",
+   "frame-outline-light",
+   "frame-comparison-light",
+   "frame-differences-light",
+   "frame-quantities-light",
+   "frame-relative-light",
+   "frame-streamlines-light",
+   "frame-sweep-long-light",
+   "frame-map-light",
+   "frame-map-600-light",
+   "frame-runs-600-light",
+   "frame-drawer-900-light",
+   "frame-stack-700-light"
+  ],
+  "why": "Nothing on these screens waits for a decision of yours; their faults are fixed or recorded.",
+  "members": [
+   "frame-charge-90-dark",
+   "frame-charge-90-light",
+   "frame-charge-dark",
+   "frame-comparison-dark",
+   "frame-comparison-light",
+   "frame-difference-arrows-dark",
+   "frame-differences-dark",
+   "frame-differences-light",
+   "frame-drawer-900-dark",
+   "frame-drawer-900-light",
+   "frame-map-600-dark",
+   "frame-map-600-light",
+   "frame-map-dark",
+   "frame-map-light",
+   "frame-outline-dark",
+   "frame-outline-light",
+   "frame-prepare-fetch-dark",
+   "frame-quantities-dark",
+   "frame-quantities-light",
+   "frame-relative-dark",
+   "frame-relative-light",
+   "frame-runs-600-dark",
+   "frame-runs-600-light",
+   "frame-stack-700-dark",
+   "frame-stack-700-light",
+   "frame-streamlines-dark",
+   "frame-streamlines-light",
+   "frame-sweep-long-dark",
+   "frame-sweep-long-light"
+  ]
+ },
+ "picks": [
+  {
+   "id": "choice-map",
+   "kind": "feel",
+   "title": "The map's column",
+   "verdicts": [
+    "A",
+    "B",
+    "either",
+    "neither"
+   ],
+   "question": "B was built: the unit is said once and the key sits under the plot, so the map is larger. Which do you want?",
+   "hint": "Top row is the charge map, bottom row the outline map. As built, a map with room to spare, as of a tall pore, keeps its key beside it. The charge lines have since gained their names, shown in a later card.",
+   "record": "RUL-8.19-4, WB-120, WB-159; REV-8.26-1",
+   "shot": "choice-map",
+   "file": "shots/choice-map.png",
+   "size": [
+    1462,
+    1720
+   ],
+   "members": [
+    "choice-map"
+   ]
+  },
+  {
+   "id": "choice-tree",
+   "kind": "feel",
+   "title": "Long run names in the tree",
+   "verdicts": [
+    "A",
+    "B",
+    "either",
+    "neither"
+   ],
+   "question": "A was built: names show whole on several lines, instead of ending in dots with a tooltip. Which do you want?",
+   "hint": "As built, a row also keeps its warning mark while it is selected or pointed at.",
+   "record": "RUL-8.19-4, WB-160; REV-8.32-3",
+   "shot": "choice-tree",
+   "file": "shots/choice-tree.png",
+   "size": [
+    1324,
+    864
+   ],
+   "members": [
+    "choice-tree"
+   ]
+  },
+  {
+   "id": "choice-list",
+   "kind": "feel",
+   "title": "A long list of values",
+   "verdicts": [
+    "A",
+    "B",
+    "either",
+    "neither"
+   ],
+   "question": "A was built: the box grows to show every value. B keeps one line that scrolls. Which do you want?",
+   "hint": "Look at the box under 'bias'. B looks the same as before the change.",
+   "record": "RUL-8.19-4, WB-120; REV-p888-1",
+   "shot": "choice-list",
+   "file": "shots/choice-list.png",
+   "size": [
+    1456,
+    756
+   ],
+   "members": [
+    "choice-list"
+   ]
+  },
+  {
+   "id": "planes",
+   "kind": "detail",
+   "shot": "frame-charge-light",
+   "title": "Naming the two lines on the charge map",
+   "question": "Each line now says whether it is the lattice's or the mesh's. Is it clear which line is which?",
+   "hint": "The two lines are still drawn alike, and so are their entries under the plot.",
+   "region": [
+    964,
+    130,
+    462,
+    700
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "frame-charge-light",
+    "crop": [
+     964,
+     130,
+     462,
+     700
+    ],
+    "file": "cards/planes-before.png"
+   },
+   "record": "screen review finding 1; WB-85, WB-159",
+   "file": "shots/frame-charge-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    964,
+    130,
+    462,
+    700
+   ],
+   "after": "cards/planes-after.png",
+   "where": "cards/planes-where.png",
+   "members": [
+    "frame-charge-light"
+   ]
+  },
+  {
+   "id": "difference-notes",
+   "kind": "detail",
+   "shot": "frame-difference-arrows-light",
+   "title": "Notes on a map of two runs' difference",
+   "question": "The colours are the difference, but the arrows and lines are the first run's alone. Do the notes beside the bar make that plain?",
+   "hint": "Read the last note under the colour bar, and the words under Arrows and Streamlines in the form.",
+   "region": [
+    244,
+    195,
+    1184,
+    640
+   ],
+   "pad": 0,
+   "record": "screen review finding 2; WB-119",
+   "file": "shots/frame-difference-arrows-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    195,
+    1184,
+    640
+   ],
+   "after": "cards/difference-notes-after.png",
+   "where": "cards/difference-notes-where.png",
+   "members": [
+    "frame-difference-arrows-light"
+   ]
+  },
+  {
+   "id": "fetch",
+   "kind": "detail",
+   "shot": "frame-prepare-fetch-light",
+   "title": "Fetching a structure",
+   "question": "The part that downloads a structure is headed 'PDB ID', like its first box. Keep that heading?",
+   "hint": "You chose plain names for headings before. Two reviews question this one, because the part now also asks for the source and the assembly.",
+   "region": [
+    244,
+    408,
+    232,
+    285
+   ],
+   "pad": 0,
+   "record": "RUL-p932-1, WB-109, WB-127",
+   "file": "shots/frame-prepare-fetch-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    408,
+    232,
+    285
+   ],
+   "after": "cards/fetch-after.png",
+   "where": "cards/fetch-where.png",
+   "members": [
+    "frame-prepare-fetch-light"
+   ]
+  }
+ ],
+ "total": 35,
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ]
+}
