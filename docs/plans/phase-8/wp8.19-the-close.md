@@ -765,7 +765,7 @@ without a root are under `src/nanopnp/`.
 - [ ] 45. `.claude/scripts/usage.py`, tokens by step, and `.claude/scripts/session_events.py`, new (D10;
   REV-p927-1, REV-p927-2); done when the code and review say so. **Executor:** `general-purpose` on Sonnet at
   high effort
-- [ ] 46. REV-p1058-1's comparison written into its file, from `usage.py --summary` of WP8.17's and WP8.18's
+- [x] 46. REV-p1058-1's comparison written into its file, from `usage.py --summary` of WP8.17's and WP8.18's
   branches (D10); done when the code and review say so. **Executor:** main
 - [ ] 47. Close part 3 (D2); done when it lands and its pull request is open. **Executor:** main
 
