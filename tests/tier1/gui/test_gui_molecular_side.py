@@ -1201,6 +1201,37 @@ def test_ver116_a_a_save_writes_the_models_chains_as_the_prepared_file_names_the
     assert _value(bench.body(), CHAINS) == "A,A-2,B"
 
 
+def test_ver116_a_a_linked_variants_own_chains_follow_its_parents_file(
+    bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The variant reads its parent's file. Left with the names of the file before it, its chain B
+    # would be the prepared file's B, which was A-2, and the variant would build other chains.
+    from tests.tier1.structure.test_structure_axis import assembly_cif
+
+    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    names = ("A", "A-2", "B", "B-2")
+    item = bench.new()
+    first = assembly_cif(tmp_path / "dimer.cif", names)
+    bench.set(item, "prepare", field=SOURCE, value=str(first))
+    models = bench.project.models
+    models.fork("molecular", FRESH, "part", {CHAINS: "A,B"})
+    models.fork("molecular", FRESH, "follows")
+    # A variant that names a file of its own keeps its own names.
+    models.fork("molecular", FRESH, "apart", {CHAINS: "A,B"})
+    own = assembly_cif(tmp_path / "own.cif", names, residues=20)
+    bench.set("molecular/apart", "prepare", field=SOURCE, value=str(own))
+
+    bench.set(item, "prepare", action="save-prepared")
+    assert _value(bench.body("part"), CHAINS) == "A,C"
+    assert _ticked(bench, "molecular/part") == {"A": True, "A-2": False, "B": True, "B-2": False}
+    assert _value(bench.body("apart"), CHAINS) == "A,B"
+    assert _value(bench.body("follows"), CHAINS) is None
+
+    other = assembly_cif(tmp_path / "other.cif", names, residues=30)
+    bench.set(item, "prepare", field=SOURCE, value=str(other))
+    assert _value(bench.body("part"), CHAINS) == "A,B"
+
+
 def test_ver116_a_a_kept_height_is_the_drafts_the_views_and_the_files(
     bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

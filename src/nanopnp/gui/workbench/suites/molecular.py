@@ -23,6 +23,7 @@ from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.layers import acted, components, named, section, written
+from nanopnp.gui.web.misread import written_body
 from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
     EDIT_STATES,
@@ -1168,9 +1169,7 @@ class MolecularSide:
         self._writable(model, source=True)
         path = model.project.inputs.path_for("molecular", copied)
         if group is None:
-            model.project.models.set_values(
-                "molecular", model.name, {SOURCE: path, **_chains_as(model, copied)}
-            )
+            _name_file(model, copied, path)
         else:
             # The first file and its point group form a case only together: one write.
             model.project.models.set_values(
@@ -1185,9 +1184,7 @@ class MolecularSide:
         self._writable(model)
         written = save_prepared(model, draft(model))
         path = model.project.inputs.path_for("molecular", written)
-        model.project.models.set_values(
-            "molecular", model.name, {SOURCE: path, **_chains_as(model, written)}
-        )
+        _name_file(model, written, path)
         model.dismiss()
         file_changed(context, TOPIC)
         self._build(context, MolecularModel(model.project, model.name, model.queue), "structure")
@@ -2289,6 +2286,27 @@ def _chains_as(model: MolecularModel, file: Path) -> dict[str, str]:
     # The model's chains as the file it comes to name calls them, where it names any.
     chains = model.chains_in(file)
     return {} if chains == "all" else {CHAINS: chains}
+
+
+def _name_file(model: MolecularModel, file: Path, path: str) -> None:
+    # The model comes to name the file, and each linked variant that reads the file through it
+    # with chains of its own names them as the file does.
+    project = model.project
+    renamed: dict[str, str] = {}
+    for name in project.items("molecular"):
+        variant = MolecularModel(project, name, model.queue)
+        # A variant that is refused as it stands does not hold up its parent's file.
+        if variant.parent() != model.name or variant.case() is None:
+            continue
+        own = written_body(project.path("molecular", name))
+        chains = _value_of(own, CHAINS)
+        if _value_of(own, SOURCE) is None and isinstance(chains, str):
+            here = model.chains_in(file, model.source_chains(chains))
+            if here != chains:
+                renamed[name] = here
+    project.models.set_values("molecular", model.name, {SOURCE: path, **_chains_as(model, file)})
+    for name, chains in renamed.items():
+        project.models.set_value("molecular", name, CHAINS, chains)
 
 
 def _empty_model(model: MolecularModel) -> bool:

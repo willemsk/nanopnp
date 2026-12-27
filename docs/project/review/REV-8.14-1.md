@@ -30,4 +30,5 @@ WP8.14's fetch downloads the deposited entry, which holds the whole pore whereve
 
 *Fixed:* WP8.19's item 21. Where a chain that is kept has a longer name, every protein chain of the source file takes one
 character, and the preparation's record keeps the map. The workbench writes a model's chains as the prepared file names
-them and shows them as the original file does. The fetch takes an assembly since item 22.
+them and shows them as the original file does, and does the same to the chains of a linked variant that reads the file through
+its parent. The fetch takes an assembly since item 22.
