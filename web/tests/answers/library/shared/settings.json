@@ -55,7 +55,7 @@
   "section": "appearance",
   "section_title": "Appearance and accessibility",
   "title": "Charge colours",
-  "description": "In the 3D view and the charge map.",
+  "description": "In the 3D view, the maps of signed quantities and the figures saved.",
   "scope": "user",
   "applies": "at once",
   "default": "blue-positive",
@@ -199,7 +199,7 @@
   "source": "default",
   "choices": null,
   "terms": ["store"],
-  "keywords": ["store", "disk", "cache", "storage", "limit", "clean"],
+  "keywords": ["store", "disk", "cache", "storage", "limit", "clean", "gb"],
   "unit": "GB",
   "held": null
  },

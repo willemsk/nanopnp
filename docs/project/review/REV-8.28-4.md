@@ -3,8 +3,8 @@ id: REV-8.28-4
 title: Runs does not list a run made outside the workbench until it is read again
 area: interface
 severity: low
-status: open
-ruling: none; owned by Phase 8, for the next package that changes Study's topics
+status: fixed
+ruling: none; WP8.19's item 26, as recommended
 ---
 
 # REV-8.28-4: runs does not list a run made outside the workbench until it is read again
@@ -18,3 +18,6 @@ The server's follower names `study:run` and `analysis:results` where another pro
 reason. The project map already listens on `analysis:results`.
 
 *Recommendation:* add `analysis:results` to `LIST_TOPICS`. Taken by the main session under the author's delegation of 22 December 2026.
+
+*Fixed:* WP8.19's item 26. `LIST_TOPICS` holds `analysis:results`, so *Runs* and Study's forms read again as another
+process writes a run.

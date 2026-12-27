@@ -673,7 +673,7 @@ without a root are under `src/nanopnp/`.
   `sweep/cluster.py`: `sweep collect` with no `--store`, with VER-123 (h) amended in the same commit, each first
   shown (D8; leads 11 and 13); done when `tests/tier1/cli/test_cli.py` and
   `tests/tier1/sweep/test_sweep_script.py` pass. **Executor:** main
-- [ ] 26. `gui/workbench/suites/study.py`: `RESULTS_TOPIC` in `LIST_TOPICS`, which *Runs* and Study's forms read;
+- [x] 26. `gui/workbench/suites/study.py`: `RESULTS_TOPIC` in `LIST_TOPICS`, which *Runs* and Study's forms read;
   `gui/web/fields.py:plain`, `gui/web/settings.py` and `gui/workbench/suites/served.py:_open_end`; and each folder of
   `web/tests/answers/` that the two changes move, recorded again by `uv run just web-answers` (D8; REV-8.28-4,
   REV-p1078-1); done when `tests/tier1/gui/test_gui_study_side.py`, `test_gui_settings.py`,
@@ -800,6 +800,8 @@ without a root are under `src/nanopnp/`.
     - `nanopnp sweep collect` no longer takes `--store`, which it never read. A cluster script written earlier calls it
       with the option: take it out of the script's last command, or write the script again.
     - `nanopnp gui <new folder>` makes no project where the front end is not built.
+    - *Runs* lists a run made outside the workbench at once. A message quotes an expression as it was typed. The command
+      palette finds the store's size cap by "GB".
 
 ### Verification
 

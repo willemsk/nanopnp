@@ -956,6 +956,13 @@ def test_ver118_l_an_end_of_a_range_typed_alone_is_written_alone_and_read_back_o
         assert by_id[f"exposed:{CONCENTRATION}:{end}"]["value"] == value, end
 
 
+def test_ver118_l_an_ends_hint_writes_a_true_minus_sign_as_the_range_does(bench: Bench) -> None:
+    bench.set("exposed", field="expose", value=BIAS)
+    bench.set("exposed", field=f"exposed:{BIAS}:low", value=-0.15)
+    by_id = {field["id"]: field for field in _exposed_row(bench, BIAS)["fields"]}
+    assert by_id[f"exposed:{BIAS}:low"]["hint"] == "\N{MINUS SIGN}0.15"
+
+
 def test_ver118_l_both_ends_cleared_write_no_range(bench: Bench) -> None:
     bench.set("exposed", field="expose", value=CONCENTRATION)
     bench.set("exposed", field=f"exposed:{CONCENTRATION}:low", value=0.1)

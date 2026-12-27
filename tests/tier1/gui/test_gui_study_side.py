@@ -2797,6 +2797,27 @@ def test_a_positive_numbers_refusal_says_its_bound_once_in_the_fields_unit(
     assert plain(message, Look()) == said
 
 
+@pytest.mark.parametrize(
+    ("message", "said"),
+    [
+        (
+            "The expression '2 * -1e-3 + x' names x, and x is -1e-3.",
+            "The expression '2 * -1e-3 + x' names x, and x is \u221210\u207b\u00b3.",
+        ),
+        (
+            "The runs' value \"-0.5\" and the study's -0.5 differ.",
+            "The runs' value \"-0.5\" and the study's \u22120.5 differ.",
+        ),
+        ("Give `--axis=-1,0,0`, not -2.", "Give `--axis=-1,0,0`, not \u22122."),
+        # A path in backticks is still the name of a value.
+        ("Set `electrolyte.concentration_M` above -1.", "Set Concentration above \u22121."),
+    ],
+)
+def test_ver125_a_a_message_quotes_what_was_typed_as_it_was_typed(message: str, said: str) -> None:
+    # A quoted expression with a true minus sign and a raised power does not paste back.
+    assert plain(message, Look()) == said
+
+
 def test_ver125_a_a_message_names_each_value_by_its_label_and_no_other_word() -> None:
     # A path left in a message names nothing on the screen; a label put over a file's name or an
     # ordinary word makes the message false.
@@ -3257,8 +3278,17 @@ def test_ver121_h_a_run_made_outside_the_workbench_is_the_next_reads_last_time(
     timed = project.studies.preflight(TUBE).timed
     assert timed is not None
     assert _before(mapped)["lines"]["Last time"] == mapped.context().look.text(timed[0], "s")
-    # The server's follower names a topic of the map's for such a run.
+    # The server's follower names a topic of the map's for such a run, one of *Runs*' own, which
+    # would list the run only at a later read, and one of each form's.
     assert set(TOPICS_OF["run"]) & set(mapped.scene()["topics"])
+    context = mapped.context()
+    side = StudySide(mapped.opened)
+    listed = side.runs(context, TUBE)
+    assert isinstance(listed, dict)
+    assert "analysis:results" in listed["topics"]
+    tools = side.tools(context)
+    assert isinstance(tools, list)
+    assert all("analysis:results" in tool["topics"] for tool in tools)
 
 
 def test_ver121_h_run_all_not_run_queues_each_study_with_no_run_once(mapped: Mapped) -> None:
