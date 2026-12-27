@@ -30,6 +30,7 @@ from nanopnp.api.results import (
     manifest_differences,
     quantity_differences,
 )
+from nanopnp.core import paths
 from nanopnp.core.errors import (
     EXIT_CASE,
     EXIT_CONVERGENCE,
@@ -2253,6 +2254,26 @@ def test_ver124_n_a_plan_is_worked_out_again_once_the_model_its_fork_follows_cha
     finally:
         own.write_bytes(before)
         parent.unlink()
+
+
+def test_ver124_n_a_plan_is_worked_out_again_once_its_installed_correction_file_changes(
+    bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The case names the file by its name alone, so that no stamp of the plan's was the file's.
+    folder = tmp_path / "corrections"
+    shutil.copytree(paths.CORRECTIONS_DIR, folder)
+    monkeypatch.setattr(paths, "CORRECTIONS_DIR", folder)
+    case = bench.model().case()
+    assert case is not None
+    fits = folder / f"{case.electrolyte.parameters}.yaml"
+    assert fits.is_file()
+    first = study_logic.planned(bench.model())
+    assert first.plan is not None and study_logic.planned(bench.model()) is first
+    moved = fits.stat().st_mtime + 2.0
+    os.utime(fits, (moved, moved))
+    again = study_logic.planned(bench.model())
+    assert again is not first and again.plan is not None
+    study_logic.forget(bench.model())
 
 
 def test_ver124_n_a_plan_is_worked_out_beside_the_other_reads_and_makes_way_for_them(

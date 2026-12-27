@@ -19,6 +19,7 @@ from nanopnp.gui.charge import ProtonationView
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.io.case import CaseValidationError, ChargeEdit
 from nanopnp.io.resolved import ResolvedEdit
+from nanopnp.io.stamps import Stamped
 from nanopnp.plot.data import chain_letters, residue_key, table_letters
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
@@ -46,6 +47,7 @@ __all__ = [
     "charge_rows",
     "charged_keys",
     "charged_residues",
+    "drawn_stamp",
     "extent_a",
     "first_frame_pdb",
     "group_keys",
@@ -180,9 +182,16 @@ SIDE_DISTANCE = 2.5
 ALONE_DISTANCE = 1.4
 
 
+# The atom tables last read, each some tens of megabytes for a large ensemble; one drawing asks for
+# its model's several times.
+_TABLES: Stamped[ProtonationTable] = Stamped(most=2)
+
+
 def _table(model: MolecularModel) -> ProtonationTable | None:
     stored = model.artefacts().get("protonation")
-    return None if stored is None else ProtonationTable.read(Path(stored.payload[TABLE_PAYLOAD]))
+    if stored is None:
+        return None
+    return _TABLES(Path(stored.payload[TABLE_PAYLOAD]), ProtonationTable.read)
 
 
 def _ensemble(model: MolecularModel) -> AlignedEnsemble | None:
@@ -457,6 +466,14 @@ def structure_text(model: MolecularModel, frame: int = 0) -> tuple[str, str]:
 def structure_stamp(model: MolecularModel, frame: int = 0) -> str:
     """Return the stamp of :func:`structure_text`'s text, 12 characters of its SHA-256."""
     return _structure(model, frame).stamp
+
+
+def drawn_stamp(model: MolecularModel, frames: Sequence[int]) -> str:
+    """Return the stamp of ``frames`` drawn over each other; of one, its text's own."""
+    stamps = [structure_stamp(model, frame) for frame in frames]
+    if len(stamps) == 1:
+        return stamps[0]
+    return hashlib.sha256("".join(stamps).encode()).hexdigest()[:12]
 
 
 def source_text(source: Path | None) -> tuple[str, str]:

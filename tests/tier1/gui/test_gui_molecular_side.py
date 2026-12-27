@@ -21,6 +21,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web import molecular as molecular_logic
 from nanopnp.gui.web import molview
@@ -52,6 +53,7 @@ from nanopnp.gui.workbench.suites.molecular import (
 )
 from nanopnp.io.artefact import Artefact
 from nanopnp.io.project import INPUTS_FOLDER, Layer
+from nanopnp.io.stamps import Stamped
 from nanopnp.structure.axis import SymmetryGateError
 from tests import TESTS
 from tests.gui.gui_heard import Call, formed, redrawn
@@ -649,6 +651,70 @@ def test_ver124_d_a_molecules_text_is_built_once_while_what_it_is_made_of_stands
     monkeypatch.setattr(MolecularModel, "artefacts", rebuilt)
     assert _stamp(_scene(bench, FRAMES), "structure") == _stamp(first, "structure")
     assert len(built) == 3
+
+
+def test_ver124_d_a_rebuild_that_changes_a_later_frame_alone_moves_the_address_that_draws_it(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Stamped by the first frame's text, an overlay kept its addresses, and the viewer went on
+    # drawing the frame that it read before.
+    molview._TEXTS.clear()
+    root, item = str(bench.project.root), f"molecular/{FRAMES}"
+
+    def drawn(*, overlay: bool) -> dict[str, Any]:
+        bench.set(item, "view", field="look.overlay", value=overlay)
+        return _scene(bench, FRAMES)
+
+    def shown(frame: str) -> dict[str, Any]:
+        bench.molecular.frame(bench.context(), root, FRAMES, frame)
+        return _scene(bench, FRAMES)
+
+    def seen() -> tuple[str, dict[str, Any], str]:
+        whole = drawn(overlay=True)
+        drawn(overlay=False)
+        return (_stamp(shown("1"), "structure"), whole, _stamp(shown("2"), "structure"))
+
+    try:
+        first, overlay, second = seen()
+        texts = molview._structure
+
+        def moved(model: MolecularModel, frame: int) -> Any:  # noqa: ANN401 - as it returns
+            found = texts(model, frame)
+            if frame != 1:
+                return found
+            text = found.text + "REMARK moved\n"
+            stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
+            return dataclasses.replace(found, text=text, stamp=stamp)
+
+        monkeypatch.setattr(molview, "_structure", moved)
+        now, laid, later = seen()
+        assert _stamp(laid, "structure") != _stamp(overlay, "structure")
+        assert (now == first, later != second) == (True, True)
+        assert laid["framing"] == overlay["framing"], "the camera stays"
+    finally:
+        shown("1")
+
+
+def test_ver124_d_one_drawing_reads_its_atom_table_once_until_it_is_written_again(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Each of a drawing's texts, colours and counts read the whole ensemble's table again.
+    read: list[Path] = []
+    reads = ProtonationTable.read
+
+    def counted(path: Path) -> ProtonationTable:
+        read.append(path)
+        return reads(path)
+
+    monkeypatch.setattr(ProtonationTable, "read", staticmethod(counted))
+    monkeypatch.setattr(molview, "_TABLES", Stamped(most=2), raising=False)
+    _scene(bench, FRAMES)
+    _scene(bench, FRAMES)
+    assert len(read) == 1
+    stat = read[0].stat()
+    os.utime(read[0], ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))
+    _scene(bench, FRAMES)
+    assert len(read) == 2
 
 
 def test_ver124_d_a_previewed_files_address_is_stamped_by_that_files_text(bench: Bench) -> None:
