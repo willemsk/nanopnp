@@ -439,6 +439,39 @@ def test_ver119_b_a_run_that_read_another_projects_input_is_read_from_there(
     assert read in _inputs(Session.read(run).document)
 
 
+def test_ver119_b_a_run_of_another_projects_model_is_compared_with_that_model(
+    copied: Solved, tmp_path: Path
+) -> None:
+    # Compared with this project's own model of its name, a run just made read as out of date, and
+    # a change of the model that it did read went unsaid.
+    project = copied.project
+    other = Project.create(tmp_path / "another")
+    other.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+    other.models.choose_physics(TUBE, "poisson")
+    other.models.set_value("physics", TUBE, SALT, 0.7)
+    study = project.path("study", "other")
+    named = yaml.safe_load(study.read_text("utf-8"))
+    named["models"]["physics"] = str(other.path("physics", TUBE))
+    study.write_text(yaml.safe_dump(named), "utf-8")
+    copied.runs = {"another": _run(project, "other"), "own": copied.runs["own"]}
+    assert copied.stale() == set()
+    # A change of the project's own model reaches the runs that read it, and this one is not among
+    # them.
+    changed = {"electrolyte.temperature_K": 310.0}
+    assert copied.runs["another"] not in project.models.impact("physics", TUBE, changed).runs
+    moved = Solved(Project.open(shutil.move(project.root, tmp_path / "again")), copied.runs)
+    moved.project.models.set_values("physics", TUBE, changed)
+    assert moved.stale() == {"own"}
+    other.models.set_value("physics", TUBE, SALT, 0.8)
+    theirs = other.path("physics", TUBE).as_posix()
+    assert [change[:3] for change in moved.read("another").changes] == [("physics", theirs, SALT)]
+    # Gone, it is missing, whatever model of its name the project holds.
+    shutil.rmtree(other.root)
+    [(_, name, _, _, now)] = moved.read("another").refused
+    assert name == theirs
+    assert theirs in str(now).replace("\\", "/")
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
 @pytest.mark.parametrize("far", [("runs",), ("runs", "store")], ids=["runs", "runs-and-store"])
 def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(

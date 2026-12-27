@@ -48,7 +48,7 @@ Pointers: QR-08, QR-13, QR-16, RSK-15, RSK-20, §8.1's Phase 8 gate, §8.4.1, §
 | Decision | Choice | Why/source |
 |---|---|---|
 | **D1. The 56 open review items** | The author's rule: "I would like to fix all those that do not have a clear match with an existing phase or work package, and can be fixed already (i.e., don't have any hard prerequisites which have not been implemented yet)." As read and confirmed: 42 are fixed here, the four among them that need one choice or one look at a drawn screen (REV-8.16-5, REV-8.26-1, REV-8.32-3, REV-p888-1); five wait for the project's re-plan, because each opens with a design round (REV-8.12-7, REV-8.14-3, REV-8.16-4, REV-8.24-3, REV-8.26-2); five are closed with no change, as their reviewers advise; four are carried by a phase's match or a prerequisite that is not built. *Implementation details* gives each item's fix | §8.4.6; `np-ship/phase.md`, step 3. Ruled by the author (RUL-8.19-1, RUL-8.19-4) |
-| **D2. Delivery** | a stack: part 1 (items 1 to 28: the library's and the server's fixes), part 2 (items 29 to 40: the page's fixes), part 3 (items 41 to 47: the tooling of tests and sessions), part 4 (items 48 to 58: the close, with the measurements, the card's attempt, the two walks, the report and the records), bottom to top | About 45 changes cannot be read in one pull request, and one failing fix would hold the release; the changelog note, the report and the stream's page are part 4's (`stack.md`, rule 6). Ruled by the author (RUL-8.19-5; RUL-p986-1) |
+| **D2. Delivery** | a stack: part 1 (items 1 to 28: the library's and the server's fixes), part 2 (items 29 to 40: the page's fixes), part 3 (items 41 to 47: the tooling of tests and sessions), part 4 (items 48 to 59: the close, with two findings of part 1's review fixed first, the measurements, the card's attempt, the two walks, the report and the records), bottom to top | About 45 changes cannot be read in one pull request, and one failing fix would hold the release; the changelog note, the report and the stream's page are part 4's (`stack.md`, rule 6). Ruled by the author (RUL-8.19-5; RUL-p986-1) |
 | **D3. Criterion 7, the speed on a graphics card** | One attempt during the close: once the author says that their other Colab session has ended, part 4 makes the second and last attempt of WP8.15's D10, by REV-258's steps, and the report holds the card's numbers or the second refusal. A miss of a line that gates on the card is D6's. It takes the chore's place | RUL-P8.3-7; it amends RUL-8.15-5's placement. Ruled by the author (RUL-8.19-2) |
 | **D4. A positive value's colour in a saved figure** | A saved figure follows *Charge colours*: blue for a positive value by default, red where the user set it. `export_figure` and `figure` take `positive`, `"blue"` by default; the form passes the look's; `nanopnp project figure` takes `--positive blue|red`; a copied script names it in a constant | REV-p973-1's first lead. Ruled by the author (RUL-8.19-3); the argument's and the option's names decided by the plan |
 | **D5. What is measured again** | Every mark that a kept script measures, on part 4's tree, after every fix, in two runs on the main checkout, in software: the audit marks (K1, K2, `cut`, `words`, K3, K11 and the view area's width) over the nine states files, and the speed and exactness marks (C1, C2, K7, P1 to P3, C3, `bytes`, `redraw`, `cold`, `control`, `big`) over the files that name them. The numbers go to `docs/design/audit/wp8.19.json`. The trial's seventeen marks and WP8.02's name their records, because the trial's screen has left the tree (criterion 1). A criterion that a kept test checks names its test, read from the land's push gate and the ship's run on three platforms | The phase plan's *End-of-phase report*; RUL-8.15-1; `np-ship/phase.md`, step 3; decided by the plan |
@@ -583,6 +583,11 @@ named after its folder, and its other output to a log beside it.
 | The audit marks, `alone: no` | `uv run just web`; `npm ci --prefix $S`; then for each of the nine states files, `$R --kit $G/audit/<name> --states $S/<file> --json --only k1,k2,cut,words,k3,k11 --shots $G/audit/<name>/shots` |
 | The speed and exactness marks, `alone: yes` | `$R --frames $G/speed/<name> --states $S/<file> --marks <marks> --json` for `gallery/views` (`c1,c2,k7,p2`), `physics` (`c1,c2`), `continuum` (`c1,c2,p2`), `continuum` with `--measures fine` (`c1,c2,control,bytes,cold`), `meso` (`c1,c2,p2,redraw,bytes,cold`), `analysis` (`c1,c2,bytes,cold`) and `study` with `--measures big` (`big`); `uv run python $S/exact.py points > $G/speed/points.json`; `$R --kit … --only c3,p1,p3 --points $G/speed/points.json --c3 $G/speed/c3-views.json --json` for `gallery/views`, `--only p1` for `meso` and `molecular`, `--only c3,p3 … --c3 $G/speed/c3-analysis.json` for `analysis`; then `exact.py check <the fixture's run> $G/speed/c3-views.json` and `exact.py analysis $G/speed/c3-analysis.json` |
 
+> **Outcome — how the two are run.** The audit measures K1, K2, `cut` and `words` over six states at a time, and K3 and
+> K11 once a file, as WP8.16 did, so that a run that is stopped goes on where it was. The fixture's run is not built by
+> `render_workbench.py`, which refuses without it: `fixture.sh` makes it first, and the projects `pore`, `fine` and `big`
+> are built before the speed marks are taken alone. `--measures` stands straight after the states file.
+
 ### Work items
 
 Each item of a fix reads its review item's file first and writes the item's status with its commit: `fixed`, with
@@ -771,6 +776,18 @@ without a root are under `src/nanopnp/`.
 
 **Part 4: the close.**
 
+- [x] 59. Two findings that part 1's review left open in older code
+  ([its report](../../code_reviews/wp8.19-2.md), findings 5 and 15), fixed before anything is measured, by the carrying
+  session's decision (the [record](../../../specification/history/wp8.19-the-close.md)'s last NOTE).
+  `gui/workbench/suites/molecular.py:_chain` and `gui/web/molecular.py`: every chain ticked is `all` only where the
+  model's file holds them all, with §5.3.5 and VER-116 (a). `api/project/runs.py:_Now.outside` and
+  `pipeline/run.py:case_project`: a model is the project's own only where the run's case stood in the same project, with
+  §5.3.5 and VER-119 (b). Each is first shown by a failing test. Done when
+  `tests/tier1/gui/test_gui_molecular_side.py` and `tests/tier1/api/test_project_stale.py` pass. **Executor:** main
+
+  > **Outcome — the form had the first fault too.** With `all` over a prepared file that holds some of
+  > the chains, the form ticked every chain of the original file, and a save in Prepare would have brought them back.
+  > Both now read the prepared file's own.
 - [ ] 48. The audit run, handed back as `RUN` (`alone: no`) with *The two runs*' first block (D5); done when
   each of the nine files' results is under `<git common dir>/wp8.19/audit/`. **Executor:** main
 - [ ] 49. The speed and exactness run, handed back as `RUN` (`alone: yes`) with the second block (D5); done when

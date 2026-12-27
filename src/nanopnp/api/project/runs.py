@@ -86,7 +86,13 @@ from nanopnp.io.store import (
     _flush,
     atomic_write_bytes,
 )
-from nanopnp.pipeline.run import check_run, earlier_projects, read_run, recorded_base
+from nanopnp.pipeline.run import (
+    case_project,
+    check_run,
+    earlier_projects,
+    read_run,
+    recorded_base,
+)
 from nanopnp.sweep.collect import (
     DATASET_FILENAME,
     SweepCollectionError,
@@ -861,11 +867,11 @@ class ProjectRuns:
     def _models_now(self, run: Path, now: _Now) -> dict[ModelKind, str]:
         # The project's models a run recorded, by the names they have now. A run whose files
         # refuse each other still names them.
-        files = _manifest_files(run / MANIFEST_FILENAME)
+        files, base = _manifest_files(run / MANIFEST_FILENAME)
         found: dict[ModelKind, str] = {}
         for kind in MODEL_KINDS:
             recorded = files.get(f"models.{kind}")
-            if recorded is None or now.outside(kind, recorded[0]):
+            if recorded is None or now.outside(kind, recorded[0], base):
                 continue
             name = now.named(kind, recorded[0].stem)
             if name is not None:
@@ -893,7 +899,7 @@ class ProjectRuns:
             if f"models.{kind}" not in files:
                 continue
             recorded = files[f"models.{kind}"][0]
-            if now.outside(kind, recorded):
+            if now.outside(kind, recorded, run.base):
                 name, location = self._relative(recorded), recorded
             else:
                 held = now.named(kind, recorded.stem)
@@ -1247,7 +1253,7 @@ def _varied_study(plan: Path) -> str | None:
 
 def _solved_study(run: Path) -> str | None:
     # The study whose file a run's record names as its case, None where it names another file.
-    case = _manifest_files(run / MANIFEST_FILENAME).get("case")
+    case = _manifest_files(run / MANIFEST_FILENAME)[0].get("case")
     return None if case is None else _study_at(str(case[0]))
 
 
@@ -1418,24 +1424,40 @@ def _recorded(run: Path) -> _Recorded:
     return _RECORDED(run, _read_recorded)
 
 
-def _read_files(manifest: Path) -> dict[str, tuple[Path, str]]:
+# The files a manifest records, by role, and the folder its case's paths were read against.
+type _ManifestFiles = tuple[dict[str, tuple[Path, str]], Path | None]
+
+
+def _read_files(manifest: Path) -> _ManifestFiles:
     inputs = _json_opened(manifest).get("inputs")
-    return _files(inputs if isinstance(inputs, dict) else {})
+    inputs = inputs if isinstance(inputs, dict) else {}
+    return _files(inputs), recorded_base(inputs)
 
 
-_MANIFEST_FILES: Stamped[dict[str, tuple[Path, str]]] = Stamped(most=KEPT_RUNS)
+_MANIFEST_FILES: Stamped[_ManifestFiles] = Stamped(most=KEPT_RUNS)
 
 
-def _manifest_files(manifest: Path) -> dict[str, tuple[Path, str]]:
+def _manifest_files(manifest: Path) -> _ManifestFiles:
     # One that does not open now names no file, and is opened again at the next ask.
     try:
         return _MANIFEST_FILES(manifest, _read_files)
     except OSError:
-        return {}
+        return {}, None
 
 
 # A file's digest, kept while its stamp stands: a trajectory takes seconds to hash.
 _DIGESTS: Stamped[str] = Stamped()
+
+
+def _stood_at(model: Path, base: Path | None) -> bool:
+    # Whether the project a recorded model stands in, by its folders' names, is the one that the
+    # run's case stood in.
+    root = model.parents[2]
+    of_case = case_project(base)
+    if of_case is not None and (not of_case.is_dir() or (of_case / PROJECT_FILENAME).is_file()):
+        return root == of_case
+    # The case's folder names no project: one there still, in no project, is a file beside it.
+    return not model.is_file() or (root / PROJECT_FILENAME).is_file()
 
 
 # The project as the runs of one call are compared with it: each model, study and parameter set
@@ -1445,7 +1467,7 @@ class _Now:
         self._folder = folder
         self._places = {kind: (folder.root / item_folder(kind)).resolve() for kind in MODEL_KINDS}
         self._names: dict[tuple[ModelKind, str], str | None] = {}
-        self._outside: dict[tuple[ModelKind, Path], bool] = {}
+        self._outside: dict[tuple[ModelKind, Path, Path | None], bool] = {}
         self._models: dict[tuple[ModelKind, Path], _Read | str] = {}
         self._digests: dict[Path, str | None] = {}
         self._paths: dict[str, frozenset[str]] = {}
@@ -1456,15 +1478,16 @@ class _Now:
             self._names[kind, name] = self._folder.now_named(kind, name)
         return self._names[kind, name]
 
-    def outside(self, kind: ModelKind, path: Path) -> bool:
-        # Whether a model file a run recorded is one beside the project, such as a shared one its
-        # study names by its path, and no model of the project or of where the project stood.
-        if (kind, path) not in self._outside:
-            self._outside[kind, path] = path.parent != self._places[kind] and (
-                not in_item_folder(kind, path)
-                or (path.is_file() and not (path.parents[2] / PROJECT_FILENAME).is_file())
+    def outside(self, kind: ModelKind, path: Path, base: Path | None) -> bool:
+        # Whether a model file a run recorded is one beside the project, such as a shared one or
+        # another project's that its study names by its path, and no model of the project or of
+        # where the project stood. ``base`` is the folder the run read its case's paths against.
+        asked = (kind, path, base)
+        if asked not in self._outside:
+            self._outside[asked] = path.parent != self._places[kind] and (
+                not in_item_folder(kind, path) or not _stood_at(path, base)
             )
-        return self._outside[kind, path]
+        return self._outside[asked]
 
     def model(self, kind: ModelKind, location: Path) -> _Read | str:
         # What a study merges of a model's file, with the digests of the file and of the model it
