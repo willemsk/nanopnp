@@ -668,7 +668,7 @@ without a root are under `src/nanopnp/`.
   assembly* beside *PDB ID*, and the kept height in the box *Centre, z*, with the guide's page on Molecular (D11);
   done when `tests/tier1/gui/test_gui_molecular_side.py`, `web/tests/suites/molecular.test.ts` and
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 25. `cli/workbench.py:_gui`: the built page looked for before a project is made; and `cli/sweeping.py` with
+- [x] 25. `cli/workbench.py:_gui`: the built page looked for before a project is made; and `cli/sweeping.py` with
   `sweep/cluster.py`: `sweep collect` with no `--store`, with VER-123 (h) amended in the same commit, each first
   shown (D8; leads 11 and 13); done when `tests/tier1/cli/test_cli.py` and
   `tests/tier1/sweep/test_sweep_script.py` pass. **Executor:** main
@@ -796,6 +796,9 @@ without a root are under `src/nanopnp/`.
     - `nanopnp project fetch` and `Project.inputs.fetch` take a biological assembly (`--assembly`) and a file from the
       OPM database (`--source opm`), and `nanopnp --env` prints OPM's address, `NANOPNP_OPM_SERVER`.
     - `nanopnp prepare --keep-height`, and `keep_height` of `orient_pore`, keep the height that a file came with.
+    - `nanopnp sweep collect` no longer takes `--store`, which it never read. A cluster script written earlier calls it
+      with the option: take it out of the script's last command, or write the script again.
+    - `nanopnp gui <new folder>` makes no project where the front end is not built.
 
 ### Verification
 

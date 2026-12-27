@@ -115,7 +115,7 @@ def slurm(  # noqa: PLR0913
         *(f"#SBATCH --{_option(each)}" for each in directives),
     ]
     run = _run_command(plan_file, store=store, runs=runs)
-    collect = _collect_command(plan_file, store=store)
+    collect = _collect_command(plan_file)
     submission = [
         "#!/bin/bash",
         f"# Submit the {len(plan.points)} points of the sweep {label}, wave by wave, then collect.",
@@ -216,7 +216,7 @@ def shell(
             f'{run} --wave {wave} --workers "$WORKERS" || status=$?',
         ]
     lines += [
-        f"{_collect_command(plan_file, store=store)} || status=$?",
+        f"{_collect_command(plan_file)} || status=$?",
         'exit "$status"',
     ]
     return {out.resolve(): _text(lines)}
@@ -247,11 +247,8 @@ def _run_command(plan_file: Path, *, store: Path, runs: Path | None) -> str:
     return shlex.join(words)
 
 
-def _collect_command(plan_file: Path, *, store: Path) -> str:
-    plan = str(plan_file.resolve())
-    return shlex.join(
-        ["nanopnp", "sweep", "collect", plan, "--store", str(store.resolve()), "--csv"]
-    )
+def _collect_command(plan_file: Path) -> str:
+    return shlex.join(["nanopnp", "sweep", "collect", str(plan_file.resolve()), "--csv"])
 
 
 def _text(lines: Sequence[str]) -> str:

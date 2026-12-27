@@ -99,7 +99,7 @@ def test_ver123_each_wave_is_an_array_counted_from_zero_after_the_one_before(
         *("--index", "$((WAVE_FIRST + SLURM_ARRAY_TASK_ID))"),
     ]
     assert _command(collector, "collect") == [
-        *("nanopnp", "sweep", "collect", plan_file, "--store", store, "--csv"),
+        *("nanopnp", "sweep", "collect", plan_file, "--csv"),
     ]
 
 
@@ -175,7 +175,7 @@ def test_ver123_a_working_folder_slurm_cannot_be_given_is_refused_and_a_paths_sp
         *(str(spaced / "plan.json"), "--store", str(spaced / "store")),
         *("--runs", str(spaced / "runs")),
     ]
-    assert collect[3:6] == [str(spaced / "plan.json"), "--store", str(spaced / "store")]
+    assert collect[3:] == [str(spaced / "plan.json"), "--csv"]
     assert f"'{spaced / 'submit.member.sbatch'}')" in submit
     assert f"'{spaced / 'submit.collect.sbatch'}')" in submit
 
@@ -247,7 +247,7 @@ def test_ver123_the_shell_script_runs_every_wave_goes_on_after_one_fails_and_kee
             ]
             for wave in range(3)
         ),
-        ["nanopnp", "sweep", "collect", *shared, "--csv"],
+        ["nanopnp", "sweep", "collect", shared[0], "--csv"],
     ]
     assert script.endswith('\nexit "$status"\n')
 
