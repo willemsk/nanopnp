@@ -47,8 +47,7 @@ Each open stream keeps its own page (§8.4.4).
 - **The paper's figure data** (D6; BC8); **verdicts at each design round and digest** (AJ8;
   RUL-P8.3-5); **whether shapes replace the sketcher**, at
   Phase 10's round (BC14).
-- E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; the redraw's GPU run
-  (REV-258); rulings on a cycle (H6) or drift (I4).
+- E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; rulings on a cycle (H6) or drift (I4).
 - **OPN-04**, the mutation list; **OPN-08**, v1.0's contents (BA6); the customised PDB2PQR (BA9); the PlyAB files
   (OPN-03); a second pore's data (BC19); QR-10's observer (AW2).
 

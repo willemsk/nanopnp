@@ -69,8 +69,16 @@ Mol* 5.13.1 refines a still picture over several frames (its temporal multisampl
 255 ms on `pore`, five in a row, and the page takes up a map's answer between them: 7 of 20 clicks on Meso's charge map
 were drawn after more than 1 s, though the answer was there after 0.15 s. With the refinement switched off in the built
 page, those clicks took 415 ms. After the package's reviews 5 clicks of 20 took more than 1 s, and neither the
-profile nor the trial was repeated. How long a frame takes on a graphics card is not measured (REV-258).[^plan] [verified]
+profile nor the trial was repeated.[^plan] [verified]
+
+**The order of the reads decides it (WP8.19).** A click asks the server for eight reads, answered one at a time in no
+order. Where the molecule's scene was answered before the map's marks, Mol* began to draw, held the page, and the marks
+waited: about 1 s, against 0.1 s the other way round. The marks are now read first, and the molecule beside Meso's map
+last. In software, over 20 clicks with the molecule drawn, the map's next draw went from 979 ms at the 95th percentile
+to 98 ms. On a Tesla T4 through ANGLE on OpenGL it takes 92.8 ms, and the molecule's next frame 925 ms on Colab's two
+cores. Through Vulkan the browser takes the molecule's context, for a cause not known (REV-8.19-6).[^card] [verified]
 
 [^plan]: WP8.15's plan, `docs/plans/phase-8/wp8.15-the-performance-package.md`: *Grounding* under D1, D3 and D5, the
     "As built" notes of items 8 to 10, and the Outcome under item 2's marks.
 [^measures]: `docs/design/audit/wp8.15.json`: `before` and `after`, `bytes`; and `contexts`.
+[^card]: `docs/project/review/REV-258.md`, *The redraw: a fault, fixed* and *Met on the card*.

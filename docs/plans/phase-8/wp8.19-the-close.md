@@ -1,6 +1,18 @@
 # WP8.19 — The close of Phase 8: the open items fixed, every mark measured again, the end-of-phase report and v0.9.0
 
-**Status: planned, not started.** 26 December 2026. Written by Fable 5.2 at high effort, for the package's signals,
+**Status: delivered, 27 December 2026.**
+
+*Delivered.* A stack of four. Parts 1 to 3 fix 42 of the 56 open review items in the library, the page and the tooling,
+with the leads each verified first; the other fourteen are closed or carried (RUL-8.19-1, RUL-8.19-4). Part 4 measures
+every mark again, and all hold: K1 to K4 and K11, the speed marks, C3, the bytes and the widths, in
+[the audit](../../design/audit/wp8.19.json), with its walks of [the criteria](../../design/audit/wp8.19-criteria.md)
+and [the ledger](../../design/audit/wp8.19-ledger.md). Criterion 7 is met on a Tesla T4 (REV-258). One miss of K3, a
+residue taken wrongly, was a fault of the workbench, found and fixed (REV-8.19-7). The *End-of-phase report* is in
+[the phase plan](phase-8-the-workbench-rebuilt.md#end-of-phase-report). *Live:* the phase plan's WP8.19 entry holds the
+constraints. *Left to the ship:* the three platforms, QR-07's whole solve, the fold, `CITATION.cff`, and v0.9.0's wheel in
+the three install pages. *Verified by* VER-45, VER-48, VER-78, VER-102, VER-111 to VER-126 where the fixes reach them.
+
+*Planned* 26 December 2026. Written by Fable 5.2 at high effort, for the package's signals,
 under `/np-carry`: one planning helper on that model, resumed over four rounds of the author's answers; the review's
 fixes by Opus 5.6 at high, the author's choice ([the review](../../code_reviews/wp8.19.md)); the build's and the
 ship's helpers on the models their files set. Lanes where they pay and a stack of linked pull requests, by
@@ -855,9 +867,9 @@ without a root are under `src/nanopnp/`.
   > that the item recommended would not have helped and was not built.
   > K3 and K11 hold again on both suites, 114 actions of 114. No markup, style or word changed, so no other mark was
   > taken again.
-- [ ] 57. The *End-of-phase report* in the phase plan, each line with its number, its command or its record
+- [x] 57. The *End-of-phase report* in the phase plan, each line with its number, its command or its record
   (D13); done when the code and review say so. **Executor:** main
-- [ ] 58. `changelog.d/wp8.19.md`, with `sweep collect`'s option gone and `state.get` by project among its lines;
+- [x] 58. `changelog.d/wp8.19.md`, with `sweep collect`'s option gone and `state.get` by project among its lines;
   the knowledge notes with their log entries (OPM's files and frame; what
   the close measured), `docs/plans/phase-8/current.md` and the hand-off (D13); done when the land's push gate
   passes. **Executor:** main
@@ -901,7 +913,7 @@ without a root are under `src/nanopnp/`.
       reach the guided route's card, the status line and a form's switches. A table's chevron follows *Reduced motion*. A column
       headed *Figure* reads *Value* (item 53).
   - The guide's pictures of Analysis, Continuum and Meso show the map's earlier column, and those of a built tool's form
-    the heading *Figure*: they are taken again.
+    the heading *Figure*: they are taken again. Of the eight pictures these three alone showed either.
   - For the ship: `README.md`, `docs/getting-started.md` and `docs/guide/workbench.md` install v0.8.0's wheel. Its commit
     that folds the notes names v0.9.0's in all three, because the merge publishes that wheel and an earlier change would
     point at nothing (RUL-8.04-3).

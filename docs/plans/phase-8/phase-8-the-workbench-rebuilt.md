@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.18 and WP8.20 to WP8.32. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress, its last package delivered and not yet shipped. Delivered: WP8.01 to WP8.32. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -216,19 +216,7 @@ WP8.13 a library change that moves a screen is made in both shells.
 - **WP8.16 — The audit and polish.** Delivered 24 December 2026, [the plan](wp8.16-the-audit-and-polish.md). Live: VER-88 (e) reads every literal text of two words or more under `gui/`, and the kit's mark `words` every state, so a later screen's texts are held as they are written (WB-52); a library message reaches a screen through `gui/web/fields.py:plain` with the look, which puts a field's label for its case path and each number in the unit shown; every number a screen shows goes through `Look.text`, `Look.unit` or `Look.display`, and every form through `ServedForm.shown_in`, so WP8.17's and WP8.18's screens follow *Units* (WB-149); a box of a case path in M or e names in `reads` the unit a bare number is read in; `core.quantities.in_si` holds the conversions (QR-13); a stage recorded with new figures shows them in *Record* with no further code, a unit read from the key's suffix (WB-148); a strip's tool with a `menu`, a scene's switch with an `icon` and an action's `beside`, plugin interface version 0; a difference of two runs is a `DifferenceGrid` of cells of two sizes, at most 750,000, its colours centred on zero by `plot.data.map_scale`'s `centred` on the map and in a saved figure (§5.3.5; RUL-8.16-16). The audit's 203 states and the ledger's walk are in `docs/design/audit/wp8.16.json`, `wp8.16-criteria.md` and `wp8.16-ledger.md`, which the close reads (criteria 4 and 14). REV-8.15-2 is changed and measured again by the close; REV-8.16-2 waits for the next change of Analysis's maps, REV-8.16-3 for a chore, and REV-8.16-6, a typed number that a key may lose in a tool's form, for Phase 8. REV-8.16-4, customising every aspect of a plot, is the author's and has no package yet; REV-8.24-3 is beside it. REV-8.16-5, a difference on a logarithmic scale, is the author's too.
 - **WP8.17 — The guided route and the full guide.** Delivered 26 December 2026, [the plan](wp8.17-the-guided-route-and-the-full-guide.md). Live: `gui/web/route.py` reads each step's control, state and refusal from the project, so a later change of a lit control changes its step there, and VER-126 (i) and (l) fail where the control is gone; `Project.first_study` is the one call behind every start from a structure (WB-151), and `structure.orient.chain_group` gives a file's point group; an empty table, plot, map or molecule holds the button of its scene's `leads_to` or its form's, and `test_gui_scenes.py:NOTHING_MISSING` lists the ones that ask for nothing, so WP8.18's screens do so too; a suite registers what it holds by an item's name through `Opened.follows` and by a folder through `Opened.forgets`, which the tests walk; `ProjectFile.deleted` lists the deleted studies whose runs are kept, and `ProjectStorage.clear_deleted` alone removes them (WB-153); `io.defaults.VALIDATED_CORRECTIONS` is what a new physics model and *Reset* write (WB-154); a tool state's `held`, plugin interface version 0; every write of a page carries the mark of the project that it laid out, in `X-Nanopnp-Made` (RUL-8.17-9); `structure.read.load_universe` alone turns a reader's error into a refusal; the guide's pages under `docs/guide/workbench/`, to which WP8.18 adds the composer's; and the kit's project `empty`. REV-240, REV-241, REV-242, REV-249, REV-8.08-1 and REV-8.08-3 are fixed.
 - **WP8.18 — The composer's tool.** Delivered 26 December 2026, [the plan](wp8.18-the-composers-tool.md), a stack of two. Live: `physics.terms` names a coupled model's terms, keyed only when set, and a list equal to its base is the base; `physics/registry.py`'s `controls` and `composed` hold the rules once, and the solve, the chips and the refusals read them (QR-13), so a new term or switch gets its chip with no code in a screen; `Registrar.term` is the door for a single term, one name one term across packages, and a variant whose added term can never fit its base is refused (RUL-8.18-3); a composed model takes `numerics.continuation: none` alone (NUM-18); each switch of terms stands at the equation it changes and in no form (WB-157), so a link to one goes through `data-control` in the view; every force that the solve applies is named under the momentum (WB-158); `scenes.equations`' chips, offers and unsolved cards, plugin interface version 0; the renderer's servers marked `terms` hold a package of two terms (`composer_terms.py`). A term that the user writes is REV-8.18-1, the project's re-plan's; the form's hidden status, which keeps the words of a note that has gone, is REV-8.18-2, a chore's.
-
-### WP8.19 — The close
-
-[The plan](wp8.19-the-close.md), a stack of four (RUL-8.19-5). It fixes every open review item that matches no
-existing phase or package and can be fixed already, 42 of the 56, in the library, the page and the tooling
-(RUL-8.19-1, RUL-8.19-4); among the fixes, a saved figure follows *Charge colours* (RUL-8.19-3), a difference offers
-two scales (RUL-8.19-6), the undo history holds at most 1 GB (RUL-8.19-7), and the fetch by PDB ID takes a
-biological assembly and offers OPM as a second source (RUL-8.19-8). It closes or carries the other fourteen items
-and each open decision, runs each mark again on its own tree after the fixes, makes the one attempt left at the
-graphics card's measure (RUL-8.19-2), writes the report, folds the notes and sets the release; its top pull request
-is a draft until three platforms pass (RUL-P7.1-5). `/np-ship phase 8` ships it, and its merge takes `v0.9.0`. Its
-report names `/np-plan project` among the next steps, which reads
-[the audit's input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-13).
+- **WP8.19 — The close.** Delivered 27 December 2026, [the plan](wp8.19-the-close.md), a stack of four (RUL-8.19-5). 42 of the 56 open review items fixed, each mark measured again in [the audit](../../design/audit/wp8.19.json), criterion 7 met on the card (RUL-8.19-9; REV-258), and the *End-of-phase report* below. Live: a saved figure follows *Charge colours* through `positive` (RUL-8.19-3); a difference offers two scales (RUL-8.19-6); the undo history holds 1 GB (RUL-8.19-7); a plugin's `state.get` is held by project, and `state.shared` for them all; Lumino's repair is `web/patches/`, applied at each install, until its pull request is taken (REV-8.16-3); a box that finds its choice by typing goes through `Form.tsx:SearchControl`, which holds a value read while a text is typed (VER-125 (q)); a map's marks are read before the molecule beside it; `nanopnp prepare --keep-height` and a file from OPM keep the file's height (RUL-8.19-8). `/np-ship phase 8` adds the platforms, QR-07's whole solve and the fold, and its merge takes `v0.9.0`. Then `/np-plan project` (RUL-P8.4-13).
 
 ## Open decisions
 
@@ -259,7 +247,7 @@ report names `/np-plan project` among the next steps, which reads
 | A verdict on each package's digest of its screens (§8.4.4), a suite's beside today's (RUL-P8.3-5) | WP8.04 to WP8.10, WP8.12, WP8.14 to WP8.18, WP8.20 to WP8.29, WP8.32 | The package waits |
 | A measured current–voltage file, if the author wants one beside the paper's measured currents already kept | WP8.24 | The paper's measured currents serve, and a made-up file tests the residuals |
 | A ruling on each thing today's shell does that the rebuilt one lacks | WP8.13 | Today's shell stays |
-| The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1), and the author's word that their other Colab session has ended | WP8.19, which makes WP8.15's card measure in one attempt (RUL-8.19-2) | The software marks gate alone; the report says that the card's speed is not measured (REV-258) |
+| The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1), and the author's word that their other Colab session has ended | WP8.19, which makes WP8.15's card measure in one attempt (RUL-8.19-2) | Given while WP8.19 was built, with up to three runs more to check a fix (RUL-8.19-9). The card was measured on 27 December in two runs, and criterion 7 is met (REV-258) |
 | Merges | Each package | It waits |
 | Nothing more for WP8.30: no screen changes, so no digest | WP8.30 | — |
 | Rulings at WP8.31's plan: where your own library lives, and which presets ship | WP8.31 | Given on 21 December 2026 (RUL-8.31-1 to RUL-8.31-3) |
@@ -422,18 +410,222 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
 
 ## End-of-phase report
 
-The close fills it, each number run again on its own tree by the kept scripts:
+Measured on the close's own tree on 27 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, on the
+sessions' container of four cores, at 1440 × 900 unless a state names its own size. Every mark's number, by view and by
+file, is in [the audit](../../design/audit/wp8.19.json), and no solve was timed. The commits:
 
-- the trial's seventeen marks, each with its number, machine and renderer string, and WP8.02's;
-- criteria 2 to 8 on the rebuilt workbench: each mark's number by screen, machine and renderer string;
-- the criteria's walk: passes, fails and not applicable, and each repair, by option or by patch;
-- the T4's control beside the map's drag and zoom, the charge map's redraw, and the compute units spent;
-- the list of what today's shell did, each line present or dropped, with its ruling;
-- the versions shipped: React, React Aria Components, Lumino, plotly.js, Mol*, vtk.js, and Chromium measured;
-- the front end's hand-written lines, the host's and each plugin's, each built size and the wheel's;
-- the plugin interface's version and its breaks since WP8.03;
-- the author's verdicts: the three design rounds, the five comparison digests and the other screens' digests;
-- the audit's ledger: each finding fixed, dropped or carried, with its package or ruling;
-- criteria 14 to 20 and 22 to 24, each with its number, machine and test;
-- the platform legs' tests and times;
-- the phase's cost, from the pull requests' **Measured** lines, against the estimate.
+- K1, K2, `cut`, `words` and the view area's width: `1b56aeb`. No markup, style or word changed between it and `f7e094f`.
+- C1, C2, K7, P2, `bytes`, `redraw`, `cold` and `big`: `633ae41`, with nothing else running.
+- K3, K11, and Analysis's C3 and P3: `f7e094f`. Item 60 changed code after it, and the marks that it reaches were taken
+  again.
+- The card's: `633ae41`, on a Colab Tesla T4.
+
+A number that only a record holds names its record. Four things are the ship's, and this report does not hold them: the
+three platforms (criterion 13), QR-07's whole solve, the fold of the notes, and `CITATION.cff` (`np-ship/phase.md`,
+steps 3 to 5).
+
+- **The trial's marks** (a record: [the trial's report](../../design/trial/report.md); WP8.01, 5 December). The trial's
+  screen left the tree at WP8.01's ship, so its seventeen marks were not run again. Fifteen passed. C2 missed on Plotly:
+  its pan and zoom took 172 ms at the 95th percentile against 100 ms in software, and 266 ms against 33 ms on the T4. K4
+  missed on Plotly's `mesh3d` route alone, as the author ruled (REV-8.01-2). The machines were the container
+  (`ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`) and the T4
+  (`ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)`).
+
+- **WP8.02's marks** (a record: [its report](../../design/trial/map-report.md); 6 December). A canvas of the project's own
+  and vtk.js both met every mark in software. On the T4 the drag met 33 ms on both, at 29.7 and 29.9 ms, and the zoom took
+  about 47 ms on every route that did not redraw inside a step.
+
+- **The audit marks** (criterion 4), over the 228 states of the nine states files:
+
+  | Mark | Runs | Failing |
+  |---|---|---|
+  | K1, no axe-core violation of an A or AA rule | 454 | 0 |
+  | K2, the project's measures of contrast and target size | 908 | 0 |
+  | `cut`, no text cut in its box | 908 | 0 |
+  | `words`, no refused word on a screen | 228 | 0 |
+  | K3, every action by keys alone, in both themes | 440 | 0 |
+  | K11, the dock's structure and its keys, by file | 9 | 0 |
+
+  K3's 440 actions are the walk of all nine files at `f7e094f`. At its first taking, at `1b56aeb`, it missed one: a
+  residue typed in Molecular's *Charge edit* was taken wrongly, once in twelve runs, because the box kept the residue that
+  it held. This was a fault of the workbench, and it could have changed a solved field unseen. Item 60 found the cause and
+  fixed it for every box that finds its choice by typing (REV-8.19-7; VER-125 (q)). K3 was then taken again on Molecular
+  and Study, the two suites that have such a box, and all 114 actions hold.
+
+- **The speed marks in software** (criterion 6). Each time is a 95th percentile, except C1, which is the slowest of five
+  fresh pages, and the view named is the slowest:
+
+  | Mark | Line | Slowest view | Number |
+  |---|---|---|---|
+  | C1, a map first draws | 5,000 ms | Physics, 109,694 triangles | 1,807 ms |
+  | C2, the drag and the zoom together | 100 ms | Analysis | 60.9 ms |
+  | K7, a typed cut redraws | 200 ms | the shared views | 77.6 ms |
+  | P2, a vertex follows | 100 ms | the shared views | 30.8 ms |
+  | P1 and P3, Mol* and a 3D view built once through a move | once | every view that draws one | once |
+
+  On the shared views' map of 438,776 triangles the first draw takes at most 1,184 ms and the drag with the zoom 45.7 ms.
+  Two further measures gate nothing. The big project, of 1,000 solved points and 50 studies, is ready within 5.6 s, opens
+  a view within 1.2 s and answers a change within 595 ms, inside each of RUL-8.15-4's targets.
+
+- **The speed on a graphics card** (criterion 7; a Tesla T4, driver 580.82.07). At the 95th percentile:
+
+  | Step | Number | Line | Beside it |
+  |---|---|---|---|
+  | The drag | 28.8 ms | 33 ms | the empty page's drag, 28.7 ms |
+  | The zoom | 46.3 ms | none: the empty page's zoom is over 33 ms (RUL-P8.3-7) | the empty page's zoom, 45.3 ms |
+  | The charge map's redraw | 92.8 ms | 200 ms | in software, 92.6 ms |
+
+  The drag, the zoom and the empty page were drawn through Vulkan and the redraw through OpenGL, because through Vulkan
+  the browser takes the molecule's graphics context (REV-8.19-6). The two runs of the day took 0.04 and 0.05 of a Colab
+  compute unit. The first gave a redraw of 814.5 ms, whose cause was mended before the second (REV-258). Two of the runs
+  that RUL-8.19-9 allows were not used.
+
+- **Exact values** (criterion 8, C3). The largest difference is 0 over the shared views' 20 probes, 20 points under the
+  pointer and three cuts of 400 points, and over Analysis's 20 map probes, its cut of 400 points, 100 probe values, 5
+  quantities and 45 section values. Each text, name and unit is equal too.
+
+- **The bytes a mark sends** (criterion 16). On 108,052 triangles, whose scene is 2.24 MB, a probe reads 1.2 kB and no
+  scene, and a part or a band 41 kB. A pick on Meso reads 36 kB of 1.04 MB, and a cut on Analysis 36 kB of 110 kB. No step
+  sends an array of the mesh again.
+
+- **The views' width** (criterion 15): 802 px at 1280 × 800 and 1,228 px in focus mode, against 760 and 1,200 px.
+
+- **The criteria's walk** (K4; [the walk](../../design/audit/wp8.19-criteria.md)): of WCAG 2.2's 55 A and AA criteria 46
+  pass, none fails and 9 are not applicable. The walk found eight faults, on 1.4.4, 1.4.10, 1.4.12 and 2.4.7 and in the
+  changed values' table, each mended with a test in the workbench's own code. One gap in a dependency is repaired by a
+  patch: Lumino's drag of a tab in a scrolled bar (`web/patches/@lumino+widgets+2.11.0.patch`; REV-8.16-3), whose pull
+  request is the author's to send. The trial's report gives the repairs made by a library's own options.
+
+- **What the workbench before it did** (criterion 3; a record: [the list](what-todays-workbench-does.md), WP8.13's D1).
+  Of its 52 lines, 44 were present in the rebuilt workbench. Three were restored: the licence in *About*, *Modified only*,
+  and a suite's message that its plugin did not load. Two were kept by the author, the user's own colour themes
+  (RUL-8.13-1) and the store's size with its clean-ups (RUL-8.13-2). One was built by WP8.27, and two left by a ruling.
+  The older workbench has left the tree.
+
+- **The audit's ledger** (criterion 14; [the walk](../../design/audit/wp8.19-ledger.md)): of 125 lines 111 hold, 12 hold by
+  a ruling that takes the place of a fix or moves it, and 2 were fixed in the walk. None is open.
+
+- **The versions shipped:** React 19.3.1, React Aria Components 1.23.0, Lumino's widgets 2.11.0 with the patch above,
+  plotly.js 4.3.1, Mol* 5.13.1 and vtk.js 38.2.13, measured in Chromium 159.0.8154.112.
+
+- **The sizes,** on `26e127d`. The wheel is 6,260,167 bytes and the built page 13,146,075. The host has 18,702
+  hand-written lines (`.ts`, `.tsx` and `.css` under `web/src`), and each plugin:
+
+  | Plugin | Lines | Built bytes |
+  |---|---|---|
+  | views | 11,878 | 10,877,244 |
+  | study | 1,065 | 21,524 |
+  | library | 987 | 19,269 |
+  | console | 950 | 20,014 |
+  | analysis | 437 | 6,583 |
+  | about | 127 | 3,588 |
+  | molecular | 84 | 1,163 |
+  | meso | 69 | 873 |
+  | continuum | 66 | 814 |
+  | physics | 54 | 783 |
+
+- **The plugin interface** is version 0, and may change until v1.0 (RUL-P8.3-6). The changelog's notes name each break
+  since WP8.03 under **Changed** or **Removed**: `Form` and what it writes (WP8.04), `Tool.pane` (WP8.06), a number field's
+  `set` and a served tool's `states`, which answers for every item (WP8.20), a map's bar and its values, which are in the
+  bar's coordinate (WP8.21), and a field's help behind its (i) symbol, with a served form's `tips` gone (pull request
+  1044). Every other change adds to it.
+
+- **The author's verdicts** ([the records](../../design/reviews/)):
+
+  | What | Verdict |
+  |---|---|
+  | The frame's design round (WP8.04) | layout A preferred at both widths, B and C rejected; the 20 cards of the built frame kept |
+  | Analysis's design round (WP8.12) | layout B, with tiles one command away; the built screens 10 of 13 kept, 3 changed |
+  | The composer's design round (WP8.18) | the working cut and the builder's column together; the built screens 10 of 10 kept |
+  | The project tree and the library's round (21 December) | the project map and the Library suite preferred, two boards borrowed from, one rejected; the built screens 6 of 6 kept |
+  | The five suites moved, beside the older screens | Physics 2 of 13 kept and 11 changed; Continuum 7 and 7 of 14; Molecular 15 of 15 kept; Meso 12 of 14 kept, and the 90th percentile chosen for the charge map; Study 14 of 15 kept |
+  | The guided route (WP8.17) | 16 of 16 kept |
+
+  Every change marked was built in its package or recorded as a review item. The other digests are in the same folder. Three
+  screens of this package were chosen by the main session on the author's delegation, and wait for the author's look (pull
+  request 1105): the map's column, Analysis's narrow tree, and a long list in a table's cell.
+
+- **The review items** (§8.4.6). None is open. Ten items that this phase raised go to `/np-plan project`:
+  REV-8.12-7, REV-8.14-3, REV-8.16-4, REV-8.18-1, REV-8.19-2, REV-8.19-4 to REV-8.19-6, REV-8.24-3 and REV-8.26-2.
+  REV-8.19-1 waits for Phase 11, REV-8.05-2 for Phase 10, REV-p945-1 for the first change that shows a WebGL view in the
+  bottom panel, and REV-p1090-1 for the author.
+
+- **PARDISO against UMFPACK** (`docs/project/speed-up.json`; a record of WP7.16, which this phase did not run again).
+  `pardiso.against_umfpack` gives 0.54 for the solve's time. It was measured at WP7.16 on one machine of four cores, 834.5
+  against 1,534.9 s, and it stands. The UMFPACK run that it was divided by is no longer in the file: the ship of Phase 7
+  replaced `whole` with a run on 24 cores of another processor, 1,267 s. The file's `pardiso` and `whole` therefore cannot
+  be compared, and the quotient of the two, 0.66, means nothing. `nanopnp.validation.speedup` works the ratio out again
+  when either is run, and compares no time between two machines.
+
+- **The phase's cost,** from the sessions' own logs (`.claude/measures/`) and, before WP8.04,
+  from the pull requests' **Measured** lines. A log is written at each land, so a ship's last minutes are in none:
+
+  | Package | Pull requests | Sessions | Agent hours | Touches |
+  |---|---|---|---|---|
+  | WP8.01 | 734, 747 | 1 | 6.3 | 9 |
+  | WP8.02 | 756, 758 | 1 | 3.9 | 6 |
+  | WP8.03 | 765, 767 | 1 | 2.1 | 4 |
+  | WP8.04 | 768, 772 | 1 | 10.6 | 15 |
+  | WP8.05 | 783, 787 | 4 | 13.5 | 23 |
+  | WP8.06 | 794, 796 | 2 | 7.8 | 12 |
+  | WP8.07 | 802, 810 | 1 | 6.4 | 7 |
+  | WP8.08 | 813, 816 | 2 | 10.6 | 12 |
+  | WP8.09 | 825, 829 | 2 | 11.7 | 14 |
+  | WP8.10 | 833, 835 | 2 | 6.2 | 10 |
+  | WP8.11 | 847, 850 | 1 | 1.9 | 6 |
+  | WP8.20 | 858, 860 | 1 | 8.0 | 8 |
+  | WP8.21 | 862, 864 | 1 | 6.9 | 7 |
+  | WP8.22 | 867, 869 | 2 | 8.4 | 13 |
+  | WP8.12 | 873, 876 | 3 | 14.7 | 29 |
+  | WP8.13 | 884, 886 | 1 | 6.6 | 11 |
+  | WP8.23 | 891, 896 | 1 | 5.2 | 9 |
+  | WP8.30 | 897, 899 | 2 | 9.1 | 24 |
+  | WP8.24 | 902, 904 | 1 | 4.4 | 6 |
+  | WP8.25 | 908, 911 | 1 | 6.2 | 7 |
+  | WP8.14 | 920, 926 | 1 | 7.0 | 11 |
+  | WP8.26 | 933, 935 | 1 | 5.8 | 6 |
+  | WP8.27 | 942, 949 | 1 | 6.9 | 11 |
+  | WP8.31 | 956, 960 | 1 | 3.5 | 6 |
+  | WP8.32 | 963, 989 | 2 | 10.3 | 16 |
+  | WP8.28 | 1011, 1016, 1018 | 1 | 8.2 | 11 |
+  | WP8.29 | 1030, 1037, 1038 | 1 | 5.8 | 8 |
+  | WP8.15 | 1047, 1049, 1050, 1052 | 2 | 12.9 | 9 |
+  | WP8.16 | 1056, 1062, 1064, 1067, 1071 | 4 | 13.4 | 18 |
+  | WP8.17 | 1079, 1084, 1086, 1089 | 3 | 11.2 | 13 |
+  | WP8.18 | 1095, 1098, 1099 | 2 | 6.9 | 14 |
+  | WP8.19, to item 56 | 1103, 1104, 1105, 1107 | 2 | 11.6 | 14 |
+
+  The packages so far took 52 sessions, 254 agent hours and 369 touches. The phase plan's estimate, on 21 December,
+  was about 47 sessions, 191 to 349 agent hours and 254 touches. The phase's plan and its amendments took about 8 agent
+  hours more, and the standalone package WP0.1015, which moved the browser tests to component tests, 14.6.
+
+- **The next step** is `/np-plan project`, which reads
+  [the audit's input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-13) and the items above.
+
+### The criteria
+
+1. Met: WP8.01 and WP8.02 are reported and ruled, and the trial's screen has left the tree.
+2. Met: VER-101, on `examples/plugin/`, in the browser suite and Tier 1.
+3. Met: VER-78, over every state, and the list above.
+4. Met: K1 to K4 and K11, above.
+5. Met: VER-102 (b) for a state per tab, and VER-102's tests of the workspace.
+6. Met in software: C1, C2, K7 and P1 to P3, above.
+7. Met on the card: the drag and the redraw, above; the zoom is reported.
+8. Met: C3, above; QR-13 by each package's review.
+9. Met: VER-109 for the results file and VER-112 for what each plot reads.
+10. Met: VER-126 for the guided route (FR-36); VER-127 and VER-128 for the composed models (FR-40).
+11. Met: REV-274 is `fixed`, and each review item the phase owns is fixed or ruled, above.
+12. Met by VER-45, the strict build of the guide; its last run is the ship's.
+13. The ship's: Tiers 1 and 2 on Linux, macOS and Windows.
+14. Met: the ledger's walk, above.
+15. Met: 802 and 1,228 px, above.
+16. Met: the bytes above, and VER-103 (w)'s camera tests for the molecule.
+17. Met: VER-111.
+18. Met: VER-114 for the results' numbers, VER-116 for the averaged net charge, and VER-123 (b) for the sample planned
+    again.
+19. Met: VER-101 and VER-113.
+20. Met: VER-115.
+21. Met at WP8.30: `test_fixed_waits.py` holds in every push gate, and the five steady runs are in its plan.
+22. Met: VER-119, on the fixture whose users are listed by hand.
+23. Met: VER-119, a project that takes a model from outside.
+24. Met: VER-120 in the browser suite.
