@@ -546,7 +546,7 @@ class AnalysisSide:
                 "id": "definitions",
                 "title": "Definitions",
                 "nodes": [
-                    _node("definitions", name, name, "definition", actions=[_delete(name)])
+                    _node("definitions", name, name, "definition", actions=[_delete()])
                     for name in results.definitions.own
                 ],
                 "add": Action(id="add", label="Add definition").model_dump(mode="json"),
@@ -560,14 +560,12 @@ class AnalysisSide:
                         f"probe/{probe.id}",
                         _probe_label(probe),
                         "probe",
-                        actions=[_delete(probe.id)],
+                        actions=[_delete()],
                     )
                     for probe in results.probes
                 ]
                 + [
-                    _node(
-                        "marks", f"cut/{cut.id}", _cut_label(cut), "cut", actions=[_delete(cut.id)]
-                    )
+                    _node("marks", f"cut/{cut.id}", _cut_label(cut), "cut", actions=[_delete()])
                     for cut in results.cuts
                 ],
                 "add": Action(id="add", label="Add probe").model_dump(mode="json"),
@@ -594,9 +592,9 @@ class AnalysisSide:
                         **_node(
                             "groups",
                             f"{group.kind}/{group.id}",
-                            (named := self.group_label(project, context.look, results, group)),
+                            self.group_label(project, context.look, results, group),
                             group.kind,
-                            actions=[_delete(named)],
+                            actions=[_delete()],
                         ),
                         "draws": _draws(results, group),
                     }
@@ -773,7 +771,7 @@ class AnalysisSide:
         elif isinstance(node, DatasetNode):
             actions.append(Action(id="global", label="Plot measured points"))
         if node.id != SHOWN:
-            actions.append(_delete(label))
+            actions.append(_delete())
         return _node(
             "data",
             node.id,
@@ -3605,8 +3603,9 @@ def _draws(results: ResultsFile, group: PlotGroup) -> str:
     return "revolved" if isinstance(node, RevolutionNode) else "map"
 
 
-def _delete(what: str) -> Action:
-    return Action(id="delete", label="Delete", confirm=f"{what} is removed from the results.")
+def _delete() -> Action:
+    # It asks nothing first: the deletion is a step that Ctrl+Z takes back (WB-107).
+    return Action(id="delete", label="Delete")
 
 
 def _moves(keys: Sequence[str], key: str) -> list[Action]:

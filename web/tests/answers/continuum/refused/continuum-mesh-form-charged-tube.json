@@ -307,7 +307,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [],
      "empty": "Not built yet.",
      "next": null,

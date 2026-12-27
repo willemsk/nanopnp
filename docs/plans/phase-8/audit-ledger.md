@@ -1,9 +1,10 @@
 # Phase 8: the workbench audit's ledger
 
-**Status: walked, 24 December 2026, by WP8.16 (criterion 14 of
-[the plan](phase-8-the-workbench-rebuilt.md#verification)): every one of the 125 lines holds, seven of them fixed or
-ruled by the walk ([the walk](../../design/audit/wp8.16-ledger.md)); the close reads the walk. Written 13 December 2026
-at `/np-plan amend 8` (RUL-P8.4-1 to RUL-P8.4-13).**
+**Status: walked, 27 December 2026, by WP8.19, the close (criterion 14 of
+[the plan](phase-8-the-workbench-rebuilt.md#verification)): every one of the 125 lines holds, two of them fixed by the
+walk ([the walk](../../design/audit/wp8.19-ledger.md)). WP8.16 walked it first, on 24 December
+([its walk](../../design/audit/wp8.16-ledger.md)). Written 13 December 2026 at `/np-plan amend 8` (RUL-P8.4-1 to
+RUL-P8.4-13).**
 Planning, not requirements: `SPECIFICATION.md` governs.
 
 Every finding of [the audit of 13 December 2026](../../design/reviews/2026-12-13-workbench-audit.md) has one line,
@@ -35,9 +36,9 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 3-2 | The properties pane folds; *Focus* mode; the view area kept at 420 px | Holds: no fold, no floor | WP8.20 | fixed |
 | 3-3 | The 44 px folded strip repeats the suite bar | Partly: it shows four item kinds, not the suites | WP8.20 (WB-103) | fixed |
 | 3-4 | One breadcrumb head; a sticky footer with the verdict and the primary action | Holds: three heads stacked | WP8.20 | fixed |
-| 3-5 | `frame.css` honours the density and spacing tokens | Holds: five uses of the tokens | WP8.20, the main rows; WP8.16, the menus, the gaps and the paddings | fixed |
+| 3-5 | `frame.css` honours the density and spacing tokens | Holds: five uses of the tokens | WP8.20, the main rows; WP8.16, the menus, the gaps and the paddings; WP8.19, those left in bars, forms and the guided route's card | fixed |
 | 3-6 | Close-view, next group and tab-bar actions in the dock | Holds: none | WP8.20 (Ctrl+Alt+W, RUL-P8.4-12) | fixed |
-| 3-7 | `dock.ts` patches Lumino's private members | Holds | WP8.20 (RUL-P8.2-9); a trial of Dockview to the re-plan note; one member stays, as a named exception, and its patch is drafted later (RUL-8.16-15; REV-8.16-3) | ruled |
+| 3-7 | `dock.ts` patches Lumino's private members | Holds | WP8.20 (RUL-P8.2-9); a trial of Dockview to the re-plan note; the one member left is mended in Lumino's own code by a patch kept as a file, `web/patches/` (WP8.19's item 29; RUL-8.16-15; REV-8.16-3) | ruled |
 | 3-8 | A hidden suite's views keep their graphics contexts | Holds | WP8.15 (WB-146; RUL-8.15-2), fixed: past eight graphics views, the hidden one shown longest ago gives up its context and is drawn again when shown (VER-124 (i), (j)) | fixed |
 | 3-9 | Below 960 px a drawer rather than the stack | Holds: the stack | WP8.20 (WB-104) | fixed |
 | 3-10 | An optional number cannot be cleared | Holds | WP8.20 | fixed |
@@ -47,7 +48,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 3-14 | The palette's internal commands, areas, clipping and settings' keywords | Holds; only `app:ask` falls under Help | WP8.20; the areas of two later commands, WP8.16 | fixed |
 | 3-15 | A dialog does not submit on Enter | Holds | WP8.20 | fixed |
 | 3-16 | No pending state, no upload progress, repeated element ids | Holds | WP8.20 (RUL-P8.4-15) | fixed |
-| 3-17 | Reduced motion ignored, settings applied at every change, a stale title bar, unguarded splits, no scope toggle | Holds | WP8.20 | fixed |
+| 3-17 | Reduced motion ignored, settings applied at every change, a stale title bar, unguarded splits, no scope toggle | Holds | WP8.20; a table's chevron, WP8.19 | fixed |
 | 3-18 | Undo and redo | Partly: Meso's outline has buttons | WP8.22 (WB-107) | fixed |
 | 3-19 | Scientific notation and units typed in a number box | Partly: `1e-6` is blocked while typing; no units | WP8.20, read by the server (RUL-P8.4-12) | fixed |
 | 3-20 | A reset needs no dialog once undo exists | Holds | WP8.22 (RUL-8.22-2) | fixed |

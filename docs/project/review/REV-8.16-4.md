@@ -54,3 +54,10 @@ that changes no plot of today.
 
 *Carried* (27 December 2026). The author deferred this to the project's re-plan (RUL-8.19-4). Customising a plot opens
 with a design round, so it is not built at the close. The project's re-plan holds it next.
+
+*Widened* (27 December 2026, WP8.19's item 53). The ledger's line 4.6-3 asks for colour controls and a log scale on every
+layer. Every colour bar of a map has them (RUL-8.21-2). The 3D revolution's bar has none: its view gives no properties
+(`web/plugins/views/revolved/view.ts`), and its group's form sets no scale, no colour map and no range
+(`suites/analysis.py`). The re-plan takes the revolution's colour map, scale and ends with the rest of this item. The
+carrying session decided it, and it is open to the author's change (the last NOTE of
+[WP8.19's record](../../../specification/history/wp8.19-the-close.md)).

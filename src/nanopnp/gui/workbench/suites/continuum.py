@@ -899,7 +899,7 @@ class _Form:
         table = FormTable(
             id="built",
             title="Built",
-            columns=["Figure"],
+            columns=["Value"],
             rows=rows,
             empty="Not built yet.",
         )

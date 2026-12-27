@@ -1,6 +1,6 @@
 // VER-103 (m), (v), (x), (z) and (aa) and VER-125 (i), on the page's side: the shared table over the gallery's recorded scenes.
 
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { tabular } from "../../plugins/views/latex";
 import type { TableScene } from "../../src/scenes";
@@ -390,6 +390,18 @@ test("test_ver103_z_a_rows_button_and_the_right_arrow_show_the_rows_under_it", a
   expect(view.writes.slice(3)).toEqual([fold(false)]);
   await reread(view, answer(shut));
   expect(keys(view)).not.toContain("a:0");
+});
+
+test("test_ver103_z_a_rows_chevron_turns_with_no_transition_under_reduced_motion", async () => {
+  // A time written in the view's own style follows neither the system nor the setting (WB-23).
+  const view = await table("opening");
+  const time = () => getComputedStyle(one(view, ".np-views-opens"), "::before").transitionDuration;
+  const root = document.documentElement;
+  onTestFinished(() => void delete root.dataset.motion);
+  root.dataset.motion = "full";
+  expect(time()).toBe("0.12s");
+  root.dataset.motion = "reduce";
+  expect(time()).toBe("0s");
 });
 
 test("test_ver103_z_the_sort_keeps_each_row_under_its_parent", async () => {

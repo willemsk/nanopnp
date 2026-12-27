@@ -126,7 +126,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "Area, electrolyte",
@@ -174,12 +174,12 @@
     {
      "id": "record-region",
      "title": null,
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 11:19:56 UTC"],
+       "lines": ["2026-12-27 06:28:23 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

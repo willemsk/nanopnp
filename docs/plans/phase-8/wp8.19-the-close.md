@@ -798,19 +798,29 @@ without a root are under `src/nanopnp/`.
 - [ ] 51. `docs/design/audit/wp8.19.json` from the three runs, each mark beside its line; a miss by D6;
   REV-8.15-2's status (D5, D6); done when the code and review say so. **Executor:** main
 - [ ] 52. Compaction checkpoint. **Executor:** main
-- [ ] 53. `docs/design/audit/wp8.19-ledger.md`: the ledger's 125 lines walked again (D7); done when the code
+- [x] 53. `docs/design/audit/wp8.19-ledger.md`: the ledger's 125 lines walked again (D7); done when the code
   and review say so. **Executor:** four `general-purpose` workers on Sonnet at high effort, a share of the lines
   each; the verdicts read by main
+
+  > **Outcome — 122 lines held, two were fixed and one ruled.** The frame's bars, forms and route card now follow the
+  > density and the spacing (3-5), a table's chevron follows reduced motion (3-17), and the 3D revolution's colours are
+  > carried by REV-8.16-4 (4.6-3; the [record](../../../specification/history/wp8.19-the-close.md)'s last NOTE). Fixed
+  > beside them: *Delete* in Analysis' tree no longer asks (WB-107), and the column *Figure*, which WP8.14 left to WP8.26
+  > and WP8.27, reads *Value*.
 - [ ] 54. `docs/design/audit/wp8.19-criteria.md`: WCAG 2.2's 55 A and AA criteria walked over the whole workbench
   (D7; criterion 4); done when the code and review say so.
   **Executor:** main
-- [ ] 55. The statuses of the seventeen review items that no fix closes, as *Implementation details* gives
+- [x] 55. The statuses of the seventeen review items that no fix closes, as *Implementation details* gives
   them, and a new review item for OPM as the default source, `deferred` to the project's re-plan (D1, D11);
   done when `uv run .claude/scripts/decisions.py --check` passes. **Executor:** `general-purpose` on Sonnet at
   high effort
-- [ ] 56. The records of D12: the sidecars' `open:` lines, the phase plan's open decisions and its delivered
+- [x] 56. The records of D12: the sidecars' `open:` lines, the phase plan's open decisions and its delivered
   entry for WP8.19; done when `uv run .claude/scripts/decisions.py --check` passes.
   **Executor:** `general-purpose` on Sonnet at high effort
+
+  > **Outcome — two records follow their own items.** The card's `open:` lines (AR7, RUL-P8.1-5, RUL-P8.3-7, RUL-8.15-5,
+  > RUL-8.19-2) end with item 50, and the phase plan's delivered entry, with RUL-8.19-5's line, is written as the build
+  > finishes.
 - [ ] 57. The *End-of-phase report* in the phase plan, each line with its number, its command or its record
   (D13); done when the code and review say so. **Executor:** main
 - [ ] 58. `changelog.d/wp8.19.md`, with `sweep collect`'s option gone and `state.get` by project among its lines;
@@ -845,6 +855,21 @@ without a root are under `src/nanopnp/`.
     - `nanopnp gui <new folder>` makes no project where the front end is not built.
     - *Runs* lists a run made outside the workbench at once. A message quotes an expression as it was typed. The command
       palette finds the store's size cap by "GB".
+  - Parts 2 to 4 left these:
+    - A plugin's `state.get` is held by project, and `state.shared` holds a preference for them all; a field may hold
+      `lists`, and a line a `label`.
+    - Every chain ticked over a prepared file that holds only some keeps those chains, and a run whose study names
+      another project's model is no longer always out of date (item 59).
+    - Eight faults of the frame, the forms and the plots on a narrow page, at 200 % and under wide text spacing are
+      fixed (item 54).
+    - *Delete* in Analysis' tree asks nothing first, since undo takes it back. The compact density and the tight spacing
+      reach the guided route's card, the status line and a form's switches. A table's chevron follows *Reduced motion*. A column
+      headed *Figure* reads *Value* (item 53).
+  - The guide's pictures of Analysis, Continuum and Meso show the map's earlier column, and those of a built tool's form
+    the heading *Figure*: they are taken again.
+  - For the ship: `README.md`, `docs/getting-started.md` and `docs/guide/workbench.md` install v0.8.0's wheel. Its commit
+    that folds the notes names v0.9.0's in all three, because the merge publishes that wheel and an earlier change would
+    point at nothing (RUL-8.04-3).
 
 ### Verification
 

@@ -86,7 +86,7 @@ screens by hand. A row says so by "earlier walks". No person with a screen reade
 | 3.3.1 Error Identification | A | pass | A refusal stands at its field as an `alert` and names it by its label (VER-125 (a)); a refused file is named with its fault on the first study's panel. |
 | 3.3.2 Labels or Instructions | A | awaits item 48 | K1's number, for the labels. A unit stands beside its box, and a step of the route gives the range that holds. |
 | 3.3.3 Error Suggestion | AA | pass | A refusal says what to write or where to go, "Set a bias that is not 0." or "Set Continuation: none, or remove Terms."; earlier walks. |
-| 3.3.4 Error Prevention (Legal, Financial, Data) | AA | pass | A write is one step that Ctrl+Z undoes, a deletion asks first, and the clean-up says that it cannot be undone; earlier walks. |
+| 3.3.4 Error Prevention (Legal, Financial, Data) | AA | pass | A write is one step that Ctrl+Z undoes, a model's or a study's deletion asks first, and the clean-up says that it cannot be undone; earlier walks. |
 | 3.3.7 Redundant Entry | A | pass | The guided route asks for nothing twice: a box holds the model's value; WP8.17's walk. |
 | 3.3.8 Accessible Authentication (Minimum) | AA | not applicable | No authentication. |
 | 4.1.2 Name, Role, Value | A | awaits item 48 | K1's number. A switch, a chip and a tool state whether they are pressed; earlier walks. |

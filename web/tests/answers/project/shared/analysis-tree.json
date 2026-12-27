@@ -6,7 +6,7 @@
    "nodes": [
     {
      "id": "analysis/data:shown",
-     "label": "Shown: charged-tube, +50 mV, 18:47:16",
+     "label": "Shown: charged-tube, +50 mV, 06:29:15",
      "icon": "run",
      "tool": "analysis:data",
      "mark": "warning",
@@ -26,7 +26,7 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/charged-tube/000000000001",
-       "label": "charged-tube, +50 mV, 18:47:16",
+       "label": "charged-tube, +50 mV, 06:29:15",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
@@ -50,7 +50,7 @@
        "actions": [
         {"id": "global", "label": "Plot current against bias", "primary": false, "beside": false},
         {"id": "map", "label": "Plot map", "primary": false, "beside": false},
-        {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "charged-tube, bias −50 to +50 mV is removed from the results."}
+        {"id": "delete", "label": "Delete", "primary": false, "beside": false}
        ],
        "nodes": [
         {
@@ -73,7 +73,7 @@
         },
         {
          "id": "analysis/data:run/runs/charged-tube-000000000005/000000000006",
-         "label": "charged-tube, +50 mV, 18:47:25",
+         "label": "charged-tube, +50 mV, 06:29:21",
          "icon": "run",
          "tool": "analysis:data",
          "mark": "warning",
@@ -101,7 +101,7 @@
      "actions": [
       {"id": "map", "label": "Plot map", "primary": false, "beside": false},
       {"id": "section", "label": "Plot over sections", "primary": false, "beside": false},
-      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "bias +50 or −50 mV, and 1 more difference is removed from the results."}
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false}
      ]
     }
    ]
@@ -121,7 +121,7 @@
      "label": "Cut axis, r = 0 nm",
      "icon": "cut",
      "tool": "analysis:marks",
-     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "axis is removed from the results."}]
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}]
     }
    ],
    "add": {"id": "add", "label": "Add probe", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
@@ -185,9 +185,7 @@
      "label": "Potential φ map, bias +50 or −50 mV, and 1 more difference",
      "icon": "map",
      "tool": "analysis:group",
-     "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Potential φ map, bias +50 or −50 mV, and 1 more difference is removed from the results."}
-     ],
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}],
      "draws": "difference"
     },
     {
@@ -195,9 +193,7 @@
      "label": "Potential φ map, shown run",
      "icon": "map",
      "tool": "analysis:group",
-     "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Potential φ map, shown run is removed from the results."}
-     ],
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}],
      "draws": "map"
     },
     {
@@ -205,9 +201,7 @@
      "label": "Cl⁻ concentration map, shown run",
      "icon": "map",
      "tool": "analysis:group",
-     "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Cl⁻ concentration map, shown run is removed from the results."}
-     ],
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}],
      "draws": "map"
     },
     {
@@ -215,9 +209,7 @@
      "label": "Na⁺ concentration map, shown run",
      "icon": "map",
      "tool": "analysis:group",
-     "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Na⁺ concentration map, shown run is removed from the results."}
-     ],
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}],
      "draws": "map"
     },
     {
@@ -225,9 +217,7 @@
      "label": "Axial velocity u_z map, shown run",
      "icon": "map",
      "tool": "analysis:group",
-     "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Axial velocity u_z map, shown run is removed from the results."}
-     ],
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}],
      "draws": "map"
     },
     {
@@ -235,9 +225,7 @@
      "label": "Potential φ along axis, shown run",
      "icon": "line",
      "tool": "analysis:group",
-     "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Potential φ along axis, shown run is removed from the results."}
-     ],
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}],
      "draws": "line"
     },
     {
@@ -245,9 +233,7 @@
      "label": "Current against bias",
      "icon": "global",
      "tool": "analysis:group",
-     "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Current against bias is removed from the results."}
-     ],
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}],
      "draws": "global"
     }
    ],

@@ -844,12 +844,14 @@ def test_ver105_h_a_value_exposed_is_written_under_its_leaf_and_listed_under_its
         if each["id"] == THICKNESS
     ]
     assert row["label"] == label_of(THICKNESS)
-    named = {each["id"]: each["value"] for each in row["fields"]}
-    assert named[f"exposed:{THICKNESS}:name"] == "thickness_nm"
+    fields = {each["id"]: each for each in row["fields"]}
+    assert fields[f"exposed:{THICKNESS}:name"]["value"] == "thickness_nm"
     table = bench.side.exposed(bench.context(), bench.name)
     assert isinstance(table, dict)
     (listed,) = [each for each in table["rows"] if each[0] == label_of(THICKNESS)]
     assert listed[1] == "thickness_nm"
+    # A length's unit was once its library's word, "nanometer", at the box a bound is typed in.
+    assert fields[f"exposed:{THICKNESS}:high"]["unit"] == listed[3] == "nm"
 
 
 def test_ver105_i_a_refused_models_rows_are_blocked_and_its_one_problem_names_its_field(

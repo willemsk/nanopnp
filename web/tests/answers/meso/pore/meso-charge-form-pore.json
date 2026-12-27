@@ -75,7 +75,7 @@
     {
      "id": "figures",
      "title": "Charges",
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "figure-0",
@@ -486,12 +486,12 @@
     {
      "id": "record-charge",
      "title": null,
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 11:20:44 UTC"],
+       "lines": ["2026-12-27 06:29:12 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

@@ -336,12 +336,12 @@
     {
      "id": "record-contour",
      "title": null,
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 11:20:37 UTC"],
+       "lines": ["2026-12-27 06:29:05 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -885,7 +885,7 @@
       {
        "id": "64",
        "label": "reduced payload digest",
-       "lines": ["070ec4b8f57aa3be4197135d6308e31efcbc77f8fd5102fa388ac60525b3bf33"],
+       "lines": ["84d3dead260ca014dad44cea72d3c2a9da046d0c3dc1be61eb20276a204366c4"],
        "fields": [],
        "pressed": null,
        "actions": [],

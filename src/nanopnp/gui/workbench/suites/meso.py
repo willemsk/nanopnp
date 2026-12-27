@@ -1890,7 +1890,7 @@ class _MesoForm(_Form):
         figures = FormTable(
             id="figures",
             title="Charges",
-            columns=["Figure"],
+            columns=["Value"],
             rows=[
                 TableRow(
                     id=f"figure-{k}",
