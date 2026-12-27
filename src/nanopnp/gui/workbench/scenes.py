@@ -1492,10 +1492,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         scales=CENTRED_KINDS,
     )
     if chosen.typed is None and bar.clipped:
-        notes.append(
-            f"Colours to ±{bar.high_text}, the {percentile:g}th percentile of |values| near the "
-            "pore."
-        )
+        notes.append(f"Colours to ±{bar.high_text}, {_reach_words(near, percentile)}")
     lines = None
     if contours:
         levels = _levels(scale, look, unit)
@@ -1557,6 +1554,18 @@ _LARGEST: list[
     ]
 ] = []
 _LARGEST_LOCK = threading.Lock()
+
+
+def _reach_words(near: np.ndarray, percentile: float) -> str:
+    # What a difference's colours end at, as map_scale falls back where the percentile is zero.
+    import numpy as np
+
+    sizes = np.abs(near[np.isfinite(near)])
+    if sizes.size and float(np.percentile(sizes, percentile)) > 0.0:
+        return f"the {percentile:g}th percentile of |values| near the pore."
+    if sizes.size and float(sizes.max()) > 0.0:
+        return "the largest |value| near the pore."
+    return "since no value near the pore differs from zero."
 
 
 def _largest_of(

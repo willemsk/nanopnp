@@ -229,6 +229,10 @@ ARROW_HEAD = 0.25
 _HEAD_ANGLE = math.radians(30.0)
 PERCENT = 100.0
 """A share in percent."""
+FIGURES = 4
+"""The significant figures of a value in a name."""
+EVERY_FIGURE = 17
+"""The figures at which no two unlike numbers read the same."""
 MEASURED_SUFFIXES = (".csv", ".tsv", ".txt")
 """The suffixes a measured file's browser lists."""
 MEASURED: dict[str, str] = {
@@ -3690,12 +3694,25 @@ def _in_unit(
     *,
     signed: bool = False,
     units: Mapping[str, str] | None = None,
+    figures: int = FIGURES,
 ) -> tuple[str, str]:
     # A value of a key in its display unit: its number, a true minus where negative, and its unit.
     # A variable's unit is the one of ``units``, its sweep's.
     symbol, factor = swept_in(look, key, units or {})
-    number = f"{value * factor:{'+' if signed else ''}.4g}".replace("-", "\u2212")
+    number = f"{value * factor:{'+' if signed else ''}.{figures}g}".replace("-", "\u2212")
     return number, symbol
+
+
+def _in_unit_apart(look: Look, key: str, one: float, two: float) -> tuple[str, str, str]:
+    # Two values of a key in its display unit, a bias signed, in the figures that tell unlike ones
+    # apart: their two numbers and their unit.
+    signed = key.rpartition(".")[2] == "bias_V"
+    for figures in range(FIGURES, EVERY_FIGURE + 1):
+        first, unit = _in_unit(look, key, one, signed=signed, figures=figures)
+        second, _ = _in_unit(look, key, two, signed=signed, figures=figures)
+        if first != second or one == two:
+            break
+    return first, second, unit
 
 
 def _valued(look: Look, key: str, value: float, units: Mapping[str, str] | None = None) -> str:
@@ -3824,12 +3841,13 @@ def _case_differences(one: RunData, two: RunData) -> list[tuple[str, object, obj
     return [each for each in differences(one, two) if each[0] != "name"]
 
 
-def _both(look: Look, path: str, *values: object) -> list[str]:
+def _both(look: Look, path: str, one: object, two: object) -> list[str]:
     # Two runs' values of one case path, each with its unit and told apart: a bias +50 mV, signed.
-    numbers = [_number(value) for value in values]
-    if path.endswith("bias_V") and None not in numbers:
-        return [_valued(look, path, number) for number in numbers if number is not None]
-    return words_apart(look, path, *values)
+    a, b = _number(one), _number(two)
+    if path.endswith("bias_V") and a is not None and b is not None:
+        first, second, unit = _in_unit_apart(look, path, a, b)
+        return [with_unit(first, unit), with_unit(second, unit)]
+    return words_apart(look, path, one, two)
 
 
 def _compared(project: Project, look: Look, node: ComparisonNode) -> str:
@@ -3852,9 +3870,7 @@ def _compared(project: Project, look: Look, node: ComparisonNode) -> str:
     key = path.rsplit(".", 1)[-1]
     a, b = _number(first), _number(second)
     if a is not None and b is not None:
-        signed = key == "bias_V"
-        low, unit = _in_unit(look, key, a, signed=signed)
-        high, _ = _in_unit(look, key, b, signed=signed)
+        low, high, unit = _in_unit_apart(look, key, a, b)
         said = f"{recorded_name(key)} {low} or {with_unit(high, unit)}"
     else:
         said = f"{recorded_name(key)} {_said(first)} or {_said(second)}"
@@ -4324,13 +4340,9 @@ def _layered(
 ) -> Arrays:
     # The group's layers over a drawn map; each of ``sides``, a run's fields and the sign of r it
     # is drawn at, carries its arrows, the longest over all of them one cell long, and its
-    # streamlines, over the close-up of the pore alone. A note says so, and names the first run
-    # where they are its own over a difference. Each cut between two points is a line of its own,
-    # ``cut/<id>``, on each side.
-    on = [layer for layer in ("arrows", "streamlines") if getattr(group.layers, layer)]
-    if on and sides:
-        whose = " of the first run," if of_first else ":"
-        drawn = _noted(drawn, f"{_initial(listed_words(on))}{whose} near the pore only.")
+    # streamlines, over the close-up of the pore alone. A note says so of each that is drawn, and
+    # names the first run where they are its own over a difference. Each cut between two points is
+    # a line of its own, ``cut/<id>``, on each side.
     head = dict(drawn.head)
     arrays = dict(drawn.arrays)
     layers = [dict(layer) for layer in cast("list[dict[str, Any]]", head["layers"])]
@@ -4408,7 +4420,12 @@ def _layered(
             ).model_dump(mode="json")
         )
     head["layers"] = layers
-    return Arrays(head=head, arrays=arrays)
+    result = Arrays(head=head, arrays=arrays)
+    traced = [layer for layer in ("arrows", "streamlines") if f"{layer}.points" in arrays]
+    if not traced:
+        return result
+    whose = " of the first run," if of_first else ":"
+    return _noted(result, f"{_initial(listed_words(traced))}{whose} near the pore only.")
 
 
 def _streamlines(

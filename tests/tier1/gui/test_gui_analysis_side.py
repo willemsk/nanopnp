@@ -51,6 +51,7 @@ from nanopnp.gui.workbench.suites.analysis import (
     AnalysisSide,
     _along,
     _arrow_top,
+    _both,
     _cut_label,
     _probe_label,
     _Run,
@@ -980,6 +981,12 @@ def test_ver114_k_a_maps_arrows_and_streamlines_end_at_the_close_up_with_no_word
             (None, "u_m_s"): [f"Streamlines{whose} {NEAR}"],
             ("u_m_s", "u_m_s"): [f"Arrows and streamlines{whose} {NEAR}"],
         }
+    # A vector that is zero over the close-up, as the velocity of a run with no flow, draws none.
+    none = np.empty((0, 2), dtype=np.float32)
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(analysis_suite, "arrow_segments", lambda *_, **__: none)
+        drawn = _layered_notes(bench, "tube-bias", pair, "u_m_s", "u_m_s")
+    assert [note for note in drawn if note.endswith(NEAR)] == [f"Streamlines{whose} {NEAR}"]
     form = bench.side.pane(bench.context(), pair, "analysis:group")
     assert isinstance(form, dict)
     fields = {each["id"]: each for section in form["sections"] for each in section["fields"]}
@@ -1017,6 +1024,26 @@ def test_ver125_d_a_difference_says_neither_which_run_is_subtracted_nor_where_it
     ranged = _notes(bench, "tube-bias", **typed)
     assert f"First: {first}. Second: {second}." in ranged
     assert not [note for note in ranged if "percentile" in note]
+
+
+@pytest.mark.parametrize(
+    ("near", "words"),
+    [
+        (np.r_[np.zeros(1), np.ones(99)], "the 99th percentile of |values| near the pore."),
+        # map_scale then ends at the largest value, or at 0.5 where nothing differs.
+        (np.r_[np.zeros(999), -2.0, np.nan], "the largest |value| near the pore."),
+        (np.zeros(9), "since no value near the pore differs from zero."),
+        (np.full(9, np.nan), "since no value near the pore differs from zero."),
+    ],
+)
+def test_ver125_d_a_differences_colours_are_said_to_end_at_a_percentile_that_they_do_not(
+    near: np.ndarray, words: str
+) -> None:
+    top = map_scale(near, (0.0, 0.0), centred=True).high
+    sizes = np.abs(near[np.isfinite(near)])
+    ends = sizes.size > 0 and top == np.percentile(sizes, 99.0)
+    assert ("percentile" in words) == ends
+    assert scenes._reach_words(near, 99.0) == words
 
 
 def _marked(
@@ -1994,6 +2021,13 @@ def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_numb
     assert (
         bench.side.entry_label(bench.project, Look(), unlabelled) == "bias +50 or \u221250\u202fmV"
     )
+    # Two biases that four figures write alike are still told apart, each way round.
+    look = Look()
+    assert _both(look, "boundary_conditions.bias_V", 0.1, 0.10001) == [
+        "+100\u202fmV",
+        "+100.01\u202fmV",
+    ]
+    assert _both(look, "boundary_conditions.bias_V", 0.1, 0.1) == ["+100\u202fmV"] * 2
     # An ion's current is named with its charge raised, as every other table names the ion.
     species = {row["id"]: row["label"] for row in table["rows"] if row["id"].startswith("currents")}
     assert species == {"currents_A.Cl-": "Cl⁻ current", "currents_A.Na+": "Na⁺ current"}

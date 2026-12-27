@@ -174,12 +174,12 @@
     {
      "id": "record-region",
      "title": null,
-     "columns": ["Value"],
+     "columns": [],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-27 11:41:25 UTC"],
+       "lines": ["2026-12-27 13:21:20 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

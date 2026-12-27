@@ -1367,6 +1367,23 @@ test("test_ver103_ab_at_full_height_the_notes_stand_whole_and_take_no_key", asyn
   await eventually(() => notes(view).map((each) => each.getBoundingClientRect().toJSON())).toEqual(before);
 });
 
+test("test_ver103_ab_the_focus_on_notes_that_move_under_the_plot_falls_to_the_page", async () => {
+  furnished(2);
+  noted();
+  const view = await potential([560, 300]);
+  await settled(view);
+  await eventually(() => scrolling(view).length).toBe(1);
+  const [box] = scrolling(view);
+  expect(box).toBe(one(view, ".np-map-foot"));
+  box.focus();
+  view.element.style.height = "900px";
+  await eventually(() => under(view)).toBe(true);
+  await settled(view);
+  // Nothing scrolls there, so the map itself takes the keys.
+  expect(scrolling(view)).toEqual([]);
+  expect(document.activeElement).toBe(one(view, ".np-map"));
+});
+
 test("test_ver103_ab_a_saved_picture_of_a_low_map_leaves_out_the_notes_that_scroll", async () => {
   noted();
   const files = saved();

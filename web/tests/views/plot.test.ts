@@ -480,6 +480,26 @@ test("test_ver103_x_a_plots_copy_csv_holds_its_columns_and_each_value_whole", as
   expect(read).toEqual(rows.map((row) => row.map((cell) => cell.value ?? cell.text)));
 });
 
+test("test_ver125_o_a_low_views_table_switched_on_has_no_height_to_be_read_in", async () => {
+  // The panels keep their height, so the table gave up all of its own, and no scroll reached it.
+  const scene = sceneOf(CUT);
+  scene.panels.push(structuredClone(scene.panels[0]));
+  scene.series.push({ ...structuredClone(scene.series[0]), panel: 1 });
+  const view = await mountView(
+    "views:plot",
+    { source: "gallery/cut", quantity: "potential", cut: "c1" },
+    answers,
+    [560, 300],
+  );
+  await tabled(view);
+  const [body, holder] = [one(view, ".np-views-body"), one(view, ".np-views-tableholder")];
+  body.scrollTop = body.scrollHeight;
+  const [box, edge] = [holder, body].map((each) => each.getBoundingClientRect());
+  expect(box.height).toBeGreaterThanOrEqual(120);
+  expect(box.bottom).toBeLessThanOrEqual(edge.bottom + 1);
+  expect(one(view, ".np-views-chart").clientHeight).toBeGreaterThanOrEqual(2 * 180);
+});
+
 test("test_ver103_x_a_plots_copy_latex_holds_a_table_of_the_servers_texts", async () => {
   const view = await cut();
   const { columns, rows } = sceneOf(CUT).table;

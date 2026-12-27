@@ -87,6 +87,12 @@ the one typed can change a solved field, so the close tries the item's own recom
 was found and is fixed for every box that finds its choice by typing. The session took this under the same delegation,
 and it is open to the author's change.
 
+NOTE: *Decided by the carrying session on 27 December 2026, not ruled by the author, at the ship's screen review.* Of what
+the two screen reviews of the stack found, the session had twelve faults fixed before the release: what the stack caused
+or made worse where the fix is small, and an older fault that misinforms on a screen that the stack changed. Every other
+one is deferred to the project's re-plan, in REV-8.19-8 to REV-8.19-12. The session took this under the same delegation,
+and it is open to the author's change.
+
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
 | RUL-8.19-1 | *Added 26 December 2026, at WP8.19's plan.* **The close fixes every open review item that matches no existing phase or package and can be fixed already.** Asked "Phase 8 cannot close while a review item is open, and 56 are: each must be fixed or given a ruled status (§8.4.6). 39 come from Phase 8's packages and 17 from chores; most are small faults, wishes from your design rounds, or doubts left for you. The drafted placement of every item is in the brief above. What should the close do with them?", the author picked no option and wrote: "I would like to fix all those that do not have a clear match with an existing phase or work package, and can be fixed already (i.e., don't have any hard prerequisites which have not been implemented yet)." | As read, and shown to the author with RUL-8.19-4's question: 42 items are fixed in WP8.19, each as its reviewer recommends; five are closed with no change, as their reviewers advise (REV-8.20-1 `declined`; REV-8.27-2, REV-8.32-4, REV-8.32-7 and REV-p986-1 `wontfix`); four are carried by a match or a prerequisite (REV-8.18-1, REV-p945-1, REV-p979-1, REV-p1090-1). Four fixes change an earlier design: a project's identity in its file (RUL-8.17-7), the history's second bound (WP8.22's D8), Ctrl+Z after a committed box (WP8.22's D5), and a reproduction that forgives a moved revision counter (RUL-p1033-1's consequence). The chore of RUL-8.16-15 is done here | The Phase 8 plan's WP8.19 entry, in this commit. §5.3.5, §5.3.2's NOTE on reproduction with QR-08, ADR-004's *Plugins*, VER-102 (t), VER-111, VER-115, VER-118 (l), VER-120 (i) and VER-124 (l), each with the item of the plan that builds its fix |

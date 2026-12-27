@@ -735,6 +735,7 @@ export class Furniture {
       if (index === 0 && this.next !== null) parts.push(this.next);
     });
     const focus = nextHeld(this.foot);
+    const footHeld = document.activeElement === this.foot;
     const scrolled = [this.column.scrollTop, this.foot.scrollTop];
     this.foot.replaceChildren(...parts);
     this.foot.classList.toggle("np-map-foot-across", at.foot !== null);
@@ -752,6 +753,8 @@ export class Furniture {
     focus();
     this.spaceTicks();
     this.reach(at.below);
+    // Moved under the plot, the key and the notes lose the keys' focus, which then fell to the page.
+    if (footHeld && !this.root.contains(document.activeElement)) this.root.focus({ preventScroll: true });
     [this.column.scrollTop, this.foot.scrollTop] = scrolled;
   }
 

@@ -493,8 +493,8 @@ def record_section(stages: Sequence[tuple[str, Sequence[RecordRow]]], look: Look
     """Return the folded section *Record*: what each stage recorded, a table a stage (WB-148).
 
     ``stages`` is what `BuiltModel.stage_records` gives. Each value is written with the look's
-    figures, style and units, a count with every digit; a table is titled by its stage where
-    there are two.
+    figures, style and units, a count with every digit, and stands under its name, so no head
+    stands over the column; a table is titled by its stage where there are two.
     """
     return FormSection(
         title="Record",
@@ -504,7 +504,7 @@ def record_section(stages: Sequence[tuple[str, Sequence[RecordRow]]], look: Look
             FormTable(
                 id=f"record-{stage}",
                 title=STAGE_TITLES.get(stage, stage) if len(stages) > 1 else None,
-                columns=["Value"],
+                columns=[],
                 rows=[
                     TableRow(id=str(index), label=name, lines=[_recorded(value, unit, look)])
                     for index, (name, value, unit) in enumerate(rows)
