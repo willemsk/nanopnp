@@ -951,3 +951,5 @@ the asked outputs write into the members' records, each species of `currents_A` 
 run writes, nor another nested record. `nanopnp mesh-error <case>`, and `Session.mesh_error` with its `meshes` and
 `ratio`, plan that sweep of the case over `size_scale × 1.5⁻ᵏ`, `k` from 0 to 3, run it and report the table: the
 first member is the case's own mesh, whose value is the one reported.
+A run SHALL refuse `rectification`, `reversal_crossing` and `mesh_error` before its first stage, where it reaches
+stage 11; loading or editing a case that holds one refuses nothing, because it may be a sweep's base case.
