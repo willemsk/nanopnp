@@ -133,7 +133,9 @@ On Windows pytest-timeout ends the process of a test that meets its bound, so th
   **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_run_that_ends_before_every_worker_collected_fails_though_no_test_did]**
 - xdist's `load` and `worksteal` meet the same race in `_send_tests`, and `worksteal` also in its request for tests
   back. Both take the test that ended a worker out of the queue themselves, so they never ran it again, but the send's
-  error stopped the run, and a test that never started could be named. The suite's schedulers cover both.
+  error stopped the run, and a test that never started could be named. The suite's schedulers cover both, with one
+  limit: a worker that had already run a test, and ends while it holds the next one unstarted, still has that one named
+  as the test that ended it, and that one does not run.
   **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_worker_that_ends_as_tests_are_asked_back_leaves_no_other_test_unrun]**
 - The stacks that pytest-timeout prints did not reach the CI log. The summary's line,
   `worker 'gw0' crashed while running '<test>'`, is what names the test.

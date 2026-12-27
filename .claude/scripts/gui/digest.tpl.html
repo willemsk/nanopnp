@@ -170,12 +170,12 @@ function plain(src, alt, box, caption) {
 function moving(c) {
   const still = c.after || c.file;
   const box = c.after ? c.crop : [0, 0, c.size[0], c.size[1]];
-  const label = `${c.title}: what happens as the steps below are taken`;
-  const fig = plain(still, label, box, "");
+  const fig = plain(still, "", box, "");
   const img = $("img", fig);
   const button = el("button", { type: "button", className: "play" });
   const show = (playing) => {
     img.src = playing ? c.clip : still;
+    img.alt = `${c.title}: ${playing ? "what happens as the steps below are taken" : "where it starts"}`;
     const size = playing ? c.clip_size : [box[2], box[3]];
     const holder = $(".plain-box", fig);
     holder.style.maxWidth = `${Math.min(2 * size[0], 2000)}px`;

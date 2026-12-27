@@ -739,7 +739,10 @@ async function shootOne(seat, entry, out) {
     records.push({ ...record(id, url), viewer, ...checks, boxes });
   }
   if (entry.clip) {
-    await focused.asElement()?.focus();
+    // The checks may have closed the menu or dialog that held the focus.
+    await focused.evaluate((element) => {
+      if (element?.isConnected) element.focus?.();
+    });
     records[0].clip = await shootClip(page, entry, out);
     records[0].console.push(...consoleErrors.slice(seenConsole));
     records[0].page_errors.push(...pageErrors.slice(seenPage));
