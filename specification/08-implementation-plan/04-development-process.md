@@ -441,14 +441,16 @@ and a change to either changes both in one commit.
   account is the author's to disable, and a helper's tool list keeps its tools out.
   (§8.2.38 AN9; §8.2.56 BF4, BF6, BF8; §8.2.61 BK1; §8.2.67 BQ2; RUL-p722-1; RUL-p941-1, RUL-p941-3;
   RUL-p1058-1, RUL-p1058-4)
-* Nine scripts are kept in `.claude/scripts/`, beside `/np-gui`'s own in `.claude/scripts/gui/`, and each
+* Ten scripts are kept in `.claude/scripts/`, beside `/np-gui`'s own in `.claude/scripts/gui/`, and each
   states its use in its header: `clause.py`, `duplicates.py`, `same_tree.py`, `decisions.py`,
-  `index_records.py`, `links.py`, `land.sh`, `group_commits.py` and `usage.py`. (§8.2.11 L5, L6, L9; §8.2.16 R6; §8.2.17 S22;
-  §8.2.36 AL3, AL4, AL28; §8.2.37 AM11; §8.2.50 AZ12; RUL-p988-6)
+  `index_records.py`, `links.py`, `land.sh`, `group_commits.py`, `usage.py` and `session_events.py`.
+  (§8.2.11 L5, L6, L9; §8.2.16 R6; §8.2.17 S22; §8.2.36 AL3, AL4, AL28; §8.2.37 AM11; §8.2.50 AZ12;
+  RUL-p988-6; REV-p927-2)
 * `usage.py` measures a session, its sub-agents included, in §8.3's units and in the project text each window
   read before its first edit. Each land logs that measure in `.claude/measures/<branch>/<session>.jsonl` and
   commits it before the push gate. At the ship, `usage.py --summary` sums the log for the pull request's
-  **Measured** section and the plan's Outcome, beside the estimate. (§8.2.50 AZ9, AZ10, AZ16, AZ17;
+  **Measured** section and the plan's Outcome, beside the estimate. `usage.py --summary` also gives the
+  tokens by step (plan, build, review, ship and other). (§8.2.50 AZ9, AZ10, AZ16, AZ17;
   §8.2.54 BD3; RUL-p771-1, which supersedes §8.2.37 AM11's line per level)
 
 #### 8.4.6 Open items and review
