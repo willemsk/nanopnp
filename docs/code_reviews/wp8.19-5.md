@@ -28,18 +28,19 @@ Line numbers are the reviewed head's. Findings 1 to 9 are the hunt's leads, in i
 | 7 | Minor, confirmed by a run | `src/nanopnp/gui/workbench/suites/analysis.py:4333`; specification axis | A map had a note on arrows or streamlines that it did not draw | Fixed: the note names the layers drawn, with a test |
 | 8 | Minor, confirmed | `CHANGELOG.md:86`; specification axis (§5.3.5) | The release note said that a prepared file's chains are kept when every chain is ticked, where stage 1 refuses the build until the structure is prepared again | Fixed, in the guide's sense |
 | 9 | Minor, confirmed | `src/nanopnp/gui/workbench/forms.py:507`; standards axis (WB-127) | *Record*'s tables had the head *Value* over the names, which their sister tables had lost | Fixed; the nine folders of answers that hold such a table are recorded again |
-| 10 | Important, confirmed | `docs/design/audit/wp8.19.json:2`, `docs/plans/phase-8/phase-8-the-workbench-rebuilt.md:416`; specification axis (criteria 4 and 8) | The audit called item 60's fix the package's last change to code, and the report did not say that the ship's screen fixes had changed styles, words and code after every mark. Only K1 and `cut` had been taken since, on 10 states | Fixed in part: the marks named above are taken again, and both records say what was and was not. **The rest is left to the author**, below |
+| 10 | Important, confirmed | `docs/design/audit/wp8.19.json:2`, `docs/plans/phase-8/phase-8-the-workbench-rebuilt.md:416`; specification axis (criteria 4 and 8) | The audit called item 60's fix the package's last change to code, and the report did not say that the ship's screen fixes had changed styles, words and code after every mark. Only K1 and `cut` had been taken since, on 10 states | Fixed: the marks named above were taken again with the review, and the rest after it, below |
 | 11 | Minor, confirmed | `specification/07-verification/02-tier-1.md`; specification axis | The ship's screen fixes specified behaviour that no clause held: a difference's notes, the first run's layers, a comparison without the case's name, the spaces in Analysis's names, and *Go to Build* | Fixed: VER-114 (k), VER-125 (d) and (g) and VER-126 (j) hold it, with VER-103 (ab) and VER-125 (o) for findings 2 and 4 |
 | 12 | Minor, confirmed | `docs/plans/phase-8/phase-8-the-workbench-rebuilt.md:553`; specification axis (§8.4.6) | The report gave ten items to the re-plan and left out REV-8.19-8 to REV-8.19-12 | Fixed: fifteen |
 | 13 | Minor, confirmed | `specification/history/wp8.19-the-close.md:84`; specification axis | The record held no NOTE of the session's choice at the ship, which defers those five items | Fixed: a NOTE from what the five items say, open to the author's change like the others |
 | 14 | Minor, confirmed | `tests/tier1/gui/test_gui_continuum_side.py:574`; standards axis (§8.2.13 N1) | `test_ver105_a_head_stands_over_the_names_of_the_region_built` checks a look that VER-105 does not name | Dropped, in its own commit |
 
-**Left to the author:**
-
-- **The marks not taken again** (finding 10). A map's key and notes are now measured at each of its draws
-  (`furniture.ts:reach`), a drag's frames among them, and the speed marks are older than that. *Recommendation:* before the
-  merge, take C1, C2, K7, P2 and the redraw again in software, alone on the machine, and K1 to K3, `cut` and `words` on the
-  states of the frame, Library, Study, Physics and Continuum. By the plan's D6 a miss is a fault.
+**Taken after the review** (finding 10). A map's key and notes are now measured at each of its draws
+(`furniture.ts:reach`), a drag's frames among them, and the speed marks were older than that. At `e503172a5`, C1, C2, K7,
+P2 and the redraw were taken again in software, alone on the machine, and K1 to K3, K11, `cut` and `words` on the 145
+states of the frame, Library, Study, Physics and Continuum. Every mark is met. Continuum's keys missed one action at
+their first take, beside three other measures, and met alone: the script checked a build before it had ended
+(`68a3d09eb`). Since then no file under `web/` has changed, and under `src/` only the text of two log lines. The card's
+measure was not taken again. The numbers are in [the audit](../design/audit/wp8.19.json).
 
 **Fixed after the review:** the refused trajectory's file (finding 5). The main session pulled it into this package on the
 author's delegation; the choice is open to the author's change. A trajectory refused for its atoms, or that cannot be read,
@@ -50,6 +51,38 @@ Python collects garbage. `structure/read.py:_check_trr_header` therefore refuses
 MDAnalysis's own words.
 
 The report's sizes are of an earlier commit, as it says; the hand-off already has the ship bring them up to date.
+
+## The commits after the review
+
+2026-12-27 · base `bf219a15`, head `bdac41e8` · scope: five commits, each on its own diff: `2ec4491b3`, `647848fb5`,
+`2c061c4bf`, `68a3d09eb` and `b24525347`, against VER-48, VER-88, VER-126 (k) and criterion 4 · reviewer: `np-reviewer`,
+Opus 5.6 · status: completed. The two items that these commits leave open, REV-8.19-13 and REV-8.19-14, were not judged.
+
+| # | Severity | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 15 | Minor, confirmed | `specification/07-verification/02-tier-1.md:42`; specification axis | The commits and the test cite VER-48 for a file that is not held open, and the clause did not say it | Fixed: VER-48 says it, of a structure read and of a structure or trajectory refused |
+| 16 | Minor, confirmed | `src/nanopnp/gui/web/queue.py:252`; standards axis | The error's class went into the workbench's log alone. The server's own log, written two lines above, still gave the text alone, which some errors lack | Fixed: both lines name the class |
+| 17 | Minor, confirmed | `knowledge/log.md`; standards axis (`knowledge/00-orientation/04`) | The concept note gained two facts with no line in the knowledge log | Fixed: one line, put in `log.md` itself because the release's fold had already run |
+| 18 | Minor, older, confirmed | `specification/07-verification/02-tier-1.md:42`; specification axis | VER-48 lacks a comma between "a trajectory of other atoms" and "an mmCIF model listing its atoms in another order", so that two refusals read as one | Fixed after this review: the comma is added, by the main session's choice on the author's delegation |
+
+No test was dropped: the test of the files held open guards a mechanism that VER-48 now names.
+
+Checked by a run and found true:
+
+- **The TRR header's check refuses no sound file.** Its offsets were read against MDAnalysis's `xdrfile_trr.c`. It took each
+  file that MDAnalysis took, in single and double precision, with and without a box, and with positions, velocities or
+  forces. Over those files cut at each of the first 100 bytes, and one with a header byte altered 4,000 times (the
+  version text's length left out), both refused the same files. The words differ only where a file with no box and no
+  block ends at bytes 68 to 75: *integer* here, *header* there. An altered length of the version text can end the
+  process inside MDAnalysis, and the check refuses it first.
+- **A cut trajectory is not held open.** DCD, XTC, TRR and NetCDF files of three frames, each cut at eight or more places,
+  were free right after the call, with garbage collection off. Some cut NetCDF files still end in `IndexError`, as
+  REV-8.19-14 says.
+- **The keys' walk** (read, not run). The longer wait hides no miss: the action's own check is unchanged, a lost key press
+  still misses 4 s after the last build shown, and the whole wait ends at 30 s.
+- **The tests' log.** `Queue.log` is a list, and the route test fails under the same condition as before.
+
+Tests run, all passing: the files of stage 1, the route, Molecular's and Study's server side, and the error base.
 
 ## Checked and found true
 

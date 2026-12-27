@@ -47,6 +47,11 @@ measured. Five fixes change designs that you ruled earlier; the first two pull r
 **Your call.** Will you approve this plan by merging its pull request?
 *Recommendation:* yes: every choice in it is one you made in the four rounds.
 
+Measured (claude/loving-ride-9az0rw-part4), against an estimate of about 6 sessions, 45 to 55 agent hours and about 20
+touches: 3 sessions, 63 sub-agents, 17.5 agent hours, 16 touches; claude-fable-5-2 0.30 M out, 32 M cached,
+claude-opus-5-6 2.17 M out, 390 M cached, claude-sonnet-5-6 0.66 M out, 122 M cached. The log reaches `bdac41e88`, so
+what followed is not in it.
+
 ## Execution brief
 
 Scope: 42 of the 56 open review items fixed, in the library, the page and the tooling; the other fourteen closed
@@ -565,7 +570,8 @@ where the map is limited by its width. Analysis' narrow tree: (a) a run's name w
 ends in an ellipsis and its full name is the row's tooltip. A long list in a cell: (a) the box wraps onto more
 lines past its cap; (b) a list may scroll and `cutBoxes` fails a single number alone.
 
-> **Outcome — B for the map, A for the tree and the list, the carrying session's choice.** The author was away and had
+> **Outcome — B for the map, A for the tree and the list, the carrying session's choice, which the author confirmed on
+> 27 December 2026 (RUL-8.19-10).** The author was away and had
 > delegated it; the [record](../../../specification/history/wp8.19-the-close.md) holds it as a NOTE, open to their
 > change, and WB-120, WB-159 and WB-160 hold the rules. Built beyond the panel: a row's mark stays while the row is
 > selected or pointed at, which the drawn variants hid, and the menu's button covers no name; every legend goes under the

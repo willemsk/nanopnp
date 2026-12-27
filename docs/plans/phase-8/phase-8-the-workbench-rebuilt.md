@@ -421,13 +421,19 @@ on its own at the ship. The commits:
   again.
 - The card's: `633ae41`, on a Colab Tesla T4.
 
-The ship's screen fixes and the review of part 4 changed styles, words and the drawing of a map's key after these. On the
-review's code K1 to K3, K11, `cut` and `words` hold again on the 84 states of Analysis, Meso, Molecular and the shared
-views, and so does Analysis's C3. The other suites' states and the speed marks were not taken again (the audit's
-`after_the_ship`).
+The ship's screen fixes and the review of part 4 changed styles, words and the drawing of a map's key after these, so
+the marks below are the later takes where one was made (the audit's `after_the_ship`):
 
-A number that only a record holds names its record. One thing is the ship's and this report does not hold it: the three
-platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
+- K1, K2, `cut`, `words`, K3, K11 and Analysis's C3, on the 84 states of Analysis, Meso, Molecular and the shared views:
+  the review's code. Analysis has one state more since, so the states are now 229.
+- K1, K2, `cut`, `words`, K3 and K11 on the other 145 states, and C1, C2, K7, P2, the redraw and the empty page's
+  control in software: `e503172a5`, the speed marks alone on the machine. Continuum's keys missed one action at their
+  first take, beside three other measures, and met alone: the script checked a build before it had ended (mended in
+  `68a3d09eb`). Since `e503172a5` no file under `web/` has changed, and under `src/` only the text of two log lines.
+- Not taken again: the card's measure, P1, P3, the bytes, the cold views, the big project and the shared views' C3.
+
+A number that only a record holds names its record. The three platforms ran at the ship (criterion 13;
+`np-ship/phase.md`, steps 3 and 4).
 
 - **QR-07's whole solve** (`docs/project/speed-up.json`, `whole`; recorded, not gated; RUL-7.16-2), on `a3d7a382a` with
   nothing else running: 1,499 s of wall against 2,000 s, 1,469 s of it the solve, and a peak of 8,205 MiB (8.0 GiB)
@@ -445,18 +451,18 @@ platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
   and vtk.js both met every mark in software. On the T4 the drag met 33 ms on both, at 29.7 and 29.9 ms, and the zoom took
   about 47 ms on every route that did not redraw inside a step.
 
-- **The audit marks** (criterion 4), over the 228 states of the nine states files:
+- **The audit marks** (criterion 4), over the 229 states of the nine states files:
 
   | Mark | Runs | Failing |
   |---|---|---|
-  | K1, no axe-core violation of an A or AA rule | 454 | 0 |
-  | K2, the project's measures of contrast and target size | 908 | 0 |
-  | `cut`, no text cut in its box | 908 | 0 |
-  | `words`, no refused word on a screen | 228 | 0 |
+  | K1, no axe-core violation of an A or AA rule | 456 | 0 |
+  | K2, the project's measures of contrast and target size | 912 | 0 |
+  | `cut`, no text cut in its box | 912 | 0 |
+  | `words`, no refused word on a screen | 229 | 0 |
   | K3, every action by keys alone, in both themes | 440 | 0 |
   | K11, the dock's structure and its keys, by file | 9 | 0 |
 
-  K3's 440 actions are the walk of all nine files at `f7e094f`. At its first taking, at `1b56aeb`, it missed one: a
+  K3's 440 actions are those of all nine files, each in its later take. At its first taking, at `1b56aeb`, it missed one: a
   residue typed in Molecular's *Charge edit* was taken wrongly, once in twelve runs, because the box kept the residue that
   it held. This was a fault of the workbench, and it could have changed a solved field unseen. Item 60 found the cause and
   fixed it for every box that finds its choice by typing (REV-8.19-7; VER-125 (q)). K3 was then taken again on Molecular
@@ -467,13 +473,19 @@ platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
 
   | Mark | Line | Slowest view | Number |
   |---|---|---|---|
-  | C1, a map first draws | 5,000 ms | Physics, 109,694 triangles | 1,807 ms |
-  | C2, the drag and the zoom together | 100 ms | Analysis | 60.9 ms |
-  | K7, a typed cut redraws | 200 ms | the shared views | 77.6 ms |
-  | P2, a vertex follows | 100 ms | the shared views | 30.8 ms |
+  | C1, a map first draws | 5,000 ms | Continuum, 109,694 triangles | 1,769 ms |
+  | C2, the drag and the zoom together | 100 ms | Physics and the fine Continuum | 44.3 ms |
+  | K7, a typed cut redraws | 200 ms | the shared views | 112.1 ms |
+  | P2, a vertex follows | 100 ms | Continuum | 29.4 ms |
   | P1 and P3, Mol* and a 3D view built once through a move | once | every view that draws one | once |
 
-  On the shared views' map of 438,776 triangles the first draw takes at most 1,184 ms and the drag with the zoom 45.7 ms.
+  On the shared views' map of 438,776 triangles the first draw takes at most 1,614 ms and the drag with the zoom 44.2 ms.
+  Against the take of `633ae41`, the first draws and the typed cut are slower (K7 then 77.6 ms) and the drag is a little
+  faster; every line holds. The difference is the machine's: at the ship `633ae41` and `33a6874a4`, whose `src/` and
+  `web/` differ from the head's in two log lines alone, were measured in turn, alone, twice each. K7 took 115.1 and
+  113.6 ms on the older code against 109.5 and 99.9 ms, and the software redraw 122.5 and 107.4 ms against 111.1 and
+  114.5 ms. The map's key drawing therefore costs nothing that can be measured there, and the card was not measured
+  again for it: its 92.8 ms is of `633ae41`.
   Two further measures gate nothing. The big project, of 1,000 solved points and 50 studies, is ready within 5.6 s, opens
   a view within 1.2 s and answers a change within 595 ms, inside each of RUL-8.15-4's targets.
 
@@ -483,7 +495,7 @@ platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
   |---|---|---|---|
   | The drag | 28.8 ms | 33 ms | the empty page's drag, 28.7 ms |
   | The zoom | 46.3 ms | none: the empty page's zoom is over 33 ms (RUL-P8.3-7) | the empty page's zoom, 45.3 ms |
-  | The charge map's redraw | 92.8 ms | 200 ms | in software, 92.6 ms |
+  | The charge map's redraw | 92.8 ms | 200 ms | in software, 92.6 ms; 117.4 ms at `e503172a5` |
 
   The drag, the zoom and the empty page were drawn through Vulkan and the redraw through OpenGL, because through Vulkan
   the browser takes the molecule's graphics context (REV-8.19-6). The two runs of the day took 0.04 and 0.05 of a Colab
@@ -518,12 +530,12 @@ platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
 - **The versions shipped:** React 19.3.1, React Aria Components 1.23.0, Lumino's widgets 2.11.0 with the patch above,
   plotly.js 4.3.1, Mol* 5.13.1 and vtk.js 38.2.13, measured in Chromium 159.0.8154.112.
 
-- **The sizes,** on `26e127d`. The wheel is 6,260,167 bytes and the built page 13,146,075. The host has 18,702
+- **The sizes,** on `bdac41e88`. The wheel is 6,263,247 bytes and the built page 13,149,501. The host has 18,751
   hand-written lines (`.ts`, `.tsx` and `.css` under `web/src`), and each plugin:
 
   | Plugin | Lines | Built bytes |
   |---|---|---|
-  | views | 11,878 | 10,877,244 |
+  | views | 11,983 | 10,879,791 |
   | study | 1,065 | 21,524 |
   | library | 987 | 19,269 |
   | console | 950 | 20,014 |
@@ -552,12 +564,14 @@ platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
   | The guided route (WP8.17) | 16 of 16 kept |
 
   Every change marked was built in its package or recorded as a review item. The other digests are in the same folder. Three
-  screens of this package were chosen by the main session on the author's delegation, and wait for the author's look (pull
-  request 1105): the map's column, Analysis's narrow tree, and a long list in a table's cell.
+  screens of this package, the map's column, Analysis's narrow tree and a long list in a table's cell, were chosen by the
+  main session on the author's delegation; the author confirmed all three at [the close's
+  digest](../../design/reviews/2026-12-27-close.md), with `keep` on its three other cards (RUL-8.19-10).
 
-- **The review items** (§8.4.6). None is open. Fifteen items that this phase raised go to `/np-plan project`:
+- **The review items** (§8.4.6). None is open. Seventeen items that this phase raised go to `/np-plan project`:
   REV-8.12-7, REV-8.14-3, REV-8.16-4, REV-8.18-1, REV-8.19-2, REV-8.19-4 to REV-8.19-6, REV-8.19-8 to REV-8.19-12, the
-  screen faults found at the ship, REV-8.24-3 and REV-8.26-2.
+  screen faults found at the ship, REV-8.19-13, one test's run that did not start on Windows, whose cause is unexplained,
+  REV-8.19-14, two faults in reading a damaged trajectory, REV-8.24-3 and REV-8.26-2.
   REV-8.19-1 waits for Phase 11, REV-8.05-2 for Phase 10, REV-p945-1 for the first change that shows a WebGL view in the
   bottom panel, and REV-p1090-1 for the author.
 
@@ -602,9 +616,9 @@ platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
   | WP8.16 | 1056, 1062, 1064, 1067, 1071 | 4 | 13.4 | 18 |
   | WP8.17 | 1079, 1084, 1086, 1089 | 3 | 11.2 | 13 |
   | WP8.18 | 1095, 1098, 1099 | 2 | 6.9 | 14 |
-  | WP8.19, to item 56 | 1103, 1104, 1105, 1107 | 2 | 11.6 | 14 |
+  | WP8.19 | 1103, 1104, 1105, 1107, 1108 | 3 | 17.5 | 16 |
 
-  The packages so far took 52 sessions, 254 agent hours and 369 touches. The phase plan's estimate, on 21 December,
+  The packages took 53 sessions, 260 agent hours and 371 touches. The phase plan's estimate, on 21 December,
   was about 47 sessions, 191 to 349 agent hours and 254 touches. The phase's plan and its amendments took about 8 agent
   hours more, and the standalone package WP0.1015, which moved the browser tests to component tests, 14.6.
 
@@ -623,9 +637,11 @@ platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
 8. Met: C3, above; QR-13 by each package's review.
 9. Met: VER-109 for the results file and VER-112 for what each plot reads.
 10. Met: VER-126 for the guided route (FR-36); VER-127 and VER-128 for the composed models (FR-40).
-11. Met: REV-274 is `fixed`, and each review item the phase owns is fixed or ruled, above.
-12. Met by VER-45, the strict build of the guide; its last run is the ship's.
-13. The ship's: Tiers 1 and 2 on Linux, macOS and Windows.
+11. Met: REV-274 is `fixed`, and each review item the phase owns is fixed or ruled. The last two, REV-8.19-13 and -14,
+    are `deferred` to the project's re-plan by the main session's choice, open to the author's change.
+12. Met by VER-45, the strict build of the guide, which passed at the ship in run 52130133838.
+13. Met: Tiers 1 and 2 pass on Linux, macOS and Windows, in run 52130133838 on `bdac41e88`. The close's pull request is
+    made ready only once they pass again on its grouped head.
 14. Met: the ledger's walk, above.
 15. Met: 802 and 1,228 px, above.
 16. Met: the bytes above, and VER-103 (w)'s camera tests for the molecule.
