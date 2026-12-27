@@ -91,6 +91,10 @@
 .np-map-label-left {
   transform: translate(calc(-100% - 0.5em), -50%);
 }
+/* A level line's height, above the line at its right end. */
+.np-map-height {
+  transform: translate(-100%, -100%);
+}
 /* A name moved off a crowded place, and the thin line from its point to it. */
 .np-map-leader {
   stroke: var(--canvas-plot-ink);
@@ -109,13 +113,25 @@
   overflow: hidden;
   pointer-events: none;
 }
-.np-map-column .np-views-next {
+/* The key, the legends and the notes: in the column, or under the plot, where the key's entries run on. */
+.np-map-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--gap);
+  pointer-events: none;
+}
+.np-map > .np-map-foot {
+  position: absolute;
+}
+.np-map-foot .np-views-next {
   align-self: flex-start;
   margin-inline: 0;
   pointer-events: auto;
 }
 /* A scene with no column hides the last one's bars, which the flex box would keep shown. */
-.np-map-column[hidden] {
+.np-map-column[hidden],
+.np-map-foot[hidden] {
   display: none;
 }
 .np-map-bar {
@@ -146,6 +162,26 @@
   margin: 0.5lh 0;
   padding-left: 20px;
 }
+/* Beside the plot the title runs up along the strip, past its numbers, and takes a second line where the strip is
+   shorter than it is. */
+.np-map-bar-upright {
+  flex: 1 0 72px;
+  flex-direction: row;
+  gap: 4px;
+}
+.np-map-bar-upright .np-map-bar-title {
+  flex: none;
+  min-height: 0;
+  margin: 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+}
+/* The ends' buttons, 24 px tall, stand whole within the column. */
+.np-map-bar-upright .np-map-bar-body {
+  flex: 0 1 auto;
+  margin-block: max(0.5lh, 12px);
+}
 .np-map-bar-strip {
   position: absolute;
   top: 0;
@@ -163,11 +199,11 @@
   background: var(--colourbar-outline);
 }
 /* Each end is a button to its box in the properties: drawn as its text, the pointer's and the focus's alone marked.
-   Its padding makes a target 24 px tall at least (WB-24), which its margin takes back, so its text stands where a
-   line of text would. */
+   Its padding and its width make a target of 24 px at least (WB-24), and its margin takes the padding back, so its text
+   stands where a line of text would. */
 .np-map-bar-end {
   --np-map-end-pad: max(0px, (24px - 1lh) / 2);
-  min-width: 0;
+  min-width: 24px;
   margin: 0;
   padding: var(--np-map-end-pad) 0;
   border: 0;
@@ -269,18 +305,25 @@
   padding: 0;
   list-style: none;
 }
+.np-map-foot-across .np-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
 .np-map-legend-row {
   display: flex;
   gap: var(--gap);
   align-items: center;
 }
 .np-map-swatch {
+  flex: none;
   width: 12px;
   height: 12px;
   border: 1px solid var(--colourbar-outline);
 }
 /* A keyed line: a stroke of its colour and width, as the map draws it. */
 .np-map-key-line {
+  flex: none;
   width: 16px;
   height: 0;
   border-top-style: solid;

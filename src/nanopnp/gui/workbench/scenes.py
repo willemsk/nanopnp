@@ -321,7 +321,9 @@ class LinesLayer(_Layer):
 
     It is drawn in ``colour``, ``#rrggbb``, where given, and in its role's colour otherwise;
     ``keyed`` names it by its title, in that colour, in the map's key. ``pick`` names it to a
-    pick: a click near it, or the keys, write the marks' ``pick`` with it.
+    pick: a click near it, or the keys, write the marks' ``pick`` with it. ``label`` is written on
+    a level line, one across the map at one z, over its right end: its height, which the key leaves
+    out. It is served only where given.
     """
 
     kind: Literal["lines"] = "lines"
@@ -331,6 +333,7 @@ class LinesLayer(_Layer):
     colour: str | None = None
     keyed: bool = False
     pick: str | None = None
+    label: str | None = Field(default=None, exclude_if=lambda given: given is None)
 
 
 class RegionsLayer(_Layer):
@@ -1877,6 +1880,7 @@ def _plane_layer(
             colour=layer.get("colour"),
             keyed=bool(layer.get("title")),
             pick=layer.get("pick"),
+            label=layer.get("label"),
         )
     if kind == "domain":
         rings = []

@@ -563,9 +563,7 @@ code {
   white-space: nowrap;
 }
 
-/* A suite's tree and the foot under the project's keep each row on one line, the rest of a long name in the row's
-   tooltip. */
-[data-suite-tree] .np-RowLabel,
+/* The foot under the project's tree keeps each row on one line, the rest of a long name in the row's tooltip. */
 .np-RailFoot .np-RowLabel {
   white-space: nowrap;
 }
@@ -3183,7 +3181,7 @@ code {
 /* While its button is hidden, the menu's place gives way to a long name; a pointer over the row then shows the button
    over the row's end. The selected row, whose button stays, keeps its place. */
 @media (hover: hover) {
-  [role="row"]:not([data-selected]) .np-RowMenuPlace {
+  [role="row"]:not([data-selected]) .np-Row > .np-RowMenuPlace {
     flex: 0 100000 24px;
     min-width: 0;
     /* A place of no width takes back the row's gap before it. */
@@ -3219,6 +3217,101 @@ code {
   [role="row"]:hover .np-RowMenu {
     opacity: 1;
   }
+}
+
+/* A suite's tree shows each item's name whole, on as many lines as it needs, so that two runs whose names open alike
+   are told apart. The marks stand at the end of its first line, in every state of the row (WB-160). */
+[data-suite-tree] {
+  container-type: inline-size;
+}
+
+[data-suite-tree] .np-Row:has(> .np-RowText) {
+  align-items: flex-start;
+  padding-block: 4px;
+}
+
+[data-suite-tree] .np-RowText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+[data-suite-tree] .np-RowText > .np-RowLabel {
+  overflow: visible;
+  overflow-wrap: break-word;
+}
+
+/* The chevron and the icon stand on the name's first line. */
+[data-suite-tree] .np-Row:has(> .np-RowText) > .np-Chevron {
+  margin-block: calc((1lh - 24px) / 2);
+}
+
+[data-suite-tree] .np-Row:has(> .np-RowText) > .np-KindIcon {
+  display: grid;
+  place-items: center;
+  height: 1lh;
+}
+
+[data-suite-tree] .np-RowEnd {
+  float: right;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 1lh;
+  margin-left: 4px;
+}
+
+/* The menu's button floats after the marks, no taller than the line it stands on, and keeps its place while it is
+   hidden, so that it covers no name. In a narrow tree it stands under the marks, for the name to open beside them. */
+[data-suite-tree] .np-RowText > .np-RowMenuPlace {
+  float: right;
+  align-items: center;
+  height: 1lh;
+  /* The button stands in the row's own end space, which leaves the name the width of one more letter. */
+  margin: 0 -6px 0 0;
+}
+
+@container (width < 240px) {
+  [data-suite-tree] .np-RowText > .np-RowEnd + .np-RowMenuPlace {
+    clear: right;
+  }
+
+  [data-suite-tree] .np-RowText:has(> .np-RowEnd + .np-RowMenuPlace) {
+    min-height: 2lh;
+  }
+}
+
+/* Where a tree is narrower still, as beside the tiles, the marks and the button stand under the name, which they would
+   break inside its words. */
+@container (width < 170px) {
+  [data-suite-tree] .np-RowText:has(> .np-RowEnd) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  [data-suite-tree] .np-RowText:has(> .np-RowEnd) > .np-RowLabel {
+    order: -1;
+    flex: 1 0 100%;
+  }
+
+  [data-suite-tree] .np-RowText > .np-RowEnd {
+    margin-left: 0;
+  }
+
+  [data-suite-tree] .np-RowText > .np-RowEnd + .np-RowMenuPlace {
+    margin-left: auto;
+  }
+}
+
+/* A list longer than its box wraps onto more lines, each value in sight (WB-120). */
+.np-Text > .np-Input.np-List {
+  height: auto;
+  min-height: calc(var(--row) - 2px);
+  /* One line stands in the box as a one-line box's text does. */
+  padding-block: calc((var(--row) - 4px - 1lh) / 2);
+  field-sizing: content;
+  overflow: hidden;
+  resize: none;
+  white-space: pre-wrap;
 }
 
 /* A running entry's bar under its name. */

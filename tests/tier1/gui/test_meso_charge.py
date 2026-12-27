@@ -31,9 +31,9 @@ from nanopnp.gui.web import meso
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import DOMAINS, NO_SOLID_FRACTION, charge_plane, deployed_layer
 from nanopnp.gui.web.states import Workbench
-from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
-from nanopnp.gui.workbench.scenes import grid_of
+from nanopnp.gui.workbench.scenes import from_plane, grid_of
 from nanopnp.gui.workbench.suites.meso import STOPPED, MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.io.store import Store
@@ -192,6 +192,15 @@ def test_ver60_the_charge_map_draws_the_stages_and_planes_the_walk_recorded(char
         (pytest.approx(z_nm, abs=1e-5), pytest.approx(z_nm, abs=1e-5))
         for _, z_nm in recorded.planes
     ]
+    # The map writes each plane's height on its line, and its key the plane's name alone (WB-159).
+    assert [rule["title"] for rule in rules] == [name.capitalize() for name, _ in recorded.planes]
+    assert [rule["label"] for rule in rules] == [
+        f"z = {z_nm:.4g} nm".replace("-", "\N{MINUS SIGN}") for _, z_nm in recorded.planes
+    ]
+    plane = charge_plane(model.charge_map(), shown, image_url="/map.png")
+    alone = tuple(layer for layer in plane.layers if layer["kind"] == "line")
+    scene = from_plane(replace(plane, layers=alone), look=Look())
+    assert [each["label"] for each in scene.head["layers"]] == [rule["label"] for rule in rules]
     assert drawing["point_pick"] is True
 
 

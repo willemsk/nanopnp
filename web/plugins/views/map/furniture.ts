@@ -89,23 +89,40 @@ export interface Box {
   height: number;
 }
 
-/** Where the plot, its canvas, and the column of bars stand. */
+/** Where the plot, its canvas, the column of bars and the key stand. */
 export interface Layout {
   plot: Box;
   column: Box | null;
+  /** The box of the key and the notes under the plot; null where they stand in the column. */
+  foot: Box | null;
   below: boolean;
 }
 
+/** What stands beside a map's plot, as measured, in CSS pixels. */
+export interface Content {
+  /** The width of the bars alone, each with its title along its strip; 0 without one. */
+  bars: number;
+  /** The width of the key and the notes in the column: their longest word's, or more in a low map; 0 without them. */
+  key: number;
+  /** The height of the key and the notes laid across under the plot. */
+  foot: number;
+}
+
 const MARGIN = { left: 64, right: 16, top: 12, bottom: 48 };
-/** The column's room, in CSS pixels, before its content is measured. */
-export const COLUMN = 120;
+/** The column's content before it is measured, its key kept out of the foot. */
+export const UNMEASURED: Content = { bars: 112, key: 112, foot: Number.POSITIVE_INFINITY };
 // The column fits its content, at least this wide and at most this share of the map.
-const COLUMN_MIN = 96;
+const COLUMN_MIN = 56;
 const COLUMN_SHARE = 1 / 3;
 const NARROW = 320;
 // The room below a narrow map for its bars, legends and notes, stacked: the bar's title, strip and
 // ends' texts, an end wrapped on two lines, then a note of three lines.
 const BELOW = 144;
+// The least height a bar beside the plot is given, its ends' buttons in it, and the gap between its numbers and title.
+const BAR_LEAST = 80;
+const TITLE_GAP = 4;
+// The gap under a key that stands under the plot.
+const FOOT_GAP = 8;
 const TICK_PX = 5;
 const TICK_GAP_PX = 72;
 const POINT_R = 5;
@@ -133,26 +150,49 @@ const SVG = "http://www.w3.org/2000/svg";
 // The narrow no-break space the server sets between a number and its unit, and the bar between a sign and its number.
 const UNIT_SPACE = "\u202f";
 
+/** The width under the plot that a map of `width` CSS pixels gives its key and its notes. */
+export const footWidth = (width: number): number => Math.max(0, width - MARGIN.left - MARGIN.right);
+
 /**
- * Lay out a map of `width` by `height` CSS pixels, with a column where it has bars or a legend: `content` wide, as
- * measured, within 96 px and a third of the map.
+ * Lay out a map of `width` by `height` CSS pixels over a window of `[across, up]` nm, with a column where it has bars,
+ * a key or notes: no wider than its `content` needs, within 56 px and a third of the map. The key and the notes stand
+ * in the column, or under the plot where the map's width limits it and the map is drawn no smaller there.
  */
-export function layout(width: number, height: number, column: boolean, content = COLUMN - MARGIN.right / 2): Layout {
-  const below = column && width < NARROW;
-  const room = Math.max(COLUMN_MIN, Math.min(width * COLUMN_SHARE, Math.ceil(content)));
-  const right = column && !below ? room + MARGIN.right / 2 : 0;
-  const bottom = MARGIN.bottom + (below ? BELOW : 0);
-  const plot = {
-    left: MARGIN.left,
-    top: MARGIN.top,
-    width: Math.max(0, width - MARGIN.left - MARGIN.right - right),
-    height: Math.max(0, height - MARGIN.top - bottom),
+export function layout(
+  width: number,
+  height: number,
+  content: Content | null,
+  [across, up]: readonly [number, number],
+): Layout {
+  const below = content !== null && width < NARROW;
+  const laid = (column: number, foot: number): Layout => {
+    const room = column > 0 ? Math.max(COLUMN_MIN, Math.min(width * COLUMN_SHARE, Math.ceil(column))) : 0;
+    const right = room > 0 ? room + MARGIN.right / 2 : 0;
+    const under = below ? BELOW : foot > 0 ? foot + FOOT_GAP : 0;
+    const plot = {
+      left: MARGIN.left,
+      top: MARGIN.top,
+      width: Math.max(0, width - MARGIN.left - MARGIN.right - right),
+      height: Math.max(0, height - MARGIN.top - MARGIN.bottom - under),
+    };
+    const box = below
+      ? { left: MARGIN.left, top: height - BELOW, width: plot.width, height: BELOW }
+      : { left: width - right, top: MARGIN.top, width: room, height: plot.height };
+    return {
+      plot,
+      column: below || room > 0 ? box : null,
+      foot: foot > 0 ? { left: MARGIN.left, top: height - under, width: footWidth(width), height: foot } : null,
+      below,
+    };
   };
-  if (!column) return { plot, column: null, below };
-  const box = below
-    ? { left: MARGIN.left, top: height - BELOW, width: plot.width, height: BELOW }
-    : { left: width - right, top: MARGIN.top, width: room, height: plot.height };
-  return { plot, column: box, below };
+  if (content === null || below) return laid(0, 0);
+  const beside = laid(Math.max(content.bars, content.key), 0);
+  if (content.key <= 0) return beside;
+  const under = laid(content.bars, content.foot);
+  // The scales of the window fitted to a plot by its width and by its height.
+  const wide = ({ plot }: Layout): number => plot.width / Math.max(across, 1e-9);
+  const high = ({ plot }: Layout): number => plot.height / Math.max(up, 1e-9);
+  return wide(beside) < high(beside) && Math.min(wide(under), high(under)) >= wide(beside) ? under : beside;
 }
 
 /** The pixel of a point of the plane, within the plot's box. */
@@ -363,6 +403,8 @@ function leaderTo(x: number, y: number, toX: number, toY: number): SVGElement[] 
 export class Furniture {
   readonly axes = made("div", "np-map-axes");
   readonly column = made("div", "np-map-column");
+  /** The key, the legends and the notes: in the column, or under the plot. */
+  readonly foot = made("div", "np-map-foot");
   readonly overlay = document.createElementNS(SVG, "svg");
   readonly labels = made("div", "np-map-labels");
   readonly marks = document.createElementNS(SVG, "g");
@@ -372,12 +414,15 @@ export class Furniture {
   /** The button under the column's first note, which leads to the stage the note says is not built. */
   next: HTMLButtonElement | null = null;
 
+  private readonly root: HTMLElement;
+
   constructor(root: HTMLElement) {
     this.axes.setAttribute("aria-hidden", "true");
     this.overlay.classList.add("np-map-overlay");
     this.overlay.setAttribute("aria-hidden", "true");
     this.labels.setAttribute("aria-hidden", "true");
     root.append(this.axes, this.overlay, this.labels, this.column);
+    this.root = root;
   }
 
   /** Draw the axes, the points, the labels and the column for `camera` over `box`. */
@@ -387,27 +432,51 @@ export class Furniture {
     this.drawColumn(scene, look, at, shown);
   }
 
-  /** The width the column's content takes on one line, its bars' tick texts too, in CSS pixels; 0 where hidden. */
-  natural(): number {
-    if (this.column.hidden) return 0;
-    const { width } = this.column.style;
-    this.column.style.width = "max-content";
-    const box = this.column.getBoundingClientRect();
-    let found = box.width;
-    // A tick's text stands out of the flow, beside its strip: the column holds it too.
-    // A tick's text hidden for crossing another text takes no room.
-    for (const tick of this.column.querySelectorAll<HTMLElement>(
-      ".np-map-bar-tick-text:not(.np-map-bar-tick-hidden)",
-    )) {
-      found = Math.max(found, tick.getBoundingClientRect().right - box.left);
+  /**
+   * What the bars, and the key with the notes, need beside or under the plot of a map of `width` by `height` CSS
+   * pixels; null where nothing is drawn beside it, or it stands below a narrow map.
+   */
+  measure(width: number, height: number): Content | null {
+    if (this.foot.parentElement === null || this.foot.hidden) return null;
+    if (this.column.classList.contains("np-map-column-below")) return null;
+    // A bar is as wide as its strip with its numbers on one line, then its title on as many as the strip's height asks.
+    const upright = [...this.column.querySelectorAll<HTMLElement>(".np-map-bar")];
+    const bars = upright.map((bar) => {
+      const [body, title] = [".np-map-bar-body", ".np-map-bar-title"].map((part) => bar.querySelector(part));
+      if (!(body instanceof HTMLElement) || title === null) return 0;
+      const { width: kept } = body.style;
+      // A column too narrow for the bar squeezes its numbers, and would be measured as wide enough.
+      Object.assign(body.style, { width: "max-content", flexShrink: "0" });
+      const wide = body.getBoundingClientRect().width + TITLE_GAP + title.getBoundingClientRect().width;
+      Object.assign(body.style, { width: kept, flexShrink: "" });
+      return wide;
+    });
+    if (this.foot.childElementCount === 0) return { bars: Math.max(0, ...bars), key: 0, foot: 0 };
+    const across = this.foot.classList.contains("np-map-foot-across");
+    const { width: keptWidth, height: keptHeight } = this.foot.style;
+    const sized = (wide: string): DOMRect => {
+      this.foot.style.width = wide;
+      return this.foot.getBoundingClientRect();
+    };
+    this.foot.style.height = "auto";
+    this.foot.classList.remove("np-map-foot-across");
+    // In a low map the notes wrap less, up to the column's most, so that they leave the bars their height.
+    const room = height - MARGIN.top - MARGIN.bottom - bars.length * BAR_LEAST;
+    let key = sized("min-content");
+    for (let share = 1; share <= 4 && key.height > room; share += 1) {
+      const wide = (width * COLUMN_SHARE * share) / 4;
+      if (wide > key.width) key = sized(`${wide}px`);
     }
-    this.column.style.width = width;
-    return found;
+    this.foot.classList.add("np-map-foot-across");
+    const { height: foot } = sized(`${footWidth(width)}px`);
+    this.foot.classList.toggle("np-map-foot-across", across);
+    Object.assign(this.foot.style, { width: keptWidth, height: keptHeight });
+    return { bars: Math.max(0, ...bars), key: key.width, foot };
   }
 
   /**
    * Paint the furniture as laid out on a 2D canvas whose origin is `origin`'s top left, in CSS pixels: the axes, the
-   * points, labels and marks, then the column of bars, legends and key, in the colours the page computes. `table`
+   * points, labels and marks, then the bars, the legends and the key, in the colours the page computes. `table`
    * gives a bar's colour table by its array's name.
    */
   paint(context: CanvasRenderingContext2D, origin: DOMRect, table: (name: string) => Uint8Array): void {
@@ -417,9 +486,11 @@ export class Furniture {
     paintTexts(context, this.overlay, origin);
     paintBoxes(context, this.labels, origin, table);
     paintTexts(context, this.labels, origin);
-    if (!this.column.hidden) {
-      paintBoxes(context, this.column, origin, table);
-      paintTexts(context, this.column, origin);
+    for (const part of [this.column, this.foot]) {
+      // The key in the column is painted with it.
+      if (part.parentElement !== this.root) continue;
+      paintBoxes(context, part, origin, table);
+      paintTexts(context, part, origin);
     }
   }
 
@@ -473,6 +544,7 @@ export class Furniture {
     this.overlay.setAttribute("viewBox", `0 0 ${plot.width} ${plot.height}`);
     const circles: SVGElement[] = [];
     const texts: HTMLElement[] = [];
+    const heights: [HTMLElement, number][] = [];
     for (const layer of scene.head.layers) {
       if (!shown(layer.id)) continue;
       if (layer.kind === "points") {
@@ -506,9 +578,22 @@ export class Furniture {
           text.dataset.at = `${x},${y}`;
           texts.push(text);
         }
+      } else if (layer.kind === "lines" && layer.label) {
+        // A level line's height stands on its right end, and at the plot's edge where the line runs past it.
+        const points = scene.points(layer.points);
+        const [x0, y] = toPixel(camera, plot, points[0], points[1]);
+        const [x1] = toPixel(camera, plot, points[points.length - 2], points[points.length - 1]);
+        const [start, end] = [Math.min(x0, x1), Math.min(Math.max(x0, x1), plot.width)];
+        if (y < 0 || y > plot.height || end < 0 || start > plot.width) continue;
+        const text = made("div", "np-map-label np-map-label-left np-map-height", layer.label);
+        Object.assign(text.style, { left: `${plot.width}px`, top: `${y}px` });
+        text.dataset.at = `${end - NAME_GAP_PX},${y}`;
+        heights.push([text, end]);
+        texts.push(text);
       }
     }
     this.labels.replaceChildren(...texts);
+    for (const [text, end] of heights) text.style.left = `${Math.min(plot.width, end + text.offsetWidth)}px`;
     const leaders = texts.length > 0 ? this.spread(texts, plot) : [];
     this.overlay.replaceChildren(...circles, ...leaders, this.marks);
   }
@@ -547,13 +632,12 @@ export class Furniture {
   }
 
   private drawColumn(scene: MapScene, look: Look, at: Layout, shown: (id: string) => boolean): void {
-    if (at.column === null) {
-      this.column.hidden = true;
-      return;
-    }
-    this.column.hidden = false;
-    Furniture.place(this.column, at.column);
+    this.column.hidden = at.column === null;
+    this.foot.hidden = at.column === null && at.foot === null;
+    if (this.foot.hidden) return;
+    if (at.column !== null) Furniture.place(this.column, at.column);
     this.column.classList.toggle("np-map-column-below", at.below);
+    const bars: HTMLElement[] = [];
     const parts: HTMLElement[] = [];
     const drawnBars = new Set<string>();
     // The key names each keyed line and each filled region in its colour, a title in one colour once.
@@ -567,7 +651,7 @@ export class Furniture {
         const bar = scene.head.bars[layer.bar];
         if (bar === undefined) continue;
         const levels = layer.kind === "cells" ? [] : (layer.contours?.levels ?? []);
-        parts.push(this.bar(scene, bar, look, at.below, levels, layer.bar));
+        bars.push(this.bar(scene, bar, look, at.below, levels, layer.bar));
       } else if (layer.kind === "cells" && layer.palette && layer.legend?.length) {
         const legend = made("ul", "np-map-legend");
         legend.setAttribute("aria-label", layer.title);
@@ -613,13 +697,25 @@ export class Furniture {
       parts.push(made("p", "np-map-note", note));
       if (index === 0 && this.next !== null) parts.push(this.next);
     });
-    const focus = nextHeld(this.column);
-    this.column.replaceChildren(...parts);
+    const focus = nextHeld(this.foot);
+    this.foot.replaceChildren(...parts);
+    this.foot.classList.toggle("np-map-foot-across", at.foot !== null);
+    if (at.foot === null) {
+      Object.assign(this.foot.style, { left: "", top: "", width: "", height: "" });
+      this.column.replaceChildren(...bars, this.foot);
+    } else {
+      this.column.replaceChildren(...bars);
+      if (this.foot.parentElement !== this.root) this.root.append(this.foot);
+      Furniture.place(this.foot, at.foot);
+    }
     focus();
     this.spaceTicks();
   }
 
-  /** Hide a bar's tick text that crosses an end's text or a tick shown before it. */
+  /**
+   * Hide a bar's tick text that crosses an end's text or a tick shown before it, and widen an upright bar to hold the
+   * others, which stand out of its flow, before its title.
+   */
   private spaceTicks(): void {
     for (const body of this.column.querySelectorAll<HTMLElement>(".np-map-bar-body")) {
       const taken = [...body.querySelectorAll<HTMLElement>(".np-map-bar-end")].map((each) =>
@@ -637,6 +733,9 @@ export class Furniture {
         tick.classList.toggle("np-map-bar-tick-hidden", crosses);
         if (!crosses) taken.push(box);
       }
+      if (this.column.classList.contains("np-map-column-below")) continue;
+      const { left } = body.getBoundingClientRect();
+      body.style.minWidth = `${Math.ceil(Math.max(0, ...taken.map((each) => each.right - left)))}px`;
     }
   }
 
@@ -654,13 +753,15 @@ export class Furniture {
     levels: number[],
     name: string,
   ): HTMLElement {
-    const figure = made("figure", "np-map-bar");
+    const figure = made("figure", below ? "np-map-bar" : "np-map-bar np-map-bar-upright");
+    // The title says the unit once: a text in that unit is drawn as its number alone.
+    const unit = bar.unit ? `${UNIT_SPACE}${bar.unit}` : null;
+    const bare = (text: string): string => (unit && text.endsWith(unit) ? text.slice(0, -unit.length) : text);
     figure.dataset.bar = name;
     const title = bar.unit ? `${bar.quantity} (${bar.unit})` : bar.quantity;
     // The unit is not broken across two lines, as a bar's ends keep theirs.
     const caption = made("figcaption", "np-map-bar-title", bar.unit ? `${bar.quantity} ` : title);
     if (bar.unit) caption.append(made("span", "np-map-bar-unit", `(${bar.unit})`));
-    figure.append(caption);
     const strip = made("div", "np-map-bar-strip");
     const table = scene.table(look.theme === "dark" ? bar.dark : bar.light);
     strip.style.background = gradient(table, below ? "right" : "top");
@@ -684,7 +785,7 @@ export class Furniture {
       const mark = made("span", "np-map-bar-tick");
       if (!placed(mark, tick.at)) continue;
       strip.append(mark);
-      const words = made("span", "np-map-bar-tick-text", tick.text);
+      const words = made("span", "np-map-bar-tick-text", bare(tick.text));
       words.dataset.at = String(tick.at);
       if (tick.at === 0 && bar.scale !== "log") words.dataset.zero = "";
       placed(words, tick.at);
@@ -692,7 +793,8 @@ export class Furniture {
     }
     // An end's sign and number, then its unit: a narrow column breaks the line between them alone. The end is a
     // button that shows its box in the properties.
-    const end = (which: "high" | "low", beyond: string, text: string): HTMLElement => {
+    const end = (which: "high" | "low", beyond: string, whole: string): HTMLElement => {
+      const text = bare(whole);
       const element = made("button", `np-map-bar-end np-map-bar-${which}`);
       element.type = "button";
       element.dataset.end = which;
@@ -709,7 +811,7 @@ export class Furniture {
       const box = (which === "low") !== bar.reversed ? "low" : "high";
       element.setAttribute(
         "aria-label",
-        `${clipped ? beyond : ""}${text}: ${box === "low" ? "Colours from" : "Colours to"}`,
+        `${clipped ? beyond : ""}${whole}: ${box === "low" ? "Colours from" : "Colours to"}`,
       );
       element.addEventListener("click", () => this.endPressed?.(name, box));
       return element;
@@ -719,7 +821,8 @@ export class Furniture {
     const low = end("low", `≤${UNIT_SPACE}`, bar.low_text);
     const body = made("div", "np-map-bar-body");
     body.append(strip, high, low, ...tickTexts);
-    figure.append(body);
+    // Beside the plot the title runs along the strip, as the z axis's does along its axis.
+    figure.append(...(below ? [caption, body] : [body, caption]));
     figure.setAttribute(
       "aria-label",
       bar.reversed
@@ -1002,11 +1105,13 @@ function wrapWithin(element: SVGElement, room: number, height: number): void {
     element.textContent = line;
     return (element as SVGTextElement).getComputedTextLength();
   };
+  // A line keeps the space after it, which is drawn within the room too.
+  const space = measured("n n") - measured("nn");
   const lines: string[] = [];
   let line = "";
   for (const word of words.split(" ")) {
     const longer = line ? `${line} ${word}` : word;
-    if (line && measured(longer) > room) {
+    if (line && measured(longer) > room - space) {
       lines.push(`${line} `);
       line = word;
     } else line = longer;
@@ -1139,7 +1244,8 @@ function paintShapes(context: CanvasRenderingContext2D, svg: SVGSVGElement, orig
 
 /**
  * Paint every text in `root` where the page laid it out, a word at a time at its own box, so that a wrapped line
- * stays wrapped: an HTML text in its colour, an SVG text in its fill over its stroke. The z axis's title is turned.
+ * stays wrapped: an HTML text in its colour, an SVG text in its fill over its stroke. The titles of the z axis and of
+ * an upright bar are turned.
  */
 function paintTexts(context: CanvasRenderingContext2D, root: Element, origin: DOMRect): void {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -1157,18 +1263,7 @@ function paintTexts(context: CanvasRenderingContext2D, root: Element, origin: DO
     const fill = svg ? style.fill : style.color;
     const stroke = svg ? style.stroke : "none";
     const strokeWidth = Number.parseFloat(style.strokeWidth) || 0;
-    const turned = parent.closest(".np-map-axis-title-z");
-    if (turned !== null) {
-      const rect = turned.getBoundingClientRect();
-      context.save();
-      context.translate(rect.left - origin.left + rect.width / 2, rect.top - origin.top + rect.height / 2);
-      context.rotate(-Math.PI / 2);
-      context.textAlign = "center";
-      context.fillStyle = fill;
-      context.fillText(text, 0, 0);
-      context.restore();
-      continue;
-    }
+    const turned = parent.closest(".np-map-axis-title-z, .np-map-bar-upright > .np-map-bar-title") !== null;
     const word = (start: number, end: number): void => {
       range.setStart(node, start);
       range.setEnd(node, end);
@@ -1180,6 +1275,16 @@ function paintTexts(context: CanvasRenderingContext2D, root: Element, origin: DO
         return;
       }
       const rect = rects[0];
+      if (turned) {
+        context.save();
+        context.translate(rect.left - origin.left + rect.width / 2, rect.top - origin.top + rect.height / 2);
+        context.rotate(-Math.PI / 2);
+        context.textAlign = "center";
+        context.fillStyle = fill;
+        context.fillText(text.slice(start, end), 0, 0);
+        context.restore();
+        return;
+      }
       const [x, y] = [rect.left - origin.left, rect.top - origin.top + rect.height / 2];
       const words = text.slice(start, end);
       if (stroke !== "none" && painted(stroke) && strokeWidth > 0) {

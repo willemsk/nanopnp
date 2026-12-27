@@ -25,7 +25,6 @@ import { inWords, reasonOf } from "../words";
 import { type Camera, type Colour, Drawing, type Look } from "./draw";
 import {
   type Chosen,
-  COLUMN,
   cutPlaces,
   Furniture,
   handleOf,
@@ -34,11 +33,15 @@ import {
   type MarksDrawn,
   toPixel,
   toPlane,
+  UNMEASURED,
   VERTEX_REACH_PX,
   vertexHalf,
 } from "./furniture";
 import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
 import { type Bar, type MapScene, sceneOf } from "./scene";
+
+// How often in a row a map is laid out again for the size of its key and its bars.
+const MOST_REFITS = 3;
 
 // A role's line: its token and its width in CSS pixels, as the Conditions view drew them.
 const ROLES: Record<string, [string, number]> = {
@@ -373,7 +376,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // The window of the place *Zoom to* chose, while the camera is still its fit: a resize, as the readout's line
   // saying it, fits it again.
   let zoomed: [number, number, number, number] | null = null;
-  let at: Layout = layout(0, 0, false);
+  let at: Layout = layout(0, 0, null, [1, 1]);
   let frameAsked = 0;
   let disposed = false;
 
@@ -414,8 +417,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let hovered: { r_nm: number; z_nm: number; value: number | null; text: string } | null = null;
   let hoverInFlight = false;
   let hoverWaiting: [number, number] | null = null;
-  // The width the column's content takes on one line, as last measured.
-  let columnContent = COLUMN;
+  // What stands beside the plot, as last measured, and how often in a row it was measured anew: a title that wraps in
+  // one layout alone would lay the map out for ever.
+  let content = UNMEASURED;
+  let refits = 0;
 
   const shown = (id: string): boolean =>
     kept.layers?.[id] ?? scene?.head.layers.find((each) => each.id === id)?.shown ?? true;
@@ -449,7 +454,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const place = (): void => {
     const { width, height } = root.getBoundingClientRect();
     const before = at.plot;
-    at = layout(width, height, scene !== null && hasColumn(scene), columnContent);
+    const [r0, r1, z0, z1] = scene?.head.window_nm ?? [0, 1, 0, 1];
+    at = layout(width, height, scene !== null && hasColumn(scene) ? content : null, [r1 - r0, z1 - z0]);
     Furniture.place(plot, at.plot);
     // The note of a scene with no layer stands in the plot's frame, clear of the axes and the column.
     Furniture.place(empty, at.plot);
@@ -490,11 +496,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     furniture.drawMarks({ marks, pending, chosen, dragged, outline, ruler: drawnRuler, box }, camera, at.plot);
   };
 
-  // The column fits its content: once drawn, a content of another width lays the map out again.
+  // The column and the key fit their content: once drawn, a content of another size lays the map out again.
   const fitColumn = (): void => {
-    const natural = furniture.natural();
-    if (natural <= 0 || Math.abs(natural - columnContent) < 1) return;
-    columnContent = natural;
+    const { width, height } = root.getBoundingClientRect();
+    const found = furniture.measure(width, height);
+    if (found === null) return;
+    const moved = (["bars", "key", "foot"] as const).some((part) => !(Math.abs(found[part] - content[part]) < 1));
+    refits = moved ? refits + 1 : 0;
+    if (!moved || refits > MOST_REFITS) return;
+    content = found;
     place();
     schedule();
   };
@@ -515,7 +525,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (!drawing.render()) return;
     furniture.draw(scene, look, at, camera, shown);
     drawMarks();
-    fitColumn();
+    // A pan or a zoom changes neither the bars' texts nor the key: they are measured once it rests.
+    if (!gesturing) fitColumn();
     workbench.drawn(context.id);
   };
 
@@ -1977,6 +1988,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     schedule();
   });
   const observer = new ResizeObserver(() => {
+    refits = 0;
     place();
     schedule();
   });

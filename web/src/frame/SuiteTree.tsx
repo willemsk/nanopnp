@@ -199,6 +199,7 @@ function NodeMenu({ tree, node }: { tree: ServedTree; node: TreeNode }) {
 function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): ReactNode {
   const children = node.nodes ?? [];
   const shown = node.icon ?? icon;
+  const counted = !node.mark && node.count !== undefined && node.count !== null;
   return (
     <TreeItem
       key={node.id}
@@ -215,15 +216,18 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
             <span className="np-ChevronSlot" aria-hidden="true" />
           )}
           {shown && <Icon name={shown} size={14} className="np-KindIcon" />}
-          <span className="np-RowLabel" title={node.label}>
-            {node.label}
+          {/* The marks and the menu float at the row's end, and the name wraps round them (WB-160). */}
+          <span className="np-RowText">
+            {(node.mark || node.stale || counted) && (
+              <span className="np-RowEnd">
+                <Mark node={node} />
+                <StaleMark node={node} />
+                {counted && <span className="np-Count">{node.count}</span>}
+              </span>
+            )}
+            <NodeMenu tree={tree} node={node} />
+            <span className="np-RowLabel">{node.label}</span>
           </span>
-          <Mark node={node} />
-          <StaleMark node={node} />
-          {!node.mark && node.count !== undefined && node.count !== null && (
-            <span className="np-Count">{node.count}</span>
-          )}
-          <NodeMenu tree={tree} node={node} />
         </span>
       </TreeItemContent>
       {children.map((child) => nodeItem(tree, child, shown))}

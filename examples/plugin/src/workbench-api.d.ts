@@ -80,6 +80,8 @@ export interface Field {
    * `text` box after each number of a list. Absent where `set` reads a bare number in the field's own unit.
    */
   reads?: string;
+  /** Whether a `text` holds a list of values, as `-0.05, 0.05`: its box wraps a long one onto more lines. */
+  lists?: boolean;
   /** A choice's values, each with its label, and with why it cannot be chosen where it cannot. */
   choices?: { value: string; label: string; held?: string }[];
   /** Whether a choice is found by typing: a box that filters its choices as the user types, in place of a list. */

@@ -114,7 +114,8 @@ export type Layer = { id: string; title: string; shown: boolean } & (
        * A polyline, or with `segments` each pair of points a segment of its own, drawn in `colour`,
        * `#rrggbb`, where given and in its role's colour otherwise; `keyed` names it by its title, in
        * that colour, in the map's key. `pick` names it to a pick: a click within 6 px of it, or `[`,
-       * `]` and Enter by keys, write `Marks.writes.pick` with it.
+       * `]` and Enter by keys, write `Marks.writes.pick` with it. `label` is written on a level line, one
+       * across the map at one z, over its right end: its height, which the key leaves out.
        */
       kind: "lines";
       points: string;
@@ -123,6 +124,7 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       colour?: string | null;
       keyed?: boolean;
       pick?: string | null;
+      label?: string;
     }
   | {
       /**

@@ -553,6 +553,14 @@ where the map is limited by its width. Analysis' narrow tree: (a) a run's name w
 ends in an ellipsis and its full name is the row's tooltip. A long list in a cell: (a) the box wraps onto more
 lines past its cap; (b) a list may scroll and `cutBoxes` fails a single number alone.
 
+> **Outcome — B for the map, A for the tree and the list, the carrying session's choice.** The author was away and had
+> delegated it; the [record](../../../specification/history/wp8.19-the-close.md) holds it as a NOTE, open to their
+> change, and WB-120, WB-159 and WB-160 hold the rules. Built beyond the panel: a row's mark stays while the row is
+> selected or pointed at, which the drawn variants hid, and the menu's button covers no name; every legend goes under the
+> plot with the key, where the map is drawn no smaller for it; and in a low map the notes wrap less, so that the bar
+> keeps its numbers. On a pore cut to residues 100 to 130, at 1440 × 900, Charge map's plot is 274 px wide and Outline's
+> 302, where both were 214.
+
 **The words of two fixes.** REV-8.29-2's warning: "axis NAME varies A and B. No solve can start from a
 neighbouring point's result across such a change, so each value of this axis is solved from scratch: N points of
 this sweep start with no neighbour and take longer", its paths joined by `core/errors.py:listed`. REV-8.32-2's line
@@ -725,15 +733,15 @@ without a root are under `src/nanopnp/`.
 - [x] 37. The problem of REV-8.24-1 looked for in a browser, by D10's rule (D10); done when
   `tests/gui/suites/test_gui_analysis.py` passes, or the review item holds what three tries ran.
   **Executor:** main
-- [ ] 38. Two variants each of the map's column (`web/plugins/views/map/furniture.ts`), Analysis' narrow tree
+- [x] 38. Two variants each of the map's column (`web/plugins/views/map/furniture.ts`), Analysis' narrow tree
   (`web/src/frame/frame.css`, `SuiteTree.tsx`) and a long list in a table cell (`frame.css`), drawn as
   `/np-gui` draws a choice panel and handed back for the author's marks (D9; REV-8.26-1, REV-8.32-3,
   REV-p888-1); done when the code and review say so. **Executor:** main
-- [ ] 39. The marked variants built, the state of a long axis in `.claude/scripts/gui/study.states.json`,
+- [x] 39. The marked variants built, the state of a long axis in `.claude/scripts/gui/study.states.json`,
   `kit.cjs:cutBoxes`, and the rules in `docs/design/workbench.md` (WB-120, WB-127) (D9); done when
   `web/tests/views/map.test.ts`, `web/tests/suites/analysis.test.ts` and `web/tests/suites/study.test.ts`
   pass. **Executor:** main
-- [ ] 40. Close part 2 (D2); done when it lands and its pull request is open. **Executor:** main
+- [x] 40. Close part 2 (D2); done when it lands and its pull request is open. **Executor:** main
 
 **Part 3: the tooling.**
 

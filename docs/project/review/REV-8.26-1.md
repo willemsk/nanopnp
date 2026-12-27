@@ -3,8 +3,8 @@ id: REV-8.26-1
 title: A map's column of colour bars and keys takes much width for what it holds
 area: interface
 severity: low
-status: open
-ruling: 'none; the author''s note on WP8.26''s round 2, the cards charge-probe and outline-editor: answered, not yet planned'
+status: fixed
+ruling: 'the NOTE of WP8.19''s ruling record on item 38, the carrying session''s choice; WP8.19''s item 39 (D9)'
 ---
 
 # REV-8.26-1: a map's column of colour bars and keys takes much width for what it holds
@@ -31,3 +31,7 @@ is; the unit said once, in the title, and not again at the strip's ends; a key's
 check's height said by its line's own label on the plot; and the key set below the plot where the map is limited by
 its width. The rule, a map's furniture taking no more width than it needs, then folds into `docs/design/workbench.md`
 and the GUI reviewer's checklist (RUL-p801-5).
+
+*Fixed:* WP8.19's item 39 (WB-159). The bar's title runs along its strip and says the unit once, a worst plane's height
+stands on its line, and the key and the notes stand under the plot where the map is limited by its width. On a pore cut
+to residues 100 to 130 at 1440 × 900 the plot of Charge map is 274 px wide, where it was 214, and Outline's 302.

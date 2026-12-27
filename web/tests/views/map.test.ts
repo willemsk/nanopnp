@@ -7,7 +7,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { isolines } from "../../plugins/views/map/draw";
 import type { MapHead, Marks } from "../../src/scenes";
-import type { Arrays, Field } from "../../src/workbench-api";
+import type { Arrays, Field, NamedArray } from "../../src/workbench-api";
 import { type Answers, answersOf } from "../answers";
 import { drag, frames, middle, press, type Step, saved, scheme } from "../browser";
 import { type Mounted, mountView } from "../mount";
@@ -1087,9 +1087,7 @@ function endsWhole(view: Mounted): void {
       return made;
     };
     one(view, `.np-map-column .np-map-bar-${which} .np-map-bar-text`).replaceChildren(
-      part("np-map-bar-number", `${sign}\u202f${number}\u202f`),
-      document.createElement("wbr"),
-      part("np-map-bar-unit", "C m⁻³"),
+      part("np-map-bar-number", `${sign}\u202f${number}`),
     );
   }
   const around = column.getBoundingClientRect();
@@ -1131,6 +1129,101 @@ test("test_ver103_p_a_bars_long_ends_wrap_whole_within_its_row_under_a_narrow_ma
   await laidOut(view);
   expect(below(view)).toBe(true);
   endsWhole(view);
+});
+
+// -- (ab): what stands beside the plot -------------------------------------------------------------------------------
+
+const KEY = ".np-map-foot .np-map-key";
+/** Whether the key stands under the plot, right of the z axis. */
+const under = (view: Mounted): boolean =>
+  one(view, KEY).getBoundingClientRect().top >= probe(view).plot.top + probe(view).plot.height;
+/** The potential's scene with its window's r stretched, two keyed lines and a level line's height. */
+function furnished(across: number): void {
+  const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  const scene = structuredClone(head) as unknown as MapHead;
+  const [r0, r1, z0, z1] = scene.window_nm;
+  scene.window_nm = [r0, r0 + across * (r1 - r0), z0, z1];
+  const line = { kind: "lines", shown: true, segments: false, role: "plane", keyed: true } as const;
+  scene.layers.push(
+    { ...line, id: "low", title: "Worst plane (lattice)", points: "low.points", label: "z = 1.5 nm" },
+    { ...line, id: "high", title: "Worst plane (mesh)", points: "high.points", label: "z = 1.6 nm" },
+  );
+  const level = (name: string, z: number): Record<string, NamedArray> => ({
+    [name]: { name, key: name, dtype: "float32", shape: [2, 2], values: Float32Array.from([0, z, 100, z]) },
+  });
+  answers["gallery/field?quantity=potential"] = {
+    head: scene as unknown as Arrays["head"],
+    arrays: { ...arrays, ...level("low.points", 1.5), ...level("high.points", 1.6) },
+  };
+}
+
+test("test_ver103_ab_a_key_stands_under_a_map_limited_by_its_width_and_beside_one_limited_by_its_height", async () => {
+  furnished(2);
+  const view = await potential([560, 900]);
+  await eventually(() => under(view)).toBe(true);
+  await settled(view);
+  const tops = all(view, `${KEY} li`).map((each) => each.getBoundingClientRect());
+  // Each entry on one line, the two side by side; the map as large as beside a column of the bar alone.
+  expect(tops[1].top).toBe(tops[0].top);
+  expect(tops[1].left).toBeGreaterThan(tops[0].right);
+  const [bar, { plot }] = [one(view, ".np-map-bar").getBoundingClientRect(), probe(view)];
+  expect(bar.left).toBeLessThan(plot.left + plot.width + 24);
+  expect(one(view, KEY).closest(".np-map-foot")?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    one(view, ".np-map").getBoundingClientRect().bottom,
+  );
+  // In a low view the map is limited by its height, which its key takes none of.
+  view.element.style.height = "360px";
+  await eventually(() => under(view)).toBe(false);
+  await settled(view);
+  expect(one(view, KEY).closest(".np-map-column")).not.toBeNull();
+});
+
+test("test_ver103_ab_a_level_lines_height_stands_on_the_plot_and_covers_no_other", async () => {
+  furnished(2);
+  const view = await potential([560, 900]);
+  await eventually(() => all(view, ".np-map-height").map((each) => each.textContent)).toEqual([
+    "z = 1.5 nm",
+    "z = 1.6 nm",
+  ]);
+  const shown = await settled(view);
+  const [low, high] = all(view, ".np-map-height").map((each) => each.getBoundingClientRect());
+  // One stands on its line, at its right end, and the other clear of it: 0.1 nm apart, the two lines are a few pixels.
+  expect(Math.abs(low.bottom - pixel(shown, [0, 1.5]).y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(low.right - shown.plot.left - shown.plot.width)).toBeLessThanOrEqual(1);
+  expect(high.bottom <= low.top || high.top >= low.bottom).toBe(true);
+  // The key's entries are the planes' names alone.
+  expect(all(view, `${KEY} li`).map((each) => each.textContent)).toEqual(
+    expect.arrayContaining(["Worst plane (lattice)", "Worst plane (mesh)"]),
+  );
+});
+
+test("test_ver103_ab_a_saved_picture_holds_the_key_under_the_plot_and_the_bars_turned_title", async () => {
+  furnished(2);
+  const files = saved();
+  const view = await potential([560, 900]);
+  await eventually(() => under(view)).toBe(true);
+  await settled(view);
+  const box = one(view, ".np-map").getBoundingClientRect();
+  await press(() => tool(view, "save-png"));
+  await eventually(() => files).toHaveLength(1);
+  const { data, width } = await pixels(files[0].blob);
+  /** The share of a part's pixels that hold ink, where the page lays the part out. */
+  const ink = (selector: string): number => {
+    const part = one(view, selector).getBoundingClientRect();
+    let [dark, count] = [0, 0];
+    for (let y = Math.ceil(2 * (part.top - box.y)); y < 2 * (part.bottom - box.y); y += 1)
+      for (let x = Math.ceil(2 * (part.left - box.x)); x < 2 * (part.right - box.x); x += 1) {
+        const at = 4 * (y * width + x);
+        if (data[at] + data[at + 1] + data[at + 2] < 500) dark += 1;
+        count += 1;
+      }
+    return dark / count;
+  };
+  // Small text fills a twentieth of its box or more, and an unpainted box is blank.
+  expect(ink(`${KEY} li span:last-child`)).toBeGreaterThan(0.02);
+  // Words painted flat would leave their upright boxes all but blank.
+  expect(ink(".np-map-bar-title")).toBeGreaterThan(0.02);
+  expect(ink(".np-map-bar-title .np-map-bar-unit")).toBeGreaterThan(0.02);
 });
 
 // -- (q), (r): what is read under the pointer and between two ends --------------------------------------------------
@@ -1390,11 +1483,17 @@ async function scaled(
   expect(shown.scale).toBe(kind);
   const panel = `[data-bar='${bar}']`;
   const ticks = (): (string | null)[] => all(view, `${panel} .np-map-bar-tick-text`).map((each) => each.textContent);
-  await eventually(ticks).toEqual(recorded.ticks.map((tick) => tick.text));
+  // The bar's title says the unit once, and the numbers stand without it.
+  const unit = recorded.unit ? `\u202f${recorded.unit}` : "";
+  const bare = (text: string): string => text.slice(0, text.length - (text.endsWith(unit) ? unit.length : 0));
+  await eventually(ticks).toEqual(recorded.ticks.map((tick) => bare(tick.text)));
+  expect(one(view, `${panel} .np-map-bar-title`).textContent).toBe(
+    recorded.unit ? `${recorded.quantity} (${recorded.unit})` : recorded.quantity,
+  );
   expect(ticks().length).toBeGreaterThan(0);
   for (const end of ["low", "high"] as const)
     expect(
-      one(view, `${panel} .np-map-bar-${end} .np-map-bar-text`).textContent?.endsWith(recorded[`${end}_text`]),
+      one(view, `${panel} .np-map-bar-${end} .np-map-bar-text`).textContent?.endsWith(bare(recorded[`${end}_text`])),
     ).toBe(true);
   // The table spans the bar's coordinate, and the values drawn are the linear values on its scale.
   const { low, high } = shown;
