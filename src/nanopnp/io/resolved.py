@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from pathlib import Path
@@ -22,6 +22,7 @@ from nanopnp.io.case import (
     SuppliedCharge,
 )
 from nanopnp.io.keying import unkeyed
+from nanopnp.io.switches import SWITCHES
 
 if TYPE_CHECKING:
     from nanopnp.materials.electrolyte import Electrolyte
@@ -179,11 +180,15 @@ class ResolvedCase:
     @property
     def provenance(self) -> dict[str, Any]:
         """Return what the manifest must record about the resolved case."""
+        left_out = unkeyed(self.document)
+        options = dict(sorted(self.model_options.items()))
+        if "terms" in options:
+            options["terms"] = _without_unset_terms(options["terms"], left_out)
         recorded: dict[str, Any] = {
             "name": self.document.name,
             "schema": self.document.schema_id,
             "model": self.model,
-            "model_options": dict(sorted(self.model_options.items())),
+            "model_options": options,
             "concentration_M": self.concentration_M,
             "temperature_K": self.temperature_K,
             "bias_V": self.bias_V,
@@ -218,7 +223,6 @@ class ResolvedCase:
             },
             "outputs": list(self.outputs),
         }
-        left_out = unkeyed(self.document)
         if "boundary_conditions.wall_charge_C_m2" not in left_out:
             recorded["wall_charge_C_m2"] = self.wall_charge_C_m2
         if "electrolyte.trans_concentration_M" not in left_out:
@@ -230,6 +234,18 @@ class ResolvedCase:
             # Only one in use is named: its digest keys what its edited code would not give.
             recorded["extensions"] = [each.summary() for each in self.extensions]
         return recorded
+
+
+def _without_unset_terms(names: Sequence[str], unset: Collection[str]) -> list[str]:
+    # A term whose switch is on by default and left out of the key is left out with it, so a
+    # state solved before the term was one of its own keeps its key.
+    implied = {
+        name
+        for record in SWITCHES
+        if record.default and record.path in unset
+        for name in record.terms
+    }
+    return [name for name in names if name not in implied]
 
 
 def parse_chain_groups(chains: str) -> tuple[tuple[str, ...], ...] | None:

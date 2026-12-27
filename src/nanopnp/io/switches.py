@@ -84,6 +84,7 @@ SWITCHES: tuple[Switch, ...] = (
             "Body force",
         ),
     ),
+    Switch("migration", "physics.migration", True, ("Migration",)),
     Switch("variable_density", "physics.variable_density", True, ("Variable density",)),
     Switch("inertia", "physics.inertia", True, ("Inertia",)),
     Switch(

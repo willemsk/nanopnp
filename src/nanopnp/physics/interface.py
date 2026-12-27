@@ -300,6 +300,11 @@ class TransportModel(PhysicsModel, Protocol):
         ...
 
     @property
+    def migration(self) -> bool:
+        """Whether each ion drifts in the electric field."""
+        ...
+
+    @property
     def variable_density(self) -> bool:
         """Whether continuity and inertia carry ``rho~`` (PHY-07)."""
         ...

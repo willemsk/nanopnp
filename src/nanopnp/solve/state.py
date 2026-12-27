@@ -130,6 +130,7 @@ SPACE_KEYS: tuple[str, ...] = (
 OPERATOR_KEYS: tuple[str, ...] = (
     # ``flow`` is also caught by ``fields``.
     "model.switches.flow",
+    "model.switches.migration",
     "model.switches.variable_density_flow",
     "model.switches.inertia",
     "model.switches.density_continuity",
@@ -526,7 +527,18 @@ def _load_descriptor(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
         raise StateMismatchError(
             f"{path} carries a descriptor that is a {type(stored).__name__}, not an object."
         )
-    return _named_by_identity(stored)
+    return _named_by_identity(_with_migration(stored))
+
+
+def _with_migration(stored: dict[str, Any]) -> dict[str, Any]:
+    # An earlier version assembled migration in every coupled model and recorded no switch for it.
+    switches = _leaf_at(stored, "model.switches")
+    if not isinstance(switches, Mapping) or "flow" not in switches or "migration" in switches:
+        return stored
+    return {
+        **stored,
+        "model": {**stored["model"], "switches": {**switches, "migration": True}},
+    }
 
 
 def _named_by_identity(stored: dict[str, Any]) -> dict[str, Any]:

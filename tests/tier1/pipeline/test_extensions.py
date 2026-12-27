@@ -214,6 +214,7 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
     "epnp-ns": {
         "Poisson": "VER-18",
         "Nernst\N{EN DASH}Planck": "VER-16",
+        "Migration": "VER-16",
         "Steric flux": "VER-18",
         "Advection": "VER-18",
         "Dielectric decrement": "VER-98",
@@ -232,6 +233,7 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
     "pnp-ns": {
         "Poisson": "VER-18",
         "Nernst\N{EN DASH}Planck": "VER-16",
+        "Migration": "VER-16",
         "Advection": "VER-18",
         "Momentum": "VER-18",
         "Inertia": "VER-18",
@@ -245,6 +247,7 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
     "pnp": {
         "Poisson": "VER-18",
         "Nernst\N{EN DASH}Planck": "VER-16",
+        "Migration": "VER-16",
         "Steric flux": "VER-18",
         "Corrections": "VER-99",
         "Stabilisation": "VER-42",

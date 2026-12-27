@@ -378,7 +378,7 @@ def force_density(context: Context, side: Side) -> Expression | None:
 
 
 def wind_text(terms: Sequence[KernelTerm]) -> str:
-    """Return the wind as the Peclet expression writes it: each drift's text, joined by signs."""
+    """Return the wind as the Peclet expression writes it: each drift's text, or ``0`` for none."""
     text = ""
     for term in terms:
         part = term.drift_text
@@ -390,4 +390,4 @@ def wind_text(terms: Sequence[KernelTerm]) -> str:
             text += f" - {part[1:].lstrip()}"
         else:
             text += f" + {part}"
-    return text
+    return text or "0"

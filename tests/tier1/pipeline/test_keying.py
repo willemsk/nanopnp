@@ -26,6 +26,7 @@ OFF_DEFAULT: dict[str, Any] = {
     "numerics.mesh.sizes": {"protein_nm": 0.2},
     "numerics.log_variables": True,
     "physics.density_continuity": True,
+    "physics.migration": False,
     "physics.terms": ["Poisson"],
     "electrolyte.trans_concentration_M": 0.5,
     "boundary_conditions.wall_charge_C_m2": -0.01,
@@ -96,11 +97,13 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     assert "trans_concentration_M" not in recorded
     assert "log_variables" not in recorded["model_options"]
     assert "density_continuity" not in recorded["model_options"]
+    assert "migration" not in recorded["model_options"]
 
     charged = plain
     for path in (
         "boundary_conditions.wall_charge_C_m2",
         "physics.density_continuity",
+        "physics.migration",
         "numerics.log_variables",
     ):
         charged = _moved(charged, path)
@@ -111,6 +114,7 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     assert recorded["wall_charge_C_m2"] == OFF_DEFAULT["boundary_conditions.wall_charge_C_m2"]
     assert recorded["trans_concentration_M"] == OFF_DEFAULT["electrolyte.trans_concentration_M"]
     assert recorded["model_options"]["density_continuity"] is True
+    assert recorded["model_options"]["migration"] is False
     assert recorded["model_options"]["log_variables"] is True
 
 

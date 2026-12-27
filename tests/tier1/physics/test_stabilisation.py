@@ -21,7 +21,7 @@ from nanopnp.physics.nernst_planck import ConcentrationVariables
 from nanopnp.physics.steric import steric_form
 
 CONCENTRATION_M = 1.0
-TRANSPORT_TERMS = ("Nernst\N{EN DASH}Planck", "Steric flux", "Advection")
+TRANSPORT_TERMS = ("Nernst\N{EN DASH}Planck", "Migration", "Steric flux", "Advection")
 REGISTERED = ("none", "reference", "supg")
 
 SAMPLE = (0.4, 0.3)

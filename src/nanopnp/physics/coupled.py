@@ -41,6 +41,7 @@ __all__ = [
     "DIELECTRIC_FORCE",
     "EPNP_NS",
     "MAXWELL_FORCES",
+    "MIGRATION",
     "MOMENTUM",
     "PNP",
     "PNP_NS",
@@ -59,6 +60,7 @@ __all__ = [
 ]
 
 BODY_FORCE = "Body force"
+MIGRATION = "Migration"
 MOMENTUM = "Momentum"
 DIELECTRIC_FORCE = "Dielectric-gradient force"
 PRESSURE_CONSTRAINT = "Pressure constraint"
@@ -261,10 +263,16 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         "PHY-04",
         _display(_NERNST_PLANCK),
         (Contribution(FLUX, nernst_planck.diffusion),),
+        verified_by="VER-16",
+        essential=True,
+    ),
+    KernelTerm(
+        MIGRATION,
+        "PHY-04",
+        _display(MIGRATION),
         drift=nernst_planck.migration_drift,
         drift_text="z_i mu_i grad(phi~)",
         verified_by="VER-16",
-        essential=True,
     ),
     KernelTerm(
         "Steric flux",

@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from nanopnp.charge.stage import ResolvedFields
+from nanopnp.core.hashing import content_hash
 from nanopnp.core.paths import correction_file
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact, StageInputs
@@ -386,6 +387,28 @@ def test_ver34_a_state_restores_beside_a_copy_of_its_correction_file(
         path = _with_descriptor(solved, tmp_path, descriptor)
     restored = restore(path, resolved=copied)
     assert restored.space.ndof == solved.solution.space.ndof
+
+
+def test_ver133_a_state_stored_before_the_migration_switch_restores_and_only_with_it_on(
+    solved: Solved, tmp_path: Path
+) -> None:
+    descriptor = _stored_descriptor(solved)
+    assert descriptor["model"]["switches"].pop("migration") is True
+    path = _with_descriptor(solved, tmp_path, descriptor)
+    restored = restore(path, resolved=resolve(solved.document))
+    assert restored.space.ndof == solved.solution.space.ndof
+
+    dump = solved.document.model_dump(by_alias=True)
+    dump["physics"]["migration"] = False
+    dump["numerics"]["continuation"] = "none"
+    off = resolve(CaseDocument.model_validate(dump))
+    with pytest.raises(StateMismatchError, match="different solve_hash"):
+        restore(path, resolved=off)
+    # The switch alone is a difference too, wherever the key is the case's own.
+    key = content_hash(SOLUTION_SCHEMA, off.solve_provenance)
+    path = _with_descriptor(solved, tmp_path, {**descriptor, "solve_hash": key})
+    with pytest.raises(StateMismatchError, match="different model"):
+        restore(path, resolved=off)
 
 
 def test_ver34_a_state_is_not_read_with_a_correction_file_edited_since_its_solve(

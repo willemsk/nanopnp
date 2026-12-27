@@ -109,6 +109,7 @@ def test_ver127_a_term_left_out_of_the_list_moves_its_own_slots_alone(
         ((NERNST_PLANCK,), "main part of its equation", None),
         (("Momentum",), "main part of its equation", None),
         (("Velocity continuity",), "main part of its equation", None),
+        (("Migration",), "switch of its own", "physics.migration"),
         (("Inertia",), "switch of its own", "physics.inertia"),
         (("Variable density",), "switch of its own", "physics.variable_density"),
         (("Density continuity",), "switch of its own", "physics.density_continuity"),

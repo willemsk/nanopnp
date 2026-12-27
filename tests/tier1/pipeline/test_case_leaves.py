@@ -65,6 +65,7 @@ SOLVE_PROBES: tuple[tuple[str, tuple[Any, ...]], ...] = (
     ("boundary_conditions.bias_V", (0.1,)),
     ("boundary_conditions.ground", ("trans",)),
     ("physics.flow", (True, False)),
+    ("physics.migration", (False,)),
     ("physics.variable_density", (True, False)),
     ("physics.inertia", (True, False)),
     ("physics.density_continuity", (True,)),

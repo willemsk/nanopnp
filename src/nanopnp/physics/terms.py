@@ -40,6 +40,9 @@ PARTS = "<parts>"
 PARTS_BELOW = "<parts-below>"
 """Where a host equation written in lines takes the parts that join it, on a line of their own."""
 
+INLINE = "<inline>"
+"""Where a host equation takes the parts that stand on its own line, before the others."""
+
 LEFT = "<left>"
 """Where a host equation takes the parts that join its left side."""
 
@@ -68,6 +71,8 @@ class Term:
         The name of the term whose equation this part is written into, or None.
     left
         Whether the part joins its host's left side rather than its right.
+    inline
+        Whether the part stands on its host's own line, before the parts that join the right side.
     defines
         Definitions in LaTeX, written under the equation the term is part of.
     note
@@ -78,6 +83,9 @@ class Term:
     shell
         What a host writes, its parts in it, while it is not in force and a part that joins it is;
         without one, those parts are left out with it.
+    part
+        The name of what an equation writes itself, beside the parts that join it; empty where it
+        is the term's own name.
     """
 
     name: str
@@ -86,10 +94,12 @@ class Term:
     correction: str | None = None
     joins: str | None = None
     left: bool = False
+    inline: bool = False
     defines: tuple[str, ...] = ()
     note: str = ""
     absent: tuple[str, str] | None = None
     shell: str = ""
+    part: str = ""
 
     @property
     def switches(self) -> tuple[str, ...]:
@@ -147,7 +157,7 @@ _ARGUMENTS = rf"({_DRIVER}, d)"
 
 CORRECTED: dict[str, Corrected] = {
     "diffusivity": Corrected(r"D_i", ((rf"D_i{_ARGUMENTS}", r"D_i^0"),)),
-    "mobility": Corrected(r"\mu_i", ((rf"\mu_i{_ARGUMENTS}", r"\mu_i^0"),)),
+    "mobility": Corrected(r"\mu_i", ((rf"\mu_i{_ARGUMENTS}", r"\mu_i^0"),), read_by="Migration"),
     "permittivity": Corrected(
         r"\varepsilon_{r,f}",
         (
@@ -255,9 +265,12 @@ def written(
     def held(text: str) -> str:
         return _swapped(text, swaps)
 
-    def varies(term: Term) -> bool:
-        # A term that writes a quantity the model holds constant has nothing to note of it.
-        return held(term.equation) == term.equation
+    def varies(term: Term, parts: Sequence[Term] = ()) -> bool:
+        # A term that writes a quantity the model holds constant has nothing to note of it, and
+        # neither has one where a part on its own line writes it.
+        inline = [part for part in parts if part.inline]
+        text = _filled(term.equation, inline, [part.equation for part in inline])
+        return held(text) == text
 
     def reads(note: str) -> str:
         if FORCES in note:
@@ -291,7 +304,9 @@ def written(
         marked = _filled(equation, parts, [marked_part(k, text) for k, text in enumerate(texts)])
         equation = _filled(equation, parts, texts)
         defines = [held(item) for term in (record, *parts) for item in term.defines]
-        notes = [reads(term.note) for term in (record, *parts) if term.note and varies(term)]
+        noted = [record] if varies(record, parts) else []
+        noted += [term for term in parts if varies(term)]
+        notes = [reads(term.note) for term in noted if term.note]
         notes = [note for note in notes if note]
         # A property held constant is written X^0; where its swap hides it, a note names it.
         notes += [
@@ -347,11 +362,14 @@ def alone(
 
 def _filled(equation: str, parts: Sequence[Term], texts: Sequence[str]) -> str:
     # A host's equation with its parts, each as its text writes it, in their places.
-    joined_right = [text for term, text in zip(parts, texts, strict=True) if not term.left]
+    pairs = list(zip(parts, texts, strict=True))
+    joined_right = [text for term, text in pairs if not term.left and not term.inline]
     # Two parts or more go on a line of their own, where the host is written in lines.
     spaced = r" \\ &\qquad " if len(joined_right) > 1 and "aligned" in equation else " "
     right = " ".join(joined_right)
-    left = " ".join(text for term, text in zip(parts, texts, strict=True) if term.left)
+    left = " ".join(text for term, text in pairs if term.left)
+    inline = "".join(f" {text}" for term, text in pairs if term.inline)
+    equation = equation.replace(INLINE, inline)
     equation = equation.replace(PARTS, f"{spaced}{right}" if right else "")
     equation = equation.replace(PARTS_BELOW, rf" \\ &\qquad {right}" if right else "")
     return equation.replace(LEFT, f"{left} " if left else "")
@@ -475,9 +493,7 @@ _FLUX = (
     r"\begin{aligned} \nabla \cdot \mathbf{J}_i &= 0, \\ "
     r"\mathbf{J}_i &= -\bigl[{bracket}<parts>\bigr] \end{aligned}"
 )
-_CORRECTED_BRACKET = (
-    r"D_i(\langle c \rangle, d)\, \nabla c_i + z_i\, \mu_i(\langle c \rangle, d)\, c_i \nabla \phi"
-)
+_CORRECTED_BRACKET = r"D_i(\langle c \rangle, d)\, \nabla c_i" + INLINE
 _SPACE_CHARGE = r"\rho_{\mathrm{pore}}(\mathbf{x}) + F \sum_i z_i c_i"
 
 # Each equation is the one its clause states, in its symbols, as the model assembles it.
@@ -492,7 +508,20 @@ _NERNST_PLANCK = Term(
     "Nernst–Planck",
     "PHY-04",
     _FLUX.replace("{bracket}", _CORRECTED_BRACKET).replace(PARTS, PARTS_BELOW),
+    part="Diffusion",
 )
+
+
+def _migration(mobility: str) -> Term:
+    return Term(
+        "Migration",
+        "PHY-04",
+        rf"+ z_i\, {mobility}\, c_i \nabla \phi",
+        joins="Nernst–Planck",
+        inline=True,
+    )
+
+
 _STERIC = Term(
     "Steric flux",
     "PHY-05",
@@ -575,6 +604,7 @@ def _inertia(density: str) -> Term:
 EPNP_NS_TERMS: tuple[Term, ...] = (
     _POISSON,
     _NERNST_PLANCK,
+    _migration(r"\mu_i(\langle c \rangle, d)"),
     _STERIC,
     _ADVECTION,
     _DECREMENT,
@@ -620,8 +650,10 @@ CLASSICAL: dict[str, Term] = {
     "Nernst–Planck": Term(
         "Nernst–Planck",
         "PHY-04",
-        _FLUX.replace("{bracket}", r"D_i^0\, \nabla c_i + z_i\, \mu_i^0\, c_i \nabla \phi"),
+        _FLUX.replace("{bracket}", r"D_i^0\, \nabla c_i" + INLINE),
+        part="Diffusion",
     ),
+    "Migration": _migration(r"\mu_i^0"),
     "Momentum": _momentum(r"\eta^0"),
     "Inertia": _inertia(r"\varrho^0"),
     "Velocity continuity": Term(
@@ -642,6 +674,7 @@ WITHOUT_FLOW: dict[str, Term] = {
         "PHY-04",
         _NERNST_PLANCK.equation,
         note=r"The model solves no flow: $\mathbf{u} \equiv \mathbf{0}$.",
+        part="Diffusion",
     ),
 }
 """The records of a model with no flow, by the name of the term each stands in for."""

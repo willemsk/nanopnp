@@ -88,9 +88,9 @@ computed -- so the digest is the same on every platform."""
 
 _PB = "e3e283c19d22981885507c78f84d525e032b48b4da15203f26dc3c19ce713137"
 _PB_SINH = "9b707ed86894cf206ce882d1f6dc10077c6ee97e908fae648f0078112f5a53e5"
-_EQUILIBRIUM = "5f3455da1cd93c17bcf1d11a4b29d1718e50aa8da7445eb922cd7b86d7612238"
-_FLOW = "ed74409b5117fd2e9234be2e0b3add2f6b28fe6b7dff49614cf1b18cacbe44ed"
-_STERIC = "c1aa119908f02ff2b27a9f8480ac35106d7a346c000739ec5555d57d98857c0f"
+_EQUILIBRIUM = "f37738a5b03850c85d9e4552f1324c7ce345c8cf22eefd920471594901ea09f9"
+_FLOW = "f429b82ca88771e0c24354e9e5f8191cc1d80438b1c0cee8a3378b41b15b6d4a"
+_STERIC = "86e7a1b5c3bf3b9b8237dbc6f728806797b2a457039b5f7fb9821053a2883dab"
 _BIAS = tuple((f"5-ramp-bias-+{mV}mV", _EQUILIBRIUM) for mV in (10, 20, 30, 40, 50))
 _SALT = ("9-salt-0.05946M", "9-salt-0.07071M", "9-salt-0.08409M", "9-salt-0.1M")
 RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -100,7 +100,7 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
         ("3-equilibrium-pnp", _EQUILIBRIUM),
         *_BIAS,
         ("6-flow", _FLOW),
-        ("7-corrections", "f291692e02823eecfe713332918f58ab5ffc98c08450ac7fb3f74b56c6675ab6"),
+        ("7-corrections", "02c64188f2b9fc77082c058882892cd8f9d92e039aa388aa1f3cf59b5a2a604c"),
         ("8-steric", _STERIC),
         *((name, _STERIC) for name in _SALT),
     ),
@@ -119,7 +119,8 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
 ``Re``) whose last bit is the platform's ``libm``; its concentration is asserted
 separately. Recorded from a worktree of ``e58b2bf`` and confirmed equal on this
 branch (WP26 Outcomes); re-recorded when the provenance's switches gained
-``density_continuity``, each equal to the old digest with that key removed (WP7.09)."""
+``density_continuity``, each equal to the old digest with that key removed (WP7.09), and
+in the same way when they gained ``migration`` (WP0.1127)."""
 
 
 def _registered_names() -> frozenset[str]:
@@ -293,6 +294,7 @@ DECLARED_TERMS = {
     "epnp-ns": (
         ("Poisson", "PHY-03"),
         ("Nernst\N{EN DASH}Planck", "PHY-04"),
+        ("Migration", "PHY-04"),
         ("Steric flux", "PHY-05"),
         ("Advection", "PHY-04"),
         ("Dielectric decrement", "PHY-23"),
@@ -308,6 +310,7 @@ DECLARED_TERMS = {
     "pnp-ns": (
         ("Poisson", "PHY-03"),
         ("Nernst\N{EN DASH}Planck", "PHY-04"),
+        ("Migration", "PHY-04"),
         ("Advection", "PHY-04"),
         ("Momentum", "PHY-07"),
         ("Inertia", "NUM-04"),
@@ -318,6 +321,7 @@ DECLARED_TERMS = {
     "pnp": (
         ("Poisson", "PHY-03"),
         ("Nernst\N{EN DASH}Planck", "PHY-04"),
+        ("Migration", "PHY-04"),
         ("Steric flux", "PHY-05"),
         ("Corrections", "PHY-10"),
     ),

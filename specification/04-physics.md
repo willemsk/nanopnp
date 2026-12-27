@@ -103,6 +103,10 @@ species i:
 J_i = −[ D_i(⟨c⟩,d) ∇c_i  +  z_i μ_i(⟨c⟩,d) c_i ∇φ  +  D_i(⟨c⟩,d) β_i c_i  −  u c_i ]
 ```
 
+NOTE (PHY-04, the parts of the flux; RUL-0.1127-8, RUL-0.1127-13): the kernel term *Nernst–Planck* holds the equation
+and its diffusion, `D_i ∇c_i`, and is essential. The drift in the field, `z_i μ_i c_i ∇φ`, is a term of its own,
+*Migration*, which `physics.migration` switches (PHY-22), as the steric flux and the advection are terms of their own.
+
 **PHY-05.** The steric flux enters the flux bracket with a positive sign; the bracket is then
 negated. The steric flux vector SHALL be
 
@@ -555,6 +559,7 @@ the correction registry, with "off" a named model rather than a code branch.
 | `electrolyte.corrections.permittivity` (`model`, `concentration`) | on | `ε_r,f = 78.15` |
 | `electrolyte.corrections.density` (`model`, `concentration`) | on | `ϱ = 997.0 kg m⁻³` |
 | `electrolyte.corrections.steric.model` | on | `β_i = 0` |
+| `physics.migration` | on | no drift of the ions in the field: `z_i μ_i c_i ∇φ` is left out of `J_i` (PHY-04) |
 | `physics.variable_density` | on | constant-density Stokes/NS |
 | `physics.inertia` | on | Stokes flow (reference model retained inertia; Re ≈ 6 × 10⁻⁴) |
 | `physics.density_continuity` | off | the continuity row is `ϱ ∇·u = 0`, without `u·∇ϱ` (PHY-07's NOTE) |
@@ -563,6 +568,13 @@ the correction registry, with "off" a named model rather than a code branch.
 "On" is the validated default of `io/defaults.py`: `willems2020_nacl` for each property and `borukhov`
 for the steric flux. A case that omits `electrolyte.corrections` selects `none` for each, and the
 manifest records that as a deviation (FR-25).
+
+NOTE (PHY-22, migration; RUL-0.1127-8, RUL-0.1127-13; VER-133): `physics.migration: false` is for teaching, compares
+with no published result, and is a deviation in the FR-25 manifest that the NUM-18 ladder refuses. Diffusion has no
+switch, because it is the operator of the ion's equation. `pb`, `pb-linear` and `poisson` solve no flux and SHALL admit
+the switch on alone, its default, so that a case that never sets it reads. While it is on, it enters no key: a solve's
+key names the terms of a composed model without *Migration*, and a state stored before the switch existed is read with
+migration on.
 
 NOTE (PHY-22, a switch with nothing to switch; WP42): `concentration: false` or `wall: false` on a property
 whose selected correction model applies no such fit SHALL be refused, naming each such part and its
