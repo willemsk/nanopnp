@@ -357,7 +357,9 @@ test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_en
     await page.execute("app:show-tool", { item, tool: each });
     await eventually(noteText).toContain("Shared by 3 studies");
     for (const study of mark.studies) await eventually(noteText).toContain(study);
-    await eventually(noteText).toContain(`leaves ${mark.runs} finished runs out of date`);
+    await eventually(noteText).toContain(
+      `leaves ${mark.runs} finished runs out of date, each point of a sweep counted.`,
+    );
   }
   // A model one study uses has no note.
   await page.execute("app:show-item", { item: "molecular/blank" });

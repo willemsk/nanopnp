@@ -187,10 +187,10 @@ open for the first time in a browser tab starts on this map.
 
 Editing a model changes it for every study that uses it. When several studies share the model you
 are editing, a note above its form names them and says how many finished runs the edit would leave
-out of date. Press *Fork for this study* to give the current study a copy of its own instead. A fork
-holds only the values you change in it and follows its source for all the others; its form lists its
-own values and shows what the source gives beside each, and resetting a value follows the source
-again.
+out of date, counting each point of a sweep as a run. Press *Fork for this study* to give the
+current study a copy of its own instead. A fork holds only the values you change in it and follows
+its source for all the others; its form lists its own values and shows what the source gives beside
+each, and resetting a value follows the source again.
 
 A finished run whose models, or whose parameter set, have changed since it was solved is marked ↻
 *out of date* in the project tree, on the project map, in *Runs*, and in **Analysis**, and its
