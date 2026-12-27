@@ -25,11 +25,11 @@ biological nanopores. It implements the extended Poisson–Nernst–Planck / Nav
 [10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)), replacing a manual COMSOL Multiphysics
 workflow with an automated, reproducible open-source pipeline.
 
-Starting from a protein structure (PDB/mmCIF or MD trajectory), an idealised pore geometry, or an
-external mesh, `nanopnp` solves the coupled electrostatics, ion transport, and fluid flow equations
-at steady state on a 2D-axisymmetric finite-element mesh. From a single run, you obtain ionic
-current and conductance, ion selectivity (transport numbers), current rectification, electro-osmotic
-flow rate, and the underlying 2D spatial fields.
+Starting from a protein structure (PDB/mmCIF, optionally with an MD trajectory), an idealised pore
+geometry, or an external mesh, `nanopnp` solves the coupled electrostatics, ion transport, and fluid
+flow equations at steady state on a 2D-axisymmetric finite-element mesh. From a single run, you
+obtain ionic current and conductance, ion selectivity (transport numbers), current rectification,
+electro-osmotic flow rate, and the underlying 2D spatial fields.
 
 <table>
   <tr>
@@ -44,8 +44,8 @@ flow rate, and the underlying 2D spatial fields.
 
 ## Key capabilities
 
-- **End-to-end structure pipeline.** Turn a PDB/mmCIF structure or MD trajectory directly into a
-  charged continuum model: align the pore axis, protonate with PDB2PQR
+- **End-to-end structure pipeline.** Turn a PDB/mmCIF structure, optionally with an MD trajectory,
+  directly into a charged continuum model: align the pore axis, protonate with PDB2PQR
   ([Dolinsky et al. (2004)][dolinsky2004]) and PROPKA ([Olsson et al. (2011)][olsson2011]), smear
   atomic density and fixed charges onto the axisymmetric plane, extract and condition the pore
   contour, and generate a quality-checked finite-element mesh.
