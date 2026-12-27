@@ -815,6 +815,7 @@ NOT_SCENES = {
     "choices",
     "export",
     "python",
+    "notebook_address",
     "pair_marks",
     "difference_marks",
     "pair_value",
