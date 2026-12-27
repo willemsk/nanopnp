@@ -310,7 +310,7 @@
   "section": "network",
   "section_title": "Network",
   "title": "Fetch structures by PDB ID",
-  "description": "Prepare structure downloads an entry from the RCSB databank by its PDB ID. Off, the workbench reaches no address outside this computer.",
+  "description": "Prepare structure downloads an entry by its PDB ID from RCSB (files.rcsb.org) or OPM (biomembhub.org). Off, the workbench reaches no address outside this computer.",
   "scope": "user",
   "applies": "at once",
   "default": false,
@@ -318,7 +318,7 @@
   "source": "default",
   "choices": null,
   "terms": [],
-  "keywords": ["network", "internet", "download", "fetch", "pdb", "rcsb", "databank", "structure"],
+  "keywords": ["network", "internet", "download", "fetch", "pdb", "rcsb", "opm", "databank", "structure"],
   "unit": null,
   "held": null
  }

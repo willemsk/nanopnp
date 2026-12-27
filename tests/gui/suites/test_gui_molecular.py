@@ -34,8 +34,9 @@ from tests.gui.gui_molecular import (
     view_ids,
 )
 from tests.gui.gui_physics import FORM_WAIT_MS, WRITTEN_WAIT_MS
-from tests.gui.gui_server import EMPTY_PROJECT, reset
+from tests.gui.gui_server import EMPTY_PROJECT, post, reset
 from tests.gui.gui_views import execute, read
+from tests.tier1.structure.test_structure_fetch import databank
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
@@ -244,4 +245,42 @@ def test_ver116_q_a_new_model_in_an_empty_project_draws_the_file_dropped_and_its
     assert said == EMPTY_MOLECULE
     assert held
     assert kept == sent
+    assert errors == []
+
+
+def test_ver116_h_an_entry_fetched_from_opm_asks_for_its_citation_and_keeps_the_files_height(
+    servers: Servers, page: Page, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A source chosen on the page and not sent with the fetch would take the entry from RCSB, whose
+    # file has no place in a membrane, and Centre, z would be the default's.
+    with databank(monkeypatch) as bank, servers.private(EMPTY_PROJECT) as empty:
+        post(empty, "frame", "setting", {"id": "fetch_structures", "value": True})
+        assert empty.root is not None
+        post(
+            empty,
+            "frame",
+            "new-model",
+            {"kind": "molecular", "name": "fresh", "root": str(empty.root)},
+        )
+        page, errors, _ = _open(page, empty.url)
+        select_tool(page, "molecular/fresh", "prepare")
+        source = page.locator(field("prepare", "fetch.source"))
+        assembly = page.locator(f"{field('prepare', 'fetch.assembly')} input")
+        expect(assembly).to_be_enabled()
+        source.locator("button.np-SelectButton").click()
+        page.get_by_role("option", name="OPM database", exact=True).click()
+        expect(source).to_contain_text("doi:10.1093/nar/gkr703", timeout=WRITTEN_WAIT_MS)
+        expect(assembly).to_be_disabled()
+        entry = page.locator(f"{field('prepare', 'fetch.id')} input")
+        entry.fill("2WCD")
+        entry.press("Enter")
+        fetch = page.locator(form("prepare", "button[data-action='fetch']"))
+        expect(fetch).to_be_enabled(timeout=WRITTEN_WAIT_MS)
+        fetch.click()
+        centre = page.locator(field("prepare", "prepare.centre"))
+        expect(centre).to_contain_text("Kept from the OPM file", timeout=WRITTEN_WAIT_MS)
+        copied = (empty.root / "inputs" / "2wcd.opm.pdb.gz").is_file()
+        asked = list(bank.asked)
+    assert copied
+    assert asked == ["/opm/2wcd.pdb"]
     assert errors == []

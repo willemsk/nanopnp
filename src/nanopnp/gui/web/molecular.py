@@ -16,6 +16,7 @@ from nanopnp.gui.web.molview import _chain_id, residues, titration_states
 from nanopnp.io.case import ChargeEdit, Membrane
 from nanopnp.io.models import ModelKind, read_model_file
 from nanopnp.io.project import INPUTS_FOLDER
+from nanopnp.structure.fetch import OPM_SUFFIX
 from nanopnp.structure.orient import (
     Placement,
     PoreAtoms,
@@ -54,6 +55,7 @@ __all__ = [
     "hold_drafts",
     "hold_staged",
     "move_drafts",
+    "placed_in_membrane",
     "pore_atoms",
     "prepare_choices",
     "save_prepared",
@@ -570,8 +572,9 @@ def draft(model: MolecularModel | None) -> Draft:
     """Return what Prepare holds of a model, following its prepared record until a value is typed.
 
     Untyped, the draft takes the record's choices, a typed axis's angles among them, or, where
-    the file was not prepared, the membrane's centre. What was typed goes once the model names
-    another file, by whichever route. None gives a fresh draft, held nowhere.
+    the file was not prepared, the membrane's centre, or the file's own height where it is placed
+    in its membrane. What was typed goes once the model names another file, by whichever route.
+    None gives a fresh draft, held nowhere.
     """
     if model is None:
         return Draft()
@@ -582,7 +585,11 @@ def draft(model: MolecularModel | None) -> Draft:
         return held
     record = model.record()
     if record is None:
-        fresh = Draft(centre=model.membrane()[0].centre_z_nm, source=source)
+        fresh = Draft(
+            centre=model.membrane()[0].centre_z_nm,
+            keep_height=placed_in_membrane(source),
+            source=source,
+        )
         held.update(**{each.name: getattr(fresh, each.name) for each in fields(fresh)})
         return held
     tilt, azimuth = _angles_of(record.axis)
@@ -599,6 +606,11 @@ def draft(model: MolecularModel | None) -> Draft:
         source=source,
     )
     return held
+
+
+def placed_in_membrane(source: Path | None) -> bool:
+    """Say whether a structure file came from OPM, placed with its membrane's centre at z = 0."""
+    return source is not None and source.name.lower().endswith(OPM_SUFFIX)
 
 
 def prepare_choices(model: MolecularModel, held: Draft, *, typed: bool) -> dict[str, Any]:
@@ -697,16 +709,22 @@ def draft_placement(
     return source, placed, (float(z.min()), float(z.max()))
 
 
+# A PDB file's coordinates have three digits in ångströms, so a height has four in nanometres.
+_HEIGHT_DIGITS = 4
+
+
 def centre_shown(model: MolecularModel, held: Draft) -> float | None:
     """Return the height the registration centre has as the draft stands, in nm.
 
-    Where the file's height is kept, it is the height a save would give; None where the
-    preparation refuses the file, which *Orientation* says.
+    Where the file's height is kept, it is the height a save would give, to a PDB file's digits;
+    None where the preparation refuses the file, which *Orientation* says.
     """
-    if not held.keep_height or (not held.typed and model.record() is not None):
+    if not held.keep_height:
         return held.centre
+    if not held.typed and model.record() is not None:
+        return round(held.centre, _HEIGHT_DIGITS)
     try:
-        return draft_placement(model, held)[1].centroid_z_nm
+        return round(draft_placement(model, held)[1].centroid_z_nm, _HEIGHT_DIGITS)
     except (*REFUSED, RuntimeError):
         return None
 
