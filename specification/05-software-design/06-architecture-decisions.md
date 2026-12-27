@@ -255,7 +255,8 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   refused. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the
   project's lock, which works between processes, and is made to the project as it then is. A served write or read that
   takes in what another program saved, or runs while another program saves, leaves it to the next catch-up, which names
-  it, save where the write's own topics hold all those of the file's kind and so name it. A write of Analysis
+  it, save where the write's own topics hold all those of the file's kind and so name it: what the server held of a
+  model or a study changed or removed then is forgotten at the write's end (REV-8.32-6). A write of Analysis
   holds the lock from its read of the results to its write of them. A project file that does not read is a problem of
   the project, shown
   until it reads, and no save replaces it. Each plot

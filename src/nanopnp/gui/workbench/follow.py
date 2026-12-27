@@ -164,6 +164,20 @@ def _take(held: Stamps, now: Stamps, path: Path) -> None:
         held[path] = stamp
 
 
+def _forget_items(opened: Opened, project: Project, moved: Sequence[Path], now: Stamps) -> None:
+    # What the server holds of each item whose file moved: all of one gone, a refusal of another.
+    history = History(project.root)
+    removed: list[str] = []
+    changed: list[str] = []
+    for path in moved:
+        item = history.item_of(path)
+        if item is None or history.is_sweep(path):
+            continue
+        (changed if path in now else removed).append(item)
+    if removed or changed:
+        forget(opened, project.root, removed, changed)
+
+
 _SETTLED_NS = 2_000_000_000
 # How old a folder's time must be before an unmoved one says that nothing in it moved: a change made
 # within the clock's step of the last look leaves the time as it was.
@@ -344,16 +358,7 @@ class Follow:
             opened.reload_settings()
         if any(kind == _STORE for _, kind in kinds):
             opened.cleaned += 1
-        history = History(project.root)
-        removed: list[str] = []
-        changed: list[str] = []
-        for path, _ in kinds:
-            item = history.item_of(path)
-            if item is None or history.is_sweep(path):
-                continue
-            (changed if path in now else removed).append(item)
-        if removed or changed:
-            forget(opened, project.root, removed, changed)
+        _forget_items(opened, project, moved, now)
         return tuple(topics)
 
     def settle(self, opened: Opened, topics: Sequence[str]) -> None:
@@ -361,7 +366,9 @@ class Follow:
 
         The project file is taken where it reads as the server holds it, and another path where
         ``topics``, the write's, hold every topic of its kind, since each page reads those again.
-        Any other change stays for the next catch-up.
+        What the server holds of an item whose file it takes, changed or gone, is forgotten, as
+        :meth:`catch_up` forgets it: another process may have changed it during the write. Any
+        other change stays for the next catch-up.
         """
         project = opened.project
         if project is None:
@@ -370,6 +377,7 @@ class Follow:
         now = _read(root)
         named = set(topics)
         cleaned = False
+        changed: list[Path] = []
         with self._guard:
             held = self._stamps.get(root)
             if held is None or self._root != root:
@@ -381,10 +389,15 @@ class Follow:
                 else:
                     taken = set(TOPICS_OF.get(kind, ())) <= named
                 if taken:
+                    # A file added is the write's own item, as a rename's, which brings what is
+                    # held of it along.
+                    if path in held:
+                        changed.append(path)
                     _take(held, now, path)
                     cleaned = cleaned or kind == _STORE
         if cleaned and self._folders is not None:
             self._folders.take()
+        _forget_items(opened, project, changed, now)
 
     @contextmanager
     def reading(self, opened: Opened) -> Iterator[None]:
