@@ -282,7 +282,11 @@ with scratch prototypes while planning WP19. They are not the implementation, an
   `universe.trajectory.close()` is called. A PDB reader that fails on a bad coordinate stays open as long as the
   exception's traceback. Windows does not delete or replace an open file, so a workbench there answered a first study of
   a sent file with `PermissionError`. After the close, the current frame can still be read and written, and no other
-  can. In this repository `structure/read.py:opened_universe` closes it
+  can. `Universe.load_new` takes a trajectory's reader before it compares the atoms, so a trajectory of another atom
+  count stays open in the same way. A TRR file whose first header does not read stays open until the process ends, after
+  a garbage collection too, because MDAnalysis's own reader loses the file. In this repository
+  `structure/read.py:opened_universe` closes a file that was read, `load_universe` closes one that it refuses, and a TRR
+  file's first header is checked before MDAnalysis opens the file
   **[tested: tests/tier1/structure/test_structure_stage.py::test_ver48_a_structure_read_or_refused_is_not_held_open]**.
 - **The CHARMM radius set against 2WCD.** All 26,844 atoms resolve, with radii of 0.170 to
   0.2275 nm. Its 216 `ILE CD1` resolve through the alias to `CD`, and its 120 `HIS` atoms because

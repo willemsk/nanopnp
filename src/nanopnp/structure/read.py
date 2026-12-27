@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+import struct
 import traceback
 import warnings
 import zlib
@@ -120,7 +121,7 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
 
     The universe holds its file open, which Windows then neither deletes nor replaces, and a
     reference cycle keeps it so until Python next collects garbage: :func:`opened_universe`
-    closes it.
+    closes it. No file that is refused stays open.
 
     Raises
     ------
@@ -150,7 +151,7 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
             # The structure's own reader, which the trajectory's replaces.
             universe.trajectory.close()
             try:
-                universe.load_new(str(trajectory), format=chosen)
+                _load_trajectory(universe, trajectory, chosen)
             except ValueError as error:
                 # MDAnalysis raises a bare ValueError on an atom-count mismatch; name both files.
                 raise StructureInputError(
@@ -162,12 +163,54 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
             except (OSError, TypeError) as error:
                 # MDAnalysis raises a bare OSError for a file holding no frame, and SciPy a
                 # TypeError for a file that is no NetCDF.
-                raise StructureInputError(
-                    f"structure.ensemble.trajectory {trajectory.name!r} holds no frame or cannot "
-                    f"be read: {error}",
-                    case_paths=("structure.ensemble.trajectory",),
-                ) from error
+                raise _unreadable_trajectory(trajectory, str(error)) from error
     return universe
+
+
+def _load_trajectory(universe: mda.Universe, path: Path, chosen: str) -> None:
+    if chosen == "TRR":
+        _check_trr_header(path)
+    try:
+        universe.load_new(str(path), format=chosen)
+    except BaseException as error:
+        # The universe already holds a reader refused for its atoms; the traceback alone holds one
+        # that failed as it was made.
+        universe.trajectory.close()
+        traceback.clear_frames(error.__traceback__)
+        raise
+
+
+def _check_trr_header(path: Path) -> None:
+    # MDAnalysis never closes a TRR file whose first header it cannot read, so that header is read
+    # here first, and refused in MDAnalysis's own words.
+    with path.open("rb") as handle:
+        head = handle.read(92)
+    wrong = ""
+    if len(head) < 8:
+        wrong = "integer"
+    elif len(head) < 24 or struct.unpack_from(">2i", head, 4) != (13, 12):
+        # The lengths of GROMACS's version text, with and without its end mark.
+        wrong = "string"
+    elif len(head) < 76:
+        wrong = "integer"
+    else:
+        box, *_, positions, velocities, forces, atoms = struct.unpack_from(">9i", head, 32)
+        # The bytes of one number, from the first block present: the box's 9, or 3 an atom.
+        block = positions or velocities or forces
+        size = int(box / 9) if box else int(block / (3 * atoms)) if atoms else 0
+        if size not in (4, 8):
+            wrong = "header"
+        elif len(head) < 76 + 2 * size:
+            wrong = "float" if size == 4 else "double"
+    if wrong:
+        raise _unreadable_trajectory(path, f"XDR read error = {wrong}")
+
+
+def _unreadable_trajectory(path: Path, why: str) -> StructureInputError:
+    return StructureInputError(
+        f"structure.ensemble.trajectory {path.name!r} holds no frame or cannot be read: {why}",
+        case_paths=("structure.ensemble.trajectory",),
+    )
 
 
 def _unreadable(path: Path, error: Exception) -> StructureInputError:

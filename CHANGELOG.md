@@ -82,7 +82,8 @@ measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuil
     typed. A choice read again while you type no longer replaces your text either.
   - On Windows, a structure's file stayed open after it was read, so a first study made from a file that you had sent to
     the workbench failed, and *Prepare structure* held a model's input open. The file is now closed once it is read
-    (VER-48, VER-126).
+    (VER-48, VER-126). A trajectory that is refused, for its number of atoms or because it cannot be read, is closed
+    too.
   - Where a model's prepared file holds only some of a structure's chains, *Prepare structure* ticks those alone. A
     further chain that you tick is no longer left out of the build without a word: the build stops with a message that
     names it, until you save the prepared structure again.
