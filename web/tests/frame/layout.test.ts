@@ -432,6 +432,37 @@ test.each([
   },
 );
 
+test("test_ver102_q_a_number_typed_in_a_tools_form_is_sent_as_a_key_shows_another_items_view", async () => {
+  // The tool's form goes with its item, and a key takes no focus from a box as a press does. A chord of Ctrl and Alt is
+  // left to the box (WB-70), so the command runs here as the user's own key, or Cmd with Alt on macOS, runs it.
+  anyModel(page);
+  items(page).physics.push({ name: "second", changed: false, refused: false });
+  page.changed("frame:project");
+  await page.execute("panes:open", { n: "a", item: STUDY });
+  await page.execute("panes:open", { n: "c", item: "physics/second" });
+  await page.execute("workspace:split-right");
+  await eventually(() => groups().length).toBe(2);
+  await settled(page);
+  const other = pane("c", "physics/second");
+  await eventually(active).toBe(other);
+  // The tool brings its own view of the study forward.
+  await servedForm(page);
+  await eventually(active).not.toBe(other);
+  await settled(page);
+  const box = await found<HTMLInputElement>("[data-tool='panes:served'] [data-field='panes.count'] input");
+  const sent = (): unknown[] => page.writes.filter(({ name }) => name === "panes/set").map(({ values }) => values);
+  await userEvent.fill(box, "7");
+  expect(document.activeElement).toBe(box);
+  expect(sent()).toEqual([]);
+  await page.execute("workspace:next-group");
+  await eventually(() => page.state().selection).toBe("physics/second");
+  await settled(page);
+  expect(all("[data-tool='panes:served']")).toEqual([]);
+  expect(sent()).toEqual([expect.objectContaining({ item: STUDY, value: "7" })]);
+  // The box is gone with its form, and the focus stays in the pane rather than fall to the page (WCAG 2.2 2.4.3).
+  expect(region("properties")?.contains(document.activeElement)).toBe(true);
+});
+
 test("test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next", async () => {
   await opened("1", "2", "3");
   await userEvent.keyboard("{Control>}{Alt>}w{/Alt}{/Control}");

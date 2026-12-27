@@ -236,19 +236,28 @@ let restoring = false;
  * Take the focus from the control within `where`: a box sends what was typed in it as it loses the focus, and it is to
  * send it while its form is still that of the view or the item it was typed for.
  */
-function unfocus(where: string): void {
+function unfocus(where: string): HTMLElement | null {
   const focused = document.activeElement;
-  if (focused instanceof HTMLElement && focused.closest(where)) focused.blur();
+  if (!(focused instanceof HTMLElement && focused.closest(where))) return null;
+  focused.blur();
+  return focused;
 }
 
 function setActive(id: string | null): void {
   const changed = id !== active;
-  if (changed) unfocus('[data-region="properties"] [data-follows="view"]');
+  const own = itemOf(views.get(id ?? ""));
+  const item = own !== null && !(restoring && state.selection() !== null) ? own : null;
+  if (changed) {
+    unfocus('[data-region="properties"] [data-follows="view"]');
+    // A tool's form goes with its item, or is drawn again for the next one in the same boxes, one of which may hold the
+    // focus: it sends what was typed, and the focus stays where the form does.
+    if (item !== null && item !== state.selection())
+      unfocus('[data-region="properties"]')?.focus({ preventScroll: true });
+  }
   active = id;
   markActive();
   if (!changed) return;
-  const item = itemOf(views.get(id ?? ""));
-  if (item !== null && !(restoring && state.selection() !== null)) state.select(item);
+  if (item !== null) state.select(item);
   for (const listener of [...propertyListeners]) listener();
 }
 
