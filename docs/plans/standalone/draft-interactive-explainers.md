@@ -103,6 +103,8 @@ refused run ([Eleven switches](#eleven-switches)). Nobody has run it.
   and most users who press it would get a refused run.
 
 **Q14. Is this how the pinned set should be kept?** Ruling 11 leaves open who says that a refresh is "really needed".
+On 27 December 2026 the author confirmed the reading this rests on: the pages show one pinned primary set, refreshed only
+when it really needs to be, and compute-heavy rebuilds run only at a phase's final release or when started by hand.
 
 - **A short check at each phase's end, and the refresh when you say so (Recommended).** The close solves about 30 of the
   pinned states again, minutes of work, and its report says what moved and whether a refresh is worth it. You decide,
