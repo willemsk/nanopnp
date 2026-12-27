@@ -16,6 +16,9 @@ sources:
 - id: wp1015
   resource: docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md
   title: WP0.1015 plan, D3 and criterion 5
+- id: wp819
+  resource: docs/project/review/REV-p822-1.md
+  title: REV-p822-1, closed by WP8.19's item 42
 generated:
   by: claude-code
   at: '2026-12-11T00:00:00Z'
@@ -82,6 +85,9 @@ request instead of a first page load, the screens took 74 s against 88 s; with o
 the state's screens, 55 s. A Mol* screen still spends about 2.5 s drawing its molecule in SwiftShader
 **[verified][^pr822]**.
 
+That gain has gone since a test walks a suite in one page: the seven walks of the same state took 25.1 and 24.5 s
+with a context each, and 24.6 and 25.1 s with one context between them **[verified][^wp819]**.
+
 ### The browser tests on CI's runners
 
 A pull request's `tests (tier1)` leg ran the browser tests beside the rest of Tier 1 until WP8.30 moved
@@ -138,3 +144,6 @@ physical cores through psutil **[verified][^wp830]**.
 [^wp1015-after]: WP0.1015's item 23: CI run 51362528932 of `deda55cc3`, its five attempts read as those above; the push
     gate's own lines in three lands on the 4-core cloud host, the documentation build beside it; and `uv run just
     web-test '--tags-filter=!ci'` there, one run.
+
+[^wp819]: Measured by WP8.19's item 42 in this container on 27 December 2026: pytest's `--durations=0` over
+    `tests/gui/states/test_gui_states_charged.py`, two runs each way ([REV-p822-1](../../docs/project/review/REV-p822-1.md)).
