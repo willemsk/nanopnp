@@ -1,0 +1,762 @@
+# WP0.1127 — Interactive explainers in the documentation
+
+**Status: planned, not started, 27 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
+decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
+same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
+WP8.18's composed models, WP8.24's section currents and the figure style of [figures.md](../../design/figures.md). Next:
+this plan's pull request merges, and `/np-implement wp 0.1127` builds part 1.
+
+This plan has no phase plan above it: the author's request and rulings set its scope
+([RUL-0.1127-1 to RUL-0.1127-15](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
+governs; every identifier here is a pointer into it, and where they disagree the plan is wrong.
+
+## In brief
+
+**What changes.** The documentation gains pages you can operate. The first shows the model's full equations. You click a
+term or a correction factor to switch it off or on, and the current, each flux's share and the maps of ions, potential
+and water, side by side, follow from real solves of ClyA. The second moves the voltage and the salt. A short text file
+describes each page, and the program supplies the equations and names, so a new term, plugin or model needs no new page
+code. Electric drift becomes a switch in the program, on by default. Diffusion is shown as fixed, with the reason.
+
+**Cost.** About four sessions, 17 to 32 agent hours and three of your touches: you start the computation, say when it
+has finished, and merge. The pages keep one pinned set of results, about 5 MB, and name the version that computed it.
+The computation takes roughly two to seven hours of free machine time. A check of a few minutes at each phase's end says
+whether a new one is needed. No new dependency is added.
+
+**What could go wrong.** Readers may take coarse-mesh numbers as predictions; a fixed label and a mesh check guard
+against that. The pinned results may lag behind the program; the label and the check show it. About a third of the
+combinations fail a check, and the page says so. Every case file's own identity moves once, and no stored number does.
+
+**Your call.** Nothing is open. You delegated the remaining choices; the plan lists nine with their reasons, and you
+can change any before the final merge.
+
+## The request
+
+The author's words that start the package, unchanged:
+
+> Interactive explainers in the documentation. Build on the drafted and ruled plan in
+> `docs/plans/standalone/draft-interactive-explainers.md`: keep its fourteen rulings and check it against the code on
+> `main`. Move that file into the package's plan; don't write this request over it.
+
+The author's words that the draft was written from, unchanged:
+
+- "Ideally we compose them from re-usable assets (self made or otherwise) to maximise consistency and style."
+- "visually appealing with all essential information on the graphs in a non-obtrusive way (Jean-luc Dumont-like)"
+- "The figure format can be more flexible, interactive, and out-of-box compared to a static scientific paper."
+- "Interactive, 3D, movies, etc. could all be great additions."
+- "Interactive plots where one can toggle any combination of (e)PNP-NS fluxes and corrections (and later other models by
+  extension) could be very instructive."
+- "And whatever we choose to build, ensure we create durable, extensible systems, not one-shot patchworks!"
+- "For the actual page, it would be best if we show the full equations, and the toggles are the actual parts of the
+  equations that we can click to turn on/off. Each term can still have a name above or below its expression of course."
+- "Beyond ion concentration, would be good to also see potential and velocity fields. Run each decision past me with an
+  explanation and options."
+
+The author approved building this into the repository properly, with a tested exporter, reusable viewer parts in the
+house style and data rebuilt at each release, which RUL-0.1127-11 has since replaced. The figure style is settled in
+[figures.md](../../design/figures.md).
+
+## Rulings
+
+Given on 27 December 2026. All follow the recommendation but the eighth, the ninth and the eleventh, which is in the
+author's own words. The check against the code found none that cannot be carried out as ruled.
+
+| RUL-0.1127- | Question | The author chose | What follows |
+|---|---|---|---|
+| 1 | Do the pages show computed numbers? | "Yes, labelled" | Currents in pA and maps in M, mV and mm/s, always beside "Illustration, not a prediction", the version, the mesh and how far the default mesh moves the result. VER-46 is amended |
+| 2 | May they typeset equations? | "Generated ones only" | An equation read from the program's registry may be typeset, with its clause's link. Hand-written Markdown keeps RUL-p925-1 and RUL-p925-2 |
+| 3 | Where do the correction factors stand? | "In the flux equation" | The sketch below. A factor that occurs twice switches in both places |
+| 4 | How much comes first? | "Two pages first" | The machinery, *The equations at work* and *Voltage and salt*. The other views go to the next `/np-plan project` |
+| 5 | Where do the data live? | "Split" | The index in the repository, the maps in one public GitHub release. When they are computed is ruling 11 |
+| 6 | Which corrections and fluxes switch? | "Swap density for advection" | Ten switches. Density stays in the equations, shown as held on |
+| 7 | In what order do the views ship? | "As planned" | After the first two: correction curves; the 3D cut-away; ions and water in motion; the workbench tour; the stages each input runs |
+| 8 | Do diffusion and electric drift switch too? | "Switchable now", *against the recommendation*, "Keep fixed" | Drift, called migration, becomes a term with its own switch and new tests (D11). Diffusion's half: rulings 9 and 13 |
+| 9 | What does the page show for diffusion off, if it cannot be solved? | "Show it as fixed", *against the recommendation*, a switch that shows why | Diffusion is not clickable, and the reason stands under its name (D12) |
+| 10 | Does the split travel in this package? | "Yes, as part 1 of 5" | D9 |
+| 11 | What is solved again at each release? | "I think we should reserve such compute heavy updates for final releases of a phase only, or when manually triggered. Of course for the docs, we can have a primary set that is only updated when really needed." | One pinned set (D15). Replaces the rebuilding at each `vX.Y.0` that ruling 5 was asked with |
+| 12 | How are the maps laid out? | "Side by side" | Ions, potential and water in one row on a wide screen, one at a time on a phone (D14) |
+| 13 | Does the program still get a switch for diffusion? | "No, migration only" | Ruling 8 narrows to migration. Diffusion stays the fixed part of the ion equation, in the program as on the page (D12) |
+| 14 | Who decides that the pinned set needs refreshing? | "Check at phase end" | Each phase's close solves about 30 pinned states again and reports what moved; the author decides, and starts a refresh by hand (D15) |
+
+```
+Jᵢ = −[ Dᵢ⁰ Dᵢᶜ Dᵢʷ ∇cᵢ  +  zᵢ μᵢ⁰ μᵢᶜ μᵢʷ cᵢ ∇φ  +  Dᵢ⁰ Dᵢᶜ Dᵢʷ βᵢ cᵢ  −  u cᵢ ]
+            salt wall              salt wall             salt wall
+        └── Diffusion ──┘     └── Migration ──┘      └─ Steric flux ─┘   Advection
+```
+
+The permittivity's factor stands in the line under Poisson's equation, because it applies in the electrolyte alone. The
+author also asked for the potential and the velocity on the maps, which is taken as ruled: every page's maps carry both
+ions, the potential and both components of the velocity, so that its direction shows (D14).
+
+## Decided under the author's delegation
+
+The author's words, given in the main session while this plan was being checked (RUL-0.1127-15): "Run fully autonomously
+from now on. You may merge the plan and start the implementation on your own. Make decisisions based on your best
+judgement for the project, but record them. I will perform the final merge of the actual WP."
+
+Each row was the author's to decide. Each is **decided by the plan under the author's delegation of 27 December 2026**,
+and none is a ruling. The first option is the one chosen.
+
+| | Question | Options | Why, and what would change it |
+|---|---|---|---|
+| Q1 | Is the drafted *Scope* the package's? | **As drafted**; without the currents beyond the membrane; without the second page | Rulings 4 and 10 already fix its two largest parts, and the rest is what they need. It would change if the trial (item 5) showed that no page can be trusted on a coarse mesh |
+| Q2 | Where is the pinned set computed? | **As a second job of `.github/workflows/trial-fixture.yml`, chosen by an input**; in a workflow of its own; on the session's machine | The file is on `main`, starts by hand alone and has its actions locked, so the job runs from the package's branch and nothing merges early. A file of its own needs `gh actions-lock` from the author and part 3 on `main` first; its clearer name would be worth those two touches if a third kind of data came. The session's machine is ruled out by RUL-0.1127-11 |
+| Q3 | What do the pages hold until the author has started that job? | **The trial's states, in an index marked `trial`, which no ready pull request can carry**; nothing, and part 5 waits | The pages, their figures and their checks are then built and reviewed before the computation, and VER-132 (i) keeps a trial out of `main`. It would change if the trial's states could not show a page's layout |
+| Q4 | May a section's current be read in the lumen beyond the membrane, when RUL-8.24-2 offers it between the membrane's faces alone? | **Yes, inside the library for the exporter alone**: `post/sections.py` can do it, and no public function, command or screen offers it; everywhere, the workbench included; no | RUL-8.24-2 kept to the faces because only there was the number exact. An indicator that steps in the lumen alone is exact too, so the reason is met. What the ruling offers a user does not change: `RunResult`, `RunData` and `Project.results.section_currents` still refuse a section at or beyond a face. Offering it there is the author's (*Out of scope*). ClyA's lumen is 14.2 nm long and the membrane spans 2.8 nm of it. It would change if VER-130 (c) failed |
+| Q5 | Which voltages and salts does the second page hold? | **13 voltages, −150 to +150 mV in steps of 25, at 0.05, 0.15, 0.5 and 1 M**; fewer voltages; up to 3 M | They are the draft's 52 states, inside the range of the corrections' fits. One mesh serves every salt, sized at the highest, and 3 M would shrink its wall elements to about 0.6 of those for 1 M (λ_D 0.18 nm against 0.30). A salt whose full model is refused at ±150 mV in item 5 is replaced by the next one inward |
+| Q6 | What follows if the default mesh reverses the order of two switches (*Open questions*)? | **The pinned set moves to `size_scale` 2, checked once more by the same rule; if the order still reverses, the page ranks no switch and shows shares without comparing them**; stop until the author has decided | Ruling 1's intent is a number that does not mislead. Either way the report to the author opens with it |
+| Q7 | Who judges the hues and the screens? | **The session, by the contrast and separation checks of `/np-gui` and the `gui-reviewer`, with one digest published for the author**; wait for the author's marks | A mark that the author makes before the final merge is taken in; none is waited for. It would change at the author's first word on a screen |
+| Q8 | What does Read the Docs do when it cannot fetch the maps? | **It fails, and the last good site stays up**; it publishes pages that say the maps are missing | A reader of the published site then never meets a page without its maps. A build on a developer's machine still says that they are missing |
+| Q9 | What does the second page's label say of the default mesh? | **How far it moves the full model at 0.15 M and ±150 mV, and the label names those two points**; the same at each of the four salts; nothing | Ruling 1 asks for the label on every page, and the mesh of the second is its own, so the first page's check does not cover it. Two solves on a mesh that is made anyway give it. At the other salts the default mesh is another mesh each, the finest at 1 M. It would change if a solve at 1 M on that salt's own default mesh moved the current much more |
+
+## Scope
+
+**Delivers.** (1) Migration as a term of its own with a switch, on by default. (2) The current each flux term carries,
+as conservative integrals inside `nanopnp`, at any height of the pore. (3) The model's equations from the registry with
+every switchable part marked. (4) A study file that declares an explainer, compiled into ordinary sweeps. (5) An
+exporter to a versioned index and compressed maps. (6) A workflow job that computes them when started by hand, a fetch
+at the site's build, and a short check at each phase's close. (7) Viewer parts in the house style. (8) Two pages, *The
+equations at work* and *Voltage and salt*, and a page that says how to add one.
+
+**Leaves out.** The later views (ruling 7); publishing a user's own sweep as a page; clicking parts in the workbench's
+*Equations* screen, which gains the new switch in its own form.
+
+**Completion criteria.** Each is checked by the row of *Verification* named.
+
+1. With migration on, no stored number moves for an existing case, and no stage's key, so a state that an earlier
+   version solved still opens. A case's own hash moves only with the schema's identifier. Migration off is a deviation
+   in the manifest (VER-133, VER-62, VER-80).
+2. The terms' currents and the stabilisation's add up to the run's current at every section, in the membrane and beyond
+   it (VER-130).
+3. Every control the registry offers has its mark in the equations, and no mark lacks a control (VER-131).
+4. A term registered by a test package appears in the equations, the index and the drawn page with no change to the
+   exporter or the viewer (VER-131, VER-132).
+5. The second page is added with a study file, a Markdown page and its data alone; the diff shows no viewer or exporter
+   code (review).
+6. Every state without a solution shows why, and never the previous state's maps (VER-132).
+7. The site builds strictly with and without the maps, and each page reads without JavaScript (VER-45; review).
+8. No push, tag or schedule starts a computation of the data, and each page names the version that computed it
+   (VER-132).
+
+**Why neither a chore nor a phase's work.** It has decisions for the author and more than one session of work, and no
+phase plan or completion criterion names it. The documentation track of §8.1 is continuous and assigns each phase's
+increment to that phase.
+
+**Overlaps.** None that orders a merge. Phase 8's close and the documentation overhaul (pull requests 1104, 1105 and
+1107 to 1110) are on `main`, the base of this plan. The one other open pull request, 1097, adds session notes and a
+knowledge note and touches no file named here. No stream is open.
+
+**Amendments.** This plan's pull request defines VER-130 to VER-133 and their rows in the traceability matrix. Each
+clause below changes with the item that builds what it says.
+
+| Clause | Amendment | Item |
+|---|---|---|
+| PHY-04, PHY-22 | A row, `physics.migration`, on by default. A NOTE: off is for teaching and compares with no published result; `pb`, `pb-linear` and `poisson` admit it on alone | 1 |
+| NUM-14 | A NOTE: where no term in force states a drift, the wind is zero | 1 |
+| NUM-26, NUM-27 | With migration off, equal reservoirs and no other term in force that drives an ion or the water, both routes are round-off at every bias: the check is not applied, and no ratio or slope of the currents is reported, as at zero bias. Where another term does drive them, such as PHY-23's pair or a registered drift, the check is applied, relative to the largest species current, and a ratio needs a total that is resolved | 2 |
+| §5.3.1 | The key, left out of a case's hash while on; the identifiers `nanopnp/case/v0.10` and `nanopnp/physics-model/v0.10`; an earlier document's `physics.terms` that names Nernst–Planck reads as naming Migration too. IF-03, §5.2, §5.3.2, the NOTE on PHY-21 in §4 and IF-03's row in Appendix A follow the identifier | 3 |
+| VER-47 | Every case declares `nanopnp/case/v0.10`; one declaring `v0.6` or `v0.8` reads as its upgrade, and any other identifier is refused. Its title and Appendix A's IF-03 row follow | 3 |
+| NUM-24 | A NOTE defines a term's current. The NOTE on a section's band gains the section in the lumen beyond the membrane, with `ψ` stepped in the lumen alone, for the explainers' exporter; no public function and no screen offers it (Q4) | 7, 8 |
+| §5.3.4 | A failed member's row records its gate, quantity, value and place, where a gate refused it | 12 |
+| VER-46 | A computed number may stand inside an explainer whose index names its version, mesh, deviations and mesh check (ruling 1) | 12 |
+| §7.1, §7.6 | `web/tests/explainers/` among the component tests, over a study's recorded index; the push gate runs them where `docs/javascripts/explainers/` changes | 16 |
+| §2.6, NOTE; CON-09 | The site's scripts take only what CON-09 allows the workbench's front end | 13 |
+| §8.4.1 | One public release, `explainer-data`, holds the maps under a tag that is no version, written by a job that starts by hand alone, and a phase's close confirms the set (rulings 5, 11 and 14) | 14 |
+| §8.1, documentation increments | An equation may be typeset where it is read from the registry with its clause's link (ruling 2). `.claude/rules/user-docs.md` follows it and VER-46, and gains `docs/explore/**` | 20 |
+
+## Execution brief
+
+It discharges VER-130 to VER-133, in part FR-23 to FR-25, FR-40, QR-04, QR-12, QR-13 and QR-15, and amends the clauses
+above. It is constrained by NUM-23, NUM-24, NUM-26, PHY-22's switches, QR-13, CON-09, RUL-8.18-1, RUL-8.24-2 and
+RUL-0.1015-1.
+
+### Decisions
+
+| Decision | Choice | Why/source |
+|---|---|---|
+| D1. One declaration | Each explainer is one file, `docs/explainers/<name>.yaml`. It names a base case, the switches, the axes, what a state needs, the claims (D13), the fields and the page's parts. The library compiles it to `nanopnp/sweep/v0.5` documents. No Python or JavaScript names a term, correction, species or model | The request for "durable, extensible systems"; decided by the plan |
+| D2. Equations from the registry | A new function writes the full equations once, with every switchable part and factor marked and named, and says of each other part why it is fixed. The page typesets that text once; a switch changes a mark's state and never the text, so a part that is off stays visible and can be switched on again | Ruled by the author (RUL-0.1127-2, RUL-0.1127-3) |
+| D3. Currents by term, in the library | Each term's share is the NUM-24 indicator form of that term's own registered contribution, at a section between the membrane's faces or, for the exporter, in the lumen beyond them (Q4). The page never integrates a flux over a cross-section, and no formula of the model is written a second time | NUM-23, NUM-24, QR-13; decided by the plan |
+| D4. States without a solution are results | A state is `solved`, `refused` by a check or `not computed`. A switch combination that changes nothing points at the state it equals. The viewer draws each. A failure that no gate explains stops the export | QR-12; decided by the plan |
+| D5. Index in the repository, maps in a release | `docs/explainers/<name>.json` is committed. The maps travel as one archive for each job, named by its SHA-256, in the release `explainer-data`, and are fetched and checked after `generate.py` and before the site is built. A refresh adds files and removes none, so an earlier version of the site still builds | The split is ruled by the author (RUL-0.1127-5). The archives, because a release holds at most 1,000 files, are decided by the plan |
+| D6. Viewer parts with no build step | Plain ES modules in `docs/javascripts/explainers/`, type-checked and tested with `web/`'s tools, using the KaTeX already kept in `web/vendor/`. Every page of the site loads the host alone; the rest loads where a figure asks for it. No other run-time dependency, and nothing fetched from another host | Read the Docs needs no Node; CON-09. Plotly alone is 4.7 MB. Decided by the plan |
+| D7. Numbers under a label | The viewer writes the label from the index and refuses an index without its fields. Page prose holds no computed number | Ruled by the author (RUL-0.1127-1) |
+| D8. Code placement | Study, compiler and exporter in `src/nanopnp/validation/explainers.py`, beside `ledger.py` and `okf.py`, which the site's build already uses; a thin script in `docs/scripts/`. Not public | Gives strict types and Tier 1 tests, and needs no new import edge; decided by the plan |
+| D9. Delivery | A stack: part 1 (items 1 to 6: the split and the trial), part 2 (7 to 10: currents and equations), part 3 (11 to 15: declaration, data, the job), part 4 (16 to 19: the viewer), part 5 (20 to 24: the pages), bottom to top. No part merges early: the job runs from the package's branch (Q2), and the author merges once, at the end | Ruled by the author (RUL-0.1127-4, RUL-0.1127-10; RUL-p986-1) |
+| D10. Lanes | Serial. Estimated 1,495 minutes serial. The best split, items 7 and 8 beside item 9, saves 75, and no other inside one part saves more | *Does it pay* fails: a split must save a quarter of the serial time, 374 minutes, and a stack's lanes stay inside one part. Ruled by the author (RUL-p722-1) and decided by the plan |
+| D11. The split | *Nernst–Planck* keeps the ion equation and its diffusion; its drift becomes a term, *Migration*, that joins it. The switch record `physics.migration` is true by default. False is a deviation in the manifest, and the NUM-18 ladder refuses it. The electrostatic models admit true alone, so that their cases still read | Ruled by the author (RUL-0.1127-8, RUL-0.1127-10). Keeping the name and the essential part keeps a plugin's `joins="Nernst–Planck"` and `equations_of` as they are; the electrostatic models' value is decided by the plan |
+| D12. Diffusion is fixed | The page shows it as a part that is no button, with the registry's reason for an essential term under its name. The reason reads "It is the main part of its equation, which cannot be solved without it." The program gets no switch for it | Ruled by the author (RUL-0.1127-9, RUL-0.1127-13) |
+| D13. Claims | A study may state that a group of states depends on fewer switches than it has, and why. The run solves a fixed sample of each claim, and a sample that contradicts it stops the export | Two solves then stand for 1,024 combinations, without trusting the reasoning; decided by the plan |
+| D14. Five fields, side by side | Every map file holds both ions, `φ` (inside the protein and the membrane too), `u_r` and `u_z`. The page draws ions, potential and water in one row. The colour scales are fixed for a page, so a switch's effect shows | The fields are the author's request of 27 December; ruled by the author (RUL-0.1127-12), the encoding decided by the plan |
+| D15. One pinned set | The pages show one primary set of data, and its index names the version that computed it. Every phase's close solves about 30 of its states again. Only a person starts a computation: at a phase's final release if its close finds a refresh worth it, or whenever the author wants one. No push, tag or schedule does, and age alone never fails a build | Ruled by the author (RUL-0.1127-11, RUL-0.1127-14) |
+
+**What appears by itself at the next refresh, and what does not.**
+
+| Added | Touched | Appears by itself |
+|---|---|---|
+| A flux term, in `nanopnp` or a plugin | One line under `switches:`, and the plugin in the workflow's install | Its part and name in the equation, its share of the current |
+| A momentum or Poisson term | The same line | Its part and name; it carries no share of an ionic current |
+| Another parameter set or steric form | The base case or an axis | The factors its fits give, their names |
+| A registered physics model | The base case or an axis on `physics.model` | Its equations, controls and species |
+| A sixth corrected property | `physics/terms.py` `CORRECTED`, as the workbench already requires | Its two factors |
+| Another field on the maps | One line under `fields:` with its scale | Its map, legend and probe |
+| A new kind of drawing | One module in the viewer | Nothing: this is the one case that needs code |
+
+### Measured from the prototype
+
+Two finished grids of the prototype's ten switches, density among them and advection not (0.15 M, `size_scale` 4, 6,059
+triangles against 44,989 at the default sizes), read from their datasets for the draft. The two meshes are those of
+`docs/scripts/_figures/data/clya-2wcd.npz`, triangle for triangle. The datasets of the solves are not in the repository,
+so the check could not repeat their numbers; the trial (item 5) measures again what a choice rests on. They justify
+choices and are not for a page.
+
+| | −150 mV | +150 mV |
+|---|---|---|
+| States, solved, refused | 576, 397, 179 | 576, 414, 162 |
+| Refused by positivity, packing, the two current routes | 120, 42, 17 | 136, 8, 18 |
+| Full model; every correction off | −274.1 pA; −460.0 pA | 101.1 pA; 119.5 pA |
+| Solver time in all; mean of a solved state; of a refused one | 12,217 s; 11 s; 44 s | 11,368 s; 12 s; 39 s |
+
+- Four workers took about 50 minutes for each voltage. A refused state costs three to four times a solved one.
+- The routes' disagreement is a resolution diagnostic (NUM-26), so it may vanish on a finer mesh.
+- With the diffusivity's wall factor on and the mobility's off, all 144 states were refused at each voltage; with the
+  two reversed, all 144 solved. Changing `D` without `μ` near the wall breaks the ratio between them, which is a likely
+  cause and unproven.
+- One solved state's five maps on a 41 × 124 grid (0.15 nm) take 4.8 kB as bytes grouped by field and compressed, and 13
+  kB with its profiles as the prototype's Base64 inside JSON. Of the 4.8 kB, `u_r` and `u_z` take 2.9.
+
+| Switch turned off | Change of the current at −150 mV: median, largest | At +150 mV |
+|---|---|---|
+| Mobility, salt | 38%, 41% | 7.6%, 9.2% |
+| Diffusivity, wall | 8.3%, 9.4% | 3.6%, 4.9% |
+| Steric flux | 7.9%, 9.6% | 2.8%, 4.7% |
+| Mobility, wall | 4.1%, 7.3% | 8.9%, 10.9% |
+| Diffusivity, salt | 0.96%, 1.4% | 2.7%, 3.3% |
+| Flow | 0.74%, 1.7% | 0.32%, 0.67% |
+| Permittivity, salt | 0.43%, 0.54% | 0.26%, 0.95% |
+| Viscosity, wall | 0.34%, 0.59% | 0.10%, 0.22% |
+| Viscosity, salt | 0.03%, 0.05% | under 0.01%, 0.01% |
+| Density, salt | under 0.01%, 0.04% | under 0.01%, 0.08% |
+
+Each figure is over the pairs of solved states that differ in that switch alone. The viscosity's switches stay for the
+water's map, whose change was not measured.
+
+### Eleven switches
+
+Ten switches and migration's give 2,048 combinations for one voltage. Most of them repeat another: a factor changes
+nothing where no part that is on reads its property. The distinct states, counted by enumeration and counted again for
+this plan, with times at the measured rates:
+
+| Group, one voltage | Combinations | Distinct states | Solver time |
+|---|---|---|---|
+| Migration on: ten switches | 1,024 | 576 (512 with the flow, 64 without) | 3.3 h |
+| Migration off | 1,024 | 2 | under a minute |
+
+**Migration off.** With equal reservoirs the solution is exact: each ion stays at its bulk concentration, so the liquid
+holds no net charge, no force acts on the water, and the current is zero whatever else is on. Only the permittivity's
+salt factor still changes the potential. Solved for this plan on a charged cylinder pore (`epnp-ns` with its drift taken
+out, 0.15 M, −0.05 C/m², 150 mV), with the flow and without: every concentration is its bulk's to 3 × 10⁻¹⁵ in L², the
+velocity is zero in every coefficient, and the two current routes give 1 × 10⁻²⁸ A and 1 × 10⁻²⁵ A. They differ by 0.999
+relative, so today's extraction refuses the run.
+
+**Why diffusion is fixed.** On a wall no ion passes and the water is at rest, so without diffusion the remaining fluxes
+must cancel there: `D_i β_i·n = −z_i μ_i ∂_nφ` for each ion present. `β_i·n` is the same for Na⁺ and Cl⁻, whose
+diameters are equal, and `z_i` is opposite, so `∂_nφ` would have to vanish, which it does not beside fixed charge or at
+a step of permittivity. A smooth positive steady state is therefore not expected. This is reasoned from §4 and not
+solved. A switch would also have added 360 states for each voltage, about 4 hours if each were refused at 40 s.
+
+**The cost of a full computation.** Both voltages solve 1,156 states and 16 samples, the second page 52 states, and the
+mesh checks six on the default mesh. The first three take about seven hours of solver time, under two on four workers
+here. The maps come to about 4 MB for the first page at 0.15 nm and under 1 MB for the second. The check at a close
+solves about 30 states, some seven minutes of solver time.
+
+### Grounding
+
+Checked at `7c4298e`. Lines marked ◆ correct or add to the draft.
+
+- **D1:** `api/sweep.py` `plan_sweep` and `run_plan` plan, warm-start, resume and collect. ◆ `sweep/plan.py`
+  `_resolve_every_point`, which `build_plan` calls and `outline_plan` does not, refuses the whole plan when one member
+  is invalid, so a state with an unmet need is never planned. ◆ A sweep is a product of axes, and `_depth` runs a list
+  of points on one axis one after another, so a group of states is written as a product of two-valued axes, whose waves
+  four workers share. `WARM_START_BARRIERS` holds `physics.model` and `physics.flow` and neither `physics.terms` nor
+  `numerics.log_variables`; a start across the latter is refused by `solve/state.py` `SPACE_KEYS` and falls back to a
+  cold one. `physics/registry.py` `controls(model)` returns each term's `by` (`switch`, `correction`, `list`, `fixed`),
+  `path`, `why` and `needs`. For `epnp-ns` it gives Advection and Body force `list`, and Poisson, Nernst–Planck,
+  Momentum and Velocity continuity `fixed`. `pipeline/checks.py` `_check_strategy` takes a composed model with
+  `numerics.continuation: none` alone, and `_check_ladder_can_honour` refuses the ladder beside any switch off its
+  default.
+- **D2:** `physics/terms.py` `written` leaves out a term not in force, `marked_part` marks only a part that joins a
+  host, and `CORRECTED` holds each property's text and its `X⁰` form, so neither a term that is off nor a factor has a
+  mark today. `Term.clause` names the clause; the rendered specification has anchors for sections, not clauses. §4.5
+  writes `Dᵢᶜ`, `Dᵢʷ`, and §4.4 `ε_w = ε_r,f⁰ · ε_r,f^c(⟨c⟩)`. In KaTeX 0.19.1 `\htmlData` needs `trust` for that
+  command, as `web/src/frame/Math.tsx` sets it, and marks the HTML tree, which is hidden from assistive technology, not
+  the MathML.
+- **D3:** `post/qoi.py` `_indicator_integrals` closes the kernel's `flux` slot with `ψ`, all terms together, and
+  `stabilisation_currents` gives the stabilisation apart. `physics/kernel.py` `_parts` already gives each term's
+  contributions and drift separately, and `integrand` takes any list of terms. `post/sections.py` `section_currents`
+  gives conserved section currents, and only between the membrane's faces, 2.8 nm of a pore 14.2 nm long, by
+  RUL-8.24-2 (Q4). `pipeline/run.py` `RunResult.section_currents` restores the solved state from the store and keeps
+  results by solution and heights, ◆ so its key must gain `by_term`; `api/results.py` `RunData` and
+  `api/project/results.py` pass it on. ◆ `validation` may already import `pipeline`, `post` and `solve`
+  (`modularity-layering.yaml`), so the exporter restores a state with `post/export.py` `restored` and calls
+  `post/sections.py` itself.
+- **D4:** `sweep/run.py` `MemberResult` keeps a failure as text alone. `numerics/gates.py` `GateViolationError` holds
+  `gate`, `quantity`, `value` and `location`, which `api/sweep.py` `_failed` drops. ◆ The two routes' refusal is another
+  class, `post/qoi.py` `RouteDisagreementError`, which holds no number; `core/errors.py` gives every error the fields
+  `criterion` and `numbers`, unset there. ◆ `NewtonDivergenceError` is no gate's and exits with its own code. The row's
+  `elements` key is the precedent for a key present only where it applies.
+- **D5:** `.github/workflows/trial-fixture.yml` solves on a runner and publishes to a release, because a cloud session
+  may not write one; it caps NumPy's SIMD, since a mesh built from a structure moves with the machine. Its release is a
+  draft, which outsiders cannot read. `next_tag.sh` reads `v` tags alone, and the tag `copilot-host` shows that one with
+  no digit leaves the package's version alone. ◆ A workflow file must be on the default branch to be started by hand; it
+  then runs from any branch, as that branch has it (`gh workflow run <file> --ref <branch>`). ◆ `actions.lock` lists
+  each workflow file with its actions, CI's `lint` job verifies it, and `trial-fixture.yml`'s entry holds
+  `actions/checkout` and `astral-sh/setup-uv`. `release.yml` starts on `v*` tags. ◆ A release holds up to 1,000 files. ◆
+  `docs/scripts/generate.py` `main` deletes `docs/_generated/` first, so a fetch must follow it.
+- **D6:** `docs/javascripts/import-graph.js` is an unbuilt script on the site today. MkDocs 1.6.1 and Zensical both take
+  `extra_javascript` entries with `type: module`, and load them on every page. ◆ `web/vitest.config.mjs` serves the
+  folders of its `FILES` list as they are, `/katex/` among them; whether Vite itself would import from outside `web/` is
+  not known, and nothing here needs it. ◆ `web/tsconfig.json` checks no JavaScript, `web/biome.json` and `just web` name
+  their folders, and `.gitignore` drops any folder named `lib`, `build`, `dist` or `var`. `gate.sh` runs the component
+  tests only where `web/`, `src/nanopnp/gui/` or the tokens change. ◆ MkDocs serves `docs/` alone, so KaTeX and Inter
+  must be copied into it.
+- **D7:** `docs/examples/index.md` already carries the note "Examples are for learning, not production predictions".
+- **D8:** `docs/project/modularity-layering.yaml` lists `validation` importing `api`, `io`, `physics`, `post` and
+  `sweep`, and not `plot` or `gui`.
+- **D11:** `physics/coupled.py` holds *Nernst–Planck* as one `KernelTerm`, `essential`, with the contribution
+  `nernst_planck.diffusion` and the drift `migration_drift`. `equations_of` finds an equation through its essential
+  term's slots, and the `flux` slot stays with diffusion. `registry._own_switch` gives no switch to a record that names
+  an essential term. `io/switches.py` `SWITCHES` feeds the manifest's deviations (`io/defaults.py`), the ladder's
+  refusal (`_check_ladder_can_honour`) and the *Equations* screen, where WB-157 puts each switch at its equation.
+  `KEYED_WHEN_SET` leaves a key at its default out of a case's hash and, through `pipeline/case.py` `_model_options`,
+  out of the solve's key. §5.3.1 moves the schema's identifier when a key is added; the hash covers the identifier, so
+  it moves once then, as at every such move. `io/case.py` `EARLIER_SCHEMAS` reads an earlier document as its upgrade.
+  `post/qoi.py` `extract` skips the route check at zero bias, where both currents are round-off.
+- **D11, what the draft missed:**
+  - ◆ `pipeline/checks.py` `_check_physics_switches` refuses a case whose switch has a value that its model does not
+    admit, and `registry._ELECTROSTATIC_SWITCHES` admits false alone for every record. A switch that is true by default
+    would refuse every `pb`, `pb-linear` and `poisson` case there is, so theirs is `(True,)`, as `pnp-ns` has
+    `variable_density`.
+  - ◆ `physics/stabilisation.py` `transport_state` raises where no term states a drift, and `solve/continuation.py`
+    `_report_peclet` calls it after every solve, in every mode. Without migration, flow and steric flux no term does.
+  - ◆ `pipeline/case.py` `_model_options` keys a composed model's solve by its terms' names. With *Migration* among
+    them, a state solved from such a case would no longer open, since the key is part of what `_gate` compares. The key
+    therefore leaves that name out while the switch is on, as it leaves out the switch.
+  - ◆ `api/project/studies.py` and `api/project/models.py` write an edited earlier file under the current identifier by
+    changing that line alone, so its list of terms must be upgraded there too.
+  - ◆ `CoupledModel.provenance` writes its `switches` by hand and `solve/state.py` `OPERATOR_KEYS` reads them, so both
+    gain the switch, and `test_model_interface.py` `RUNG_HASHES` is recorded again, each digest equal to the old one
+    with that key taken out, as at WP7.09.
+  - ◆ `solve/state.py` `_gate` compares a stored state's whole `model` record with the new one, and no key moves here,
+    so without more every coupled state in a user's store would be found and then refused. `_load_descriptor` already
+    reads an earlier record as today's writes it (`_named_by_identity`, for the materials); it does the same for a
+    record of coupled switches that lacks `migration`, which reads as true.
+  - ◆ Currents without migration are round-off only where nothing else drives an ion or the water. At bulk
+    concentrations the steric drift, advection and the body force vanish. PHY-23's drift and force do not, nor need a
+    registered term's. `sweep/collect.py` `_rectification` divides any two currents unless the reverse one is exactly
+    zero, and `post/reversal.py` `slope_conductance` takes the slope of any; a sweep's crossing is refused at its plan
+    between equal reservoirs (`sweep/plan.py` `_check_lines`). Stage 11 writes `routes_checked` in every record, false
+    only where the currents are round-off.
+  - ◆ `physics/interface.py` `ModelDeclaration` refuses a declaration that does not state every switch, so an installed
+    package that declares a whole model adds a line, which the changelog says. A variant is unaffected.
+  - ◆ In `written`, a host whose text holds a constant property loses its note. With the drift gone from the host, `pnp`
+    under a constant mobility alone would keep the note it loses today. The three models' equations were written by a
+    throwaway version of the split in 48 settings: every equation equals today's, and that note was the one difference.
+- **D12:** `physics/registry.py` `_control` gives an essential term `fixed` and the reason quoted in D12.
+  `physics/stabilisation.py` reads `D_i` from the coefficients and not from the terms in force, which stays right only
+  while diffusion is always assembled.
+- **D15:** a `vX.Y.0` marks the end of a phase (`CONTRIBUTING.md`, *Versions and releases*), and step 3 of
+  `.claude/skills/np-ship/phase.md` confirms a close on its tree before the review. A mesh built from a structure moves
+  with the machine (D5), so a comparison needs the mesh that the pinned set used. ◆ `inputs.mesh` may stand beside
+  `inputs.pqr` with no `structure:`, so a mesh and a PQR file, both named by digest, pin the geometry and the charge.
+  Tried on example 07's case: beside `inputs.mesh` the program refuses `structure:`, `geometry:` and each key of
+  `numerics.mesh` that is off its default (`pipeline/checks.py` `require_runnable`; `io/case.py`), and beside
+  `inputs.pqr` the protonation's keys off theirs. ◆ A key at its default passes and is read by nothing, and
+  `size_scale: 1.0` is one, so a mesh check written on the pinned case would solve the coarse mesh again and report 0%.
+  ◆ `boundary_conditions.wall_charge_C_m2` is refused without `geometry.pore`.
+
+### Implementation details
+
+**The split (items 1 to 4).** *Migration* takes the drift and stands right after *Nernst–Planck*, so the kernel sums the
+same parts in the same order and no stored number should move. It is verified by VER-16, as *Nernst–Planck* is. The
+mobility is then read by *Migration*, as the viscosity is by *Momentum* (`CORRECTED["mobility"].read_by`), so the notes
+stop naming it where migration is off.
+
+- **The text.** `Term` gains `inline: bool = False`, a part that stands on its host's own line before the others, and
+  the host's bracket reads `D… ∇c_i<inline>` before `<parts>` or `<parts-below>`. `_filled` puts the inline parts there
+  and counts the others alone when it chooses a new line. `CLASSICAL` gains *Migration* with `μ_i^0`. `varies` judges a
+  host by its text with its inline parts in it. `written` then returns today's equations, definitions and notes with
+  migration on.
+- **The part's name.** `Term` gains an optional `part`, the name of what a host writes itself: *Diffusion* for
+  *Nernst–Planck*, and the term's own name elsewhere. The page and the currents use it.
+- **The switch.** `Switch("migration", "physics.migration", True, ("Migration",))` stands after `flow`. The field in
+  `io/case.py` `Physics` carries `KEYED_WHEN_SET`. The name joins `CoupledModel`, its `provenance`, `_COUPLED_OPTIONS`,
+  the `TransportModel` protocol, `solve/state.py` `OPERATOR_KEYS`, `validation/case_leaves.py` and `gui/web/fields.py`
+  `FIELDS`, whose lookup fails on a path it lacks.
+- **States already stored.** `solve/state.py` `_load_descriptor` gives `migration: true` to a record whose
+  `model.switches` holds `flow` and no `migration`, before either gate reads it. `pipeline/case.py` `_model_options`
+  leaves *Migration* out of the names in `terms` while the switch is on.
+- **No drift in force.** `transport_state` takes the wind as `0.0 * gradient`, and `wind_text` returns `0`.
+- **A list of terms.** One that lacks *Migration* is refused with its switch's path, by the rule that every term with a
+  switch already has. `EARLIER_SCHEMAS` and `io/models.py` `EARLIER_MODEL_SCHEMAS` gain `v0.8` beside `v0.6`, and
+  `io/case.py` gains `upgraded(body)`, which gives an earlier document the current identifier and puts *Migration* after
+  *Nernst–Planck* in its list; `validate_mapping`, `io/models.py`, `api/project/studies.py` and `api/project/models.py`
+  call it in place of changing the line alone. A sweep's axis over `physics.terms` is not upgraded, and its refusal
+  names the switch.
+- **The route check.** `physics/coupled.py` gains `UNDRIVING`, the names of the library's terms that vanish at bulk
+  concentrations: every coupled term but *Migration*, *Dielectric decrement* and the dielectric force, *Sources* among
+  them because no case sets one. `CoupledModel.undriven` is true where migration is off and every term in force is in
+  it, so a registered term counts as driving. `equilibrium` in `extract` becomes equal reservoirs with zero bias or
+  `undriven`, and logs that the routes are not compared; `pipeline/run.py` `section_currents` sets its flag by the same
+  rule, and `gui/web/analysis.py` words the note for both cases. With migration off, equal reservoirs and a driving
+  term, `scale_A` is the largest species current and the transport number is `resolved_transport_number`'s, as with
+  unequal reservoirs, since a force on the water alone carries both ions and next to no net current. The conductance is
+  reported where the total is above `TRANSPORT_NUMBER_FLOOR` of the summed species currents, and null below it.
+- **What is made of currents.** `sweep/collect.py` `_rectification` writes a note in place of a ratio where either
+  member's `routes_checked` is false: "nothing drives an ion there, so its currents are round-off"; and where either
+  member's total is at most `TRANSPORT_NUMBER_FLOOR` of its summed `currents_A`, below which NUM-27's NOTE has the total
+  unresolved. A member that records neither key is divided as today. `slope_conductance` gives null for
+  `slope_conductance_S` where the model is `undriven` between equal reservoirs, and solves nothing.
+- **The sweep of identifiers (item 4).** In every tracked file that
+  `git grep -l 'nanopnp/case/v0.8\|nanopnp/physics-model/v0.8'` lists, `v0.8` becomes `v0.10` in those two names and
+  nothing else, and each `terms:` list that names Nernst–Planck gains Migration after it. Skipped: `specification/`,
+  `knowledge/`, `CHANGELOG.md`, `docs/plans/`, `docs/code_reviews/`, `docs/user-testing/`, `docs/validation/`,
+  `docs/design/`, `web/tests/answers/`, and any test line that asserts an upgrade or a refusal, which the report lists.
+
+**Currents by term (items 7 and 8).** For each species and flux term, `post/qoi.py` assembles one vector, the term's
+slot closed with the test function of `ψ`'s own space. A term's current through any section is then that vector times
+`ψ`'s coefficients, so many heights cost one assembly. The stabilisation has a vector of its own, assembled with every
+term in force, because its wind sums their drifts. `section_currents(..., by_term=True)` fills
+`SectionCurrents.terms_A`. A term's current is not conserved from height to height; only the sum is. Its value is
+therefore the mean over the band of `ψ`, whose half-width the record and the index hold.
+
+**`ψ` in the lumen (item 8).** `post/sections.py` `lumen_currents`, a function beside `section_currents` that takes the
+same arguments and is not in the module's `__all__`, admits a height between the lowest and the highest point of the
+boundary `wall`. Take the fluid elements that meet the band, joined where they share a node. The group that touches the
+axis is the lumen's slice. Remove it: the rest must fall into one side that reaches `cis`, where `ψ` is 1, and one that
+reaches `trans`, where it is 0. On the slice `ψ` is today's smoothstep. Where the two sides still connect, as above the
+pore's mouth, refuse and name the wall's span. Between the membrane's faces the result equals today's. The elements and
+their nodes are read from the NGSolve mesh itself, and `check_indicator` holds both ends. The exporter alone calls it,
+on a state that `post/export.py` `restored` gives.
+
+**Switchable equations (item 9).** New `physics/equations.py`, `switchable(resolved, *, factors)`, returns records of
+`{title, clause, latex, marks}`, a mark being `{id, name, kind, paths, on, off, needs, within, why, place}` with `kind`
+one of `switch`, `factor`, `held` and `fixed`. `held` is a part the model can switch and this study does not. `within`
+names the parts that hold a factor. The text is `written`'s with every term in force; each part is wrapped in
+`\htmlData{part=<id>}` with its name set above or below as `\htmlData{name=<id>}{\text{…}}`. A factor is written only
+where the parameter file has that fit. A test holds the text, marks removed and factors folded, equal to `written`'s.
+The workbench keeps `marked`.
+
+**The study file (item 11).** Schema `nanopnp/explainer/v0.1`, a strict Pydantic model:
+
+```yaml
+schema: nanopnp/explainer/v0.1
+name: equations
+base: clya.case.yaml
+switches:
+  - physics.migration
+  - electrolyte.corrections.diffusivity.concentration
+  - electrolyte.corrections.diffusivity.wall
+  - electrolyte.corrections.mobility.concentration
+  - electrolyte.corrections.mobility.wall
+  - electrolyte.corrections.permittivity.concentration
+  - electrolyte.corrections.viscosity.concentration
+  - electrolyte.corrections.viscosity.wall
+  - electrolyte.corrections.steric.model
+  - physics.flow
+  - {term: Advection}                 # controlled by physics.terms
+axes:
+  - {path: boundary_conditions.bias_V, values: [-0.15, 0.15]}
+states:                               # laid over the base where a state needs it, and shown
+  - {when: {physics.flow: false}, set: {numerics.log_variables: true}}
+claims:                               # known without a solve; the sample is solved every time
+  - when: {physics.migration: false}
+    depends_on: [electrolyte.corrections.permittivity.concentration]
+    sample: 8
+    why: Both reservoirs hold the same salt, so without the field's pull nothing moves.
+budget: 600                           # states solved at one point of the axes; more is refused
+confirm: [presets, each switch off]   # solved again at a phase's close, at the ends of the axes
+presets: {full: all, classical: {corrections: none}}
+mesh_check: {set: {numerics.mesh.size_scale: 1.0}, of: presets}   # a second mesh, made from the base
+fields: [concentrations, potential, velocity]
+page: [equations, currents, shares, maps]
+```
+
+The base, `docs/explainers/clya.case.yaml`, is example 07's `2wcd.case.yaml` with `numerics.continuation: none`, which
+every switch away from its default needs. *Voltage and salt* has no switches, the 13 voltages and four salts of Q5 as
+its axes, and `numerics.mesh.wall_for_concentration_M: 1.0` in its base, `clya-salts.case.yaml`, so that one mesh serves
+every salt. Its `mesh_check` sets that key to null and `size_scale` to 1.0, `of` the two points at 0.15 M and ±150 mV
+(Q9). The compiler drops a switch whose need is off, folds a factor whose every part in `within` is off, applies the
+claims, checks each state left with `io/switches.py` `conflicts`, puts all terms controlled by `physics.terms` on one
+axis, since they share one path, and writes one sweep for each setting of the switches that are barriers, that change
+`states:` or that others need, over the product of the rest. A claim's sample is one list of points. A study over its
+budget is refused with its count.
+
+**The pinned case (items 11, 13 and 14).** A base describes how the pore is built, and no published state is solved from
+it directly. `validation/explainers.py` `pinned(base, mesh, pqr)` returns the case that is: the base without
+`structure:`, `geometry:`, `numerics.mesh` and the protonation's keys of `charge:` (`PROTONATION_KEYS`), with
+`inputs.mesh: {path, format: msh}` and `inputs.pqr: {path, format: pqr}`. A base with `geometry.pore`, as the tests'
+small study has, gives no PQR file and sets no wall charge. Any other key that the program refuses beside the two inputs
+stops `prepare`, which names it. A mesh check is a second mesh, never a key of the pinned case: `prepare` lays
+`mesh_check.set` over the base, makes that mesh and exports it too, and the check's job solves the same pinned case on
+it. Three meshes are pinned, since both studies' checks take the default mesh at 0.15 M. `prepare` refuses a check whose
+mesh has the content hash of the study's own, `export` refuses one whose runs' manifests name the mesh of the states
+they are compared with, and an index holds both hashes and does not read where they are equal. The trial's index holds
+the points of a mesh check that item 5 solved, and says which.
+
+**The index and the maps (item 12).** `docs/explainers/<name>.json` holds the schema, how it was computed (`workflow`
+with its run, or `trial`), the version, the solver's tree and the study file's digest (both below), the last
+confirmation, the base case, the digests of the pinned mesh and PQR file, the content hashes of that mesh and of the
+check's, the deviations, the mesh check, the switchable equations, the axes, the colour scales, the claims with their
+samples' outcome, the maps' archives and each distinct state's status, currents, map file and refusal
+`{gate, quantity, value, r_nm, z_nm, text}`. One array points each combination of switches at its state, so the viewer
+holds no rule about physics. Full profiles of the presets are in it too, so the static figure is drawn from it.
+
+`MemberResult` gains `refusal`, a mapping that a row holds only where a gate refused the member. `_failed` fills it from
+`GateViolationError`'s fields, or, for the routes, from the `criterion` and `numbers` that `RouteDisagreementError` now
+sets, with no place. Any other failure leaves it out, and the exporter stops on such a member, naming it.
+
+A map file holds the fields of eight to sixteen states, as raw bytes grouped by field and compressed with gzip, which
+the browser opens with `DecompressionStream`. Fields are read on a regular (r, z) grid with `post/fields.py` `field_at`
+by the cell's own basis, one byte a value, 0 marking no value. Each has a scale in the index: logarithmic for a
+concentration over its bulk, linear for the potential, and a signed square root for a velocity component, which keeps
+slow water visible beside fast and gives exact rest a code of its own. The index gives each scale's step, and a probe
+shows no more digits than it supports. A state without flow has no velocity, and the index says that the water is at
+rest.
+
+**The data's life (items 13, 14 and 23).** Each step names what starts it.
+
+1. **A computation, by hand.** `trial-fixture.yml` gains the choice input `what`, `trial-fixture` by default, which
+   leaves today's job as it is, or `explainers`. `workflow_dispatch` stays its only trigger, and its concurrency group
+   is the input's value. The job `explainers-prepare` prepares 2WCD as `docs/scripts/_figures/make_data.py` does,
+   exports each base's mesh, each mesh check's mesh and the PQR file, uploads both under their digests, and prints the
+   jobs' list, `explainers.py plan --jobs`, as an output. The job `explainers` runs once for each entry of that list (a
+   study at one point of its slow axis, or a mesh check), with a limit of 350 minutes and the SIMD cap: it fetches the
+   pinned files by digest, writes the pinned case, sweeps with four workers, exports, and uploads its archive of maps
+   and its part of the index. Only the upload steps hold the write token. The release is made with `--latest=false`, so
+   that it never stands as the newest version.
+2. **Taking it in, by hand.** `uv run just explainer-data <run>` joins the parts of the index, puts it into the tree, as
+   `just gui-seconds` does for test times, and prints each state whose current moved by more than 1% or whose status
+   changed. It is committed in a pull request.
+3. **The site's build.** `docs/scripts/explainers.py fetch` downloads the archives and unpacks the maps into
+   `docs/_generated/explainers/`, and refuses a wrong digest. Read the Docs runs it in `pre_build` after `generate.py`,
+   and fails where it fails (Q8). `just docs` does not, and the page then says that its maps are not loaded.
+   `generate.py` copies KaTeX and the figures' Inter there and writes the colours of `nanopnp.plot.style` as CSS
+   variables.
+4. **Every build of the documentation, in seconds.** `explainers.py check`, in `just docs-build` and CI's `docs` job,
+   fails on an index that does not read strictly, or whose study file has changed since it was computed, since the page
+   would then describe other data. It also compares the solver's tree: a digest over git's ids of `data/corrections/`,
+   of every folder of `src/nanopnp/` except `gui`, `cli`, `plot` and `validation`, and of the exporter,
+   `src/nanopnp/validation/explainers.py`, and over the versions that `uv.lock` holds of `ngsolve`, `numpy`, `scipy` and
+   every package that they require. A tree id survives the regrouping of commits, which a commit id does not. A
+   difference is a notice, "not confirmed since `vX.Y.0`", and never a failure, and so is a study that has no index yet.
+   The notice only informs: no step waits for it, and its absence skips none. `.gitattributes` gives
+   `docs/explainers/**` LF endings, because the study's digest is taken over its bytes.
+5. **Every phase's close, in minutes.** Step 3 of `phase.md` runs `uv run just explainer-confirm`, whether or not that
+   notice stands (RUL-0.1127-14). On the pinned mesh and PQR file it solves the states of `confirm:` again and compares
+   them with the index. It also compares, without a solve, the equations, controls and correction parameters that the
+   index records with the program's. A refresh is *worth it* where a status changed, an ion's current moved by more than
+   1% of the full model's at that voltage, or one of the recorded parts differs. The pinned states share one version, so
+   comparisons among them stay right whatever the program does since; 1% is where the digits that a reader copies would
+   change.
+6. **The author decides.** The close's report gives what moved, the machine time and a recommendation. A yes starts step
+   1 on the close's own branch, so the release carries the new index. Otherwise the index records the version it was
+   confirmed against, and the page's label reads "Computed with `v0.10.0`, checked against `v0.11.0`". A refresh in
+   between, after a correction to the physics for example, needs only the author's word.
+
+**How the first pinned set is computed**, within RUL-0.1127-11 and RUL-0.1127-14, which the delegation does not lift. No
+session starts it.
+
+1. From the close of part 3's review on, the main session's report asks the author for it once, and names the branch of
+   part 3. The author opens *Actions*, *Trial fixture*, *Run workflow*, picks that branch and `explainers`, or runs
+   `gh workflow run trial-fixture.yml --ref <branch> -f what=explainers`.
+2. Parts 4 and 5 are built meanwhile on the trial's index (Q3), and nothing waits before item 23.
+3. The author says that the run has finished. Item 23 takes it in. If a later fix changed what the solver's tree covers,
+   the exporter included, `explainer-confirm` says whether the data still stand, and the author starts the job again
+   only if not.
+
+**What only the author can do:** start that job, say that it has finished, and merge the stack once, from its top.
+
+**The viewer (items 16 to 18).** `host.mjs` finds each `figure.np-explainer`, reads the index through an ordinary
+Markdown link, which MkDocs rewrites and the strict build proves, and mounts the parts that `page:` names. The parts are
+`equations`, `currents`, `shares`, `maps`, `profile`, `curve`, `refusal`, `label` and `table`. They share one state,
+kept in the address, so a page's prose can link to a state. The flux terms need up to six hues that the palette lacks;
+each share is also labelled where it stands, and a further term is drawn in ink with a pattern. The hues are checked by
+`/np-gui`'s contrast and colour-vision checks and shown in the design digest (Q7).
+
+- **The name is the button.** Beneath or above each part stands a native `button` with `aria-pressed`, laid over the
+  place the typeset name reserves, at least 24 px high. A press on the expression presses its button. A factor's button
+  stands below the expression and its term's above, so none lies inside another. Keyboard and screen reader meet the
+  buttons in reading order, and each equation's MathML as a whole.
+- **Off is not colour alone:** the part is struck through and muted, at 4.5:1. A held part says that this page does not
+  vary it, and one whose need is off names the need. A fixed part is no button. Its reason from the registry stands
+  under its name for a flux, as for *Diffusion*, and beside the equation for the rest.
+- **The maps** stand in one row: Na⁺ and Cl⁻ mirrored about the axis, the potential with contour lines, and the water's
+  speed as colour with arrows from both components, whose radial one changes sign on the mirrored half. They share one
+  height scale, and one probe reads all of them. The page hides the site's side columns, as `docs/index.md` does, to
+  give them width. Below the width where each map would be under 220 px they become one, with a button for each.
+- **A state without a solution** clears the maps and offers each solved state one switch away. It marks the place where
+  the check failed and says it in the gate's words. Where a claim stands for a state, its `why` is shown beside the
+  current.
+- **Reduced motion** draws every change at once. Nothing starts by itself.
+- **Without JavaScript or maps** the page shows its static figure, drawn from the index by `docs/scripts/figures.py`, a
+  table of the presets and links to the equations' clauses. A live summary and a table give the same values as text.
+- **Reproduce this state** copies the case file's lines that differ from the base.
+- **The tools (item 16).** `web/tsconfig.explainers.json` checks the folder's `.mjs` files with `checkJs`, run by
+  `npm run build`. `web/biome.json` and `just web` name the folder. `web/vitest.config.mjs` serves it at `/explainers/`
+  through `FILES`, with `.mjs` among its `TYPES`, and a test imports it from there. `gate.sh`'s pattern gains
+  `docs/javascripts/explainers/`. No subfolder is named `lib`, `build`, `dist` or `var`.
+
+### Work items
+
+- [ ] 1. The split and its switch, with no drift in force handled:
+  `physics/{coupled,terms,coupled_model,registry,interface,stabilisation,kernel}.py`, `io/{switches,case}.py`,
+  `pipeline/case.py`, `solve/state.py`, `validation/case_leaves.py` and `gui/web/fields.py` (D11), with the amended
+  PHY-04, PHY-22 and NUM-14; done when `tests/tier1/physics/test_migration_term.py` (new), `test_composition.py`,
+  `test_switches.py`, `test_model_interface.py`, `test_kernel.py`, `test_nernst_planck.py` and `test_stabilisation.py`
+  beside it, `tests/tier1/mesh/test_warm_start_descriptor.py`, `tests/tier1/solve/test_solution_state.py` and
+  `tests/tier1/pipeline/{test_extensions,test_case_leaves,test_keying,test_case_terms}.py` pass, each list of flux terms
+  in them naming Migration. The stored walks of VER-62 and VER-80 pass with no number recorded again, handed back as a
+  `RUN`: `tests/tier2/solve/test_guard_numbers.py` and
+  `tests/tier2/examples/test_examples_{01_quickstart,02_classical,02_epnpns,03_iv_sweep,07_pdb_to_charged_run}.py`.
+  Items 1 to 4 land together, because the screen's tests and the lists of terms in the guide follow in items 3 and 4.
+  **Executor:** main
+- [ ] 2. The route check without migration and what is made of its currents, in `physics/{coupled,coupled_model}.py`,
+  `post/{qoi,reversal}.py`, `pipeline/run.py`, `sweep/collect.py` and `gui/web/analysis.py` (D11), with the amended
+  NUM-26 and NUM-27; done when `tests/tier2/physics/test_without_migration.py` (new), `tests/tier1/physics/test_qoi.py`,
+  `tests/tier1/sweep/test_sweep_cli.py` and `tests/tier1/gui/test_gui_analysis_side.py` pass. **Executor:** main
+- [ ] 3. The schema's identifiers and the reading and writing of an earlier list (`io/{artefact,case,models}.py`,
+  `core/stages.py`, `validation/paper.py`, `cli/reference.py`, `api/project/{studies,models}.py`), the *Equations*
+  screen with its answers recorded again folder by folder by `uv run just web-answers <suite>/<state>` (19 folders name
+  the switches, and `gallery/solved` the terms), `docs/guide/case-files.md`, `extensions.md` and `workbench/physics.md`
+  (D11), with the amended §5.3.1, VER-47, the NOTE on PHY-21 and Appendix A's IF-03 row; done when
+  `tests/tier1/mesh/test_case_schema.py`, `tests/tier1/pipeline/test_case_schema_v05.py`,
+  `tests/tier1/post/test_names.py`, `tests/tier1/physics/test_switches.py`, `tests/tier1/geometry/test_pore_shapes.py`,
+  `tests/tier1/charge/test_charge_forms.py`, `tests/tier1/api/test_project.py`,
+  `tests/tier1/gui/{test_gui_physics_side,test_gui_answers}.py`, `tests/gui/suites/test_gui_physics.py` and
+  `web/tests/suites/physics.test.ts` pass, the three files that pin a case's hash recorded again once. **Executor:**
+  main
+- [ ] 4. The sweep of identifiers over the shipped cases, the guide and the tests, and
+  `docs/assets/figures/entry-points-*` drawn again by `uv run docs/scripts/figures.py` (D11); done when each edited test
+  file and `uv run just docs` pass. **Executor:** `general-purpose` on Sonnet at high effort
+- [ ] 5. The trial, handed back as a `RUN`: 72 solves by ordinary sweeps on the prototype's mesh, under half an hour on
+  four workers, then five on the default mesh at −150 mV (the full model, the classical one, and the full model without
+  the mobility's salt factor, the diffusivity's wall factor and the steric flux in turn), and the full model at the four
+  salts of Q5 at ±150 mV. These last eight use the second page's mesh, the base with
+  `numerics.mesh.wall_for_concentration_M: 1.0`, at every salt, never the prototype's, which is sized for 0.15 M: a salt
+  is dropped only if it is refused on the mesh that the page would use. Record the times, and settle the switches, the
+  claim and the `states:` block by the rules under *Open questions*. Its sweeps and store stay in
+  `$(git rev-parse --git-common-dir)/wp0.1127/`, for item 20; done when its numbers stand in this plan. **Executor:**
+  main
+- [ ] 6. Close part 1 (D9), its *Equations* screen rendered for the design digest that item 19 publishes (Q7); done when
+  it lands and its pull request is open. **Executor:** main
+- [ ] 7. `post/qoi.py`: one vector for each species and flux term (D3), with NUM-24's NOTE on a term's current, and the
+  solved `epnp-ns` pore of VER-130 (a) as a fixture of its test; done when `tests/tier2/numerics/test_current_routes.py`
+  passes. **Executor:** main
+- [ ] 8. `post/indicator.py` and `post/sections.py`: `ψ` in the lumen, for the exporter alone, and currents by term, off
+  by default, which `pipeline/run.py`, `api/results.py` and `api/project/results.py` pass on, with NUM-24's NOTE on a
+  section's band (D3, Q4); done when `tests/tier2/numerics/test_current_routes.py`, `tests/tier1/post/test_sections.py`
+  and `tests/tier1/post/test_results.py` pass. **Executor:** main
+- [ ] 9. `physics/equations.py` (D2, D12); done when `tests/tier1/physics/test_switchable_equations.py` (new) passes.
+  The equation is drawn at the page's width in both themes and joins the design digest. **Executor:** main
+- [ ] 10. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
+- [ ] 11. The study's schema and compiler in `validation/explainers.py`, with the pinned case, the claim and the budget
+  (D1, D8, D13); done when `tests/tier1/validation/test_explainers.py` (new) passes. **Executor:** main
+- [ ] 12. The refusal in `sweep/run.py` `MemberResult`, `api/sweep.py` `_failed` and `post/qoi.py`
+  `RouteDisagreementError`, the exporter with its five fields and the index, the amended §5.3.4 and VER-46 (D4, D7,
+  D14); done when `tests/tier1/validation/test_explainers.py`, `tests/tier1/sweep/test_sweep_cli.py` and
+  `tests/tier1/sweep/test_study.py` pass. **Executor:** main
+- [ ] 13. `docs/scripts/explainers.py` (`prepare`, `plan`, `run`, `export`, `fetch`, `check`, `confirm`), what
+  `generate.py` copies, the recipes `explainer-data` and `explainer-confirm`, `just docs-build`, `.readthedocs.yaml`,
+  `.gitattributes`, the step in `ci.yml`'s `docs` job and the amended NOTE of §2.6 (D5, D6, D15); done when
+  `tests/tier1/validation/test_explainers.py` and `uv run just docs` pass. **Executor:** main
+- [ ] 14. The input and the two jobs in `.github/workflows/trial-fixture.yml`, naming no action beyond the two that its
+  entry in `actions.lock` holds, the two studies and their two bases in `docs/explainers/`, and the amended §8.4.1 (D1,
+  D5, D15, Q2, Q5); done when `tests/tier1/validation/test_explainers.py` passes over the workflow's triggers and both
+  studies' plans, and the code and review say so for the rest. **Executor:** main
+- [ ] 15. Close part 3 (D9); done when it lands and its pull request is open, and the hand-back asks the main session to
+  ask the author for the computation once the part's review has closed (*How the first pinned set is computed*).
+  **Executor:** main
+- [ ] 16. The viewer's host, state, label, table and refusal parts, the tools over the folder and the amended §7.1 and
+  §7.6 (D4, D6, D7); done when `web/tests/explainers/host.test.ts` (new) passes, over the index of item 12's small study
+  recorded in `web/tests/explainers/data/`. **Executor:** main
+- [ ] 17. The equations part (D2, D12); done when `web/tests/explainers/equations.test.ts` (new) passes. **Executor:**
+  main
+- [ ] 18. The maps, profile, shares, currents and curve parts (D3, D14); done when
+  `web/tests/explainers/drawings.test.ts` (new) passes. **Executor:** main
+- [ ] 19. Close part 4 with its design digest (`/np-gui`; Q7); done when it lands, its pull request is open, the digest
+  is published and the `gui-reviewer`'s findings are fixed. **Executor:** main
+- [ ] 20. The two pages, the section's front page and its place in `mkdocs.yml`, on indexes exported from the trial (Q3;
+  item 5's sweeps, run again where the store is gone; their maps stay in the session's `docs/_generated/explainers/`),
+  their static figures, `docs/explore/**` in `.claude/scripts/user_docs_lint.py` and `.claude/rules/user-docs.md`, and
+  the amended §8.1 (D1, D7); done when `uv run just docs` passes. **Executor:** main
+- [ ] 21. British spelling, links and alt texts across `docs/explore/`, by the workflow of
+  `.claude/skills/np-docs-audit/SKILL.md`; done when `.claude/scripts/user_docs_lint.py` and
+  `uv run .claude/scripts/links.py --anchors` pass. **Executor:** `general-purpose` on Haiku
+- [ ] 22. `docs/project/contributing.md` on adding an explainer, `docs/design/figures.md` on the interactive parts, the
+  step in `phase.md` that every phase's close takes, the ruling record's sidecar, whose `open: WP0.1127` lines name the
+  clause that holds each ruling by then, the knowledge notes on currents by term, on why diffusion is fixed and on the
+  data's life, and the changelog note, which names the list of terms that changed, the identifiers and the line that a
+  package's own model adds; done when `uv run just docs` passes. **Executor:** main
+- [ ] 23. Take in the author's computation with `uv run just explainer-data <run>`, commit both indexes and draw the
+  static figures again (D5, D15); done when `explainers.py check` passes, `tests/tier1/validation/test_explainers.py`
+  passes with its `ci` test, a site built after `fetch` shows both pages with their maps, and
+  `uv run just explainer-confirm`, run once in the session's container, finds nothing worth a refresh. **Executor:**
+  main
+- [ ] 24. Close part 5, the top of the stack; done when it lands and its pull request is open. **Executor:** main
+
+### Verification
+
+| Test | Tier | Identifiers | Object and oracle | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/physics/test_migration_term.py` | 1 | VER-133 (a) to (e), PHY-04, PHY-22, NUM-14 | A random state on `mesh_cylinder_pore`, with and without log variables: the assembled ion equations equal those of one term that holds both parts, as today's does, built in the test; without migration they equal that term's with its drift removed. With migration on, the solve's key is that of `test_model_interface.py`'s `SOLVE_HASHES`, a composed list's is the one it had, held as a digest, the equations and notes as written are today's, held as text in the test for the three models, the key is absent from the case's hash and the manifest gains no deviation; off, one deviation, and the ladder is refused. The three electrostatic models read a case without the key and refuse it off. A `v0.8` case and a `v0.8` physics model that list Nernst–Planck read with Migration, and a study and a model edited through `Project` are written with it. With migration, flow and steric flux off, `cell_peclet` is zero and each stabilisation slot vanishes | 10⁻¹² of the largest entry, round-off; exact elsewhere |
+| `tests/tier1/solve/test_solution_state.py`, `tests/tier1/mesh/test_warm_start_descriptor.py` | 1 | VER-133 (g), VER-37 | The first file's solved state with `migration` taken out of its descriptor (`_with_descriptor`), as an earlier version wrote it, restores through `restore` and warm-starts with no difference named; the same record against a case with migration off is refused. Each leaf of a descriptor, the new one included, is in one of `SPACE_KEYS` and `OPERATOR_KEYS` | exact |
+| `tests/tier2/physics/test_without_migration.py` | 2 | VER-133 (f), NUM-26, NUM-27 | `test_current_routes.py`'s pore with its wall charge, as a case under 150 mV, migration off, equal reservoirs, solved with the flow and without: every concentration is its bulk's, the water is at rest and the current is zero; `extract` gives no agreement, conductance or transport number, and with unequal reservoirs it still checks the routes. `pnp` without migration, with the term *Extra migration alone* of `test_installed_package.py`'s package, whose `_run` gains the switch and whose drift is half of migration's: `routes_checked` is true and the conductance is half of the Maxwell–Hall form, a third of that file's `target_S`; `undriven` is false with PHY-23's pair on | The case's nonlinear tolerance, 10⁻⁶ by default; the current is taken against the same pore's with migration on; the conductance at that file's `TOLERANCE` |
+| `tests/tier1/sweep/test_sweep_cli.py`, `tests/tier1/physics/test_qoi.py` | 1 | VER-133 (h), NUM-27 | Two members at ±0.15 V, made as the first file's test of a trans-grounded pair makes its own, whose `routes_checked` is false: the dataset holds no ratio and one note that says why, and so where the two species' currents cancel to 10⁻⁶; otherwise the ratio as today. `slope_conductance` over an `undriven` stand-in gives null and calls no solver | exact |
+| VER-62's and VER-80's stored walks | 2 | VER-62, VER-80 | The numbers recorded before the split | As stored |
+| `tests/tier2/numerics/test_current_routes.py` | 2 | VER-130 (a), (b), NUM-23, NUM-24 | Two pores. The module's solved charged one, which has diffusion and migration alone, its ladder ending at rung 5; and a charged `epnp-ns` one at the validated defaults, flow, corrections and steric flux on, solved by a module fixture as `test_composed_models.py`'s `solved` does. On the second, *Diffusion*, *Migration*, *Steric flux* and *Advection* are each present for each ion and above 10⁻⁶ of the largest. On both: at each section and for each species, the terms and the stabilisation add up to `indicator_currents`, with stabilisation on and off; a registered test drift comes back under its own name | 10⁻¹⁰ of the largest term: round-off, taken against the largest because diffusion and migration nearly cancel |
+| Same file | 2 | VER-130 (c), NUM-26 | One small pore from a supplied profile that reaches beyond the membrane, solved in a module fixture: every lumen section gives the run's current; a section above the mouth is refused, naming the wall's span; between the faces `lumen_currents` gives `section_currents`' numbers, and `RunData.section_currents` still refuses a section beyond a face | §5.3.1's nonlinear tolerance, as VER-114 (d) |
+| `tests/tier1/physics/test_switchable_equations.py` | 1 | VER-131, PHY-10, FR-40 | For each coupled model: each control that is not `fixed` has a mark; each mark has a control or a factor; `willems2020_nacl` marks no wall factor on permittivity or density; with marks removed and factors folded the text is `written`'s; a term registered by the test appears by name; each mark of kind `held` or `fixed` has its reason | exact |
+| `tests/tier1/validation/test_explainers.py` | 1 | VER-132 (a) to (i) | A small study of an idealised pore, solved in a module fixture on its pinned mesh, as the job solves: the pinned case resolves with no key of the mesher left in it, and so does the pinned case of `clya.case.yaml`; a mesh check on a mesh of the study's own hash is refused by `prepare`, by `export` and by the index's reader; the planned states, and the state each combination points at, are the expected sets; no invalid state is planned; a study over its budget is refused; a sample that contradicts its claim stops the export, and so does a failure that no gate explains; each of the five maps read back matches `field_at`, and rest reads as exactly zero; a forced gate failure comes back with its gate, value and place, and a forced route disagreement with its value; a wrong digest is refused; an index without each of its label fields in turn is refused; an edited study file fails `check`, and an edited solver file, an edited exporter and another locked version of `ngsolve` each give the notice alone; `confirm` solves its states with no notice standing; `confirm` reports nothing on the same tree, and a moved current, a changed status and a changed parameter each by name; `trial-fixture.yml` has no trigger but the manual one, and no other workflow names the computation; a registered term is exported with no change of code. Marked `ci`: both committed indexes were computed by the workflow, so a ready pull request cannot carry a trial | One step of each byte scale; exact elsewhere |
+| `web/tests/explainers/*.test.ts` | component | VER-132 (j) to (n) | The same small index, recorded: Tab reaches every name and Space switches it; a part that is off stays and is struck through; a fixed part is no button and shows its reason; a state without a solution shows its words and empty maps, never the last ones, from a solved and from a refused state alike; an arrow's radial part is mirrored; an index with an unknown extra term draws it; missing maps say so | exact |
+| `uv run just docs` | — | VER-45 | The strict build without the maps; the index's links and clauses resolve | — |
+
+The exporter's tests are in scope as a core mechanism (N1): the silent failure each catches is a page that shows one
+state's numbers under another's name.
+
+### Out of scope
+
+| Deferred | Owner |
+|---|---|
+| The later views of ruling 7 | `/np-plan project`, as documentation increments |
+| The 3D view's drawing library, own WebGL or the vtk.js the workbench ships | The package that builds that view |
+| Publishing a user's own sweep as a page | The author, at the next project plan; D8 keeps the exporter movable |
+| Clicking parts of the equation in the workbench | The next workbench package; it can read `physics/equations.py` |
+| A section's current beyond the membrane on a screen | The author, who ruled against it at WP8.24 (RUL-8.24-2); the next workbench package can offer it if asked |
+| The dielectric-gradient force and decrement as switches | A study of its own: they need the flow, exclude log variables, and failed positivity on this mesh |
+| Why the advective share is 4 to 7% while switching the flow off moves the current by about 1% | Phase 12, as a review item; no page makes a claim on it |
+
+### Open questions
+
+**The author's:** none. All fourteen questions are ruled, and what was left is decided under the delegation.
+
+**Settled in item 5, by rules fixed now.** All at −150 mV unless said, on `size_scale` 4.
+
+- **Migration off,** eight states at each voltage that differ in every other switch. Each must return its bulk
+  concentrations and zero current to the nonlinear tolerance, and the potential must depend on the permittivity's salt
+  factor alone. The answer is exact, so a miss is a defect of the split: item 1 is reopened.
+- **Advection off,** 16 states with their partners. It stays a switch if at least three quarters of those that solve
+  with advection on also solve without it. Otherwise density returns, and the report to the author opens with it, since
+  RUL-0.1127-6 chose advection.
+- **Log variables,** 16 states that the prototype refused (the diffusivity's wall factor on, the mobility's off) and
+  eight that solve. They are used for every state if they turn at least half of the refused ones into solved ones and
+  move the current of the solved ones by less than the two-route tolerance of 10⁻³. Otherwise they stay where the flow
+  is off.
+- **The default mesh.** If it reverses the order of two of those three switches whose effects differ by more than 5% of
+  the current, the number on the page would mislead. Q6 says what follows.
+
+**Not known yet:** the time of one solve on the default mesh of this pore (a mesh of about 110,000 triangles took 36
+minutes on four cores), the job's time on a hosted runner, and how much a change of machine alone moves a current on the
+pinned mesh, which item 23 measures before `confirm`'s 1% is relied on. The In brief's two to seven hours are an
+estimate from the measured rates, the default-mesh solves and a runner that may be slower than this machine.
