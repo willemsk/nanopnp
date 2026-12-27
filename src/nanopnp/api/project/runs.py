@@ -65,6 +65,7 @@ from nanopnp.io.project import (
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
+    in_item_folder,
     item_folder,
 )
 from nanopnp.io.results import (
@@ -85,7 +86,7 @@ from nanopnp.io.store import (
     _flush,
     atomic_write_bytes,
 )
-from nanopnp.pipeline.run import check_run, read_run
+from nanopnp.pipeline.run import check_run, earlier_projects, read_run, recorded_base
 from nanopnp.sweep.collect import (
     DATASET_FILENAME,
     SweepCollectionError,
@@ -725,11 +726,11 @@ class ProjectRuns:
                 continue
             if all(
                 hash_at(root) != recorded.case_hash
-                for root in (self._folder.root, *self._earlier(recorded, now))
+                for root in (self._folder.root, *self._earlier(recorded))
             ):
                 continue
             if all(
-                now.digest(self._place(recorded, path, now)) == digest
+                now.digest(self._place(recorded, path)) == digest
                 for role, (path, digest) in recorded.files.items()
                 if role != "case" and not role.startswith("models.")
             ):
@@ -939,10 +940,7 @@ class ProjectRuns:
         # Each value that differs, and whether the models form a case; where they do not, the
         # one change is their refusal.
         # Read here alone: a run whose models are the files it recorded needs no case.
-        recorded = _dump(read_run(run.directory).document)
-        # The run's reader finds the project above the run's folder, and so not from behind a link.
-        for before in self._earlier(run, now):
-            moved_inputs(recorded, before, self._folder.root)
+        recorded = _dump(read_run(run.directory, project=self._folder.root).document)
         kinds: frozenset[Kind] = frozenset(layers)
         given = {*run.overrides, *now.study_paths(study)}
         if member is not None:
@@ -979,52 +977,30 @@ class ProjectRuns:
         for role, (path, digest) in run.files.items():
             if not role.startswith("electrolyte."):
                 continue
-            here = self._place(run, path, now)
+            here = self._place(run, path)
             if now.digest(here) != digest:
                 found[self._relative(here)] = None
         return tuple(found)
 
-    def _place(self, run: _Recorded, path: Path, now: _Now) -> Path:
+    def _place(self, run: _Recorded, path: Path) -> Path:
         # Where a file of the project a run recorded stands now that the project was moved.
         root = self._folder.root
         if path.is_relative_to(root):
             return path
-        for before in self._earlier(run, now):
+        for before in self._earlier(run):
             if path.is_relative_to(before):
                 return root / path.relative_to(before)
         return path
 
-    def _earlier(self, run: _Recorded, now: _Now) -> list[Path]:
-        # The folders the project may have stood in when it wrote the run. An export writes the
-        # record's folder anew and keeps the manifest's paths, and a record written behind a
-        # linked runs folder names the link's target, so the store's and the models' paths are
-        # read too. A folder that a link leads to may stand in no project, so one that is there
-        # without a project file is left out.
-        root = self._folder.root
-        linked = (root / RUNS_FOLDER).resolve()
-        earlier: list[Path] = []
-        here, old = run.directory.resolve(), run.written
-        behind: list[Path] = []
-        if here.is_relative_to(root):
-            inside = here.relative_to(root).parts
-            if old.parts[-len(inside) :] == inside:
-                earlier.append(Path(*old.parts[: -len(inside)]))
-        elif here.is_relative_to(linked):
-            inside = (RUNS_FOLDER, *here.relative_to(linked).parts)
-            if old.parts[-len(inside) :] == inside:
-                behind.append(Path(*old.parts[: -len(inside)]))
-        store = run.store
-        if store.name == STORE_FOLDER:
-            behind.append(store.parent)
-        earlier += [
-            each for each in behind if not each.is_dir() or (each / PROJECT_FILENAME).is_file()
-        ]
-        for kind in MODEL_KINDS:
-            model = run.files.get(f"models.{kind}")
-            if model is None or not _in_models(kind, model[0]) or now.outside(kind, model[0]):
-                continue
-            earlier.append(model[0].parents[2])
-        return earlier
+    def _earlier(self, run: _Recorded) -> list[Path]:
+        return earlier_projects(
+            self._folder.root,
+            run.directory,
+            written=run.written,
+            store=run.store,
+            base=run.base,
+            files={role: path for role, (path, _) in run.files.items()},
+        )
 
     def _relative(self, path: Path) -> str:
         root = self._folder.root
@@ -1309,12 +1285,6 @@ def _files(inputs: Mapping[str, Any]) -> dict[str, tuple[Path, str]]:
     }
 
 
-def _in_models(kind: ModelKind, path: Path) -> bool:
-    # Whether a file stands where a project keeps its models of the kind.
-    place = Path(item_folder(kind)).parts
-    return path.parent.parts[-len(place) :] == place
-
-
 def _study_layer(
     recorded: Mapping[str, Any],
     kinds: frozenset[Kind],
@@ -1414,6 +1384,7 @@ class _Recorded:
     directory: Path
     written: Path
     store: Path
+    base: Path | None
     files: Mapping[str, tuple[Path, str]]
     overrides: tuple[str, ...]
     case_hash: str
@@ -1432,6 +1403,7 @@ def _read_recorded(run: Path) -> _Recorded:
         directory=run,
         written=Path(record.directory),
         store=Path(record.store or ""),
+        base=recorded_base(manifest.inputs),
         files=_files(manifest.inputs),
         overrides=tuple(overrides) if isinstance(overrides, Mapping) else (),
         case_hash=manifest.case_hash,
@@ -1489,7 +1461,7 @@ class _Now:
         # study names by its path, and no model of the project or of where the project stood.
         if (kind, path) not in self._outside:
             self._outside[kind, path] = path.parent != self._places[kind] and (
-                not _in_models(kind, path)
+                not in_item_folder(kind, path)
                 or (path.is_file() and not (path.parents[2] / PROJECT_FILENAME).is_file())
             )
         return self._outside[kind, path]

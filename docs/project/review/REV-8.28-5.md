@@ -3,8 +3,8 @@ id: REV-8.28-5
 title: A run asking for an output only a sweep gives is refused after its solve
 area: pipeline
 severity: low
-status: open
-ruling: none; owned by Phase 8, for the next package that changes how a case is resolved
+status: fixed
+ruling: none; WP8.19's item 18, at the start of a run rather than where the case is resolved
 ---
 
 # REV-8.28-5: a run asking for an output only a sweep gives is refused after its solve
@@ -19,3 +19,6 @@ taken hours. *Before the run* refuses it in the workbench, as this review fixed,
 not ask it.
 
 *Recommendation:* check `outputs:` where the case is resolved. Taken by the main session under the author's delegation of 22 December 2026.
+
+*Fixed:* WP8.19's item 18. A run whose walk reaches the quantities refuses such a word before its first stage, by the
+stage's own check. The case itself is not refused, since a sweep's base case holds these words.

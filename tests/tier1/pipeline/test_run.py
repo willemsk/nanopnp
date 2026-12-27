@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import yaml
 
 from nanopnp import Case, Session
 from nanopnp.charge.dielectric import SolidFractionField
@@ -20,7 +21,7 @@ from nanopnp.charge.stage import (
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.hashing import file_hash
 from nanopnp.core.stages import STAGES, StageDescription, StageEntry, describe, walk_order
-from nanopnp.io.artefact import CASE_SCHEMA, StageInputs
+from nanopnp.io.artefact import CASE_SCHEMA, SWEEP_SCHEMA, StageInputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, MANIFEST_SCHEMA
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.store import WORKSPACE_DIRNAME, Store
@@ -33,6 +34,8 @@ from nanopnp.pipeline.run import (
     MissingUpstreamError,
     UnknownStageError,
 )
+from nanopnp.post.outputs import SelectionError, output
+from nanopnp.sweep.plan import plan_from_document
 from tests import REPOSITORY
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -357,6 +360,40 @@ def test_ver32_only_refuses_an_upstream_the_store_does_not_hold(
     assert "'mesh'" in message
     assert "nanopnp/mesh/v0.5" in message
     assert str(tmp_path / "store") in message
+
+
+@pytest.mark.parametrize("word", ["rectification", "mesh_error"])
+def test_fr23_a_run_refuses_a_word_that_only_a_sweep_gives_before_its_first_stage(
+    cylindrical_pore_case: Path, tmp_path: Path, word: str
+) -> None:
+    # The stage of the quantities refused it, after a solve that may have taken hours.
+    case = Case.load(cylindrical_pore_case).with_({"outputs": ["current", word]})
+    begun: list[str] = []
+    session = Session(Store(tmp_path / "store"), write=False)
+    with pytest.raises(SelectionError) as raised:
+        session.run(case, on_stage=lambda name, *_: begun.append(name))
+    assert str(raised.value) == output(word).refusal
+    assert begun == []
+    # The words stay a case's own: it is edited, and walked to an earlier stage.
+    edited = case.with_({"boundary_conditions.bias_V": 0.05})
+    session.run(edited, upto="mesh", on_stage=lambda name, *_: begun.append(name))
+    assert begun[-1] == "mesh"
+
+
+def test_fr23_a_case_that_asks_for_a_word_of_a_sweeps_is_still_the_base_of_one(
+    cylindrical_pore_case: Path, tmp_path: Path
+) -> None:
+    body = yaml.safe_load(cylindrical_pore_case.read_text(encoding="utf-8"))
+    (tmp_path / "base.yaml").write_text(
+        yaml.safe_dump({**body, "outputs": ["current", "rectification"]}), encoding="utf-8"
+    )
+    sweep = tmp_path / "sweep.yaml"
+    sweep.write_text(
+        f"schema: {SWEEP_SCHEMA}\nname: probe\nbase: base.yaml\naxes:\n"
+        "  - name: bias\n    path: boundary_conditions.bias_V\n    values: [-0.05, 0.05]\n",
+        encoding="utf-8",
+    )
+    assert len(plan_from_document(sweep).points) == 2
 
 
 def test_ver32_upto_names_a_stage_this_case_does_not_walk(

@@ -206,7 +206,10 @@ embeds alike; the manifest's hash covers neither and is unchanged, and its Input
 and hashes (RUL-8.12-8). A run read where its record was not written (`pipeline/run.py:read_run`) takes each input its
 case names under the folder its record names, less the run's place there, from the folder the run stands in, where
 the file is there, so a moved project's run reads the inputs copied into it; an input found only where the case
-names it is read there. A sweep's member names its run folder absolute, which `ProjectRuns.member` reads as the
+names it is read there. The folder where the project stood is read from the paths of the store, the case and the
+models that the run recorded too, and the project is the one that the caller names, else the one above the path given
+for the run, else above the place that path leads to, so that a moved project whose `runs/`, and whose `store/`, are
+linked elsewhere has its runs read, and exported, from the inputs that it holds (REV-8.31-1). A sweep's member names its run folder absolute, which `ProjectRuns.member` reads as the
 project's own `runs/<folder>/<run>` of the same place where that holds a run record, and else as written, so a moved
 project's sweep reads its own runs (RUL-8.12-12). `ProjectRuns.sweep_points(sweep)` gives one `SweepPoint` per point
 of the sweep's `plan.json`, in its order: its index, id, assignments and wave, its member's status, error, numbers,

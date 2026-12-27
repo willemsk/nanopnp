@@ -398,6 +398,12 @@ def item_folder(kind: str) -> str:
     return f"{PLUGINS_FOLDER}/{found[1]}/{found[2]}"
 
 
+def in_item_folder(kind: str, path: Path) -> bool:
+    """Return whether ``path`` stands, by its name alone, where a project keeps its ``kind``."""
+    place = Path(item_folder(kind)).parts
+    return path.parent.parts[-len(place) :] == place
+
+
 def valid_name(name: str) -> bool:
     """Return whether ``name`` may name an item."""
     return re.fullmatch(ITEM_NAME, name) is not None
