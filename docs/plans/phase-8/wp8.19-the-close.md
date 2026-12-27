@@ -263,8 +263,9 @@ Facts at `4dd6cbfe`.
   recorded inputs alone. `check_mesh` blames "A mesher that places vertices differently on
   this platform". §5.3.2's NOTE on reproduction and QR-08 say a stage's key is compared exactly.
 - REV-p888-2: `api/reproduce.py:_relative` and `GAP` compare `route_agreement.relative_difference` by how far it
-  moved, and every other scalar relative to itself. No example's case asks for `analyte_force`; tier 1 holds cases
-  that do (`tests/tier1/post/test_qoi_stage.py`).
+  moved, and every other scalar relative to itself. No example's case asks for `analyte_force`, and tier 1's
+  (`tests/tier1/post/test_qoi_stage.py`) are cases that are refused. Item 27 found that no case with an analyte solves
+  (REV-8.19-1), so it took the forces from `tests/tier2/physics/test_force_routes.py`'s solve.
 - REV-p973-1's leads, by two surveys, each still to be shown by its test (D8): 2, a saved map ignores the group's
   scale and a sweep's range (`exports.py:_map`, `_ends`); 3 to 5, `validation/attribution.py`, `paper.py` and
   `speedup.py`; 6 and 7, `gui/web/study.py:_plan_basis` and `suites/molecular.py:structure_stamp`; 8 to 10,
@@ -679,7 +680,7 @@ without a root are under `src/nanopnp/`.
   `test_gui_physics_side.py`, `test_gui_answers.py`, `web/tests/suites/study.test.ts` and
   `web/tests/frame/settings.test.ts` pass.
   **Executor:** main
-- [ ] 27. The two solves of REV-p888-2 on one thread and on four, handed back as `RUN` (`alone: no`), and the
+- [x] 27. The two solves of REV-p888-2 on one thread and on four, handed back as `RUN` (`alone: no`), and the
   verdict by D8's rule (D8); done when the review item holds the numbers and the code and review say so.
   **Executor:** main
 - [ ] 28. Close part 1 (D2); done when it lands and its pull request is open. **Executor:** main
