@@ -1519,6 +1519,8 @@ def _built(bench: Bench, name: str, tool: str, state: str) -> None:
     def pumped() -> bool:
         if _states(bench, name)[tool] == state and entry.status not in {"waiting", "running"}:
             return True
+        if state == "built" and entry.status == "failed":
+            pytest.fail("\n".join([f"{tool} of {name} failed. The log ends:", *queue.log[-20:]]))
         queue.tick()
         bench.opened.run_due()
         return False

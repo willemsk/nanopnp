@@ -371,8 +371,8 @@ def test_ver48_a_structure_read_or_refused_is_not_held_open(
             ):
                 pass
             # Asked while the refusal is at hand, as a folder's clean-up asks it.
-            assert not _held_open(path), caught.value
-            assert not _held_open(source), caught.value
+            # Each file once: off Linux, asking deletes it, and a structure alone is both.
+            assert not [each for each in {path, source} if _held_open(each)], caught.value
         else:
             assert protein_chains(path) == ("A", "B")
             assert not _held_open(path)

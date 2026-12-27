@@ -1054,10 +1054,14 @@ async function frameAct(p, keys, action, checks = FRAME_CHECKS) {
   const wait = /^open-/.test(action) || (keys.slow ?? []).includes(action) ? DRAW_MS : 4000;
   let after = null, last = null;
   if (!error) {
-    const deadline = Date.now() + wait;
+    const latest = Date.now() + DRAW_MS;
+    let deadline = Date.now() + wait;
     for (;;) {
       const s = await p.evaluate(frameSnap);
       last = s;
+      // A build that the action began ends in its own time, longer beside other work: while the page shows one, the
+      // wait has not begun. A key press that was lost shows none.
+      if (Object.values(s.states).includes("building")) deadline = Math.min(Date.now() + wait, latest);
       try {
         if (holds(s, before)) {
           after = s;
