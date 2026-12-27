@@ -124,9 +124,10 @@ Register a tool with `workbench.tools.register(tool)` to place it under matching
 project tree (molecular models under Molecular, continuum models under Meso and Continuum, physics
 models under Physics, studies under Study, and custom items under their plugin's suite).
 
-- **Views (`views(item)`):** Lists the views opened when the tool is selected, with optional
-  `beside` (`"right"` or `"down"`, falling back to tabs below 640 px), split `share` (default
-  `0.5`), or `tab` (to group with the preceding view).
+- **Views (`views(item)`):** Lists the views opened when the tool is selected, each with optional
+  `beside`: `"right"` or `"down"` splits the view area (with `share`, default `0.5`, falling back
+  to tabs below 640 px or where the area is already split), and `"tab"` groups the view with the
+  one listed before it.
 - **Navigation and dialogs:** Map case-file paths in `paths` so links in **Problems** and
   **Changed values** focus the right field. Built-in navigation commands include `app:show-tool`
   (`{item, tool, entry?, focus?}` — pass `focus: "action"` to focus the primary button),
@@ -138,23 +139,28 @@ models under Physics, studies under Study, and custom items under their plugin's
   return `nanopnp.gui.workbench.forms.ServedForm` and `ToolState` (`none`, `empty`, `building`,
   `built`, `stale`, `blocked`) directly. Set `held=True` on a tool's state if it has no editable
   values so selecting the item opens its first available tool instead.
-  - `states` is called with no `item` to return all items' states (`{"study/iv": {"<plugin>:<noun>": state}}`),
-    or with `item` to return that item's states alone.
-  - Every write receives `root` (the open project directory) so stale browser tabs are rejected. A
-    write may return `{"select": "<kind>/<name>", "tool": "<plugin>:<noun>"}` to navigate after
-    saving. When a queue row opens a tool, the `shown` write also receives `entry` (queue index).
+    - `states` is called with no `item` to return all items' states (`{"study/iv": {"<plugin>:<noun>": state}}`),
+      or with `item` to return that item's states alone.
+    - Every write receives `root` (the open project directory) so stale browser tabs are rejected. A
+      write may return `{"select": "<kind>/<name>", "tool": "<plugin>:<noun>"}` to navigate after
+      saving. When a queue row opens a tool, the `shown` write also receives `entry` (queue index).
 - **Undo and external file watching:** Every served write is automatically diffed against the
-  project's model, study, sweep, results, and project files and recorded as a single undo step
-  (`Ctrl+Z`). Call `context.named("Probe p1 placed")` to customise the undo label. Project writes
-  are serialised one at a time. External edits from scripts or the console trigger topic updates
-  within ~1 second (plugin item edits emit `frame:project`, `frame:changes`, and `frame:problems`,
-  so subscribe to `frame:project` if your views read plugin items) and are never recorded in undo.
+  project's model, study, sweep, results, plugin-item, and project files and recorded as a single
+  undo step (`Ctrl+Z`). Undo leaves in place files under `inputs/` (except the project's own
+  parameter sets), stored results and runs, the window's layout and open items, and values your
+  plugin holds in memory without a `PluginHolder`
+  ([Staged state](plugins.md#settings-glossary-terms-and-staged-state)). Call
+  `context.named("Probe p1 placed")` to customise the undo label. Project writes are serialised one
+  at a time. External edits from scripts or the console trigger topic updates within ~1 second
+  (plugin item edits emit `frame:project`, `frame:changes`, and `frame:problems`, so subscribe to
+  `frame:project` if your views read plugin items) and are never recorded in undo.
 - **Parsing and displaying units:** Use `nanopnp.io.variables.typed_number(value)` (or
   `typed_number(value, path)` for unit-checked case paths) in write handlers, and call
   `ServedForm(...).shown_in(context.look)` on returned forms to format values in the user's chosen
   unit system:
 
 ```python
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.variables import typed_number
 
 
@@ -177,16 +183,22 @@ via `workbench.trees.register({suite, read: "tree", write: "act", topics})`:
   (`<plugin>/<branch>:<id>`), `label`, and optionally `icon` (`run`, `sweep`, `comparison`,
   `revolution`, `definition`, `probe`, `cut`, `quantity`, `map`, `line`, `point`, `global`, or
   `data`), `tool`, `mark` (`warning` or `blocked` with `word` and optional `count`), `stale`
-  (out-of-date tooltip text shown with `↻`), `actions`, and nested `nodes`.
-- **Selection and writes:** Selecting a node opens its `tool` form and views using the node's ID as
-  `item`. Menu and `+` actions invoke the `write` handler with `{root, node, action}` (where `node`
-  is `<plugin>/<branch>` for `+`, or `null` for empty-note actions). The write may return
+  (out-of-date tooltip text shown with `↻`), `actions`, and nested `nodes`. `empty` is a form note
+  (or `None`) shown while no branch holds a node: in the view area while the suite has no view
+  open, when the tree shows its title alone. The tree is read again on each of `topics`.
+- **Selection and writes:** Selecting a node opens its `tool` form (read with `item` set to the
+  node's ID) and that tool's views, without opening a project item. The node's views that the tool
+  no longer names close, as do the views of a node that a later read no longer lists. If a write
+  changes which views a selected node's tool names, run `app:reopen-views` (`{item}`). Menu and `+`
+  actions invoke the `write` handler with `{root, node, action}` (where `node` is
+  `<plugin>/<branch>` for `+`, or `null` for empty-note actions). The write may return
   `{"select": "<node id>"}` or `{"select": "<kind>/<name>", "tool": ..., "suite": ...}`.
 - **Custom layouts:** Supply `layOut()` to arrange views whenever the suite opens empty or after
-  *Reset layout* (using `workspace:split-right`, `workspace:split-down`, `app:toggle-rail`, and
-  `app:toggle-properties` with `{folded, px}`). Supply `layouts: [{id, label, layOut}]` to
-  register additional *Lay out as `<label>`* commands (`<plugin>:lay-out-<id>`) in the View menu
-  and command palette.
+  *Reset layout* (it replaces the views the suite's tools open for no item, and may use
+  `workspace:split-right`, `workspace:split-down`, `app:toggle-rail`, and `app:toggle-properties`
+  with `{folded, px}`). Supply `layouts: [{id, label, layOut}]` to register additional *Lay out as
+  `<label>`* commands (`<plugin>:lay-out-<id>`) in the View menu and command palette; each asks
+  first, closes the suite's views, and calls its `layOut()`.
 
 ## Python handlers
 
@@ -228,7 +240,7 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 | `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with probes, cutlines, draggable handles, selectable layers, editable outline vertices, *Zoom to* places, ruler, hover readouts (`values=`), and rescalable colour bars (`colours=`) |
 | `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`), muted series (`muted=True`), box zoom, pan, legend toggling (`Chart(key="above")` for a top row), companion data table, and live cutline tracking (`follows=`) |
 | `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* viewer with residue picking, colour bars, legends, toolbar `switches=`, axial view presets (`axis=`), persistent camera (`framing=`), empty-state message (`empty=`), and drag-and-drop upload (`drop=`) |
-| `views:revolved` | `scenes.revolved(...)` | 3D axisymmetric field revolved 270° with cutaway faces coloured by material (`mesh=`), per-material opacity and colour (`looks=`), drag/arrow rotation, `+`/`−` zoom, and `0` to reset |
+| `views:revolved` | `scenes.revolved(...)` | 3D axisymmetric field revolved 270° (`sweep_deg=`), with cut faces coloured by the field and split into a part per mesh material (`mesh=`), per-part opacity and, for materials the field does not cover, colour (`looks=`), drag/arrow rotation, `+`/`−` zoom, and `0` to reset |
 | `views:equations` | `scenes.equations(...)` | KaTeX equation cards with definitions, notes, `unverified=` markers, interactive term/switch chips (`terms=`, `switches=`, `EquationTerm`), unsolved cards (`unsolved=`), custom `order=`, and addable term offers (`offers=`, `TermOffer`) |
 | `views:table` | `scenes.table(...)` | Filterable, sortable data table with inline KaTeX, collapsible `groups=`, header `tips=`, numeric sort `values=`, inline editing (`edits=`, `edit=`), clipboard paste (`paste=`), and expandable child rows (`levels=`, `opens=`, `fold=`) |
 
@@ -239,40 +251,78 @@ preferences via `context.look.text(value, unit)`.
 
 ### Interactive scene options
 
-- **Empty-state guidance (`leads_to=` / `next=`):** Pass a `nanopnp.gui.workbench.forms.Action` to
-  `leads_to=` on `scenes.from_plane`, `scenes.plot`, `scenes.molecule`, or `scenes.table` (or
-  `next=` on a `FormTable`) to render a button below the empty-state message guiding the user to
-  the control that populates the view. Plots, molecules, and tables show the button only while
-  empty; maps show it whenever passed, so omit it once the stage is built.
-- **Plot point picking (`picks=`, `pick=`):** Pass per-series point keys (`None` for non-pickable
-  points) and a write handler name. Clicking a point (or selecting with arrow keys + `Enter`) sends
-  `context` plus `key`; returning `{"said": "..."}` updates the plot's accessible readout.
+A scene names each read (`source`, `values=`, `marks=`) and each write (`pick=`, `edit=`,
+`paste=`, `fold=`, `switch=`, a chooser's `write=`, a `drop=`'s `write`, and a map's `writes`) as
+`<plugin>/<name>`. The shared view sends them, so a bare name looks in the `views` plugin and
+fails. A write receives the scene's `context` with the values described below.
+
+Where a scene has nothing to draw, pass a `nanopnp.gui.workbench.forms.Action` to `leads_to=` on
+`scenes.from_plane`, `scenes.plot`, `scenes.molecule`, or `scenes.table` (or `next=` on a
+`FormTable`). It draws a button under the empty-state message that leads to the control that fills
+the view. Plots, molecules, and tables show the button only while empty; maps show it whenever
+passed, so omit it once the stage is built:
+
+```python
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.forms import Action
+
+scenes.table(
+    "Runs",
+    ("Run", "State"),
+    [],
+    notes=["No run yet."],
+    leads_to=Action(
+        id="to-runs",
+        label="Go to Runs",
+        command="app:show-tool",
+        args={"item": "study/pore", "tool": "study:runs", "focus": "action"},
+    ),
+)
+```
+
+- **Picking (`pick=`):** A table row (`keys=`) or a molecule residue sends `key`. A plot takes
+  per-series point keys in `picks=` (`None` for non-pickable points); clicking a point (or selecting
+  with arrow keys + `Enter`) sends `key`, and returning `{"said": "..."}` updates the plot's
+  accessible readout.
 - **Table editing, pasting, and expandable rows:**
-  - Pass `keys=`, `edits=` (field names per cell, or `None` for read-only), and `edit=` to enable
-    inline editing (`Enter`/blur submits `{key, field, value}`; `Escape` reverts).
-  - Pass `paste=` to handle `Ctrl+V` outside a cell (`nanopnp.geometry.profile.vertices_from_text`
-    parses pasted `(r, z)` rows).
-  - Pass `levels=` (`0` parent, `1` child), `opens=` (`True`/`False`/`None`), and `fold=` to
-    expand/collapse child rows on demand (keeping child rows under their parent when sorted).
-  - Pass `fit=True` to distribute column widths evenly within the view (users can still drag column
-    headers to resize), and `pace_ms=500` on rapidly updating tables/plots to throttle refreshes.
+    - Pass `keys=`, `edits=` (field names per cell, or `None` for read-only), and `edit=` to enable
+      inline editing. `Enter`, or leaving a changed cell, sends `key`, `field`, and `value` (the text
+      typed); `Escape` reverts, and a refused write marks the cell and shows your message.
+    - Pass `paste=` to handle `Ctrl+V` outside a cell: the write receives the clipboard's `text`
+      (`nanopnp.geometry.profile.vertices_from_text` parses pasted `(r, z)` rows).
+    - Pass `levels=` (`0` parent, `1` child), `opens=` (`True`/`False`/`None`), and `fold=` to show
+      or hide child rows. `fold` sends `key` and `open` (whether to show the rows); your plugin keeps
+      the answer, and its next read returns only the rows under open rows. A row that opens needs a
+      key, and sorting keeps each row under its parent.
+    - Pass `fit=True` to distribute column widths evenly within the view (users can still drag column
+      headers to resize), and `pace_ms=500` on rapidly updating tables/plots to throttle refreshes.
 - **Map marks, handles, places, and lines:**
-  - `scenes.marks(...)` supports `selected=[...]` (selected vertex indices), custom toolbar
-    `tools=[{"id", "label", "icon", "held"}]` (icons: `vertex-insert`, `vertex-delete`,
-    `select-all`, `smooth`, `snap-contour`, `align-r`, `align-z`, `paste`, `undo`, `redo`),
-    Shift-click/drag selection, and `relative=True` handles that report steps relative to their
-    drawn position.
-  - A map `pick` write returning `{"item": "<item id>", "field": "<field path>"}` focuses that
-    field in the properties pane.
-  - Pass `places=[{"id", "label", "window_nm": [r_low, r_high, z_low, z_high]}]` to populate the
-    toolbar's *Zoom to* menu. Give a plane line `title` to add it to the map legend, or `label`
-    (e.g. `z = 1.5 nm`) to annotate a horizontal line directly.
-- **Molecule switches and view choosers:**
-  - `scenes.molecule(..., switches=[{"id", "label", "on", "icon"}])` adds toolbar toggles (`icon`
-    can be `"subunit"`, `"clip"`, or omitted for a text label) wired to `switch=`.
-  - Pass `choosers=[scenes.chooser(id, label, value, options, write=..., context=..., key=...)]` on
-    a map head or plot scene to add toolbar dropdowns—or pass `checked=[...]` to render toggle
-    switches instead.
+    - `scenes.marks(...)` supports `selected=[...]` (selected vertex indices), custom toolbar
+      `tools=[{"id", "label", "icon", "held"}]` (icons: `vertex-insert`, `vertex-delete`,
+      `select-all`, `smooth`, `snap-contour`, `align-r`, `align-z`, `paste`, `undo`, `redo`),
+      Shift-click/drag selection, and `relative=True` handles that report steps relative to their
+      drawn position.
+    - Each entry of the marks' `writes` receives its own values: `tool` the tool's `id` (a tool with
+      `"clipboard": True` sends the clipboard's `text` to `paste` instead), `select` a selection
+      (`index`, `span`, `extend`, `box_nm`, or `all`), `shift` `dr_nm` and `dz_nm` for the selected
+      vertices, and `pick` `id` (`None` for none). `scenes.d.ts` types the values of every entry
+      (`MarkWrites`).
+    - A map `pick` write returning `{"item": "<item id>", "field": "<field path>"}` focuses that
+      field in the properties pane.
+    - Pass `places=[{"id", "label", "window_nm": [r_low, r_high, z_low, z_high]}]` to populate the
+      toolbar's *Zoom to* menu. Give a plane line `title` to add it to the map legend, or `label`
+      (e.g. `z = 1.5 nm`) to annotate a horizontal line directly.
+- **Switches, chips, and view choosers:**
+    - `scenes.molecule(..., switches=[{"id", "label", "on", "icon"}])` adds toolbar toggles (`icon`
+      can be `"subunit"`, `"clip"`, or omitted for a text label); a press sends `id` and `on` (the new
+      state) to `switch=`.
+    - A chip of `scenes.equations` sends its `write` (`field` and `value`, or `field` and
+      `reset: true`) to `switch=`.
+    - Build a toolbar dropdown with `scenes.chooser(id, label, value, [(value, label), ...],
+      write="<plugin>/<write>", context={...}, key="<name>")`, or toggle buttons with
+      `checked=[...]`; a choice sends `context` with `<name>` set to the value chosen. Pass a list of
+      choosers as `choosers=` to `scenes.from_plane`. `scenes.plot` has no such argument, so set
+      `scene["choosers"]` on the dictionary it returns.
 
 ### Colour bars, hover readouts, and plots in Python
 

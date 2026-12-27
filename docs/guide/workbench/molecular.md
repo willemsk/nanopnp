@@ -61,9 +61,9 @@ CLI and Python equivalents.
 
 **Prepare structure** opens a side-on *Orientation* view showing the pore axis and membrane
 leaflets. Click *Estimate* to detect the pore axis automatically, or *Flip* to invert the pore end
-for end. Adjusting tilt, azimuth, flip, z-centre, or registration residues rotates the live preview
-as you type (invalid values display an inline explanation in place of the preview). *Save prepared
-structure* stays pinned beside *Build*.
+for end. As you type a tilt, azimuth, flip, z-centre, or registration residues, the preview moves
+to where *Save prepared structure* would place the structure (invalid values display an inline
+explanation in place of the preview). *Save prepared structure* stays pinned beside *Build*.
 
 - **OPM files (`.opm.pdb.gz`):** Because OPM places the bilayer midplane at `z = 0`, **Prepare
   structure** preserves that placement and displays the protein's z-offset in *Centre, z* (type a
@@ -90,8 +90,9 @@ structure* stays pinned beside *Build*.
   *Edit in Charge edit* to adjust it.
 - **Charge edit:** Search by residue name or number in *Residue* and stage per-residue charge,
   state, or radius edits. Before saving, the form previews how many subunit copies each edit
-  affects and the resulting net charge change. Save staged edits as either a linked variant (a fork
-  where any later override becomes local) or an independent model.
+  affects and the resulting net charge change. Save staged edits as a variant, either *Linked* (it
+  follows its parent's values, and any value you set later becomes its own) or *Full copy* (it holds
+  every value itself).
 
 ## Layers
 

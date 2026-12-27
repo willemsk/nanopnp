@@ -48,15 +48,16 @@ lines.
 
 - **IPython or plain Python:** With the `console` extra installed, the console uses
   [IPython](https://ipython.org) (`Out[n]`, `%timeit` magics, `?` introspection); otherwise it runs
-  a standard Python prompt that prints the final expression. The status bar indicates which mode is
-  active.
+  a standard Python prompt that prints the final expression. The console's status line indicates
+  which mode is active.
 - **Process isolation:** Each project's console runs in a dedicated worker process started on first
   command, so crashes or infinite loops never affect the workbench. Before every command, `project`
   reloads `nanopnp-project.yaml` if modified externally.
 - **Interrupt and Restart:** Click *Interrupt* (square icon, or press `Escape` in the input box) to
   raise `KeyboardInterrupt` at the next Python bytecode step (this interrupts Python loops, though
   not compiled solver calls). Click *Restart* (circular arrows) to terminate and reset the worker
-  process. Stopping the workbench server shuts down all consoles.
+  process; it asks first, and every name you set is lost. Stopping the workbench server shuts down
+  all consoles.
 - **Limits:** Commands run one at a time and are capped at 64 kB (save longer scripts to a file and
   run them with `exec(open(path).read())`). The console displays text output only; save figures to
   disk or use *Open in Marimo* for interactive plots.
@@ -67,7 +68,8 @@ The workbench polls open project files roughly once per second. When a script, m
 console command, text editor, or `nanopnp project` modifies the project file, models, studies,
 sweeps, `results.yaml`, inputs, or runs, the tree, forms, queue, and **Analysis** refresh
 automatically. Uncommitted staged edits inside a tool stay intact, while queued builds whose
-underlying model changed or was removed are dropped.
+underlying model changed or was removed are dropped. Code you run, in the console or elsewhere, can
+change or delete a project's files, as from a terminal, and undo does not cover it.
 
 - **Undo safety:** External edits are never added to the workbench's undo stack. If you try to undo
   an edit to a file modified externally, the workbench refuses with a diagnostic naming the file

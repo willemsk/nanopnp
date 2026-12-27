@@ -3,9 +3,10 @@
 The **Study** suite combines a molecular, continuum, and physics model into a runnable study,
 executes single solves or parameter sweeps, and tracks solver convergence. Under each study, the
 tree lists **Overview**, **Study setup**, **Sweep**, and **Runs** (badged with the latest status:
-*no run*, *waiting*, *running*, *solved*, *stopped*, *blocked*, *failed*, or *out of date*, with
-a tooltip naming the first changed parameter). Click `+` beside the project name—or run *New study*
-from the command palette—to create a study.
+*no run*, *waiting*, *running*, *solved*, *stopped*, *blocked*, *failed*, or *out of date*).
+*Blocked* means a check refused the run, *failed* that it broke off, and *out of date* that a model
+or parameter set changed after the newest run was solved (the tooltip names the first change). Click
+`+` beside the project name—or run *New study* from the command palette—to create a study.
 
 ![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance, a sweep as one row under them](../img/workbench-study.png)
 
@@ -17,13 +18,13 @@ from the command palette—to create a study.
 - **Study setup:** Pairs the three models (each with *Change…*), selects requested outputs and the
   continuation strategy, overrides exposed values under *Values* (or any case field under *More
   values*), and defines unit-checked expressions under *New variable*.
-  - Selecting a single-step physics model (such as `pnp` or `pb`) sets continuation to `none`
-    automatically; switching back to a coupled model displays a note with *Turn the ladder on* to
-    re-enable continuation.
-  - Beside the study's project-map column, **Before the run** previews what *Run study* will do
-    without running anything: validation status (linking directly to any blocking field), which
-    stages will compute vs reuse cached artefacts, previous stage durations (historical records,
-    not predictions), requested outputs, thread count, and active physics.
+    - Selecting a single-step physics model (such as `pnp` or `pb`) sets continuation to `none`
+      automatically; choosing a model that admits the ladder again (`epnp-ns` or `pnp-ns`) leaves it
+      off and shows a note with *Turn the ladder on* to restore it.
+    - Beside the study's project-map column, **Before the run** previews what *Run study* will do
+      without running anything: validation status (linking directly to any blocking field), which
+      stages will compute vs reuse cached artefacts, previous stage durations (historical records,
+      not predictions), requested outputs, thread count, and active physics.
 - **Sweep:** Configures parameter axes, previews the point grid and estimated runtime, and inspects
   all points in the *Points* table ([Setting up a sweep](#setting-up-a-sweep)).
 - **Runs:** Launches solves through the queue and displays three coordinated panels (stacking into
@@ -31,14 +32,14 @@ from the command palette—to create a study.
   (*More columns* jumps to off-screen columns), and a *Runs* list showing bias, current, and
   conductance (with *Manifest* and *Differences* tabs behind *Convergence*; see
   [below](#sweeps-manifests-and-differences-in-runs)).
-  - Click any row in *Runs* or the bottom queue to inspect its convergence history; click *Show
-    result* (or *Result* in the queue) to open it in **Analysis**. Out-of-date runs show *solved ↻*
-    with a tooltip naming the first changed parameter.
-  - Cancelling a run stops at the next Newton-step checkpoint (force-terminating after 5 seconds as
-    *Stopped*).
-  - If validation blocks the study, *Run study* stays disabled with a diagnostic and link to the
-    offending field (or external model file path); fix multiple issues one by one. *Run sweep*
-    remains enabled if the sweep itself overrides the blocked field.
+    - Click any row in *Runs* or the bottom queue to inspect its convergence history; click *Show
+      result* (or *Result* in the queue) to open it in **Analysis**. Out-of-date runs show *solved ↻*
+      with a tooltip naming the first changed parameter.
+    - Cancelling a run stops at the next Newton-step checkpoint (force-terminating after 5 seconds as
+      *Stopped*).
+    - If validation blocks the study, *Run study* stays disabled with a diagnostic and link to the
+      offending field (or external model file path); fix multiple issues one by one. *Run sweep*
+      remains enabled if the sweep itself overrides the blocked field.
 
 ## Running all studies at once
 
@@ -52,10 +53,11 @@ Under *Add axis*, select an exposed value, study variable, or whole model to var
 axes combine under *Combine rows as* (hover or focus any `ⓘ` icon for inline help):
 
 - **Every combination:** Cartesian product across all axes. Enter values manually or generate
-  *Linear*, *Logarithmic*, or *Symmetric* steps; set *Origin* to the easiest operating point to
-  solve (usually the smallest bias).
-- **Stepped list:** Pairs corresponding entries across rows (row 1 with row 1, etc.; single-value
-  rows stay constant).
+  *Linear* or *Logarithmic* steps between two ends, or *Symmetric* steps on both sides of zero.
+  *Origin* is the value the sweep starts from; choose the easiest to solve (usually the smallest
+  bias).
+- **Stepped list:** Takes the first value of every row for the first point, the second for the
+  second, and so on (a row with one value keeps it).
 - **Sample:** Draws random points between each axis's *Minimum* and *Maximum* using Latin hypercube
   or Sobol sampling (numeric fields only). Identical seeds reproduce identical points; click *New
   seed* to change the draw.
@@ -64,16 +66,16 @@ Form-configured sweeps support up to 10,000 points.
 
 To load a pre-built table of points, choose *Stepped list*, open *Points from a CSV*, and click
 *Import points…* ([Points from a CSV file](../sweeps.md#points-from-a-csv-file)). Rows are copied
-into the sweep for editing by default; enable *Keep the file linked* to re-plan automatically
-whenever the CSV changes (click *Copy into the sweep* to unlink). Missing or unreadable linked
-CSVs disable *Run sweep* with a diagnostic until fixed.
+into the sweep for editing by default; enable *Keep the file linked* before importing to re-plan
+automatically whenever the CSV changes (click *Copy into the sweep* to unlink). Missing or
+unreadable linked CSVs disable *Run sweep* with a diagnostic until fixed.
 
 The *Points* table lists each point's assignments, wave, warm-start parent (or *from scratch*),
 stages to build, and status. *Plan* counts points and waves and estimates runtime from earlier
 solves using your *Solves at once* setting
 ([How long a sweep will take](../sweeps.md#how-long-a-sweep-will-take)). For large sweeps (e.g.
-5,000 sampled points, ~30 s to plan), rows appear immediately while validation fills in stage
-lists asynchronously so you can keep editing.
+5,000 sampled points, ~30 s to plan), rows appear immediately. While `nanopnp` checks them, their
+stages read *not known yet* and *Run sweep* waits; you can keep editing.
 
 Click *Run sweep* to execute locally, or choose *Slurm* or *Shell script* under *Cluster script*
 and click *Write cluster script* to save submission files under `sweeps/` (generate scripts on the

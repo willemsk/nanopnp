@@ -16,7 +16,7 @@
   <text x="24" y="30" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#e8eaef">Classical PNP-NS vs extended ePNP-NS inside a charged nanopore</text>
   <text x="24" y="48" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" text-anchor="start" fill="#a9afbd">In nanopnp, classical PNP-NS is simply ePNP-NS with its electrolyte corrections switched off — both share the same solver.</text>
   <rect x="24" y="64" width="424" height="336" rx="8" fill="#14171c" stroke="#4b5263" stroke-width="1.4" />
-  <text x="40" y="86" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="start" fill="#e8eaef">Classical PNP-NS (corrections: none)</text>
+  <text x="40" y="86" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="start" fill="#e8eaef">Classical PNP-NS (model: pnp-ns)</text>
   <rect x="40" y="94" width="147.76" height="19" rx="9.5" fill="#1c2027" stroke="#4b5263" stroke-width="1" />
   <text x="113.88" y="106.92" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="600" text-anchor="middle" fill="#a9afbd">Dilute point-ion limit</text>
   <rect x="40" y="122" width="392" height="144" rx="6" fill="#182a3a" stroke="#2f3440" stroke-width="1" />
@@ -42,31 +42,35 @@
   <circle cx="101" cy="172" r="3.2" fill="#8cb8ff" />
   <circle cx="102" cy="206" r="3.2" fill="#8cb8ff" />
   <circle cx="100" cy="234" r="3.2" fill="#8cb8ff" />
-  <circle cx="190" cy="167" r="3.2" fill="#8cb8ff" />
-  <circle cx="280" cy="212" r="3.2" fill="#8cb8ff" />
+  <circle cx="284" cy="168" r="3.2" fill="#8cb8ff" />
+  <circle cx="290" cy="214" r="3.2" fill="#8cb8ff" />
   <circle cx="360" cy="177" r="3.2" fill="#8cb8ff" />
   <circle cx="330" cy="244" r="3.2" fill="#8cb8ff" />
-  <circle cx="230" cy="234" r="3.2" fill="#ff8b80" />
-  <circle cx="305" cy="164" r="3.2" fill="#ff8b80" />
+  <circle cx="266" cy="238" r="3.2" fill="#ff8b80" />
+  <circle cx="326" cy="162" r="3.2" fill="#ff8b80" />
   <circle cx="385" cy="218" r="3.2" fill="#ff8b80" />
+  <line x1="162" y1="240" x2="162" y2="217.5" stroke="#5fd0d9" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-epnpns-vs-pnp-dark-arr-teal)" />
+  <line x1="184" y1="240" x2="184" y2="201" stroke="#5fd0d9" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-epnpns-vs-pnp-dark-arr-teal)" />
+  <line x1="206" y1="240" x2="206" y2="187.5" stroke="#5fd0d9" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-epnpns-vs-pnp-dark-arr-teal)" />
+  <line x1="228" y1="240" x2="228" y2="183" stroke="#5fd0d9" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-epnpns-vs-pnp-dark-arr-teal)" />
+  <text x="195" y="162" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" fill="#5fd0d9">Electro-osmotic flow u</text>
   <line x1="116" y1="146" x2="404" y2="146" stroke="#a9afbd" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="4 3" />
-  <text x="260" y="141" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#a9afbd">Constant D₀, μ₀, η₀, ε_r0 everywhere</text>
-  <text x="112" y="190" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="start" fill="#ff8b80">Unphysical point-ion</text>
-  <text x="112" y="203" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="start" fill="#ff8b80">crowding at wall</text>
+  <text x="260" y="141" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#a9afbd">Infinite-dilution D, μ, η, ρ and ε_r everywhere</text>
+  <text x="112" y="259" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="start" fill="#ff8b80">Unphysical point-ion crowding at wall</text>
   <circle cx="48" cy="286" r="3.5" fill="#a9afbd" />
   <text x="58" y="290" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">Point ions:</text>
   <text x="172" y="290" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">no steric size limit (concentrations can blow up)</text>
   <circle cx="48" cy="312" r="3.5" fill="#a9afbd" />
-  <text x="58" y="316" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">Constant transport:</text>
-  <text x="172" y="316" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">bulk D₀, μ₀, η₀, and ε_r0 even at molar salt</text>
+  <text x="58" y="316" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">Constant properties:</text>
+  <text x="172" y="316" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">infinite-dilution values even at molar salt</text>
   <circle cx="48" cy="338" r="3.5" fill="#a9afbd" />
   <text x="58" y="342" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">No wall drag:</text>
   <text x="172" y="342" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">same diffusivity and viscosity right at the pore wall</text>
   <circle cx="48" cy="364" r="3.5" fill="#a9afbd" />
-  <text x="58" y="368" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">Use case:</text>
-  <text x="172" y="368" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">fast baselines, dilute limits, and ablation studies</text>
+  <text x="58" y="368" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">Coupled flow:</text>
+  <text x="172" y="368" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">Navier–Stokes with constant ρ and η; same EOF</text>
   <rect x="472" y="64" width="424" height="336" rx="8" fill="#14171c" stroke="#b4a2ff" stroke-width="1.4" />
-  <text x="488" y="86" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="start" fill="#e8eaef">Extended ePNP-NS (validated default)</text>
+  <text x="488" y="86" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="start" fill="#e8eaef">Extended ePNP-NS (model: epnp-ns, default)</text>
   <rect x="488" y="94" width="214.64" height="19" rx="9.5" fill="#1c2027" stroke="#b4a2ff" stroke-width="1" />
   <text x="595.32" y="106.92" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="600" text-anchor="middle" fill="#b4a2ff">High-salt &amp; nanoscale confinement</text>
   <rect x="488" y="122" width="392" height="144" rx="6" fill="#182a3a" stroke="#2f3440" stroke-width="1" />
@@ -118,13 +122,14 @@
   <line x1="654" y1="240" x2="654" y2="170" stroke="#5fd0d9" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-epnpns-vs-pnp-dark-arr-teal)" />
   <line x1="676" y1="240" x2="676" y2="164" stroke="#5fd0d9" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-epnpns-vs-pnp-dark-arr-teal)" />
   <text x="643" y="146" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" fill="#5fd0d9">Electro-osmotic flow u</text>
-  <text x="784" y="204" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" text-anchor="middle" fill="#b4a2ff">D(c, d), η(c, d), ε_r(c)</text>
+  <text x="784" y="198" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" fill="#b4a2ff">D, μ, η (⟨c⟩, d)</text>
+  <text x="784" y="213" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" fill="#b4a2ff">ρ, ε_r (⟨c⟩)</text>
   <circle cx="496" cy="286" r="3.5" fill="#b4a2ff" />
   <text x="506" y="290" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">Steric exclusion:</text>
   <text x="620" y="290" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">Borukhov finite-size packing cap prevents piling</text>
   <circle cx="496" cy="312" r="3.5" fill="#b4a2ff" />
   <text x="506" y="316" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">Concentration fits:</text>
-  <text x="620" y="316" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">D, μ, η, ε_r, and ρ vary with local c_avg</text>
+  <text x="620" y="316" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">D, μ, η, ρ and ε_r vary with the local ⟨c⟩</text>
   <circle cx="496" cy="338" r="3.5" fill="#b4a2ff" />
   <text x="506" y="342" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">Wall-distance layer:</text>
   <text x="620" y="342" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#a9afbd">higher viscosity &amp; lower mobility near wall</text>

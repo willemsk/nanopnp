@@ -18,10 +18,13 @@ from _figures.common import (
     svg_doc,
     text_el,
 )
+from nanopnp.charge.fields import CONSERVATION_TOL
+from nanopnp.io.case import Contour, Density, Smearing
+from nanopnp.mesh.sizing import DEBYE_FRACTION, SIZES, WALL_CEILING_NM
 
 
 def render_structure_to_mesh(pal: FigurePalette) -> str:
-    """Render Figure 5: six-stage transformation from protein structure to graded FEM mesh."""
+    """Render Figure 5: transformation from protein structure to graded FEM mesh."""
     w, h = 960, 280
     p = f"np-structure-to-mesh-{pal.name}"
     defs = arrow_marker(f"{p}-arr", pal.muted, size=7.0)
@@ -39,8 +42,8 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
             24,
             48,
             (
-                "Stages 1\u20136 transform an atomic PDB/mmCIF ensemble into a "
-                "quality-gated continuum mesh; each stage caches its artefact."
+                "Stages 1\u20136, with stage 7's protonation (7a) after stage 1, turn a PDB/mmCIF "
+                "ensemble into a quality-gated mesh; each stage caches its artefact."
             ),
             fill=pal.muted,
             size=11.5,
@@ -49,17 +52,19 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
 
     stages = [
         ("1. structure", "Align Cₙ axis to r = 0", pal.accent),
+        ("7a. protonation", "Charges and radii", pal.accent),
         ("2. density", "3D Gaussian vdW map", pal.accent),
         ("3. symmetry", "Azimuthal (r, z) avg", pal.accent),
         ("4. contour", "Isolevel & Taubin", pal.teal),
         ("5. region", "Membrane + reservoirs", pal.teal),
         ("6. mesh", "Graded FEM + gates", pal.ion_pos),
     ]
-    cw = 136.0
-    gap = 19.0
+    cw = 119.0
+    gap = 13.0
     x = 24.0
     for idx, (title, sub, col) in enumerate(stages):
         parts.append(rect(x, 66, cw, 192, fill=pal.bg, stroke=col, stroke_width=1.2, rx=7))
+        key = title.split(". ")[1]
         parts.append(
             text_el(
                 x + cw / 2, 85, title, fill=col, size=10.5, weight=700, anchor="middle", mono=True
@@ -67,12 +72,12 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
         )
         parts.append(text_el(x + cw / 2, 100, sub, fill=pal.muted, size=9.2, anchor="middle"))
 
-        # Visual thumbnail box (x+12..x+124, y=110..216)
-        vx, vy, vw, vh = x + 12, 110, cw - 24, 106
+        # Visual thumbnail box (y=110..216)
+        vx, vy, vw, vh = x + 8, 110, cw - 16, 106
         parts.append(rect(vx, vy, vw, vh, fill=pal.panel, stroke=pal.line, stroke_width=0.9, rx=5))
         cx, cy = vx + vw / 2, vy + vh / 2
 
-        if idx == 0:
+        if key == "structure":
             # Ring of C_n subunit beads around z-axis
             parts.append(
                 line_el(cx, vy + 8, cx, vy + vh - 18, stroke=pal.muted, width=1.0, dash="3 2")
@@ -103,7 +108,27 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
                     mono=True,
                 )
             )
-        elif idx == 1:
+        elif key == "protonation":
+            # Titrated atoms: signed charges on a short chain
+            for k, sign in enumerate(("+", "\u2212", "\u2212", "+")):
+                px, py = cx - 27 + 18 * k, cy - 8 + (12 if k % 2 else -6)
+                col_q = pal.ion_pos if sign == "+" else pal.ion_neg
+                parts.append(circle_el(px, py, 8, fill=pal.panel, stroke=col_q, width=1.4))
+                parts.append(
+                    text_el(px, py + 3.5, sign, fill=col_q, size=10, weight=700, anchor="middle")
+                )
+            parts.append(
+                text_el(
+                    cx,
+                    vy + vh - 6,
+                    "PDB2PQR at pH",
+                    fill=pal.muted,
+                    size=8.5,
+                    anchor="middle",
+                    mono=True,
+                )
+            )
+        elif key == "density":
             # 3D Gaussian density clouds
             for dx, dy, rad in [(-18, -14, 16), (18, -14, 16), (-14, 14, 14), (14, 14, 14)]:
                 parts.append(circle_el(cx + dx, cy + dy, rad, fill=pal.accent, fill_opacity=0.14))
@@ -121,7 +146,7 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
                     mono=True,
                 )
             )
-        elif idx == 2:
+        elif key == "symmetry":
             # 2D (r, z) heatmap cells
             parts.append(
                 line_el(
@@ -157,7 +182,7 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
                     mono=True,
                 )
             )
-        elif idx == 3:
+        elif key == "contour":
             # Conditioned closed pore polygon
             parts.append(
                 line_el(
@@ -183,14 +208,14 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
                 text_el(
                     cx,
                     vy + vh - 6,
-                    "isolevel 0.25",
+                    f"isolevel {Contour().isolevel:g}",
                     fill=pal.muted,
                     size=8.5,
                     anchor="middle",
                     mono=True,
                 )
             )
-        elif idx == 4:
+        elif key == "region":
             # Membrane + semicircular reservoir + protein
             ax_x = vx + 18
             mid_y = vy + 54
@@ -266,14 +291,15 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
             )
 
         # Bottom micro-label inside each stage card
-        foot = [
-            "Cₙ / cavity",
-            "grid ≤ 0.05 nm",
-            "variance check",
-            "profile v0.5",
-            "junction gate",
-            "Netgen / Gmsh",
-        ][idx]
+        foot = {
+            "structure": "Cₙ / cavity",
+            "protonation": "or inputs.pqr",
+            "density": f"grid {Density().grid_spacing_nm:g} nm",
+            "symmetry": "variance check",
+            "contour": "profile v0.5",
+            "region": "junction gate",
+            "mesh": "Netgen / Gmsh",
+        }[key]
         parts.append(
             text_el(x + cw / 2, 242, foot, fill=pal.muted, size=9.2, anchor="middle", mono=True)
         )
@@ -296,7 +322,7 @@ def render_structure_to_mesh(pal: FigurePalette) -> str:
         width=w,
         height=h,
         title=(
-            "Six-stage transformation from an aligned protein structure to "
+            "Transformation from an aligned protein structure to "
             "a graded 2D-axisymmetric finite-element mesh"
         ),
         defs=defs,
@@ -358,7 +384,7 @@ def render_charge_deposition(pal: FigurePalette) -> str:
             488,
             206,
             "3. Export lattice",
-            "Fine (r, z) grid (0.005 nm)",
+            f"Fine (r, z) grid ({Smearing().grid_spacing_nm:g} nm)",
             "Scaled per atom to conserve Q_net",
             pal.teal,
         ),
@@ -495,14 +521,21 @@ def render_charge_deposition(pal: FigurePalette) -> str:
         text_el(
             ox + 98,
             316,
-            "Oscillating atomic charge (0.05 nm)",
+            "Charge detail finer than the elements",
             fill=pal.muted,
             size=9.2,
             anchor="middle",
         )
     )
     parts.append(
-        text_el(ox + 98, 330, "vs coarse FEM triangle", fill=pal.muted, size=9.2, anchor="middle")
+        text_el(
+            ox + 98,
+            330,
+            "(schematic; dots are sample points)",
+            fill=pal.muted,
+            size=9.2,
+            anchor="middle",
+        )
     )
 
     parts.append(
@@ -538,7 +571,7 @@ def render_charge_deposition(pal: FigurePalette) -> str:
     )
     parts.append(text_el(258, 352, "exact conservation at any order.", fill=pal.muted, size=9.5))
 
-    # Bottom right: Conservation gates & optional interface switches (x=488..916, y=206..360)
+    # Bottom right: conservation checks (x=488..916, y=206..360)
     parts.append(
         rect(488, 206, 428, 154, fill=pal.panel_alt, stroke=pal.line, stroke_width=1.1, rx=8)
     )
@@ -546,7 +579,7 @@ def render_charge_deposition(pal: FigurePalette) -> str:
         text_el(
             502,
             226,
-            "Conservation report & optional interface switches",
+            "Conservation report",
             fill=pal.ink,
             size=11.5,
             weight=700,
@@ -554,40 +587,16 @@ def render_charge_deposition(pal: FigurePalette) -> str:
     )
 
     checks = [
-        ("producer & consumer", "Total lattice & FEM integral == atomic Q_net"),
+        ("producer & consumer", f"Lattice and mesh integrals within {CONSERVATION_TOL:g} of Q_net"),
         ("quadrature_agreement", "Solve quadrature order vs higher order"),
         ("per_plane", "Cumulative charge below horizontal z-planes"),
-        ("boundary_ring / axis", "No charge spill at lattice rim or r = 0"),
+        ("boundary_ring", "Export lattice not truncated"),
     ]
     for idx, (ck, desc) in enumerate(checks):
-        cy = 247 + idx * 19
+        cy = 254 + idx * 26
         parts.append(circle_el(510, cy - 3.5, 3.2, fill=pal.ok))
         parts.append(text_el(520, cy, ck, fill=pal.ink, size=9.5, weight=700, mono=True))
         parts.append(text_el(660, cy, desc, fill=pal.muted, size=9.3))
-
-    parts.append(line_el(502, 318, 902, 318, stroke=pal.line, width=1.0))
-    parts.append(
-        text_el(
-            502,
-            336,
-            "Optional switches (off by default): exclusion_offset_nm (Stern shell)",
-            fill=pal.teal,
-            size=9.5,
-            weight=600,
-            mono=True,
-        )
-    )
-    parts.append(
-        text_el(
-            502,
-            351,
-            "and dielectric_transition_nm (smooth solid fraction χ ∈ [0, 1]).",
-            fill=pal.teal,
-            size=9.5,
-            weight=600,
-            mono=True,
-        )
-    )
 
     return svg_doc(
         width=w,
@@ -632,59 +641,20 @@ def render_mesh_grading(pal: FigurePalette) -> str:
     parts.append(rect(24, 66, 492, 312, fill=pal.bg, stroke=pal.line, stroke_width=1.0, rx=8))
     x0 = 86.0
     y0 = 222.0
+    radius = 138.0
 
-    # Concentric graded reservoir zones (outer arc -> electrolyte -> pore lumen)
+    # Reservoir arc (electrolyte fills the half-disc; protein and membrane are drawn over it)
     parts.append(
         path_el(
-            f"M{fmt(x0)},{fmt(y0 - 138)} A138,138 0 0,1 {fmt(x0)},{fmt(y0 + 138)} Z",
+            f"M{fmt(x0)},{fmt(y0 - radius)} "
+            f"A{radius:g},{radius:g} 0 0,1 {fmt(x0)},{fmt(y0 + radius)} Z",
             fill=pal.fluid_fill,
             stroke=pal.ion_pos,
             width=2.0,
         )
     )
-    # Coarse outer mesh arcs
-    for r_ring, dash in [(112, "5 4"), (78, "3 3")]:
-        parts.append(
-            path_el(
-                f"M{fmt(x0)},{fmt(y0 - r_ring)} "
-                f"A{r_ring},{r_ring} 0 0,1 {fmt(x0)},{fmt(y0 + r_ring)}",
-                stroke=pal.ion_pos,
-                width=0.9,
-                dash=dash,
-                stroke_opacity=0.6,
-            )
-        )
-    # Radial coarse mesh spokes in reservoir
-    for ang_deg in (-65, -35, 35, 65):
-        rad = math.radians(ang_deg)
-        parts.append(
-            line_el(
-                x0 + 54 * math.cos(rad),
-                y0 + 54 * math.sin(rad),
-                x0 + 138 * math.cos(rad),
-                y0 + 138 * math.sin(rad),
-                stroke=pal.ion_pos,
-                width=0.8,
-                opacity=0.45,
-            )
-        )
 
-    # Membrane
-    parts.append(
-        rect(
-            x0 + 62,
-            y0 - 16,
-            75,
-            32,
-            fill=pal.membrane,
-            stroke=pal.border,
-            stroke_width=1.2,
-            rx=0,
-            opacity=0.35,
-        )
-    )
-
-    # Protein body with fine grid hint
+    # Protein cross-section; the edge (64, +16) -> (66, -16) lies against the membrane
     protein_pts = [
         (x0 + 42, y0 - 58),
         (x0 + 36, y0 - 24),
@@ -696,15 +666,26 @@ def render_mesh_grading(pal: FigurePalette) -> str:
         (x0 + 78, y0 - 44),
         (x0 + 64, y0 - 60),
     ]
+    parts.append(path_el(polyline_d(protein_pts, close=True), fill=pal.protein_fill, stroke="none"))
+
+    # Membrane, from the protein's outer face to the reservoir arc
+    edge_x = x0 + math.sqrt(radius * radius - 16.0**2)
     parts.append(
         path_el(
-            polyline_d(protein_pts, close=True), fill=pal.protein_fill, stroke=pal.accent, width=1.6
+            f"M{fmt(x0 + 66)},{fmt(y0 - 16)} L{fmt(edge_x)},{fmt(y0 - 16)} "
+            f"A{radius:g},{radius:g} 0 0,1 {fmt(edge_x)},{fmt(y0 + 16)} "
+            f"L{fmt(x0 + 64)},{fmt(y0 + 16)} Z",
+            fill=pal.membrane,
+            stroke=pal.border,
+            width=1.2,
+            fill_opacity=0.35,
         )
     )
+    parts.append(line_el(*protein_pts[5], *protein_pts[6], stroke=pal.accent, width=1.6))
 
-    # Fine wall-resolution band along inner wall (wall_h_nm)
-    wall_pts = [(x0 + 42, y0 - 58), (x0 + 36, y0 - 24), (x0 + 26, y0 + 8), (x0 + 32, y0 + 44)]
-    parts.append(path_el(polyline_d(wall_pts), stroke=pal.err, width=3.0))
+    # Fine wall-resolution boundary (wall_h_nm): every protein edge facing the electrolyte
+    wall_loop = protein_pts[6:] + protein_pts[:6]
+    parts.append(path_el(polyline_d(wall_loop), stroke=pal.err, width=2.8))
     # Tiny ticks indicating fine wall elements
     for wx, wy in [(x0 + 39, y0 - 44), (x0 + 33, y0 - 12), (x0 + 28, y0 + 14), (x0 + 30, y0 + 32)]:
         parts.append(line_el(wx - 7, wy, wx, wy, stroke=pal.err, width=1.1))
@@ -713,18 +694,44 @@ def render_mesh_grading(pal: FigurePalette) -> str:
     parts.append(line_el(x0, y0 - 146, x0, y0 + 146, stroke=pal.ink, width=1.3, dash="6 3"))
     parts.append(line_el(x0, y0 - 58, x0, y0 + 44, stroke=pal.teal, width=3.2))
 
-    # Direct callouts inside left box (right side of semicircle x=240..500)
+    # Direct callouts inside left box (right side of semicircle x=240..500). Each leader starts
+    # on the thing it names: the arc point at 40 degrees, and the wall segment at z = -11 px.
+    arc_point = (x0 + radius * math.cos(math.radians(40)), y0 - radius * math.sin(math.radians(40)))
+    wall_point = (x0 + 26 + 6 * 3 / 36, y0 + 11)
     callouts = [
-        (x0 + 132, y0 - 84, 272, 96, "arc_nm: 5 nm", "Outer reservoir arc", pal.ion_pos),
-        (x0 + 96, y0 - 46, 272, 146, "electrolyte_nm: 2.8 nm", "Bulk reservoir fluid", pal.ion_pos),
-        (x0 + 66, y0 - 36, 272, 198, "protein_nm: 0.1 nm", "Fixed-charge solid domain", pal.accent),
-        (x0 + 34, y0 + 10, 272, 252, "wall_h_nm: auto (~λ_D)", "Pore wall boundary layer", pal.err),
+        (*arc_point, 272, 96, f"arc_nm: {SIZES.arc_nm:g} nm", "Outer reservoir arc", pal.ion_pos),
+        (
+            x0 + 96,
+            y0 - 46,
+            272,
+            146,
+            f"electrolyte_nm: {SIZES.electrolyte_nm:g} nm",
+            "Whole electrolyte, lumen included",
+            pal.ion_pos,
+        ),
+        (
+            x0 + 66,
+            y0 - 36,
+            272,
+            198,
+            f"protein_nm: {SIZES.protein_nm:g} nm",
+            "Fixed-charge solid domain",
+            pal.accent,
+        ),
+        (
+            *wall_point,
+            272,
+            252,
+            "wall_h_nm: auto",
+            f"min({WALL_CEILING_NM:g} nm, λ_D/{DEBYE_FRACTION:g}) \u00d7 size_scale",
+            pal.err,
+        ),
         (
             x0 + 2,
             y0 + 34,
             272,
             306,
-            "axis_in_pore_nm: 0.075 nm",
+            f"axis_in_pore_nm: {SIZES.axis_in_pore_nm:g} nm",
             "Symmetry axis inside pore",
             pal.teal,
         ),
@@ -755,12 +762,24 @@ def render_mesh_grading(pal: FigurePalette) -> str:
     )
 
     rows = [
-        ("maxh_nm", "10 nm", "Global ceiling across all regions"),
-        ("sizes.arc_nm", "5 nm", "Outer cis / trans reservoir arcs"),
-        ("sizes.electrolyte_nm", "2.8 nm", "Fluid bulk reservoirs"),
-        ("sizes.protein_nm", "0.1 nm", "Protein solid (resolves fixed charge)"),
-        ("sizes.axis_in_pore_nm", "0.075 nm", "Axis inside pore (high E-field)"),
-        ("wall_h_nm", "auto", "Scales with Debye length λ_D (capped)"),
+        ("maxh_nm", f"{SIZES.global_nm:g} nm", "Global ceiling across all regions"),
+        ("sizes.arc_nm", f"{SIZES.arc_nm:g} nm", "Cis / trans arcs and the membrane's rim"),
+        (
+            "sizes.electrolyte_nm",
+            f"{SIZES.electrolyte_nm:g} nm",
+            "Whole electrolyte domain, lumen included",
+        ),
+        ("sizes.protein_nm", f"{SIZES.protein_nm:g} nm", "Protein solid (resolves fixed charge)"),
+        (
+            "sizes.axis_in_pore_nm",
+            f"{SIZES.axis_in_pore_nm:g} nm",
+            "Axis inside pore (high E-field)",
+        ),
+        (
+            "wall_h_nm",
+            "auto",
+            f"min({WALL_CEILING_NM:g} nm, λ_D/{DEBYE_FRACTION:g}), times size_scale",
+        ),
     ]
     for idx, (key, val, desc) in enumerate(rows):
         ry = 112 + idx * 31

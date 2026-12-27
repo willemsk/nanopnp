@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" role="img" aria-label="Comparison of 1D cutline flux against nanopnp&#x27;s two verified finite-element current routes and section bands">
-  <title>Comparison of 1D cutline flux against nanopnp&#x27;s two verified finite-element current routes and section bands</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" role="img" aria-label="Comparison of 1D cutline flux against nanopnp&#x27;s two finite-element current evaluations and section bands">
+  <title>Comparison of 1D cutline flux against nanopnp&#x27;s two finite-element current evaluations and section bands</title>
   <defs>
     <marker id="np-dual-route-current-light-arr" viewBox="0 0 7.5 7.5" refX="6.5" refY="3.75" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
       <path d="M0,0 L7.5,3.75 L0,7.5 Z" fill="#4f5563" />
@@ -11,7 +11,7 @@
   </defs>
   <rect x="1" y="1" width="918" height="338" rx="10" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
   <text x="24" y="30" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#16181d">Dual-route ionic current verification vs the 1D cutline flux trap</text>
-  <text x="24" y="48" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" text-anchor="start" fill="#4f5563">nanopnp avoids fragile 1D cutline integrals and accepts a run only when two independent finite-element routes agree species by species.</text>
+  <text x="24" y="48" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" text-anchor="start" fill="#4f5563">nanopnp avoids 1D cutline integrals and accepts a run only when two evaluations of one finite-element current agree species by species.</text>
   <rect x="24" y="66" width="280" height="204" rx="8" fill="#f6f7f9" stroke="#b4231a" stroke-width="1.3" />
   <text x="38" y="86" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="start" fill="#b4231a">Avoided: 1D cutline integral</text>
   <text x="38" y="101" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Slow convergence &amp; cut-sensitive</text>
@@ -35,26 +35,26 @@
   <rect x="430" y="140" width="60" height="56" rx="2" fill="#5b3fd6" stroke="#5b3fd6" stroke-width="1.2" fill-opacity="0.22" />
   <line x1="414" y1="140" x2="414" y2="196" stroke="#5b3fd6" stroke-width="1" stroke-linecap="round" stroke-dasharray="3 2" />
   <line x1="506" y1="140" x2="506" y2="196" stroke="#5b3fd6" stroke-width="1" stroke-linecap="round" stroke-dasharray="3 2" />
-  <text x="460" y="172" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#5b3fd6">∇χ band</text>
-  <text x="334" y="244" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#16181d">Smooth test function χ transitions 0 → 1;</text>
+  <text x="460" y="172" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#5b3fd6">∇ψ band</text>
+  <text x="334" y="244" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#16181d">Smooth indicator ψ: 1 in cis, 0 in trans;</text>
   <text x="334" y="258" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">movable between membrane faces for sections.</text>
   <rect x="616" y="66" width="280" height="204" rx="8" fill="#f6f7f9" stroke="#0f6b75" stroke-width="1.3" />
   <text x="630" y="86" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="start" fill="#0f6b75">Route B: Variational reaction flux</text>
-  <text x="630" y="101" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Weak-form boundary functional</text>
+  <text x="630" y="101" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Weak-form boundary functional (cis)</text>
   <rect x="634" y="112" width="244" height="112" rx="5" fill="#e8f3fa" stroke="#d9dce3" stroke-width="1" />
   <rect x="696" y="112" width="120" height="28" rx="2" fill="#ece7ff" stroke="#b8becb" stroke-width="1" />
   <rect x="696" y="196" width="120" height="28" rx="2" fill="#ece7ff" stroke="#b8becb" stroke-width="1" />
   <text x="648" y="172" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" font-weight="500" text-anchor="start" fill="#4f5563">cis</text>
   <text x="864" y="172" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" font-weight="500" text-anchor="end" fill="#4f5563">trans</text>
   <line x1="636" y1="116" x2="636" y2="220" stroke="#0f6b75" stroke-width="3.5" stroke-linecap="round" />
-  <line x1="876" y1="116" x2="876" y2="220" stroke="#0f6b75" stroke-width="3.5" stroke-linecap="round" />
   <text x="756" y="172" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#0f6b75">R(u, v_bc)</text>
-  <text x="630" y="244" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#16181d">Evaluates the weak-form residual on boundary</text>
-  <text x="630" y="258" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">test functions (Hughes et al. 2000).</text>
+  <text x="630" y="244" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#16181d">Evaluates the weak-form residual on the cis</text>
+  <text x="630" y="258" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">boundary&#x27;s test functions (Hughes et al. 2000).</text>
   <line x1="460" y1="270" x2="460" y2="286" stroke="#1b7043" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-dual-route-current-light-arr-ok)" />
   <line x1="756" y1="270" x2="756" y2="286" stroke="#1b7043" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-dual-route-current-light-arr-ok)" />
-  <rect x="320" y="288" width="576" height="36" rx="6" fill="#f1f3f7" stroke="#1b7043" stroke-width="1.3" />
-  <rect x="334" y="296" width="148" height="20" rx="10" fill="#ffffff" stroke="#1b7043" stroke-width="1" />
-  <text x="408" y="309.6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#1b7043">route_agreement gate</text>
-  <text x="494" y="310" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="600" text-anchor="start" fill="#16181d">Both routes must agree species by species within tolerance — else abort (exit 4).</text>
+  <rect x="320" y="288" width="576" height="42" rx="6" fill="#f1f3f7" stroke="#1b7043" stroke-width="1.3" />
+  <rect x="334" y="299" width="148" height="20" rx="10" fill="#ffffff" stroke="#1b7043" stroke-width="1" />
+  <text x="408" y="312.6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#1b7043">route_agreement gate</text>
+  <text x="494" y="306" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="600" text-anchor="start" fill="#16181d">Both must agree species by species within 0.001, else exit 4.</text>
+  <text x="494" y="321" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" text-anchor="start" fill="#4f5563">Not applied at zero bias with equal reservoirs (both are round-off).</text>
 </svg>

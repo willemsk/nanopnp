@@ -76,15 +76,14 @@ numerics:
 ```
 
 - **Omitting built-in terms:** Only *Advection* (fluid flow carrying ions) and *Body force*
-  (electrostatic forcing on the fluid) may be omitted here. All other built-in terms are either
-  mandatory or controlled by dedicated switches and correction settings (if you omit one, `nanopnp`
-  names the switch to toggle instead).
+  (electrostatic forcing on the fluid) may be omitted here. `nanopnp` refuses a list without any
+  other built-in term, and names the switch or correction setting that governs it, where one does.
 - **Adding extension terms:** Include any single term registered by an installed extension package
   ([A single term](extensions.md#a-single-term)); you can combine terms from multiple packages.
   Body-force terms require fluid flow and are inactive when `physics.flow: false`.
-- **Continuation:** Composed models solve in a single step, so set `numerics.continuation: none`.
-  Strongly charged pores may fail to converge without continuation, in which case `nanopnp` aborts
-  with a diagnostic.
+- **Continuation:** Composed models solve without a continuation ladder, so set
+  `numerics.continuation: none`. Strongly charged pores may then fail to converge, in which case
+  `nanopnp` aborts with a diagnostic.
 - **Provenance:** The manifest records all omitted and added terms under `deviations`. No benchmark
   verifies an arbitrary composed model as a whole.
 

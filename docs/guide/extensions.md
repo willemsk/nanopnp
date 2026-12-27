@@ -108,7 +108,8 @@ verified.
 
 Call `registrar.term()` to expose a standalone equation term that users can add to `pnp`, `pnp-ns`,
 or `epnp-ns` (and combine with terms from other packages) via `physics.terms`
-([Composing a model from its terms](case-files.md#composing-a-model)):
+([Composing a model from its terms](case-files.md#composing-a-model)). To offer the term of the
+example above alone, replace its `register` function with:
 
 ```python
 def register(registrar):
@@ -143,7 +144,8 @@ numerics:
   screen renders your term into the force equation (even if *Body force* is omitted) and lists all
   active forces beneath the momentum equation.
 - **Provenance:** Added and omitted terms appear under `deviations`, while the package name,
-  version, and term digest are recorded under `inputs.extensions`.
+  version, and term digest are recorded under `inputs.extensions`. No reference verifies a composed
+  model as a whole, even where each of its terms has a test.
 
 ### Correction models and wall distance
 
@@ -225,10 +227,12 @@ def register(registrar):
 Extension stages run automatically on every session walk after built-in stages and before
 session-local stages. Passing `manifest_group` (`geometry_and_mesh`, `charge`, `materials`,
 `solver`, or `stabilisation`) records the stage summary inside `manifest.json` under
-`<group>.stages.<name>` without overwriting built-in pipeline fields:
+`<group>.stages.<name>` without overwriting built-in pipeline fields. `manifest.json` writes each
+float in hexadecimal, as `{"__f__": "0x..."}`, so that it reads back exactly; `result.manifest`
+gives it as a number. An excerpt:
 
 ```json
-"solver": {"...": "...", "stages": {"resistance": {"resistance_ohm": 8.3e8}}}
+"solver": {"...": "...", "stages": {"resistance": {"resistance_ohm": {"__f__": "0x..."}}}}
 ```
 
 ## Interface versioning

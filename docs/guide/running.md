@@ -35,7 +35,7 @@ Every subcommand and flag is documented in full in the auto-generated
 | `nanopnp gui` | Launch the local browser workbench on `127.0.0.1` (requires `gui` extra; [guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
 | `nanopnp project …` | Manage workbench project folders (`new`, `import`, `embed`, `fetch`, `export`, `figure`, `data`, `adopt-runs`; [reference](../_generated/reference/cli.md#nanopnp-project)) |
 | `nanopnp model …` | Inspect, fork, tidy, and share a project's models (`list`, `users`, `stale`, `fork`, `send-back`, `tidy`, `take`, `save`, `updates`, `update`; [guide](python.md#a-projects-library-of-models), [reference](../_generated/reference/cli.md#nanopnp-model)) |
-| `nanopnp store prune` | Inspect and clean unused entries in the artefact store ([reference](../_generated/reference/cli.md#nanopnp-store)) |
+| `nanopnp store prune` | List, or with `--remove` delete, stored artefacts written under an older schema version ([reference](../_generated/reference/cli.md#nanopnp-store)) |
 | `nanopnp env` | Print version, Python path, correction data locations, licence notice, user library path, and active store |
 
 **Command-line flags never alter the physics.** Flags only control output locations (`--store`,

@@ -50,7 +50,7 @@ For the YAML equivalent (`physics.terms`), see
 
 ### Unverified terms
 
-An *Unverified* badge beside an equation or chip marks a term without a linked analytic benchmark
+An *Unverified* badge beside an equation or chip marks a term that no analytic test case verifies
 (active terms without a dedicated equation appear under *Terms not verified*). No reference
 verifies a composed model as a whole, even when every individual term is verified.
 
@@ -62,7 +62,8 @@ the project's `inputs/` folder:
 - Upload a custom file with *From this computer…*, or click *Clone* to copy the active set into the
   project (active corrections automatically switch to the cloned set).
 - Project-owned parameter files are editable in the *Text* box (including comments); leaving the
-  box validates and saves changes as an undoable step (invalid YAML is rejected with a diagnostic).
+  box saves changes as an undoable step. A text that the parameter file reader refuses is not
+  saved, and its message says why.
 - Open the collapsed *Parameter set* summary table to inspect ions, solvent, temperature, fitted
   concentration range, and solid permittivities.
 - Use *All corrections* or *No corrections* to toggle every correction together. New physics models

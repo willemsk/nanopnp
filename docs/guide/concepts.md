@@ -19,27 +19,29 @@ what was solved. See [Case files](case-files.md) for details.
 ![End-to-end nanopnp pipeline from structure, profile, or mesh to solved quantities with content-hashed caching and verification gates](../assets/figures/pipeline-overview-light.svg#only-light)
 ![End-to-end nanopnp pipeline from structure, profile, or mesh to solved quantities with content-hashed caching and verification gates](../assets/figures/pipeline-overview-dark.svg#only-dark)
 
-The full pipeline consists of twelve stages covering structure preparation, meshing, fixed-charge
-deposition, solving, and post-processing. Depending on how you supply your geometry, `nanopnp`
-enters the pipeline at the appropriate stage and skips everything upstream:
+The full pipeline consists of twelve numbered stages covering structure preparation, meshing,
+fixed-charge deposition, solving, and post-processing. Every run first validates the case (stage 9,
+`case`). It then enters the pipeline according to how you supply the geometry, and skips the
+geometry stages upstream:
 
-- **Protein structure (`structure:`):** starts at stage 1 (`structure`).
-- **Pre-extracted pore profile (`inputs.profile`):** starts at stage 5 (`region`).
-- **Idealised pore (`geometry.pore`) or external mesh (`inputs.mesh`):** enters at stage 6 (`mesh`),
-  after validating the case configuration.
+- **Protein structure (`structure:`):** stage 1 (`structure`).
+- **Pore profile (`inputs.profile`) or idealised pore (`geometry.pore`):** stage 5 (`region`).
+- **External mesh (`inputs.mesh`):** stage 6 (`mesh`).
+
+The table lists the stages in the order they run, which differs from their numbering.
 
 | Stage | Name | What it produces |
 |---|---|---|
-| 1 | `structure` | Aligned protein assembly (PDB/mmCIF and optional MD trajectory) with the Cₙ symmetry axis placed along `r = 0` |
-| 7a | `protonation` | Per-frame atomic partial charges and radii from PDB2PQR/PROPKA or `inputs.pqr` (runs right after stage 1 so pH changes propagate into the density map and mesh) |
+| 9 | `case` | Validated, resolved case configuration |
+| 1 | `structure` | Aligned protein assembly (PDB/mmCIF and optional MD trajectory): frames superposed, and the Cₙ symmetry axis found and placed along `r = 0` |
+| 7a | `protonation` | Per-frame atomic partial charges and radii from PDB2PQR/PROPKA or `inputs.pqr` (before the density map, so pH changes reach the mesh) |
 | 2 | `density` | 3D atomic density map smeared with van der Waals Gaussian kernels and averaged across frames |
 | 3 | `symmetry` | Azimuthally averaged `(r, z)` density map with Cₙ symmetry variance metrics |
-| 4 | `contour` | Conditioned, gate-verified 2D pore profile (`nanopnp/profile/v0.5`) extracted at the chosen isolevel |
-| 5 | `region` | Model-frame domain assembly shifting the membrane midplane to `z = 0` and attaching the lipid bilayer and hemispherical reservoirs |
+| 4 | `contour` | Conditioned 2D pore profile (`nanopnp/profile/v0.5`) at the chosen isolevel, checked against the largest sphere that fits along the pore axis |
+| 5 | `region` | Model-frame domain with the membrane midplane at `z = 0`, the lipid bilayer and hemispherical reservoirs attached, and the protein–membrane junction checked |
 | 6 | `mesh` | Loaded or generated 2D-axisymmetric finite-element mesh verified by element-quality and wall-resolution gates |
 | 7b | `charge` | Fixed-charge density and dielectric fields projected onto the mesh, verified for charge conservation |
 | 8 | `materials` | Concentration- and wall-dependent electrolyte correction functions |
-| 9 | `case` | Validated, resolved case configuration (checked up front before meshing or solving begins) |
 | 10 | `solve` | Converged steady-state finite-element solution obtained via continuation |
 | 11 | `qoi` | Scalar quantities of interest (ionic current, conductance, transport numbers, electro-osmotic flow) |
 | 12 | `report` | Optional exported 2D spatial fields (XDMF/HDF5 or VTU) |
@@ -79,8 +81,9 @@ Each completed run writes three files into its run directory:
   and any deviations from the validated model (see [Provenance and deviations](provenance.md)).
 
 If a case references custom electrolyte correction files by path, `nanopnp` also copies each file
-verbatim into a `corrections/` subdirectory inside the run directory so the run remains
-self-contained.
+verbatim into a `corrections/` subdirectory inside the run directory, so you can edit the original
+without affecting the run. Other inputs are recorded by path and hash, not copied, and
+`nanopnp reproduce` refuses to run if one has moved or changed.
 
 Run records are versioned by schema. Prior to `v1.0`, records written by an older incompatible
 version are refused rather than silently migrated; re-run the case to generate a current record.
@@ -90,8 +93,8 @@ version are refused rather than silently migrated; re-run the case to generate a
 Whenever a numerical or physical issue could silently corrupt a result, `nanopnp` enforces a hard
 **gate** and aborts the run rather than returning suspect numbers. Built-in gates check element
 quality, non-negative radial coordinates, fixed-charge conservation, ion concentration positivity
-at every Newton step, steric packing limits, and agreement between the two independent ionic-current
-extraction routes.
+at every Newton step, steric packing limits, and agreement between the two ionic-current extraction
+routes.
 
 When a gate fails, `nanopnp` exits with code `4` and reports the gate name, the offending value,
 and its spatial location (see [Running and exit codes](running.md)).

@@ -57,9 +57,9 @@ compiler.
 
 === "Codespaces / Dev Container"
 
-    To try `nanopnp` with zero local setup, open the repository in
-    [GitHub Codespaces](https://codespaces.new/willemsk/nanopnp) or a VS Code Dev Container using
-    the repository's `.devcontainer/` configuration.
+    Open the repository in [GitHub Codespaces](https://codespaces.new/willemsk/nanopnp), or in a
+    VS Code Dev Container (which needs Docker). Both set up the environment from `.devcontainer/`,
+    so prefix commands with `uv run`. Neither builds the workbench front end.
 
 ### Optional extras
 
@@ -68,7 +68,7 @@ on your workflow:
 
 | Extra | What it adds |
 |---|---|
-| `structure` | Build geometries and charge fields from PDB/mmCIF structures or MD trajectories ([Structures and trajectories](guide/structures.md)) |
+| `structure` | Build geometries and charge fields from PDB/mmCIF structures, optionally with MD trajectories ([Structures and trajectories](guide/structures.md)) |
 | `gui` | Launch the local browser workbench (`nanopnp gui`; [The workbench](guide/workbench.md)) |
 | `plot` | Generate Matplotlib figures with `nanopnp plot` and the Python API ([Outputs and quantities](guide/outputs.md#figures)) |
 | `notebook` | Run the [interactive marimo notebooks](guide/notebooks.md) and the workbench's *Open in Marimo* (includes `plot`) |
@@ -94,11 +94,11 @@ If you installed `gui` and `structure`, you can also verify all native dependenc
 
 ## Your first simulation
 
-Every interface—the browser workbench, the command line, and the Python API—drives the exact same
-solver core, case schema, content-hashed store, and provenance manifest:
+Every interface—the browser workbench, the command line, and the Python API—drives the same solver
+core and uses the same case schema, store format, and provenance manifest:
 
-![Three nanopnp entry points—browser workbench, CLI/YAML, and Python API—sharing one solver core and artefact store](assets/figures/entry-points-light.svg#only-light)
-![Three nanopnp entry points—browser workbench, CLI/YAML, and Python API—sharing one solver core and artefact store](assets/figures/entry-points-dark.svg#only-dark)
+![Three nanopnp entry points—browser workbench, CLI/YAML, and Python API—sharing one solver core and store format](assets/figures/entry-points-light.svg#only-light)
+![Three nanopnp entry points—browser workbench, CLI/YAML, and Python API—sharing one solver core and store format](assets/figures/entry-points-dark.svg#only-dark)
 
 <div class="grid cards" markdown>
 
@@ -115,8 +115,8 @@ solver core, case schema, content-hashed store, and provenance manifest:
 
     ---
 
-    Copy `examples/01-quickstart/` from the repository and run three commands (`run`, `inspect`,
-    `reproduce`) on an idealised cylindrical pore.
+    Copy `examples/01-quickstart/` from the repository and, from inside that directory, run three
+    commands (`run`, `inspect`, `reproduce`) on an idealised cylindrical pore.
 
     [:octicons-arrow-right-24: Run Example 01](_generated/examples/01-quickstart.md)
 
@@ -142,12 +142,14 @@ Every run produces two sets of files:
   its content hash. Re-running the same case—or a new case that shares upstream stages such as a
   mesh or charge map—reuses cached stages automatically.
 - **The run directory** (`--run-dir`, defaulting to `runs/<name>-<hash>/` inside the store) holds
-  three self-contained files describing the run: `manifest.json`, `case.yaml`, and `run.json`. The
-  hash covers both the case file and the contents of all referenced inputs, so regenerating a mesh
-  at the same path creates a distinct run directory rather than overwriting an older result.
+  `manifest.json`, `case.yaml`, and `run.json`, plus copies of any custom correction files. Other
+  inputs are recorded by path and hash, not copied. The `<hash>` covers both the case file and the
+  contents of all referenced inputs, so regenerating a mesh at the same path creates a distinct run
+  directory rather than overwriting an older result.
 
 Use `nanopnp inspect <run-dir>` to review a completed run, and `nanopnp reproduce <run-dir>` to
-re-solve it from scratch and verify every reported quantity.
+re-solve it from scratch and verify every reported quantity. `reproduce` refuses to run if an input
+file has moved or changed.
 
 To create standalone idealised pores or meshes from the command line, run
 `nanopnp geometry cylinder --help` and `nanopnp mesh --help` (see [Meshes](guide/meshes.md)).

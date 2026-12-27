@@ -40,8 +40,7 @@ Reloading the browser tab automatically reopens the route at the first incomplet
    reservoirs, and generate the finite-element triangulation ([Continuum](continuum.md)).
 4. **Set the salt concentration.** Keep the default 0.15 M or enter another concentration within
    the fitted validity range shown on the card ([Physics](physics.md#electrolyte)).
-5. **Set the applied bias.** Enter a nonzero voltage (at 0 V on symmetric reservoirs, no net
-   current flows to compute conductance).
+5. **Set the applied bias.** Enter a nonzero voltage: at 0 V the conductance I/V is undefined.
 6. **Start the solve.** Click *Run study*. A full protein pore at default mesh resolution can take
    tens of minutes; the solve continues in the background even if you close the browser tab.
 7. **Monitor progress.** Watch progress in the bottom queue while continuing to work in the

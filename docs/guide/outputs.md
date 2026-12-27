@@ -32,20 +32,19 @@ negative biases.
 
 ## Dual-route current verification
 
-![Comparison of 1D cutline flux against nanopnp's two verified finite-element current routes and section bands](../assets/figures/dual-route-current-light.svg#only-light)
-![Comparison of 1D cutline flux against nanopnp's two verified finite-element current routes and section bands](../assets/figures/dual-route-current-dark.svg#only-dark)
+![Comparison of 1D cutline flux against nanopnp's two finite-element current evaluations and section bands](../assets/figures/dual-route-current-light.svg#only-light)
+![Comparison of 1D cutline flux against nanopnp's two finite-element current evaluations and section bands](../assets/figures/dual-route-current-dark.svg#only-dark)
 
-`nanopnp` extracts every species' ionic current through **two independent finite-element routes**:
-a domain-indicator functional and a variational reaction flux
-([Hughes et al. (2000)][hughes2000]). Both routes must agree species by species within tolerance
-before a result is accepted. If they disagree, `nanopnp` aborts with exit code `4` rather than
-reporting an untrustworthy current. Both values and their relative discrepancy are stored under
+`nanopnp` computes every species' ionic current **two ways**: a domain-indicator functional and a
+variational reaction flux ([Hughes et al. (2000)][hughes2000]). Both are the same integral, so
+their agreement checks the implementation and the solve. Both must agree species by species within
+tolerance before a result is accepted. If they disagree, `nanopnp` aborts with exit code `4` rather
+than reporting an untrustworthy current. Both values and their relative discrepancy are stored under
 `route_agreement`.
 
-Because this check is relative, an exactly zero bias on symmetric reservoirs (where true current is
-zero and both routes return floating-point noise) will fail—use a small nonzero bias instead. Under
-unequal reservoirs, a nonzero diffusion/electrode current flows even at zero bias, so `bias_V: 0`
-works cleanly there (see below).
+At zero bias between equal reservoirs both routes return round-off, so the check is skipped and
+`conductance_S` and `transport_number` are `null`. Under unequal reservoirs a current flows even at
+zero bias, so the check applies there (see below).
 
 `nanopnp` intentionally avoids integrating flux across a 1D cross-section cut: on continuous
 finite-element spaces, cutline flux integrals converge slowly and depend sensitively on where the
@@ -67,7 +66,7 @@ from nanopnp.api.results import RunData
 run = RunData.open("run")
 found = run.section_currents()  # nine evenly spaced sections between membrane faces
 print(found.span_nm, found.z_nm, found.total_A)
-print(found.departure(run.record.quantities))  # max relative departure across species
+print(found.departure(run.record.quantities))  # largest gap over the largest species current
 ```
 
 Pass custom axial positions as `section_currents([z1_nm, z2_nm])` (and `store=` for a non-default
@@ -224,8 +223,8 @@ $ nanopnp project data my-project potential-map --out potential.vtu
   naming the runs, column header, and sample rows) or NPZ (matching columns plus a JSON `header`
   array). Maps export as NPZ or as VTU on the run's finite-element mesh for ParaView. All values
   use SI units under their stored keys, with positions in nanometres. Two-run difference maps export
-  `[z, r]` arrays on adaptive cells (`r_nm`/`z_nm` centres and `r_edges_nm`/`z_edges_nm` cell
-  edges for integration).
+  `[z, r]` arrays on non-uniform cells, smaller over the pore (`r_nm`/`z_nm` centres and
+  `r_edges_nm`/`z_edges_nm` cell edges for integration).
 
 In Python, call
 `project.results.export_figure(group, path, width_mm=None, dpi=None, positive="blue")` and

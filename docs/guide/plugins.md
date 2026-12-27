@@ -100,29 +100,30 @@ def register(registrar):
 ```
 
 - **Suites (`PluginSuite(id, title, group, icon, kind=None)`):**
-  - `id` must be your plugin's name or `<plugin>-<noun>`.
-  - `group` places the suite either among the model-building suites (`"build"`) or the
-    execution/analysis suites (`"use"`).
-  - `icon` names a built-in workbench icon or an `.svg` file in your static folder (tinted to match
-    the active text colour), and `kind` identifies the item type the suite edits.
-  - Installed plugin suites appear after the built-in suites in the suite bar, ordered by package
-    and name. The first three receive shortcuts `Ctrl+Alt+7` to `Ctrl+Alt+9`, and every suite is
-    registered under **Go** and in the command palette as `app:suite-<id>`.
+    - `id` must be your plugin's name or `<plugin>-<noun>`.
+    - `group` places the suite either among the model-building suites (`"build"`) or the
+      execution/analysis suites (`"use"`).
+    - `icon` names a built-in workbench icon or an `.svg` file in your static folder (tinted to match
+      the active text colour), and `kind` identifies the item type the suite edits.
+    - Installed plugin suites appear after the built-in suites in the suite bar, ordered by package
+      and name. The first three receive shortcuts `Ctrl+Alt+7` to `Ctrl+Alt+9`, and every suite is
+      registered under **Go** and in the command palette as `app:suite-<id>`.
 - **Project item types (`PluginKind(kind, title, one, more, icon, suite, add="app:new-item", managed=True, model=None, template={})`):**
-  - Name `kind` as `<plugin>:<noun>`. Each item is stored in the project as
-    `plugins/<plugin>/<noun>/<name>.yaml`, initialised from `template` with its `name` set.
-  - In the project tree, the branch is headed by `title`, uses `one` / `more` for singular/plural
-    counts, and attaches a `+` button running `add` (pass `add=None` to omit `+`). Setting
-    `managed=True` adds *Clone…*, *Rename…*, and *Delete…* to each item's context menu. Clicking an
-    item opens it in its `suite`.
+    - Name `kind` as `<plugin>:<noun>`. Each item is stored in the project as
+      `plugins/<plugin>/<noun>/<name>.yaml`, initialised from `template` with its `name` set.
+    - In the project tree, the branch is headed by `title`, uses `one` / `more` for singular/plural
+      counts, and attaches a `+` button running `add` (pass `add=None` to omit `+`). Setting
+      `managed=True` adds *Clone…*, *Rename…*, and *Delete…* to each item's context menu. Clicking an
+      item opens it in its `suite`.
 - **Validating items:** Pass a validator callable in `model` (such as a Pydantic model's
-  `model_validate`) that raises an error on invalid payloads. The workbench writes the exact body
-  returned by your handler rather than the validator's return value, and lists missing or invalid
-  items in the **Problems** panel.
+  `model_validate`) that raises an error on invalid payloads. The workbench writes the body you pass
+  to `write()` (with its `name` set) rather than the validator's return value, and lists missing or
+  invalid items in the **Problems** panel.
 - **Reading and writing items:** In Python handlers, use `context.project.plugin_items`:
   `read(kind, name)` returns the item body, `write(kind, name, body)` replaces it, and `new`,
-  `clone`, `rename`, and `delete` mirror the tree menu. Each operation validates against `model`
-  and rejects unregistered kinds. Project undo and project export cover plugin items automatically.
+  `clone`, `rename`, and `delete` mirror the tree menu. `new`, `clone`, `rename`, and `write` check
+  the body with `model`; `read` and `delete` do not. All of these reject a kind that no installed
+  plugin registers. Project undo and project export cover plugin items automatically.
 - **Projects opened without your plugin:** Existing plugin item files remain intact on disk and are
   still included when exporting the project, but the workbench hides them until the plugin is
   reinstalled.
@@ -137,7 +138,7 @@ def register(registrar):
   the default `"user"` scope, and set `applies` to `"at once"` (default), `"next run"`, or
   `"next start"`. Read values in Python with `context.setting(name)` and in the browser with
   `workbench.settings.get("<plugin>.<name>")` (or subscribe via `workbench.settings.on(listener)`).
-- **Glossary terms (`terms=[PluginTerm(name, definition)]`):**
+- **Glossary terms (`terms=[PluginTerm(name, meaning)]`):**
   Appends entries to the Help glossary under ID `<plugin>:<slug>` (where `<slug>` is the lowercase
   hyphenated name), linkable from views via `workbench.term("example:example-note", "notes")`.
 - **Staged in-memory state (`holders=[PluginHolder(name, title, kind, held, hold)]`):**
@@ -182,9 +183,9 @@ context.queue(f"Count {name} to {most}", work, item=item, tool="example:note")
 Both `context.send(channel, data)` (from any handler) and `job.send(channel, data)` (from a job
 thread) publish JSON payloads (up to 1 MB) on a plugin-scoped channel `<plugin>:<name>`. Browser
 views subscribe via `workbench.server.stream(channel, listener)`, which returns an unsubscribe
-function. If a browser tab falls more than 1,000 messages behind, older stream messages are dropped
-(though topic change notifications are never dropped), so use streams for live display only and
-persist durable state in project files.
+function. While a browser tab has 1,000 or more events waiting, new stream messages are not sent to
+it (topic change notifications still are), so use streams for live display only and persist durable
+state in project files.
 
 ## Uploading files from the user's computer
 
@@ -214,8 +215,10 @@ cancels the upload and rejects with `AbortError`.
 ## Error handling and isolation
 
 - **Python registration failures** (import errors, exceptions, or duplicate names) abort `nanopnp`
-  with exit code `3`, just like any extension ([Extensions](extensions.md)). Collisions with
-  reserved workbench names (`about`, `frame`, `app`, `workspace`) fail when `nanopnp gui` starts.
+  with exit code `3`, just like any extension ([Extensions](extensions.md)). A name that the
+  workbench uses fails when `nanopnp gui` starts: its own plugins (`about`, `analysis`, `console`,
+  `continuum`, `library`, `meso`, `molecular`, `physics`, `study`, `views`) and `frame`, `app`, and
+  `workspace`.
 - **Front-end failures** (missing files, mismatched API version, evaluation errors, or an
   `activate()` call that throws or exceeds 10 seconds) are isolated: the workbench unloads the
   offending plugin, displays its error reason in the plugin list and browser console, and continues

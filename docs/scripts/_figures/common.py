@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from html import escape
 from typing import Literal
+
+# Monospace fallback fonts draw small Greek as Latin (eta as n, chi as x).
+_GREEK = re.compile("[\u0370-\u03ff]")
 
 FONT_SANS = (
     "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', "
@@ -176,7 +180,7 @@ def text_el(
     mono: bool = False,
 ) -> str:
     """Return a styled SVG text element."""
-    font = FONT_MONO if mono else FONT_SANS
+    font = FONT_MONO if mono and not _GREEK.search(content) else FONT_SANS
     return (
         f'  <text x="{fmt(x)}" y="{fmt(y)}" font-family="{font}" font-size="{fmt(size)}" '
         f'font-weight="{weight}" text-anchor="{anchor}" fill="{fill}">'
