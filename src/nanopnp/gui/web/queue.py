@@ -153,7 +153,7 @@ class Entry:
 def _own(entry: Entry) -> None:
     # A copy moved would leave the queue's own entry as it was, and nothing would say so.
     if entry.copied:
-        raise ValueError(f"{entry.label} is a copy, and not the queue's own entry")
+        raise InvalidValueError(f"{entry.label} is a copy. Give the queue's own entry.")
 
 
 @dataclass(frozen=True)

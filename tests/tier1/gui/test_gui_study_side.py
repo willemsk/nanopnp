@@ -629,7 +629,7 @@ def test_study_side_cancel_ends_the_queues_own_entry(bench: Bench) -> None:
     assert entry.word == "stopped"
     copied = queue.snapshot()[-1]
     for move in (lambda: queue.drop(copied), lambda: queue.set(copied, "done")):
-        with pytest.raises(ValueError, match="is a copy"):
+        with pytest.raises(InvalidValueError, match="is a copy"):
             move()
 
 
