@@ -329,9 +329,11 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
    > 47 ms where the empty page's takes 32, and the charge map's redraw 122 ms at the median and 1,548 ms at the 95th
    > percentile ([the audit](../../design/audit/wp8.15.json), `after`).
 
-   > **Outcome (WP8.19), not finished — measured on the card on 27 December 2026, and not met yet.** The drag takes
-   > 29.5 ms, the zoom 46.9 ms and the redraw 814.5 ms at the 95th percentile. The empty page's zoom was timed 16 ms
-   > short, and the redraw is fixed since; a further run on the card checks both (REV-258).
+   > **Outcome (WP8.19) — met on the card, on 27 December 2026.** At the 95th percentile the drag takes 28.8 ms and the
+   > charge map's redraw 92.8 ms. The zoom takes 46.3 ms where the empty page's takes 45.3, so it is reported and gates
+   > nothing. The drag and the zoom were drawn through Vulkan and the redraw through OpenGL, because through Vulkan the
+   > browser takes the molecule's graphics context (REV-8.19-6). A first run that day had found the redraw at 814.5 ms and
+   > the empty page's zoom timed 16 ms short; both were mended before this one (REV-258).
 8. **Every number shown is the library's**: a probe, a cut, a table's and the pointer's value equal its read within
    10⁻¹² (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table and WP8.21 to the pointer's
    value, at each package that shows one; QR-13 by review.
