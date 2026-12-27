@@ -33,6 +33,8 @@ DEFERRABLE: frozenset[str] = frozenset(
         "gemmi",
         "gmsh",
         "matplotlib",
+        # Pillow, which matplotlib depends on, so the plot extra installs it.
+        "PIL",
         # The console extra's IPython, and traitlets, which IPython installs and configures with.
         "IPython",
         "traitlets",
