@@ -334,7 +334,8 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
 11. **REV-274's five details are shown**, and each review item the phase owns is fixed or ruled (§8.4.6).
 12. **The guide is whole**: each suite, the route, the composer, the install and the plugin page, in the strict
     build (VER-45).
-13. **Tiers 1 and 2 pass on Linux, macOS and Windows** on the close's own run (AY4).
+13. **Tiers 1 and 2 pass on Linux, macOS and Windows** on the close's own run (AY4). For v0.9.0, macOS is waived where
+    GitHub gives no machine (RUL-8.19-11).
 14. **The audit is folded in** (RUL-P8.4-1): each finding of [the ledger](audit-ledger.md) is fixed in its package or
     dropped by the author's ruling, walked by review at WP8.16 and at the close. A line still open is carried as a
     review item on the author's word.
@@ -429,7 +430,8 @@ the marks below are the later takes where one was made (the audit's `after_the_s
 - K1, K2, `cut`, `words`, K3 and K11 on the other 145 states, and C1, C2, K7, P2, the redraw and the empty page's
   control in software: `e503172a5`, the speed marks alone on the machine. Continuum's keys missed one action at their
   first take, beside three other measures, and met alone: the script checked a build before it had ended (mended in
-  `68a3d09eb`). Since `e503172a5` no file under `web/` has changed, and under `src/` only the text of two log lines.
+  `68a3d09eb`). Since `e503172a5` no file under `web/` has changed, and under `src/` only the text of two log lines
+  and the refusal of a damaged structure file.
 - Not taken again: the card's measure, P1, P3, the bytes, the cold views, the big project and the shared views' C3.
 
 A number that only a record holds names its record. The three platforms ran at the ship (criterion 13;
@@ -570,10 +572,10 @@ A number that only a record holds names its record. The three platforms ran at t
 
 - **The review items** (§8.4.6). None is open. Seventeen items that this phase raised go to `/np-plan project`:
   REV-8.12-7, REV-8.14-3, REV-8.16-4, REV-8.18-1, REV-8.19-2, REV-8.19-4 to REV-8.19-6, REV-8.19-8 to REV-8.19-12, the
-  screen faults found at the ship, REV-8.19-13, one test's run that did not start on Windows, whose cause is unexplained,
-  REV-8.19-14, two faults in reading a damaged trajectory, REV-8.24-3 and REV-8.26-2.
-  REV-8.19-1 waits for Phase 11, REV-8.05-2 for Phase 10, REV-p945-1 for the first change that shows a WebGL view in the
-  bottom panel, and REV-p1090-1 for the author.
+  screen faults found at the ship, REV-8.19-13, one test's run that sometimes does not start on Windows, whose cause is
+  unexplained, REV-8.19-14, two faults in reading a damaged trajectory, REV-8.24-3 and REV-8.26-2. REV-8.19-1 waits for
+  Phase 11, REV-8.05-2 for Phase 10, REV-p945-1 for the first change that shows a WebGL view in the bottom panel, and
+  REV-p1090-1 for the author.
 
 - **PARDISO against UMFPACK** (`docs/project/speed-up.json`, `pardiso`; a run of WP7.16, which this phase did not run
   again). The file gives no speed-up. Its `pardiso` run names a processor at 2.30 GHz and this ship's `whole` run one at
@@ -641,7 +643,7 @@ A number that only a record holds names its record. The three platforms ran at t
     are `deferred` to the project's re-plan by the main session's choice, open to the author's change.
 12. Met by VER-45, the strict build of the guide, which passed at the ship in run 52130133838.
 13. Met: Tiers 1 and 2 pass on Linux, macOS and Windows, in run 52130133838 on `bdac41e88`. The close's pull request is
-    made ready only once they pass again on its grouped head.
+    made ready only once they pass again on its grouped head, macOS waived where GitHub gives no machine (RUL-8.19-11).
 14. Met: the ledger's walk, above.
 15. Met: 802 and 1,228 px, above.
 16. Met: the bytes above, and VER-103 (w)'s camera tests for the molecule.
