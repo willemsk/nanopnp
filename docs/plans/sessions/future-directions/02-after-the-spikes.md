@@ -58,6 +58,7 @@ Each question was put with its options and a recommendation; the answer is quote
 | A12 | The author's citrate, phosphate and Bis-Tris propane carry several protons, which Spike 5c's equations do not cover. How is `fd-7` scoped? | "One-proton buffers first" | Acetate, Tris, HEPES and MES. Whether the equations are extended to several protons is decided on its result. |
 | A13 | The force-field scouting is a reading study, and `/np-spike` is for questions that a run settles. How is it done? | "Reading study, then decide" | A sourced note from full-text reading, outside the spike workflow. It names the runs that could follow, and the author decides on them. |
 | A14 | The first literature check read abstracts only. Is it enough to start the first spikes? | "Full-text check first" | No spike starts until the nearest works have been read in full and each claim of novelty is confirmed or dropped. |
+| A15 | The reading study on force fields recommends three short runs and no calibration (27 December 2026). What follows? | "Go for a calibration" | One full spike, `fd-11`: the three runs, and then the fit of the binding between the ions and the charged groups of a protein, on a published set of ions. The author approved its brief on the same day. |
 
 The author also named the buffer families of the PlyAB and FraC pH series and the ClyA
 measurements: Tris or Bis-Tris propane; citrate or acetate; HEPES, MES or phosphate. The
@@ -76,8 +77,8 @@ concentrations were not given.
 | 7, a measured quantity that tells the models apart | Open; `fd-8` informs it. By `fd-6` a single reversal potential with a fitted charge is not enough: it needs the charge from elsewhere, or several salts fitted together, which is untested. The candidates are the reversal potential of a charged pore, the conductance at low salt, where the coupled-flux model carried 6.4% more current at 0.1 M (Spike 5b), and a measured flow |
 | 8, the cost limit | Answered (A5) |
 | 9, the wall distance on coarse meshes | Answered (A4) |
-| 10, the source of viscosity and friction | Answered (A5) where measurements exist. The 19% missing from the simulated viscosity and the friction inside a double layer stay open; the reading study names the runs that could settle them |
-| 11, the charges of a simulated wall | Open. The reading study informs it, and the test on a wall that resembles a protein remains to be run |
+| 10, the source of viscosity and friction | Answered (A5) where measurements exist. The 19% missing from the simulated viscosity and the friction inside a double layer stay open; [the reading study](03-force-fields.md) names a run that could settle the first, and `fd-11` makes it (A15) |
+| 11, the charges of a simulated wall | Open. By [the reading study](03-force-fields.md) the ions and the charged groups have to be scaled together, and an applied field has to be corrected for the scaling. The factor is not settled. `fd-11` tests one consistent set and calibrates it (A15) |
 
 ## Follow-up work
 
@@ -96,16 +97,17 @@ whether a spike waits for an unread work.
 author approves and models that the author chooses for it (`RUL-p1090-1` to `RUL-p1090-7`). The
 identifiers and sizes below are suggestions for those briefs. The pairs are `fd-6` beside `fd-7`,
 then `fd-8` beside `fd-9`, then `fd-10` beside the reading study. `fd-6`, `fd-7` and `fd-9` are
-done, so the reading study can start beside `fd-8`. `fd-8` needs the result of
-`fd-6`; the others are independent.
+done, and the first version of the reading study was written beside `fd-8`. `fd-8` needs the result
+of `fd-6`; the others are independent. The author added `fd-11` on 27 December 2026 (A15).
 
 | Spike | Question | Suggested size | What its answer decides |
 |---|---|---|---|
 | `fd-6`, reversal potential and reciprocity | On a charged, selective cylinder between unequal reservoirs: by how much do the reversal potentials of ePNP-NS, the consistent model and the coupled-flux model differ, and is the difference larger than the error of a few millivolts that comes from using concentrations for activities (`specification/04-physics.md`, the NOTE on the electrodes' term)? For small perturbations about one equilibrium: is the matrix of the responses of current, flow and salt flux to a bias, a pressure difference and a salt difference symmetric, and by how much does ePNP-NS break the symmetry? Does a rounded rim remove the trend of the residual flow? | Full (A11) | Decision 7: which of the reversal potential, the conductance at low salt and the flow can tell the models apart. The test of A3 for the residual flow. The symmetry is expected to hold by construction in the two new models, where it then serves as a verification test for Wave 1; the size of its violation in ePNP-NS is a result for the paper. |
 | `fd-7`, the buffer's regime | For acetate, Tris, HEPES and MES (A12), over concentration, pH, bias and the pore's length: where do solves with explicit reactions and with the two-equation reduction agree, and where not? | Light | Decision 3 for one-proton buffers, and whether the equations are extended to several protons for citrate, phosphate and Bis-Tris propane. Whether a buffer out of equilibrium belongs in the paper. |
-| `fd-8`, ClyA with the coupled-flux model | Does the coupled-flux model converge on ClyA with its fixed charge, and at what cost? How do its conductance and its selectivity compare with ePNP-NS and with the measured values, and how much does its flow differ from that of ePNP-NS? | Full | Decision 7 on a real pore. The first run of the coupled-flux model on the charged pore, and the first comparison with measurement. The paper's main results. |
+| `fd-8`, ClyA with the coupled-flux model | Does the coupled-flux model converge on the crystal structure of ClyA (2WCD) with its fixed charge, and at what cost? By how much do its current, its reversal potential and its flow differ from those of ePNP-NS, and is that more than the errors of the solves? | Full | Decision 7 on a real pore. The first run of the coupled-flux model on the charged pore. It compares the models with each other alone; the comparison with measurement follows once the reference data are there. The author approved the brief on 27 December 2026, and it is running. |
 | `fd-9`, the mixture rule | Which single concentration (the ionic strength or another) best predicts the measured viscosity and conductivity of mixed salts from the single salts? No solve is needed. | Light | Decision 4. |
 | `fd-10`, the charge-sensitivity map | Does one adjoint solve per quantity on ClyA give the sensitivity of current, selectivity and flow to every atomic charge, in agreement with finite differences for a sample of residues? | Light | The cost and form of `FR-47` for Phase 9's plan, and the first step of the mutagenesis funnel. Its novelty is unchecked (A10). |
+| `fd-11`, the binding of ions to charged groups | Does one consistent model, with the ions and the groups scaled together, give the measured osmotic coefficients of salts that stand for a protein's carboxylate, ammonium and guanidinium groups, with or without one fitted contact distance for each pair? Does the choice change the current and the flow along a wall that resembles a protein? | Full (A15) | Decision 11, and whether the friction at a protein's wall (Mode B) can be planned on such simulations. It takes the viscosity method of decision 10 with it. It needs rented GPUs and the author's credential for them. The author approved the brief on 27 December 2026, and it is running. |
 
 Five points belong in the briefs.
 
@@ -129,13 +131,13 @@ Five points belong in the briefs.
   Miller's rule of 1967, which combines each ion's own transport coefficients and gives no single
   concentration (the full-text check, below).
 
-**The reading study on force fields (A8, A13).** It is no spike. From full texts it reports what
-the published models fitted to transport, the polarisable ones and the machine-learned ones reach
-for NaCl and KCl, and what a calibration of ions and charged protein groups together would need
-in simulations and in data. It cannot explain the 19% missing from Spike 4's viscosity, nor
-replace the test on a wall that resembles a protein. It names these as the runs that could
-follow: the viscosity method on a liquid of known viscosity, and a protein-like wall with whole
-and with scaled charges. The author then decides on a calibration and on those runs.
+**The reading study on force fields (A8, A13).** It is no spike. Its second version, of 27 December
+2026, is [03-force-fields.md](03-force-fields.md): what published force fields reach for NaCl and KCl,
+what they do in a protein pore, and what a calibration of ions and charged protein groups together would
+need. It recommends no calibration and three short runs, of about 90 compute units together: on the
+viscosity method, on the charge of a carboxylate group against measured osmotic coefficients, and on the
+current and the flow along a wall that resembles a protein. The author chose to go on to a calibration
+of the binding after them (A15), which is `fd-11`.
 
 Each spike's outcome is added here as one row once its verdict is confirmed (step 11 of
 `/np-spike`).
@@ -376,32 +378,8 @@ al.* hold no table of a transport property.
   beside it, 0.3691, requires. Woolf and Harris (1978) tabulate the same from 0.01 to 3.0 M as
   velocity correlation coefficients, with a correction in Miller (1981, footnote 27). Agnew's
   thesis (1975) holds no such table for NaCl or KCl in the parts read.
-- **The reading study on force fields.** The check read its sources, and these findings go into
-  its note. Of three further parametrisations, Reiser *et al.* (2014) alone fit to a transport
-  property, the ions' self-diffusion in SPC/E water, and they compute the conductivity by
-  Green–Kubo with the cross-correlations (pp. 5 and 10). Wheeler and Newman (2004) adjusted
-  ions in SPC/E water to the density and to the cation's transport number, and compute the
-  Stefan–Maxwell coefficients by Green–Kubo and by a non-equilibrium method, which agree with
-  each other and not with measurement. Deublein *et al.* (2012) fit to the
-  density alone. Mamatkulov and Schwierz (2018) predict the diffusion afterwards, corrected for
-  the size of the box and rescaled by the ratio of the viscosity of TIP3P water to the measured
-  one (pp. 4 and 7). Three published viscosities of TIP4P/2005 water, 0.83 ± 0.05 mPa s at 300 K (Tazi *et
-  al.*, 2012, Table II) and 0.85 ± 0.05 and 0.82 ± 0.01 mPa s at 298.15 K (Blazquez *et al.*,
-  2023, the conductivity paper, p. 4). Spike 4's 0.691 lies 16 to 19% below them, which points
-  to our run and not to the water model. Madrid-Transport's authors compare the ions'
-  diffusivities with measurement at infinite dilution alone, so their claim of accuracy and
-  Spike 4's deviation of 7 to 13% at finite concentration do not contradict each other; their
-  water diffusivity is 4 to 8% low and their viscosity of NaCl within 7%. They compute the
-  conductivity with whole charges on trajectories run with scaled ones, as Spike 4 did. For
-  decision 11: prosECCo75 scales every charged group of proteins, lipids and ions by 0.75
-  and states that scaled biomolecules need compatible ions (Nencini *et al.*, 2024, p. 9); Duboué-Dijon *et al.* (2020, pp. 20, 22 and 23)
-  find that scaling the ions alone is not enough; the factor is tied to the water model, 0.81 in
-  Fan *et al.* (2025). The rule of prosECCo75 covers the charged groups of a protein pore; no
-  work read tests ions beside a wall that is scaled differently, or gives a rule for a wall
-  that is not a protein. For any calibration: the common way of unwrapping a trajectory run at
-  constant pressure inflates the diffusivity on long runs, about 2.3-fold for 515 water
-  molecules after 1 µs (von Bülow *et al.*, 2020, Fig. 2, read by eye), and the paper gives the
-  correct scheme (Eq. 1, p. 4) and the run time from which the error matters (Eq. 7, p. 5).
+- **The reading study on force fields.** The check read most of its sources. The findings are in
+  [03-force-fields.md](03-force-fields.md).
 
 ## What the author supplies
 
