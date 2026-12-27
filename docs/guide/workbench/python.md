@@ -1,94 +1,80 @@
 # Python beside the workbench
 
-Every result the workbench shows comes from the `nanopnp` library, so you can carry on in Python
-from where a view leaves off. The workbench offers three ways to do so, and it follows the project's
-files while you work in any of them.
+Because the workbench sits directly on top of the `nanopnp` Python library, you can transition from
+interactive exploration to reproducible scripts at any time. The workbench provides three Python
+workflows and automatically tracks external changes to project files.
 
 ## Copy Python and Open in Marimo
 
-Each Analysis plot group except a 3D revolution ends its form's *Export* section with two more
-actions, each with its icon. The plot's own toolbar holds the same two icons after its *Export*
-button, a code sign for *Copy Python* and a notebook with a pen for *Open in Marimo*, and with a
-plot in front, the command palette runs them too. With a 3D revolution in front, they explain that
-no script draws it; save its picture with *Save PNG* on its view.
+Every **Analysis** plot group (except 3D revolutions, which export via *Save PNG*) offers two code
+actions in its *Export* section, on the plot toolbar (code and notebook icons), and in the command
+palette:
 
-- **Copy Python** puts a short script on your clipboard. It opens your project by its folder, reads the
-  plot's numbers with `project.results.data(group)`, prints each array's name and shape, and saves the
-  figure into the folder you run it from with `project.results.export_figure`. The script names the
-  plot group by its id and does not spell out its settings, so it reads the group as `results.yaml`
-  holds it when the script runs: a plot you change after copying gives a different figure, and one
-  you delete stops the script with a message naming it. For a map
-  over a sweep, the script reads the point the scrubber shows. Its `POSITIVE` line holds the colour
-  that your *Charge colours* setting gives a positive value; edit it to swap the two colours.
-- **Open in Marimo** saves a [marimo](https://marimo.io) notebook of the same steps as
-  `notebooks/<group>.py` in your project and opens it in a new browser tab. Its cells open the project
-  from the notebook's own place, name the study and the first run the plot draws, read that run's
-  fields and the plot's numbers, and end in the plot's figure (`project.results.figure(group)`). A
-  notebook already saved under that name is opened as it is and never written over, so your own edits
-  stay. The notebook still opens if you move the project folder, and exporting the project copies the
-  `notebooks/` folder.
+- **Copy Python** copies a standalone script to your clipboard that opens the project, loads the
+  plot's SI arrays via `project.results.data(group)`, prints each array's name and shape, and saves
+  the figure with `project.results.export_figure()`. Because the script references the plot group
+  by ID rather than hard-coding its settings, subsequent edits in `results.yaml` are reflected on
+  re-run (deleting the group stops the script with a clear error). Sweep maps export the currently
+  selected scrubber point, and the `POSITIVE` constant matches your *Charge colours* preference so
+  you can swap diverging colours in one line.
+- **Open in Marimo** generates a [marimo](https://marimo.io) notebook at `notebooks/<group>.py`
+  inside the project and opens it in a new browser tab. The notebook locates the project two
+  directories up from its own file (so moving or exporting the project keeps it working), loads the
+  run's fields and plot arrays, and renders `project.results.figure(group)`. Existing notebooks
+  under the same filename are opened as-is without overwriting your edits.
 
-*Open in Marimo* needs the `notebook` extra; without it, the action is greyed out and names the
-extra to install. The workbench starts one marimo server for each project, the first time you open a
-notebook, and stops it when the workbench stops, even if the workbench is killed or crashes. The new
-tab stays blank for the few seconds the server takes to start; if marimo does not start, the tab
-closes and a notice says why. If you close the tab yourself while it waits, a notice names the saved
-notebook. The server listens only on the loopback interface and asks for a token
-of its own, which the address in the new tab carries. If the browser blocks the new tab, a notice
-says so; the notebook is saved all the same. Marimo's page is marimo's own, outside the workbench.
+*Open in Marimo* requires the `notebook` extra (otherwise the button is disabled and names the
+missing extra). The workbench launches one loopback-only, token-authenticated marimo server per
+project on first use and shuts it down automatically when the workbench exits (even after a crash
+or kill). The new tab stays blank for a few seconds while marimo starts; if startup fails or you
+close the tab early, a toast reports the error or saved notebook path (if the browser blocks the
+pop-up, the notebook is still saved on disk).
 
 ## The console
 
-The **Console** tab, the last tab of the bottom panel in every suite (or *Show console* in the
-command palette), runs Python beside the workbench with your open project ready as `project` and the
-package as `nanopnp`:
+The **Console** tab sits at the end of the bottom panel in every suite (or run *Show console* from
+the command palette). It launches a Python session with the active project pre-bound as `project`
+and the library imported as `nanopnp`:
 
 ```python
 project.items("study")
 project.results.data("potential")
 ```
 
-Type in the box and press `Enter` to run what you typed; `Shift+Enter` starts a new line, and `Up`
-or `Down` on the box's first or last line recalls the last 100 sources you sent. Your code is
-coloured by Python's syntax, in the box as you type and above it once sent. Output appears above the
-box as plain text, under the source that printed it; the chevron before a source folds its output
-away and shows how many lines it holds. The console keeps its last 5,000 lines.
+Press `Enter` to execute, `Shift+Enter` for a newline, and `Up`/`Down` on the first or last line to
+cycle through the last 100 inputs. Code is syntax-highlighted, plain-text output appears beneath
+each input with a collapsible chevron showing line counts, and the console retains the last 5,000
+lines.
 
-- **IPython or plain Python:** with the `console` extra installed, the console runs
-  [IPython](https://ipython.org)'s prompt, with its `Out[n]` results, magics such as `%timeit`, and
-  `?` help. Without it, a plain prompt runs your code and prints the value of a last expression. The
-  console's status names which prompt runs.
-- **Its own process:** your code runs in a separate process, one for each project, started by the
-  first source you send. Code that fails, hangs, or exits cannot stop the workbench. Before each
-  source, `project` rereads the project file if another program, the workbench included, has changed
-  it, so your code works on the current list of models and studies.
-- **Interrupt and Restart:** the two icons at the right end of the box. *Interrupt*, the square, or
-  `Escape` in the box, raises `KeyboardInterrupt` at Python's next step, which ends a loop but not a
-  long solve inside the solver's compiled code. *Restart*, the circular arrows, asks first, then ends
-  the process and everything it started, forgetting every name you set; the next source starts a
-  fresh one. Stopping the workbench server ends the console too.
-- **Limits:** one source runs at a time, and a source is at most 64 kB; save a longer one as a file and
-  run it with `exec(open(path).read())`. The console shows text only, not figures; save a figure to a
-  file, or use *Open in Marimo*.
+- **IPython or plain Python:** With the `console` extra installed, the console uses
+  [IPython](https://ipython.org) (`Out[n]`, `%timeit` magics, `?` introspection); otherwise it runs
+  a standard Python prompt that prints the final expression. The status bar indicates which mode is
+  active.
+- **Process isolation:** Each project's console runs in a dedicated worker process started on first
+  command, so crashes or infinite loops never affect the workbench. Before every command, `project`
+  reloads `nanopnp-project.yaml` if modified externally.
+- **Interrupt and Restart:** Click *Interrupt* (square icon, or press `Escape` in the input box) to
+  raise `KeyboardInterrupt` at the next Python bytecode step (this interrupts Python loops, though
+  not compiled solver calls). Click *Restart* (circular arrows) to terminate and reset the worker
+  process. Stopping the workbench server shuts down all consoles.
+- **Limits:** Commands run one at a time and are capped at 64 kB (save longer scripts to a file and
+  run them with `exec(open(path).read())`). The console displays text output only; save figures to
+  disk or use *Open in Marimo* for interactive plots.
 
 ## Changes from outside
 
-The workbench reads the open project's files about once a second. When a script, a notebook, the
-console, a text editor, or `nanopnp project` changes the project file, a model, study, or sweep
-file, the results file, an input, or a run, the workbench shows the change within about a second:
-the tree, the forms, the queue's runs, and Analysis read the files again. Values a tool holds before
-you save them stay as they are, but a build waiting for a model that was changed or removed is
-dropped, as after an undo.
+The workbench polls open project files roughly once per second. When a script, marimo notebook,
+console command, text editor, or `nanopnp project` modifies the project file, models, studies,
+sweeps, `results.yaml`, inputs, or runs, the tree, forms, queue, and **Analysis** refresh
+automatically. Uncommitted staged edits inside a tool stay intact, while queued builds whose
+underlying model changed or was removed are dropped.
 
-Code you run can change or delete a project's files, as it could from a terminal, and undo does not
-cover it: an undo of an edit to a file your code has changed since is refused with a message, and
-the history is cleared.
-
-The workbench and another program can both change a project: each reads it again just before it
-saves, so both changes stay. Where both change the same setting, the later one wins. If another
-program holds the project for more than ten seconds, a save is refused with a message, and you can
-try again.
-
-If the project file `nanopnp-project.yaml` no longer reads, for example after a slip in a text
-editor, *Problems* says so and no save replaces it. Repair the file, and the workbench reads it
-again.
+- **Undo safety:** External edits are never added to the workbench's undo stack. If you try to undo
+  an edit to a file modified externally, the workbench refuses with a diagnostic naming the file
+  and clears the undo history rather than overwriting your external changes.
+- **Concurrent edits:** Both the workbench and Python scripts re-read project files immediately
+  before saving so independent edits combine cleanly (last write wins if both modify the same
+  field; if another process holds the project lock for more than 10 seconds, saving fails with a
+  retryable error).
+- **Syntax errors:** If `nanopnp-project.yaml` becomes unreadable after a manual edit, **Problems**
+  flags the error and prevents overwrites until you repair the file.

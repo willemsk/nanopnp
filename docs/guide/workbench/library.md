@@ -1,35 +1,41 @@
 # Library
 
-The **Library** lists the models you can use in a study, from three sources: *This project*, *My
-library* (your own collection, shared by all your projects), and *Shipped* with nanopnp. Under them,
-*In use*, *Unused*, and *Updates* list the project's models that a study uses, that none does, and
-whose source has a newer version. The *Models* table describes each model in a line written from its
-values, with the studies that use it, its state, and its source. The *Matrix* tab beside it shows
-which study uses which model; click an empty place to use that model in that study.
+The **Library** suite lets you browse, reuse, fork, and tidy the molecular, continuum, and physics
+models available to your studies. It gathers models from three sources: *This project*, *My
+library* (your personal collection shared across projects), and *Shipped* (built-in presets).
+
+Under those sources, three filters group your project's models by status: *In use*, *Unused*, and
+*Updates* (models whose library source has changed since you copied them). The *Models* table
+summarises each model's key parameters, linked studies, build state, and source; the *Matrix* tab
+maps studies against models—click any empty cell to assign that model to that study.
 
 ![The Library suite: the tree of sources, and the table of the project's and the shipped molecular, continuum and physics models, each with a description, the studies that use it, its state and its source](../img/workbench-library.png)
 
-## Make, take, and tidy models
+## Managing, sharing, and tidying models
 
-- **Make and manage models.** Select *This project* to make a new molecular, continuum, or physics
-  model. Select a model to open it in its suite, use it in a study, clone, rename, or delete it, or
-  save it to your library. *Fork* makes a model that follows this one, and *Send back* moves a
-  fork's own values into its source, after listing the studies and runs this affects.
-- **Take a model.** *Take into the project* copies a model from your library or from the shipped
-  ones, together with its input files. The project then works without the source. When the source
-  changes, *Updates* lists each value it would change, with the value you took, the value you have
-  now, and the source's; tick the ones you want.
-- **Tidy up.** *Unused* lists the models no study uses, ticked; *Tidy unused* deletes the ticked
-  ones after one question. Runs keep the values they were solved with, and `Ctrl+Z` brings the
-  models back.
-- **Your library** is a folder of models, `library/` in your configuration directory unless you
-  choose another under Settings › *Runs and storage*, *Your library's folder*, or set
-  `$NANOPNP_LIBRARY`. *Open my library* opens it as a project so that you can edit its models.
-  Undoing *Save to my library* restores your project only: the library keeps its copy.
+- **Create, fork, and edit:** Select *This project* to create a new molecular, continuum, or
+  physics model. Select any existing model to open it in its suite, assign it to a study, clone,
+  rename, delete, or save it to your personal library. *Fork* creates a child model that inherits
+  unmodified fields from its source; *Send back* merges a fork's overrides back into its source
+  after previewing the affected studies and runs.
+- **Copy from a library:** Click *Take into the project* to copy a model and its input files from
+  *My library* or *Shipped* into the active project so the project stays self-contained. When a
+  library source is updated later, *Updates* compares the value you originally copied, your current
+  project value, and the library's new value—tick whichever changes you want to adopt.
+- **Tidy unused models:** Open *Unused* to see models not referenced by any study (pre-selected) and
+  click *Tidy unused* to remove them. Existing runs retain their recorded values, and `Ctrl+Z`
+  restores deleted models.
+- **Your personal library:** Stored in `library/` inside your `nanopnp` configuration directory
+  (override via *Settings → Runs and storage → Your library's folder* or `$NANOPNP_LIBRARY`). Click
+  *Open my library* to edit your library directly as a project. Undoing *Save to my library*
+  reverts only the active project, leaving the library copy intact.
 
-## Change a study's model
+## Swapping a study's model
 
-*Change…*, in a model's menu in the project tree, on the map, and in **Study setup**, opens a window
-with the sources on the left, their models in the middle, and, on the right, only the values that
-differ from the model in use. *Use* (or *Copy in and use*, for a model from outside the project)
-puts the picked model in the study.
+Clicking *Change…* in the project tree, on the project map, or in **Study setup** opens a
+three-column picker: sources on the left, available models in the middle, and a diff of parameters
+that differ from the current model on the right. Click *Use* (or *Copy in and use* for an external
+library model) to switch the study to the selected model.
+
+For scripted equivalents (`project.library` and `nanopnp model`), see
+[Managing a project's library of models](../python.md#a-projects-library-of-models).

@@ -36,7 +36,7 @@ change:
   fails immediately.
 
   A stability mismatch is always investigated rather than blindly re-pinned. Only after confirming
-  a deliberate numerical fix (and updating the corresponding specification clause) are new pins
-  recorded with `NANOPNP_RECORD_STABILITY=<dir>` and merged via
-  `uv run tests/tier2/data/merge_number_stability.py <dir> --replace` (or `--entry` when registering
-  a new platform mesh, which must be reviewed explicitly in the pull request).
+  a deliberate numerical fix (and updating the corresponding specification clause) are new reference
+  pins recorded—see
+  [`CONTRIBUTING.md`](https://github.com/willemsk/nanopnp/blob/main/CONTRIBUTING.md) for the exact
+  recording and merge commands.

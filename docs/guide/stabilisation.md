@@ -5,7 +5,7 @@ transport and fluid flow equations. Three modes are available:
 
 | Mode | Formulation | When to use |
 |---|---|---|
-| `none` | Unstabilised standard Galerkin | **Default and recommended for production runs** |
+| `none` | Unstabilised standard Galerkin (equal trial and test spaces, no artificial diffusion) | **Default and recommended for production runs** |
 | `supg` | Streamline-upwind Petrov–Galerkin (SUPG; [Brooks & Hughes (1982)][brooks1982]) on transport | Exploratory or coarse continuation meshes only—never for final production currents |
 | `reference` | Streamline + crosswind ([Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]) transport stabilisation and flow stabilisation matching the published COMSOL model | Like-for-like cross-checks against the published COMSOL results |
 
@@ -25,10 +25,11 @@ The original COMSOL Multiphysics model of [Willems et al. (2020)][willems2020]
 both transport and fluid flow (see the
 [COMSOL reference settings](../_generated/model/knowledge/09-comsol-reference-settings/index.md)).
 Its published currents therefore include a small stabilisation contribution. `reference` mode
-reproduces those exact stabilisation settings—and is the only mode that allows the equal-order
-velocity–pressure elements used in COMSOL rather than inf–sup-stable Taylor–Hood pairs
-([Taylor & Hood (1973)][taylor1973])—making it possible to separate discretisation differences
-from physics differences during validation.
+reproduces those exact stabilisation settings—and is the only mode that allows equal-order
+velocity–pressure elements (as used in COMSOL) rather than inf–sup-stable Taylor–Hood pairs
+([Taylor & Hood (1973)][taylor1973], which use a higher polynomial order for velocity than pressure
+to prevent spurious pressure oscillations)—making it possible to separate discretisation
+differences from physics differences during validation.
 
 ## Transparency in provenance and sweeps
 

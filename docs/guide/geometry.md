@@ -9,6 +9,9 @@ Stages 2 through 6 convert the aligned protein structure from stage 1 into a qua
 - **Stage 5 (`region`):** registers the lipid bilayer and assembles the fluid and solid domains.
 - **Stage 6 (`mesh`):** generates and validates the finite-element mesh.
 
+![Six-stage transformation from an aligned protein structure to a graded 2D-axisymmetric finite-element mesh](../assets/figures/structure-to-mesh-light.svg#only-light)
+![Six-stage transformation from an aligned protein structure to a graded 2D-axisymmetric finite-element mesh](../assets/figures/structure-to-mesh-dark.svg#only-dark)
+
 See [Structures and trajectories](structures.md) for stage 1 and
 [example 06](../_generated/examples/06-pdb-to-mesh.md) for a complete walkthrough from a PDB file.
 
@@ -172,16 +175,15 @@ Occasionally a flexible protein loop or low-density region produces a contour th
 adjustment before meshing. You can edit a contour in two ways, both resulting in a profile file fed
 into `inputs.profile`:
 
-- **In the browser workbench (recommended).** Open the **Meso** suite's **Outline** tool to edit
-  vertex coordinates, add or remove points, verify the geometry gates interactively, and save the
-  edited profile alongside a derived case file. The workbench automatically recomputes polygon
-  metrics and sets `provenance.source: hand-edit` (see [The workbench](workbench.md#meso)). For a
-  long outline, select a run of vertices and smooth it, snap it onto the density's contour at the
-  model's isolevel, or line it up in r or in z; or paste rows of r and z from a spreadsheet onto the
-  *Vertices* table. Smoothing moves only the selected vertices, by the same Taubin pass that stage 4
-  uses, so it rounds a run without shrinking the pore. Smoothing or a snap can make the outline cross
-  itself; the form then warns that the loop is not loaded, *Save edit* is held until you correct
-  it, and one undo restores it.
+- **In the browser workbench (recommended).** Open **Meso → Outline** to edit vertex coordinates,
+  add or remove points, verify geometric gates interactively, and save the edited profile alongside
+  a derived case file. The workbench recomputes all polygon metrics and sets
+  `provenance.source: hand-edit` automatically ([Meso](workbench/meso.md#outline)). For long
+  outlines, select a contiguous run of vertices to apply Taubin smoothing without shrinking the
+  pore, snap vertices onto the density isolevel, align them in `r` or `z`, or paste `(r, z)` rows
+  directly from a spreadsheet into the *Vertices* table. If an edit causes the loop to
+  self-intersect, the form warns you, disables *Save edit* until fixed, and lets you revert in one
+  undo step.
 - **By editing the YAML file directly.** Export stage 4's profile, edit `vertices`, and pass the
   file to `inputs.profile`. Note that the loader verifies four summary fields in the `provenance`
   block (`vertex_count`, `min_vertex_spacing_nm`, `min_feature_size_nm`, and `signed_area_nm2`)

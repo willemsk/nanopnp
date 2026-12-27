@@ -1,68 +1,63 @@
 # The guided route
 
-The guided route leads you from an empty project to the conductance of a pore, in eight steps. At
-each step it dims the window around one control, and a card beside that control says what to do. The
-route only points: every control stays usable, so you can change a value, open another suite, or
-leave the route whenever you like.
+The guided route walks you from an empty project to your first pore conductance in eight steps. At
+each step, the workbench highlights one control and displays a card explaining what to do. Every
+other control stays interactive, so you can adjust parameters, inspect other suites, or exit the
+route at any time.
 
 ![The first step of the guided route: the window is dimmed around the button Save prepared structure of Prepare structure, a card beside it says to press it, and the ClyA structure stands behind them](../img/workbench-route.png)
 
-## Start the route
+## Starting the route
 
-- **With no project open:** under *Guided route* on the start page, press *From a structure to a
-  conductance…*. Choose a folder for the new project, and the route starts in it.
-- **With a project open:** choose *Guided route* in the *Help* menu, or run it from the command
-  palette (`Ctrl+K`). The route follows the study you have open and starts at the first step that is
-  not done.
+- **From the start page (no project open):** under *Guided route*, click *From a structure to a
+  conductance…*, choose a folder for the new project, and the route starts automatically.
+- **With a project open:** choose *Help → Guided route* or run it from the command palette
+  (`Ctrl+K`). The route follows the active study and resumes at the first incomplete step.
 
-You need a structure of your pore: a PDB or mmCIF file on your computer, or the PDB ID of an entry.
-Without one, press *Use the example pore* to start from the ClyA structure that `nanopnp` ships.
+You can supply a PDB or mmCIF file from your computer, fetch an entry by PDB ID, or click *Use the
+example pore* to start with the bundled Cytolysin A (ClyA) structure.
 
-## The card
+## Using the step card
 
-- *Next* goes to the next step. While a step still needs something, *Next* is held and the card says
-  what is missing. When a value is out of range, it gives the range.
-- *Back* returns to the step before. It undoes nothing.
-- *Show it* opens the step's control again and puts the focus on it, if you have looked elsewhere in
-  the meantime.
-- *Leave the route*, or `Escape` in the card, closes it. Your project keeps everything you have
-  done, and you can start the route again later: it finds the first step that is not done.
+- **Next** advances to the next step. While a requirement is missing, *Next* stays disabled and the
+  card explains what is needed (including valid parameter ranges).
+- **Back** returns to the previous step without undoing any changes.
+- **Show it** refocuses the current step's control if you have navigated elsewhere.
+- **Leave the route** (or `Escape`) closes the guide while keeping all your progress; restarting
+  the route later resumes at the first incomplete step.
 
-The card moves on only when you press *Next*. If you reload the page, the route opens again at the
-first step that is not done.
+Reloading the browser tab automatically reopens the route at the first incomplete step.
 
 ## The eight steps
 
-1. **Load a structure.** Drop a structure file on the project, choose one, fetch one by its PDB ID,
-   or use the example pore. The workbench makes a study and the three models it pairs. If the pore
-   does not stand along the z axis yet, press *Save prepared structure*, which turns it and leaves
-   your own file as it is; then press *Build ensemble* where the card asks for it. See
-   [Molecular](molecular.md#load-a-structure).
-2. **Give it its charges.** Press *Build molecular model*. Each residue gets its charge at the pH
-   shown. A whole pore takes a minute or two.
-3. **Build the mesh.** Press *Build mesh*. This traces the pore's outline, adds the membrane and the
-   reservoirs, and divides them into triangles. See [Continuum](continuum.md).
-4. **Set the salt.** The box already holds a concentration of 0.15 M. Keep it, or type another one
-   within the range the card gives, over which the electrolyte's corrections were fitted. See
-   [Physics](physics.md#electrolyte).
-5. **Set the bias.** Type a voltage that is not 0: at 0 V there is no conductance to compute.
-6. **Start the run.** Press *Run study*. A whole pore at the default mesh can take tens of minutes.
-   The run goes on if you close the page.
-7. **Follow the run.** The queue in the bottom panel shows how far the run is, and you can go on
-   working in the project. If the run fails, the card gives the cause and, where one value is to
-   blame, a button that leads to it.
-8. **Read the conductance.** The card gives the conductance and the bias it was computed at, and the
-   *Quantities* tab lists it with the current. Press *Finish* to close the route.
+1. **Load a structure.** Drop a structure file onto the project, browse for one, fetch by PDB ID,
+   or use the example pore. The workbench creates your first study with three linked models. If the
+   pore is not yet aligned to the z-axis, click *Save prepared structure* (your original file is
+   left untouched), then click *Build ensemble* if prompted ([Molecular](molecular.md#load-a-structure)).
+2. **Assign atomic charges.** Click *Build molecular model* to protonate each residue at the
+   selected pH (typically 1–2 minutes for a full protein pore).
+3. **Build the mesh.** Click *Build mesh* to extract the pore outline, attach the membrane and
+   reservoirs, and generate the finite-element triangulation ([Continuum](continuum.md)).
+4. **Set the salt concentration.** Keep the default 0.15 M or enter another concentration within
+   the fitted validity range shown on the card ([Physics](physics.md#electrolyte)).
+5. **Set the applied bias.** Enter a nonzero voltage (at 0 V on symmetric reservoirs, no net
+   current flows to compute conductance).
+6. **Start the solve.** Click *Run study*. A full protein pore at default mesh resolution can take
+   tens of minutes; the solve continues in the background even if you close the browser tab.
+7. **Monitor progress.** Watch progress in the bottom queue while continuing to work in the
+   project. If the run fails, the card displays the cause and links directly to any offending
+   parameter.
+8. **Read the conductance.** The card reports the computed conductance and applied bias alongside
+   the *Quantities* tab. Click *Finish* to close the route.
 
-If your model already holds what a step would build, that step counts as done. For example, a model
-made from a PQR file has nothing to prepare or protonate.
+Steps whose outputs already exist are marked complete automatically—for instance, a molecular model
+created from a PQR file skips preparation and protonation.
 
 ## Where to go next
 
-- Plot the potential, the concentrations, and the flow of the run in [Analysis](analysis.md).
-- Run the study at several voltages with a [sweep](study.md#setting-up-a-sweep) to get a
-  current–voltage curve.
-- Check the outline that the workbench traced, and correct it if you need to, in
-  [Meso](meso.md#outline).
-- Give a second study another salt or another physics model, and compare the two runs, as described
+- Visualise electrostatic potential, ion concentrations, and electro-osmotic flow in
+  [Analysis](analysis.md).
+- Run a voltage [sweep](study.md#setting-up-a-sweep) to obtain a full current–voltage curve.
+- Inspect or manually refine the extracted pore contour in [Meso](meso.md#outline).
+- Create a second study with a different salt concentration or physics model and compare both runs
   in [Study](study.md) and [Analysis](analysis.md#compare-runs).

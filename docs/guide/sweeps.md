@@ -26,19 +26,18 @@ axes:
   field, or `assignments` (a list of path-to-value mappings) to switch multiple fields together—for
   example, toggling several corrections at once in an ablation study (see
   [`docs/sweeps/phase1-reference.sweep.yaml`](https://github.com/willemsk/nanopnp/blob/main/docs/sweeps/phase1-reference.sweep.yaml)).
-- **`origin`** sets the starting index along each axis. The default is the first value, or for
-  [generated steps](#generated-steps) the value nearest zero.
-- **Up-front validation:** Every point in the Cartesian product is expanded and validated when the
-  sweep is planned. Misspelt field paths, type errors, or incompatible physics combinations fail
-  immediately at planning time rather than hours into a cluster job.
+- **`origin`** sets the starting index along each axis (defaulting to the first value, or to the
+  value nearest zero for [generated steps](#generated-steps)).
+- **Up-front validation:** Every point in the Cartesian product is expanded and validated during
+  planning so misspelt field paths, type errors, or incompatible physics fail immediately rather
+  than hours into a cluster job.
 
-An axis can also describe its values instead of listing them: as generated steps, as a random sample,
-or as the rows of a CSV file.
+Besides listing `values` explicitly, an axis can generate steps parametrically, draw a random
+sample, or load points from a CSV file.
 
 ### Generated steps
 
-Replace `values` with `generate` to have evenly spaced, logarithmic, or mirrored steps worked out for
-you:
+Replace `values` with `generate` to compute evenly spaced, logarithmic, or mirrored sequences:
 
 ```yaml
 axes:
@@ -50,21 +49,21 @@ axes:
     generate: {kind: log, start: 0.01, stop: 1.0, count: 5}
 ```
 
-| `kind` | Keys | Values |
+| `kind` | Keys | Generated values |
 |---|---|---|
-| `linear` | `start`, `stop`, `count` | `count` evenly spaced values, both ends included |
-| `log` | `start`, `stop`, `count` | `count` values at a constant ratio; both ends must be non-zero and share one sign |
-| `symmetric` | `max`, `count`, `zero` | `count` values on each side of zero, up to `max`; add `zero: true` to include zero itself |
+| `linear` | `start`, `stop`, `count` | `count` evenly spaced values including both endpoints |
+| `log` | `start`, `stop`, `count` | `count` geometrically spaced values (both endpoints must be nonzero with the same sign) |
+| `symmetric` | `max`, `count`, `zero` | `count` mirrored values on each side of zero up to `max` (add `zero: true` to include `0`) |
 
-The recipe stays in the file and is worked out each time the file is read. Values are rounded to 12
-significant figures, so opposite biases match exactly and pair up for
-[current rectification](#current-rectification). Unless you set `origin`, the axis starts from its
-value nearest zero.
+The recipe remains in the YAML file and is evaluated on each read. Values are rounded to 12
+significant figures so opposite biases pair cleanly for
+[current rectification](#current-rectification). Unless `origin` is set, the axis starts from the
+value closest to zero.
 
 ### Random samples
 
-To explore several parameters at once without a full grid, draw a random sample. Replace `path` and
-`values` with `sample`:
+To explore several parameters without a full Cartesian grid, replace `path` and `values` with
+`sample`:
 
 ```yaml
 axes:
@@ -78,18 +77,17 @@ axes:
         electrolyte.concentration_M: {min: 0.05, max: 2.0, scale: log}
 ```
 
-- The same method, count, seed, and ranges always give the same points. All four are recorded in the
-  plan and in the collected dataset.
-- `scale: log` spreads a range evenly by ratio, which suits concentrations that span decades. Its
-  `min` must be above zero.
-- A Sobol sample covers the ranges evenly only when `count` is a power of two; `nanopnp` warns you
-  about any other count.
-- Every sampled point is solved from scratch, because neighbours in a sample are not close in value.
-  All points of a sample can therefore run at once, and `origin` does not apply.
+- Identical `method`, `count`, `seed`, and `ranges` always produce the same points (all four are
+  recorded in the plan and collected dataset).
+- `scale: log` samples logarithmically across decades (`min` must be positive).
+- Sobol sequences achieve optimal uniformity when `count` is a power of two; `nanopnp` warns on
+  other counts.
+- Because sampled points are not adjacent on a grid, every point solves from scratch in parallel
+  and `origin` does not apply.
 
 ### Points from a CSV file
 
-If you already have a table of points, name it with `csv`:
+Reference an existing parameter table with `csv`:
 
 ```yaml
 axes:
@@ -104,37 +102,38 @@ boundary_conditions.bias_V,electrolyte.concentration_M
 0.10,1.0
 ```
 
-The first row names the case fields and each further row is one point. A relative path is resolved
-beside the sweep file. The CSV is read each time you plan the sweep, so an edited CSV gives a new plan;
-a plan you have already made no longer needs the file. To copy the rows into the sweep file instead,
-and drop the link to the CSV, run:
+The header row names dotted case fields and each subsequent row defines one point (relative paths
+resolve beside the sweep file). Planning reads the CSV dynamically, while a saved `plan.json` is
+self-contained. To inline the CSV rows into a standalone sweep file (removing the external link):
 
 ```console
 $ nanopnp sweep import iv.sweep.yaml --out iv-imported.sweep.yaml
 ```
 
-The original sweep file is left as it was, and its comments are not carried over. A linked CSV cannot
-choose model files (`models.` columns); list such points under `assignments` instead. In a project,
-`nanopnp project embed` copies a linked CSV into `inputs/`, and an exported project brings it along.
+The original sweep file is untouched (YAML comments are not preserved in the copy). Linked CSVs
+cannot assign `models.` fields—use `assignments` instead. Inside a project, `nanopnp project embed`
+copies linked CSVs into `inputs/`, and project export includes them automatically.
 
 ## Waves and warm starts
 
-Rather than solving every sweep point cold from scratch, `nanopnp` builds a dependency tree rooted
-at the `origin` point. Each point warm-starts from its **parent** (one grid step closer to the
-origin), skipping the full continuation ladder whenever possible.
+![Sweep dependency tree showing origin, parallel warm-start waves, cold fallback, and warm-start barriers](../assets/figures/sweep-waves-light.svg#only-light)
+![Sweep dependency tree showing origin, parallel warm-start waves, cold fallback, and warm-start barriers](../assets/figures/sweep-waves-dark.svg#only-dark)
 
-Points at the same graph distance from the origin form a **wave** and can run completely in
-parallel. Place `origin` at the numerically easiest point (typically the lowest bias and lowest
-salt concentration) so every step outward is small. If a parent fails or has not been run yet, its
-child automatically falls back to the full continuation ladder and notes why in its manifest. If the
-solve that starts from the parent's solution fails, the point is solved again from scratch, and its
-manifest says why.
+Rather than solving every point cold from scratch, `nanopnp` builds a dependency tree rooted at
+`origin`. Each point warm-starts from its **parent** (one grid step closer to the origin), skipping
+the full continuation ladder whenever possible.
 
-Certain axes act as **warm-start barriers** because solutions cannot transfer cleanly across them:
-changing the mesh (`inputs.mesh`, `numerics.mesh`), element orders, stabilisation mode, physics
-model, flow switch, or grounded electrode starts an independent tree at each value along that
-axis. For a mesh built from a protein structure with protonated atoms, the pH, the titration method,
-the force field, and edits of a residue's state or radius do so too, because they move the mesh.
+Points at the same graph distance from the origin form a **wave** and execute in parallel. Place
+`origin` at the numerically easiest operating point (typically the lowest bias and salt
+concentration) so every outward step is small. If a parent fails, is missing, or causes a
+warm-started solve to fail, the child automatically falls back to the full continuation ladder from
+scratch and records the fallback reason in its manifest.
+
+Axes across which solutions cannot transfer cleanly act as **warm-start barriers**, starting an
+independent tree for each value along that axis: mesh inputs (`inputs.mesh`, `numerics.mesh`),
+element orders, stabilisation mode, physics model, flow switch, and grounded electrode. For meshes
+built from protonated protein structures, `charge.ph`, titration method, force field, and residue
+state or radius edits also act as barriers because they alter the mesh.
 
 ## Running a sweep locally
 
@@ -143,68 +142,63 @@ $ nanopnp sweep plan iv.sweep.yaml --store store
 $ nanopnp sweep run <plan.json> --store store --workers 4 --csv
 ```
 
-`nanopnp sweep plan` validates all points, writes `plan.json` into `store/sweeps/<name>-<hash>/`
-(or `--directory`), and prints how each axis is made, the index range for each wave, and a
-[time estimate](#how-long-a-sweep-will-take). `nanopnp sweep run` then executes
-wave by wave using independent worker processes (each pinned to one BLAS thread) and writes
-`dataset.json` (plus `dataset.csv` with `--csv`).
+`nanopnp sweep plan` validates every point, writes `plan.json` into `store/sweeps/<name>-<hash>/`
+(or `--directory`), and prints axis definitions, per-wave index ranges, and a
+[runtime estimate](#how-long-a-sweep-will-take). `nanopnp sweep run` executes wave by wave across
+independent worker processes (each pinned to one BLAS thread) and writes `dataset.json` (plus
+`dataset.csv` with `--csv`).
 
 By default, `sweep run` completes the entire sweep and exits `0` even if difficult corner points
 fail to converge—each point's status and exit code are recorded in the dataset. Pass `--fail-fast`
-to abort on the first failure instead.
+to abort on the first failure instead. Every sweep point is a standard `nanopnp` run with its own
+directory and manifest, verifiable with `nanopnp reproduce <member-run-dir>`.
 
-Every sweep point is a standard `nanopnp` run with its own run directory and provenance manifest,
-so you can inspect or verify any individual point with `nanopnp reproduce <member-run-dir>`.
+If the operating system kills a worker (typically due to out-of-memory), `nanopnp` retries the
+interrupted points sequentially before resuming parallel execution; a point killed a second time is
+recorded as failed with a memory diagnostic while the remaining points proceed. Reduce `--workers`
+if memory is tight, as each worker holds a full solve in RAM.
 
-If the operating system kills a worker, usually because memory ran out, `nanopnp` runs the interrupted
-points again one at a time, then goes on in parallel. A point whose worker is killed a second time is
-recorded as failed, with a message that names memory as the likely cause, and the other points still
-run. To avoid it, use fewer `--workers`: each one holds a whole solve in memory.
-
-In the workbench, a study's *Sweep* tool sets up a sweep, shows its points, and estimates its time
-([Setting up a sweep](workbench.md#setting-up-a-sweep)). Once started, a sweep is one row of the study's
-*Runs*, from which you can cancel it, retry its failed points, or run the ones left over
-([Sweeps in Runs](workbench.md#sweeps-manifests-and-differences-in-runs)).
+In the browser workbench, configure sweeps in a study's **Sweep** tool
+([Setting up a sweep](workbench/study.md#setting-up-a-sweep)) and monitor, cancel, or retry them in
+**Runs** ([Sweeps, manifests, and differences in Runs](workbench/study.md#sweeps-manifests-and-differences-in-runs)).
 
 ### How long a sweep will take
 
-`nanopnp sweep plan` ends with an estimate of the sweep's wall time:
+`nanopnp sweep plan` prints an estimated wall-clock runtime at the end of its output:
 
 ```text
 estimate About 2 h 10 min at 4 workers, from 12 earlier solves of this base case.
          the longest point takes about 9 min
 ```
 
-The estimate takes the median time of each pipeline stage in your earlier runs, counts only the stages
-that are still to be built, and shares each wave's points among the `workers` of the sweep file. It
-reads earlier sweeps over the same base case and runs of the base case itself in the same store, plus
-the sweep in `--directory`. Three things are worth knowing:
+The estimate sums median stage timings from prior runs and sweeps of the same base case in the
+store (plus `--directory`), counts only uncached stages, and divides each wave across `workers`:
 
-- Before any run is on record there is no estimate. Run the base case, or run the first wave with
-  `nanopnp sweep run <plan.json> --wave 0`, and plan the sweep again.
-- Until a warm-started solve is on record, every point is counted at the time of a full solve. The
-  estimate then says that the sweep is likely to take less.
-- The figure can be well off where solve times differ much across the sweep. Plan again after a wave
-  or two for a better one: solved points no longer count.
+- **No prior runs:** No estimate is printed until at least one solve exists—run the base case or
+  wave 0 (`nanopnp sweep run <plan.json> --wave 0`) and re-plan.
+- **Before warm-start timings exist:** Every point is estimated as a full cold solve, so the output
+  notes that the actual sweep will likely be faster.
+- **Varying solve times:** Re-plan after a wave or two for a sharper estimate, as completed points
+  are excluded automatically.
 
-### Runs an earlier version left in a project's store
+??? note "Adopting parallel-sweep runs from earlier versions"
+    Earlier versions of `nanopnp` wrote parallel project sweep runs (`--workers > 1`) into
+    `store/runs` instead of the project's `runs/` folder, leaving them unlisted and unexported.
+    Opening such a project displays a prompt; move them cleanly with:
 
-Earlier versions saved the runs of a project's parallel sweep (`--workers` above 1) in `store/runs`
-instead of `runs`, where the project does not list or export them. `nanopnp` says so when you open such
-a project, and one command moves them:
+    ```console
+    $ nanopnp project adopt-runs <project-folder>
+    ```
 
-```console
-$ nanopnp project adopt-runs <project-folder>
-```
-
-The command also corrects the sweeps and the results that name the moved runs. It never replaces a run
-the project already holds, and it names each run whose results were removed from the store: run the sweep
-again to rebuild those. Nothing moves until you run the command.
+    This moves the runs into `runs/` and updates references in sweeps and `results.yaml` without
+    overwriting existing project runs. Any runs whose artefacts were already pruned from the store
+    are listed so you can re-run the sweep to rebuild them.
 
 ## Running a sweep on an HPC cluster
 
-`nanopnp` needs no scheduler library: one command writes a script that runs a planned sweep. Because
-the script holds absolute paths, plan the sweep and write the script on the cluster itself.
+`nanopnp` requires no scheduler Python library—one command generates ready-to-submit scripts from
+a planned sweep. Because generated scripts embed absolute paths, run `sweep plan` and `sweep script`
+on the cluster itself.
 
 ### SLURM
 
@@ -213,20 +207,20 @@ $ nanopnp sweep script <plan.json> --scheduler slurm --store <store> --time 04:0
     --directive account=<account> --directive partition=<partition>
 ```
 
-This writes three files beside the plan (or where `--out` says): `submit.sh`,
-`submit.member.sbatch`, and `submit.collect.sbatch`. Read them, then run `bash submit.sh` on the login
-node. It submits each wave as a job array that waits for the one before, and a last job that collects
-the dataset and its CSV.
+This writes `submit.sh`, `submit.member.sbatch`, and `submit.collect.sbatch` beside the plan (or at
+`--out`). Review the scripts and run `bash submit.sh` on the login node to submit each wave as a
+dependent job array followed by a final collection job.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--time` | `02:00:00` | Time limit of each job; one job solves one point |
-| `--concurrency` | `64` | How many points run at once at most |
-| `--array-size` | `1000` | Largest job array; a larger wave is split. Keep it below your cluster's `MaxArraySize` (commonly 1001) |
-| `--directive NAME=VALUE` | none | A further `sbatch` option for every job; repeat it for more |
-| `--workdir` | current folder | Folder the jobs run in; their logs go to its `slurm-logs/` |
+| `--time` | `02:00:00` | Per-point job wall-time limit |
+| `--concurrency` | `64` | Maximum concurrent array tasks |
+| `--array-size` | `1000` | Maximum tasks per job array (larger waves split automatically; keep below your cluster's `MaxArraySize`, commonly `1001`) |
+| `--directive NAME=VALUE` | none | Extra `sbatch` directive applied to every job (repeatable) |
+| `--workdir` | current directory | Job working directory (logs go to `<workdir>/slurm-logs/`) |
 
-A point that fails does not stop the sweep: later points that relied on it are solved from scratch.
+Failed points never block downstream waves: children whose parent failed automatically fall back to
+solving from scratch.
 
 ### Other schedulers and workstations
 
@@ -234,47 +228,46 @@ A point that fails does not stop the sweep: later points that relied on it are s
 $ nanopnp sweep script <plan.json> --scheduler shell --store <store> --workers 16
 ```
 
-This writes a single `run.sh` that runs the waves in order, `--workers` points at a time, then
-collects the dataset. Run it as it is on a workstation or inside one large job, or use it as the
-starting point for PBS, LSF, or another scheduler. Set the variable `WORKERS` to change the number of
-workers without editing the script.
+This generates a standalone `run.sh` that runs waves in order (`--workers` points concurrently,
+overridable via the `WORKERS` environment variable) and collects the dataset. Use it directly on a
+workstation, inside a single allocation, or as a template for PBS, LSF, or other schedulers.
 
 ### Keeping a project's runs together
 
-If the sweep belongs to a project, add `--runs <project-folder>/runs` to `sweep script` (or to
-`sweep run`), so that the run folders land where the project lists them. In the workbench, *Write
-cluster script* in a study's *Sweep* does this for you and keeps the script in the project.
+For a sweep belonging to a workbench project, pass `--runs <project-folder>/runs` to `sweep script`
+or `sweep run` so member runs land where the project lists them (the workbench's *Write cluster
+script* button sets this automatically).
 
-### Dispatching points yourself
+### Dispatching individual points
 
-Each point can also be run on its own:
+You can also execute any single point by index:
 
 ```console
 $ nanopnp sweep run <plan.json> --store <store> --index <point-index>
 ```
 
-When invoked with `--index`, `sweep run` exits with that individual point's exit code so your
-scheduler can track per-task outcomes cleanly. The options `--workers` (above 1), `--fail-fast`, and
-`--csv` act on a whole sweep, so they are rejected beside `--index`. Run the waves in order, using the
-index ranges that `sweep plan` prints, and collect the results into a single dataset once they finish:
+With `--index`, `sweep run` exits with that individual point's exit code so your scheduler tracks
+per-task status directly (`--workers > 1`, `--fail-fast`, and `--csv` are rejected alongside
+`--index`). Run waves in order using the index ranges printed by `sweep plan`, then assemble the
+dataset once all tasks finish:
 
 ```console
 $ nanopnp sweep collect <plan.json> --csv
 ```
 
-Any missing points are reported as not dispatched. Because each point resolves relative input paths
+Unfinished points are reported as not dispatched. Because relative paths inside cases always resolve
 beside the base case file, cluster tasks can execute from any working directory. See
 [example 05](../_generated/examples/05-clya-reference.md) for a complete SLURM submission.
 
 ## Current rectification
 
-Current rectification ([Siwy (2006)][siwy2006]) compares ionic current at opposite biases (`+V` vs `−V`), so it is computed
-automatically when collecting a sweep rather than during a single-point run. The collector pairs
-every two points that differ only in the sign of `boundary_conditions.bias_V` and writes the
-resulting ratios into `dataset.json` (viewable with `nanopnp inspect <sweep-dir>/dataset.json`).
+Current rectification ([Siwy (2006)][siwy2006]) compares ionic current magnitudes at opposite biases
+(`+V` vs `−V`), so `nanopnp` computes it during sweep collection rather than in a single-point run.
+The collector pairs points differing only in the sign of `boundary_conditions.bias_V` and writes
+the ratios to `dataset.json` (inspect with `nanopnp inspect <sweep-dir>/dataset.json`).
 
-If a sweep requests `rectification` in `outputs:` without producing opposite-bias pairs (or without
-requesting `current`), planning fails immediately.
+Requesting `rectification` in `outputs:` without opposite-bias pairs (or without `current`) fails
+immediately during sweep planning.
 
 ## Mesh-error estimation {#the-mesh-error}
 
@@ -298,8 +291,8 @@ currents_A.Na+  9.73511e-11  1.75   2.917e-13  0.003        asymptotic
 ```
 
 This runs a 4-point refinement sweep (`numerics.mesh.size_scale` divided by `1`, `1.5`, `2.25`, and
-`3.375`), estimates the observed convergence order for each scalar quantity, and computes a
-Grid Convergence Index (GCI; [Roache (1994)][roache1994]; [Celik et al. (2008)][celik2008])
+`3.375`), estimates the observed convergence order for each scalar quantity, and computes a Grid
+Convergence Index (GCI; [Roache (1994)][roache1994]; [Celik et al. (2008)][celik2008])
 discretisation error bar around the value on your original mesh. Expect the 4-mesh ladder to cost
 roughly 8–12× a single run.
 
@@ -311,8 +304,8 @@ roughly 8–12× a single run.
 | `floor` | Changes between meshes fall within `10 × numerics.nonlinear.rtol` (solver tolerance noise) | `3 ×` largest change, floored at solver noise |
 
 If a point fails or consecutive meshes differ by too few elements (growth factor below `1.21`), an
-explanation is recorded in `mesh_error_notes` instead of an error bar. Note that `mesh-error`
-measures error from mesh sizing (`size_scale`), not mesher grading, and does not apply to externally
+explanation is recorded in `mesh_error_notes` instead of an error bar. `mesh-error` measures error
+from uniform mesh sizing (`size_scale`), not mesher grading, and does not apply to externally
 supplied meshes.
 
 From Python, call `Session.mesh_error(case, meshes=4, ratio=1.5)` to customise the number of meshes

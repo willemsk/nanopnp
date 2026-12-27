@@ -1,59 +1,193 @@
-# nanopnp
+---
+title: nanopnp — Multiscale nanopore simulation in Python
+hide:
+  - navigation
+  - toc
+---
 
-**Open-source continuum simulation of biological nanopores in Python.**
+<div class="np-hero" markdown>
 
-`nanopnp` implements the extended Poisson–Nernst–Planck and Navier–Stokes (**ePNP-NS**) framework
-of [Willems et al. (2020)][willems2020] (*Nanoscale* **12**, 16775–16795;
-[10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)). It replaces a manual COMSOL
-Multiphysics workflow with a reproducible, scriptable open-source pipeline.
+![nanopnp — Multiscale nanopore simulation and design in Python](assets/banner-animated-light.svg#only-light)
+![nanopnp — Multiscale nanopore simulation and design in Python](assets/banner-animated-dark.svg#only-dark)
 
-Starting from a protein structure, an idealised pore geometry, or an external mesh, `nanopnp`
-solves the coupled electrostatics, ion transport, and fluid flow equations at steady state on a
-2D-axisymmetric finite-element mesh. Each run returns the ionic current and conductance, ion
-transport numbers, current rectification, electro-osmotic flow rate, and full 2D spatial fields.
+Open-source continuum simulation of biological nanopores implementing the extended
+Poisson–Nernst–Planck and Navier–Stokes (**ePNP-NS**) framework of
+[Willems et al. (2020)][willems2020]—replacing a manual COMSOL workflow with a reproducible,
+scriptable Python pipeline and browser workbench.
+{ .np-hero-lead }
 
-The software is built around three core design principles:
+<div class="np-hero-actions" markdown>
+[Get started](getting-started.md){ .md-button .md-button--primary }
+[Launch the workbench](guide/workbench.md){ .md-button }
+[Browse worked examples](examples/index.md){ .md-button }
+</div>
 
-- **Full provenance for every result.** Every run records a manifest containing content hashes of
-  all inputs, library versions, mesh quality metrics, solver settings, stabilisation mode, and any
-  deviations from the validated model. Every reported result can be reconstructed and verified with
-  `nanopnp reproduce`.
-- **Fail loudly rather than silently.** Sliver elements, negative ion concentrations, non-conserved
-  fixed charge, or disagreements between the two independent current-extraction routes abort the
-  run immediately with a clear diagnostic instead of returning a plausible wrong number.
-- **Physics as data and configuration.** Fitted electrolyte parameters live in versioned YAML files
-  rather than code, and classical PNP-NS is simply ePNP-NS with its corrections switched off—not a
-  separate implementation.
+</div>
 
-!!! warning "Pre-alpha software"
+!!! info "Pre-alpha software"
     `nanopnp` is under active development. A preliminary comparison against the published ClyA-AS
-    results was recorded in `v0.8.0`, and full gated validation is scheduled for `v0.13`. See the
+    results was recorded in `v0.8.0`, the rebuilt browser workbench ships in `v0.9.0`, and full
+    gated validation is scheduled for `v0.13`. See the
     [release notes](_generated/project/changelog.md) for what each version delivers.
 
-## Where to start
+## Choose your path
 
-| If you want to… | Start here |
-|---|---|
-| Install `nanopnp` and run your first simulation | [Getting started](getting-started.md), then [example 01](_generated/examples/01-quickstart.md) |
-| Understand cases, stages, stores, and provenance | [Concepts](guide/concepts.md) |
-| Write or customise a simulation case file | [Case files](guide/case-files.md) and the [case-file reference](_generated/reference/case-file.md) |
-| Run parameter sweeps on a workstation or HPC cluster | [Sweeps and HPC](guide/sweeps.md) and [example 05](_generated/examples/05-clya-reference.md) |
-| Drive `nanopnp` from Python scripts or notebooks | [The Python interface](guide/python.md), [example 04](_generated/examples/04-python-api.md), and the [API reference](_generated/reference/api.md) |
-| Build models and explore results interactively | [The workbench](guide/workbench.md) |
-| Inspect the exact equations and verification plan | [The model](model/index.md) (normative specification and knowledge base) |
-| Browse cited literature and software references, with BibTeX | [Bibliography](reference/bibliography.md) |
+Starting from a protein structure (PDB/mmCIF or MD trajectory), an idealised pore geometry, or an
+external mesh, `nanopnp` solves coupled electrostatics, ion transport, and fluid flow on a
+2D-axisymmetric finite-element mesh to return ionic current, conductance, selectivity,
+rectification, electro-osmotic flow, and full 2D spatial fields.
 
-## Who nanopnp is built for
+<div class="grid cards" markdown>
 
-`nanopnp` is designed around three overlapping groups of researchers:
+-   :material-flask-outline:{ .lg .middle } **Experimental nanopore labs**
 
-- **Method developers**, who script the Python API, test new physics terms or numerical schemes,
-  and need complete introspection into every stage.
-- **Computational scientists**, who want reproducible, YAML-driven CLI runs and scalable parameter
-  sweeps with sensible defaults.
-- **Experimental nanopore laboratories**, who want an interactive browser workbench (`nanopnp gui`)
-  to load a pore structure, adjust salt concentration and bias, and visualise predicted currents and
-  fields without writing Python.
+    ---
+
+    Load a pore structure, adjust salt concentration and bias, and visualise predicted currents and
+    fields interactively—no Python required.
+
+    [:octicons-arrow-right-24: Start the guided workbench route](guide/workbench/route.md)
+
+-   :material-console:{ .lg .middle } **Computational scientists**
+
+    ---
+
+    Run reproducible YAML case files from the command line, warm-start parameter sweeps, and map
+    jobs cleanly onto HPC clusters.
+
+    [:octicons-arrow-right-24: Case files & sweeps](guide/case-files.md)
+
+-   :material-code-braces:{ .lg .middle } **Method developers**
+
+    ---
+
+    Drive every pipeline stage from Python or marimo notebooks, plug in custom physics terms or
+    workbench views, and inspect the normative model.
+
+    [:octicons-arrow-right-24: Python API & extensions](guide/python.md)
+
+</div>
+
+## See it in action
+
+<div class="np-showcase">
+  <figure>
+    <img src="guide/img/workbench-continuum.png" alt="Finite-element mesh of a ClyA nanopore in a lipid bilayer, coloured by protein, membrane, and electrolyte, in the nanopnp browser workbench" />
+    <figcaption>2D-axisymmetric finite-element mesh of a ClyA pore embedded in a lipid bilayer.</figcaption>
+  </figure>
+  <figure>
+    <img src="guide/img/workbench-analysis.png" alt="Map of the electrostatic potential around an idealised charged pore in a membrane, with its contours, in the nanopnp browser workbench" />
+    <figcaption>Electrostatic potential and contours around a charged pore at +50 mV.</figcaption>
+  </figure>
+</div>
+
+## Quick start
+
+=== "Workbench"
+
+    ```bash
+    # Install the release wheel with the workbench and structure extras
+    uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.9.0/nanopnp-0.9.0-py3-none-any.whl"
+
+    # Launch the browser workbench on a new or existing project folder
+    nanopnp gui my-pore-project
+    ```
+
+    Press *From a structure to a conductance…* on the start page to follow
+    [the guided route](guide/workbench/route.md).
+
+=== "Command line"
+
+    ```bash
+    # Copy examples/01-quickstart/ from the repository, then run:
+    nanopnp run quickstart.case.yaml --store store --run-dir run
+    nanopnp inspect run
+    nanopnp reproduce run
+    ```
+
+    See [Example 01](_generated/examples/01-quickstart.md) for the full walkthrough.
+
+=== "Python"
+
+    ```python
+    from nanopnp import Case, Session
+
+    case = Case.cylinder(concentration_M=0.1, bias_V=0.05, pore_radius_nm=2.0)
+    result = Session("store").run(case)
+    print(f"I = {result.current_nA:.3f} nA, G = {result.conductance_nS:.3f} nS")
+    ```
+
+    See [The Python interface](guide/python.md) and [Example 04](_generated/examples/04-python-api.md).
+
+## Built for scientific rigour
+
+<div class="grid cards" markdown>
+
+-   :material-fingerprint:{ .lg .middle } **Full provenance for every result**
+
+    ---
+
+    Every run writes a manifest recording input hashes, library versions, mesh quality, solver
+    settings, and any deviations from the validated model. Verify any archived result with
+    `nanopnp reproduce`.
+
+-   :material-shield-check-outline:{ .lg .middle } **Fail loudly rather than silently**
+
+    ---
+
+    Sliver elements, negative ion concentrations, non-conserved fixed charge, or disagreements
+    between the two independent current-extraction routes abort immediately with a clear diagnostic.
+
+-   :material-tune-variant:{ .lg .middle } **Physics as data and configuration**
+
+    ---
+
+    Fitted electrolyte parameters live in versioned YAML files rather than code, and classical
+    PNP-NS is simply ePNP-NS with its corrections switched off—never a separate implementation.
+
+</div>
+
+## Explore the documentation
+
+<div class="grid cards np-grid-2" markdown>
+
+-   :material-book-open-variant:{ .lg .middle } **User guide**
+
+    ---
+
+    Workflows for case files, protein structures, meshes, fixed charges, sweeps, Python, plugins,
+    and all seven workbench suites.
+
+    [:octicons-arrow-right-24: Read the user guide](guide/index.md)
+
+-   :material-play-circle-outline:{ .lg .middle } **Worked examples**
+
+    ---
+
+    Eight runnable examples tested verbatim in CI—from a 10-second idealised pore to a full PDB
+    structure and HPC sweep.
+
+    [:octicons-arrow-right-24: Browse examples](examples/index.md)
+
+-   :material-file-document-outline:{ .lg .middle } **Reference**
+
+    ---
+
+    Auto-generated case schema, field format, CLI options, exit codes, Python API, verification
+    ledger, parameter files, and BibTeX bibliography.
+
+    [:octicons-arrow-right-24: Open reference](reference/index.md)
+
+-   :material-function-variant:{ .lg .middle } **The model**
+
+    ---
+
+    Normative physics specification, numerical methods, published errata with full arithmetic, and
+    the verified knowledge base.
+
+    [:octicons-arrow-right-24: Inspect the model](model/index.md)
+
+</div>
 
 <!-- bibliography-refs:start -->
 [willems2020]: reference/bibliography.md#willems2020

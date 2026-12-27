@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 440" width="920" height="440" role="img" aria-label="Five-region layout of the nanopnp browser workbench with keyboard shortcuts">
+  <title>Five-region layout of the nanopnp browser workbench with keyboard shortcuts</title>
+  <rect x="1" y="1" width="918" height="438" rx="10" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
+  <text x="24" y="30" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#16181d">Browser workbench workspace layout</text>
+  <text x="24" y="48" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" text-anchor="start" fill="#4f5563">Five coordinated regions over the nanopnp Python engine; every shortcut can be rebound in Settings (Ctrl+Alt+S).</text>
+  <rect x="24" y="64" width="872" height="354" rx="8" fill="#f6f7f9" stroke="#b8becb" stroke-width="1.4" />
+  <rect x="24" y="64" width="872" height="34" rx="8" fill="#f1f3f7" stroke="#b8becb" stroke-width="1.2" />
+  <text x="40" y="85" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="600" text-anchor="start" fill="#16181d">Top bar:  File · Edit · View · Go · Help</text>
+  <rect x="330" y="71" width="104" height="20" rx="10" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
+  <text x="382" y="84.6" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="600" text-anchor="middle" fill="#4f5563">Active project</text>
+  <rect x="446" y="71" width="82" height="20" rx="10" fill="#ffffff" stroke="#0f6b75" stroke-width="1" />
+  <text x="487" y="84.6" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="600" text-anchor="middle" fill="#0f6b75">3 modified</text>
+  <rect x="714" y="71" width="168" height="20" rx="10" fill="#ece7ff" stroke="#5b3fd6" stroke-width="1" />
+  <text x="798" y="84.6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#5b3fd6">Command palette  Ctrl+K</text>
+  <rect x="32" y="106" width="88" height="304" rx="6" fill="#ffffff" stroke="#5b3fd6" stroke-width="1.3" />
+  <text x="76" y="124" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#5b3fd6">1. Suite bar</text>
+  <text x="76" y="137" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="500" text-anchor="middle" fill="#4f5563">Ctrl+Alt+0..6</text>
+  <rect x="40" y="148" width="72" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="76" y="164" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#16181d">0 Library</text>
+  <rect x="40" y="179" width="72" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="76" y="195" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#16181d">1 Molecular</text>
+  <rect x="40" y="210" width="72" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="76" y="226" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#16181d">2 Meso</text>
+  <rect x="40" y="241" width="72" height="25" rx="4" fill="#ece7ff" stroke="#5b3fd6" stroke-width="1.2" />
+  <text x="76" y="257" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" fill="#5b3fd6">3 Continuum</text>
+  <rect x="40" y="272" width="72" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="76" y="288" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#16181d">4 Physics</text>
+  <rect x="40" y="303" width="72" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="76" y="319" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#16181d">5 Study</text>
+  <rect x="40" y="334" width="72" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="76" y="350" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#16181d">6 Analysis</text>
+  <rect x="40" y="365" width="72" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="76" y="381" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#16181d">+ Plugins</text>
+  <rect x="128" y="106" width="168" height="206" rx="6" fill="#ffffff" stroke="#0f6b75" stroke-width="1.3" />
+  <text x="140" y="125" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700" text-anchor="start" fill="#0f6b75">2. Project tree</text>
+  <rect x="240" y="111" width="48" height="18" rx="9" fill="#f1f3f7" stroke="#d9dce3" stroke-width="1" />
+  <text x="264" y="123.24" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="600" text-anchor="middle" fill="#4f5563">Ctrl+B</text>
+  <text x="140" y="148" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="start" fill="#16181d">Project map</text>
+  <text x="151" y="168" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="700" text-anchor="start" fill="#16181d">Study: ClyA 1 M</text>
+  <text x="162" y="188" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#1b7043">Molecular ✓</text>
+  <text x="162" y="208" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#0f6b75">Continuum ✓ ◆</text>
+  <text x="162" y="228" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#1b7043">Physics ✓</text>
+  <text x="162" y="248" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#16181d">Runs (12)</text>
+  <text x="162" y="268" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#16181d">Results</text>
+  <text x="151" y="288" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">In no study (2)</text>
+  <rect x="304" y="106" width="196" height="206" rx="6" fill="#ffffff" stroke="#1f5fae" stroke-width="1.3" />
+  <text x="316" y="125" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700" text-anchor="start" fill="#1f5fae">3. Properties pane</text>
+  <text x="316" y="144" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Tool settings, units &amp; resets</text>
+  <rect x="316" y="158" width="172" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="324" y="174" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Mesher</text>
+  <text x="480" y="174" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="end" fill="#16181d">Netgen</text>
+  <rect x="316" y="190" width="172" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="324" y="206" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">wall_h_nm</text>
+  <text x="480" y="206" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="end" fill="#16181d">auto (λ_D)</text>
+  <rect x="316" y="222" width="172" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="324" y="238" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">size_scale</text>
+  <text x="480" y="238" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="end" fill="#16181d">1.0  ◆</text>
+  <rect x="316" y="254" width="172" height="25" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="0.9" />
+  <text x="324" y="270" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Quality gate</text>
+  <text x="480" y="270" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="end" fill="#1b7043">Passed ✓</text>
+  <rect x="508" y="106" width="380" height="206" rx="6" fill="#ffffff" stroke="#5b3fd6" stroke-width="1.3" />
+  <text x="520" y="125" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700" text-anchor="start" fill="#5b3fd6">4. View area (tabbed &amp; splittable)</text>
+  <rect x="826" y="111" width="52" height="18" rx="9" fill="#f1f3f7" stroke="#d9dce3" stroke-width="1" />
+  <text x="852" y="123.24" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="600" text-anchor="middle" fill="#4f5563">Ctrl+\</text>
+  <rect x="520" y="138" width="174" height="162" rx="5" fill="#f6f7f9" stroke="#d9dce3" stroke-width="1" />
+  <text x="607" y="156" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle" fill="#16181d">Mesh / (r, z) map</text>
+  <rect x="546" y="170" width="122" height="114" rx="4" fill="#e8f3fa" stroke="#0f6b75" stroke-width="1" />
+  <text x="607" y="232" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#0f6b75">Interactive canvas</text>
+  <rect x="702" y="138" width="174" height="162" rx="5" fill="#f6f7f9" stroke="#d9dce3" stroke-width="1" />
+  <text x="789" y="156" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle" fill="#16181d">Plot / Table / 3D</text>
+  <rect x="720" y="170" width="138" height="114" rx="4" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
+  <path d="M732,268 L758,246 L786,222 L814,196 L844,182" fill="none" stroke="#5b3fd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="789" y="278" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9" font-weight="500" text-anchor="middle" fill="#4f5563">Synced with tree</text>
+  <rect x="128" y="320" width="760" height="90" rx="6" fill="#ffffff" stroke="#b8becb" stroke-width="1.3" />
+  <text x="140" y="339" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700" text-anchor="start" fill="#16181d">5. Bottom panel</text>
+  <rect x="244" y="325" width="52" height="18" rx="9" fill="#f1f3f7" stroke="#d9dce3" stroke-width="1" />
+  <text x="270" y="337.24" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="600" text-anchor="middle" fill="#4f5563">Ctrl+J</text>
+  <rect x="140" y="350" width="96" height="22" rx="4" fill="#ece7ff" stroke="#5b3fd6" stroke-width="1" />
+  <text x="188" y="365" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="600" text-anchor="middle" fill="#5b3fd6">Run queue</text>
+  <rect x="244" y="350" width="96" height="22" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="1" />
+  <text x="292" y="365" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#4f5563">Live log</text>
+  <rect x="348" y="350" width="96" height="22" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="1" />
+  <text x="396" y="365" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#4f5563">Problems</text>
+  <rect x="452" y="350" width="96" height="22" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="1" />
+  <text x="500" y="365" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#4f5563">Modified values</text>
+  <rect x="556" y="350" width="96" height="22" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="1" />
+  <text x="604" y="365" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#4f5563">Plugin tabs</text>
+  <rect x="660" y="350" width="112" height="22" rx="4" fill="#f1f3f7" stroke="#d9dce3" stroke-width="1" />
+  <text x="716" y="365" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#4f5563">Python console</text>
+  <text x="140" y="396" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Active runs, validation diagnostics, modified-setting diffs, and live Python/IPython console attached to the open project.</text>
+</svg>

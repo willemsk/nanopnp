@@ -1,25 +1,33 @@
 # Continuum
 
-The **Continuum** suite sets the region the equations are solved in and the mesh that covers it.
-**Region**, **Mesh**, and **Exposed values** display build status badges and progress bars.
+The **Continuum** suite defines the 2D-axisymmetric simulation domain (membrane, reservoirs, and
+idealised pore geometry) and generates the finite-element mesh. **Region**, **Mesh**, and **Exposed
+values** each show build-status badges and live progress bars.
 
 ![The Mesh tool of the Continuum suite: the mesher, size scale and mesh parts with the quality gate passed, beside the mesh of the ClyA pore in its membrane, coloured by protein, membrane and electrolyte, and the plot of mesh quality](../img/workbench-continuum.png)
 
 ## Region
 
-In **Region**, drag interactive handles—or step them via `[`, `]` and arrow keys (0.01 nm per step,
-0.1 nm with `Shift`)—to adjust membrane thickness, membrane centre, reservoir radius, or idealised
-pore radius, with automatic debounced rebuilds. Each handle's label names its place and the value it
-sets, such as "Cis face at z = 1.40 nm: thickness 2.80 nm". *Zoom to* on the map's toolbar fits the
-whole region or the pore, and picking a domain lists its own values first under its name. Each
-domain's name stays in view as you zoom and pan, and the region of an idealised pore names its *Cis*
-and *Trans* reservoirs, on the map and in its key.
+In **Region**, drag interactive handles—or step them with `[`, `]`, and arrow keys (0.01 nm per
+step, or 0.1 nm with `Shift`)—to adjust membrane thickness, membrane z-centre, reservoir radius, or
+idealised pore radius with debounced automatic rebuilds. Each handle displays its position and
+parameter value (for example, *"Cis face at z = 1.40 nm: thickness 2.80 nm"*).
+
+Use *Zoom to* on the map toolbar to frame either the full domain or the pore interior. Clicking a
+domain surfaces its parameters first under its name, domain labels remain visible while zooming and
+panning, and idealised pores label both *Cis* and *Trans* reservoirs on the map and in the legend.
 
 ## Mesh
 
-**Mesh** colours elements by material, SICN, or gamma, and provides element probes and per-part
-sizing controls in one *Mesh parts* table whose domain, boundary, and global groups fold. *Mesh
-quality* opens under the mesh and plots SICN and gamma histograms whatever the colouring; picking a
-bar outlines its elements. *Worst elements* lists the ten elements of lowest quality, and *Zoom to*
-fits the map to each of them. The *Edges* switch on the map's toolbar hides or draws the elements'
-edges. The mesher `gmsh` is offered only when its optional extra is installed.
+**Mesh** colours triangles by material, SICN (Signed Inverse Condition Number), or gamma quality
+metric ([The quality gate](../meshes.md#the-quality-gate)), and provides element probes alongside
+per-region sizing controls in a collapsible *Mesh parts* table (grouped into domain, boundary, and
+global sections).
+
+- **Quality histograms:** *Mesh quality* opens beneath the mesh and plots SICN and gamma
+  distributions regardless of the active colouring; clicking any histogram bar highlights its
+  elements on the mesh.
+- **Worst elements:** Lists the ten lowest-quality triangles, with *Zoom to* entries to inspect
+  each one directly.
+- **Display and mesher:** Toggle element edges with *Edges* on the map toolbar. The optional `gmsh`
+  mesher appears only when the `gmsh` extra is installed.

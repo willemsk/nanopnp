@@ -17,8 +17,7 @@ are always mutually consistent.
 | `analyte_force` | Axial force on an embedded analyte computed by multiple routes | `run.json` and stdout |
 | `fields` | 2D spatial solution fields written during the report stage ([below](#exported-fields)) | Report artefact (`file`) |
 
-`eof_rate` and `analyte_force` need the flow, so a case with `physics.flow: false` must leave them
-out of `outputs:`.
+Because `eof_rate` and `analyte_force` depend on fluid flow, omit them when `physics.flow: false`.
 
 Every run also records the applied bias, the dual-route current agreement (below), how many times
 concentration clamping was triggered, and (when stabilisation is active) the stabilisation
@@ -33,12 +32,15 @@ negative biases.
 
 ## Dual-route current verification
 
+![Comparison of 1D cutline flux against nanopnp's two verified finite-element current routes and section bands](../assets/figures/dual-route-current-light.svg#only-light)
+![Comparison of 1D cutline flux against nanopnp's two verified finite-element current routes and section bands](../assets/figures/dual-route-current-dark.svg#only-dark)
+
 `nanopnp` extracts every species' ionic current through **two independent finite-element routes**:
 a domain-indicator functional and a variational reaction flux
-([Hughes et al. (2000)][hughes2000]). Both routes must agree species by
-species within tolerance before a result is accepted. If they disagree, `nanopnp` aborts with exit
-code `4` rather than reporting an untrustworthy current. Both values and their relative discrepancy
-are stored under `route_agreement`.
+([Hughes et al. (2000)][hughes2000]). Both routes must agree species by species within tolerance
+before a result is accepted. If they disagree, `nanopnp` aborts with exit code `4` rather than
+reporting an untrustworthy current. Both values and their relative discrepancy are stored under
+`route_agreement`.
 
 Because this check is relative, an exactly zero bias on symmetric reservoirs (where true current is
 zero and both routes return floating-point noise) will fail—use a small nonzero bias instead. Under
@@ -50,29 +52,29 @@ finite-element spaces, cutline flux integrals converge slowly and depend sensiti
 cut is placed (see the
 [flux trap note](../_generated/model/knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md)).
 
-### The current through a section {#the-current-through-a-section}
+### Section currents {#the-current-through-a-section}
 
-To see the current pass through the pore section by section, `nanopnp` moves the domain-indicator
-route's band to each section rather than summing the sampled current density across it. Each
-section's current then equals the run's reported current to within the nonlinear solver's
-tolerance, total and ion by ion. This works only where a section separates the two electrodes,
-strictly between the membrane's two faces; a section at or beyond a face is refused, naming the
-faces' positions, and no current is offered through a section of a reservoir.
+To inspect how ionic current is conserved along the pore axis without suffering from cutline flux
+errors, `nanopnp` shifts the domain-indicator integration band to each axial section rather than
+summing pointwise sampled current density. Every section's total and per-ion current matches the
+run's reported current to within the nonlinear solver tolerance. Sections must lie strictly between
+the membrane's two faces so they separate the two electrodes—requesting a section at or outside a
+membrane face (or in a reservoir) is rejected with the membrane face coordinates.
 
 ```python
 from nanopnp.api.results import RunData
 
 run = RunData.open("run")
-found = run.section_currents()  # nine sections evenly between the faces
+found = run.section_currents()  # nine evenly spaced sections between membrane faces
 print(found.span_nm, found.z_nm, found.total_A)
-print(found.departure(run.record.quantities))  # largest gap over the largest ion current
+print(found.departure(run.record.quantities))  # max relative departure across species
 ```
 
-Pass your own heights as `section_currents([z1_nm, z2_nm])`, and `store=` if the run used a
-non-default store. A workbench project offers the same through
-`Project.results.section_currents(run_folder)`, and Analysis draws it in a section plot
-([The workbench](workbench.md#analysis)). The solved state is restored from the store, so a run
-whose solve has been cleaned from the store has no section currents until it is solved again.
+Pass custom axial positions as `section_currents([z1_nm, z2_nm])` (and `store=` for a non-default
+store). In a project, call `Project.results.section_currents(run_folder)` or enable *Current* in a
+section plot in **Analysis** ([Analysis](workbench/analysis.md#sections-sweeps-and-measured-data)).
+Because section currents reload the solved state from the artefact store, re-solve the run first
+if its solve artefact has been pruned.
 
 ## Unequal reservoirs
 
@@ -113,6 +115,7 @@ four output details change to match asymmetric electrophysiology:
   and [Planck (1890)][planck1890]).
 
 **Finding the reversal potential:**
+
 - `reversal_potential` runs a secant search from the converged run (typically 3–10 warm solves, up
   to 20, capped at 25 mV per step, stopping within `rtol · V_T`). Start within ~0.4 V of the
   expected reversal potential; iterates are saved in `reversal_search`, and a search where current
@@ -144,7 +147,7 @@ Each export contains:
   domain only—concentrations and velocities are never padded with misleading zeros inside solid
   walls);
 - `case.yaml` (exact copy from the run directory);
-- `corrections/` (the run's own copies of any custom correction files the case names).
+- `corrections/` (archived copies of any custom correction files referenced by the case).
 
 Included point and cell fields use SI units with explicit unit suffixes in their names (coordinates
 in nm): `phi_V`, `c_<species>_mol_m3`, `u_m_s`, `p_Pa`, `j_<species>_A_m2`, `rho_fixed_C_m3`,
@@ -173,7 +176,7 @@ for viewer tips.
 ### Wall-normal current diagnostic {#the-current-into-the-wall}
 
 The exported current density `j_<species>_A_m2` is useful for visualising streamlines, arrows, and
-cutlines, but remember that reported scalar currents never read it (see
+cutlines, but reported scalar currents never read it (see
 [Species current density](python.md#a-species-current-density)). Although the physical model
 enforces zero flux across the pore wall, discrete flux sampling right next to a highly charged wall
 retains a cancellation error between large drift and diffusion terms that shrinks as the wall mesh
@@ -203,38 +206,36 @@ dataset. In Python, the same plots are available directly as methods on `RunResu
 
 ### A project's plot groups
 
-A workbench project's plot groups, kept in its `results.yaml`, are saved as figures sized for a
-journal and as data files, from the command line, from Python, or from *Export* in Analysis:
+Export any plot group stored in a workbench project's `results.yaml` as a journal-sized figure or
+raw data file from the CLI, Python, or **Analysis → Export**:
 
 ```console
 $ nanopnp project figure my-project potential-map --out potential.pdf --width-mm 85
 $ nanopnp project data my-project potential-map --out potential.vtu
 ```
 
-- **Figures:** the suffix of `--out` chooses PDF, SVG, or PNG. Each figure is drawn by Matplotlib on
-  white, 85 mm (one journal column) or 175 mm (a full page) wide, a PNG at 300 or 600 dpi, and the
-  width and resolution default to those saved with the group. On a map that crosses zero, a positive
-  value is blue; `--positive red` swaps the two colours. The file's metadata (`Description` in
-  a PNG or SVG, `Subject` in a PDF) names the `nanopnp` version and, for each run drawn, its folder
-  and its manifest, case and mesh hashes, so the figure leads back to the runs that made it.
-- **Data:** a line, point, section or global plot is written as CSV (a `#` line naming the runs,
-  then a header and one row per sample) or as NPZ (the same columns and a `header` array of JSON); a
-  map is written as NPZ, or as VTU on its run's own nodes and cells for ParaView. Values are in SI
-  under their stored keys, and positions in nm. The data of two runs' difference are arrays `[z, r]`
-  on cells that are small over the pore and larger in the reservoirs: `r_nm` and `z_nm` hold the
-  cells' centres, and `r_edges_nm` and `z_edges_nm` their edges, which give each cell's own size for
-  an integral.
+- **Figures (PDF, SVG, or PNG):** Rendered by Matplotlib on white at 85 mm (single journal column)
+  or 175 mm (full page) wide, with PNGs at 300 or 600 dpi (defaulting to the group's saved width
+  and DPI). On diverging maps crossing zero, positive values default to blue; pass `--positive red`
+  to swap positive and negative colours. Embedded file metadata (`Description` in PNG/SVG,
+  `Subject` in PDF) records the `nanopnp` version plus each plotted run's folder and manifest,
+  case, and mesh hashes for full traceability.
+- **Data (CSV, NPZ, or VTU):** Line, point, section, and global plots export as CSV (a `#` comment
+  naming the runs, column header, and sample rows) or NPZ (matching columns plus a JSON `header`
+  array). Maps export as NPZ or as VTU on the run's finite-element mesh for ParaView. All values
+  use SI units under their stored keys, with positions in nanometres. Two-run difference maps export
+  `[z, r]` arrays on adaptive cells (`r_nm`/`z_nm` centres and `r_edges_nm`/`z_edges_nm` cell
+  edges for integration).
 
-From Python, call
+In Python, call
 `project.results.export_figure(group, path, width_mm=None, dpi=None, positive="blue")` and
-`project.results.export_data(group, path)`; each returns the path written.
+`project.results.export_data(group, path)`; each returns the written path.
 
 ### Measured data
 
-A measured current–voltage file can be laid over a sweep in a project's plot against the bias.
-`Project.results.add_dataset` reads a CSV (comma, semicolon, or tab delimited; lines starting with
-`#` are skipped) by its column headers, converts each column into SI units, and copies the file into
-the project's `inputs/` folder:
+Overlay experimental current–voltage datasets onto simulated sweeps using
+`Project.results.add_dataset()`, which parses comma-, semicolon-, or tab-delimited files (skipping
+`#` comment lines), converts columns to SI units, and copies the file into `inputs/`:
 
 ```python
 from nanopnp import Project
@@ -247,16 +248,16 @@ entry = project.results.add_dataset(
     y=Column(column="current", key="current_A", unit="pA"),
     error=ErrorColumn(column="sd", unit="pA"),
 )
-measured = project.results.dataset(entry)  # x, y and error in SI
+measured = project.results.dataset(entry)  # x, y, and error in SI
 ```
 
-A missing column, a cell that is not a number, and a unit of the wrong kind are each rejected,
-naming the column, and a rejected file leaves nothing in the project. The bias must follow the
-run's [sign convention](#sign-convention). Once a global plot group lists the entry under its
-`data`, `project.results.residuals(group)` gives, for each measured file and each line of a sweep,
-the simulation less the measurement at each measured bias (read on straight lines between the
-solved points), with its RMSE, MAE, largest residual and, where the file has error bars, χ². A
-measured point outside the solved biases is counted as left out rather than extrapolated.
+Missing columns, non-numeric cells, and incompatible units are rejected with a diagnostic naming the
+offending column without modifying the project. Experimental biases must match the run's
+[sign convention](#sign-convention). Once a global plot group references the dataset,
+`project.results.residuals(group)` computes simulation-minus-measurement residuals (linearly
+interpolated between solved sweep points) and returns RMSE, MAE, maximum residual, and—when error
+bars are present—χ². Measured points outside the simulated bias range are counted as excluded
+rather than extrapolated.
 
 <!-- bibliography-refs:start -->
 [hughes2000]: ../reference/bibliography.md#hughes2000

@@ -2,15 +2,33 @@
 
 To ensure the mathematical description never drifts from the implementation, the physics and
 numerical methods of `nanopnp` are published directly from the project's two authoritative records,
-rendered here **verbatim**:
+rendered here **verbatim**.
 
-- **[The specification](../_generated/model/specification.md)** (`SPECIFICATION.md`) defines the
-  exact requirements, governing equations (§4), numerical methods (§6), and verification plan (§7)
-  that the code implements and the test suite checks.
-- **[The knowledge base](../_generated/model/knowledge/index.md)** (`knowledge/`) provides the
-  verified scientific and technical background: electrokinetics theory, nanopore biology, ClyA
-  geometry and fixed charge, FEM discretisation notes, reference COMSOL settings, and documented
-  literature errata.
+![Conceptual comparison between classical PNP-NS and extended ePNP-NS inside a charged nanopore](../assets/figures/epnpns-vs-pnp-light.svg#only-light)
+![Conceptual comparison between classical PNP-NS and extended ePNP-NS inside a charged nanopore](../assets/figures/epnpns-vs-pnp-dark.svg#only-dark)
+
+<div class="grid cards" markdown>
+
+-   :material-scale-balance:{ .lg .middle } **[The specification](../_generated/model/specification.md)**
+
+    ---
+
+    Defines the exact requirements, governing equations (§4), numerical methods (§6), and
+    verification plan (§7) that the code implements and the test suite checks.
+
+    [:octicons-arrow-right-24: Open specification](../_generated/model/specification.md)
+
+-   :material-library-outline:{ .lg .middle } **[The knowledge base](../_generated/model/knowledge/index.md)**
+
+    ---
+
+    Verified scientific and technical background: electrokinetics theory, nanopore biology, ClyA
+    geometry and fixed charge, FEM discretisation notes, reference COMSOL settings, and documented
+    literature errata.
+
+    [:octicons-arrow-right-24: Browse knowledge base](../_generated/model/knowledge/index.md)
+
+</div>
 
 The specification is where the model equations are stated. Other pages show one only where it helps
 you use `nanopnp`, with a link to the part of the specification it comes from; check it there before

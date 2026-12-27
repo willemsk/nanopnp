@@ -20,6 +20,9 @@ any vertex at `r < 0` are rejected.
 
 ## Region and boundary names
 
+![2D-axisymmetric nanopore geometry in the (r, z) half-plane showing all seven domains and eight boundaries](../assets/figures/axisymmetric-domain-light.svg#only-light)
+![2D-axisymmetric nanopore geometry in the (r, z) half-plane showing all seven domains and eight boundaries](../assets/figures/axisymmetric-domain-dark.svg#only-dark)
+
 The solver assigns physics and boundary conditions using a fixed set of domain and boundary names:
 
 | Category | Recognised names |
@@ -29,22 +32,22 @@ The solver assigns physics and boundary conditions using a fixed set of domain a
 
 If an external mesh uses different physical group names, map them in `inputs.mesh.groups` as
 `{name_in_file: nanopnp_name}`. Multiple file groups can map to the same target name (useful when a
-CAD tool splits one surface into several curves). A group that has a number but no name is called
-`group-<number>`, or `surface-<number>` and `curve-<number>` if a surface and a curve share the
-number. Six rules are enforced strictly:
+CAD tool splits one surface into several curves). Unnamed numbered groups are addressed as
+`group-<number>` (or `surface-<number>` and `curve-<number>` if a surface and a curve share the
+same numeric ID). Six rules are enforced strictly:
 
 - **Every group must be mapped or recognised.** An unclaimed boundary would silently receive a
   natural (zero-flux) condition, so unmapped groups are rejected. Map interior fluid–fluid seams to
   `interface`.
-- **Every edge around the fluid must be in a group.** Gmsh leaves a curve without a physical group
-  out of the file, so a forgotten piece of wall would get no boundary condition. `nanopnp` reports how
-  many edges have no group and where the first one is. An edge that does not touch the fluid, such as
-  the membrane's rim, and a seam inside the fluid may stay without a group.
-- **No edge around the fluid may be `interface` or `membrane_outer`.** No boundary condition is set on
-  these two names, so such an edge would be open. Use `interface` for a seam inside the fluid or
-  between two solids, and `membrane_outer` for the membrane's rim.
-- **Each surface and curve must be in one group only.** Gmsh allows several. The fluid would then be
-  counted twice, which doubles the current.
+- **Every edge around the fluid must be in a group.** Gmsh omits curves without a physical group
+  from the file, so a forgotten piece of wall would receive no boundary condition. `nanopnp`
+  reports how many fluid boundary edges lack a group and where the first one sits. Edges that do
+  not touch the fluid (such as the membrane rim) and interior fluid seams may remain ungrouped.
+- **No edge around the fluid may be `interface` or `membrane_outer`.** Neither name carries a
+  boundary condition, which would leave the fluid open. Use `interface` only for interior fluid
+  seams or solid–solid boundaries, and `membrane_outer` for the outer membrane rim.
+- **Each surface and curve must belong to one group only.** Gmsh allows overlapping physical groups,
+  which would count the fluid twice and double the computed current.
 - **Domains and boundaries cannot be mixed.** Mapping a 1D boundary group to a 2D domain name (or
   vice versa) is rejected.
 - **Mapping direction is checked.** Keys must be the names in your mesh file and values the
@@ -55,17 +58,18 @@ from `wall`, intentionally excluding the lipid bilayer (`membrane`). Labelling a
 `wall` will change the physics.
 
 Every solid domain must be assigned a relative permittivity in `physics.solid_permittivities`,
-except `exclusion` (an optional ion-exclusion Stern layer, [Stern (1924)][stern1924], which automatically uses the pure-water
-dielectric constant because no ions are present inside it). Using an `exclusion` domain is recorded
-as a deviation from the validated model.
+except `exclusion` (an optional ion-exclusion Stern layer, [Stern (1924)][stern1924], which
+automatically uses the pure-water dielectric constant because no ions are present inside it). Using
+an `exclusion` domain is recorded as a deviation from the validated model.
 
 ## The quality gate
 
 Every mesh—whether supplied or generated—must pass an element quality gate before any solve starts.
-`nanopnp` rejects inverted elements and requires both element quality metrics (SICN and gamma) to
-exceed their minimum thresholds. If a mesh fails, `nanopnp` exits with code `4` and reports the
-failing metric, its value, and the centroid of the worst element so you know exactly where to
-refine.
+`nanopnp` rejects inverted elements and requires two triangle-quality metrics—**SICN** (Signed
+Inverse Condition Number, in `[0, 1]`) and **gamma** (inscribed-to-circumscribed radius ratio,
+normalised to `1` for an equilateral triangle)—to exceed their minimum thresholds. If a mesh fails,
+`nanopnp` exits with code `4` and reports the failing metric, its value, and the centroid of the
+worst element so you know exactly where to refine.
 
 When wall corrections are enabled, a second **wall-distance gate** checks that the mesh is fine
 enough near the pore wall to resolve the rapid wall-correction gradients.
@@ -85,12 +89,12 @@ numerics:
 ```
 
 Here `maxh_nm` sets the global element size and `wall_h_nm` sets the mesh spacing along the pore
-wall (or `auto` to scale with the Debye length, [Debye & Hückel (1923)][debye1923]). These two options apply only to generated meshes
-and are rejected alongside an external `inputs.mesh`. Per-part sizing overrides
-(`numerics.mesh.sizes`) and `numerics.mesh.backend: gmsh` are rejected (exit code `3`) when
-combined with `geometry.pore`. In the generated mesh, the pore lumen is tagged `electrolyte`, the
-reservoirs `cis` and `trans`, and the pore entrances `interface`. The default sizes are chosen for
-fast exploratory runs rather than mesh-converged predictions.
+wall (or `auto` to scale with the Debye length, [Debye & Hückel (1923)][debye1923]). These two
+options apply only to generated meshes and are rejected alongside an external `inputs.mesh`.
+Per-part sizing overrides (`numerics.mesh.sizes`) and `numerics.mesh.backend: gmsh` are rejected
+(exit code `3`) when combined with `geometry.pore`. In the generated mesh, the pore lumen is tagged
+`electrolyte`, the reservoirs `cis` and `trans`, and the pore entrances `interface`. The default
+sizes are chosen for fast exploratory runs rather than mesh-converged predictions.
 
 You can also export the pore geometry to a standalone YAML file with:
 
@@ -120,6 +124,9 @@ these commands produce standalone input files, runs using them record the mesh p
 content hash.
 
 ## Customising mesh sizes for protein pores
+
+![Multi-scale mesh sizing regions across the pore wall, symmetry axis, protein, electrolyte, and reservoir arc](../assets/figures/mesh-grading-light.svg#only-light)
+![Multi-scale mesh sizing regions across the pore wall, symmetry axis, protein, electrolyte, and reservoir arc](../assets/figures/mesh-grading-dark.svg#only-dark)
 
 Meshes generated from `inputs.profile` or a `structure:` block default to the reference size table:
 10 nm globally, 0.1 nm inside the protein domain, 2.8 nm in the electrolyte reservoirs, 5 nm along

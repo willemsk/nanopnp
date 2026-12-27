@@ -91,7 +91,7 @@ extension point:
 | `pore_drawing(name, draw, *, parameters)` | Custom pore supplying the entire `netgen.occ` region | `geometry.pore.shape` |
 | `charge_form(name, builder, *, charge_parameter=None)` | Analytic fixed-charge distribution | `inputs.charge.form.name` |
 | `stage(function, *, name=None, manifest_group=None)` | Global post-pipeline stage run on every session walk | Always runs |
-| `workbench_plugin(name, folder, *, api, module="index.js", styles=(), reads=None, writes=None, title="", suites=(), kinds=(), settings=(), terms=(), holders=())` | Workbench front-end + Python plugin, with its own suites, kinds of item, settings, glossary terms and held values ([Plugins](plugins.md)) | Loaded by workbench |
+| `workbench_plugin(name, folder, *, api, module="index.js", styles=(), reads=None, writes=None, title="", suites=(), kinds=(), settings=(), terms=(), holders=())` | Workbench front-end + Python plugin, with its own suites, item types, settings, glossary terms, and staged state ([Plugins](plugins.md)) | Loaded by workbench |
 
 Duplicate names are rejected. Every `KernelTerm` added via `variant()` or `term()` includes a `Term`
 display record so the workbench can render it in the equations view. Cases using a custom variant or
@@ -104,19 +104,17 @@ still run, but are flagged as `unverified` in the manifest and beside the workbe
 the [terms and verification ledger](../_generated/reference/terms.md) for how built-in terms are
 verified.
 
-### A single term {#a-single-term}
+### Registering a single term {#a-single-term}
 
-Use `registrar.term` to offer a term by itself instead of building a whole model around it. A user
-can then add your term to `pnp`, `pnp-ns` or `epnp-ns`, and combine it with the single terms of
-other packages. To offer the term of the example above alone, replace its `register` function with:
+Call `registrar.term()` to expose a standalone equation term that users can add to `pnp`, `pnp-ns`,
+or `epnp-ns` (and combine with terms from other packages) via `physics.terms`
+([Composing a model from its terms](case-files.md#composing-a-model)):
 
 ```python
 def register(registrar):
     registrar.written_for(0)
     registrar.term(HALF)
 ```
-
-A case adds the term by listing it in `physics.terms`, beside the terms that the model keeps:
 
 ```yaml
 physics:
@@ -134,43 +132,37 @@ numerics:
   continuation: none
 ```
 
-[Composing a model from its terms](case-files.md#composing-a-model) describes the list and the
-terms that a user can leave out.
+- **Unique names:** Term names identify terms globally, so collisions with built-in terms or other
+  packages are rejected. Give the `KernelTerm` and its display `Term` the same name; you may
+  register the same `KernelTerm` through both `term()` and `variant()`.
+- **Compatibility:** `nanopnp` infers where your term applies from the equation hooks it populates.
+  Flux terms work in every coupled model; body-force terms require fluid flow (rejected on `pnp`
+  and inactive when `physics.flow: false`—build force-adding variants from `pnp-ns` or `epnp-ns`).
+- **Displaying custom forces:** For a body-force term, set `joins="Body force"` on its `Term` and
+  write the additive expression (e.g. `r"+ \varrho\, \mathbf{g}"`). The workbench's **Equations**
+  screen renders your term into the force equation (even if *Body force* is omitted) and lists all
+  active forces beneath the momentum equation.
+- **Provenance:** Added and omitted terms appear under `deviations`, while the package name,
+  version, and term digest are recorded under `inputs.extensions`.
 
-- **Names:** The name of a term identifies it, so `nanopnp` refuses a term whose name a coupled model
-  or another package already gives to a different term. You can register the same `KernelTerm` through
-  both `term` and `variant`, in either order. Give the `KernelTerm` and its `Term` the same name.
-- **Where a term fits:** `nanopnp` works this out from the parts of the equations that your term
-  adds to, so you declare nothing. Every coupled model accepts a term that adds to an ion's flux. A
-  term that adds a force needs the flow: `pnp`, which never solves the flow, refuses it, and
-  `pnp-ns` and `epnp-ns` leave it out completely while `physics.flow` is `false`. The same holds for
-  a term that `variant` adds: `nanopnp` refuses to register a variant of `pnp` that adds a force, so
-  build such a model from `pnp-ns` or `epnp-ns`.
-- **How the equations show a force:** For a term that adds a force, set `joins="Body force"` in its
-  `Term`, and write its equation as the part to add, such as `r"+ \varrho\, \mathbf{g}"`. The
-  *Equations* screen then writes your force into the equation of the force, also where a user leaves
-  out *Body force*. However you write it, a sentence under the momentum equation names every force
-  that the solve applies there, yours included.
-- **What a run records:** The manifest names the terms that the case left out and added under
-  `deviations`, and your package, its version and the term's digest under `inputs.extensions`. No
-  reference verifies a composed model as a whole, even where each of its terms has a test.
+### Correction models and wall distance
 
-### Correction models and the wall distance
+The builder passed to `correction_model()` is called as
+`builder(property_kind, species, concentration, wall)` (where `concentration` and `wall` are the
+case's boolean switches for that property) and returns an object implementing `CorrectionModel`
+(`nanopnp.materials.models`) with `name`, `parameters`, `provenance`, and
+`evaluate(c_avg_M, wall_distance_nm, ops)`.
 
-The function passed to `correction_model` is called as
-`builder(property_kind, species, concentration, wall)`, where the last two are the case's switches
-for that property. It returns an object with `name`, `parameters`, `provenance`, and
-`evaluate(c_avg_M, wall_distance_nm, ops)`, as the `CorrectionModel` protocol in
-`nanopnp.materials.models` describes. The object may also declare a boolean `use_wall`:
+Your returned object may also declare a boolean attribute `use_wall`:
 
-- **`use_wall = True`, or not declared:** `nanopnp` computes the wall-distance field and passes it
-  to `evaluate`.
-- **`use_wall = False`:** the model does not read the distance. If no other correction reads it,
-  `nanopnp` skips the field and passes a constant distance far from the wall.
+- **`use_wall = True` (or omitted):** `nanopnp` computes the wall-distance field and passes it to
+  `evaluate()`.
+- **`use_wall = False`:** `nanopnp` skips computing the wall-distance field if no other correction
+  needs it, passing a large constant distance instead.
 
-Set `use_wall` from the builder's `wall` argument: `nanopnp` rejects a case whose `wall` switch
-differs from it. Cases that use a model which never reads the distance must therefore set
-`wall: false` for that property, unless the model leaves `use_wall` out.
+Set `use_wall` to match the builder's `wall` argument—`nanopnp` rejects any case whose `wall` switch
+contradicts `use_wall`. Cases using a concentration-only custom model must therefore set
+`wall: false` for that property unless `use_wall` is omitted.
 
 ## Pore shapes, charge forms, and stages {#a-pore-shape-a-charge-form-and-a-stage}
 
@@ -247,11 +239,11 @@ migration instructions, so pin the compatible `nanopnp` version in your package'
 Starting from `v1.0`, `API_VERSION` increments on breaking changes and remains unchanged for
 additive updates. Always call `registrar.written_for(0)` before calling any other registrar method.
 
-## Strict loading and refusals
+## Strict loading and rejections {#strict-loading-and-refusals}
 
 Extensions in the `nanopnp.extensions` entry-point group are loaded once per process on first
 registry access. If an extension fails to import, raises an exception, collides with an existing
-name, or targets the wrong API version, `nanopnp` refuses to run (exit code `3`) rather than
+name, or targets the wrong API version, `nanopnp` aborts before running (exit code `3`) rather than
 silently skipping it—ensuring a simulation never runs with a missing physics term:
 
 ```text
@@ -272,6 +264,6 @@ Because bytecode digests do not inspect external helper functions or module glob
 callable, **bump your extension's package version** whenever you modify shared helper code so
 cached solves and meshes invalidate cleanly.
 
-During `nanopnp reproduce`, missing extensions cause an immediate refusal; version or digest
+During `nanopnp reproduce`, missing extensions are rejected immediately; version or digest
 differences are flagged alongside environment differences (and treated as failures under
 `--strict-environment`), while the reproduced numerical outputs decide agreement.

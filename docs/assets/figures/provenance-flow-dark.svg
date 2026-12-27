@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" width="920" height="300" role="img" aria-label="Provenance lifecycle from case file and inputs through content-hashed artefacts and manifest to nanopnp reproduce">
+  <title>Provenance lifecycle from case file and inputs through content-hashed artefacts and manifest to nanopnp reproduce</title>
+  <defs>
+    <marker id="np-provenance-flow-dark-arr" viewBox="0 0 7.5 7.5" refX="6.5" refY="3.75" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L7.5,3.75 L0,7.5 Z" fill="#a9afbd" />
+    </marker>
+    <marker id="np-provenance-flow-dark-arr-acc" viewBox="0 0 7.5 7.5" refX="6.5" refY="3.75" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L7.5,3.75 L0,7.5 Z" fill="#b4a2ff" />
+    </marker>
+    <marker id="np-provenance-flow-dark-arr-ok" viewBox="0 0 7.5 7.5" refX="6.5" refY="3.75" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L7.5,3.75 L0,7.5 Z" fill="#79d6a0" />
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="918" height="298" rx="10" fill="#1c2027" stroke="#2f3440" stroke-width="1" />
+  <text x="24" y="30" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#e8eaef">Provenance, content hashing, and independent reproduction</text>
+  <text x="24" y="48" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" text-anchor="start" fill="#a9afbd">Every run archives the exact inputs, software environment, and deviations needed for nanopnp reproduce to verify it from scratch.</text>
+  <rect x="24" y="72" width="180" height="148" rx="8" fill="#232833" stroke="#b4a2ff" stroke-width="1.3" />
+  <text x="38" y="94" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start" fill="#b4a2ff">1. Inputs</text>
+  <rect x="36" y="104" width="156" height="22" rx="4" fill="#1c2027" stroke="#2f3440" stroke-width="1" />
+  <text x="44" y="119" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" text-anchor="start" fill="#e8eaef">case.yaml (v0.8)</text>
+  <rect x="36" y="131" width="156" height="22" rx="4" fill="#1c2027" stroke="#2f3440" stroke-width="1" />
+  <text x="44" y="146" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" text-anchor="start" fill="#e8eaef">PDB / profile / mesh</text>
+  <rect x="36" y="158" width="156" height="22" rx="4" fill="#1c2027" stroke="#2f3440" stroke-width="1" />
+  <text x="44" y="173" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" text-anchor="start" fill="#e8eaef">corrections/*.yaml</text>
+  <rect x="36" y="185" width="156" height="22" rx="4" fill="#1c2027" stroke="#2f3440" stroke-width="1" />
+  <text x="44" y="200" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" text-anchor="start" fill="#e8eaef">PQR / field files</text>
+  <line x1="204" y1="146" x2="232" y2="146" stroke="#b4a2ff" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-provenance-flow-dark-arr-acc)" />
+  <rect x="236" y="72" width="178" height="148" rx="8" fill="#14171c" stroke="#5fd0d9" stroke-width="1.3" />
+  <text x="250" y="94" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start" fill="#5fd0d9">2. Hash &amp; cache</text>
+  <text x="250" y="114" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="start" fill="#e8eaef">Canonical serialisation</text>
+  <text x="250" y="129" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#a9afbd">(lossless hex floats)</text>
+  <rect x="250" y="142" width="116" height="20" rx="10" fill="#1c2027" stroke="#5fd0d9" stroke-width="1" />
+  <text x="308" y="155.6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#5fd0d9">SHA-256 key</text>
+  <text x="250" y="182" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#a9afbd">Store reuses matching</text>
+  <text x="250" y="196" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#a9afbd">upstream stage hashes</text>
+  <line x1="414" y1="146" x2="442" y2="146" stroke="#a9afbd" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-provenance-flow-dark-arr)" />
+  <rect x="446" y="72" width="240" height="148" rx="8" fill="#232833" stroke="#8cb8ff" stroke-width="1.3" />
+  <text x="460" y="94" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start" fill="#8cb8ff">3. Run directory</text>
+  <text x="460" y="116" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">case.yaml</text>
+  <text x="552" y="116" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#a9afbd">verbatim copy of case</text>
+  <text x="460" y="140" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">run.json</text>
+  <text x="552" y="140" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#a9afbd">stages, hashes, QoIs</text>
+  <text x="460" y="164" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">manifest.json</text>
+  <text x="552" y="164" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#a9afbd">8 provenance sections</text>
+  <text x="460" y="188" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="start" fill="#e8eaef">corrections/</text>
+  <text x="552" y="188" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#a9afbd">copied custom YAML</text>
+  <line x1="686" y1="146" x2="714" y2="146" stroke="#79d6a0" stroke-width="1.6" stroke-linecap="round" marker-end="url(#np-provenance-flow-dark-arr-ok)" />
+  <rect x="718" y="72" width="178" height="148" rx="8" fill="#14171c" stroke="#79d6a0" stroke-width="1.4" />
+  <text x="732" y="94" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start" fill="#79d6a0">4. Verify</text>
+  <rect x="732" y="104" width="150" height="20" rx="10" fill="#1c2027" stroke="#79d6a0" stroke-width="1" />
+  <text x="807" y="117.6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#79d6a0">nanopnp reproduce</text>
+  <text x="732" y="144" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="start" fill="#e8eaef">Re-solves from scratch</text>
+  <text x="732" y="159" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#a9afbd">in a clean temp store,</text>
+  <text x="732" y="173" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#a9afbd">compares every QoI</text>
+  <text x="732" y="187" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#a9afbd">within --tolerance.</text>
+  <text x="732" y="206" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#79d6a0">Exit 0 only if all match.</text>
+  <rect x="24" y="236" width="872" height="46" rx="6" fill="#232833" stroke="#f2bd5e" stroke-width="1.2" />
+  <rect x="38" y="249" width="90" height="20" rx="10" fill="#1c2027" stroke="#f2bd5e" stroke-width="1" />
+  <text x="83" y="262.6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" text-anchor="middle" fill="#f2bd5e">deviations</text>
+  <text x="140" y="255" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="start" fill="#e8eaef">Every switch set away from the validated ePNP-NS baseline (e.g. classical PNP-NS, stabilisation, exclusion shell) is recorded</text>
+  <text x="140" y="271" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#a9afbd">in manifest.json alongside its validated default — never an error, always transparent so altered models are never conflated.</text>
+</svg>

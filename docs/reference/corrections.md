@@ -24,6 +24,9 @@ separate solver. Classical PNP-NS is simply ePNP-NS with its corrections turned 
 
 ## Shipped parameter set
 
+![Dimensionless concentration and wall-distance correction factors for the shipped willems2020_nacl electrolyte](../assets/figures/correction-curves-light.svg#only-light)
+![Dimensionless concentration and wall-distance correction factors for the shipped willems2020_nacl electrolyte](../assets/figures/correction-curves-dark.svg#only-dark)
+
 `nanopnp` currently ships with one validated parameter file, `willems2020_nacl`, representing aqueous
 NaCl at 298.15 K as used in [Willems et al. (2020)][willems2020]. Every coefficient is taken directly
 from the reference COMSOL model report ([Willems (2020)][willems2020comsol]) rather than rounded

@@ -134,6 +134,9 @@ def _copies() -> dict[Path, Path]:
     for name in REGISTERS:
         pages[ROOT / "docs" / "project" / name] = OUTPUT / "project" / name
     pages[DESIGN] = OUTPUT / "design" / "workbench.md"
+    # Published under a non-README filename so Material's navigation.indexes does not
+    # treat it as the section index of Developer guides.
+    pages[ROOT / "docs" / "sweeps" / "README.md"] = OUTPUT / "project" / "reference-sweep.md"
     return pages
 
 

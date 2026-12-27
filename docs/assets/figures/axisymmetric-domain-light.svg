@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 480" width="920" height="480" role="img" aria-label="2D-axisymmetric nanopore geometry in the (r, z) half-plane showing all seven domains and eight boundaries">
+  <title>2D-axisymmetric nanopore geometry in the (r, z) half-plane showing all seven domains and eight boundaries</title>
+  <defs>
+    <marker id="np-axisymmetric-domain-light-arr" viewBox="0 0 7.5 7.5" refX="6.5" refY="3.75" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L7.5,3.75 L0,7.5 Z" fill="#16181d" />
+    </marker>
+    <marker id="np-axisymmetric-domain-light-arr-acc" viewBox="0 0 7.5 7.5" refX="6.5" refY="3.75" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L7.5,3.75 L0,7.5 Z" fill="#5b3fd6" />
+    </marker>
+    <marker id="np-axisymmetric-domain-light-arr-teal" viewBox="0 0 7.5 7.5" refX="6.5" refY="3.75" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L7.5,3.75 L0,7.5 Z" fill="#0f6b75" />
+    </marker>
+    <marker id="np-axisymmetric-domain-light-arr-err" viewBox="0 0 7.5 7.5" refX="6.5" refY="3.75" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L7.5,3.75 L0,7.5 Z" fill="#b4231a" />
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="918" height="478" rx="10" fill="#ffffff" stroke="#d9dce3" stroke-width="1" />
+  <text x="24" y="30" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#16181d">2D-axisymmetric nanopore geometry: domains and boundaries</text>
+  <text x="24" y="48" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" text-anchor="start" fill="#4f5563">All meshes lie in the (r, z) half-plane (r ≥ 0) in nanometres, with +z pointing from trans to cis and the membrane midplane at z = 0.</text>
+  <path d="M130,86 A180,180 0 0,1 308.39,242 L130,242 Z" fill="#e8f3fa" />
+  <path d="M130,290 L308.39,290 A180,180 0 0,1 130,446 Z" fill="#e8f3fa" />
+  <path d="M130,242 L212,242 L212,290 L130,290 Z" fill="#e8f3fa" />
+  <path d="M178,184 L172,222 L160,270 L166,318 L176,318 L170,270 L182,222 L188,184 Z" fill="#d8f3f0" stroke="#0f6b75" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2" />
+  <path d="M188,184 L182,222 L170,270 L176,318 L198,318 L202,290 L210,242 L226,204 L212,182 Z" fill="#ece7ff" stroke="#5b3fd6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="205" y="242" width="103.39" height="48" rx="0" fill="#6b7280" stroke="#b8becb" stroke-width="1.4" fill-opacity="0.3" />
+  <line x1="205" y1="242" x2="308.39" y2="242" stroke="#16181d" stroke-width="1.6" stroke-linecap="round" />
+  <line x1="205" y1="290" x2="308.39" y2="290" stroke="#16181d" stroke-width="1.6" stroke-linecap="round" />
+  <line x1="118" y1="266" x2="326.39" y2="266" stroke="#4f5563" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 3" />
+  <text x="330.39" y="270" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="500" text-anchor="start" fill="#4f5563">z = 0</text>
+  <line x1="308.39" y1="242" x2="308.39" y2="290" stroke="#8a5200" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M188,184 L182,222 L170,270 L176,318" fill="none" stroke="#b4231a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="130" y1="242" x2="180" y2="242" stroke="#0f6b75" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="4 3" />
+  <line x1="130" y1="290" x2="174" y2="290" stroke="#0f6b75" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="4 3" />
+  <path d="M130,224 A14,14 0 0,1 130,252 Z" fill="#8a5200" stroke="#8a5200" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill-opacity="0.25" />
+  <path d="M130,86 A180,180 0 0,1 308.39,242" fill="none" stroke="#1f5fae" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M308.39,290 A180,180 0 0,1 130,446" fill="none" stroke="#b4231a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="130" y1="68" x2="130" y2="462" stroke="#16181d" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="7 3 2 3" />
+  <line x1="130" y1="68" x2="130" y2="64" stroke="#16181d" stroke-width="1.8" stroke-linecap="round" marker-end="url(#np-axisymmetric-domain-light-arr)" />
+  <text x="120" y="74" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700" text-anchor="end" fill="#16181d">+z (cis)</text>
+  <text x="120" y="460" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700" text-anchor="end" fill="#16181d">−z (trans)</text>
+  <text x="120" y="270" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" text-anchor="end" fill="#16181d">axis (r = 0)</text>
+  <line x1="148" y1="460" x2="226" y2="460" stroke="#16181d" stroke-width="1.4" stroke-linecap="round" marker-end="url(#np-axisymmetric-domain-light-arr)" />
+  <text x="232" y="464" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" text-anchor="start" fill="#16181d">+r (nm)</text>
+  <text x="206" y="144" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle" fill="#1f5fae">cis</text>
+  <text x="206" y="159" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#4f5563">(grounded, φ = 0)</text>
+  <text x="202" y="380" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle" fill="#b4231a">trans</text>
+  <text x="202" y="395" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="middle" fill="#4f5563">(applied +V_bias)</text>
+  <text x="272" y="256" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" text-anchor="middle" fill="#16181d">membrane</text>
+  <text x="204" y="218" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="7.4" font-weight="700" text-anchor="middle" fill="#5b3fd6">protein</text>
+  <line x1="140" y1="238" x2="114" y2="214" stroke="#8a5200" stroke-width="1.1" stroke-linecap="round" />
+  <text x="110" y="216" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="end" fill="#8a5200">analyte</text>
+  <text x="110" y="228" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="500" text-anchor="end" fill="#4f5563">(optional)</text>
+  <line x1="174" y1="200" x2="114" y2="180" stroke="#0f6b75" stroke-width="1.1" stroke-linecap="round" />
+  <text x="110" y="182" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="end" fill="#0f6b75">exclusion</text>
+  <text x="110" y="194" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="500" text-anchor="end" fill="#4f5563">(optional Stern)</text>
+  <line x1="150" y1="280" x2="114" y2="302" stroke="#1f5fae" stroke-width="1.1" stroke-linecap="round" />
+  <text x="110" y="306" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" text-anchor="end" fill="#1f5fae">electrolyte</text>
+  <text x="110" y="318" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="500" text-anchor="end" fill="#4f5563">(pore lumen)</text>
+  <rect x="382" y="68" width="514" height="126" rx="8" fill="#f6f7f9" stroke="#d9dce3" stroke-width="1" />
+  <text x="396" y="88" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start" fill="#16181d">Recognised 2D domains (7)</text>
+  <circle cx="404" cy="106" r="4.5" fill="#1f5fae" />
+  <text x="416" y="110" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="start" fill="#16181d">Fluid (solved for φ, cᵢ, u, p)</text>
+  <text x="636" y="110" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" text-anchor="start" fill="#1f5fae">electrolyte, cis, trans</text>
+  <circle cx="404" cy="134" r="4.5" fill="#5b3fd6" />
+  <text x="416" y="138" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="start" fill="#16181d">Solid (solved for φ with ε_r)</text>
+  <text x="636" y="138" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" text-anchor="start" fill="#5b3fd6">protein, membrane, analyte</text>
+  <circle cx="404" cy="162" r="4.5" fill="#0f6b75" />
+  <text x="416" y="166" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="start" fill="#16181d">Optional Stern layer (pure water ε)</text>
+  <text x="636" y="166" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" text-anchor="start" fill="#0f6b75">exclusion (no ions; deviation)</text>
+  <rect x="382" y="206" width="514" height="152" rx="8" fill="#f6f7f9" stroke="#d9dce3" stroke-width="1" />
+  <text x="396" y="226" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start" fill="#16181d">Recognised 1D boundaries (8)</text>
+  <text x="396" y="246" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" text-anchor="start" fill="#16181d">axis</text>
+  <text x="566" y="246" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">r = 0 symmetry: ∂φ/∂r = 0, u_r = 0, zero radial flux</text>
+  <text x="396" y="264.5" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" text-anchor="start" fill="#b4231a">wall</text>
+  <text x="566" y="264.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">No-slip, no-flux; wall_distance measured ONLY from wall</text>
+  <text x="396" y="283" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" text-anchor="start" fill="#16181d">membrane</text>
+  <text x="566" y="283" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Lipid bilayer face: no-slip, no-flux (excluded from wall_distance)</text>
+  <text x="396" y="301.5" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" text-anchor="start" fill="#1f5fae">cis / trans</text>
+  <text x="566" y="301.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Dirichlet bulk cᵢ, p = 0, Ag/AgCl potential (default ground: cis)</text>
+  <text x="396" y="320" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" text-anchor="start" fill="#8a5200">analyte</text>
+  <text x="566" y="320" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">No-slip, no-flux on embedded body; force integration surface</text>
+  <text x="396" y="338.5" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" text-anchor="start" fill="#0f6b75">interface / membrane_outer</text>
+  <text x="566" y="338.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="9.5" font-weight="500" text-anchor="start" fill="#4f5563">Internal fluid/solid seam; outer membrane rim (no BC)</text>
+  <rect x="382" y="370" width="514" height="90" rx="8" fill="#f1f3f7" stroke="#b4231a" stroke-width="1.2" />
+  <rect x="396" y="382" width="122" height="20" rx="10" fill="#ffffff" stroke="#b4231a" stroke-width="1" />
+  <text x="457" y="395.6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#b4231a">wall vs membrane</text>
+  <text x="528" y="396" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="700" text-anchor="start" fill="#16181d">Wall-distance corrections &amp; Debye layer (λ_D)</text>
+  <text x="396" y="418" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#16181d">• Wall-distance corrections are computed exclusively from the red wall boundary — never</text>
+  <text x="404" y="433" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#4f5563">from the lipid bilayer (membrane). Mis-tagging a membrane face as wall alters the physics.</text>
+  <text x="396" y="450" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" text-anchor="start" fill="#4f5563">• Under ground: cis, positive V_bias drives positive current I so conductance G = I / V &gt; 0.</text>
+</svg>
