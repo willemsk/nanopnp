@@ -1,10 +1,9 @@
 # Interactive explainers in the documentation
 
-**Status: drafted and ruled, 27 December 2026; no number and no pull request yet.** Written at `232a981db`, which stands
-on Phase 8's unmerged close. The author answered twelve questions on that day ([Rulings](#rulings)); two follow from the
-last answers ([Still the author's](#still-the-authors)). Next: those two, then `/np-plan new` opens the draft pull
-request that names the package, and this file takes that name, the rulings' identifiers and the specification amendments
-listed under *Scope*.
+**Status: drafted and ruled, 27 December 2026; no number and no pull request of its own yet.** Written at `232a981db`,
+which stands on Phase 8's unmerged close. The author answered fourteen questions on that day ([Rulings](#rulings)).
+Next: `/np-plan new` opens the draft pull request that names the package, and this file takes that name, the rulings'
+identifiers and the specification amendments listed under *Scope*.
 
 This plan has no phase plan above it. `SPECIFICATION.md` governs, and identifiers here are pointers into it. Nothing in
 it is amended yet.
@@ -52,7 +51,7 @@ house style and data rebuilt at each release, which ruling 11 has since replaced
 
 ## Rulings
 
-Given on 27 December 2026. They become `RUL-0.<pr>-1` to `RUL-0.<pr>-12` in `specification/history/` once the pull
+Given on 27 December 2026. They become `RUL-0.<pr>-1` to `RUL-0.<pr>-14` in `specification/history/` once the pull
 request gives the number. All follow the recommendation but the eighth, the ninth and the eleventh, which is in the
 author's own words.
 
@@ -65,11 +64,13 @@ author's own words.
 | 5 | Where do the data live? | "Split" | The index in the repository, the maps in one public GitHub release. When they are computed is ruling 11 |
 | 6 | Which corrections and fluxes switch? | "Swap density for advection" | Ten switches. Density stays in the equations, shown as held on |
 | 7 | In what order do the views ship? | "As planned" | After the first two: correction curves; the 3D cut-away; ions and water in motion; the workbench tour; the stages each input runs |
-| 8 | Do diffusion and electric drift switch too? | "Switchable now", *against the recommendation*, "Keep fixed" | Drift, called migration, becomes a term with its own switch and new tests (D11). Diffusion's half: ruling 9 and Q13 |
+| 8 | Do diffusion and electric drift switch too? | "Switchable now", *against the recommendation*, "Keep fixed" | Drift, called migration, becomes a term with its own switch and new tests (D11). Diffusion's half: rulings 9 and 13 |
 | 9 | What does the page show for diffusion off, if it cannot be solved? | "Show it as fixed", *against the recommendation*, a switch that shows why | Diffusion is not clickable, and the reason stands under its name (D12) |
 | 10 | Does the split travel in this package? | "Yes, as part 1 of 5" | D9 |
 | 11 | What is solved again at each release? | "I think we should reserve such compute heavy updates for final releases of a phase only, or when manually triggered. Of course for the docs, we can have a primary set that is only updated when really needed." | One pinned set (D15). Replaces the rebuilding at each `vX.Y.0` that ruling 5 was asked with |
 | 12 | How are the maps laid out? | "Side by side" | Ions, potential and water in one row on a wide screen, one at a time on a phone (D14) |
+| 13 | Does the program still get a switch for diffusion? | "No, migration only" | Ruling 8 narrows to migration. Diffusion stays the fixed part of the ion equation, in the program as on the page (D12) |
+| 14 | Who decides that the pinned set needs refreshing? | "Check at phase end" | Each phase's close solves about 30 pinned states again and reports what moved; the author decides, and starts a refresh by hand (D15) |
 
 ```
 Jᵢ = −[ Dᵢ⁰ Dᵢᶜ Dᵢʷ ∇cᵢ  +  zᵢ μᵢ⁰ μᵢᶜ μᵢʷ cᵢ ∇φ  +  Dᵢ⁰ Dᵢᶜ Dᵢʷ βᵢ cᵢ  −  u cᵢ ]
@@ -80,39 +81,6 @@ Jᵢ = −[ Dᵢ⁰ Dᵢᶜ Dᵢʷ ∇cᵢ  +  zᵢ μᵢ⁰ μᵢᶜ μᵢʷ c�
 The permittivity's factor stands in the line under Poisson's equation, because it applies in the electrolyte alone. The
 author also asked for the potential and the velocity on the maps, which is taken as ruled: every page's maps carry both
 ions, the potential and both components of the velocity, so that its direction shows (D14).
-
-### Still the author's
-
-Each recommendation is what the rest of this plan assumes. Neither blocks the pull request that names the package. Q13
-is needed before item 1 and Q14 before item 12.
-
-**Q13. Does the program still get a switch for diffusion?** Ruling 8 asked for one, and ruling 9, given for the case
-that such a state cannot be solved, takes it off the page. What is left is a setting for case files and the workbench's
-*Equations* screen, where every switch of a term stands (WB-157), and beside a charged wall it most likely ends in a
-refused run ([Eleven switches](#eleven-switches)). Nobody has run it.
-
-- **No: split off migration alone, and leave diffusion as the fixed part of the ion equation (Recommended).** The
-  program already treats it so, with the reason "It is the main part of its equation, which cannot be solved without
-  it." This narrows ruling 8 to migration. It saves about 2 to 3 agent hours, a change to the stabilisation, a change to
-  the plugins' interface and a trial. *Risk:* if a state without diffusion does exist, nobody learns of it here. Undo:
-  easy, a later package adds the switch. *It would change if* you want users to try it themselves.
-- Try it first, as a spike (`/np-spike`): 24 states on two meshes, a state counting only if it passes every check on
-  both and the two currents agree within 5%. If at least 18 count, the switch is built and the page offers it, as ruling
-  8 meant. About 2 agent hours and an hour of machine time for a likely no.
-- Yes, build it whatever the page shows, as ruling 8 said. The switch would stand in the workbench beside the others,
-  and most users who press it would get a refused run.
-
-**Q14. Is this how the pinned set should be kept?** Ruling 11 leaves open who says that a refresh is "really needed".
-On 27 December 2026 the author confirmed the reading this rests on: the pages show one pinned primary set, refreshed only
-when it really needs to be, and compute-heavy rebuilds run only at a phase's final release or when started by hand.
-
-- **A short check at each phase's end, and the refresh when you say so (Recommended).** The close solves about 30 of the
-  pinned states again, minutes of work, and its report says what moved and whether a refresh is worth it. You decide,
-  and start it by hand. You can start one at any other time too. *Risk:* between two closes the pages can lag behind the
-  program; they name their version.
-- A refresh at every phase's final release, without asking. The data always match the release, for two to seven hours of
-  machine time and about 5 MB each time, even where nothing moved.
-- By hand alone, with no check. Nothing to run at a close, and nobody is told when the pages have gone out of date.
 
 ## Scope
 
@@ -186,10 +154,10 @@ commit):
 | D9. Delivery | A stack: part 1 (items 1 to 5: the split and the trial), part 2 (6 to 9: currents and equations), part 3 (10 to 14: declaration, data, workflow), part 4 (15 to 18: the viewer), part 5 (19 to 23: the pages), bottom to top. The data need a workflow that is already on `main`, so part 3 merges before item 20 | Ruled by the author (rulings 4 and 10) |
 | D10. Lanes | Serial | Each part reads the one below; the author was not asked |
 | D11. The split | *Nernst–Planck* keeps the ion equation and its diffusion; its drift becomes a term, *Migration*, that joins it. The switch record `physics.migration` is true by default. False is a deviation in the manifest, and the NUM-18 ladder refuses it | Ruled by the author (rulings 8 and 10). Keeping the name and the essential part keeps a plugin's `joins="Nernst–Planck"` and `equations_of` as they are |
-| D12. Diffusion is fixed | The page shows it as a part that is no button, with the registry's reason for an essential term under its name. The program gets no switch for it | The page: ruled by the author (ruling 9). The program: Q13 |
+| D12. Diffusion is fixed | The page shows it as a part that is no button, with the registry's reason for an essential term under its name. The reason reads "It is the main part of its equation, which cannot be solved without it." The program gets no switch for it | Ruled by the author (rulings 9 and 13) |
 | D13. Claims | A study may state that a group of states depends on fewer switches than it has, and why. The run solves a fixed sample of each claim, and a sample that contradicts it stops the export | Two solves then stand for 1,024 combinations, without trusting the reasoning; decided by the plan |
 | D14. Five fields, side by side | Every map file holds both ions, `φ` (inside the protein and the membrane too), `u_r` and `u_z`. The page draws ions, potential and water in one row. The colour scales are fixed for a page, so a switch's effect shows | The fields are the author's request of 27 December, the layout ruling 12; the encoding is the plan's |
-| D15. One pinned set | The pages show one primary set of data, and its index names the version that computed it. Only a person starts a computation: at a phase's final release if its close finds a refresh worth it, or whenever the author wants one. No push, tag or schedule does, and age alone never fails a build | Ruled by the author (ruling 11); who judges and how is Q14 |
+| D15. One pinned set | The pages show one primary set of data, and its index names the version that computed it. Only a person starts a computation: at a phase's final release if its close finds a refresh worth it, or whenever the author wants one. No push, tag or schedule does, and age alone never fails a build | Ruled by the author (ruling 11); who judges and how is ruling 14 |
 
 **What appears by itself at the next refresh, and what does not.**
 
@@ -308,7 +276,7 @@ solves about 30 states, some seven minutes of solver time.
   reads an earlier document as its upgrade. `post/qoi.py` `extract` skips the route check at zero bias, where both
   currents are round-off; `RouteAgreement` divides by the larger of the two, so a run without migration would fail on
   round-off.
-- **D12:** `physics/registry.py` `_control` gives an essential term `fixed` and the reason quoted in Q13.
+- **D12:** `physics/registry.py` `_control` gives an essential term `fixed` and the reason quoted in D12.
   `physics/stabilisation.py` reads `D_i` from the coefficients and not from the terms in force, which stays right only
   while diffusion is always assembled.
 - **D15:** a `vX.Y.0` marks the end of a phase (`CONTRIBUTING.md`, *Versions and releases*), and step 3 of
@@ -538,8 +506,7 @@ state's numbers under another's name.
 
 ### Open questions
 
-**The author's:** Q13 and Q14, under [Still the author's](#still-the-authors), which says when each is needed. If Q13 is
-answered otherwise, items 1, 2 and 4 and the budget grow as its options say.
+**The author's:** none; all fourteen questions are ruled.
 
 **Settled in item 4, by rules fixed now.** All at −150 mV unless said, on `size_scale` 4.
 
