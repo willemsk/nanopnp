@@ -137,6 +137,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "MAP_TOPICS",
     "NAME",
+    "NOTEBOOK_TOPIC",
     "SCENE_TOPICS",
     "SCRUB_TOPIC",
     "TOOLS",
@@ -157,6 +158,9 @@ cleaned, or a run came to be out of date, too."""
 
 SCRUB_TOPIC = "analysis:scrub"
 """The topic the scrubber's write names: the point of a sweep a map draws moved."""
+
+NOTEBOOK_TOPIC = "analysis:notebook"
+"""The topic named once a notebook server that was starting stands, or did not start."""
 
 MAP_TOPICS = (*SCENE_TOPICS, SCRUB_TOPIC)
 """The topics on which a map reads again: the scrubber's too."""
@@ -1413,11 +1417,12 @@ class AnalysisSide:
         return {"script": script, "name": self.group_label(project, context.look, results, found)}
 
     def notebook(self, context: Context, root: str, group: str) -> object:
-        """Write a plot group's notebook where none is there, and answer its address in Marimo.
+        """Write a plot group's notebook where none is there, and answer its file.
 
         The notebook is ``notebooks/<group>.py`` in the project; one written before, as the user
-        may since have changed it, is kept as it is. The project's notebook server is started at
-        the first call. Answers ``{address, file}``, the file relative to the project.
+        may since have changed it, is kept as it is. The project's notebook server is started
+        where none runs, and this waits for none of it: :meth:`notebook_address` gives the
+        address. Answers ``{file}``, relative to the project.
         """
         project = project_of(context, root)
         results = self.results(project, context.look)
@@ -1436,8 +1441,21 @@ class AnalysisSide:
             # Made exclusively, so that a notebook written meanwhile by another hand is kept.
             with contextlib.suppress(FileExistsError), path.open("x", encoding="utf-8") as file:
                 file.write(text)
-        address = self.opened.notebooks.address(project.root, path.name)
-        return {"address": address, "file": path.relative_to(project.root).as_posix()}
+        key = (NOTEBOOK_TOPIC, project.root)
+        self.opened.notebooks.start(
+            project.root, lambda: self.opened.later(key, 0.0, lambda: (NOTEBOOK_TOPIC,))
+        )
+        return {"file": path.relative_to(project.root).as_posix()}
+
+    def notebook_address(self, context: Context, root: str, file: str) -> object:
+        """Return where Marimo serves a notebook that :meth:`notebook` answered, without a wait.
+
+        Answers ``{address, refused}``, each None while the project's server starts:
+        :data:`NOTEBOOK_TOPIC` names its end. ``refused`` says why it did not start.
+        """
+        project = project_of(context, root)
+        address, why = self.opened.notebooks.address(project.root, PurePosixPath(file).name)
+        return {"address": address, "refused": why}
 
     def _residual_notes(
         self,
@@ -1897,6 +1915,7 @@ class AnalysisSide:
             "section": self._dated(_pythoned(self.section)),
             "export": self.export,
             "python": self.python,
+            "notebook_address": self.notebook_address,
             "marks": self.marks,
             "pair_marks": functools.partial(self.marks, drawn="pair"),
             "difference_marks": functools.partial(self.marks, drawn="difference"),

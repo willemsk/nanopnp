@@ -3,8 +3,8 @@ id: REV-8.25-1
 title: A served write waits behind the slowest write in flight, a first Open in Marimo or a long export
 area: interface
 severity: low
-status: open
-ruling: 'none; WP8.25 D4 holds the follower''s lock across a write''s handler, and the author decides whether it stays'
+status: fixed
+ruling: none; WP8.19's item 15, as recommended
 ---
 
 # REV-8.25-1: a write waits behind the slowest write in flight
@@ -22,3 +22,7 @@ lock, so *Interrupt* and *Restart* wait on nothing.
 *Recommendation:* start Marimo's server outside the lock, so that the write saves the notebook and answers once a
 thread of its own has the server up, or count the writes in flight as `reading` counts reads, so that the follower
 settles when the last one ends. Take it with REV-8.24-3's *Export* rework or in a chore.
+
+*Fixed:* WP8.19's item 15. The write *notebook* saves the notebook and answers, a thread starts Marimo's server, and
+the page reads the address once the topic `analysis:notebook` says that the start has ended. A long export still holds
+the writes behind it, as WP8.25's D4 decides.

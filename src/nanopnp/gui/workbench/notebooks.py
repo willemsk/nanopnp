@@ -14,11 +14,11 @@ import subprocess
 import sys
 import threading
 import time
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
 
-from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 
@@ -45,6 +45,7 @@ STOP_S = 5.0
 
 _POLL_S = 0.1
 
+_SEE_WHY = "Run `marimo edit` in a terminal to see why."
 
 MARIMO_MISSING = (
     "Open in Marimo needs the notebook extra: marimo is not installed. Install the extras "
@@ -64,11 +65,19 @@ def require_marimo() -> None:
         raise MissingExtraError(MARIMO_MISSING, name="marimo")
 
 
-@dataclass(frozen=True)
-class _Served:
-    process: subprocess.Popen[bytes]
-    port: int
-    token: str
+@dataclass
+class _Server:
+    # One project's server: starting until it stands, or is refused.
+    process: subprocess.Popen[bytes] | None = None
+    port: int = 0
+    token: str = ""
+    stands: bool = False
+    refused: str = ""
+    left: bool = False  # ended by the workbench, so that its start goes no further
+    thread: threading.Thread | None = field(default=None, repr=False)
+
+    def ended(self) -> bool:
+        return self.process is not None and self.process.poll() is not None
 
 
 class Notebooks:
@@ -80,42 +89,106 @@ class Notebooks:
     """
 
     def __init__(self) -> None:
+        # Held to read and set a project's server, never across a start.
         self._lock = threading.Lock()
-        self._served: dict[Path, _Served] = {}
+        self._servers: dict[Path, _Server] = {}
 
-    def address(self, root: Path, name: str) -> str:
-        """Return the address of the notebook ``name`` of the project at ``root``, with its token.
+    def start(self, root: Path, done: Callable[[], None]) -> None:
+        """Start the server of the project at ``root`` where none stands or starts; do not wait.
 
-        The project's server is started at the first call, and again where it has ended.
+        A thread starts it, and calls ``done`` once :meth:`address` gives its address or why it
+        did not start. An earlier refusal is dropped, and a server that has ended is started again.
 
         Raises
         ------
         MissingExtraError
             Marimo is not installed.
-        InvalidValueError
-            The server did not answer within :data:`READY_S`.
         """
         require_marimo()
         with self._lock:
-            served = self._served.get(root)
-            if served is None or served.process.poll() is not None:
-                served = _start(root / NOTEBOOKS_FOLDER)
-                self._served[root] = served
-        return f"http://{HOST}:{served.port}/?file={quote(name)}&access_token={served.token}"
+            held = self._servers.get(root)
+            if held is not None and not held.refused and not held.ended():
+                return
+            server = self._servers[root] = _Server()
+            server.thread = threading.Thread(
+                target=self._started, args=(root, server, done), name="notebook server", daemon=True
+            )
+            server.thread.start()
+
+    def address(self, root: Path, name: str) -> tuple[str | None, str | None]:
+        """Return the address of a notebook with its token, and why its server did not start.
+
+        ``name`` is a notebook of the project at ``root``. Both are None while the server starts.
+        """
+        with self._lock:
+            server = self._servers.get(root)
+            if server is None:
+                return None, None
+            if server.refused:
+                return None, server.refused
+            if not server.stands:
+                return None, None
+            if server.ended():
+                return None, f"Marimo has ended. {_SEE_WHY}"
+            query = f"file={quote(name)}&access_token={server.token}"
+            return f"http://{HOST}:{server.port}/?{query}", None
 
     def forget(self, root: Path) -> None:
-        """End the notebook server of the project at ``root``, where one runs."""
+        """End the notebook server of the project at ``root``, where one runs or starts."""
         with self._lock:
-            served = self._served.pop(root, None)
-        if served is not None:
-            _end(served.process)
+            server = self._servers.pop(root, None)
+        if server is not None:
+            self._leave([server])
 
     def stop(self) -> None:
         """End every notebook server and what it started, each within :data:`STOP_S`."""
         with self._lock:
-            served, self._served = list(self._served.values()), {}
-        for each in served:
-            _end(each.process)
+            servers, self._servers = list(self._servers.values()), {}
+        self._leave(servers)
+
+    def _leave(self, servers: list[_Server]) -> None:
+        with self._lock:
+            for server in servers:
+                server.left = True
+        for server in servers:
+            if server.process is not None:
+                _end(server.process)
+            if server.thread is not None:
+                # A start that had no process yet ends the one that it makes.
+                server.thread.join(STOP_S)
+
+    def _started(self, root: Path, server: _Server, done: Callable[[], None]) -> None:
+        refused = ""
+        try:
+            process, port, token = _start(root / NOTEBOOKS_FOLDER)
+            with self._lock:
+                server.process, server.port, server.token = process, port, token
+                left = server.left
+            if left:
+                _end(process)
+                return
+            refused = self._waited(server, process)
+        except Exception as error:
+            logger.exception("The notebook server of %s did not start.", root)
+            refused = f"Marimo did not start: {error}. {_SEE_WHY}"
+        with self._lock:
+            if server.left:
+                return
+            server.stands, server.refused = not refused, refused
+        done()
+
+    @staticmethod
+    def _waited(server: _Server, process: subprocess.Popen[bytes]) -> str:
+        # Why the server did not come to answer, or nothing once it has.
+        deadline = time.monotonic() + READY_S
+        while time.monotonic() < deadline and not server.left:
+            if process.poll() is not None:
+                return f"Marimo ended before it answered. {_SEE_WHY}"
+            if _healthy(server.port):
+                return ""
+            time.sleep(_POLL_S)
+        _end(process)
+        return f"Marimo did not start within {READY_S:.0f} s. {_SEE_WHY}"
 
 
 def _free_port() -> int:
@@ -125,11 +198,8 @@ def _free_port() -> int:
     return port
 
 
-def _start(folder: Path) -> _Served:
-    folder.mkdir(parents=True, exist_ok=True)
-    port = _free_port()
-    token = secrets.token_urlsafe(16)
-    command = [
+def _command(folder: Path, port: int) -> list[str]:
+    return [
         sys.executable,
         # `-m` alone imports from the project's notebooks/ first.
         "-P",
@@ -150,6 +220,13 @@ def _start(folder: Path) -> _Served:
         "--skip-update-check",
         "--no-sandbox",
     ]
+
+
+def _start(folder: Path) -> tuple[subprocess.Popen[bytes], int, str]:
+    folder.mkdir(parents=True, exist_ok=True)
+    port = _free_port()
+    token = secrets.token_urlsafe(16)
+    command = _command(folder, port)
     # A group of its own, which the stop ends whole: Marimo runs each notebook in a child.
     if sys.platform == "win32":
         process = subprocess.Popen(
@@ -172,17 +249,7 @@ def _start(folder: Path) -> _Served:
     assert process.stdin is not None
     process.stdin.write(token.encode())
     process.stdin.close()
-    deadline = time.monotonic() + READY_S
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            break
-        if _healthy(port):
-            return _Served(process, port, token)
-        time.sleep(_POLL_S)
-    _end(process)
-    raise InvalidValueError(
-        f"Marimo did not start within {READY_S:.0f} s. Run `marimo edit` in a terminal to see why."
-    )
+    return process, port, token
 
 
 def _healthy(port: int) -> bool:
