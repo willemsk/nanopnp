@@ -719,7 +719,7 @@ without a root are under `src/nanopnp/`.
 - [x] 35. `web/src/frame/Properties.tsx`: the status emptied, and the note's words (D9; REV-8.18-2,
   REV-8.32-2); done when `web/tests/frame/form.test.ts` and `web/tests/frame/project.test.ts` pass.
   **Executor:** main
-- [ ] 36. `web/src/frame/store.ts:Place`, `places.ts` and `commands.ts`: *Back* shows the view that was in
+- [x] 36. `web/src/frame/store.ts:Place`, `places.ts` and `commands.ts`: *Back* shows the view that was in
   front, with VER-120 (i) and WB-133 (D9; REV-8.32-1); done when `web/tests/frame/project.test.ts` and
   `tests/gui/frame/test_gui_tree.py` pass. **Executor:** main
 - [ ] 37. The problem of REV-8.24-1 looked for in a browser, by D10's rule (D10); done when

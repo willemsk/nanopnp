@@ -161,8 +161,8 @@ number box shows its minus the same way and accepts either − or `-` as you typ
 The project tree shows your project study by study. Unfold a study to see its three models with
 their tools, its *Charge map*, *Study setup*, *Sweep*, and *Runs*, and its *Results*; one study is
 unfolded at a time. Clicking a row opens the screen that edits it, whichever suite that is. Press
-`Alt+Left` (or choose *Back* in the *Go* menu) to return to where you were; the browser tab
-remembers your last 50 places.
+`Alt+Left` (or choose *Back* in the *Go* menu) to return to where you were, with the view that was in
+front, such as the project map; the browser tab remembers your last 50 places.
 
 - A link mark with a number shows that several studies share a model, and a branch mark shows a
   fork. The filled diamond marks a model or study with changed values.

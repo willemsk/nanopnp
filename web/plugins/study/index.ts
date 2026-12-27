@@ -81,8 +81,10 @@ const plugin: Plugin = {
       id: `${NAME}:project-map`,
       label: "Project map",
       run: async () => {
-        await workbench.commands.execute(`app:suite-${NAME}`);
+        // In one step with the suite's own views, so that *Back* finds no place between the two.
+        const shown = workbench.commands.execute(`app:suite-${NAME}`);
         workbench.views.open(`${NAME}:map`);
+        await shown;
       },
     });
     // The project tree's *Charge map* opens here, for the study it stands under.
