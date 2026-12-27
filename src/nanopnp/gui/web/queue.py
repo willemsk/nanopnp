@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
 
 from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, InvalidValueError
@@ -98,6 +98,8 @@ class Entry:
     job
         A plugin's job: the steps and the last line it said, which the queue shows; None for a
         build or a run.
+    copied
+        Whether this is a copy that :meth:`Queue.snapshot` gave, which the queue does not move.
     """
 
     number: int
@@ -123,6 +125,7 @@ class Entry:
     again: Callable[[], None] | None = field(default=None, repr=False)
     cleared: bool = False
     job: Job | None = field(default=None, repr=False)
+    copied: bool = field(default=False, repr=False)
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""
@@ -145,6 +148,12 @@ class Entry:
         if self.status != "failed":
             return self.status
         return {"refused": "blocked", "dropped": "stopped"}.get(self.cause or "", "failed")
+
+
+def _own(entry: Entry) -> None:
+    # A copy moved would leave the queue's own entry as it was, and nothing would say so.
+    if entry.copied:
+        raise ValueError(f"{entry.label} is a copy, and not the queue's own entry")
 
 
 @dataclass(frozen=True)
@@ -203,6 +212,7 @@ class Queue:
         ``cause`` says why a failed entry ended; it is kept for that status alone.
         """
         with LOCK:
+            _own(entry)
             ended = entry.ended
             entry.status = status
             entry.cause = cause if status == "failed" else None
@@ -219,6 +229,19 @@ class Queue:
             if entry is not None:
                 entry.said = now
             self.moved += 1
+
+    def snapshot(self) -> tuple[Entry, ...]:
+        """Return a copy of each entry, all as they stand at one moment.
+
+        The queue moves in another thread than the one that answers a read. A read that asks an
+        entry's state more than once, or looks on the disk for what an entry wrote, takes it from
+        one snapshot, taken before it looks: what a run said to be done wrote is then there.
+
+        A copy tells the state alone. The queue's own entry, of the same number, is the one that
+        :meth:`set`, :meth:`drop` and :meth:`retry` move, and they refuse a copy.
+        """
+        with LOCK:
+            return tuple(replace(entry, copied=True) for entry in self.entries)
 
     def running(self) -> int:
         """Return how many entries run now."""
@@ -270,6 +293,7 @@ class Queue:
     def drop(self, entry: Entry) -> None:
         """End a waiting entry unstarted, or ask a running one to stop."""
         with LOCK:
+            _own(entry)
             if entry.status == "waiting":
                 entry.start = None
                 self.set(entry, "failed", "dropped")
@@ -300,6 +324,7 @@ class Queue:
             again.
         """
         with LOCK:
+            _own(entry)
             again = entry.again
             if entry.status != "failed" or again is None:
                 raise InvalidValueError(
@@ -316,9 +341,14 @@ class Queue:
                 entry.again = again
             raise
 
-    def status_line(self) -> str:
-        """Return the one line the frame always shows, of the entries not cleared."""
-        listed = [entry for entry in self.entries if not entry.cleared]
+    def status_line(self, entries: Sequence[Entry] | None = None) -> str:
+        """Return the one line the frame always shows, of the entries not cleared.
+
+        ``entries`` is the snapshot to count, so that the line agrees with a list drawn from it;
+        None takes one now.
+        """
+        found = self.snapshot() if entries is None else entries
+        listed = [entry for entry in found if not entry.cleared]
         if not listed:
             return "Queue empty"
         words = [entry.word for entry in listed]

@@ -1460,7 +1460,7 @@ NOT_KNOWN = "not known yet"
 
 def point_states(model: StudyModel, queue: Queue, total: int) -> list[str]:
     """Return each point's state: the last queue entry that ran it, else not queued."""
-    latest = {entry.label: entry for entry in queue.entries if entry.study == model.name}
+    latest = {entry.label: entry for entry in queue.snapshot() if entry.study == model.name}
     return [
         latest[label].state() if label in latest else "\u25cb not queued"
         for label in (sweep_label(model.name, index, total) for index in range(total))
@@ -1519,9 +1519,12 @@ def point_rows(
 
 
 def study_entries(model: StudyModel, queue: Queue, *, every: bool = False) -> list[Entry]:
-    """Return the queue's runs of the study: the last :data:`RUNS_LISTED`, or with ``every`` all."""
+    """Return the queue's runs of the study: the last :data:`RUNS_LISTED`, or with ``every`` all.
+
+    They are copies, as :meth:`~nanopnp.gui.web.queue.Queue.snapshot` gives them.
+    """
     found = [
-        entry for entry in queue.entries if entry.run is not None and entry.study == model.name
+        entry for entry in queue.snapshot() if entry.run is not None and entry.study == model.name
     ]
     return found if every else found[-RUNS_LISTED:]
 
@@ -1541,10 +1544,11 @@ class Listed:
 
     An entry is listed while it has not ended, and after it ends where its run wrote no record the
     study holds: refused, broken off or stopped first. ``place`` counts the study's runs from its
-    oldest, 1, and is 0 for a sweep's point, which is not counted; ``at`` is when the record was
-    written or the entry queued, in seconds since the epoch; ``number`` is the queue's entry the
-    run came from, None for a record no entry of the queue wrote; ``earlier`` numbers the entries
-    before it that wrote the same record.
+    oldest, 1, and is 0 for a sweep's point, which is not counted; ``entry`` is a copy, as the
+    queue's entry stood when the rows were listed; ``at`` is when the record was written or the
+    entry queued, in seconds since the epoch; ``number`` is the queue's entry the run came from,
+    None for a record no entry of the queue wrote; ``earlier`` numbers the entries before it that
+    wrote the same record.
 
     A point is listed by its sweep's folder and its index in the plan, whether the queue holds an
     entry for it or not: ``word`` is its state, ``member`` what its sweep's folder says of it,
@@ -1663,17 +1667,19 @@ def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
     point (:func:`listed_sweeps`) and a rebuild are not counted. The queue's line names a run by
     the same place (:func:`queue_places`).
     """
+    # Before the records: a run done by then has written its own.
+    entries = queue.snapshot()
     folders = model.project.runs.of(model.name, read=record_of)
     written = {folder.name: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
     by_name = {folder.name: folder for folder in folders}
     # The runs of an unchanged study share one record: the last that wrote it stands for them all.
     wrote: dict[str, list[int]] = {}
-    for entry in queue.entries:
+    for entry in entries:
         if entry.counted and entry.study == model.name and _record_name(entry) in by_name:
             wrote.setdefault(_record_name(entry), []).append(entry.number)
     # Each run with the time it is ordered by and the entry's number, which breaks a tie.
     ordered: list[tuple[float, int, Listed]] = []
-    for entry in queue.entries:
+    for entry in entries:
         if not entry.counted or entry.study != model.name:
             continue
         name = _record_name(entry)
@@ -1709,7 +1715,8 @@ def listed_sweeps(model: StudyModel, queue: Queue) -> list[ListedSweep]:
     word of an entry that did not end well, else what its file says.
     """
     queued: dict[tuple[str, int], list[Entry]] = {}
-    for entry in queue.entries:
+    # Before the sweeps' folders: a point done by then has written its file.
+    for entry in queue.snapshot():
         if entry.index is not None and entry.study == model.name:
             queued.setdefault((entry.sweep, entry.index), []).append(entry)
     found = [_listed_sweep(model, path, queued) for path in model.project.runs.sweeps(model.name)]

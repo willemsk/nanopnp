@@ -17,10 +17,10 @@ residue it already held. This could have changed the wrong residue's charge with
 for every box that finds its choice as you type.
 
 **What could go wrong.** Windows and macOS passed at the ship, and run again on the grouped head; a failing leg holds
-the release, but a missing macOS machine does not, as you ruled. On Windows a run sometimes does not start, for a reason
-that is still unexplained; this was so before the close. While you were away the session took some decisions in your
-place. You have since confirmed the three screens' layouts; the others are recorded as its own choices and are open to
-your change.
+the release, but a missing macOS machine does not, as you ruled. The failure last seen on Windows is explained and
+fixed: the run had ended well, and the guided route said for a moment that it had failed. While you were away the
+session took some decisions in your place. You have since confirmed the three screens' layouts; the others are recorded
+as its own choices and are open to your change.
 
 **Your call.** The merge of the four linked pull requests, once the ship asks for it, which releases version 0.9.0.
 

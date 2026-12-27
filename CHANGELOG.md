@@ -87,6 +87,9 @@ measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuil
   - Where a model's prepared file holds only some of a structure's chains, *Prepare structure* ticks those alone. A
     further chain that you tick is no longer left out of the build without a word: the build stops with a message that
     names it, until you save the prepared structure again.
+  - A run that ended just as the workbench read its state could be said, until the next read, to have failed or not to
+    have started in the guided route, to have no record in *Runs*, or to be *not run* in a sweep. A stage just built
+    could be said not to be built. The results themselves were right (VER-126).
   - A run whose study names another project's model is no longer always out of date.
   - A run that asks for a quantity that only a sweep gives is refused before its first stage.
   - A Gmsh file saved with all elements is refused, with how to save it.

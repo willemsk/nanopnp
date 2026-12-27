@@ -766,6 +766,8 @@ class FrameSide:
         """
         held = self.opened.bench.queue
         project = self.opened.bench.project
+        # Read once, for every word of an entry's line and the status line to agree.
+        found = held.snapshot()
         places = {} if project is None else self.places(project, held)
         entries = [
             EntryView(
@@ -786,10 +788,10 @@ class FrameSide:
                 again=entry.status == "failed" and entry.again is not None,
                 job=entry.job is not None,
             )
-            for entry in list(held.entries)
+            for entry in found
             if not entry.cleared
         ]
-        return QueueView(entries=entries, status=held.status_line()).model_dump(mode="json")
+        return QueueView(entries=entries, status=held.status_line(found)).model_dump(mode="json")
 
     def log(self, context: Context, after: str = "0") -> object:
         """Return the log's lines from the ``after``-th on."""

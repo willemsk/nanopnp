@@ -165,6 +165,8 @@ class _Held:
     build: _Build | None = None
     refusal: tuple[str, Refusal] | None = None
     """The stage the last build was refused at, and what it said."""
+    ended: int = 0
+    """How many builds have ended: each may have stored what an earlier read did not find."""
 
 
 # Each model's build and refusal outlive a window: keyed by project, slot and name.
@@ -524,7 +526,7 @@ class BuiltModel:
 
     def artefacts(self) -> dict[str, Artefact]:
         """Return the model's own stages the store holds for the model as it is now."""
-        return dict(self._once("artefacts", self._artefacts))
+        return dict(self._once(f"artefacts:{self._held.ended}", self._artefacts))
 
     def _artefacts(self) -> dict[str, Artefact]:
         resolved = self._resolved()
@@ -627,6 +629,7 @@ class BuiltModel:
                 )
                 self.queue.set(build.entry, "failed")
                 held.build = None
+            held.ended += 1
             shutil.rmtree(build.folder, ignore_errors=True)
 
     @property
@@ -679,8 +682,11 @@ class BuiltModel:
 
         A stage after a refused one is empty: it was not reached.
         """
-        self.poll()
-        held = self._held
+        with LOCK:
+            self._poll()
+            held = replace(self._held)
+        # After the build is read: one that ended by then has stored its stages, and one that ends
+        # now is said to run, where the other order reads as neither running nor built.
         stored = self.artefacts()
         walked = self.walked()
         found: dict[str, StageState] = {}

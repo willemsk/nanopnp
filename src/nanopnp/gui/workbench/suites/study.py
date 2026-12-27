@@ -1151,10 +1151,11 @@ class StudySide:
             return ()
         model = StudyModel(project, name, self.opened.bench.queue)
         held = self.held(model)
+        # Before the signature: a run that ends in between is looked at once more, which says so.
+        entries = study_entries(model, self.opened.bench.queue, every=True)
         seen = self._signature(model)
         moved = seen != held.seen
         held.seen = seen
-        entries = study_entries(model, self.opened.bench.queue, every=True)
         if not all(entry.ended for entry in entries):
             self.opened.later((NAME, root, name), POLL_S, lambda: self._follow(root, name))
         return (RUN_TOPIC,) if moved else ()
@@ -1181,7 +1182,8 @@ class StudySide:
             picked = self.picked(model)
             if not isinstance(picked, Listed) or picked.entry is None or picked.entry.ended:
                 raise InvalidValueError("The run picked has ended. Pick a run that runs.")
-            queue.drop(picked.entry)
+            # The queue's own entry: the row holds a copy.
+            queue.drop(next(each for each in queue.entries if each.number == picked.entry.number))
             context.changed(TOPIC)
             context.changed("frame:queue")
         elif verb in ON_SWEEP:
@@ -2296,9 +2298,11 @@ class _Form:
         return f"{text_at(look, path, values, symbol)} {unit_at(look, path, symbol)}".strip()
 
     def _runs_note(self) -> FormNote:
-        records = self.model.records()
-        solved = self.model.runs()
+        # The rows first: a run that ends in between is counted, and never missing from the count
+        # while the newest is said to be solved.
         rows = listed_runs(self.model, self.side.opened.bench.queue)
+        records = self.model.records()
+        solved = [each for each in records if "qoi" in reached(each)]
         counted = f"{len(records)} run{'' if len(records) == 1 else 's'} recorded"
         stale = self.side.stale(self.model, rows[:1])
         state, newest = run_state(rows[0] if rows else None, stale)

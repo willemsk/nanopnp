@@ -283,18 +283,27 @@ class _Steps:
         models = (self.molecular, self.continuum)
         return frozenset(each.kind for each in models if each is not None and each.building)
 
+    # The queue as it stood at one moment, which every step reads: a run that ends while the steps
+    # are worked out ends for all of them, at the next read. After the builds, whose end the count
+    # of the ended entries has to hold.
+    @cached_property
+    def entries(self) -> tuple[Entry, ...]:
+        _ = self.building
+        return self.queue.snapshot()
+
     @cached_property
     def planned(self) -> Preflight | str:
-        _ = self.building
-        ended = sum(entry.ended for entry in self.queue.entries)
+        ended = sum(entry.ended for entry in self.entries)
         return preflight(self.model, ended, self.cleaned)
 
     @cached_property
     def blocked(self) -> Blocked | None:
         return study_blocked(self.model, self.look)
 
+    # Looked for after the queue is read: a run done by then has written its record.
     @cached_property
     def standing(self) -> Path | None:
+        _ = self.entries
         try:
             return self.model.project.runs.standing(self.model.name, read=record_of)
         except (*REFUSED, TypeError):
@@ -305,7 +314,7 @@ class _Steps:
     def entry(self) -> Entry | None:
         if self.standing is not None:
             return None
-        mine = [e for e in self.queue.entries if e.counted and e.study == self.model.name]
+        mine = [e for e in self.entries if e.counted and e.study == self.model.name]
         last = mine[-1] if mine else None
         if last is None or last.cleared or last.status == "done":
             # A run done that does not stand was of the study as it was before a change.
