@@ -108,6 +108,7 @@ dev = [
 # mode and does not support MkDocs 2, so MkDocs is pinned below 2
 # (knowledge/07-software-stack/13-documentation-tooling-mkdocs-material.md).
 docs = [
+    "matplotlib>=3.11.2",
     "mkdocs>=1.6.1,<2",
     "mkdocs-material>=9.8.2",
     "mkdocstrings[python]>=1.0.8",

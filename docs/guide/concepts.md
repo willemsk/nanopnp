@@ -16,8 +16,11 @@ what was solved. See [Case files](case-files.md) for details.
 
 ## Pipeline stages
 
-![End-to-end nanopnp pipeline from structure, profile, or mesh to solved quantities with content-hashed caching and verification gates](../assets/figures/pipeline-overview-light.svg#only-light)
-![End-to-end nanopnp pipeline from structure, profile, or mesh to solved quantities with content-hashed caching and verification gates](../assets/figures/pipeline-overview-dark.svg#only-dark)
+![The pipeline's stages in the order a run walks them, marking where each input joins and which stages are gated](../assets/figures/pipeline-overview-light.svg#only-light)
+![The pipeline's stages in the order a run walks them, marking where each input joins and which stages are gated](../assets/figures/pipeline-overview-dark.svg#only-dark)
+
+Your input decides where a run starts; from there each stage reuses its stored result while its inputs are unchanged, and a failed gate stops the run.
+{ .np-caption }
 
 The full pipeline consists of twelve numbered stages covering structure preparation, meshing,
 fixed-charge deposition, solving, and post-processing. Every run first validates the case (stage 9,

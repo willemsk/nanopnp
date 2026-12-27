@@ -117,8 +117,11 @@ copies linked CSVs into `inputs/`, and project export includes them automaticall
 
 ## Waves and warm starts
 
-![Sweep dependency tree showing origin, parallel warm-start waves, cold fallback, and warm-start barriers](../assets/figures/sweep-waves-light.svg#only-light)
-![Sweep dependency tree showing origin, parallel warm-start waves, cold fallback, and warm-start barriers](../assets/figures/sweep-waves-dark.svg#only-dark)
+![A grid of bias and salt as a warm-start tree with its wave numbers and one failed point, beside the barrier axes](../assets/figures/sweep-waves-light.svg#only-light)
+![A grid of bias and salt as a warm-start tree with its wave numbers and one failed point, beside the barrier axes](../assets/figures/sweep-waves-dark.svg#only-dark)
+
+A sweep solves outwards from its origin, so each point starts from a solved neighbour and the points of one wave can run in parallel.
+{ .np-caption }
 
 Rather than solving every point cold from scratch, `nanopnp` builds a dependency tree rooted at
 `origin`. Each point warm-starts from its **parent** (one grid step closer to the origin), skipping

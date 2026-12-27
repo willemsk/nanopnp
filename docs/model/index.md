@@ -4,8 +4,11 @@ To ensure the mathematical description never drifts from the implementation, the
 numerical methods of `nanopnp` are published directly from the project's two authoritative records,
 rendered here **verbatim**.
 
-![Conceptual comparison between classical PNP-NS and extended ePNP-NS inside a charged nanopore](../assets/figures/epnpns-vs-pnp-light.svg#only-light)
-![Conceptual comparison between classical PNP-NS and extended ePNP-NS inside a charged nanopore](../assets/figures/epnpns-vs-pnp-dark.svg#only-dark)
+![PNP-NS and ePNP-NS side by side: point ions crowding at a charged wall against finite-size ions, with the correction factors of each](../assets/figures/epnpns-vs-pnp-light.svg#only-light)
+![PNP-NS and ePNP-NS side by side: point ions crowding at a charged wall against finite-size ions, with the correction factors of each](../assets/figures/epnpns-vs-pnp-dark.svg#only-dark)
+
+Classical PNP-NS treats ions as points in a uniform solvent; ePNP-NS gives them a finite size and makes their transport depend on the local salt concentration and the distance to the wall.
+{ .np-caption }
 
 <div class="grid cards" markdown>
 

@@ -97,8 +97,11 @@ If you installed `gui` and `structure`, you can also verify all native dependenc
 Every interface—the browser workbench, the command line, and the Python API—drives the same solver
 core and uses the same case schema, store format, and provenance manifest:
 
-![Three nanopnp entry points—browser workbench, CLI/YAML, and Python API—sharing one solver core and store format](assets/figures/entry-points-light.svg#only-light)
-![Three nanopnp entry points—browser workbench, CLI/YAML, and Python API—sharing one solver core and store format](assets/figures/entry-points-dark.svg#only-dark)
+![The workbench, the command line and Python sharing one engine, case file, artefact store and manifest](assets/figures/entry-points-light.svg#only-light)
+![The workbench, the command line and Python sharing one engine, case file, artefact store and manifest](assets/figures/entry-points-dark.svg#only-dark)
+
+The workbench, the command line and Python drive the same solver through the same case file, so you can start in one and continue in another.
+{ .np-caption }
 
 <div class="grid cards" markdown>
 

@@ -20,8 +20,11 @@ any vertex at `r < 0` are rejected.
 
 ## Region and boundary names
 
-![2D-axisymmetric nanopore geometry in the (r, z) half-plane showing all seven domains and eight boundaries](../assets/figures/axisymmetric-domain-light.svg#only-light)
-![2D-axisymmetric nanopore geometry in the (r, z) half-plane showing all seven domains and eight boundaries](../assets/figures/axisymmetric-domain-dark.svg#only-dark)
+![The computational half-plane with its boundary conditions, and a close view of the pore with the properties of each region](../assets/figures/axisymmetric-domain-light.svg#only-light)
+![The computational half-plane with its boundary conditions, and a close view of the pore with the properties of each region](../assets/figures/axisymmetric-domain-dark.svg#only-dark)
+
+Supplied meshes must use these domain and boundary names; ⟨c⟩ is the mean ion concentration and *d* the distance to the wall ([boundary conditions](../_generated/model/specification/04-physics.md#42-governing-equations)).
+{ .np-caption }
 
 The solver assigns physics and boundary conditions using a fixed set of domain and boundary names:
 
@@ -125,8 +128,11 @@ content hash.
 
 ## Customising mesh sizes for protein pores
 
-![Multi-scale mesh sizing regions across the pore wall, symmetry axis, protein, electrolyte, and reservoir arc](../assets/figures/mesh-grading-light.svg#only-light)
-![Multi-scale mesh sizing regions across the pore wall, symmetry axis, protein, electrolyte, and reservoir arc](../assets/figures/mesh-grading-dark.svg#only-dark)
+![The default mesh of ClyA over the whole domain, around the pore and at the wall, with each size key written where it applies](../assets/figures/mesh-grading-light.svg#only-light)
+![The default mesh of ClyA over the whole domain, around the pore and at the wall, with each size key written where it applies](../assets/figures/mesh-grading-dark.svg#only-dark)
+
+Elements are finest where the solution changes fastest, at the pore wall and on the axis inside the pore, and coarsest in the reservoirs.
+{ .np-caption }
 
 Meshes generated from `inputs.profile` or a `structure:` block default to the reference size table:
 10 nm globally, 0.1 nm inside the protein domain, 2.8 nm in the electrolyte domain (reservoirs and

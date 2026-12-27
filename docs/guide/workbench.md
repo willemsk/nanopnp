@@ -107,8 +107,11 @@ reachable at `localhost` from Windows.
 
 ## Workspace layout
 
-![Five-region layout of the nanopnp browser workbench with keyboard shortcuts](../assets/figures/workbench-layout-light.svg#only-light)
-![Five-region layout of the nanopnp browser workbench with keyboard shortcuts](../assets/figures/workbench-layout-dark.svg#only-dark)
+![Layout of the browser workbench: menu bar, suite bar, project tree, properties, view area and bottom panel, with their shortcuts](../assets/figures/workbench-layout-light.svg#only-light)
+![Layout of the browser workbench: menu bar, suite bar, project tree, properties, view area and bottom panel, with their shortcuts](../assets/figures/workbench-layout-dark.svg#only-dark)
+
+The five regions stay in place in every suite, so changing suite changes what they show, not where you look.
+{ .np-caption }
 
 The top bar provides menus, the active project name, an *N changed* button counting the values
 changed from their defaults, and the command palette (`Ctrl+K`). Below it sit five coordinated

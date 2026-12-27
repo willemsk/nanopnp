@@ -169,6 +169,15 @@
   display: none;
 }
 
+/* The one-sentence takeaway under a figure */
+.md-typeset p.np-caption {
+  max-width: 40rem;
+  margin: -0.5rem auto 1.5rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
 /* Light-mode workbench screenshots framed cleanly on dark slate pages */
 [data-md-color-scheme="slate"] .md-typeset img[src*="img/workbench-"] {
   border: 1px solid var(--md-default-fg-color--lightest);

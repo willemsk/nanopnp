@@ -24,8 +24,11 @@ separate solver. Classical PNP-NS is simply ePNP-NS with its corrections turned 
 
 ## Shipped parameter set
 
-![Dimensionless concentration and wall-distance correction factors for the shipped willems2020_nacl electrolyte](../assets/figures/correction-curves-light.svg#only-light)
-![Dimensionless concentration and wall-distance correction factors for the shipped willems2020_nacl electrolyte](../assets/figures/correction-curves-dark.svg#only-dark)
+![NaCl correction factors for ions and solvent against salt concentration, and against distance from the pore wall](../assets/figures/correction-curves-light.svg#only-light)
+![NaCl correction factors for ions and solvent against salt concentration, and against distance from the pore wall](../assets/figures/correction-curves-dark.svg#only-dark)
+
+Salt and the pore wall both slow ions: mobility falls faster than diffusivity with concentration, and near the wall the water thickens as ions slow.
+{ .np-caption }
 
 `nanopnp` currently ships with one validated parameter file, `willems2020_nacl`, representing aqueous
 NaCl at 298.15 K as used in [Willems et al. (2020)][willems2020]. Every coefficient is taken directly
