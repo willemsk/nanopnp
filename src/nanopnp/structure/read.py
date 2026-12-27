@@ -215,8 +215,9 @@ def _unreadable_trajectory(path: Path, why: str) -> StructureInputError:
 
 def _unreadable(path: Path, error: Exception) -> StructureInputError:
     # The readers' own errors seldom name a cause, so the likely ones are said first.
-    if isinstance(error, OSError) and error.errno:
-        why = f"{error.strerror}."
+    refusal = _system_refusal(path) if isinstance(error, OSError) else None
+    if refusal is not None:
+        why = f"{refusal.strerror}."
     else:
         why = (
             "it is empty, cut short or damaged, or it does not hold exactly one structure. Check "
@@ -228,6 +229,18 @@ def _unreadable(path: Path, error: Exception) -> StructureInputError:
     return StructureInputError(
         f"{path.name} does not read as a structure: {why}", case_paths=("structure.source.path",)
     )
+
+
+def _system_refusal(path: Path) -> OSError | None:
+    # The mmCIF reader gives every failure the C library's last error number, which an earlier,
+    # unrelated call may have left, so the system is asked again for this file.
+    try:
+        with path.open("rb") as handle:
+            while handle.read(1 << 20):
+                pass
+    except OSError as error:
+        return error
+    return None
 
 
 def _check_pdb_models(path: Path) -> None:
