@@ -1,13 +1,13 @@
 # Current work
 
-Updated 13 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 27 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
 Each open stream keeps its own page (§8.4.4).
 
-- Phases 1 to 7 **closed**, `v0.2.0` to `v0.8.0` ([Phase 7's report](phase-7/phase-7-library-foundations.md#end-of-phase-report)).
-- **Phase 8, the workbench rebuilt**, the `v0.9` series: [its page](phase-8/current.md).
+- Phases 1 to 8 **closed**, `v0.2.0` to `v0.9.0` ([Phase 8's report](phase-8/phase-8-the-workbench-rebuilt.md#end-of-phase-report); its merge takes the tag).
+- **No stream is open.** Next: `/np-plan project` (RUL-P8.4-13).
 
 ## Not to be re-decided
 

@@ -82,7 +82,7 @@ latest release wheel from [GitHub Releases](https://github.com/willemsk/nanopnp/
 [uv](https://docs.astral.sh/uv/) or `pip`:
 
 ```bash
-uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.8.0/nanopnp-0.8.0-py3-none-any.whl"
+uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.9.0/nanopnp-0.9.0-py3-none-any.whl"
 ```
 
 To install from source, clone the full git history—do not use `--depth 1`, as the package version is derived from git
@@ -157,7 +157,7 @@ Python API may still evolve.
 | `v0.1` – `v0.4` | Core ePNP-NS solver, continuation ladder, case schema, CLI/API/sweeps, and full PDB-to-mesh and PDB-to-charge pipelines | Released ([`v0.1.0`](CHANGELOG.md#010---2026-09-02) – [`v0.4.0`](CHANGELOG.md#040---2026-10-04)) |
 | `v0.5` – `v0.7` | Python `Case`/`Session` interface, plotting, marimo notebooks, initial browser workbench, composable physics kernel, and 3D benchmarks | Released ([`v0.5.0`](CHANGELOG.md#050---2026-11-02) – [`v0.7.0`](CHANGELOG.md#070---2026-11-30)) |
 | `v0.8` | Library foundations: open model terms, unequal reservoirs and reversal potential, XDMF/HDF5 exports, verification ledger, mesh-error estimation, solver speed-up, and preliminary paper comparison | Released ([`v0.8.0`](CHANGELOG.md#080)) |
-| `v0.9` | Rebuilt browser workbench: results tree, guided workflow, physics composer, and complete workbench guide | In progress |
+| `v0.9` | Rebuilt browser workbench: results tree, guided workflow, physics composer, and complete workbench guide | Released ([`v0.9.0`](CHANGELOG.md#090)) |
 | `v0.10` – `v0.11` | Structural mutator (fractional protonation and charge sensitivity) and 2D (r, z) domain sketcher | Planned |
 | `v0.12` | Axial force calculations on an analyte through the pore lumen | Planned |
 | `v0.13` | Validated release: gated reproduction of published results in CI, tutorials, JOSS submission, and DOI archive | Planned |
