@@ -311,6 +311,75 @@ nav:
               - "8.2 7.18: A field's name in the physics model, agreed 2 December 2026": _generated/model/specification/history/wp7.18-a-fields-name-in-the-physics-model.md
               - "8.2 8.01: The kit's trial, agreed 5 December 2026": _generated/model/specification/history/wp8.01-the-kits-trial.md
               - "8.2 8.02: The alternative, measured, agreed 6 December 2026": _generated/model/specification/history/wp8.02-the-alternative-measured.md
+              - "8.2 P8.3: The rebuild planned, agreed 6 December 2026": _generated/model/specification/history/phase-8.3-the-rebuild-planned.md
+              - "8.2 P8.4: The workbench audit folded in, agreed 13 December 2026": _generated/model/specification/history/phase-8.4-the-workbench-audit-folded-in.md
+              - "8.2 P8.5: The GUI tests made fast and steady, agreed 17 December 2026": _generated/model/specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md
+              - "8.2 P8.6: The project tree and the library of models scheduled, agreed 21 December 2026": _generated/model/specification/history/phase-8.6-the-library-of-models-scheduled.md
+              - "8.2 p1000: Work packages that belong to no phase, agreed 22 December 2026": _generated/model/specification/history/pr1000-standalone-packages.md
+              - "8.2 p1033: Stored cylinders with an electrode across the mouth, agreed 23 December 2026": _generated/model/specification/history/pr1033-cylinder-mouth-seam.md
+              - "8.2 p1044: How far the (i) symbols reach, agreed 23 December 2026": _generated/model/specification/history/pr1044-every-form-explains-itself.md
+              - "8.2 p1058: Helpers that start their own surveys, agreed 24 December 2026": _generated/model/specification/history/pr1058-helpers-that-start-their-own-surveys.md
+              - "8.2 p1060: A scan for secrets before every commit and push, agreed 24 December 2026": _generated/model/specification/history/pr1060-a-scan-for-secrets.md
+              - "8.2 p1061: The workflows' actions locked to commits, agreed 24 December 2026": _generated/model/specification/history/pr1061-locked-actions.md
+              - "8.2 p1078: Each part of a stack reviewed as it is built, agreed 25 December 2026": _generated/model/specification/history/pr1078-each-part-of-a-stack-reviewed-as-it-is-built.md
+              - "8.2 p1090: How a spike is run, agreed 26 December 2026": _generated/model/specification/history/pr1090-the-spikes-way-of-working.md
+              - "8.2 p759: Each stage's manifest record, agreed 6 December 2026": _generated/model/specification/history/pr759-stage-manifest-records.md
+              - "8.2 p762: The GUI trial's solved fixture, archived, agreed 6 December 2026": _generated/model/specification/history/pr762-trial-fixture-archive.md
+              - "8.2 p771: The work's cost logged at the land, agreed 7 December 2026": _generated/model/specification/history/pr771-cost-logged-at-the-land.md
+              - "8.2 p782: The design digest as cards, agreed 7 December 2026": _generated/model/specification/history/pr782-the-digest-as-cards.md
+              - "8.2 p801: The review marks as standing rules, agreed 9 December 2026": _generated/model/specification/history/pr801-review-marks-as-standing-rules.md
+              - "8.2 p808: The carry's task list, a resumed planner and quiet wakes, agreed 9 December 2026": _generated/model/specification/history/pr808-the-carrys-task-list-resumed-planner-and-quiet-wakes.md
+              - "8.2 p817: The carry's foreground helpers, its worktrees and pull requests opened after the land, agreed 10 December 2026": _generated/model/specification/history/pr817-the-carrys-foreground-helpers-and-late-pull-requests.md
+              - "8.2 p821: The workflow watches no pull request, and reads the rule files where they apply, agreed 10 December 2026": _generated/model/specification/history/pr821-the-workflow-watches-no-pull-request.md
+              - "8.2 p822: The gates' selections, agreed 11 December 2026": _generated/model/specification/history/pr822-the-gates-selections.md
+              - "8.2 p827: The carry's time, agreed 11 December 2026": _generated/model/specification/history/pr827-the-carry-time.md
+              - "8.2 p855: A plan's fresh review and the carry's task list, agreed 13 December 2026": _generated/model/specification/history/pr855-a-plans-fresh-review-and-the-carrys-task-list.md
+              - "8.2 p888: A rebuild on several threads, agreed 16 December 2026": _generated/model/specification/history/pr888-a-rebuild-on-several-threads.md
+              - "8.2 p925: Cited equations in user guides, agreed 20 December 2026": _generated/model/specification/history/pr925-cited-equations-in-user-guides.md
+              - "8.2 p927: The planning and building models chosen from the record, agreed 20 December 2026": _generated/model/specification/history/pr927-model-selection.md
+              - "8.2 p932: Plain names for the workbench's titles, plot keys and commands, agreed 21 December 2026": _generated/model/specification/history/pr932-plain-names.md
+              - "8.2 p936: The workbench's restart notice, agreed 21 December 2026": _generated/model/specification/history/pr936-the-restart-notice.md
+              - "8.2 p941: The development tooling's remaining items done as chores, agreed 21 December 2026": _generated/model/specification/history/pr941-the-dev-tooling-chores.md
+              - "8.2 p950: The workflow on Opus 5.6 and Sonnet 5.6, and a session may start a chore, agreed 21 December 2026": _generated/model/specification/history/pr950-models-5-6.md
+              - "8.2 p952: The QA agent's hook where it cannot start, agreed 21 December 2026": _generated/model/specification/history/pr952-the-qa-agents-hook.md
+              - "8.2 p957: The codebase review's fixes, agreed 21 December 2026": _generated/model/specification/history/pr957-the-codebase-reviews-fixes.md
+              - "8.2 p974: Supplied meshes that are refused, agreed 22 December 2026": _generated/model/specification/history/pr974-meshes-refused.md
+              - "8.2 p975: The tests a session runs by hand, agreed 22 December 2026": _generated/model/specification/history/pr975-the-tests-a-session-runs.md
+              - "8.2 p976: What a reference case is, agreed 22 December 2026": _generated/model/specification/history/pr976-reference-case-identity.md
+              - "8.2 p979: A wall named as a seam, and the case of a built mesh, agreed 22 December 2026": _generated/model/specification/history/pr979-walls-and-built-cases.md
+              - "8.2 p986: A change delivered as a stack of pull requests, agreed 22 December 2026": _generated/model/specification/history/pr986-a-change-delivered-as-a-stack.md
+              - "8.2 p988: Fewer stops and shorter waits in the workflow, agreed 22 December 2026": _generated/model/specification/history/pr988-fewer-stops-and-shorter-waits.md
+              - "8.2 0.1015: Most browser tests moved to component tests, agreed 22 December 2026": _generated/model/specification/history/wp0.1015-browser-tests-to-component-tests.md
+              - "8.2 8.03: The ground, agreed 6 December 2026": _generated/model/specification/history/wp8.03-the-ground.md
+              - "8.2 8.04: The frame, agreed 6 December 2026": _generated/model/specification/history/wp8.04-the-frame.md
+              - "8.2 8.05: The shared views, agreed 7 December 2026": _generated/model/specification/history/wp8.05-the-shared-views.md
+              - "8.2 8.06: Physics, agreed 8 December 2026": _generated/model/specification/history/wp8.06-physics.md
+              - "8.2 8.07: Continuum, agreed 9 December 2026": _generated/model/specification/history/wp8.07-continuum.md
+              - "8.2 8.08: Molecular, agreed 10 December 2026": _generated/model/specification/history/wp8.08-molecular.md
+              - "8.2 8.09: Meso, agreed 11 December 2026": _generated/model/specification/history/wp8.09-meso.md
+              - "8.2 8.10: Study and the runs, agreed 12 December 2026": _generated/model/specification/history/wp8.10-study-and-the-runs.md
+              - "8.2 8.11: The results file, agreed 13 December 2026": _generated/model/specification/history/wp8.11-the-results-file.md
+              - "8.2 8.12: The tree of results, agreed 15 December 2026": _generated/model/specification/history/wp8.12-the-tree-of-results.md
+              - "8.2 8.13: Today's workbench leaves, agreed 16 December 2026": _generated/model/specification/history/wp8.13-todays-workbench-leaves.md
+              - "8.2 8.14: The structure's layers and Molecular's second pass, agreed 20 December 2026": _generated/model/specification/history/wp8.14-the-structures-layers-and-moleculars-second-pass.md
+              - "8.2 8.15: The performance package, agreed 23 December 2026": _generated/model/specification/history/wp8.15-the-performance-package.md
+              - "8.2 8.16: The audit and polish, agreed 24 December 2026": _generated/model/specification/history/wp8.16-the-audit-and-polish.md
+              - "8.2 8.17: The guided route and the full guide, agreed 25 December 2026": _generated/model/specification/history/wp8.17-the-guided-route-and-the-full-guide.md
+              - "8.2 8.18: The composer's tool, agreed 26 December 2026": _generated/model/specification/history/wp8.18-the-composers-tool.md
+              - "8.2 8.19: The close of Phase 8, agreed 26 December 2026": _generated/model/specification/history/wp8.19-the-close.md
+              - "8.2 8.20: The frame tightened and made robust, agreed 13 December 2026": _generated/model/specification/history/wp8.20-the-frame-tightened-and-made-robust.md
+              - "8.2 8.21: The shared views' second pass, agreed 14 December 2026": _generated/model/specification/history/wp8.21-the-shared-views-second-pass.md
+              - "8.2 8.22: Undo and redo, agreed 15 December 2026": _generated/model/specification/history/wp8.22-undo-and-redo.md
+              - "8.2 8.23: The plugin interface opened, agreed 17 December 2026": _generated/model/specification/history/wp8.23-the-plugin-interface-opened.md
+              - "8.2 8.24: The results extended, agreed 18 December 2026": _generated/model/specification/history/wp8.24-the-results-extended.md
+              - "8.2 8.25: Python beside the workbench, agreed 18 December 2026": _generated/model/specification/history/wp8.25-python-beside-the-workbench.md
+              - "8.2 8.26: Meso's outline editor and charge probe, agreed 21 December 2026": _generated/model/specification/history/wp8.26-mesos-outline-editor-and-charge-probe.md
+              - "8.2 8.27: Continuum and Physics, a second pass, agreed 21 December 2026": _generated/model/specification/history/wp8.27-continuum-and-physics-a-second-pass.md
+              - "8.2 8.28: Study's runs and setup, agreed 22 December 2026": _generated/model/specification/history/wp8.28-studys-runs-and-setup.md
+              - "8.2 8.29: The sweep's generators and the cluster script, agreed 23 December 2026": _generated/model/specification/history/wp8.29-the-sweeps-generators-and-the-cluster-script.md
+              - "8.2 8.30: The GUI tests made fast and steady, agreed 17 December 2026": _generated/model/specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md
+              - "8.2 8.31: The library of models, agreed 21 December 2026": _generated/model/specification/history/wp8.31-the-library-of-models.md
+              - "8.2 8.32: The project tree, the map and the Library, agreed 22 December 2026": _generated/model/specification/history/wp8.32-the-project-tree-the-map-and-the-library.md
       # END specification navigation
       # BEGIN knowledge navigation (generated by docs/scripts/generate.py)
       - Knowledge base:
@@ -337,6 +406,7 @@ nav:
               - "7. Implementation notes carried forward": _generated/model/knowledge/01-physics-epnpns/07-implementation-notes-carried-forward.md
               - "8. Errata in the source, with the arithmetic": _generated/model/knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md
               - "9. Source files": _generated/model/knowledge/01-physics-epnpns/09-source-files.md
+              - "Derivations of the ePNP-NS equations": _generated/model/knowledge/01-physics-epnpns/derivations-of-the-epnpns-equations.md
           - "Electrokinetics background — double layers, PB, electro-osmosis, selectivity, conductance":
               - _generated/model/knowledge/02-electrokinetics-background/index.md
               - "Electrokinetics background — double layers, PB, electro-osmosis, selectivity, conductance (overview)": _generated/model/knowledge/02-electrokinetics-background/00-overview.md
@@ -350,6 +420,7 @@ nav:
               - "8. Access resistance and conductance decomposition": _generated/model/knowledge/02-electrokinetics-background/08-access-resistance-and-conductance.md
               - "9. Quantities the thesis computes": _generated/model/knowledge/02-electrokinetics-background/09-quantities-the-software-must-compute.md
               - "Planck's limit and the reversal potential between Ag/AgCl electrodes": _generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md
+              - "Derivations of classical electrokinetics results": _generated/model/knowledge/02-electrokinetics-background/derivations-of-electrokinetics.md
           - "Nanopore biology and electrophysiology — what the model is a model of":
               - _generated/model/knowledge/03-nanopore-biology/index.md
               - "Nanopore biology and electrophysiology — what the model is a model of (overview)": _generated/model/knowledge/03-nanopore-biology/00-overview.md
@@ -424,6 +495,10 @@ nav:
               - "The mesh-error estimate and the wall layer Netgen meshes (WP7.13)": _generated/model/knowledge/06-numerics-fem/the-mesh-error-estimate.md
               - "The sampled current density and its error at a wall (WP7.05)": _generated/model/knowledge/06-numerics-fem/the-sampled-current-density-at-a-wall.md
               - "The speed-up, where a solve's time goes (WP7.16)": _generated/model/knowledge/06-numerics-fem/the-speed-up.md
+              - "A cancel waits for the Newton step under way": _generated/model/knowledge/06-numerics-fem/a-cancel-waits-for-the-newton-step-under-way.md
+              - "Derivations of numerical methods and analytic benchmarks": _generated/model/knowledge/06-numerics-fem/derivations-of-numerical-methods.md
+              - "Streamlines of a solved flow stall where it meets itself at a cell's edge (WP8.24)": _generated/model/knowledge/06-numerics-fem/streamlines-of-a-solved-flow-stall-at-a-cell-edge.md
+              - "The current through a section, by the indicator's band moved to it (WP8.24)": _generated/model/knowledge/06-numerics-fem/the-current-through-a-section.md
           - "Software stack — libraries, versions, licences, gotchas":
               - _generated/model/knowledge/07-software-stack/index.md
               - "Software stack — libraries, versions, licences, gotchas (overview)": _generated/model/knowledge/07-software-stack/00-overview.md
@@ -457,6 +532,33 @@ nav:
               - "A browser on a Colab T4": _generated/model/knowledge/07-software-stack/a-browser-on-a-colab-t4.md
               - "An agent in its own worktree": _generated/model/knowledge/07-software-stack/an-agent-in-its-own-worktree.md
               - "Exported fields in VTK and ParaView (WP7.11)": _generated/model/knowledge/07-software-stack/exported-fields-in-vtk-and-paraview.md
+              - "A box that filters its choices in React Aria (WP8.19)": _generated/model/knowledge/07-software-stack/a-box-that-filters-its-choices-in-react-aria.md
+              - "A click while Mol reads its pick buffer finds nothing": _generated/model/knowledge/07-software-stack/a-click-while-mol-star-reads-its-pick-buffer.md
+              - "A draft pull request in GitHub Actions": _generated/model/knowledge/07-software-stack/a-draft-pull-request-in-github-actions.md
+              - "A picture of the window copied by SnapDOM": _generated/model/knowledge/07-software-stack/a-picture-of-the-window-copied-by-snapdom.md
+              - "A structure placed in its membrane by OPM (WP8.19)": _generated/model/knowledge/07-software-stack/a-structure-placed-in-its-membrane-by-opm.md
+              - "A zombie child reads as alive on macOS": _generated/model/knowledge/07-software-stack/a-zombie-child-reads-as-alive-on-macos.md
+              - "An agent's hook lets a call through when it fails": _generated/model/knowledge/07-software-stack/an-agents-hook-lets-a-call-through-when-it-fails.md
+              - "An installed extension loads the library": _generated/model/knowledge/07-software-stack/an-installed-extension-loads-the-library.md
+              - "Arrays sent once and graphics memory bounded (WP8.15)": _generated/model/knowledge/07-software-stack/arrays-sent-once-and-graphics-memory-bounded.md
+              - "Component tests over recorded answers": _generated/model/knowledge/07-software-stack/component-tests-over-recorded-answers.md
+              - "GitHub's stacked pull requests": _generated/model/knowledge/07-software-stack/githubs-stacked-pull-requests.md
+              - "IPython and marimo driven headless from the workbench": _generated/model/knowledge/07-software-stack/ipython-and-marimo-driven-headless-from-the-workbench.md
+              - "propka installs a top-level tests package": _generated/model/knowledge/07-software-stack/propka-installs-a-top-level-tests-package.md
+              - "pytest-playwright under the project's server pool": _generated/model/knowledge/07-software-stack/pytest-playwright-under-a-server-pool.md
+              - "The Continuum suite in the rebuilt workbench (WP8.07)": _generated/model/knowledge/07-software-stack/the-continuum-suite-in-the-rebuilt-workbench.md
+              - "The Meso suite in the rebuilt workbench (WP8.09)": _generated/model/knowledge/07-software-stack/the-meso-suite-in-the-rebuilt-workbench.md
+              - "The Molecular suite in the rebuilt workbench (WP8.08)": _generated/model/knowledge/07-software-stack/the-molecular-suite-in-the-rebuilt-workbench.md
+              - "The Physics suite served to the rebuilt workbench (WP8.06)": _generated/model/knowledge/07-software-stack/the-physics-suite-served-to-the-rebuilt-workbench.md
+              - "The workbench's shared views, drawn by vtk.js and Plotly (WP8.05)": _generated/model/knowledge/07-software-stack/the-shared-views-drawn-by-vtk-and-plotly.md
+              - "The workbench's shared views, second pass (WP8.21)": _generated/model/knowledge/07-software-stack/the-shared-views-second-pass.md
+              - "The structure's layers and Molecular's second pass (WP8.14)": _generated/model/knowledge/07-software-stack/the-structures-layers-and-moleculars-second-pass.md
+              - "The Study suite in the rebuilt workbench (WP8.10)": _generated/model/knowledge/07-software-stack/the-study-suite-in-the-rebuilt-workbench.md
+              - "The workbench's frame against WCAG 2.2, and its server in the background (WP8.04)": _generated/model/knowledge/07-software-stack/the-workbench-frame-against-wcag-and-in-the-background.md
+              - "The workbench's frame tightened and made robust (WP8.20)": _generated/model/knowledge/07-software-stack/the-workbench-frame-tightened-and-made-robust.md
+              - "The workbench's front end built into the wheel (WP8.03)": _generated/model/knowledge/07-software-stack/the-workbench-front-end-built-into-the-wheel.md
+              - "When a recorded run is out of date, and what a fork of a model holds (WP8.31)": _generated/model/knowledge/07-software-stack/when-a-recorded-run-is-out-of-date.md
+              - "Where the per-push suite's time goes": _generated/model/knowledge/07-software-stack/where-the-per-push-suites-time-goes.md
           - "Validation and verification — the benchmark ladder":
               - _generated/model/knowledge/08-validation-benchmarks/index.md
               - "Validation and verification — the benchmark ladder (overview)": _generated/model/knowledge/08-validation-benchmarks/00-overview.md

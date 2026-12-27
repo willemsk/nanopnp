@@ -27,6 +27,1585 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 The entries of changes not yet folded are notes in [`changelog.d/`](changelog.d/README.md), one per
 change; a phase's close folds them into their sections here (`SPECIFICATION.md` §8.2.67 BQ9).
 
+## [0.9.0]
+
+WP8.19: the close of Phase 8 (FR-23, FR-25, FR-31, FR-32; QR-08, QR-13, QR-16; VER-45, VER-48, VER-78 and
+VER-102 to VER-126 where the fixes reach them; RUL-8.19-1 to RUL-8.19-9). It fixes the open review items that no later
+phase or package owns, measures every screen and every speed of the workbench again, and reports the phase. The
+[plan](docs/plans/phase-8/wp8.19-the-close.md) records the work, [the audit](docs/design/audit/wp8.19.json) the
+measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuilt.md) the end-of-phase report.
+
+- **Added**
+  - `nanopnp project fetch` and `Project.inputs.fetch` take a biological assembly (`--assembly`) and a file from the
+    OPM database (`--source opm`). The command names the paper to cite for an OPM file, and `nanopnp --env` prints OPM's
+    address, `NANOPNP_OPM_SERVER`.
+  - In the workbench, *Prepare structure* fetches a biological assembly, or a structure placed in its membrane from OPM.
+    It keeps OPM's height unless you type one.
+  - `nanopnp prepare --keep-height`, and `keep_height` of `orient_pore`, keep the height that a file came with.
+  - `read_run`, `open_run` and `Session.read` take `project=`, the folder in which a run's inputs are read.
+  - A project's file holds an `identity`, also read as `Project.identity`, so that a new project in an old one's folder
+    is not taken for it.
+  - `nanopnp validate`'s attribution report gains `incomplete`.
+  - In the plugin interface, still version 0: `state.shared` holds a preference for every project, a field may hold
+    `lists`, and a line drawn on a map a `label`.
+- **Changed**
+  - A saved figure follows the setting *Charge colours*: blue for a positive value by default. `figure` and
+    `export_figure` take `positive`, and `nanopnp project figure` takes `--positive blue|red`.
+  - A difference of two runs offers the scales *Linear* and *Symmetric log* alone, and draws its contours, arrows and
+    streamlines.
+  - A prepared file keeps every chain of a biological assembly, each under one character. Its record's `chain_names`
+    holds the original names, and the workbench writes a model's `chains` to match.
+  - The undo history holds at most 1 GB or 1,000 steps, whichever is reached first.
+  - `nanopnp reproduce` forgives a stage key that only a library revision counter moved, and reports the counter's two
+    values. `--strict-environment` refuses it.
+  - An unnamed surface and an unnamed curve of one number in a supplied mesh are read as `surface-<n>` and `curve-<n>`. A
+    case that maps such a group in `inputs.mesh.groups` must name it so.
+  - `nanopnp mesh --out` takes a `.msh` name only.
+  - Ctrl+Z in a box undoes the edit once its text is committed.
+  - A map's colour bar takes less of its width, and its key stands under the plot. Names in Analysis's tree of results
+    wrap, and a long list of values in a sweep wraps in its box.
+  - *Delete* in Analysis's tree of results asks nothing first, since undo takes it back.
+  - The compact density and the tight spacing reach the guided route's card, the status line and a form's switches. A
+    table's chevron follows *Reduced motion*. A column headed *Figure* reads *Value*.
+  - `nanopnp gui <new folder>` makes no project where the front end is not built.
+  - In the plugin interface, still version 0, what a plugin keeps through `state.get` is held by project. Use
+    `state.shared` for a value that every project shares.
+- **Fixed**
+  - In a box that finds a choice as you type, such as *Residue* in *Charge edit*, text typed as the form was drawn could
+    be added after the choice already held. It then matched nothing, and Enter kept the choice held in place of the one
+    typed. A choice read again while you type no longer replaces your text either.
+  - A model whose prepared file holds only some of a structure's chains keeps those chains when every chain is ticked, and
+    a run whose study names another project's model is no longer always out of date.
+  - A run that asks for a quantity that only a sweep gives is refused before its first stage.
+  - A Gmsh file saved with all elements is refused, with how to save it.
+  - *Runs* lists a run made outside the workbench at once, and a click on a map is shown before the views beside it are
+    read again.
+  - *Open in Marimo* answers before its server stands. A killed workbench leaves no notebook server behind, and on Windows
+    neither does a `--dev` server that stops slowly.
+  - A write to a closed pipe no longer ends a process that used Gmsh, and Ctrl-C says that the command was interrupted.
+  - The check that an outline does not cross itself is about 20 times faster at 2,000 points.
+  - A sweep's warning of an axis solved from scratch is in plain words, and a message quotes an expression as it was
+    typed. The command palette finds the store's size cap by "GB".
+  - On a narrow page, at 200 % and under wide text spacing, stacked areas keep their height, a map's key and a plot's
+    title stay whole, and a chooser of runs and the console's box fit their view. A focus ring in the settings is whole.
+- **Removed**
+  - `nanopnp sweep collect` no longer takes `--store`, which it never read. A cluster script written earlier calls it with
+    the option: take the option out of the script's last command, or write the script again.
+
+## [0.9.0-alpha.30]
+
+WP8.18: the composer's tool (FR-40, FR-45, FR-25; VER-127 to VER-129, new; WB-156 to WB-158; the Phase 8 plan's
+criteria 4, 10 and 12; RUL-8.18-1 to RUL-8.18-6). A physics model can be put together from its terms, in a case file
+and in the workbench. The [plan](docs/plans/phase-8/wp8.18-the-composers-tool.md) records the work, and
+[the audit](docs/design/audit/wp8.18.json) the measures.
+
+- **Added**
+  - The case key `physics.terms`, the names of the terms that a coupled model solves. *Advection* and *Body force* can be
+    left out, which no switch did, and a single term from an installed package can be added. A list that names every term
+    of its model solves as the model does, under the same key. A composed model takes `numerics.continuation: none` alone,
+    and the manifest names the terms left out and added.
+  - `Registrar.term`, by which a package registers a single term. A case can mix the terms of several packages.
+    `KernelTerm.essential` marks a term without which its equation cannot be solved.
+  - In `nanopnp gui`, *Equations* shows a card for each equation with a chip for each of its terms. A press takes a term
+    out or turns its switch, and a locked chip gives its reason. The column *Terms you can add* holds every other term,
+    with its equation, its package and whether a test case verifies it. The form says which terms differ from the
+    registered model, and one button puts them all back. The Library's description and the summary before a run name them
+    too.
+  - A sentence under the momentum equation names every force that the solve applies there, a package's among them.
+  - The terms reference has a column *Switched by*, and lists the single terms that installed packages register.
+  - To the plugin interface: `EquationBlock` takes `terms`, `switches` and `marked`, `EquationsScene` takes `offers`,
+    `writes` and `context`, and `scenes.equations` builds them from `terms=`, `switches=`, `unsolved=`, `order=`,
+    `offers=`, `switch=` and `context=`.
+- **Changed**
+  - The switches *Flow*, *Inertia*, *Variable density*, *Density continuity* and *Dielectric forces* leave the form of
+    *Equations*, and stand at the equation that each changes.
+  - An equation that the model does not solve keeps its card, which says why.
+  - A package's variant is refused when it registers a term that its base can never solve, such as a force added to
+    `pnp`. *Migration*: build such a model from `pnp-ns` or `epnp-ns`. Until then nanopnp stops at the start, wherever the
+    package is installed, and names the term.
+  - A package's variant is also refused when it adds a term whose `Term` and `KernelTerm` have two names, or whose name
+    is that of another registered term. *Migration*: give both records one name, and each term a name of its own.
+- **Fixed**
+  - With *Body force* out, the momentum equation was shown with a zero force while the solve applied a package's own.
+  - The tooltip of a button at the foot of the window opened below the window. It opens above the button.
+
+## [0.9.0-alpha.29]
+
+WP0.1015: most browser tests moved to fast component tests (VER-122, new; VER-79 (d); VER-102 to VER-108, VER-112,
+VER-115 to VER-118, VER-120, VER-121 (i) to (m) and VER-123 (m), whose claims about the page change their place and not their content;
+§7.1; §7.6; RUL-0.1015-1 to RUL-0.1015-4). The
+[plan](docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md) records the work and its measures.
+
+- **Added**: for contributors, component tests of the workbench's front end in `web/tests/`, run by `uv run just
+  web-test`. Each draws one view, or the whole page, in a headless Chromium over answers recorded from the workbench's
+  server, with no server running. `vitest`, `@vitest/browser-playwright` and `playwright` join the development
+  dependencies of `web/`; no build and no wheel holds them.
+- **Added**: for contributors, `uv run just web-answers <suite>/<state>` records the server's answers again, and a
+  Tier 1 test fails where a recorded answer's keys, fields, tools, columns, titles or labels, or its model, differ from
+  what the server gives now. A component test also fails where the page sends a write that the server would refuse, by
+  its name or an argument; `uv run just web-answers writes` records what each write takes.
+- **Changed**: for contributors, 298 of the 364 browser test functions are component tests under the same names. The 66
+  that stay in `tests/gui/` need the page and the server together, and run in two CI legs, `tests (gui-1)` and `tests
+  (gui-2)`, where eight ran. What the moved tests asserted of a file, a scene or the library stands in
+  `tests/tier1/gui/`.
+- **Changed**: for contributors, a pull request that is ready runs the component tests in two legs of their own,
+  `tests (web-1)` and `tests (web-2)`, cut by each file's recorded time. The push gate runs those of at most 3 s where a
+  change reaches the workbench; a slower one carries the tag `ci`.
+
+WP8.02: the alternative measured (QR-16; RUL-P8.2-12; RUL-8.02-1, RUL-8.02-2; REV-8.01-1, REV-8.01-2). The
+[plan](docs/plans/phase-8/wp8.02-the-alternative-measured.md) records the work, and
+[the report](docs/design/trial/map-report.md) the map drawn by vtk.js and by a canvas of the project's own beside
+Plotly's three routes.
+
+- **Changed** (development): the kit's measures take the two new routes. `frames.cjs` times `canvas` and `vtk`;
+  `kit.sh` reads `NANOPNP_KIT_ROUTES` and `NANOPNP_KIT_ROUTE`; a frozen page names its files within the artifact
+  host's limits (`np-gui/publish.md`). Nothing a user runs changes.
+- **Added** (documentation): the map's report, its criteria's walk on each new route, the results of the container
+  and T4 runs and the renders of the map on three routes in both themes, under `docs/design/trial/`.
+
+WP8.03: the ground of the rebuilt workbench (ADR-004; VER-101; §2.7, §5.5, §7.6; RUL-P8.3-3, RUL-P8.3-6;
+RUL-8.03-1, RUL-8.03-2). The [plan](docs/plans/phase-8/wp8.03-the-ground.md) records the work. No user's
+default changes: the rebuilt workbench opens only by `nanopnp gui --next`, under construction until WP8.04.
+
+- **Added**: the rebuilt workbench's front end, TypeScript in `web/` built by `uv run just web` into the
+  package, which the sdist and the wheel carry; the release refuses a wheel without it, and the bundled scripts'
+  licences are listed in `THIRD-PARTY-LICENSES.md`.
+- **Added**: `nanopnp gui --next`, a window that loads plugins and lists them with the project's own plugin
+  `about`; without built files it refuses, naming `uv run just web`. A tab keeps its own state.
+- **Added**: the plugin interface, `WorkbenchApi` version 0, and the extension door
+  `Registrar.workbench_plugin`, which registers a plugin's front end and its Python side's named reads and
+  writes. A plugin that fails as the page loads it is refused by name, what it registered is removed, and the
+  workbench and the other plugins carry on.
+- **Added** (documentation): the guide's page [Plugins](docs/guide/plugins.md), with a view's accessibility
+  duty, and the example `examples/plugin/`, a TypeScript plugin that the project's checks build and load at
+  every change.
+- **Changed** (development): the push gate and CI's `tier1` shard need Node 22.12 or later and build the front
+  end; the kit's scripts read the page through `window.__nanopnp`.
+
+WP8.04: the frame of the rebuilt workbench (ADR-004 and its NOTE on the background server; IF-09, FR-31, FR-34;
+QR-16; §5.3.5; VER-78, VER-101, VER-102; WB-64 to WB-73; RUL-8.04-1 to RUL-8.04-5; REV-235 to REV-237, REV-273,
+REV-275). The [plan](docs/plans/phase-8/wp8.04-the-frame.md) records the work, [the round's
+record](docs/design/reviews/2026-12-07-wp8.04-frame.md) the author's rulings on the layout, and [the
+audit](docs/design/audit/wp8.04-criteria.md) the frame against WCAG 2.2.
+
+- **Changed** (breaking): `nanopnp gui` opens the rebuilt workbench, which holds the frame and no suite yet; the
+  suites move into it from WP8.05. `nanopnp gui --classic` opens today's workbench with its six suites, and
+  `--next` is gone. Without built files the default refuses, naming `uv run just web` and `--classic`: an install
+  from `git+https` builds no front end and opens its workbench with `--classic` alone.
+- **Changed** (breaking): the project file is `nanopnp/project/v0.9`, with the frame's sizes, folds and each
+  suite's views in its `workspace`. A `v0.6` file reads as its upgrade; a project saved by this version is
+  refused by 0.8.
+- **Changed** (breaking, the plugin interface, still version 0; [Plugins](docs/guide/plugins.md)): `Form` and
+  `Field` replace `ViewProperty`. A view's `properties()` returns a `Form`, sections of fields of four kinds,
+  each with its unit, default, changed mark, reset and refusal, drawn by the host; a `set` that rejects with
+  `{refusal}` shows it at the field. Change a list of `ViewProperty` into
+  `{ sections: [{ fields: [...] }] }`, each field with `kind: "number"`. `frame`, `app` and `workspace` are
+  reserved: no plugin takes those names, and the host's commands are owned by `app` and `workspace`.
+- **Added** (the plugin interface): `tools.register(tool)`, a tool listed in a suite whose pane is a `Form`;
+  `notify(text, link)`, a notice with a link that runs a command, which the log keeps; `term(id, text)`, a
+  glossary marker for a view's own words.
+- **Added**: the frame (WB-65 to WB-73): a title bar with its menus, the changed count and the palette; the
+  suites' bar; the project tree, its selection driving the properties pane's one form; a view area of splits and
+  tabs, laid out per suite and kept in the project; a bottom panel of the queue, the log, filtered by entry, the
+  problems and the changed values; a settings window with a keys list that changes, unbinds or resets a chord;
+  the command palette; the project dialogs; a help page with the glossary. Below 960 px wide the frame stacks
+  its regions and the page scrolls (WCAG 2.2 1.4.10).
+- **Added**: `nanopnp gui --detach` starts the server in the background and returns once it is ready;
+  `nanopnp gui` finds a running one and opens it, `nanopnp gui --stop` ends it with its runs, and *Quit* in its
+  page does the same. Another computer reaches it through the user's own `ssh -L` forward of its port
+  ([the guide](docs/guide/workbench.md)); no login, relay or wider listening is built.
+- **Changed**: the glossary's meanings are written once, in `nanopnp.gui.web.glossary`, from which the
+  documentation build renders the design document's *Glossary*; each term the frame uses is marked on screen.
+- **Changed** (documentation): the install pages give the release's wheel first and the install from the
+  source beneath it.
+- **Changed** (development): the front end is React 19.3.1 and React Aria Components 1.23.0, and Biome 2.6.10
+  checks `web/` and `examples/plugin/` inside `uv run just web`; `render_workbench.py` shoots the frame, and
+  with `--kit` measures it against criterion 4.
+
+WP8.05: the shared views of the rebuilt workbench (ADR-004's *Plugins* and *Renderers*; IF-09; QR-13, QR-16;
+CON-07, CON-09; VER-103; WB-26, WB-57, WB-65, WB-74; RUL-8.05-1, RUL-8.05-2; REV-267, REV-275). The
+[plan](docs/plans/phase-8/wp8.05-the-shared-views.md) records the work, [the record of the
+measures](docs/design/audit/wp8.05.json) each mark, and [the audit](docs/design/audit/wp8.05-criteria.md)
+the views against WCAG 2.2.
+
+- **Added** (the plugin interface, version 0; [Plugins](docs/guide/plugins.md), *The shared views*): the
+  workbench's own plugin `views` registers four kinds of view that any plugin opens with a subject whose
+  `source` names a read: `views:map`, the pore's (r, z) plane; `views:plot`, a plot with a table of its
+  values; `views:molecule`, a structure as Mol* draws it; `views:equations`, a model's equations as KaTeX
+  writes them. The read returns a scene built by `nanopnp.gui.workbench.scenes` (`field`, `from_plane`,
+  `marks`, `plot`, `molecule`, `equations`), whose types the built workbench carries as `scenes.d.ts`; a plot's
+  `Chart`, `Panel`, `Axis`, `Series`, `Band` and `Rule` are imported from it too. A map's `lines` layer is
+  drawn in its own `colour` where the scene gives one, else in its role's, and named in the map's key where it
+  is `keyed`; a `regions` layer is filled in its `fill`, and a `cells` layer recedes but for its `focus`, a
+  picked material, or is washed but for its `outlined` cells, a quality band, so that `from_plane` draws each
+  of a plane's layers as the classic view does.
+- **Added** (the plugin interface): `Context.look`, the user's significant figures, number style and charge
+  colours, in which a scene writes each number it shows. A plugin's `plugin.json` may list `styles` and
+  `copy`, files the build copies into the plugin's folder.
+- **Added**: a map draws a field's values at the solve's own points, with its contours, outline and mesh as
+  layers, its axes and an outlined colour bar drawn by the workbench; a click places a probe or a cut, and a
+  probe's, a cut's and a table's values are the library's. A cut's line is dragged, and a plot that follows
+  the cut redraws as it moves (RUL-8.05-1); the arrow keys and a typed value move it too. A layer is hidden by
+  its toggle, a field's colour map chosen and its range typed. The mesh's map names each material inside it, a
+  layer of its own.
+- **Added** (the plugin interface): a map's `marks` give an outline's `vertices` in their order, `closed`
+  where the last joins the first, and `layer`, the scene's layer that draws the outline; while a corner is
+  dragged, its two edges follow it, drawn from the marks, until the scene is read again with the corner
+  written (`scenes.marks(..., closed=, outline=)`).
+- **Added**: each view's tools above it are Lucide's icons, each named in a tooltip with its key on hover and
+  on the keyboard's focus. The map's four pan buttons are one *Pan* mode, in which a drag moves the map
+  wherever it starts and a click centres it there; Escape leaves it.
+- **Added**: the example plugin opens `views:plot` over a read of its own, *Plot Debye length*.
+- **Changed** (development): vtk.js 38.2.13 and `plotly.js-dist-min` 4.3.1 are pinned in `web/`, each a chunk
+  the `views` plugin loads at its view's first mount, and `lucide-static` 1.89.0 (ISC), whose strip icons
+  alone are bundled; the build's licence guard reads the packages a build bundled, not those npm installed,
+  and accepts an SPDX `OR` when one side is allowed. The wheel grows by about 3.5 MB.
+  `render_workbench.py --kit` measures the views over `views.states.json`, and `gallery/clips.py` shoots
+  their moving pictures.
+- **Changed**: today's Conditions view leaves out the mesh's material names, so `nanopnp gui --classic`
+  looks as it did.
+- **Fixed**: a separator moved by the arrow keys is saved in the project's file; the save missed a move made
+  more than 0.3 s after the last change of the layout.
+
+WP8.06: Physics, the first suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-34, FR-35;
+QR-13, QR-16; VER-102 (j), (k); VER-104; WB-75 to WB-77; RUL-8.06-1 to RUL-8.06-3; REV-255, REV-262,
+REV-8.05-3). The [plan](docs/plans/phase-8/wp8.06-physics.md) records the work, [the record of the
+measures](docs/design/audit/wp8.06.json) each mark, and [the audit](docs/design/audit/wp8.06-criteria.md)
+Physics against WCAG 2.2.
+
+- **Added**: Physics in `nanopnp gui`. Under each physics model the project tree lists its five tools, Equations,
+  Electrolyte, Conditions, Variable names and Exposed values; selecting one shows its form alone and brings its
+  views forward: the equations set as mathematics, the electrolyte's plot with a table of its values, the boundaries
+  on the pore's (r, z) map, and two tables. Conditions opens on the whole region, a boundary picked on the map by a
+  click or by `[`, `]` and Enter, the pick said; a study its model refuses draws its continuum model's region. An
+  exposed value keeps its short name, its field's label shown first (RUL-8.06-2), and Exposed values' view is a
+  table of name, the model's value, unit and range (RUL-8.06-3). *Shown in*, the picked boundary and *Show mesh* are
+  kept by the server while it runs, shared by every tab. `nanopnp gui --classic` keeps today's Physics.
+- **Added**: a link in the problems or the changed values names the field by its label and selects the tool that
+  holds it, the field focused: the command `app:show-field {item, path}`.
+- **Added** (the plugin interface, version 0; [Plugins](docs/guide/plugins.md), *A suite's tools*): a tool may
+  be `served: {read, write}`, its form the plain data its plugin's read returns
+  (`nanopnp.gui.workbench.forms.ServedForm`), called with `item` and `tool`; the write takes `{root, item, tool}`
+  and one of `{field, value}`, `{field, reset: true}` or `{action}`, a refusal shown at the field or, for an action,
+  in a notice. A tool's `paths` are the case paths its form holds and its `topics` the writes that make it read
+  again. A field gains `hint`, `held` with its reason, `aside`, a refusal's `tone` (`blocks` or `preview`, the
+  warning colour with ●) and a `held` reason per choice; a section gains `notes` (`Note`, with `terms`, a `list`
+  and `actions`), `tables` (`Table` of `Row`s, a row `pressed` where it is a toggle) and `actions`; an `Action`
+  may name an `icon`, `remove` or `delete`, drawn as the icon alone with its label in a tooltip. A sentence
+  writes its mathematics between `$` signs; `WorkbenchApi.math(latex, display)` sets LaTeX with the host's KaTeX,
+  as HTML and MathML.
+- **Added** (the plugin interface; [Plugins](docs/guide/plugins.md), *The shared views*): `views:table`, a table
+  alone (`scenes.table`, `TableScene`); a map's `lines` and `regions` layers may name a `pick`, written by a click
+  within 6 px or by the keys where the marks give `writes.pick`; `Marks.context`, values the map sends back with
+  each write; `EquationsScene` gains `lists` and `tables` of sentences. A map with no layer writes its first note in its body and disables its tools.
+- **Changed** (a break of the plugin interface, version 0): `Tool.pane()` becomes `pane?(item)`, which may return
+  a promise, and `Tool.views`, a list of view kinds, becomes `views?(item)`, a list of `ViewRef`s, each a kind and a
+  subject. `Field.value` may be `null`, an unset value drawn empty, and `Field.set` is optional, a served tool's
+  field written through its write, a text box's on Enter or on leaving the box, no longer at each key. `Form.sections` are `Section`s. The properties pane shows the selected tool's
+  form alone, where it stacked every tool of the item's kind. `ProblemView` and `ChangeView` gain `label` and
+  `target`, the item whose form holds the path.
+- **Changed**: the frame's icons, the suites' bar's and the tree's, are Lucide's (`lucide-static` 1.89.0, ISC):
+  Atom, Layers, Triangle, Sigma, FlaskConical and ChartLine. KaTeX is the host's, copied to `static/katex/` with its
+  licence in `static/licences/`; `views:equations` sets its mathematics through `workbench.math`.
+- **Changed** (development): `render_workbench.py --kit` measures Physics over `physics.states.json`, whose steps
+  may write through the server and whose states may name their viewport.
+- **Fixed**: a switch focused low in the properties no longer scrolls the page; the pane keeps its focused field
+  in view as a note is added above it or the bottom panel opens; a field in a form's table keeps its cell's width;
+  Undo, Dismiss, Stop exposing, Reset and the bottom panel's fold leave the focus on a control; a control is
+  described by its hint, held reason, aside, help and refusal; the electrolyte plot's operating line names itself
+  inside the plot; a map's hint and its keys name only the keys it takes; a switch's default reads on or off; a plot of
+  two panels keys each series once in each panel's own key, beside the panel.
+- **Changed** (the author's verdicts on the digest, [the record](docs/design/reviews/2026-12-09-physics.md)): a
+  form's label stands beside its control where the pane is 220 px wide or more, the words under them across its
+  width; a reset is an icon beside its box, named in a tooltip; a table whose rows hold two fields or more lays
+  each row out as a small form, its label beside its first field, its other fields after their heads; a row's
+  sentences and its held reason, said once, take the table's width; a table's title the same as its section's is
+  left out. The tree sets a tool's row in under its item's name, with a guide line. No message the workbench shows
+  names a requirement identifier, and the equations name no clause and no verifying case; a value the schema
+  refuses is said as what it asks, as `Value > 0.`
+
+WP8.07: Continuum, the second suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-34; QR-13,
+QR-16; VER-102 (l); VER-103 (j), (k); VER-105; WB-87 to WB-89; RUL-8.07-1 to RUL-8.07-3; REV-245, REV-262). The
+[plan](docs/plans/phase-8/wp8.07-continuum.md) records the work, [the record of the
+measures](docs/design/audit/wp8.07.json) each mark, and [the audit](docs/design/audit/wp8.07-criteria.md)
+Continuum against WCAG 2.2.
+
+- **Added**: Continuum in `nanopnp gui`. Under each continuum model the project tree lists its three tools, Region,
+  Mesh and Exposed values, each row saying whether its part is built, building, not built or blocked, with a bar
+  while it builds; a build says "stage k of N", its stage and its start. Region draws the region's domains on its
+  (r, z) map, each named inside its area; the membrane's faces, the reservoir's edge and an idealised pore's wall
+  are grips, dragged, chosen by `[` and `]` and stepped by the arrows (0.01 nm, 0.1 nm with Shift) or moved by a
+  click, each move saved as a typed value and the region rebuilt half a second after the last, a later move
+  cancelling that build (RUL-8.07-1). Until a build ends the map draws the outline and the grips from the values.
+  Mesh draws the elements by material, SICN or gamma, a probe saying its element's two qualities; *Mesh parts* is
+  a table per group, each part's size box in its row and its name a toggle that draws the part (RUL-8.07-2); the
+  quality plot is a stepped histogram with the floor's rule, each band a row that outlines its elements. Exposed
+  values is as Physics'. What is shown is kept by the server while it runs, shared by every tab.
+  `nanopnp gui --classic` keeps today's Continuum.
+- **Added**: Continuum's grips have a keyboard path, which closes that gap of QR-16's NOTE in the rebuilt
+  workbench.
+- **Added**: `nanopnp.plot.data.region_faces(record)`, each named face of a stage-5 region as its closed rings in
+  nm, read from the region's own shape. The workbench draws Region's domains from it, where it cut them from the
+  outlines before, overshooting the reservoir's edge by five per cent.
+- **Added**: SICN and gamma in the glossary.
+- **Added** (the plugin interface, version 0; [Plugins](docs/guide/plugins.md)): an `Action` may be `primary`,
+  drawn in the accent, or `held` with its reason, drawn disabled; a served tool may name a read `states`, which
+  returns a `ToolState`, `{state, word}`, by tool id, drawn on the tool's row; a map's marks may list `handles`
+  (`HandleMark`), each moved by the write `handle` with `{id, at_nm}`; a plot's series may be drawn as `steps`;
+  a form's table may set `folds`, its title a button that folds its rows away; an `Action` may name a `field`,
+  drawn as a link that shows that field; a `Note` may hold a `detail`, folded under *Details*. No part of version
+  0 breaks.
+- **Added**: a gate's error, and the `Refusal` a build reports, carry the check that failed and what it measured,
+  `criterion` and `numbers`, for the region's, the wall's and the mesh quality's checks. The region's check that
+  the pore lies inside the reservoir now names `geometry.reservoir.radius_nm`.
+- **Changed** (development): `render_workbench.py --kit` measures Continuum over `continuum.states.json`; the
+  states file's `measures` may name a `grip`, which `frames.cjs` drags to time P2; `shoot.cjs` takes `{focus:
+  <selector>}`.
+- **Changed**: a build of Continuum's region or mesh that a check stops says so in the workbench's own words: a
+  plain title, what is wrong with its numbers rounded, what to change, and a link to that value, the library's
+  message folded under *Details* (RUL-8.07-3). It read "Region blocked by a check" over the library's message.
+- **Changed**: a form says a held reason once, at its first field or action held for it; the others keep it for a
+  screen reader alone. Mesh's part tables and its quality bands fold. A choice with no value reads *Choose one*,
+  not "Select an item". A changed value's mark stands centred on its box's line. A name on the (r, z) map that
+  would overlap another moves above or below it, with a thin line to its place. Continuum's form no longer
+  repeats under *Built over* what the model is built over.
+- **Fixed**: Mesh's key names the materials in the domains' order, as Region's does.
+- **Fixed**: *Build region* and *Build mesh* give the focus to *Cancel* while they build and take it back; a domain
+  picked on Mesh's map is drawn picked there; the cis and trans grips say their labels first; a held choice with no
+  value reads *None*; a tool that builds nothing reads with no empty word; a build blocked by a check counts its
+  problems at once; a chosen grip's label stays inside the plot, and a grip's segment within it.
+
+WP8.08: Molecular, the third suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-34; QR-13,
+QR-16; VER-102 (m); VER-103 (l), (m); VER-106; WB-90 to WB-92; RUL-8.08-1 to RUL-8.08-3; REV-241, REV-262). The
+[plan](docs/plans/phase-8/wp8.08-molecular.md) records the work, [the record of the
+measures](docs/design/audit/wp8.08.json) each mark, and [the audit](docs/design/audit/wp8.08-criteria.md)
+Molecular against WCAG 2.2.
+
+- **Added**: Molecular in `nanopnp gui`. Under each molecular model the project tree lists its six tools, Prepare
+  structure, Ensemble, Protonation, Charge edit, View and Exposed values, each building row saying whether its part
+  is built; a model that reads a PQR file builds nothing, and says so. A structure file is taken from the
+  workbench's computer or from the user's, at most 64 MB, and copied into the project's inputs. Prepare draws the
+  structure side on with its axis and the membrane's leaflets, estimates and flips its orientation, and saves the
+  prepared structure, which builds the ensemble. The other four tools share one molecule, drawn once and kept as
+  the tools change; a residue is picked by a click or typed in *Find a residue*, drawn picked on every chain in
+  Charge edit and named in the readout under the molecule. *Titratable groups* is a table beside the molecule,
+  with a filter, its rows and the molecule's picks linked both ways (RUL-8.08-1). Charge edit stages its edits
+  until *Save as variant*, linked or a full copy, which selects the new variant. View sets the 3D background and
+  the charge colours for one model's views, each first *As in the settings* (RUL-8.08-3). Exposed values is as
+  Physics'. `nanopnp gui --classic` keeps today's Molecular.
+- **Added**: a build stopped by one of the structure's seven checks says, in the workbench's words, what is wrong
+  with its numbers, what to change and a link to the value, the library's message under *Details*
+  (RUL-8.08-2). Each check's `SymmetryGateError` carries its `criterion` and `numbers`.
+- **Added**: pKa, titration, point group, cis and trans and the registration residues in the glossary, each
+  marked on the fields that use it.
+- **Added** (the plugin interface, version 0; [Plugins](docs/guide/plugins.md)): a `file` field, with its
+  `accepts` and `folder`, written as a path or as `{name, data}` in base64; a write may answer `{select}`, the
+  item the workbench selects; a view may open `beside` another; a read may return `interface.Text`, sent as it
+  is; a `MoleculeScene` gains `picked`, a `bar`, a `theme` background and a `pick` write with its `context`; a
+  `TableScene` gains `keys`, `picked`, `filter` and a `pick` write. No part of version 0 breaks.
+- **Changed** (development): `render_workbench.py --kit` measures Molecular over `molecular.states.json`, on a
+  project built by `.claude/scripts/gui/pore.py` from chains A to L of 2WCD; `kit.cjs`'s `viewsP1` takes a suite's
+  served molecule and times its table's first draw.
+- **Fixed**: the plot's table and the table view shared a class, so every table view was set in the monospace
+  with its row heads over its head; the degree stands against its number, 22.926°; Prepare's angles and centre and
+  Charge edit's radius scale no longer snap the value shown to a step, which showed an estimated tilt of 22.978°
+  as 23.0; a primary button keeps its fill when
+  hovered or pressed; the folded project tree names its project; a build whose process is still starting is no
+  longer taken for one that stopped.
+
+WP8.09: Meso, the fourth suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-33, FR-34; QR-13,
+QR-16; VER-102 (n), (o); VER-103 (n) to (p); VER-106 (m); VER-107; WB-93 to WB-97; RUL-8.09-1 to RUL-8.09-5; REV-266,
+REV-274, REV-8.08-2, REV-8.09-2, REV-8.09-3). The [plan](docs/plans/phase-8/wp8.09-meso.md) records the work, [the
+record of the measures](docs/design/audit/wp8.09.json) each mark, and [the audit](docs/design/audit/wp8.09-criteria.md)
+Meso against WCAG 2.2.
+
+- **Added**: Meso in `nanopnp gui`. Under each continuum model the project tree lists its three tools, Density,
+  Outline and Charge map, each building row saying whether its part is built. The three share *Structure*, the
+  molecule side on with its near half cut away, *Map*, the (r, z) map at its right, and *Residues*, a table under the
+  molecule (RUL-8.09-1); the views stay drawn as the tools change and follow the tool shown. Density lists the five
+  residues nearest a point probed on the map by a click or the keys. Outline edits the outline by the keyboard as by
+  the mouse: a vertex chosen by a click or `[` and `]`, dragged, stepped by the arrows or typed, inserted by Insert, a
+  double click on an edge or the form, and deleted by Delete or the form; *Measure* marks each failed check's place on
+  the map, *Residues* lists the residues the edit moves, and *Discard edit…* asks first. Charge map builds the charge
+  through the queue, *Conservation* first in its form with every figure of the record; the map's scale opens on the
+  90th percentile, *Map range* changes it, and the overlay has a key. *One subunit* cuts the overlay to the subunit's
+  wedge of the ring, and the form says so (RUL-8.09-2). A residue picked in the molecule, a row or a point of the map
+  is picked in the other two, every copy. `nanopnp gui --classic` keeps today's Meso.
+- **Added**: a build stopped by one of the outline's six checks or of the twelve on a charge map's path, and each
+  failure of *Measure*, says in the workbench's words what is wrong with its numbers and what to change, its place
+  marked on the map (RUL-8.09-3). `ContourGateError` and `ChargeFieldError` carry their `criterion` and `numbers`,
+  and `gui.assess.Refusal` its `numbers`.
+- **Added**: the properties pane's one polite status says a note that appears or changes once a form is drawn, for
+  a screen reader; Meso's *Measure*, *Seed from map* and the deployed charge's drawing say their start and end in
+  notes (RUL-8.09-4).
+- **Added**: kernel width, kernel sharpness and deployed charge in the glossary, each marked on Meso's fields.
+- **Added** (the plugin interface, version 0; [Plugins](docs/guide/plugins.md)): a served tool's `shown`, the
+  write the workbench sends as the pane shows the tool; an action's `confirm`, asked before it is written; a third
+  `beside` view opening under the first; `workbench.server.heard()`, the count of writes a page has heard; a map's
+  vertices `chosen`, with `choose`, `insert` and `remove` writes; a `MoleculeScene`'s `switches`, its `switch` write,
+  and `keys` beside its bar. No part of version 0 breaks.
+- **Changed**: in a view area under 640 px wide a tool's views named beside open as tabs of one area, Molecular's
+  *Titratable groups* as Meso's (RUL-8.09-4); the map's colour bar wraps its ends' texts, the high end under the low
+  where the two do not fit.
+- **Changed** (development): `render_workbench.py --kit` measures Meso over `meso.states.json`, on the continuum
+  model `pore` that `.claude/scripts/gui/pore.py` now builds over `pore-prepared` and walks to its charge;
+  `frames.cjs` keeps the marks measured before one fails.
+- **Fixed**: *Cut away the front half* cut the far half and left the pore whole in view (REV-8.08-2); a residue that
+  its first chain lacks is named by its first present copy, not by a key none of its atoms carries; a bare continuum
+  model read as *does not load* in every Continuum form; each read of a model walked its stages to the mesh's, 3 to
+  8 s a read, now 0.03 s; a view whose read was in flight missed a write heard meanwhile and kept the scene before
+  it; a choice's box showed its reason beside its label; a moved project's deployed charge was read from the store
+  its record names, not its own.
+
+WP8.10: Study and the runs, the fifth suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-33; QR-13,
+QR-16; VER-44, VER-60; VER-102 (p); VER-108; WB-98 to WB-102; RUL-8.10-1 to RUL-8.10-7; REV-261, REV-262, REV-263,
+REV-275, REV-8.10-1). The [plan](docs/plans/phase-8/wp8.10-study-and-the-runs.md) records the work, [the record of
+the measures](docs/design/audit/wp8.10.json) each mark, and [the audit](docs/design/audit/wp8.10-criteria.md)
+Study against WCAG 2.2.
+
+- **Added**: Study in `nanopnp gui`. Under each study the project tree lists its four tools, Overview, Study setup,
+  Sweep and Runs, Runs' row saying the newest run's state. Overview names the three models, each opened in its suite,
+  the physics a run uses, each value in its unit with its prefix and who sets it, and each boundary's conditions; its
+  view *Case* tables the values set, or the whole case. Study setup lists every value the models expose and the study
+  sets in one box of rows, *More values* setting any other path of the case by its label, and draws the study as a
+  graph in the workbench's own face, each box a button that opens its part (RUL-8.10-2). Sweep holds an axis a row,
+  its removal asked first, and the view *Points*. Runs shows *Convergence*, *Rungs* under it and *Runs*, every run of
+  the study once, at their right; a running run's plot follows each Newton step, and a row picked by a click or by
+  Enter draws an older run (RUL-8.10-1). A run is named by its place in the study and when it ran, as "Run 2, 12 Dec
+  14:03", and its line in the queue by the same place, "Run 2 of charged-tube", a sweep's points and a rebuild not
+  counted (RUL-8.10-5, RUL-8.10-6). A run's line in the queue opens Runs on it; a run that ended with no record
+  stands there as its own row, failed with its cause or stopped (RUL-8.10-6). A sweep's points stand in Runs under a
+  header of their own, each by its label, and a point's line in the queue opens its row (RUL-8.10-7). *Case* stands each value under a header of its
+  top-level key. `nanopnp gui --classic` keeps
+  today's Study.
+- **Added**: *New study*, a + at the head of *Studies* in the tree and a command, opens a dialog of a name and a
+  model of each kind, *Create study* held until a name is typed.
+- **Added**: a new variable of a study takes its unit in a box beside its value, refused there where the units
+  library does not know it (RUL-8.10-3).
+- **Added**: continuation, sweep, variable and wave in the glossary, each marked on Study's fields.
+- **Added** (the plugin interface, version 0; [Plugins](docs/guide/plugins.md)): a served write's answer may name
+  a `tool`, which the host shows with its suite; the commands `app:show-tool`, which carries a queue entry's number to
+  the tool's next `shown` write, and `app:ask`, true once confirmed and false where cancelled; a queue entry's `tool`,
+  the tool its line opens; a `TableScene`'s `groups`, a small header over each group's rows, and `tips`, a tooltip on
+  each row's head. No part of version 0 breaks.
+- **Changed**: the convergence plot steps its x ticks by 1, 2 or 5 times a power of ten and its decades evenly, and
+  draws a narrow rung's number only clear of the last one drawn; its y title reads "Residual, update". *Stop
+  exposing* asks first in every suite. An unset end of a range reads *no limit set*. A study's value says who sets it
+  and what it is unset.
+- **Changed**: Study shares its logic between both workbenches (`gui/web/study.py`); the sweep's plan and its
+  forecast are built once in the rebuilt workbench while the files and the queue's ended runs stand.
+  `ResidueCharges.at` calls the kernel once over its near atoms.
+- **Changed** (development): `render_workbench.py --kit` measures Study over `study.states.json`.
+- **Fixed**: a choice's long list spilled past its popover over its own button, where a release chose a path nobody
+  chose; a table wrapped a short cell over three lines; a value refused at its box named a staged file and a case
+  path; an axis's value Sweep cannot take was written to the file; a refusal stayed under a box typed back to its
+  value; a taken study name was refused with no remedy.
+
+WP8.11: the results file, a library package with no screen (FR-32; §5.3.5; §3.1's NOTE on a definition over a
+solved run; QR-13; VER-109; WB-54, WB-58, WB-60; RUL-P7.1-1, RUL-P8.3-4, RUL-8.11-1; REV-268 in part). The
+[plan](docs/plans/phase-8/wp8.11-the-results-file.md) records the work.
+
+- **Added**: `results.yaml` under `nanopnp/results/v0.9` beside a project's file, and its facade `Project.results`
+  (`ProjectResults`): the data a project's results show (a run, following its study's newest that reached its
+  results or named by its folder, a sweep, two runs compared, a revolution), the user's constants and
+  expressions with the library's names listed, probes, cuts, the quantities in order and map groups. `read`,
+  `write` (only once the text reads back equal, and never over a file its reader refuses), `set_definition`,
+  `runs_of`, `problems`, `definitions(run)` and `values(entry, name, r_nm, z_nm)`, which evaluates a definition at
+  points for each run of an entry. A definition a run refuses is reported by name, and the others still evaluate.
+  `problems` names a run entry whose study the project does not hold.
+- **Added**: `ProjectRuns.newest_first`, a study's runs by their record's time; the Study and Analysis screens use
+  it. `post.definitions.check_written` and `reads`.
+- **Changed**: the first read of a project's results moves its comparisons into the file, each as a comparison
+  entry and a map group, and removes their files; opening a project moves nothing, and today's Comparison screen
+  stays until the classic workbench leaves. A new project has no `comparisons/` folder. An export copies
+  `results.yaml` and keeps each run record's time, so a study's newest run is the same in the copy.
+
+WP8.12: the tree of results, the Analysis suite in the rebuilt workbench (FR-32; §5.3.3; §5.3.5; QR-13, QR-16;
+VER-112, new; VER-103 (m); ADR-004's *Plugins*; WB-21, WB-54 to WB-63, WB-103, WB-107, WB-113 to WB-118;
+RUL-P8.3-4; RUL-8.12-1 to RUL-8.12-10, RUL-8.12-12 to RUL-8.12-15; REV-268, REV-273's point 1, REV-275's point 2,
+REV-7.18-1, REV-8.09-1, REV-8.12-1, REV-8.12-2, REV-8.12-3, REV-8.12-5, REV-8.12-6, REV-267 and REV-8.12-4 in
+part). The [plan](docs/plans/phase-8/wp8.12-the-tree-of-results.md) records the work,
+[the design round](docs/design/reviews/2026-12-15-analysis.md) its layout, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: in `nanopnp gui`, the Analysis suite. A tree of results takes the project tree's place while Analysis is
+  shown: *Data* (*Shown run*, each study with its runs and its sweeps' points, comparisons and revolutions),
+  *Definitions*, *Probes and cuts*, *Quantities* and *Plot groups*. A plot group is a map with its layers (surface,
+  contours, arrows, outline, mesh) on a linear, log or symmetric-log scale, a line along a cut on the axis or across
+  it, a point graph of a field at the probes over a sweep, or a quantity against a swept value. Two runs draw mirrored,
+  side by side on one bar, or as their difference with the outline on; a map over a sweep keeps one scale while its
+  scrubber steps through the points; a revolution turns the map through 270° in a 3D view, each material with its
+  opacity and colour. Each view's strip chooses the run, the sweep's point and the two runs' drawing, and the open
+  views redraw at once. Analysis opens with the tree, the form and one view; *Lay out as tiles* lays out four views.
+- **Added**: *Probes*, *Quantities* and *Cut values* as bottom-panel tabs while Analysis is shown; a probe's r and z
+  are typed in its row. *Result* on an ended run's queue line, *Show result* in Study's *Runs* and a point picked on
+  the current against the bias each show that run in Analysis, the plot's readout naming it; *Follow newest* sets the
+  shown run back to the project's newest. A run's deviations from the validated defaults are a mark on its node and
+  one line heading its form; a run whose solve left the store offers *Solve again*.
+- **Added**: a solved project's results file gets default plot groups once, from what the run's model declares: maps
+  of the potential, of each ion's concentration and of the flow with its arrows, the potential along the axis, and
+  the current against the bias where a sweep varies it. Every edit of the tree, a probe moved and the shown run set
+  among them, is one step of the undo history, which the *Edit* menu and the undo's notice name by what it did to
+  which node, such as *Probe p1 placed*.
+- **Added**: to `results.yaml` (`nanopnp/results/v0.9`, each new key with its default), `line`, `point` and `global`
+  plot groups beside `map`, a map's `layers`, `scale`, `materials` and `boundary`, and `defaults_written`; a run entry
+  naming no study follows the project's newest run. `Project.results.fields`, `scale_of`, `defaults` and `mesh`;
+  `api.results.differences`; `plot.data.field_arrows`, `revolved` and `cell_materials`; `post.fields.fluid_box_nm`.
+- **Added**: to the plugin interface, still version 0: `workbench.trees.register` (a suite's own tree, its nodes,
+  actions and `layOut()`); a plot's `picks` with a pick write that may answer `{said}`; `views:revolved`; a table's
+  editable number cells (`edits=`, `edit=`); scenes' `choosers`; `context.named(words)`, which names the undo step
+  a write makes; and the commands `app:reopen-views`, `app:toggle-rail` and `app:toggle-properties`, the last two
+  taking `{folded, px}`.
+- **Changed**: in `nanopnp gui`, a map drawn on one side of the axis starts at r = 0 at the plot's left edge and uses
+  the rest of the width to the right, in every suite; the difference of two runs is sampled on in r to where both
+  fluids end. A map plot group's icon is a square shaded in bands.
+- **Changed**: in `nanopnp gui`, every number is written with the true minus sign (−) and, where no SI prefix fits,
+  a raised power of ten, `1.02 × 10⁻¹⁶` rather than `1.02e-16`; a number box shows its minus so and accepts either
+  minus as typed. The catalogue labels a concentration with its ion's charge raised, *Na⁺ concentration*.
+- **Changed**: a field is named in a map, a cut and a table by the run's `physics.names`, else the catalogue's label,
+  the first run's over two runs; a run is named by its label, else its study with its bias or sweep values, and its
+  time where names tie.
+- **Fixed**: a moved project's run writes its fields from the project's own store, not the one its record names. A
+  moved or exported project's run reads the inputs copied into it: the export writes the copy's `case.yaml`, and the
+  case its manifest embeds, naming the copy's inputs, the manifest's hash unchanged.
+- **Fixed**: an exported project's sweep reads the copy's runs: the export names each member's run folder at its
+  place in the copy, in its member record and its sweep's dataset, and a moved project's sweep reads its own runs.
+- **Fixed**: a comparison saved as `shown` no longer takes the id of Analysis's shown run: it is read in as
+  `shown-comparison`, and a results file's entry `shown` that is no run is renamed so at its read, each rename said
+  in the log.
+
+WP8.13: today's workbench leaves, the rebuilt workbench alone (FR-34; ADR-004; §2.6; §5.3.5; QR-16; CON-09; VER-43,
+VER-44, VER-78, VER-102 (w) to (y), VER-109; RUL-P8.3-1; RUL-8.11-1; RUL-8.13-1, RUL-8.13-2). The
+[plan](docs/plans/phase-8/wp8.13-todays-workbench-leaves.md) records the work.
+
+- **Removed**: `nanopnp gui --classic` and the first workbench it opened, with its NiceGUI pages, its field viewer
+  on NGSolve's `webgui` and its uPlot charts; `nanopnp gui --classic` is now refused as an unknown option.
+  `nanopnp.post.scenes` and the field viewer's half of `nanopnp.gui.render` go with them.
+- **Removed**: `Project.runs.new_comparison`, `comparison` and `set_comparison`: a project's comparisons are read
+  into its results file (RUL-8.11-1). `ProjectWindow.layout`, `save_layout` and `nanopnp.io.project.SuiteLayout`:
+  the project file's `layout`, which an earlier release wrote, is dropped as the file is read and never written.
+- **Removed**: NiceGUI from the `gui` extra, which is now `fastapi`, `matplotlib` and `uvicorn[standard]`; the
+  vendored NGSolve `webgui` renderer and uPlot leave the package, and Mol* and KaTeX ship once, inside the built
+  front end.
+- **Added**: in `nanopnp gui`'s Settings, colour themes of your own. *Theme* lists them beside the system's choice,
+  light and dark; *Colours* under it lists the chosen theme's colours, a shipped theme's read-only with *Duplicate
+  this theme*, which saves a copy and chooses it, and each colour of your own theme in a box taking `#` and six hex
+  digits. A chosen theme colours the page and its views at once; one that no longer loads follows the system's
+  choice of light or dark.
+- **Added**: in Settings' *Runs*, *The store*: how much the project's stored results take and how much of it the
+  project's runs and the window keep, with *Remove the unused results…* and *Remove every result…*, each asking first
+  whatever *Ask before resetting or quitting* says and naming what it frees; the queue's log says what each removed.
+- **Added**: *Modified only* beside Settings' search, listing only the settings set away from their defaults; Help's
+  *About* says "Open source under the BSD 3-Clause licence."; a suite whose plugin did not load says so, with a
+  button that shows the plugins.
+- **Changed**: `nanopnp gui --selftest` serves the built workbench from a child server and compares what it serves
+  with the installed files by their bytes, as the payload `workbench`; with the front end not built it fails naming
+  `uv run just web`. NGSolve's payload meshes the square and draws no scene.
+- **Changed**: the project file's `layout` key, which an earlier release wrote, is dropped as the file is read, and
+  an undo across a file still holding it succeeds; a project's saved comparisons still move into its results file at
+  the first read of its results.
+- **Fixed**: in `nanopnp gui`, below 600 px wide the settings and the help are one column, the list of sections
+  above the section, so no part of them is squeezed to nothing at 320 px. *Duplicate this theme* takes the focus to
+  the copy's first colour, a store question answered or cancelled gives it back to the button that asked, a colour
+  box says when it cannot read what was typed rather than silently putting the colour back, and *Modified only*'s
+  empty list is announced.
+
+WP8.14: the structure's layers and Molecular's second pass (FR-32, FR-37, FR-38, FR-43's display; PHY-16 step 3's
+NOTE on the averaged net charge; PHY-20; IF-04; §5.3.1's owners; §5.3.5; VER-116, new; VER-104 (b); WB-49, WB-109,
+WB-125, WB-126; RUL-8.14-1 to RUL-8.14-6; REV-240's variation view, REV-242's first point, REV-243, REV-265 and
+REV-274's points 1 and 3). The [plan](docs/plans/phase-8/wp8.14-the-structures-layers-and-moleculars-second-pass.md)
+records the work, [the record of the measures](docs/design/audit/wp8.14.json) each mark, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: in `nanopnp gui`, a + at the head of *Molecular models*, which asks a name and makes an empty model
+  that opens on Prepare structure. Its first structure file, browsed, sent from the user's computer, dropped on the
+  empty molecule or fetched, is written with the point group C*n* of the file's *n* protein chains, which the user
+  corrects with the chains; until the model has a file, every other value of its tools is held with *Name a
+  structure file first.* (RUL-8.14-1, RUL-8.14-5).
+- **Added**: an empty molecule is a drop zone: a structure file dropped on it is sent as the model's structure file,
+  the share sent said in the view's readout, and Prepare's *Browse…* and *From this computer…* stay the keyboard's
+  way.
+- **Added**: the fetch of a deposited entry by its PDB ID from the RCSB databank's file server, as
+  `<id>.cif.gz` or `<id>.pdb.gz`, written whole or not at all: `nanopnp project fetch PROJECT PDB_ID [--format
+  {cif,pdb}]` puts it in the project's `inputs/` and prints its path and SHA-256 (`--json` too);
+  `Project.inputs.fetch` and `nanopnp.structure.fetch.fetch_structure` in Python. `NANOPNP_STRUCTURE_SERVER` names
+  another server, and `nanopnp --env` lists it. A biological assembly is not fetched (REV-8.14-1). In the
+  workbench, Settings gains *Network* with *Fetch structures by PDB ID*, the user's, off; once on, Prepare's form
+  holds *PDB ID*, whose download becomes the model's structure file. With it off, the workbench reaches
+  no address outside the computer it runs on.
+- **Added**: each molecular model's *Layers*, at most eight, saved in the project file's `layers` (RUL-8.14-4) and
+  drawn alike by Molecular's *Structure* and *Orientation* and by Meso's *Structure*. A layer draws everything, one
+  chain, the charged residues, the tool's residues or residues named as `GLU 57, 60-64`, as a cartoon, backbone,
+  putty, ball and stick, spheres or surface, coloured as the tool colours, by chain, by residue charge, by changed
+  residues, by variation over the frames or in one colour, at an opacity from 0.1 to 1. The list opens as one
+  cartoon of everything, as drawn before; *Add layer*, *Remove layer* and *Reset layers* edit it, a change is an
+  edit the history undoes, and a changed list reads no structure file again and keeps the camera. *Layers*
+  replaces *Representation* in Molecular's View and *Structure* in each Meso tool's form.
+- **Added**: Prepare's *Orientation* follows the typed tilt, azimuth, flip, centre and registration before a save,
+  drawing the source file where a save would place it with the axis and the leaflets; a value the preparation
+  refuses is said in place of the molecule.
+- **Added**: Ensemble's *Frame shown* is a slider over the frames, naming the frame's index in the file and its
+  time where the ensemble keeps some of the file's frames or a trajectory records times; *Frames' RMSD* below the molecule plots each frame's RMSD from the first, as
+  the structure's stage recorded it, with a rule at the frame shown, and a point clicked shows its frame.
+- **Added**: Charge edit's *Residue* is found by typing, and the form says, for the edit in hand and beside each
+  listed edit, the copies it changes, its change of the net charge, and the net charge before and after.
+- **Added**: Protonation's *Titratable groups* shows the frame shown, with each group's lowest and highest pKa over
+  the frames, and a row a residue where nothing was titrated; *Built* lists the chains' differences, the charges'
+  source and the variant. *Net charge against pH*, across the view area under the molecule and the groups, its key
+  in one row above the curves, plots each frame's averaged net charge from pH 0 to 14 with the frames' mean and
+  range, a rule at the case's pH with each frame's net charge marked, and a marker for each titrated group at its
+  mean pKa, which picks its residue; *Picked residue*'s *Edit in Charge edit* shows Charge edit with that residue
+  set. The curve is a display: no solve reads it.
+- **Added**: Meso's Charge map gains *Dielectric transition width* and the layer *Dielectric on the mesh*, each
+  element's mean solid fraction from 0 to 1, written beside the charge as `chi.elements.npz`, with the
+  dielectric's source and each material's mean; it is held, and says why, where the charge holds no solid
+  fraction.
+- **Added**: in the library, `structure.orient.read_pore` and `placement`, which give a preparation's rotation,
+  shift and record without writing a file, `orient_pore` calling both; `AlignedEnsemble.residue_rmsf_nm`;
+  `charge.titration.averaged_net_charge` and `titrated_groups`; `charge.edits.net_charge_change`; and
+  `Project.models.set_values`, `layers` and `set_layers`.
+- **Added** (the plugin interface, version 0; [Plugins](docs/guide/plugins.md)): a `choice` field's `search`,
+  drawn as a box that filters its choices as the user types, and `scenes.molecule(drop=)`, which makes an empty
+  molecule take a file dropped on it; and a plot's `Chart(key="above")`, which draws each panel's key in one row
+  above it, leaving the curves the panel's whole width. No part of version 0 breaks.
+- **Changed**: `charge.dielectric_transition_nm` belongs to the continuum model, beside
+  `charge.exclusion_offset_nm`: a case imported into a project puts it there, and a study that sets it holds an
+  override (RUL-8.14-6).
+- **Changed**: the project file holds `layers`, so a project this release saves is refused by an earlier one. A
+  project file written before reads as it did.
+- **Changed**: a structure file is `.pdb`, `.ent`, `.cif` or `.mmcif`, each also gzipped, and a gzipped structure
+  draws; any other `.gz` is refused before it is copied. *Trajectory* is a file field over `.dcd`, `.xtc`, `.trr`,
+  `.nc` and `.ncdf`, chosen by *Browse…* or *From this computer…* and copied into the project's inputs.
+- **Changed**: Molecular's View cuts the front half away by the switch *Cut* at the end of the molecule's strip;
+  *Figure* reads *Value*, a radius scale's unit `×`, *State expects, e* reads *Expected charge, e*, and a model
+  that reads a PQR file says its reason once, in its note.
+- **Fixed**: the solid permittivities' table in Physics refused every typed number as text; it takes them again.
+- **Fixed**: a read of a Molecular form wrote which tool was shown; the page writes it as it does for Meso.
+- **Changed** (development): `.claude/scripts/gui/pore.py` builds `pore-frames`, three models of the prepared file,
+  each chain of the second and third moved whole away from the axis by a seeded draw; the browser tests serve
+  `EMPTY_PROJECT`; `molecular.states.json` and `meso.states.json` gain the states the new screens are measured in.
+
+WP8.15: the performance package (FR-27, FR-31; IF-09; QR-13; VER-124, new; WB-23, WB-146, WB-147; the Phase 8 plan's
+criteria 6, 7, 14 and 16; RUL-8.15-1 to RUL-8.15-4; REV-8.15-1, REV-8.28-3). In software every map meets its speed
+lines. The speed on a graphics card is not measured: one attempt was refused, and REV-258 stays open for a later chore. The
+[plan](docs/plans/phase-8/wp8.15-the-performance-package.md) records the work, and
+[the audit](docs/design/audit/wp8.15.json) the measures.
+
+- **Added**: to the store, the file `cleaned`, written by each clean-up that removes an entry. `nanopnp gui` reads it
+  each second, so that *Before the run*, the project map and every suite's tools follow a store cleaned from a terminal
+  or a second window.
+- **Added**: in `nanopnp gui`, the setting *Notice files deleted from the store by hand*, off by default, which also looks
+  through the store's folders every 5 s.
+- **Added**: to the plugin interface, still version 0, `rest` and `wake` of a view's handle, by which a view that draws on
+  a graphics context gives its memory up and takes it back, and the arrays held as an optional argument of
+  `server.arrays`.
+- **Changed**: in `nanopnp gui`, a map or a 3D view is sent only the arrays that changed: a probe on a mesh of
+  108,052 triangles reads 1,159 bytes, where it read 2.3 MB.
+- **Changed**: a map keeps the drawing of each layer that did not change and frees the memory of the others, and draws a
+  density or a charge map as one image. A click on Meso's *Charge map* is typically drawn in 0.1 s without a graphics
+  card, where it took 0.5 s.
+- **Changed**: at most eight maps, 3D views and molecules keep their graphics memory. Past eight, the hidden one shown
+  longest ago gives it up and is drawn again when shown, with its camera.
+- **Changed**: *Points* and the form of *Sweep* show a large sweep's points at once, and say *not known yet* until what
+  each builds is worked out. *Run sweep* and *Write cluster script* wait for it.
+- **Changed**: a large project opens and answers sooner. With 1,000 solved points and 50 studies the page is ready within
+  6 s, where it took 110 to 209 s, and a study selected on the project map is shown in 0.9 s, where it took 25 s.
+- **Fixed**: a map, a 3D view or a molecule whose graphics memory the browser took stayed blank; it is drawn again.
+- **Changed**: `nanopnp.api.case.CaseSource` is built from `(path, base, write)`, not `(text, path, base)`, and its
+  `text` is written when first read.
+
+WP8.16: the audit and polish (FR-31, FR-35's NOTE; QR-13, QR-16; VER-125, new, and VER-88 (e); WB-52, WB-78, WB-112,
+WB-148 to WB-150; the Phase 8 plan's criteria 4, 11 and 14; RUL-8.16-1 to RUL-8.16-16). Every text of the workbench is
+read against one set of rules, a *Units* setting shows every number and box in natural units or SI, and every screen is
+measured for accessibility. The [plan](docs/plans/phase-8/wp8.16-the-audit-and-polish.md) records the work, and
+[the audit](docs/design/audit/wp8.16.json) the measures. No `pdflatex` was at hand, so no copied table was compiled.
+
+- **Added**
+  - In `nanopnp gui`, the setting *Units*, under *Units and numbers*: *Natural*, the default, or *SI*, which shows
+    concentrations in mol m⁻³, charges in coulombs and charge densities in C m⁻³ in every form, map, plot, table and
+    message. A number typed without a unit is read in the unit beside its box. No stored value, file or command-line
+    figure changes, and the box of a charge edit keeps e.
+  - The form of each tool that builds a stage ends with a folded section *Record*: when the stage was built, the hash it
+    is stored under and every figure it recorded. The tool's tooltip in the tree gives the hash.
+  - `core.quantities.in_si` gives a unit's SI form and the factor into it.
+  - In *Analysis*, the line under a map of a solved field gives the value under the pointer with its unit, after r and
+    z: on a map of one run or a sweep's point, on each half of a mirrored pair, and on a difference.
+  - A plugin's form can put one action beside its main one in the footer that stays in view: `beside=True` on an
+    `Action`.
+- **Changed**
+  - The workbench's titles, labels, notes and messages are reworded to one plain style. A message names a field by its
+    label on the screen, where it named the path in the case file. The command line and the library keep the path.
+  - A plot and a table gather their copies and saves under one *Export* button. A view with a single one keeps its icon.
+  - *One subunit* and *Cut* are icons in the molecule's toolbar, named when you point at them.
+  - A map's contours are dark lines with a light edge, or the reverse in the dark theme, so that they show over any
+    colour.
+  - A difference of two runs covers the whole region that both fluids share, not the pore's close-up alone, on the map
+    and in the figure and the data a project saves.
+  - The colours of a difference of two runs are always centred on zero and reach as far as the values near the pore, on
+    the map and in a saved figure. A range you type is kept, and a saved figure draws one that does not cross zero in the
+    colours of a map of one sign, as the map does.
+  - A plot's axis writes powers of ten and every digit, where it wrote `10k` or `15,000`.
+  - In *Molecular*, *Save prepared structure* stands beside *Build* in the footer, in view however far the form is
+    scrolled.
+  - Under the *Compact* density and the *Tight* spacing, the menus, the settings, the forms, the tables and the dialogs
+    tighten as the tree and the boxes do.
+  - The command palette lists *Open my library* under *Project* and *Back* under *Go to a suite*, not under *Plugins*.
+  - A difference of two runs keeps small cells over the pore in a large reservoir. Its map, its saved figure and its
+    saved data sample 250,000 cells over the close-up of the pore and larger ones beyond it, 750,000 at most in all.
+    The saved data's `r_nm` and `z_nm` are therefore no longer evenly spaced. *Migration*: weight an area or an
+    integral with each cell's own widths, from the new arrays `r_edges_nm` and `z_edges_nm`.
+  - `plot.data.difference_grid` returns a `DifferenceGrid`, which holds the cells' edges and samples two runs, in place
+    of a box and a number of cells, and `plot.groups.MapSide` takes its cells' edges as `edges_nm` in place of their
+    centres as `grid_nm`.
+- **Fixed**
+  - In a narrow window, the first press in a view moved the page under the pointer, so a drag begun there was lost.
+  - A press in a view that already had the keyboard's focus did not make it the active view again.
+  - Below 800 px the names of the settings were cut, and at 320 px the parts of the *Change…* window lay over each other.
+  - *Copy Python* and *Open in Marimo* with a 3D revolution in front say that no script draws it. They gave a script of
+    the flat map.
+  - In `nanopnp gui`, *Analysis* reads a swept variable in the unit that its case declares, not in one guessed from its
+    name: a variable `salt_M` declared in mM read a thousand times off.
+  - Under the *SI* units, a variable declared in mM reads in mol m⁻³.
+  - A colour range typed on a map with a logarithmic scale leaves the scale logarithmic.
+  - A quoted number in a model's file, as `concentration_M: "0.15"`, shows in its box, which stood empty.
+  - The workbench's refusals name an item, a field or a value in plain words, without Python's quotes and without
+    `None`.
+  - After the window is made smaller, a dialog with a text box shows at once. It could stay hidden for 0.6 s, and a
+    press in that time closed it. The list of a box that finds a choice by typing could wait as long.
+  - Tab pressed quickly through the heads of a table wider than its area went through them twice. It now goes on past the
+    table.
+  - A button that ran an action and then left the page, as *Create* in a dialog does, left a screen reader an image with
+    no name for up to 7 s.
+  - *Copy LaTeX* of a table or a plot gives text that pdfLaTeX takes: minus signs, thin spaces, `×`, `·`, `°`, `µ`, `Å`,
+    Greek letters, and raised and lowered signs are written as LaTeX commands.
+  - Reading a run at many points on a coarse mesh takes less time and memory.
+
+WP8.17: the guided route and the full guide (FR-36, QR-10, FR-25, FR-32, FR-34, FR-35; VER-126, new; VER-48 and VER-102
+(r); WB-139, WB-151 to WB-155; the Phase 8 plan's criteria 10 to 12; RUL-8.17-1 to RUL-8.17-9). An empty project starts
+from a structure, and a route leads from there to a conductance. The
+[plan](docs/plans/phase-8/wp8.17-the-guided-route-and-the-full-guide.md) records the work, and
+[the audit](docs/design/audit/wp8.17.json) the measures.
+
+- **Added**
+  - In `nanopnp gui`, the *Guided route*, on the start page and in the *Help* menu: eight steps from a structure to a
+    conductance. It lights one control at a time and says what to do, leaves every other control usable, and can be left
+    at any step. It opens at the first step that the project has not done.
+  - An empty project shows *Start from a structure*: a structure file dropped, chosen or fetched by its PDB ID makes a
+    study and its three models at once, as one step of Undo. *Use the example pore* does so with ClyA, which the install
+    now ships (`data/structures/clya-2wcd.pdb.gz`, chains A to L of PDB entry 2WCD, 0.55 MB).
+  - `Project.first_study(structure)` makes that first study from Python.
+  - Each table, plot, map and molecule that is empty holds one button that leads to what is missing.
+  - A PQR file, dropped or chosen, starts a new molecular model. The model opens on *View*.
+  - *Delete…* on a study. Its runs stay, and *Analysis* lists them under the deleted study, until *Remove the runs of
+    deleted studies…* in *Settings › Runs and storage*. Undo brings the study back, but not runs that were removed.
+  - `Project.studies.delete`, `Project.runs.kept_of`, `Project.runs.deleted`, `Project.storage.clear_deleted` and
+    `Project.runs.standing`, which says whether a run stands as its study does now.
+  - The guide has a page for the route and one for each suite, each with a current picture.
+  - To the plugin interface: a tool's state takes `held=True`, by which an item opens on its first tool that can be
+    used, and a scene or a form's table takes the button of its empty state, `leads_to` in the scenes' builders.
+- **Changed**
+  - A new physics model holds the published corrections. A correction that a model leaves unset counts as off, and is now
+    marked as changed; *Reset* on a correction writes the published one. *Migration*: a physics model made empty in an
+    earlier version solves as before and shows its unset corrections as changed. Press *Reset* on each to switch it on.
+  - A full copy of a model that an import or the Library brings into another project forgets the model it was copied from.
+  - The guide's page on the workbench is the overview. Its headings stay, and those of the suites link to their pages.
+- **Fixed**
+  - A model or a study made, renamed or deleted keeps nothing that the workbench held for an earlier one of its name:
+    staged edits, drafts, picks and dismissed warnings.
+  - A project made in a folder where the workbench had another open starts with nothing held for that one. A tab that
+    still shows the earlier project reloads. One whose connection was lost can no longer write into the new project: its
+    write is refused, and it says so. *New project* there first stops a solve of the earlier project, and where one does
+    not end in 15 s it makes nothing and says so.
+  - A damaged or empty structure file, or a trajectory that is no NetCDF file, is refused by name in plain words wherever
+    it is read. It ended some reads with an internal error.
+  - A box left while its value is read again no longer sends its old text over a newer value, in a form's boxes and in
+    its boxes of several lines.
+  - *Study* shows the project map after its shown study is deleted, where the view area was left blank.
+
+WP8.20: the frame tightened and made robust (ADR-004's NOTE on the front end rebuilt and its *Plugins*; FR-31,
+FR-32, FR-34, FR-35; QR-13, QR-16; VER-102 (q), (r); VER-110; WB-103, WB-104, WB-110; RUL-P8.2-9, RUL-P8.4-4 to
+RUL-P8.4-6, RUL-P8.4-12, RUL-P8.4-15; RUL-8.20-1 to RUL-8.20-3; REV-8.07-2, REV-8.10-2). The
+[plan](docs/plans/phase-8/wp8.20-the-frame-tightened-and-made-robust.md) records the work, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: `ProjectModels.rename` and `ProjectModels.delete`. A rename follows the model's every name: a study's
+  `models`, a variant's `variant_of`, the project file's `built_with`, `open` and `current`, and the saved dock's
+  views. A deletion is refused while a study, a linked variant or a `built_with` value names the model, the refusal
+  naming each; `check=True` refuses as the deletion would and writes nothing.
+- **Added**: `nanopnp.io.variables.typed_number`, which reads a number typed with an optional unit, `1e-6` or
+  `100 mM`, exactly in a case path's unit, or as a plain number with no path; an empty text is None.
+- **Added**: in `nanopnp gui`, a 52 px suite bar of icons that carries the folded tree's counts and states; the
+  properties pane folds (Ctrl+Alt+B) and *Focus* (Ctrl+Shift+F) folds both panes and the bottom panel; the views keep
+  at least 420 px. The properties pane has one head and a footer, kept in view, holding the tool's main action and
+  its checks' verdict. From 768 to 960 px the tree and the properties open in a drawer over the views.
+- **Added**: the tree makes continuum and physics models, and clones, renames and deletes any model, asking before
+  a deletion. The dock closes the active view (Ctrl+Alt+W), moves to the next area (Ctrl+Alt+G), and a tab bar's menu
+  splits, maximises and closes the area's other views. The bottom panel shows a run's progress by its rungs, clears
+  finished entries, cancels all and retries a failed one, and its log is searched and copied.
+- **Added**: to the plugin interface, still version 0: a note's `ok` tone and `verdict`, which the footer draws;
+  `Command.hidden`, which keeps a command out of the palette; and the server's answer to a served write, which
+  names the topics the write changed.
+- **Changed**: the plugin interface, version 0, in two ways a plugin may need to follow. A number field's `set`
+  receives the text typed, such as `"1e-6"` or `"100 mM"`, and null where the box is emptied, in place of a number;
+  a served write receives the same text, which `typed_number` reads. A served tool's `states`, called with no
+  `item`, answers for every item at once, by item, and with `item` that item's alone as before. The example
+  plugin's `states` and `set_value` show both.
+- **Changed**: the frame's panes open at 188 and 230 px in place of 240 and 280 px, and grow with a window wider
+  than 1440 px; the project file's frame gains `properties_folded` and `focus`; saved sizes stand until
+  *Reset layout*. A tree's levels are set in by 12 px in place of 20 px. A tab's label drops its model's name
+  while the views shown name one model.
+- **Changed**: the workbench's server keeps a queue per project, *Solves at once* counting over them all, under one
+  lock over the queue and the builds' polls. A lost event stream is said by a notice and, once it reopens, each topic
+  is read again. A write is followed by one read of its form, and the tree reads its states once a suite.
+- **Fixed**: an optional number can be cleared, Enter then leaving a box writes once and Escape restores it, a
+  field's label focuses its box, a dialog submits on Enter, an action shows that it runs and an upload its progress,
+  and *Changed only* keeps a table's changed rows. The palette lists no internal command and finds a setting by a
+  keyword. The settings say whether a change is the user's or the project's, and the frame honours reduced motion.
+  A passed quality gate shows in the `ok` tone, and the pressed tab is repaired without reading Lumino's private
+  members.
+
+WP8.21: the shared views' second pass (ADR-004's NOTE on the front end rebuilt, its *Plugins* and *Renderers*; QR-16;
+VER-102 (s); VER-103 (j), (q) to (x); WB-06, WB-26, WB-85, WB-105, WB-106, WB-111, WB-112; RUL-P8.4-7, RUL-P8.4-8,
+RUL-P8.4-12; RUL-8.21-1 to RUL-8.21-3; REV-8.06-2, REV-8.07-1). The
+[plan](docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md) records the work, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: in `nanopnp gui`, a map reads out the value under the pointer after r and z, measures with a *Ruler*
+  (R), moves the chosen cut, vertex or grip to the next click with *Move* (M), clears its marks, and pans with the
+  middle button in every mode. Every colour bar takes its colour map, a linear, log or symmetric log scale, its range
+  and a symmetric log's linear width in the properties pane, each with its reset; a bar's ends are buttons that focus
+  their boxes, and its column fits its content. *Colours from* typed above *Colours to* reverses the colour map.
+- **Added**: a plot zooms to a dragged box, pans with *Pan* or Shift and a drag, zooms with the wheel and fits back
+  with *Fit* or a double click; each panel keeps its range through a read and takes one typed in the properties. A
+  legend entry hides its series, and a double click leaves it alone shown.
+- **Added**: a table sorts by a column's head within each group, ascending, descending or as read, sets its number
+  columns in tabular figures and folds a group's rows under its header; the sort, the folds and the scroll stand
+  through a read and the filter. A form's table folds its rows by group alike.
+- **Added**: the molecule keeps its camera through a change of look, and gains *Front*, *Top (cis)*, *Bottom
+  (trans)*, *Orthographic* and *Focus picked* on one strip with its switches; with no structure it says so in place
+  of its canvas. *Link* on a map or a molecule shares the camera moved among the views of its kind pinned.
+- **Added**: plots and tables copy as CSV (RFC 4180) and LaTeX, the equations as LaTeX; maps, plots and molecules
+  save as PNG, a map and a plot on white at twice the view's pixels with their axes, bars and key, a plot also as
+  SVG. A copy is said to screen readers.
+- **Added**: to the plugin interface, still version 0: a map scene's `values` read (`scenes.field(values=…)`,
+  `scenes.from_plane(values=…)`), answered by `scenes.hovered(value, text)`; the shared read `views/ruler`; a table
+  scene's `values`, by which its columns sort (`scenes.table(values=…)`); a molecule scene's `framing`, `axis` and
+  `empty` (`scenes.molecule(…)`); a form table row's `group` (`forms.TableRow.group`, `Row.group`); `Grid.at(r_nm,
+  z_nm)`. `nanopnp.plot.data.map_scale` takes `kind` (`linear`, `log` or `symlog`) and `width`, and `MapScale` gains
+  `span`, `coordinate`, `value_of` and `ticks`.
+- **Changed**: the plugin interface, version 0, in two ways a plugin may need to follow. A map's bar is now asked
+  for its colours by the read's parameters `<bar>.palette`, `<bar>.scale`, `<bar>.low` with `<bar>.high`, and
+  `<bar>.width`, `<bar>` the bar's name, in place of `palette`, `low` and `high`; `scenes.field` takes them as
+  `colours=scenes.colours_of(parameters)` in place of `typed=` and `palette=`, and `scenes.from_plane` takes the same
+  `colours=`. A map scene's values and contour levels are in their bar's coordinate, the value itself on a linear
+  scale, and `scenes.d.ts`'s `Bar` gains `scale`, `span`, `ticks`, `reversed` and `clipped_ends`, the last marking each end beyond which values lie, its `low` always the lesser end.
+- **Changed**: a click on a map's empty canvas with a mark chosen lets the mark go rather than moving it there;
+  *Move* (M) moves it (WB-105).
+
+WP8.22: undo and redo (ADR-004's *Plugins*; FR-31, FR-32, FR-34; QR-16; VER-102 (t), (u); VER-107 (k); VER-108
+(g); VER-111; WB-107, WB-110; RUL-P8.4-3, RUL-8.20-1; RUL-8.22-1 to RUL-8.22-5). The
+[plan](docs/plans/phase-8/wp8.22-undo-and-redo.md) records the work, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: in `nanopnp gui`, undo and redo. Ctrl+Z takes back the project's last edit and Ctrl+Shift+Z puts it
+  back, from the keyboard, a new *Edit* menu after *File* that names the step, and the command palette's *Edit*
+  area; both keys can be rebound in the settings. Every edit is covered but a setting: a value set or reset, a model
+  or study made, renamed or deleted, a sweep's axes, an outline's vertices, and the values a tool holds before
+  saving, such as Prepare structure's orientation, the staged charge edits, a range typed at one end and the model
+  chosen in Physics. After an undo or a redo, a notice says what changed, with *Show*, which opens its item and its
+  field; nothing moves by itself, and the log keeps a line. The history holds the last 1,000 edits of each project
+  until the workbench stops, and the project's browser tabs share it. Meso's *Undo* and *Redo* buttons run the same
+  history.
+- **Added**: `Project.reload`, which reads the project file again after it was written outside the object, and
+  `ProjectWindow.close_item`, which takes an item from the open items, the current one and the saved views.
+- **Added**: to the plugin interface, still version 0: `Command.outsideText`, which leaves a command's keys to a
+  box that takes typed text once text is typed there, as *Undo* and *Redo* leave Ctrl+Z and Ctrl+Shift+Z to the box's
+  own text; the frame's read `history` (`{undo, redo}`, each the next step's label or null), its writes `undo` and
+  `redo` (each answering `{label, item, path}`), and the topic `frame:history`; and the command `app:show-item`
+  (`{item}`), which shows an item in its suite.
+- **Changed**: every served write but the frame's `export` and `quit`, a plugin's too, is recorded as one step of
+  the history of the project open when it arrives; a write that changes nothing records nothing, and no write names
+  its inverse. A project's writes now run one at a time, so a long one, such as a large import, holds the next back.
+- **Changed**: a value's *Reset*, *Reset* in the changed values, *Stop exposing*, *Remove variable*, *Remove axis*
+  and *Discard edit* act at once and ask nothing, Ctrl+Z bringing the value back; *Discard edit* loses its
+  ellipsis. Deleting a model, *Cancel all*, *Reset layout*, *Quit* and a plugin's own `confirm` still ask.
+- **Changed**: an undo never overwrites a file changed outside the workbench: a tracked file or project-file key
+  changed since the edit refuses the undo, says why and empties the history. An undo that would remove an item
+  while it builds is refused, the history kept. No build, run or stored result is undone, and a structure file
+  copied into the project stays after its import is undone.
+
+WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.23-1 to RUL-8.23-3). The
+[plan](docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md) records the work.
+
+- **Added**: to the plugin interface, still version 0: a plugin's own suites, kinds of item, settings, glossary
+  terms and held values, declared by `Registrar.workbench_plugin`; the suite bar, its chords, *Go*, the project
+  tree's branches and each kind's words are drawn from the listing alone. `WorkbenchApi.settings` reads the
+  settings and hears them change.
+- **Added**: `Context.queue`, which queues a plugin's work as a job in the open project's queue, run in its own
+  thread, cancellable, its steps and lines shown; `Context.send` and the page's `server.stream(channel,
+  listener)`, a plugin's own stream of messages on `<plugin>:<name>`.
+- **Changed**: in `nanopnp gui`, a file sent with *From this computer…* has no size limit: the page sends it as it
+  is, with the share sent and *Cancel*, and the server writes it to disk as it arrives. `python-multipart` joins the
+  `gui` extra. `nanopnp.gui.workbench.suites.molecular.FILE_MOST_BYTES` is removed with the limit, and
+  `nanopnp.gui.web.changes.KINDS` and `nanopnp.gui.workbench.frame.NEW_KINDS` with the listing's kinds.
+- **Changed (break)**: a served tool's write takes a file of the user's computer as a part of a multipart write,
+  handed to it as `interface.Upload` (`name`, `size`, `open()`, `save(path)`), closed once the write returns, in
+  place of `{name, data}` with the bytes in base64. *Migration*: read the file with `file.open()` or keep it with
+  `file.save(path)` during the write. On the page, `Field.send(file, sending)` takes the `File` itself, and
+  `WorkbenchApi.server.upload(name, values, files, sending)` sends files with a plugin's own write.
+- **Added**: `WorkbenchApi.bottom.register`, a plugin's tab in the bottom panel showing one of its views;
+  `Command.menu`, which lists a command in a title-bar menu, and `Command.items`, which lists it in the row menu of
+  the items of the kinds it names, opened by a right-click and Shift+F10 too; `WorkbenchApi.bus`, a plugin's values
+  on its own topics within the page; and `views.retitle`, which names an open view anew.
+- **Changed (break)**: `Command.group` is removed: nothing read it. *Migration*: drop it from each command. The
+  project file's `workspace.frame.bottom_tab` names Analysis's tables `analysis:probes`, `analysis:quantities` and
+  `analysis:cut-values`; a project saved on one of them opens the queue once.
+- **Added**: five kinds of form field, in `Field.kind` and `forms.FormField.kind`: `slider` and `range` (`[low,
+  high]`) between `min` and `max`, `multi` (a list of its choices' values), `code` (a fixed-width box of `lines`
+  rows) and `colour` (`#rrggbb`); a field's value may be a list of numbers or of texts.
+- **Added**: the example plugin (`examples/plugin/`) shows each opening: its suite *Example* with its own icon, a
+  kind of item *Notes* kept as project files, a tool of the five new fields, a counting job with its stream and its
+  tab *Counts*, a setting *Count to* and a glossary term.
+- **Fixed**: in `nanopnp gui`, the queue and the log show a plugin's job under the label its plugin wrote, where a
+  label ending in `to <word>` read as a build's stage; and a model's file is replaced whole, so that a page or a
+  tool reading it while it is written never finds it empty.
+- **Fixed**: in `nanopnp gui`, an item's row menu opened by Shift+F10 puts the focus on its first entry, so that
+  the arrows and Enter choose from it at once; and a field the focus is on stays clear of the properties' footer
+  when the footer grows under it, as it does once Meso's *Edit* has put the focus on the edit's name.
+- **Fixed**: in `nanopnp gui`, the bottom panel's changed values, narrower than their columns as at 320 px, scroll
+  sideways in their own box, so that the page no longer scrolls sideways.
+- **Fixed**: in `nanopnp gui`, a slider's thumb sits on its track's line rather than above it, and a field whose
+  default is an empty text says *Default empty* in place of a bare *Default*.
+
+WP8.24: the results extended (FR-23, FR-28, FR-32, FR-44; NUM-23, NUM-24, NUM-26; §5.3.5; QR-13; VER-114, new;
+WB-26, WB-56; the Phase 8 plan's criterion 18; RUL-8.24-1 to RUL-8.24-3). The
+[plan](docs/plans/phase-8/wp8.24-the-results-extended.md) records the work, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: in `nanopnp gui`, a map group's *Streamlines* of a vector field, beside its arrows: lines traced by the
+  library with a fourth-order Runge–Kutta step in arc length, each checked against two half steps, each line
+  carrying an arrowhead at its middle, traced once per map and kept.
+- **Added**: in `nanopnp gui`, a cut between two points. A cut along r or z becomes one by its form's *Line*; each
+  end's r and z are typed in its form, and the last such cut's ends are dragged on a map. *Cut values* gains the
+  average over the section for a cut along r at a fixed z.
+- **Added**: a `section` plot group, *Plot over sections* on a run, a comparison or a set: each quantity's
+  average or integral over the pore's cross-section against z, a series per run. With *Current*, it adds the
+  current through nine sections strictly between the membrane's faces, by the same exact method as the run's
+  current, and states its largest departure from it; a section at or beyond a face has no current, and the plot
+  says why.
+- **Added**: sets of runs. *Overlay on shown* makes a set of the two; a set's form checks its runs in and
+  out, at least two. A line or section plot draws a series per run of a set, and the plot against the bias a
+  marker per run.
+- **Added**: a comparison's fourth drawing, *Relative difference*: the second run less the first over the larger of
+  the first's magnitude and a floor, in percent on a diverging bar, the floor a thousandth of the largest magnitude
+  unless typed in the form's *Floor*. A comparison's form tables *Numbers*: each number both runs
+  record and each species' current, both values, their difference and its share.
+- **Added**: measured data. A global group's form, section *Measured data*, sends a CSV, TSV or text file and maps
+  its columns by header and unit; the library reads it into SI, refusing a missing column, a cell that is no number
+  and a unit of another dimension, each by the column's name, and copies it into the project's `inputs/`. The plot
+  draws it as markers with error bars and, with *Residuals*, states under it the simulation less the measurement
+  against each line of a sweep: RMSE, MAE, the largest and, with error bars, χ²; a measured point beyond a line's
+  solved biases is counted as left out.
+- **Added**: *Export* at the end of each plot group's form (a revolution's aside): *Save figure* as PDF, SVG or
+  PNG, 85 or 175 mm wide, a PNG at 300 or 600 dpi, on white, drawn by Matplotlib with each drawn run's manifest, case
+  and mesh hashes in the file's metadata; and *Save data*, a plot as CSV or NPZ and a map as NPZ or as VTU on
+  its run's own nodes, in SI under the stored keys. A view keeps *Save PNG* and *Save SVG*.
+- **Added**: `nanopnp project figure <project> <group> --out <file> [--width-mm] [--dpi]` and
+  `nanopnp project data <project> <group> --out <file>`, the format chosen by the suffix.
+- **Added**: to `results.yaml` (`nanopnp/results/v0.9`, each new key with its default, so a file written before
+  reads as it did): a cut's `axis: points` with `ends_nm`; a map's `layers.streamlines`, view `relative` and
+  `relative_floor`; `set` and `dataset` data entries; the `section` group; a global group's `residuals`; and each
+  group's `export`. A set's run with no record and a dataset whose file is lost are each listed by `problems()`.
+- **Added**: `Project.results.section_currents`, `add_dataset`, `dataset`, `residuals`, `export_figure` and
+  `export_data`; `RunResult.section_currents` and `RunData.section_currents`; `api.results.quantity_differences`;
+  `FieldDifference.relative`; `post.streamlines.trace`; `post.sections.section_values` and `section_currents`;
+  `post.datasets.read_dataset` and `residuals`; `plot.data.field_streamlines`, `segment_cutline`, `cut_samples`,
+  `sweep_lines`, `pore_window` and `difference_grid`; `plot.groups.map_figure`, `plot_figure` and `save_figure`.
+- **Added**: to the plugin interface, still version 0, a plot series' `errors` (an error bar's half-length per
+  sample) and `joined` (false draws markers alone).
+- **Changed (break)**: `nanopnp.gui.web.analysis.pore_window` moves to `nanopnp.plot.data.pore_window`, so that
+  the export draws a map's close-up without the workbench. *Migration*: import it from `nanopnp.plot.data`.
+
+WP8.25: Python beside the workbench (ADR-004's *Built in Phase 8* and desktop-wrapper NOTEs; §2.6; §5.3.5; FR-28,
+FR-32; CON-07, CON-09; VER-115, new; WB-108, WB-121 to WB-123; the Phase 8 plan's criterion 20; RUL-8.25-1 to
+RUL-8.25-3). The [plan](docs/plans/phase-8/wp8.25-python-beside-the-workbench.md) records the work, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: in `nanopnp gui`, *Copy Python* at the end of each Analysis plot group's *Export*, and as a command
+  in the palette: a short script on the clipboard that opens the project by its folder, reads
+  the plot's numbers by `project.results.data` and saves its figure by `export_figure`, naming the group by its id
+  and a map over a sweep by the scrubber's point.
+- **Added**: in `nanopnp gui`, *Open in Marimo* beside it, and as a command in the palette: a marimo notebook
+  of the same steps saved as `notebooks/<group>.py` in the project, never over a notebook there, and opened in a new
+  browser tab. The workbench starts one `marimo edit` server per project, on the loopback with a token of its own
+  kept off its command line, and stops it with itself. Without the `notebook` extra, the action is held and names
+  it.
+- **Added**: in `nanopnp gui`, the *Console* tab, last in the bottom panel in every suite, and *Show console*:
+  Python run in a process of its own per project, started by the first source sent, with the open project
+  as `project` and the package as `nanopnp`; IPython's prompt where it is installed and a plain prompt otherwise,
+  its status naming which; *Interrupt* (or `Escape`) and *Restart* (asked first), set in the box as icons; and the
+  last 100 sources recalled by the arrow keys. Each source is coloured by Python's syntax, in the box as you type
+  and above it once sent, and stands with its output as one block whose output folds by a chevron. A source is at most 64 kB and one runs at a time; the console keeps its last 5,000 lines, as text alone;
+  *Restart* and the server's stop end the process and what it started within 5 s.
+- **Added**: the workbench follows the open project's files: a change that another program, the console or a
+  notebook makes to the project file, a model, study or sweep file, the results file, an input or a run is shown
+  within about a second, forgetting what an undo forgets of it. A change from outside is no step of the history,
+  and the undo of an edit of a file changed since is still refused.
+- **Added**: `Project.results.data`, `figure`, `script` and `notebook`; `nanopnp.api.project.scripts`.
+  `Project.export` copies the project's `notebooks/*.py`.
+- **Added**: the `console` extra, `ipython>=9.19.1` (BSD-3-Clause, with fifteen packages each under a BSD, MIT, ISC
+  or Apache-2.0 licence). `nanopnp gui --selftest` runs `1 + 1` in the console's IPython shell where it is
+  installed.
+- **Added**: to the plugin interface, still version 0, the host's hidden command `app:show-bottom` (`{tab}`), which
+  opens the bottom panel on a tab the shown suite lists.
+- **Added**: in `nanopnp gui`, *Copy Python* and *Open in Marimo* also stand as icons in each Analysis plot's own
+  toolbar, after its saves, and *Export*'s two buttons show the same icons beside their words. To the plugin
+  interface, still version 0, an action's `symbol`, an icon drawn before its label, and a scene's `commands`, which
+  a view's toolbar draws as icons that run a workbench command.
+- **Changed**: the frame's writes that make, clone, rename or delete an item, a new study and an import name the
+  topics of each kind of item they write, so that a page reads those items again.
+
+WP8.26: Meso's outline editor and charge probe (FR-07, FR-08, FR-13; §5.2.1; QR-16's NOTE on the keyboard; VER-107 (i);
+VER-117, new; WB-128, WB-129; the Phase 8 plan's criteria 8 and 18; RUL-8.26-1 to RUL-8.26-3). The
+[plan](docs/plans/phase-8/wp8.26-mesos-outline-editor-and-charge-probe.md) records the work, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: `geometry.contour.smooth_vertices`, a Taubin pass over the selected vertices of a loop alone, with the
+  other vertices held and the neighbours weighted by the inverse lengths of their edges, so that an evenly spaced
+  loop selected whole gives `taubin` and an unevenly spaced run stays where it stands; `isolines`, every
+  marching-squares line of an `[z, r]` map at a level, open or closed; and `snap_to_lines`, each point moved to its
+  nearest point on those lines.
+- **Added**: `geometry.profile.vertices_from_text`, which reads pasted rows of vertices as `profile_from_csv` reads a
+  table: a comma, a tab or spaces between numbers, `#` a comment, a first line without a number a header, two
+  numbers r and z or three a vertex's number, r and z. Rows that all carry a vertex's number are placed in its order,
+  so a copy of a table sorted by r or z reads back as the loop. A line that is none of these refuses the whole text
+  and names the line.
+- **Added**: `plot.data.ResidueCharges.probe` and `ChargeProbe`: a deposit's volume charge density at a point in e
+  nm⁻³, the residues adding most of it with their densities and shares, and the rest as *Others*, which together
+  sum to the density.
+- **Added**: in `nanopnp gui`, Meso's Outline edits long outlines. Select vertices with a click, Shift and a click,
+  Shift+`[` and Shift+`]`, or Shift and a drag; the arrows move every selected vertex. The map's strip holds the
+  vertex tools as icons, each named in its tooltip: *Insert vertex*, *Delete vertex*, *Select all*, *Smooth*, *Snap
+  to isolevel*, *Align r*, *Align z*, *Paste vertices*, *Undo* and *Redo*; each press is one step of the history.
+  *Zoom to* fits the map to the constriction or to a failed check. The *Vertices* table beside *Residues* lists each
+  vertex's r and z, typed in their cells, copied by *Copy CSV*, and pasted from a spreadsheet by Ctrl+V. The
+  vertex marks are sized to the loop on screen, and the map draws the isolevel's contour in its own colour each time
+  a level is written.
+- **Added**: in `nanopnp gui`, a probe on Meso's Charge map says the charge density at the point, and *Residues at
+  the probe* lists the five residues adding most of it with their shares; *Clear probe* lists every charged residue
+  again. Linked, the probe picks its first residue on the molecule.
+- **Added**: to the plugin interface, still version 0, a map's marks' `vertices.selected` and `tools`, the writes
+  `select`, `shift`, `tool` and `paste`, a map scene's `places`, which the strip lists under *Zoom to*, a table's
+  `TableWrites.paste`, which Ctrl+V on the table sends, and a view's `beside: "tab"`, which opens it as a tab of the
+  area of the view listed before it.
+- **Changed**: Outline's form keeps *Edit outline*, *Seed from map*, the chosen vertex's r and z, *Measure*, the
+  edit's name, *Discard edit* and *Save edit*; the vertex tools moved to the map's strip.
+- **Changed**: the labels "stages 2 to 4" read "Density and Outline", "Outline, stage 4" reads "Outline", "Picture"
+  reads "Map" and "Legs" reads "Conservation checks"; Outline's "Simplification" reads "Tolerance", which its box's
+  width no longer cuts short.
+- **Fixed**: in Meso, the overlay's *Reset* shows once its level differs from its opening level; a probe on
+  Density's section at negative x stays where it is placed; and the deployed charge's drawing says its four steps
+  with *Cancel drawing*, says a drawing that ends without its answer stopped, and does not start it again until
+  *Cancel drawing* is pressed and the layer chosen again.
+- **Fixed**: in `nanopnp gui`, a view's tooltip shown by the pointer hides on Escape wherever the focus is, and a
+  table's number boxes hold ten characters under widened text spacing. In a narrow form, a layer's boxes, as every
+  row of several fields, start at one edge.
+
+WP8.27: Continuum and Physics, a second pass (FR-10, FR-16, FR-39, FR-45; PHY-10; CON-10; §5.3.1's NOTE on a model's
+exposed values; VER-118, new; WB-130, WB-131; the Phase 8 plan's criteria 8 and 18; RUL-8.27-1 to RUL-8.27-3). The
+[plan](docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md) records the work, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+
+- **Added**: `mesh.quality.worst_elements`, the n elements of least min(SICN, gamma), ties by the lower index;
+  `plot.data.CorrectionCurves.wall_factor`, each correction's wall factor alone, which reads no concentration; and
+  `materials.corrections.parse_corrections`, which reads a parameter set from its text, and `own_sets`, the parameter
+  sets a folder holds.
+- **Added**: in `nanopnp gui`, Continuum's *Mesh quality* opens under the mesh and plots SICN and gamma whatever the
+  colouring, each bar picking and outlining its elements; *Worst elements* lists the ten worst, each one *Zoom to*
+  away; and *Edges* on the map's toolbar hides the elements' edges. Region gains the grip *Membrane centre*, *Zoom to*
+  › *Whole region* and *Pore*, grips whose text names their place and the value they set, and a picked domain's values
+  first, under its name.
+- **Added**: in `nanopnp gui`, Physics' Electrolyte chooses its parameter set among the shipped sets and the
+  project's own, adds one *From this computer…*, and copies the chosen one into the project by *Clone*; a set of the
+  project's own is edited as text in *Text*, saved as the box is left, each save a step of the history. A folding
+  table summarises the set's values, and *All corrections* and *No corrections* set every correction the model reads.
+- **Added**: in `nanopnp gui`, Equations marks *Unverified* beside a block holding a term no analytic case verifies,
+  and lists a term in force with no display record under *Terms not verified*.
+- **Added**: to the plugin interface, still version 0, a form section's `folds` and `folded`; a map pick's answer
+  `{item, field}`, which opens and focuses that field; `Context.tab`, the browser tab that sent a call; a handle's
+  `relative`, stepped from its drawn place (`HandleMark.relative`); a plot series' `muted`, drawn faded;
+  `EquationBlock.unverified` and `scenes.equations(..., unverified=)`; and `scenes.from_plane(..., choosers=)`.
+- **Changed**: in `nanopnp gui`, a section of a form the chosen physics model reads none of opens folded under one
+  sentence, and its controls stand disabled when unfolded; a correction's *Bulk* and *Wall* beside `none` are off and
+  held; and Electrolyte's chart draws a correction not applied faded and named "not applied", so it is never blank.
+- **Changed**: in `nanopnp gui`, Electrolyte's lower graph draws each wall factor alone, with or without a typed
+  concentration, equal curves once and none that is 1 throughout.
+- **Changed**: in `nanopnp gui`, *Mesh parts* is one table whose groups fold; the mesher `gmsh` is held with "Not
+  installed. Install the gmsh extra." where its extra is absent, and asking imports nothing; *Built over* reads
+  *Molecular model*.
+- **Changed**: in `nanopnp gui`, a click on a part of Physics' Conditions map opens the value it sets, a solid its
+  permittivity; *Variable names* gains *Unit*, names a vector's components and lists the model's fields where the
+  shown study does not resolve; an end of an exposed range typed alone is written alone, its other end open, and each
+  unit is its field's symbol; and *Shown in*, the pick and *Show mesh* are held per browser tab.
+- **Changed**: in `nanopnp gui`, a form one of whose labels would run past its column beside its box stands every
+  label above its box, as a narrow pane does, so no label runs under its box.
+- **Changed**: the history tracks each parameter set of the project's own in `inputs/`; every other input stays
+  untracked.
+- **Removed**: Physics' note "The study uses this model."
+- **Fixed**: a field's refusal no longer vanishes when the reads of an earlier write land after it.
+
+WP8.28: Study's runs and setup (FR-25, FR-27, FR-31, FR-32; QR-13, QR-16; VER-121, new; VER-102 (o), VER-103 (z) and (aa),
+VER-108 (c) and (h); WB-82, WB-98, WB-102, WB-138, WB-140 to WB-143; the Phase 8 plan's criterion 14; RUL-P8.4-16, RUL-8.28-1
+to RUL-8.28-6; REV-8.10-5, REV-8.28-1). The [plan](docs/plans/phase-8/wp8.28-studys-runs-and-setup.md) records the work, and
+[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it closes.
+
+- **Added**: `Project.runs.sweep_points`, a sweep's points as `SweepPoint`, each with its status, its run folder and its
+  numbers, read from the sweep's folder, an unreadable member being that point's and no refusal;
+  `api.results.manifest_differences`, the paths at which two runs' manifests differ; and `Project.studies.preflight`, a
+  `Preflight` of the stages a run would build and reuse, how long they took last time, the values the study sets
+  itself and its outputs, no stage being run for it.
+- **Added**: in `nanopnp gui`, *Runs* lists each sweep of the study as one row, "Sweep over bias, 22 Dec 13:40", which
+  counts its points by state and opens to show them, also after a restart. A box filters the list.
+- **Added**: in `nanopnp gui`, a picked sweep's form holds *Cancel sweep…*, which asks first and leaves solved points
+  their results, *Retry failed* and *Run the rest*, each naming its count.
+- **Added**: in `nanopnp gui`, two tabs behind *Convergence*: *Manifest*, the picked run's manifest with the switches
+  away from the validated default first, and *Differences*, each case value, manifest value and number that differs
+  between it and the run or point chosen under *Diff with*.
+- **Added**: in `nanopnp gui`, *Before the run*, beside the study's column on its map, says whether the study can run, what the run
+  builds and reuses, how long that took last time, its outputs, threads and physics, and the values the study sets
+  itself, each a link; and *Run all not run* on the project map queues each study that has no run.
+- **Added**: in `nanopnp gui`, the right edge of a table's column head sets the column's width, by a drag or by the
+  arrow keys; a double click, or Enter, shows the longest text whole and then gives the width back, and *Show the
+  table's texts whole* in the *View* menu does so for every column. A width lasts until the page is loaded again.
+- **Added**: to the plugin interface, still version 0, a table's `levels`, `opens` and `fold`, rows shown and hidden
+  under a row; a scene's `pace_ms`, the least time between two reads; a form note's `quiet`, which a screen reader is
+  not told of; `columns` of a `multi` field; and a table's `fit`, its columns sharing the view's width.
+- **Changed**: a sweep's member that is cancelled leaves the record of its point's earlier solve in place, where it
+  wrote *cancelled* over it.
+- **Changed**: in `nanopnp gui`, a table of more than 200 rows draws the rows near the visible ones alone, its copy,
+  filter, sort and keys acting on all of them.
+- **Changed**: in `nanopnp gui`, *Outputs* is a checkbox per output, in two columns where the pane is wide enough.
+- **Changed**: in `nanopnp gui`, *Runs* reads a run's record once while its file stands, and its views read a moving
+  run at most every 500 ms.
+- **Changed**: in `nanopnp gui`, a screen reader is no longer told of each Newton step of the picked run, nor of each
+  point of a sweep: the queue's spoken line reads "Queue running" until nothing waits or runs.
+- **Fixed**: in `nanopnp gui`, a value the study sets itself no longer widens *Values* past a narrow pane, cutting every
+  box in it: each label stands above its box there.
+- **Fixed**: in `nanopnp gui`, the tabs of an area too narrow for them scroll sideways, the tab shown brought into sight;
+  those past the edge could be neither seen nor pressed.
+- **Removed**: the header *The sweep's points* in *Runs*, whose points stand under their sweep's row.
+
+WP8.29: the sweep's generators and the cluster script (FR-24, FR-25, FR-31, FR-39; CON-07; QR-13, QR-16; VER-123, new;
+VER-108 (g); WB-46, WB-82, WB-119, WB-144, WB-145; the Phase 8 plan's criteria 14 and 18; RUL-P8.4-12, RUL-8.29-1 to
+RUL-8.29-7). The [plan](docs/plans/phase-8/wp8.29-the-sweeps-generators-and-the-cluster-script.md) records the work,
+and [the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it closes.
+
+- **Added**: to the sweep file, `generate:` in place of an axis's `values:`, a recipe of linear, logarithmic or
+  symmetric steps. An axis with a recipe and no `origin:` starts at its value nearest zero.
+- **Added**: to the sweep file, `sample:`, a Latin hypercube or Sobol sample over ranges, drawn again identically from
+  its seed. Each of its points is solved from scratch, all in one wave. The plan and the dataset record the sample.
+- **Added**: to the sweep file, `csv:`, the points of a CSV read each time the sweep is planned, and
+  `nanopnp sweep import`, which writes the sweep with those points copied in. A project lists, embeds and exports a
+  linked CSV.
+- **Added**: `nanopnp sweep plan` prints how each axis is made and where it starts, and about how long the sweep will
+  take from the times that earlier runs recorded; with `--json`, as `axes`, `workers` and `estimate`.
+- **Added**: `nanopnp sweep script`, which writes a script that runs a planned sweep wave by wave and collects its
+  dataset, as Slurm job arrays or as one shell script.
+- **Added**: `nanopnp sweep run --runs`, the folder that keeps the points' run folders, such as a project's `runs/`.
+- **Added**: to the run record, `built_seconds` of each stage taken from the store: the time that building it took in the
+  run the record writes over, so that a study run again keeps the basis of its time estimates. A record without the key
+  reads as before.
+- **Added**: in `nanopnp gui`, *Sweep* makes an axis's values by linear, logarithmic or symmetric steps, shows and sets
+  each axis's origin, draws a sample, and imports a CSV of points, linked or copied in. *Plan* says how many points run
+  at once and about how long they take, *Points* where each point starts, and *Write cluster script* writes the script
+  into the sweep's folder. Its explanations stand behind an (i) symbol by each name, and its names above their boxes
+  while the pane is narrow. A sweep set up in the form holds at most 10,000 points.
+- **Added**: to the plugin interface, still version 0, a form's table names a field that has no column by the field's own
+  label.
+- **Changed**: in `nanopnp gui`, a sweep file that does not load says why in *Sweep*, where the form read as one with no
+  axis.
+- **Changed**: *Before the run* times a run by when its stages were last built, also after the study was run again.
+- **Removed**: `examples/05-clya-reference/render_slurm.py`, whose work `nanopnp sweep script` does.
+
+WP8.30: the GUI tests made fast and steady (CON-13; VER-78; VER-79; VER-101 to VER-108; §7.1; §7.6;
+RUL-P8.5-1 to RUL-P8.5-4; RUL-8.30-1 to RUL-8.30-9). The
+[plan](docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md) records the work and its measures.
+
+- **Fixed**: on macOS, a workbench server that a Python process started in the background, and that has ended
+  without that process reaping it, is seen to end at once, where a stop used to wait its full 30 s: without `/proc`,
+  `nanopnp.gui.web.background.process_alive` reads the process's state from `ps`, and a zombie has ended.
+- **Changed**: for contributors, the browser tests are a suite of their own, `tests/gui/` (`frame/`, `states/`,
+  `suites/`, `views/`), marked `gui` by their folder. `uv run pytest` and a pull request's two browser legs, `tests
+  (gui-suites)` and `tests (gui-frame)`, run it; the push gate runs none of it, and `ci` now marks only Tier 2's
+  heaviest tests. Each worker keeps one Chromium and one workbench server per state, and each test resets the state
+  it reads. A failing browser test in CI leaves its Playwright trace and screenshot as an artefact, kept 7 days.
+- **Changed**: for contributors, the tests of Tiers 1 and 2 sit in folders named after the library's subpackages
+  (`tests/tier1/mesh/`, `tests/tier2/physics/`, …), with `architecture/` for the guards and `examples/` for the
+  worked examples. Every folder under `tests/` is a package: import a test module or helper as `from
+  tests.gui.gui_server import until`, and reach the repository through `tests.REPOSITORY`. No two test modules may
+  share a name.
+- **Changed**: for contributors, a browser, server or process test waits on a condition, never on the clock. Ruff
+  refuses `time.sleep` in `tests/gui/` and `tests/tier1/gui/`, and a guard test refuses `wait_for_timeout` and
+  `networkidle` there. `pytest-playwright` joins the `dev` group, and CI caches Playwright's browser download.
+- **Changed**: for contributors, the knowledge base's `[tested: …]` tags and the specification's test paths must
+  name tests that exist, which the `records` tests check.
+
+WP8.31: the library of models, in the library and on the command line (FR-50, FR-25, FR-32, FR-38; QR-13; §5.3.1's NOTE
+on model files; §5.3.5's NOTE on the project; VER-119, new; the Phase 8 plan's criteria 22 and 23; RUL-8.31-1 to
+RUL-8.31-4). The [plan](docs/plans/phase-8/wp8.31-the-library-of-models.md) records the work; its screens are WP8.32's.
+
+- **Added**: `Project.models.used_by`, `built_on`, `studies_of` and `unused`, which say what uses a model and what it is
+  built on, and `tidy`, which deletes the models it is given in one step or refuses them all.
+- **Added**: `Project.runs.staleness` and `stale`, which say whether a finished run is out of date and what changed, and
+  `Project.models.impact`, the studies and finished runs an edit reaches. A project notes each rename of a model in
+  `renames.yaml`, by which a run finds its renamed model.
+- **Added**: forks of every kind of model, by `Project.models.fork` and `fork_for_study`; and `send_back`, which moves a
+  fork's values into the model it follows, or with `check=True` says what that changes.
+- **Added**: `Project.library`, the models of three sources: the project's, the user's own library's and the shipped
+  ones. `take` copies one in with its inputs, `save` writes one to the user's library, and `update` and `take_update`
+  offer and write what a taken model's source changed. The user's library is `library/` in the user's nanopnp folder, or
+  `$NANOPNP_LIBRARY`, which `nanopnp env` prints.
+- **Added**: five shipped models in `data/library/`: the physics models `epnp-ns-nacl`, `pnp-ns-nacl` and `pnp-nacl`, and
+  a starter pore, `no-structure` with `cylinder-2nm`, a toy geometry.
+- **Added**: `nanopnp model`, with `list`, `users`, `stale`, `fork`, `send-back`, `tidy`, `take`, `save`, `updates` and
+  `update`. `send-back`, `tidy` and `update` write only with `--yes`.
+- **Added**: the public names `ProjectLibrary`, `ModelUsers`, `BuiltOn`, `Impact`, `SentBack`, `Staleness`,
+  `LibraryModel`, `Update` and `Origin`.
+- **Changed**: a model file may hold `version` and `origin`, and `variant_of` on a model of any kind. A linked variant
+  holds any value of its kind, not `charge.edits` alone, and its source may hold `charge.edits`.
+- **Changed**: a value set on a linked variant equal to its source's leaves the variant's file, and removing one makes
+  the variant follow its source again. `Project.models.set_values` takes `defaults`, the paths to return to their defaults,
+  which a variant then holds itself.
+
+WP8.32: the project tree by study, the project map and the Library (FR-50, FR-31, FR-32; IF-09; QR-13; VER-120, new;
+VER-78 (a), VER-102, VER-106 (h), VER-108 (b) and (f), VER-116 (q); the Phase 8 plan's criterion 24; RUL-8.32-1 to
+RUL-8.32-6). The [plan](docs/plans/phase-8/wp8.32-the-project-tree-the-map-and-the-library.md) records the work.
+
+- **Added**: the suite *Library*, `Ctrl+Alt+0`: the project's models, the user's own library's and the shipped ones, in a
+  table that says what each model is and in a matrix of models against studies, with every action on a model, *Tidy
+  unused* and the updates a taken model's source offers.
+- **Added**: the project map, a column a study and a row a stage, on which a project opens. It lights what a change of a
+  model reaches.
+- **Added**: *Change…*, a window that lists the models of every source and how each differs from the one in use.
+- **Added**: a note over the form of a model several studies use, with *Fork for this study*; and on the map, how many
+  of a study's runs are *out of date*, with the first value that changed.
+- **Added**: *Back*, `Alt+Left`, over the tab's last 50 places.
+- **Added**: `Project.library.differences`, `Project.studies.clone` and `ladder_off`, and `study=` on
+  `Project.library.take`, which names the model taken in a study in one step.
+- **Added**: the setting *library_folder*, the folder of the user's library, which `$NANOPNP_LIBRARY` overrides.
+- **Added**: to the plugin interface, the commands `app:dialog` and `app:dialog-close`.
+- **Changed**: the project tree lists each study with its models and their tools, in place of a heading for each kind of
+  model. A model no study uses stands in it only while it is selected.
+- **Changed**: a fork's values are set in Molecular's *Prepare structure*, *Ensemble* and *Protonation*, which held a
+  linked variant's before, and a fork's form shows what its source gives beside each value of its own. A reset of such
+  a value follows the source again, by `resets=` of `Project.models.set_values`.
+- **Changed**: a study made over, or given, a physics model solved in one step takes `numerics.continuation: none`. The
+  key stays when the model changes, and Study setup says that continuation is off.
+- **Fixed**: what another program wrote to a project's results while the workbench read them was shown only after the
+  next change; the tree of results now shows it within a second or two.
+- **Removed**: Study setup's graph and its three lists of models, which the map and *Change…* replace.
+
+The 33 findings of a review of half the codebase are fixed, except one that is documented
+([the review](docs/code_reviews/pr957.md); RUL-p957-1 to RUL-p957-6).
+
+- **Fixed**: a run records each input file as it read it. A file edited while the run solved was recorded with its new
+  contents, and the next run could replace the first one's results.
+- **Fixed**: an installed correction model that does not declare `use_wall` is given the wall distance. It was evaluated
+  as if far from every wall, without a warning. Solves with such a model run again once.
+- **Fixed**: a parallel sweep goes on when the system kills a worker, where it waited for ever. The interrupted points run
+  again one at a time; one killed twice is recorded as failed (RUL-p957-2).
+- **Fixed**: two programs that change one project both keep their changes, and a project file that does not read is never
+  replaced by a save (RUL-p957-3).
+- **Fixed**: a sweep's points can be reproduced, exported and reopened from any folder.
+- **Fixed**: a project's parallel sweep saves its runs in the project, and an export of a moved project holds its result files.
+- **Fixed**: the workbench's background server and *Open in Marimo* import no module from the project's folder, and another
+  local program's cookie no longer locks the user out.
+- **Changed**: a sweep point whose neighbour's solution is no usable start is solved again from scratch (RUL-p957-1). The
+  points of a pH sweep from a protein structure run side by side.
+- **Changed**: these are refused with a message (RUL-p957-6): PQR files joined without `MODEL` records; a charge edit on a
+  residue that a chain holds more than once; `eof_rate` or `analyte_force` with `physics.flow: false`, which a case from
+  `Case.cylinder` asks for by default; a PDB ensemble whose models hold different atoms; and a project whose item names lead
+  out of its folder.
+- **Changed**: a run whose name holds a character such as `/` or `:` gets a new folder name.
+- **Changed**: the fields and section currents of a finished run that keeps no copy of a correction file its case names by
+  path are refused if that file has changed since. They were computed with the new coefficients, without a message.
+- **Changed**: a measured file with a quote that does not close in its cell is refused, naming the line.
+- **Changed**: `ProjectResults.write` refuses results that changed since the caller read or wrote them; `ProjectResults.changing`
+  holds the project over a read and a write. `Problem.item` and `Problem.suite` can be None. `ProjectFolder.write` is removed.
+  `nanopnp.pipeline.run.WORKSPACE_DIRNAME` moved to `nanopnp.io.store`.
+- **Added**: `nanopnp project adopt-runs` and `Project.runs.adopt` move the runs an earlier parallel sweep left in `store/runs`
+  into the project (RUL-p957-5).
+- **Added**: `Project.discard`, `ProjectRuns.strays`, `AdoptedRuns`, `WorkerKilledError`, `ProjectBusyError`,
+  `StoreUsage.scratch_bytes`; `nanopnp store prune` counts and removes the scratch files that killed runs left.
+
+The failures left in the nightly run on Windows are fixed.
+
+- **Fixed**: a console of the workbench ends with every process its code started. Such a process could keep running once
+  the workbench had stopped on Windows, and on any system once the workbench was killed.
+- **Fixed**: `nanopnp gui --dev` reloads on Windows without sending Ctrl+C to the other programs of its terminal, and no
+  longer waits for ever for a worker that does not stop.
+
+A cylindrical pore's electrodes lie on its reservoirs' far edges alone, never across its mouth (FR-09).
+
+- **Fixed**: about one built-in cylinder in four, by its radius and membrane thickness, had a mouth named as an
+  electrode as well, because the mouth's height rounded just past the membrane's face. Most often it was the cis mouth,
+  sometimes both, and rarely the trans mouth alone. The run passed every gate with a wrong current: 126.3 pA for one
+  charged pore of 1.95 nm radius, where 105.3 pA is right. A right run's manifest records two `interface` edges under
+  the region's `edge_counts`; an affected one records one, or none. Run such a case again, and make again any mesh file
+  exported from it.
+- **Changed**: every built-in cylinder is built and solved again when next asked for, because its stored key moved.
+  Runs already finished keep the numbers they recorded. `nanopnp reproduce` reports a cylinder run made before this
+  change as not reproduced, because its stage keys moved: where the lines it lists are all `artefacts.` keys, the
+  numbers agree and the run was right. For an affected run it stops and says that the generated mesh has moved.
+- **Changed**: a cylinder with an edge whose name does not fit the faces beside it is refused, naming the edge.
+
+- **Changed**: in `nanopnp gui`, every form stands each name above its box while the pane is narrower than 400 px, and
+  each explanation behind an (i) symbol by the name, as *Sweep* does. The settings and the dialogs that import a case and
+  export a project explain themselves so too. A value, a default, what an empty box stands for, a warning and why a control
+  is held stay in sight.
+- **Changed**: to the plugin interface, still version 0, a field's `help` stands behind an (i) symbol by its name in every
+  form, and its `hint` stays in sight under the box, for a value such as what an empty box stands for.
+- **Removed**: from the plugin interface, still version 0, a served form's `tips`, which every form now does. A plugin that
+  sets it is refused: leave it out.
+
+A file that does not read is refused by its name, and nothing is written over it
+([the review](docs/code_reviews/pr973.md), CR-51, CR-54, CR-57, CR-63 and CR-68 to CR-72).
+
+- **Changed**: `nanopnp sweep run --index` refuses `--csv`, `--fail-fast` and `--workers` above 1, which had no effect there.
+- **Changed**: the exit code is 141 where the program reading the output stops early, as `head` does. It could be 1, with a
+  message about an unexpected error. A command that failed keeps its own code.
+- **Fixed**: a workbench settings file with a mistake in it is kept as `workbench.yaml.bak`. The next change of a setting
+  wrote over it, and every other setting was lost.
+- **Fixed**: a project file with a mistake, or in an encoding other than UTF-8, gives the workbench's own message in every
+  form. One study file could stop the Physics form of a sound model.
+- **Fixed**: a YAML file with a value that cannot be, such as the date `2020-13-45`, is refused by its name. It was an
+  internal error.
+- **Fixed**: `inspect`, `run`, `sweep plan`, `sweep run` and `validate` refuse a file that does not read with exit code 3, and
+  a log file that cannot be opened is a usage error. They reported an internal error.
+- **Added**: `EXIT_PIPE` in `nanopnp.core.errors`.
+
+Contributors' browser tests run in CI legs of about equal time.
+
+- **Changed**: for contributors, a pull request's browser tests run in CI legs cut by each test's recorded time,
+  `tests (gui-1)` onwards, where four legs split them by file and the longest took about 12 minutes; `uv run just
+  gui-seconds <run>` records the times again from a CI run.
+
+Contributors' browser suites and states run in three CI legs.
+
+- **Changed**: for contributors, a pull request's browser suites and states run in three CI legs, `tests
+  (gui-suites-1)` to `tests (gui-suites-3)`, split by file and balanced by each file's measured time, where one
+  leg took about 16 minutes; a file no leg names runs in the third.
+
+The actions that CI runs are locked to commits.
+
+- **Changed**: for contributors, every outside action that a workflow uses runs at the commit that
+  `.github/workflows/actions.lock` records, and CI's `lint` job checks that file; Dependabot updates the actions once
+  a month. [`SECURITY.md`](SECURITY.md) says what this protects against.
+
+A map's probe labels and Region's reservoir line say what is drawn (VER-112, VER-118).
+
+- **Added**: `post.fields.field_difference_at` reads two runs and their difference at points, and
+  `FieldDifference.relative_at` gives the relative difference there on the grid's floor.
+- **Fixed**: in Analysis, a probe's label on a map of two runs or of a sweep gives the value that the map draws there,
+  where it gave the first run's; a mirrored map marks the probe on both halves, each with its own run's value; and a
+  probe placed or typed at −r is kept at r.
+- **Fixed**: in Continuum, an idealised pore's *Reservoir boundary*, its picked *Outer boundary* and its *Whole region*
+  follow the two quarter discs about the mouths, where they followed one circle about z = 0.
+
+Messages, help and the workbench say no specification identifier, and say values in plain words.
+
+- **Changed**: a refusal, a warning, a help text, an exit code's meaning and every text the workbench shows name no
+  requirement, ruling or finding identifier and no section number. The clause is on the error's new `rule` field,
+  which `Refusal` carries and `--traceback` prints; an error class with its own constructor takes `rule=`
+  (RUL-p801-1).
+- **Changed**: a refused case value is said as what the schema asks, as `charge.ph: Value ≤ 14.`, with no
+  `Value error,` prefix; no message prints a Python list, tuple or mapping (RUL-p801-2).
+- **Added**: `nanopnp.core.errors.listed` and `worded`, `nanopnp.io.case.asked` and `said`, and
+  `nanopnp.charge.edits.check_edits`, which moved from the pipeline's checks.
+- **Added**: `nanopnp.core.errors.RuledValueError`, which a Pydantic validator raises with its clauses, and
+  `rules_in`, which reads them: a schema's refusal, `CaseValidationError` and a field document's, carries them in
+  its `rule`. A logged warning carries its clauses in the record's `rule` attribute, set by
+  `extra={"rule": …}` (RUL-p801-1).
+- **Changed**: in the rebuilt workbench a row's reset, drop, stop and close are icon buttons with a tooltip; each
+  level of the tree is set in with a guide line; a long name in a table stays on one line, whole in its tooltip, with
+  a copy button; a plot of two series or more has a key; a section's title stands at its content's edge (WB-82 to
+  WB-86).
+
+The review items that pull requests 957 and 961 left open are resolved: REV-p957-1 to REV-p957-3 and REV-p961-1 to
+REV-p961-3 (RUL-p957-7).
+
+- **Added**: a run keeps its own copy of each correction file its case names by path, in `corrections/` in its folder. Its
+  fields and section currents, a reproduction and a rebuild use the copy, so you can edit, move or delete your file, and
+  exports take the copies along. A run made before this has no copy, and is refused as before if its file changed.
+- **Added**: the workbench marks a run whose models changed since it was solved as *out of date*, with the first value that
+  changed, in Study and in Analysis. Study's *Case* and forms and the project map now follow a model changed while they are open.
+- **Added**: *Zoom to* on a result's map lists the whole region and the pore. *Cut values* says what each section's average
+  covers, and `SectionValues` gains `solids`.
+- **Added**, in the plugin interface (version 0): a view's `share`; the tool state `stale` with an optional `tip`; a tree
+  node's `stale`; `tool` for `app:show-field`; `stale` on a scene's head, `outline` on a label, `mirrored` on a cut's
+  mark, `outdated` on a table's rows, `also` on a filled region and `banded` on a plot. A tree's
+  `empty` note shows in the view area while no view is open, the tree giving its title alone.
+- **Changed**: *Run study* is held, with the reason and a link to the field, while a check refuses the study. A
+  run that a check refused reads *blocked* everywhere, and one that was dropped or cancelled reads *stopped*.
+- **Changed**: a model or a study that cannot be read or resolved is *blocked* wherever the workbench names it, and a value
+  that must be positive says so shortly, as *It must be > 0 nm.*
+- **Changed**: one notice stands for the last undo or redo, with the value it went from and to. *Convergence* opens taller,
+  with the rung numbers above its plot, and areas side by side keep their shares when the window or the bottom panel
+  changes size.
+- **Changed**: a sweep axis that holds one number twice, such as `1` and `1.0`, is refused, and so is a structure download
+  over 1 GiB.
+- **Changed**: `nanopnp.pipeline.case.resolve` takes `corrections=`, `nanopnp.api.project.transfer.importing` takes staged
+  copies, and `nanopnp.api.reproduce.check_inputs` returns the copies to read.
+- **Fixed**: importing, embedding or taking a large input file, and adopting runs from another disk, no longer stop another
+  program from saving to the project. An import, or a save to your library, that fails at its end leaves nothing behind,
+  and no longer keeps another program from saving to the library.
+- **Fixed**: a library folder that is a link can no longer take a model from itself or save one to itself.
+- **Fixed**: a YAML file whose aliases expand without end, or that contains itself, is refused; it stopped the program. A
+  date that does not exist, in a correction, field or reference file, is refused by the file's name.
+- **Fixed**: `nanopnp gui` and *Open in Marimo* no longer end in a traceback when another program answers on their port, and
+  a broken download of a structure is refused in words.
+- **Fixed**: a power cut leaves no empty store entry, project file, model, study, copied input or run record, and an empty
+  entry that an earlier version left is made again.
+- **Fixed**: an export without fluid fields removes the fluid files of an earlier export in the same folder.
+- **Fixed**, in the workbench's maps: a cut along z stands on both halves of a mirrored map; labels of near cuts are not
+  drawn over one another; colour bars have numbers between their ends, and their note gives the range of the whole field;
+  and names stay inside the frame. A cut that an earlier version stored at a negative radius is read at its radius.
+- **Fixed**: a study or a model whose file holds two refused values can be corrected one value at a time.
+- **Fixed**, in the workbench's Study: a model file outside the project is named by its path, where the project's model of
+  the same name was shown and opened; and a problem with a value the study sets itself links to *Study setup*.
+- **Fixed**, in the workbench's molecule view: a click made while the view still reads what it drew picks its residue. It
+  picked nothing, now and then or, on a slow computer, each time.
+- **Fixed**, in the workbench's frame: a problem's link brings its field into view; a wrong word in a model file is shown as
+  it is, where the default was shown; *Runs* and *Rungs* no longer cut off columns; and the tree breaks no name inside a
+  word.
+
+Contributors' push gate leaves its slowest tests to CI.
+
+- **Changed**: for contributors, `.claude/hooks/gate.sh run` leaves the tests that `tests/ci_tests.txt` lists,
+  each of 1.5 s or more, to the CI run of a pull request that is ready; `uv run just ci-tests` records the
+  list again.
+
+What makes two cases the same, or a finished run readable, is checked where it was assumed
+([the review](docs/code_reviews/pr973.md), CR-39 to CR-43 and CR-59 to CR-61; RUL-p976-1).
+
+- **Changed**: `nanopnp validate case-hash` gives other hashes than before. The hash now covers the sizes of an idealised
+  pore and the contents of a correction file given by its path, and leaves out the revision of this program's solver.
+  A reference set stays valid when the solver changes, and none is accepted for an idealised pore of another size.
+- **Changed**: `nanopnp validate compare` refuses a field whose probe points all lie on the axis. Its main error was
+  reported as 0, whatever the fields held.
+- **Changed**: a finished run whose case names a correction file by its path is refused if the store no longer holds the
+  record of that file. The fields and currents were computed with the file as it is now, without a message.
+- **Fixed**: a damaged reference file is refused by its name, where it was reported as an internal error.
+- **Added**: `nanopnp.post.export.check_recorded` and `nanopnp.solve.state.LostRecordError`.
+
+The background server is found when it is busy, and a stale tab no longer writes into another project.
+
+- **Fixed**: `nanopnp gui` refuses, with exit 2, to start a second server beside a background server
+  whose process runs but does not answer, naming its address and `nanopnp gui --stop`; the server's
+  record names its process's start time, so a record whose process id another process now holds is
+  dropped, and `nanopnp gui --stop` never ends such a process by force. The JSON of `--stop` adds
+  `outcome` (`stopped`, `ended` or `left`) beside `of_itself` (REV-8.04-6).
+- **Fixed**: in the rebuilt workbench, a tab whose project another tab replaced no longer resets,
+  imports, exports, opens an item or sets a project's setting in the new project; it says "This tab
+  shows another project. Reload it." in a notice with *Reload* (§5.3.5's NOTE; REV-8.04-7).
+
+User-facing documentation across the repository and documentation site has been rewritten in clearer, more natural prose.
+
+- **Changed** (documentation): rewrote `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/index.md`, `docs/getting-started.md`, the documentation section index and project info pages (`docs/project/{index,contributing,citing,licence}.md`), all 17 user guide pages under `docs/guide/`, `docs/reference/corrections.md`, and all worked example and notebook READMEs to replace dense internal specification phrasing with clear, natural scientific-software prose while preserving all tested command blocks and technical accuracy.
+- **Changed** (documentation): added workbench screenshots to `README.md`, updated the release roadmap to reflect `v0.8.0` and `v0.9`, and updated pre-release wheel install URLs to point to the published `v0.8.0` GitHub Release.
+- **Added** (documentation): added code-generated multiscale SVG logo marks and matched light/dark README banners in both static and loopable field-velocity animated variants (`docs/scripts/brand.py`, `docs/assets/*.svg`), wired into `README.md`, `mkdocs.yml` (header logo and adaptive favicon), `just docs`, and CI.
+- **Added** (tooling): added path-scoped documentation style rules (`.claude/rules/user-docs.md`, referenced from `CLAUDE.md` and `np-reviewer.md`), an audit skill (`.claude/skills/np-docs-audit/`), and an automated user-docs style linter (`.claude/scripts/user_docs_lint.py`) wired into `uv run just docs` and CI.
+
+Commits are scanned for secrets.
+
+- **Added**: for contributors, [Betterleaks](https://github.com/betterleaks/betterleaks) looks for tokens and keys in
+  every commit, in CI and, once `git config core.hooksPath .githooks` is set, before git makes the commit;
+  [`SECURITY.md`](SECURITY.md) says what to do if a secret leaks.
+
+- **Fixed**: a mesh made with Gmsh leaves the program's `PATH` and `PYTHONPATH` as they were. Gmsh added Python's folder to
+  both, and on Windows cut each to 259 characters first, so that a program started later might not be found.
+
+The stall of the nightly run on Windows is fixed at its likely cause.
+
+- **Fixed**: a workbench started with a pipe as its input, as a desktop wrapper starts it, keeps that input to itself.
+  Each solve, build and console it started held the same pipe, and on Windows such a process most likely never began.
+
+A case that names a species its correction file does not hold is refused with a message.
+
+- **Fixed**: `nanopnp run`, `nanopnp validate case` and the Python API refuse such a case before any mesh or solve,
+  naming the species, the file, the species it has and each case key that names it, with exit code 3. The command ended
+  with an unexpected `KeyError` and exit code 1.
+- **Fixed**: `Electrolyte.from_parameter_file` raises `UnknownNameError` for such a species, where it raised `KeyError`.
+
+Each stage states its own record in the run's manifest, and a stage of one's own can be recorded there.
+
+- **Added**: `manifest_group` on `Registrar.stage` and `Session.register_stage`. A stage of one's
+  own registered with it has its artefact's summary filed in that manifest group under `stages` and
+  its name (§5.3.3, §5.5). A manifest without such a stage is unchanged.
+- **Changed** (internal): each stage of the pipeline states the fields it records in the manifest,
+  through the optional member `RecordsManifest.manifest_record`, in place of the run's tables of
+  summary keys; `io.manifest.build` takes them as one `records` argument in place of seventeen
+  keyword arguments. The manifests a run writes are otherwise unchanged.
+
+Mesh and geometry files that gave a wrong result or ended the program without a message are refused
+([the review](docs/code_reviews/pr973.md), CR-34, CR-35, CR-37, CR-38 and CR-58; RUL-p974-1).
+
+- **Changed**: a mesh given through `inputs.mesh` is refused if a cell is in more than one physical group. The fluid was
+  counted once for each group, which doubled the current. A Netgen mesh that repeats a cell is refused too.
+- **Changed**: such a mesh is refused if an edge around the fluid is in no physical group. That piece of the boundary had
+  no condition. The message says where the first one is; put the curve in a group to go on.
+- **Changed**: `nanopnp mesh` refuses a geometry file whose lengths are not finite and positive, or whose pore is as wide
+  as its reservoir. It wrote a mesh without a membrane, or crashed.
+- **Fixed**: a file that is no Gmsh mesh, or a mesh that was cut short, is refused with a message, where it ended the
+  program or the Python session.
+
+Two points that the reviews of the second codebase review's fixes left open (RUL-p979-1, RUL-p979-2; REV-p974-1, REV-p976-1).
+
+- **Changed**: a supplied mesh is refused if an edge around its fluid is in a group mapped to `interface` or
+  `membrane_outer`. No boundary condition is set on these names, so the solver left the edge open without a message. Give
+  these edges a group of their own and map it to the surface they lie on, such as `wall`.
+- **Changed**: a run that finished on such a mesh, or on one with an unnamed edge around its fluid, still opens, with a
+  warning that names the edges.
+- **Changed**: `nanopnp validate case-hash` gives other hashes for a case that builds its mesh from an outline or a structure.
+  The hash now covers its membrane, its reservoir and what the outline or structure file holds. A reference set made for one
+  membrane was accepted for another. The hashes of cases that supply a mesh do not change.
+
+A project's files keep the same bytes on Windows when a value is set and set back (FR-25).
+
+- **Fixed**: on Windows, the first change of a model or study wrote its file with Windows line ends. Setting the value back
+  then left other bytes than before, so a sweep over that model could be planned into a second folder, and *Runs* could list
+  it twice. The items and sweep files that an exported project rewrites are written the same way as on Linux and macOS too,
+  and so is an outline that Meso saves.
+  A file saved on Windows by an earlier version keeps its line ends until it is next saved, and that save can still move its
+  sweep once.
+
+Text shown on Windows no longer holds the project folder's full path.
+
+- **Fixed**: on Windows the workbench names a project's files from the project's folder, as it does on Linux and
+  macOS. Its refusals, its list of problems (also `Project.problems()`), and its Manifest, Differences and Case tables
+  showed the full path.
+
+The workbench's answers follow what they depend on, and exported figures show what the workbench draws
+([the review](docs/code_reviews/pr973.md), CR-36, CR-44 to CR-50, CR-52, CR-53, CR-55, CR-62 and CR-64 to CR-67).
+
+- **Fixed**: *Prepare structure* starts afresh for each structure file. It kept the tilt, the azimuth, the *cis* end and the
+  registration residues of the file before, and saved the new structure turned by them.
+- **Fixed**: an exported map of two runs draws their arrows to one scale. Two flows that differ by a factor of 100 looked equal.
+  The longest arrow of any exported map is now a twentieth of its panel's width.
+- **Fixed**: a cut placed on the left half of a mirrored map is read at its distance from the axis. Its plot was empty.
+- **Fixed**: a sweep with a record that does not read is named in the plot, its figure and the log, where it was left out
+  without a word.
+- **Fixed**: "The outline meets every check." goes when the model changes.
+- **Fixed**: editing a sweep keeps its `workers:`, its name and every figure of its values, and never replaces a sweep file
+  that does not read or that varies another case. A model's name in a *Stepped list* is written as its file.
+- **Fixed**: a sweep whose `name:` is not its study's is listed with that study's results. It was in no list of the workbench.
+- **Fixed**: a study run twice unchanged lists its newest run with its result, and a waiting build that is cancelled in the
+  queue is shown as cancelled.
+- **Fixed**: a charge edit's residue is picked in the chain that was clicked; `nan` and `inf` are refused in Molecular's
+  boxes; the colour *changed* follows a second charge edit; and a map's range goes when its quantity changes.
+- **Changed**: the figure of a sweep over anything but the bias is titled *current*, not *I-V curve*. Naming the runs of a
+  plot reads each run's record once.
+
 ## [0.8.0]
 
 WP7.17: the close of Phase 7 (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.17-5; REV-7.12-1, REV-7.18-3). The

@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress, its last package delivered and not yet shipped. Delivered: WP8.01 to WP8.32. Amended on 6 December 2026 to plan the rebuild, after
+**Status: closed, 27 December 2026 (the close's merge takes `v0.9.0`). Delivered: WP8.01 to WP8.32. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026

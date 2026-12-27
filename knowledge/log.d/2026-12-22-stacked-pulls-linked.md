@@ -1,1 +1,0 @@
-* **Update**: a draft pull request can be linked into a GitHub stack, `/add` extends the stack, and the link survives a leased push of a rebased branch of it; GitHub's own rebase above a merge stays untested ([GitHub's stacked pull requests](../07-software-stack/githubs-stacked-pull-requests.md))

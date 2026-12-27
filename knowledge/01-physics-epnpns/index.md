@@ -10,3 +10,4 @@
 * [7. Implementation notes carried forward](07-implementation-notes-carried-forward.md) - Implementation lessons for the physics, from the source work and from building nanopnp: the unsmoothed d, damped Newton, the packing assert, a saturated d, switches versus resolved models, the Langevin cutoff.
 * [8. Errata in the source, with the arithmetic](08-errata-in-the-source-with-the-arithmetic.md) - Six errata in the printed sources, numbered as §4.6's rows, each with the arithmetic that settles it.
 * [9. Source files](09-source-files.md) - Where the thesis source is and what each of its chapter files holds.
+* [Derivations of the ePNP-NS equations](derivations-of-the-epnpns-equations.md) - Explicit symbolic derivations backing §4: asymmetric steric flux, Maxwell stress and dielectric decrement, variable-density Navier–Stokes, Planck liquid-junction potential, Gaussian azimuthal projection, erfc per-plane identity, and smoothstep dielectric bounds.

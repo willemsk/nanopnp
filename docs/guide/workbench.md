@@ -26,7 +26,7 @@ Install a release wheel with both the `gui` and `structure` extras (so the workb
 protein structures and run its full self-test):
 
 ```console
-$ uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.8.0/nanopnp-0.8.0-py3-none-any.whl"
+$ uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.9.0/nanopnp-0.9.0-py3-none-any.whl"
 ```
 
 A release wheel carries the workbench's front end already built. To run the workbench from a source
