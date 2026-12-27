@@ -745,7 +745,7 @@ without a root are under `src/nanopnp/`.
 
 **Part 3: the tooling.**
 
-- [ ] 41. `tests/conftest.py`: xdist's `load` and `worksteal` sends read, and covered where one can raise (D10;
+- [x] 41. `tests/conftest.py`: xdist's `load` and `worksteal` sends read, and covered where one can raise (D10;
   REV-8.28-7); done when `tests/tier1/architecture/test_worker_ended.py` passes. **Executor:** main
 - [ ] 42. `tests/gui/conftest.py` and `.claude/rules/tests.md`: one browser context a state for the states'
   tests (D10; REV-p822-1); done when `tests/gui/states/` passes for one state, its time set beside the item's
