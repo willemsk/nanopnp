@@ -478,6 +478,9 @@ commit.
   height's box showing the value and still open to typing (recommended, since the placement is why OPM is
   chosen); or a choice *Height* that is *Typed* by default for every file. The form is built as answered, and
   the answer is recorded as a ruling of the build.
+  > **Outcome — kept by default, the carrying session's choice.** The author was away and had delegated it; the
+  > [record](../../../specification/history/wp8.19-the-close.md) holds it as a NOTE, open to their change. An
+  > emptied box gives the file's height back.
 
 **The notebook server (REV-8.25-1, REV-8.25-2).**
 
@@ -664,7 +667,7 @@ without a root are under `src/nanopnp/`.
   `estimate`, `draft_placement` and `save_prepared`) and `nanopnp prepare --keep-height`, with §5.3.5 and the guide
   (D11); done when `tests/tier1/structure/test_structure_axis.py`, `tests/tier1/gui/test_gui_molecular_side.py` and
   `tests/tier1/cli/test_cli.py` pass. **Executor:** main
-- [ ] 24. The author's choice of *Prepare structure*'s default for a file from OPM, handed back as `ASK` as
+- [x] 24. The author's choice of *Prepare structure*'s default for a file from OPM, handed back as `ASK` as
   *Implementation details* drafts it; then `gui/workbench/suites/molecular.py`: the form's *Source* and *Biological
   assembly* beside *PDB ID*, and the kept height in the box *Centre, z*, with the guide's page on Molecular (D11);
   done when `tests/tier1/gui/test_gui_molecular_side.py`, `web/tests/suites/molecular.test.ts` and
@@ -683,7 +686,7 @@ without a root are under `src/nanopnp/`.
 - [x] 27. The two solves of REV-p888-2 on one thread and on four, handed back as `RUN` (`alone: no`), and the
   verdict by D8's rule (D8); done when the review item holds the numbers and the code and review say so.
   **Executor:** main
-- [ ] 28. Close part 1 (D2); done when it lands and its pull request is open. **Executor:** main
+- [x] 28. Close part 1 (D2); done when it lands and its pull request is open. **Executor:** main
 
 **Part 2: the page.**
 
@@ -797,6 +800,8 @@ without a root are under `src/nanopnp/`.
     - `nanopnp project fetch` and `Project.inputs.fetch` take a biological assembly (`--assembly`) and a file from the
       OPM database (`--source opm`), and `nanopnp --env` prints OPM's address, `NANOPNP_OPM_SERVER`.
     - `nanopnp prepare --keep-height`, and `keep_height` of `orient_pore`, keep the height that a file came with.
+    - *Prepare structure* fetches a biological assembly, or a structure placed in its membrane from OPM, whose place it
+      keeps unless a height is typed.
     - `nanopnp sweep collect` no longer takes `--store`, which it never read. A cluster script written earlier calls it
       with the option: take it out of the script's last command, or write the script again.
     - `nanopnp gui <new folder>` makes no project where the front end is not built.

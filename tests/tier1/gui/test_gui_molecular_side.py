@@ -1241,6 +1241,7 @@ def test_ver116_a_a_kept_height_is_the_drafts_the_views_and_the_files(
     from tests.tier1.structure.test_structure_axis import opm_pdb
 
     monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    # The name alone says that a file is OPM's, and this one, no .gz, is any other's.
     source = tmp_path / "2wcd.opm.pdb"
     source.write_bytes(opm_pdb(turned_deg=8.0))
     item = bench.new()
@@ -1254,10 +1255,11 @@ def test_ver116_a_a_kept_height_is_the_drafts_the_views_and_the_files(
         assert isinstance(value, float)
         return value
 
+    assert not draft(model()).keep_height
     draft(model()).update(keep_height=True, typed=True)
     _, placed, (low, high) = molecular_logic.draft_placement(model(), draft(model()))
     assert placed.height == "file"
-    assert shown() == placed.centroid_z_nm != 0.0
+    assert shown() == round(placed.centroid_z_nm, 4) != 0.0
 
     bench.set(item, "prepare", action="save-prepared")
     record = model().record()
@@ -1270,9 +1272,9 @@ def test_ver116_a_a_kept_height_is_the_drafts_the_views_and_the_files(
 
     # The draft follows the record, and a flip keeps the height of the file, now below.
     assert draft(model()).keep_height
-    assert shown() == record.centroid_z_nm
+    assert shown() == round(record.centroid_z_nm, 4)
     bench.set(item, "prepare", action="flip")
-    assert shown() == pytest.approx(-record.centroid_z_nm, rel=0.0, abs=1e-6)
+    assert shown() == round(-record.centroid_z_nm, 4)
 
     # A height typed takes the place of the file's, 0 as any other.
     bench.set(item, "prepare", field="prepare.centre", value=0)
@@ -1324,6 +1326,61 @@ def test_ver116_n_the_fetch_is_offered_only_switched_on_and_its_download_becomes
     assert bench.named(_value(body, SOURCE)) == fetched.resolve()
     assert _value(body, POINT_GROUP) == f"C{DEPOSITED_CHAINS}"
     assert _prepare_fields(bench, item)["fetch.id"]["value"] == "2wcd"
+
+
+def test_ver116_n_a_file_fetched_from_opm_keeps_its_membranes_place_unless_a_height_is_typed(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A save that put the centroid at the study's height would lose the membrane's place, which
+    # is why the file was taken from OPM, and every result would be for a pore misplaced in it.
+    from nanopnp.gui.web.settings import Settings
+    from nanopnp.structure.fetch import OPM_CITE
+    from tests.tier1.structure.test_structure_fetch import databank
+
+    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    bench.opened.settings = Settings().with_user("fetch_structures", True)
+    item = bench.new()
+
+    def model() -> MolecularModel:
+        return MolecularModel(bench.project, FRESH)
+
+    def typed(field: str, value: object) -> None:
+        bench.set(item, "prepare", field=field, value=value)
+
+    def height() -> tuple[object, str]:
+        record = model().record()
+        assert record is not None
+        return round(record.centroid_z_nm, 4), record.height
+
+    typed("fetch.id", "2WCD")
+    with pytest.raises(InvalidValueError, match="whole number"):
+        typed("fetch.assembly", 1.5)
+    typed("fetch.assembly", 1)
+    with databank(monkeypatch) as served:
+        bench.set(item, "prepare", action="fetch")
+        typed("fetch.source", "opm")
+        fields = _prepare_fields(bench, item)
+        assert fields["fetch.source"]["hint"] == OPM_CITE
+        assert fields["fetch.assembly"]["held"]
+        bench.set(item, "prepare", action="fetch")
+        assert served.asked == ["/2WCD-assembly1.cif.gz", "/opm/2wcd.pdb"]
+    assert {"2wcd-assembly1.cif.gz", "2wcd.opm.pdb.gz"} <= bench.inputs()
+
+    # The box shows the height a save gives, and the record says that it is the file's.
+    kept = _prepare_fields(bench, item)["prepare.centre"]["value"]
+    assert kept != 0.0
+    bench.set(item, "prepare", action="save-prepared")
+    assert height() == (kept, "file")
+
+    typed("prepare.centre", 1.0)
+    bench.set(item, "prepare", action="save-prepared")
+    assert height() == (1.0, "typed")
+
+    # Emptied, the box gives the file's height back.
+    typed("prepare.centre", None)
+    assert _prepare_fields(bench, item)["prepare.centre"]["value"] == kept
+    bench.set(item, "prepare", action="save-prepared")
+    assert height() == (kept, "file")
 
 
 def test_ver119_j_a_forks_last_edit_removed_reads_no_edit_of_its_edited_source(

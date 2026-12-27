@@ -244,7 +244,7 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
 - **Built in Phase 8, on the author's ask (RUL-P8.4-1, RUL-P8.4-10):** a Python console beside the workbench and
   notebooks opened from it, each running in a process of its own and changing a project only through
   `nanopnp.api`, the workbench following each file they change; a script that reproduces a view; the export of a
-  view's figure and data; and a structure fetched by its PDB ID from the RCSB databank, which the library, the
+  view's figure and data; and a structure fetched by its PDB ID from the RCSB databank or OPM (RUL-8.19-8), which the library, the
   command line or the server requests and the page never does, on the user's command and, in the workbench, only
   once the user has enabled it. The server follows the open project's files (WP8.25): it stamps the project file,
   the results file, each item's, plugin item's, sweep's and input's file by time and size, each run folder by its

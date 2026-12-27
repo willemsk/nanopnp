@@ -89,7 +89,7 @@ write the sweep's `csv:` as `../inputs/<name>`. An input is copied whole before 
 study written, is flushed to the disk before it takes its name, as a store entry is (§5.3.2). A different file of a
 taken input name is refused, naming both. A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
-project fetch`, WP8.14, WP8.19; WB-109; RUL-8.19-7, RUL-8.19-8) downloads an entry by its PDB ID, four characters, a digit then three letters or
+project fetch`, WP8.14, WP8.19; WB-109; RUL-8.19-8) downloads an entry by its PDB ID, four characters, a digit then three letters or
 digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
 `<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all, and none over 1 GiB as sent. With `assembly=k` it takes the entry's biological
 assembly *k*, as mmCIF alone, written `<id>-assembly<k>.cif.gz`. With `source="opm"` it takes the entry's file from the
@@ -99,8 +99,10 @@ RCSB SHALL be the default. A choice that the source does not hold is refused bef
 SHALL ask the user to cite the database's paper.
 A preparation SHALL take the height of the registration centroid (FR-37), 0 where none is given, or keep the source
 file's: z = 0 of the prepared file is then the point where the pore axis, through the centroid of the C-alphas kept, crosses the source
-file's plane z = 0, whichever end is *cis* (WP8.19; RUL-8.19-7; VER-116 (a)). A height given with a kept one, 0 included, and an
+file's plane z = 0, whichever end is *cis* (WP8.19; RUL-8.19-8; VER-116 (a)). A height given with a kept one, 0 included, and an
 axis within 10⁻³ rad of level are refused. The preparation record holds the height that resulted and whether it was `typed` or the `file`'s.
+The workbench SHALL keep the height of a file from OPM, known by its name's ending `.opm.pdb.gz`, until the user types one, show the height that
+results, and keep the file's again where the typed one is removed; of any other file it takes the membrane's centre (WP8.19; VER-116 (n)).
 A prepared structure (FR-37) names each chain by one character, as a PDB file's chain column holds one (WP8.19;
 REV-8.14-1; VER-116 (a)). Where every chain kept has a name of one character, the names stand. Otherwise each protein chain of the source
 file, those left out included, SHALL take a character of its own in file order, as stage 1's export gives them, and the
@@ -348,8 +350,8 @@ NOTE (a project's settings, VER-78; WP5.15; §8.2.34 AJ9; §8.2.38 AN2, AN3): th
 one declared list (`nanopnp.gui.web.settings.SETTINGS`): each setting has its section, its scope (the
 user's, the project's, or both), its default, its description and search words, and when it applies. A
 later package or a plugin adds to the list. From WP8.14 the section *Network* holds *Fetch structures by PDB ID*
-(`fetch_structures`), the user's and off by default: only while it is on does Prepare structure offer a PDB ID and its
-fetch, and the server refuses the fetch otherwise, so the workbench reaches no address beyond the loopback unasked
+(`fetch_structures`), the user's and off by default: only while it is on does Prepare structure offer a PDB ID with its
+source and biological assembly, and its fetch, and the server refuses the fetch otherwise, so the workbench reaches no address beyond the loopback unasked
 (WB-109; RUL-P8.4-10). From WP8.23 an installed plugin declares its settings through
 `workbench_plugin` (§5.5), each `<plugin>.<name>`, listed in a section of its own headed by the plugin's title and read by
 the plugin's `context.setting` (RUL-P8.4-1). A user's values, key bindings and themes are per user, in

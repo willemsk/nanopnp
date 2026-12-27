@@ -41,6 +41,7 @@ from nanopnp.gui.web.molecular import (
     held_staged,
     hold_drafts,
     hold_staged,
+    placed_in_membrane,
     save_prepared,
 )
 from nanopnp.gui.web.molview import (
@@ -106,7 +107,7 @@ from nanopnp.gui.workbench.suites.served import (
 )
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.pipeline.checks import options_at
-from nanopnp.structure.fetch import fetched_name
+from nanopnp.structure.fetch import OPM_CITE, fetched_name
 from nanopnp.structure.orient import chain_group
 from nanopnp.structure.protonated import parent_residue
 
@@ -177,8 +178,14 @@ PQR_GROUPS = "No titratable groups."
 PQR_BUILT = "Nothing to build."
 FETCH_SETTING = "fetch_structures"
 FETCH_ID = "fetch.id"
+FETCH_SOURCE = "fetch.source"
+FETCH_ASSEMBLY = "fetch.assembly"
 FETCH_OFF = "Fetching by PDB ID is off. Switch on Fetch structures by PDB ID in Settings, Network."
 FETCH_UNTYPED = "Type a PDB ID first, such as 2WCD."
+FETCH_SOURCES = {"rcsb": "RCSB databank", "opm": "OPM database"}
+"""Where a structure is fetched from, by the library's name of it."""
+ONE_FILE = "OPM holds one file for each entry."
+"""Why no assembly is chosen of an entry fetched from OPM."""
 GROUP_COLUMNS = (
     "Group",
     "Kind",
@@ -285,6 +292,8 @@ class MolecularSide:
             ("clip", False),
             ("find", ""),
             ("fetch", ""),
+            ("fetch_source", "rcsb"),
+            ("fetch_assembly", None),
         ):
             held.setdefault(name, value)
         held.setdefault("picked", [])
@@ -1194,12 +1203,15 @@ class MolecularSide:
         if self.opened.settings.value(FETCH_SETTING) is not True:
             raise InvalidValueError(FETCH_OFF)
         self._writable(model, source=True)
-        pdb_id = str(self.look(model)["fetch"])
+        look = self.look(model)
+        pdb_id = str(look["fetch"])
         if not pdb_id:
             raise InvalidValueError(FETCH_UNTYPED)
-        target = model.project.root / INPUTS_FOLDER / fetched_name(pdb_id)
-        kept = target.is_file()
-        fetched = model.project.inputs.fetch(pdb_id)
+        source: Literal["rcsb", "opm"] = "opm" if look["fetch_source"] == "opm" else "rcsb"
+        assembly = None if source == "opm" else look["fetch_assembly"]
+        name = fetched_name(pdb_id, assembly=assembly, source=source)
+        kept = (model.project.root / INPUTS_FOLDER / name).is_file()
+        fetched = model.project.inputs.fetch(pdb_id, assembly=assembly, source=source)
         try:
             group = self._first_group(model, fetched)
         except InvalidValueError:
@@ -1247,15 +1259,17 @@ class MolecularSide:
                 value = "" if value is None else str(value)
             else:
                 raise InvalidValueError(f"Prepare has no value {name}.")
-            if name == "centre" and value is None:
-                value = 0.0
+            held_draft = draft(model)
             if name == "centre":
-                # A height typed takes the place of the file's own.
-                draft(model).update(keep_height=False)
-            draft(model).update(**{name: value, "typed": True})
+                # A height typed takes the place of the file's own, which an empty box gives back.
+                held_draft.update(
+                    keep_height=value is None and placed_in_membrane(model.raw_source())
+                )
+                value = 0.0 if value is None else value
+            held_draft.update(**{name: value, "typed": True})
             context.changed(TOPIC)
             return
-        if field.startswith("look.") or field == FETCH_ID:
+        if field.startswith(("look.", "fetch.")):
             self._look(context, model, field, value)
             return
         if field.startswith("layers."):
@@ -1292,6 +1306,17 @@ class MolecularSide:
             self._writable(model, source=True)
             # The ID is held as the residue typed is: the fetch reads it, and says what an ID is.
             self._set_look(model, fetch="" if value is None else str(value).strip())
+        elif field == FETCH_SOURCE:
+            self._writable(model, source=True)
+            if value not in FETCH_SOURCES:
+                raise InvalidValueError(f"The source is {_choices(FETCH_SOURCES.values())}.")
+            self._set_look(model, fetch_source=value)
+        elif field == FETCH_ASSEMBLY:
+            self._writable(model, source=True)
+            number = None if value is None else _float(value, "The biological assembly")
+            if number is not None and not (number.is_integer() and number >= 1):
+                raise InvalidValueError("A biological assembly is a whole number ≥ 1.")
+            self._set_look(model, fetch_assembly=None if number is None else int(number))
         elif field in LOOKS:
             if value is not None and value not in LOOKS[field]:
                 raise InvalidValueError(
@@ -1765,6 +1790,7 @@ class _Form:
                 "number",
                 None if held_draft is None else centre_shown(model, held_draft),
                 unit="nm",
+                hint=None if held_draft is None else _height_hint(model, held_draft.keep_height),
                 held=held,
             ),
         ]
@@ -1800,20 +1826,45 @@ class _Form:
             return []
         held = self.held(path=SOURCE)
         typed = str(self.look["fetch"])
-        pdb_id = self.own(
-            FETCH_ID,
-            "PDB ID",
-            "text",
-            typed or None,
-            help="Four characters, as 2WCD: the entry as deposited becomes the structure file.",
-            held=held,
-        )
+        opm = self.look["fetch_source"] == "opm"
+        fields = [
+            self.own(
+                FETCH_ID,
+                "PDB ID",
+                "text",
+                typed or None,
+                help="Four characters, such as 2WCD. The download becomes the structure file.",
+                held=held,
+            ),
+            self.own(
+                FETCH_SOURCE,
+                "Source",
+                "choice",
+                self.look["fetch_source"],
+                choices=[Choice(value=k, label=v) for k, v in FETCH_SOURCES.items()],
+                help="OPM holds membrane proteins only. Its files put the membrane's centre at "
+                "z = 0.",
+                hint=OPM_CITE if opm else None,
+                held=held,
+            ),
+            self.own(
+                FETCH_ASSEMBLY,
+                "Biological assembly",
+                "number",
+                None if opm else self.look["fetch_assembly"],
+                help="The number of an assembly of the entry, which holds the whole pore where "
+                "the deposited entry holds a part of its ring.",
+                hint=None if opm else "Blank: the entry as deposited.",
+                held=held or (ONE_FILE if opm else None),
+                step=1,
+            ),
+        ]
         action = Action(
             id="fetch",
             label="Fetch",
             held=held or (None if typed else FETCH_UNTYPED),
         )
-        return [FormSection(title="PDB ID", fields=[pdb_id], actions=[action])]
+        return [FormSection(title="PDB ID", fields=fields, actions=[action])]
 
     def _ensemble(self) -> list[FormSection]:
         count = frame_count(self.model) if self.structure else 1
@@ -2286,6 +2337,18 @@ def _chains_as(model: MolecularModel, file: Path) -> dict[str, str]:
     # The model's chains as the file it comes to name calls them, where it names any.
     chains = model.chains_in(file)
     return {} if chains == "all" else {CHAINS: chains}
+
+
+def _height_hint(model: MolecularModel, kept: bool) -> str | None:
+    # What the box *Centre, z* holds, or an empty one would, where the file's height counts.
+    opm = placed_in_membrane(model.raw_source())
+    if kept:
+        return (
+            "Kept from the OPM file: its membrane's centre is z = 0."
+            if opm
+            else "Kept from the source file."
+        )
+    return "Blank: the membrane's place in the OPM file is kept." if opm else None
 
 
 def _name_file(model: MolecularModel, file: Path, path: str) -> None:

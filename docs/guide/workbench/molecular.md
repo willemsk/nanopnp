@@ -49,10 +49,16 @@ structure file does not take a PQR file; make a new model for it.
 In Settings, under *Network*, switch on *Fetch structures by PDB ID* (it is off by default, and
 while it is off the workbench reaches no address outside the computer it runs on). **Prepare
 structure** then shows *PDB ID*: type an ID such as `2WCD` and press *Fetch* to download the entry
-from the RCSB Protein Data Bank into the project and use it as the model's structure file. The entry
-is downloaded as deposited, not as a biological assembly, so for some pores it holds only part of
-the ring; [Structures and trajectories](../structures.md#fetching-a-structure-by-its-pdb-id)
-explains the choice.
+into the project and use it as the model's structure file. Two fields choose which file you get:
+
+- *Source* is the RCSB Protein Data Bank, or the OPM database, which places each membrane protein in
+  its lipid bilayer. If you use a structure from OPM, cite the database; the form shows its paper.
+- *Biological assembly* takes the number of an assembly. Left blank, the entry is downloaded as
+  deposited, which for some pores holds only part of the ring. OPM holds one file for each entry, so
+  it offers no assembly.
+
+[Structures and trajectories](../structures.md#fetching-a-structure-by-its-pdb-id) explains the
+choice.
 
 ## Prepare structure
 
@@ -61,6 +67,11 @@ leaflets. *Estimate* finds the pore axis, and *Flip* turns the structure end for
 tilt, an azimuth, a flip, a centre, or registration residues, *Orientation* turns the structure to
 where *Save prepared structure* would place it, before you save; a value the preparation cannot use
 is explained in place of the molecule. *Save prepared structure* stays in view beside *Build*.
+
+In a file from OPM, `z = 0` is the centre of the membrane. **Prepare structure** keeps that place:
+*Centre, z* shows the height at which the protein then sits. Type a height to set your own, or empty
+the box to return to the file's. OPM's `+z` need not be your *cis* side, so check which end is *cis*.
+A file counts as OPM's when its name ends in `.opm.pdb.gz`, as the download's does.
 
 *Chains* lists the chains of your original file. A prepared file names each chain by a single
 character, so a copied chain such as `A-2` gets a new name when you save. Its row then also shows the

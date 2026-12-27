@@ -211,7 +211,8 @@ the membrane sits on your pore. Keep four things in mind:
 - OPM's `+z` points to the outer side of the membrane, which need not be your *cis* side. Check the
   *cis* end when you prepare the file.
 - To keep the membrane's place, prepare the file with `nanopnp prepare --keep-height`. A preparation
-  without it puts the centroid at the height you give, or at `z = 0`.
+  without it puts the centroid at the height you give, or at `z = 0`. The workbench keeps the
+  membrane's place unless you type a height.
 - The file marks the membrane's two surfaces with dummy atoms (residue name `DUM`).
   `nanopnp prepare` and stage 1 keep protein atoms only, so these atoms and any water are left out.
 

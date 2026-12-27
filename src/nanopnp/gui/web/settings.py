@@ -461,9 +461,9 @@ register(
         "fetch_structures",
         "network",
         "Fetch structures by PDB ID",
-        "Prepare structure downloads an entry from the RCSB databank by its PDB ID. Off, the "
-        "workbench reaches no address outside this computer.",
-        ("network", "internet", "download", "fetch", "pdb", "rcsb", "databank", "structure"),
+        "Prepare structure downloads an entry by its PDB ID from RCSB (files.rcsb.org) or OPM "
+        "(biomembhub.org). Off, the workbench reaches no address outside this computer.",
+        ("network", "internet", "download", "fetch", "pdb", "rcsb", "opm", "databank", "structure"),
         "user",
         False,
         _BOOL,
