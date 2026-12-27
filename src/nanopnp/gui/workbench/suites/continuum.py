@@ -895,11 +895,11 @@ class _Form:
             )
             for name, value, unit in (self.model.readout(self.tool.id) if self.usable else [])
         ]
-        # Each row's value stands under its figure, so one head names the column.
+        # Each row's value stands under its name, so no head stands over the column.
         table = FormTable(
             id="built",
             title="Built",
-            columns=["Value"],
+            columns=[],
             rows=rows,
             empty="Not built yet.",
         )

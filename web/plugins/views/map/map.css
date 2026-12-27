@@ -91,9 +91,12 @@
 .np-map-label-left {
   transform: translate(calc(-100% - 0.5em), -50%);
 }
-/* A level line's height, above the line at its right end. */
+/* A level line's side and height, above the line at its right end, in a halo that hides little of the map. */
 .np-map-height {
   transform: translate(-100%, -100%);
+  background: none;
+  -webkit-text-stroke: 3px var(--canvas-plot);
+  paint-order: stroke fill;
 }
 /* A name moved off a crowded place, and the thin line from its point to it. */
 .np-map-leader {
@@ -141,10 +144,31 @@
   min-height: 0;
   margin: 0;
 }
-/* Below a narrow map the bar spans the plot's width, the notes under it, and what the room does not hold scrolls. */
+/* What the room does not hold scrolls: the key and the notes under the bars of a low map, or with the bars where they
+   would have less than three lines. Below a narrow map the bar spans the plot's width, the notes under it. */
+.np-map-column-low > .np-map-foot {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.np-map-column-low > .np-map-foot,
+.np-map-column-scrolls,
 .np-map-column-below {
-  overflow-y: auto;
+  overflow: hidden auto;
+  scrollbar-width: thin;
   pointer-events: auto;
+  touch-action: pan-y;
+}
+.np-map-column:focus-visible,
+.np-map-foot:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+/* A picture of the map holds the whole key and every note. */
+.np-map-column-whole {
+  overflow: visible;
+}
+.np-map-column-whole > .np-map-foot {
+  flex: none;
+  overflow: visible;
 }
 .np-map-column-below .np-map-bar {
   flex: none;

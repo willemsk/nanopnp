@@ -1051,20 +1051,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       await image.decode();
       const box = root.getBoundingClientRect();
       const picture = document.createElement("canvas");
-      picture.width = Math.round(box.width * PICTURE_SCALE);
-      picture.height = Math.round(box.height * PICTURE_SCALE);
       const painter = picture.getContext("2d");
       if (painter === null) throw new Error("The browser gave no canvas to draw the picture on.");
-      painter.scale(PICTURE_SCALE, PICTURE_SCALE);
       inLight(() => {
         if (camera !== null) {
           furniture.draw(shownScene, light, at, camera, shown);
           drawMarks();
         }
-        painter.fillStyle = css(light.background);
-        painter.fillRect(0, 0, box.width, box.height);
-        painter.drawImage(image, at.plot.left, at.plot.top, at.plot.width, at.plot.height);
-        furniture.paint(painter, root.getBoundingClientRect(), (name) => shownScene.table(name));
+        // The picture of a low map is taller than the map where the notes that scroll in the page need it.
+        furniture.whole((height) => {
+          picture.width = Math.round(box.width * PICTURE_SCALE);
+          picture.height = Math.round(height * PICTURE_SCALE);
+          painter.scale(PICTURE_SCALE, PICTURE_SCALE);
+          painter.fillStyle = css(light.background);
+          painter.fillRect(0, 0, box.width, height);
+          painter.drawImage(image, at.plot.left, at.plot.top, at.plot.width, at.plot.height);
+          furniture.paint(painter, root.getBoundingClientRect(), (name) => shownScene.table(name));
+        });
       });
       const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/png"));
       if (blob === null) throw new Error("The browser drew no picture.");

@@ -19,6 +19,7 @@ __all__ = [
     "si_unit",
     "size_text",
     "typeset",
+    "with_unit",
 ]
 
 Style = Literal["prefixes", "powers"]
@@ -99,6 +100,11 @@ _SIGN = re.compile(r"(?<![\w.)\]/\\-])-(?=\d)")
 def typeset(text: str) -> str:
     """Return a message with each number's minus sign and power of ten typeset."""
     return _SIGN.sub(MINUS, _EXPONENT.sub(lambda found: _raised(found[1], int(found[2])), text))
+
+
+def with_unit(text: str, unit: str) -> str:
+    """Return a number's text with its unit, "" for none, as ``shown`` joins the two."""
+    return f"{text}{'' if not unit or unit in _CLOSE else _GAP}{unit}"
 
 
 def _figures(value: float, figures: int) -> str:
@@ -185,9 +191,7 @@ def shown(
     else:
         text = _figures(float(value), figures)
     text = text.replace("-", MINUS)
-    if not symbol or symbol in _CLOSE:
-        return f"{text}{symbol}"
-    return f"{text}{_GAP}{symbol}"
+    return with_unit(text, symbol)
 
 
 def size_text(size_bytes: int) -> str:

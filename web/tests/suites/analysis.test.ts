@@ -311,6 +311,51 @@ test("test_ver112_i_a_runs_name_stands_whole_in_the_tree_and_its_mark_stays_whil
   }
 });
 
+test("test_ver112_i_a_line_of_a_name_in_the_tree_ends_inside_a_word_or_before_a_hyphen", async () => {
+  // The points of a sweep stand four levels deep: beside their marks, *charged-tube* broke as "charged / -tube,".
+  const tree = structuredClone(page.answers["analysis/tree"]) as { branches: { nodes: Node[] }[] };
+  const points = tree.branches[0].nodes.flatMap((node) => (node.nodes ?? []).flatMap((each) => each.nodes ?? []));
+  expect(points.length).toBeGreaterThan(1);
+  points.forEach((point, k) => {
+    Object.assign(point, { label: `charged-tube, +50\u202fmV, 11:10:2${k}`, mark: "warning", word: "7 deviations" });
+  });
+  page.answers["analysis/tree"] = tree as unknown as (typeof page.answers)[string];
+  page.changed("analysis:results");
+  await eventually(() => all(`${row(points[1].id)} .np-RowLabel`)[0]?.textContent).toBe(points[1].label);
+  expect([window.innerWidth, window.innerHeight]).toEqual([1440, 900]);
+  const names = all("[data-region='rail'] [data-suite-tree] .np-Row[data-node] .np-RowLabel");
+  expect(names.length).toBeGreaterThan(points.length);
+  const range = document.createRange();
+  for (const name of names) {
+    const text = name.firstChild as Text;
+    const said = text.data;
+    const box = (at: number): DOMRect => {
+      range.setStart(text, at);
+      range.setEnd(text, at + 1);
+      return range.getBoundingClientRect();
+    };
+    // A break is seen between a sign and the next that draws ink: spaces alone, or a hyphen, may stand at it.
+    let last = 0;
+    for (let at = 1; at < said.length; at += 1) {
+      if (said[at] === " ") continue;
+      if (box(at).top > box(last).top + 4) expect(said.slice(last, at), said).toMatch(/^.* +$|^-$/);
+      last = at;
+    }
+    // Neither the marks nor the button stand over a line of the name.
+    const line = name.closest(".np-Row") as HTMLElement;
+    const over = [...line.querySelectorAll(".np-RowEnd, .np-RowMenu")].map((each) => each.getBoundingClientRect());
+    for (const drawn of name.getClientRects())
+      for (const { left, right, top, bottom } of over) {
+        const [across, down] = [
+          Math.min(drawn.right, right) - Math.max(drawn.left, left),
+          Math.min(drawn.bottom, bottom) - Math.max(drawn.top, top),
+        ];
+        // A line's box is taller than its letters by up to 3 px.
+        expect(across > 1 && down > 3, said).toBe(false);
+      }
+  }
+});
+
 // -- (j) the maps -------------------------------------------------------------------------------------------------
 
 const float32 = (values: ArrayLike<number | null>): Float32Array =>

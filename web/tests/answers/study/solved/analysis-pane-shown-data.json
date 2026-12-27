@@ -44,7 +44,7 @@
      "tone": null,
      "help": null,
      "terms": ["data-node"],
-     "hint": "charged-tube, +50 mV, 06:29:55",
+     "hint": "charged-tube, +50 mV, 11:40:46",
      "held": null,
      "aside": null,
      "step": null,
@@ -65,7 +65,7 @@
      "title": "Quantities",
      "columns": [],
      "rows": [
-      {"id": "bias", "label": "bias", "lines": ["50 mV"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "bias", "label": "bias", "lines": ["50 mV"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "clamp activations",
        "label": "clamp activations",
@@ -78,7 +78,7 @@
       {
        "id": "conductance",
        "label": "conductance",
-       "lines": ["34.23 nS"],
+       "lines": ["34.23 nS"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -87,7 +87,7 @@
       {
        "id": "current",
        "label": "current",
-       "lines": ["1.712 nA"],
+       "lines": ["1.712 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -96,7 +96,7 @@
       {
        "id": "currents (Cl-)",
        "label": "currents (Cl⁻)",
-       "lines": ["1.044 nA"],
+       "lines": ["1.044 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -105,7 +105,7 @@
       {
        "id": "currents (Na+)",
        "label": "currents (Na⁺)",
-       "lines": ["0.6677 nA"],
+       "lines": ["0.6677 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -114,7 +114,7 @@
       {
        "id": "indicator band",
        "label": "indicator band",
-       "lines": ["−1.12 to 1.12 nm"],
+       "lines": ["−1.12 to 1.12 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -123,7 +123,7 @@
       {
        "id": "route agreement (indicator)",
        "label": "route agreement (indicator)",
-       "lines": ["1.712 nA"],
+       "lines": ["1.712 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -132,7 +132,7 @@
       {
        "id": "route agreement (reaction)",
        "label": "route agreement (reaction)",
-       "lines": ["1.712 nA"],
+       "lines": ["1.712 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -159,7 +159,7 @@
       {
        "id": "stabilisation currents (Cl-)",
        "label": "stabilisation currents (Cl⁻)",
-       "lines": ["0 nA"],
+       "lines": ["0 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -168,7 +168,7 @@
       {
        "id": "stabilisation currents (Na+)",
        "label": "stabilisation currents (Na⁺)",
-       "lines": ["0 nA"],
+       "lines": ["0 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -215,7 +215,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": ["charged-tube, +50 mV, 06:29:55"],
+       "lines": ["charged-tube, +50 mV, 11:40:46"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -233,7 +233,7 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": ["2026-12-27 06:29:55 UTC"],
+       "lines": ["2026-12-27 11:40:46 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

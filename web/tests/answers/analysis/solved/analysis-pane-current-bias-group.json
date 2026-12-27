@@ -42,7 +42,7 @@
      "rows": [
       {
        "id": "data:charged-tube-000000000002",
-       "label": "charged-tube, bias −50 to +50 mV",
+       "label": "charged-tube, bias −50 to +50 mV",
        "lines": [],
        "fields": [],
        "pressed": true,
@@ -53,7 +53,7 @@
       },
       {
        "id": "data:shown",
-       "label": "charged-tube, +50 mV, 06:26:21",
+       "label": "charged-tube, +50 mV, 11:40:46",
        "lines": [],
        "fields": [],
        "pressed": false,
@@ -167,7 +167,7 @@
      "columns": null
     },
     {"id": "measured.y_unit", "label": "Measured unit", "kind": "text", "value": "pA", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "measured.error_column", "label": "Error column", "kind": "text", "value": "", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The column's header.", "terms": null, "hint": "Empty: no error bars.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.error_column", "label": "Error column", "kind": "text", "value": "", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The column's header.", "terms": null, "hint": "Blank: no error bars.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "measured.error_unit", "label": "Error unit", "kind": "text", "value": "pA", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "measured.file",

@@ -16,6 +16,7 @@ from typing import Any, cast
 import numpy as np
 import pytest
 
+from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.contour import ContourGateError, isolines, smooth_vertices, snap_to_lines
 from nanopnp.geometry.profile import vertices_from_text
@@ -34,12 +35,15 @@ from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import held_edits
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import ROUND_NM
+from nanopnp.gui.web.states import Workbench
 from nanopnp.gui.workbench.held import move_model
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
+from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites import meso as meso_suite
 from nanopnp.gui.workbench.suites.meso import LOOK, ONE_RUN, TOPIC, MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.plot.data import CLIP_PERCENTILE, reduced_map
+from tests import REPOSITORY
 from tests.gui.gui_heard import Call, formed, redrawn
 from tests.gui.gui_record import recorded
 from tests.gui.gui_server import until
@@ -342,6 +346,60 @@ def _csv(rows: list[list[str]]) -> str:
         return '"' + text.replace('"', '""') + '"' if quoted else text
 
     return "".join(",".join(field(cell) for cell in row) + "\r\n" for row in rows)
+
+
+def test_ver126_j_with_outline_shown_a_button_leads_to_outline(pore_bench: Bench) -> None:
+    # The button would show the tool that is shown, so a press of it does nothing.
+    meso = _meso(pore_bench)
+    root, item = str(pore_bench.root), f"continuum/{PORE}"
+
+    def offered(tool: str) -> list[str | None]:
+        meso.shown(pore_bench.context(), root, item, f"meso:{tool}")
+        found = []
+        for read in (meso.residues, meso.vertices):
+            table = read(pore_bench.context(), PORE)
+            assert isinstance(table, dict)
+            found.append(None if table["next"] is None else table["next"]["label"])
+        return found
+
+    assert offered("density")[1] == "Go to Outline"
+    assert offered("outline") == [None, None]
+    notes = [read(pore_bench.context(), PORE)["notes"] for read in (meso.residues, meso.vertices)]
+    assert notes == [
+        ["Edit the outline to list the residues the edit moves across it."],
+        ["Press Edit outline to list the vertices of the outline."],
+    ]
+    # Not built, the outline waits for the form's Build, which the button focuses.
+    pore_bench.written(
+        lambda c: meso.set(c, root, item, "meso:outline", field=ISOLEVEL, value="0.31")
+    )
+    assert offered("outline") == ["Go to Build", "Go to Build"]
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_ver126_j_the_button_of_an_unbuilt_picture_names_the_tool_that_is_shown(
+    tmp_path: Path, tool: str
+) -> None:
+    # Structure, the map and Residues each follow the tool shown, whose own form builds them.
+    project = Project.create(tmp_path / "project")
+    name = project.first_study(REPOSITORY / "data" / "structures" / "clya-2wcd.pdb.gz")
+    meso, context = MesoSide(Opened(Workbench("", project=project))), Context(project=project)
+    meso.shown(context, str(project.root), f"continuum/{name}", f"meso:{tool}")
+    scene = meso.scene(context, name)
+    table = meso.residues(context, name)
+    assert isinstance(scene, dict)
+    assert isinstance(table, dict)
+    assert scene["empty"].startswith(f"The molecule is not built yet: build the {tool}")
+    drawn = meso.map(context, name)
+    assert isinstance(drawn, Arrays)
+    assert drawn.head["notes"]
+    for step in (scene["next"], table["next"], drawn.head["next"]):
+        assert step["label"] == "Go to Build"
+        assert step["args"] == {
+            "item": f"continuum/{name}",
+            "tool": f"meso:{tool}",
+            "focus": "action",
+        }
 
 
 def test_ver117_g_the_vertices_tables_copy_reads_back_as_the_loop(edited: Edited) -> None:
@@ -901,9 +959,14 @@ def test_ver107_g_conservation_leads_the_form_and_says_each_leg_and_figure(
         "Worst plane (lattice)",
         "Worst plane (mesh)",
     ]
-    for identifier, expected in (("legs", legs), ("figures", figures)):
-        rows = _table(sections, identifier)["rows"]
-        assert [(each["label"], each["lines"]) for each in rows] == expected
+    for identifier, title, expected in (
+        ("legs", "Conservation checks", legs),
+        ("figures", "Charges", figures),
+    ):
+        table = _table(sections, identifier)
+        assert [(each["label"], each["lines"]) for each in table["rows"]] == expected
+        # Each row's value stands under its name, so a head would stand over the names.
+        assert (table["title"], table["columns"]) == (title, [])
 
 
 def _range(edited: Edited) -> tuple[float, float]:

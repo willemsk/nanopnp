@@ -1602,14 +1602,15 @@ def test_ver106_f_the_groups_table_says_each_group_and_the_form_the_net_charge(
         ]
         for each in listed
     ]
-    (net,) = [
-        row["lines"]
+    (built,) = [
+        table
         for section in _sections(bench, PREPARED, "protonation")
         for table in section["tables"]
         if table["id"] == "built"
-        for row in table["rows"]
-        if row["id"] == "Net charge per frame"
     ]
+    # Each row's value stands under its name, so a head would stand over the names.
+    assert (built["title"], built["columns"]) == ("Built", [])
+    (net,) = [row["lines"] for row in built["rows"] if row["id"] == "Net charge per frame"]
     found = re.findall(r"-?\d+(?:\.\d+)?", net[0].replace("\N{MINUS SIGN}", "-"))
     assert [float(each) for each in found] == [float(each) for each in summary["q_net_e"]]
 

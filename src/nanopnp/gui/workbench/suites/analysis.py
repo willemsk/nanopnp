@@ -52,7 +52,9 @@ from nanopnp.gui.web.analysis import (
     swept_in,
     swept_units,
 )
-from nanopnp.gui.web.numbers import typeset
+from nanopnp.gui.web.fields import label_of
+from nanopnp.gui.web.library import words_apart
+from nanopnp.gui.web.numbers import typeset, with_unit
 from nanopnp.gui.web.plane import DOMAINS
 from nanopnp.gui.web.runs import queue_rebuild
 from nanopnp.gui.web.study import record_of
@@ -997,8 +999,11 @@ class AnalysisSide:
                 floor=found.relative_floor,
                 contours=found.layers.contours,
             )
+            labels = self.labels_of(project, context.look, runs)
             choosers = self.choosers(project, context.look, results, found)
-        return _chosen(_layered(drawn, ((first, 1.0),), found, results.cuts), choosers)
+        drawn = _noted(drawn, f"First: {labels[runs[0]]}. Second: {labels[runs[1]]}.")
+        layered = _layered(drawn, ((first, 1.0),), found, results.cuts, of_first=True)
+        return _chosen(layered, choosers)
 
     def revolved(self, context: Context, group: str, **view: str) -> Arrays:
         """Return a map group over a revolution: its quantity revolved about the axis.
@@ -2798,8 +2803,12 @@ class AnalysisSide:
             first, second = (project.root / each for each in node.runs)
             one, two = RunData.open(first), RunData.open(second)
             rows = [
-                TableRow(id=path, label=path, lines=[f"{_said(a)} and {_said(b)}"])
-                for path, a, b in differences(one, two)
+                TableRow(
+                    id=path,
+                    label=label_of(path),
+                    lines=[" and ".join(_both(context.look, path, a, b))],
+                )
+                for path, a, b in _case_differences(one, two)
             ]
             numbers = [_differs(context.look, each) for each in quantity_differences(one, two)]
             return [
@@ -2919,7 +2928,7 @@ class AnalysisSide:
             TableRow(
                 id=row["quantity"],
                 label=row_name(row["quantity"]),
-                lines=[typeset(f"{row['value']} {row['unit']}".strip())],
+                lines=[typeset(with_unit(str(row["value"]), str(row["unit"])))],
             )
             for row in model.quantity_rows(run)
         ]
@@ -3117,7 +3126,7 @@ class AnalysisSide:
                         label=title,
                         kind="choice",
                         value=getattr(group.layers, layer) or "",
-                        help="The first run's." if group.view in DIFFERENCES else None,
+                        hint="The first run's." if group.view in DIFFERENCES else None,
                         choices=[
                             Choice(value="", label="None"),
                             *(
@@ -3346,7 +3355,7 @@ def _look_fields(
                 label=f"{title}, colour",
                 kind="text",
                 value=look.colour or "",
-                hint="Empty: grey.",
+                hint="Blank: grey.",
                 help="Type a colour as # and six hexadecimal digits, as #a0a0a0.",
                 resets=look.colour is not None,
                 changed="value" if look.colour is not None else None,
@@ -3395,12 +3404,12 @@ def _differs(look: Look, found: QuantityDifference) -> TableRow:
     share = (
         "the first is zero"
         if found.share is None
-        else f"{found.share * PERCENT:+.3g} %".replace("-", "\u2212")
+        else with_unit(f"{found.share * PERCENT:+.3g}".replace("-", "\u2212"), "%")
     )
     return TableRow(
         id=found.key,
         label=label,
-        lines=[f"{first} and {second}: {f'{number} {unit}'.strip()}, {share}"],
+        lines=[f"{first} and {second}: {with_unit(number, unit)}, {share}"],
     )
 
 
@@ -3433,7 +3442,7 @@ def _floor_field(look: Look, group: MapGroup) -> list[FormField]:
             kind="number",
             value=None if held is None else held * factor,
             unit=unit or None,
-            hint="Empty: a thousandth of the largest |first|.",
+            hint="Blank: a thousandth of the largest |first|.",
             help="Where |first| is under it, the difference is divided by it.",
             resets=held is not None,
             changed="value" if held is not None else None,
@@ -3576,7 +3585,7 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
             choices=[Choice(value=key, label=recorded_name(key)) for key in DATASET_KEYS[1:]],
         ),
         text("y_unit", "Measured unit"),
-        text("error_column", "Error column", "The column's header.", "Empty: no error bars."),
+        text("error_column", "Error column", "The column's header.", "Blank: no error bars."),
         text("error_unit", "Error unit"),
         FormField(
             id="measured.file",
@@ -3692,8 +3701,7 @@ def _in_unit(
 def _valued(look: Look, key: str, value: float, units: Mapping[str, str] | None = None) -> str:
     # A bias reads +50 mV, signed; another value 1.5 nA.
     signed = key.rpartition(".")[2] == "bias_V"
-    number, unit = _in_unit(look, key, value, signed=signed, units=units)
-    return f"{number} {unit}".strip()
+    return with_unit(*_in_unit(look, key, value, signed=signed, units=units))
 
 
 def _assigned(look: Look, path: str, value: object, units: Mapping[str, str]) -> str:
@@ -3730,7 +3738,7 @@ def _sweep_words(look: Look, study: str, sweep: Path) -> str:
         signed = key == "bias_V"
         low, unit = _in_unit(look, path, min(values), signed=signed, units=units)
         high, _ = _in_unit(look, path, max(values), signed=signed, units=units)
-        parts.append(f"{recorded_name(key)} {low} to {high} {unit}".strip())
+        parts.append(f"{recorded_name(key)} {low} to {with_unit(high, unit)}")
     said = ", ".join(parts) or f"sweep {sweep.name}"
     return f"{study}, {said}" if study else said
 
@@ -3759,15 +3767,20 @@ def _along(cut: Cut) -> str:
     if cut.axis == "points":
         return f"from {_ends_words(cut)}"
     if cut.axis == "r":
-        return "along axis" if cut.at_nm == 0.0 else typeset(f"along z at r = {cut.at_nm:.4g} nm")
-    return typeset(f"along r at z = {cut.at_nm:.4g} nm")
+        return "along axis" if cut.at_nm == 0.0 else f"along z at {_placed('r', cut.at_nm)}"
+    return f"along r at {_placed('z', cut.at_nm)}"
+
+
+def _placed(axis: str, at_nm: float | None) -> str:
+    # A place on an axis, r = 2 nm, which no line breaks within.
+    return f"{axis}\u00a0=\u00a0{with_unit(typeset(f'{at_nm:.4g}'), 'nm')}"
 
 
 def _ends_words(cut: Cut) -> str:
     # A two-point cut's ends in words: (r, z) = (0, -3) to (1, 3) nm.
     first, second = cut.ends_nm or ((0.0, 0.0), (0.0, 0.0))
-    said = f"(r, z) = ({first[0]:.4g}, {first[1]:.4g}) to ({second[0]:.4g}, {second[1]:.4g}) nm"
-    return said.replace("-", "\u2212")
+    said = f"(r, z) = ({first[0]:.4g}, {first[1]:.4g}) to ({second[0]:.4g}, {second[1]:.4g})"
+    return with_unit(said.replace("-", "\u2212"), "nm")
 
 
 def _points(project: Project, look: Look, study: str, sweep: Path) -> list[_Run]:
@@ -3806,9 +3819,22 @@ def _tied(runs: list[_Run]) -> list[_Run]:
     return [run for run in runs if counts[run.label] > 1]
 
 
+def _case_differences(one: RunData, two: RunData) -> list[tuple[str, object, object]]:
+    # What parts two runs' cases, less the name a case is given, which no solve reads.
+    return [each for each in differences(one, two) if each[0] != "name"]
+
+
+def _both(look: Look, path: str, *values: object) -> list[str]:
+    # Two runs' values of one case path, each with its unit and told apart: a bias +50 mV, signed.
+    numbers = [_number(value) for value in values]
+    if path.endswith("bias_V") and None not in numbers:
+        return [_valued(look, path, number) for number in numbers if number is not None]
+    return words_apart(look, path, *values)
+
+
 def _compared(project: Project, look: Look, node: ComparisonNode) -> str:
     try:
-        found = differences(
+        found = _case_differences(
             RunData.open(project.root / node.runs[0]), RunData.open(project.root / node.runs[1])
         )
     except (NanopnpError, ValueError):
@@ -3829,7 +3855,7 @@ def _compared(project: Project, look: Look, node: ComparisonNode) -> str:
         signed = key == "bias_V"
         low, unit = _in_unit(look, key, a, signed=signed)
         high, _ = _in_unit(look, key, b, signed=signed)
-        said = f"{recorded_name(key)} {low} or {high} {unit}".strip()
+        said = f"{recorded_name(key)} {low} or {with_unit(high, unit)}"
     else:
         said = f"{recorded_name(key)} {_said(first)} or {_said(second)}"
     others = len(found) - 1
@@ -3873,15 +3899,15 @@ def _places(probes: Sequence[Probe]) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _probe_label(probe: Probe) -> str:
-    return probe.label or typeset(
-        f"Probe {probe.id} at r = {probe.r_nm:.4g} nm, z = {probe.z_nm:.4g} nm"
+    return (
+        probe.label or f"Probe {probe.id} at {_placed('r', probe.r_nm)}, {_placed('z', probe.z_nm)}"
     )
 
 
 def _cut_label(cut: Cut) -> str:
     if cut.axis == "points":
         return cut.label or f"Cut {cut.id}, {_ends_words(cut)}"
-    return cut.label or typeset(f"Cut {cut.id}, {cut.axis} = {cut.at_nm:.4g} nm")
+    return cut.label or f"Cut {cut.id}, {_placed(cut.axis, cut.at_nm)}"
 
 
 def _info(ident: str, lines: list[str]) -> FormNote:
@@ -4293,10 +4319,18 @@ def _layered(
     sides: Sequence[tuple[SolutionFields, float]],
     group: MapGroup,
     cuts: Sequence[Cut] = (),
+    *,
+    of_first: bool = False,
 ) -> Arrays:
     # The group's layers over a drawn map; each of ``sides``, a run's fields and the sign of r it
     # is drawn at, carries its arrows, the longest over all of them one cell long, and its
-    # streamlines. Each cut between two points is a line of its own, ``cut/<id>``, on each side.
+    # streamlines, over the close-up of the pore alone. A note says so, and names the first run
+    # where they are its own over a difference. Each cut between two points is a line of its own,
+    # ``cut/<id>``, on each side.
+    on = [layer for layer in ("arrows", "streamlines") if getattr(group.layers, layer)]
+    if on and sides:
+        whose = " of the first run," if of_first else ":"
+        drawn = _noted(drawn, f"{_initial(listed_words(on))}{whose} near the pore only.")
     head = dict(drawn.head)
     arrays = dict(drawn.arrays)
     layers = [dict(layer) for layer in cast("list[dict[str, Any]]", head["layers"])]

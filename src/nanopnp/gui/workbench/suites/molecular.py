@@ -1677,7 +1677,7 @@ class _Form:
                 self.model.readout(self.tool.id, self.text) if self.usable else []
             )
         ]
-        # Each row's value stands under its figure, so one head names the column.
+        # Each row's value stands under its name, so no head stands over the column.
         empty = PQR_BUILT if self.pqr else "Not built yet."
         waits = to_structure(self.model.name) if self.empty else None
         if self.structure and self.tool.id == "view":
@@ -1686,7 +1686,7 @@ class _Form:
         table = FormTable(
             id="built",
             title="Built",
-            columns=["Value"],
+            columns=[],
             rows=rows,
             empty=empty,
             next=None if rows else waits,
@@ -1848,8 +1848,7 @@ class _Form:
                 "Biological assembly",
                 "number",
                 None if opm else self.look["fetch_assembly"],
-                help="The number of an assembly of the entry, which holds the whole pore where "
-                "the deposited entry holds a part of its ring.",
+                help="Use one where the deposited entry holds only part of the ring.",
                 hint=None if opm else "Blank: the entry as deposited.",
                 held=held or (ONE_FILE if opm else None),
                 step=1,

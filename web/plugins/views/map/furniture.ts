@@ -125,6 +125,13 @@ const BAR_LEAST = 80;
 const TITLE_GAP = 4;
 // The gap under a key that stands under the plot.
 const FOOT_GAP = 8;
+// The least height the key and the notes scroll in, three lines; in a lower column the bars scroll with them.
+const FOOT_LEAST = 48;
+// The classes of a column whose key and notes scroll in the bars' leave, of one that scrolls whole, and of one laid
+// out whole for a picture.
+const LOW = "np-map-column-low";
+const SCROLLS = "np-map-column-scrolls";
+const WHOLE = "np-map-column-whole";
 const TICK_PX = 5;
 const TICK_GAP_PX = 72;
 const POINT_R = 5;
@@ -146,6 +153,8 @@ const LABEL_GAP_PX = 12;
 const LABEL_MIN_PX = 96;
 /** The gap kept round a name moved off a crowded place. */
 const NAME_GAP_PX = 4;
+/** What a level line's label keeps from the plot's right edge: the frame's line, and 2 px clear of it. */
+const HEIGHT_EDGE_PX = 3;
 const ANCHOR_R = 2;
 const RULER_END_R = 3;
 const SVG = "http://www.w3.org/2000/svg";
@@ -456,6 +465,9 @@ export class Furniture {
     });
     if (this.foot.childElementCount === 0) return { bars: Math.max(0, ...bars), key: 0, foot: 0 };
     const across = this.foot.classList.contains("np-map-foot-across");
+    const low = this.column.classList.contains(LOW);
+    const scrolled = [this.column.scrollTop, this.foot.scrollTop];
+    this.column.classList.remove(LOW);
     const { width: keptWidth, height: keptHeight } = this.foot.style;
     const sized = (wide: string): DOMRect => {
       this.foot.style.width = wide;
@@ -474,6 +486,8 @@ export class Furniture {
     const { height: foot } = sized(`${footWidth(width)}px`);
     this.foot.classList.toggle("np-map-foot-across", across);
     Object.assign(this.foot.style, { width: keptWidth, height: keptHeight });
+    this.column.classList.toggle(LOW, low);
+    [this.column.scrollTop, this.foot.scrollTop] = scrolled;
     return { bars: Math.max(0, ...bars), key: key.width, foot };
   }
 
@@ -494,6 +508,23 @@ export class Furniture {
       if (part.parentElement !== this.root) continue;
       paintBoxes(context, part, origin, table);
       paintTexts(context, part, origin);
+    }
+  }
+
+  /**
+   * Run `run` with the key and the notes laid out whole, none of them scrolled, and give it the height that the map
+   * takes to hold them, in CSS pixels.
+   */
+  whole(run: (height: number) => void): void {
+    const kept = [this.column, this.foot].map((part) => part.scrollTop);
+    this.column.classList.add(WHOLE);
+    const { top, height } = this.root.getBoundingClientRect();
+    const bottom = this.foot.checkVisibility() ? this.foot.getBoundingClientRect().bottom - top : 0;
+    try {
+      run(bottom > height ? Math.ceil(bottom + FOOT_GAP) : height);
+    } finally {
+      this.column.classList.remove(WHOLE);
+      [this.column.scrollTop, this.foot.scrollTop] = kept;
     }
   }
 
@@ -582,21 +613,24 @@ export class Furniture {
           texts.push(text);
         }
       } else if (layer.kind === "lines" && layer.label) {
-        // A level line's height stands on its right end, and at the plot's edge where the line runs past it.
+        // A level line's label stands on its right end, and inside the plot's frame where the line runs past it.
         const points = scene.points(layer.points);
         const [x0, y] = toPixel(camera, plot, points[0], points[1]);
         const [x1] = toPixel(camera, plot, points[points.length - 2], points[points.length - 1]);
         const [start, end] = [Math.min(x0, x1), Math.min(Math.max(x0, x1), plot.width)];
         if (y < 0 || y > plot.height || end < 0 || start > plot.width) continue;
         const text = made("div", "np-map-label np-map-label-left np-map-height", layer.label);
-        Object.assign(text.style, { left: `${plot.width}px`, top: `${y}px` });
+        const maxWidth = `${plot.width - 2 * HEIGHT_EDGE_PX}px`;
+        Object.assign(text.style, { left: `${plot.width}px`, top: `${y}px`, maxWidth });
         text.dataset.at = `${end - NAME_GAP_PX},${y}`;
         heights.push([text, end]);
         texts.push(text);
       }
     }
     this.labels.replaceChildren(...texts);
-    for (const [text, end] of heights) text.style.left = `${Math.min(plot.width, end + text.offsetWidth)}px`;
+    for (const [text, end] of heights) {
+      text.style.left = `${Math.min(plot.width - HEIGHT_EDGE_PX, end + text.offsetWidth)}px`;
+    }
     const leaders = texts.length > 0 ? this.spread(texts, plot) : [];
     this.overlay.replaceChildren(...circles, ...leaders, this.marks);
   }
@@ -701,11 +735,15 @@ export class Furniture {
       if (index === 0 && this.next !== null) parts.push(this.next);
     });
     const focus = nextHeld(this.foot);
+    const scrolled = [this.column.scrollTop, this.foot.scrollTop];
     this.foot.replaceChildren(...parts);
     this.foot.classList.toggle("np-map-foot-across", at.foot !== null);
     if (at.foot === null) {
       Object.assign(this.foot.style, { left: "", top: "", width: "", height: "" });
-      this.column.replaceChildren(...bars, this.foot);
+      // The key is kept in its place in the page, since moving it would take the keys' focus from it.
+      for (const each of [...this.column.children]) if (each !== this.foot) each.remove();
+      if (this.foot.parentElement !== this.column) this.column.append(this.foot);
+      this.foot.before(...bars);
     } else {
       this.column.replaceChildren(...bars);
       if (this.foot.parentElement !== this.root) this.root.append(this.foot);
@@ -713,6 +751,42 @@ export class Furniture {
     }
     focus();
     this.spaceTicks();
+    this.reach(at.below);
+    [this.column.scrollTop, this.foot.scrollTop] = scrolled;
+  }
+
+  /**
+   * Let what the column has no room for scroll, by the pointer and by the keys: the key and the notes under the bars,
+   * and the whole column where they would have less than three lines or where it stands below a narrow map.
+   */
+  private reach(below: boolean): void {
+    const { column, foot } = this;
+    column.classList.remove(LOW, SCROLLS);
+    // Scrolled, the notes would be found higher than they stand.
+    column.scrollTop = 0;
+    const inside = !below && foot.parentElement === column && foot.childElementCount > 0;
+    const cut = inside && foot.getBoundingClientRect().bottom > column.getBoundingClientRect().bottom + 1;
+    column.classList.toggle(LOW, cut);
+    const whole = cut && foot.clientHeight < FOOT_LEAST;
+    if (whole) column.classList.replace(LOW, SCROLLS);
+    const scrolls = [
+      [foot, cut && !whole, "Key and notes"],
+      [column, whole || (below && column.scrollHeight > column.clientHeight + 1), "Colour bars and notes"],
+    ] as const;
+    // Each box that scrolls has a name and a place in the keys' order; the focus goes from one that no longer does to
+    // the one that does, or to the map.
+    for (const [box, on, name] of scrolls)
+      if (on) {
+        box.tabIndex = 0;
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", name);
+      }
+    for (const [box, on] of scrolls) {
+      if (on) continue;
+      if (document.activeElement === box)
+        (scrolls.find((each) => each[1])?.[0] ?? this.root).focus({ preventScroll: true });
+      for (const each of ["tabindex", "role", "aria-label"]) box.removeAttribute(each);
+    }
   }
 
   /**
@@ -1247,8 +1321,8 @@ function paintShapes(context: CanvasRenderingContext2D, svg: SVGSVGElement, orig
 
 /**
  * Paint every text in `root` where the page laid it out, a word at a time at its own box, so that a wrapped line
- * stays wrapped: an HTML text in its colour, an SVG text in its fill over its stroke. The titles of the z axis and of
- * an upright bar are turned.
+ * stays wrapped: each in its colour or fill, over its halo or stroke. The titles of the z axis and of an upright bar
+ * are turned.
  */
 function paintTexts(context: CanvasRenderingContext2D, root: Element, origin: DOMRect): void {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -1264,8 +1338,8 @@ function paintTexts(context: CanvasRenderingContext2D, root: Element, origin: DO
     context.textAlign = "left";
     const svg = parent instanceof SVGElement;
     const fill = svg ? style.fill : style.color;
-    const stroke = svg ? style.stroke : "none";
-    const strokeWidth = Number.parseFloat(style.strokeWidth) || 0;
+    const stroke = svg ? style.stroke : style.webkitTextStrokeColor;
+    const strokeWidth = Number.parseFloat(svg ? style.strokeWidth : style.webkitTextStrokeWidth) || 0;
     const turned = parent.closest(".np-map-axis-title-z, .np-map-bar-upright > .np-map-bar-title") !== null;
     const word = (start: number, end: number): void => {
       range.setStart(node, start);

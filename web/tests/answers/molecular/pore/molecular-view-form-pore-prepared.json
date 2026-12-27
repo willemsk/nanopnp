@@ -260,7 +260,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": ["Value"],
+     "columns": [],
      "rows": [
       {
        "id": "Net charge per frame",

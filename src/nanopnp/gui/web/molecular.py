@@ -587,7 +587,7 @@ class MolecularModel(BuiltModel):
         """Say where Prepare's axis comes from: the record's preparation, else an estimate."""
         record = self.record()
         if record is None:
-            return "Left empty, the axis is estimated when the structure is saved."
+            return "Blank: the axis is estimated when the structure is saved."
         return f"Prepared from {record.source.name}, its axis {record.method}."
 
     def leaflets(self, text: Shown) -> str:

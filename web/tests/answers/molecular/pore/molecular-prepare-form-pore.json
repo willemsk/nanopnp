@@ -262,7 +262,7 @@
      "id": "cis",
      "tone": "info",
      "title": null,
-     "lines": ["Left empty, the axis is estimated when the structure is saved.", "Cis (+z): the wider end.", "Flip makes the other end cis: cis and trans change places."],
+     "lines": ["Blank: the axis is estimated when the structure is saved.", "Cis (+z): the wider end.", "Flip makes the other end cis: cis and trans change places."],
      "list": null,
      "terms": ["cis-and-trans"],
      "actions": [],
@@ -343,7 +343,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": ["Value"],
+     "columns": [],
      "rows": [],
      "empty": "Not built yet.",
      "next": null,

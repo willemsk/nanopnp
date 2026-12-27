@@ -6,7 +6,7 @@
    "nodes": [
     {
      "id": "analysis/data:shown",
-     "label": "Shown: charged-tube, +50 mV, 06:29:55",
+     "label": "Shown: charged-tube, +50 mV, 11:40:46",
      "icon": "run",
      "tool": "analysis:data",
      "mark": "warning",
@@ -26,7 +26,7 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/charged-tube/000000000001",
-       "label": "charged-tube, +50 mV, 06:29:55",
+       "label": "charged-tube, +50 mV, 11:40:46",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
@@ -44,7 +44,7 @@
       },
       {
        "id": "analysis/data:charged-tube-000000000002",
-       "label": "charged-tube, bias −50 to +50 mV",
+       "label": "charged-tube, bias −50 to +50 mV",
        "icon": "sweep",
        "tool": "analysis:data",
        "actions": [
@@ -55,7 +55,7 @@
        "nodes": [
         {
          "id": "analysis/data:run/runs/charged-tube-000000000003/000000000004",
-         "label": "charged-tube, −50 mV",
+         "label": "charged-tube, −50 mV",
          "icon": "run",
          "tool": "analysis:data",
          "mark": "warning",
@@ -73,7 +73,7 @@
         },
         {
          "id": "analysis/data:run/runs/charged-tube-000000000005/000000000006",
-         "label": "charged-tube, +50 mV, 06:30:02",
+         "label": "charged-tube, +50 mV, 11:40:52",
          "icon": "run",
          "tool": "analysis:data",
          "mark": "warning",
@@ -95,7 +95,7 @@
     },
     {
      "id": "analysis/data:tube-bias",
-     "label": "bias +50 or −50 mV, and 1 more difference",
+     "label": "bias +50 or −50 mV",
      "icon": "comparison",
      "tool": "analysis:data",
      "actions": [
@@ -118,7 +118,7 @@
    "nodes": [
     {
      "id": "analysis/marks:cut/axis",
-     "label": "Cut axis, r = 0 nm",
+     "label": "Cut axis, r = 0 nm",
      "icon": "cut",
      "tool": "analysis:marks",
      "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}]
@@ -182,7 +182,7 @@
    "nodes": [
     {
      "id": "analysis/groups:map/tube-bias",
-     "label": "Potential φ map, bias +50 or −50 mV, and 1 more difference",
+     "label": "Potential φ map, bias +50 or −50 mV",
      "icon": "map",
      "tool": "analysis:group",
      "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false}],
