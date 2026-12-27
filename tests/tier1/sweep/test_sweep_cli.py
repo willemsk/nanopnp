@@ -232,6 +232,48 @@ def test_ver23_a_trans_grounded_pair_is_oriented_by_the_biases_its_members_recor
     ]
 
 
+def test_ver133_currents_that_nothing_drives_or_that_cancel_give_no_rectification() -> None:
+    # A ratio of two round-offs, or of two unresolved totals, reads as a rectifying pore.
+    from types import SimpleNamespace
+
+    from nanopnp.sweep.collect import _rectification
+
+    def member(index: int, bias_V: float, **recorded: object) -> MemberResult:
+        return MemberResult(
+            index=index,
+            point_id=f"p{index}",
+            assignments={"boundary_conditions.bias_V": bias_V},
+            wave=0,
+            status="ok",
+            quantities={"bias_V": bias_V, **recorded},
+        )
+
+    def of(plus: dict[str, object], minus: dict[str, object]) -> tuple[list[object], list[str]]:
+        rows = {0: member(0, 0.15, **plus), 1: member(1, -0.15, **minus)}
+        produced, notes = _rectification(SimpleNamespace(pairs=((0, 1),)), rows)  # type: ignore[arg-type]
+        return [each["rectification"] for each in produced], notes
+
+    def carried(cation_A: float, anion_A: float, checked: bool = True) -> dict[str, object]:
+        return {
+            "current_A": cation_A + anion_A,
+            "currents_A": {"Na+": cation_A, "Cl-": anion_A},
+            "routes_checked": checked,
+        }
+
+    driven, back = carried(2.0e-10, 1.0e-10), carried(-1.0e-10, -0.5e-10)
+    assert of(driven, back) == ([pytest.approx(2.0)], [])
+    ratios, (note,) = of(carried(2e-28, 1e-28, checked=False), carried(-1e-27, 0.0, checked=False))
+    assert ratios == []
+    assert "nothing drives an ion there, so its currents are round-off" in note
+    for pair in (
+        (carried(1.0e-10, -1.0e-10 * (1.0 - 1.0e-6)), back),
+        (driven, carried(-1.0e-10, 1.0e-10 * (1.0 - 1.0e-6))),
+    ):
+        ratios, (note,) = of(*pair)
+        assert ratios == []
+        assert "too small to resolve" in note
+
+
 # -- importing a CSV of points ------------------------------------------------
 
 

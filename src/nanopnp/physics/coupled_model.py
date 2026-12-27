@@ -45,6 +45,7 @@ from nanopnp.physics.coupled import (
     PRESSURE_CONSTRAINT,
     SOURCES,
     STABILISATION,
+    UNDRIVING,
     VARIABLE_DENSITY,
     coupled_slots,
     slot_families,
@@ -519,6 +520,11 @@ class CoupledModel:
         The switch records decide, and a term that adds to a slot the model lacks is out whole.
         """
         return tuple(term for term in self.terms if self._in_force(term))
+
+    @property
+    def undriven(self) -> bool:
+        """Whether no term in force drives a current between equal reservoirs, at any bias."""
+        return all(term.name in UNDRIVING for term in self.terms_in_force())
 
     def unfit_terms(self) -> tuple[KernelTerm, ...]:
         """Return the terms the switches admit that add to a slot the model lacks, in order."""

@@ -100,7 +100,12 @@ from nanopnp.io.runs import (
 from nanopnp.io.store import Store, StoreError, atomic_write_bytes
 from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics.registry import case_model, declaration, terms_in_force
+from nanopnp.physics.registry import (
+    case_model,
+    declaration,
+    terms_in_force,
+    transport_model,
+)
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import check_document
 from nanopnp.pipeline.extension import INSTALLED_STAGES, FunctionStage
@@ -494,7 +499,8 @@ class RunResult:
         order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
         found = section_currents(state, AXISYMMETRIC.at_order(order), data, heights, order=order)
         bias_V = cis_referenced_bias(resolved.bias_V, resolved.ground)
-        found = replace(found, equilibrium=bias_V == 0.0 and resolved.reservoir_ratio is None)
+        undriven = bias_V == 0.0 or transport_model(state).undriven
+        found = replace(found, equilibrium=undriven and resolved.reservoir_ratio is None)
         with _SECTIONS_LOCK:
             _SECTIONS[key] = found
             while len(_SECTIONS) > _KEPT_SECTIONS:

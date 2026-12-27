@@ -41,6 +41,7 @@ __all__ = [
     "resolved_transport_number",
     "total_current",
     "transport_number",
+    "unresolved",
 ]
 
 logger = logging.getLogger(__name__)
@@ -364,10 +365,15 @@ def resolved_transport_number(
         If ``cations`` names an unknown species.
     """
     cation_A = _cation_current(currents, cations)
-    total = total_current(currents)
-    if abs(total) <= floor * math.fsum(abs(value) for value in currents.values()):
+    if unresolved(currents, floor=floor):
         return None
-    return cation_A / total
+    return cation_A / total_current(currents)
+
+
+def unresolved(currents: Mapping[str, float], *, floor: float = TRANSPORT_NUMBER_FLOOR) -> bool:
+    """Return whether the total is at most ``floor`` of the summed species currents."""
+    summed = math.fsum(abs(value) for value in currents.values())
+    return abs(total_current(currents)) <= floor * summed
 
 
 def rectification_ratio(current_plus_A: float, current_minus_A: float) -> float:
@@ -538,7 +544,8 @@ def extract(  # noqa: PLR0913
     Parameters
     ----------
     bias_V
-        Bias phi_trans - phi_cis, in volts; at zero bias the conductance and t+ are None.
+        Bias phi_trans - phi_cis, in volts; at zero bias the conductance and t+ are None, and so
+        they are where the model has no term that drives a current between equal reservoirs.
     check_routes
         Whether to check the second route; False skips it, a recorded deviation.
     equal_reservoirs
@@ -546,6 +553,10 @@ def extract(  # noqa: PLR0913
         routes are checked relative to the largest species current too, ``G`` is None, and t+
         is None where the total is at most :data:`TRANSPORT_NUMBER_FLOOR` of the summed
         species currents.
+
+    Without migration, a term that still drives a current may carry both ions and next to no net
+    current, so the routes are checked and t+ is reported as where the reservoirs differ, and ``G``
+    is None where that total is not resolved.
 
     Raises
     ------
@@ -566,20 +577,21 @@ def extract(  # noqa: PLR0913
     )
     current = total_current(currents)
 
-    # At zero bias both routes are round-off, so their relative difference is of order one.
-    equilibrium = bias_V == 0.0 and equal_reservoirs
-    # Unequal reservoirs: the total vanishes at E_rev while each species carries a current.
+    # With nothing to drive a current both routes are round-off, so their relative difference is of
+    # order one.
+    equilibrium = equal_reservoirs and (bias_V == 0.0 or model.undriven)
+    # The total vanishes at E_rev, or under a force on the water, while each species carries one.
+    by_species = not equal_reservoirs or not model.migration
     scale_A = (
-        None
-        if equal_reservoirs
-        else max(abs(current), *(abs(value) for value in currents.values()))
+        max(abs(current), *(abs(value) for value in currents.values())) if by_species else None
     )
     agreement: RouteAgreement | None = None
     if check_routes and equilibrium:
         # NUM-26 for the route check, NUM-24 for the indicator
         logger.info(
-            "Zero bias: the route check is not applied, both currents being round-off "
+            "%s: the route check is not applied, both currents being round-off "
             "(%.3e A by the domain indicator).",
+            "Zero bias" if bias_V == 0.0 else "Nothing drives an ion",
             current,
         )
     elif check_routes:
@@ -598,18 +610,17 @@ def extract(  # noqa: PLR0913
     cations = [ion.name for ion in model.electrolyte.species if ion.valence > 0]
     if equilibrium:
         transport: float | None = None
-    elif equal_reservoirs:
-        transport = transport_number(currents, cations)
-    else:
+    elif by_species:
         transport = resolved_transport_number(currents, cations)
+    else:
+        transport = transport_number(currents, cations)
+    chord = equal_reservoirs and not equilibrium and not (by_species and unresolved(currents))
     return QuantitiesOfInterest(
         bias_V=bias_V,
         currents_A=currents,
         current_A=current,
         transport_number=transport,
-        conductance_S=(
-            None if equilibrium or not equal_reservoirs else conductance(current, bias_V)
-        ),
+        conductance_S=conductance(current, bias_V) if chord else None,
         eof_m3_s=indicator_eof(solution, measures, indicator) if model.flow else None,
         agreement=agreement,
         stabilisation_currents_A=stabilisation,

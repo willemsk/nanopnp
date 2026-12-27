@@ -87,7 +87,7 @@ def read_members(directory: Path) -> tuple[MemberResult, ...]:
 def _rectification(
     plan: SweepPlan, rows: Mapping[int, MemberResult]
 ) -> tuple[list[dict[str, Canonicalisable]], list[str]]:
-    from nanopnp.post.qoi import rectification_ratio
+    from nanopnp.post.qoi import rectification_ratio, unresolved
 
     produced: list[dict[str, Canonicalisable]] = []
     notes: list[str] = []
@@ -118,11 +118,25 @@ def _rectification(
                 f"biases, but the members recorded {plus_V} V and {minus_V} V. Their ratio "
                 "compares two unrelated operating points."
             )
+        between = f"no rectification for points {forward_index} and {reverse_index}: "
+        records = [member.quantities or {} for member in (forward, reverse)]
+        if any(record.get("routes_checked") is False for record in records):
+            notes.append(f"{between}nothing drives an ion there, so its currents are round-off")
+            continue
         if minus == 0.0:
             notes.append(
                 f"no rectification for points {forward_index} and {reverse_index}: the reverse "
                 "current is exactly zero, where the ratio is undefined"
             )
+            continue
+        carried = [record.get("currents_A") for record in records]
+        if any(
+            isinstance(each, Mapping)
+            and unresolved({str(name): float(value) for name, value in each.items()})
+            for each in carried
+        ):
+            # NUM-27
+            notes.append(f"{between}the ions' currents cancel in a total too small to resolve")
             continue
         produced.append(
             {

@@ -361,6 +361,11 @@ Checked at `7c4298e`. Lines marked ◆ correct or add to the draft.
     zero, and `post/reversal.py` `slope_conductance` takes the slope of any; a sweep's crossing is refused at its plan
     between equal reservoirs (`sweep/plan.py` `_check_lines`). Stage 11 writes `routes_checked` in every record, false
     only where the currents are round-off.
+  - Found in item 2: without migration no ion screens a fixed charge, so the potential is about 70 thermal voltages high,
+    and NUM-17's cap of one thermal voltage a step makes the solve long, though it is linear. On the pore of
+    `tests/tier2/physics/test_without_migration.py` (−0.05 C/m², 0.15 M, 150 mV, 708 elements, unstabilised) it takes
+    127 iterations, past `numerics.nonlinear.max_iter`'s default of 100, and 22 at −0.01 C/m². A study therefore sets
+    that key for its states without migration, in its `states:` block.
   - ◆ `physics/interface.py` `ModelDeclaration` refuses a declaration that does not state every switch, so an installed
     package that declares a whole model adds a line, which the changelog says. A variant is unaffected.
   - ◆ In `written`, a host whose text holds a constant property loses its note. With the drift gone from the host, `pnp`
@@ -473,6 +478,7 @@ axes:
   - {path: boundary_conditions.bias_V, values: [-0.15, 0.15]}
 states:                               # laid over the base where a state needs it, and shown
   - {when: {physics.flow: false}, set: {numerics.log_variables: true}}
+  - {when: {physics.migration: false}, set: {numerics.nonlinear.max_iter: 400}}   # item 5 settles the number
 claims:                               # known without a solve; the sample is solved every time
   - when: {physics.migration: false}
     depends_on: [electrolyte.corrections.permittivity.concentration]
@@ -625,7 +631,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   `tests/tier2/examples/test_examples_{01_quickstart,02_classical,02_epnpns,03_iv_sweep,07_pdb_to_charged_run}.py`.
   Items 1 to 4 land together, because the screen's tests and the lists of terms in the guide follow in items 3 and 4.
   **Executor:** main
-- [ ] 2. The route check without migration and what is made of its currents, in `physics/{coupled,coupled_model}.py`,
+- [x] 2. The route check without migration and what is made of its currents, in `physics/{coupled,coupled_model}.py`,
   `post/{qoi,reversal}.py`, `pipeline/run.py`, `sweep/collect.py` and `gui/web/analysis.py` (D11), with the amended
   NUM-26 and NUM-27; done when `tests/tier2/physics/test_without_migration.py` (new), `tests/tier1/physics/test_qoi.py`,
   `tests/tier1/sweep/test_sweep_cli.py` and `tests/tier1/gui/test_gui_analysis_side.py` pass. **Executor:** main

@@ -807,7 +807,10 @@ def section_current_chart(
         if span not in spans:
             spans.append(span)
         if currents.equilibrium:
-            said.append(f"{label}: at zero bias between equal reservoirs, every current is noise.")
+            said.append(
+                f"{label}: every current is noise. Between equal reservoirs, nothing drives an ion "
+                "at zero bias or without migration."
+            )
         elif departure is not None:
             said.append(
                 f"{label}: each section's current is the run's within {science(departure, 2)} "

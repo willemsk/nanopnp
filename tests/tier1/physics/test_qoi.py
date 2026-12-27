@@ -1,6 +1,7 @@
 """The NUM-27 derived quantities and the NUM-26 route-agreement check."""
 
 import math
+from types import SimpleNamespace
 
 import ngsolve as ngs
 import pytest
@@ -9,6 +10,7 @@ from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore_3d
 from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR_3D
+from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
 from nanopnp.post.indicator import axial_indicator, lumen_band
@@ -29,6 +31,7 @@ from nanopnp.post.qoi import (
     total_current,
     transport_number,
 )
+from nanopnp.post.reversal import SLOPE_STEP_V, BiasSolver, slope_conductance
 
 CURRENTS = {"Na": 3.0e-9, "Cl": 1.0e-9}
 
@@ -219,6 +222,34 @@ def test_num26_unequal_reservoirs_check_the_routes_against_the_species_current()
                     near, reaction, tolerance=ROUTE_AGREEMENT_TOLERANCE, scale_A=scale
                 )
     assert "scale_A" not in RouteAgreement(1.0e-9, 1.0e-9).summary()
+
+
+def test_ver133_the_slope_of_a_current_that_nothing_drives_is_null_and_solves_nothing() -> None:
+    def solve(bias_V: float, start: object) -> ModelSolution:
+        raise AssertionError(f"solved at {bias_V} V from {start}")
+
+    model = create(
+        "pnp-ns",
+        concentration_M=0.1,
+        migration=False,
+        solid_permittivities={"membrane": 3.2},
+    )
+    assert isinstance(model, CoupledModel)
+    assert model.undriven
+    assert not create("pnp-ns", concentration_M=0.1).undriven  # type: ignore[attr-defined]
+    extraction = SimpleNamespace(
+        solution=ModelSolution(model=model, space=None, state=None, newton=None),
+        solve_at=BiasSolver(solve, tolerance_V=1e-9, thermal_V=0.0257, reservoir_ratio=None),
+        indicator=object(),
+        bias_V=0.05,
+    )
+    found = slope_conductance(extraction)  # type: ignore[arg-type]
+    assert found == {"slope_conductance_S": None, "slope_step_V": SLOPE_STEP_V}
+
+    between = BiasSolver(solve, tolerance_V=1e-9, thermal_V=0.0257, reservoir_ratio=2.0)
+    extraction.solve_at = between
+    with pytest.raises(AssertionError, match="solved at"):
+        slope_conductance(extraction)  # type: ignore[arg-type]
 
 
 def test_fr25_the_summary_states_the_two_pi_convention() -> None:

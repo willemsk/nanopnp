@@ -356,6 +356,11 @@ class TransportModel(PhysicsModel, Protocol):
         """Return the NUM-02 concentration variables."""
         ...
 
+    @property
+    def undriven(self) -> bool:
+        """Whether no term in force drives a current between equal reservoirs, at any bias."""
+        ...
+
     def terms_in_force(self) -> tuple[KernelTerm, ...]:
         """Return the kernel terms the model assembles, in order."""
         ...

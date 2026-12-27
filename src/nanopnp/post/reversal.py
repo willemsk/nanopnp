@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.physics.registry import transport_model
 from nanopnp.post.qoi import extract, indicator_currents, total_current
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -233,8 +234,13 @@ def reversal_potential(extraction: Extraction) -> Mapping[str, Canonicalisable]:
 
 
 def slope_conductance(extraction: Extraction) -> Mapping[str, Canonicalisable]:
-    """Return ``G_d``, the central slope of the current at the run's cis-referenced bias."""
+    """Return ``G_d``, the central slope of the current at the run's cis-referenced bias.
+
+    It is None, with nothing solved, where no term drives a current between equal reservoirs.
+    """
     currents = _Currents(extraction)
+    if currents.solver.reservoir_ratio is None and transport_model(extraction.solution).undriven:
+        return {"slope_conductance_S": None, "slope_step_V": SLOPE_STEP_V}
     start = extraction.solution
 
     def side(bias_V: float) -> float:

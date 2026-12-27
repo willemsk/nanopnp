@@ -143,7 +143,8 @@ class SectionCurrents:
     total_A
         The total through each section.
     equilibrium
-        Whether the run is at zero bias between equal reservoirs, where every current is round-off.
+        Whether nothing drives a current between equal reservoirs, at zero bias or for want of a
+        term that would, so that every current is round-off.
     """
 
     z_nm: np.ndarray
