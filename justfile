@@ -64,6 +64,7 @@ docs-build $UV_NO_SYNC="1":
     uv run .claude/scripts/decisions.py --check
     uv run .claude/scripts/bibliography.py --check
     uv run docs/scripts/brand.py --check
+    uv run docs/scripts/figures.py --check
     uv run docs/scripts/generate.py
     uv run .claude/scripts/links.py
     uv run .claude/scripts/user_docs_lint.py

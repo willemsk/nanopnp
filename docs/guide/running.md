@@ -2,29 +2,41 @@
 
 ## CLI overview
 
+Every subcommand and flag is documented in full in the auto-generated
+[command-line reference](../_generated/reference/cli.md).
+
+### Running, inspecting, and exporting simulations
+
 | Command | Purpose |
 |---|---|
-| `nanopnp run case.yaml` | Run a full case and write a run directory; shows stage and rung progress on stderr by default (`--no-progress` disables it) |
-| `nanopnp stage <name> case.yaml` | Run up to a specific stage and print its artefact (`--only` reuses upstream artefacts from the store and fails if any is missing) |
+| `nanopnp run case.yaml` | Run a full case and write a run directory; shows stage and rung progress on stderr (`--no-progress` disables it) |
+| `nanopnp stage <name> case.yaml` | Run up to a specific stage and print its artefact (`--only` reuses upstream artefacts and fails if any is missing) |
 | `nanopnp stage --list` | List all registered pipeline stages without importing solver backends |
 | `nanopnp inspect <path>` | Display the summary, quantities, or manifest of a run directory, artefact, or sweep dataset |
-| `nanopnp export <run>` | Export a finished run's 2D spatial fields (XDMF/HDF5), `case.yaml`, and custom correction files into `<run>/export` or `--out` ([Exported fields](outputs.md#exported-fields)) |
+| `nanopnp export <run>` | Export 2D spatial fields (XDMF/HDF5 or VTU), `case.yaml`, and custom correction files ([Exported fields](outputs.md#exported-fields)) |
 | `nanopnp reproduce <run>` | Re-solve an archived run from scratch in a clean store and verify every reported scalar |
 | `nanopnp plot <target> [stage] --out <file>` | Render figures for a case, run, or sweep to PNG, SVG, or PDF (requires `plot` extra; [Figures](outputs.md#figures)) |
+
+### Geometry, meshing, and sweeps
+
+| Command | Purpose |
+|---|---|
+| `nanopnp prepare <structure>` | Align a protein structure's pore axis onto `z` and write a preparation record ([Structures](structures.md)) |
 | `nanopnp geometry cylinder` | Generate a standalone idealised cylindrical pore geometry ([Meshes](meshes.md)) |
 | `nanopnp mesh <geometry>\|reference` | Generate and gate a standalone mesh or the ClyA reference mesh ([Meshes](meshes.md)) |
-| `nanopnp prepare <structure>` | Align a protein structure's pore axis onto `z` and write a preparation record ([Structures](structures.md)) |
-| `nanopnp sweep plan\|run\|collect\|script\|import` | Plan, execute, and collect parameter sweeps, write a cluster script, or import points from a CSV ([Sweeps and HPC](sweeps.md)) |
-| `nanopnp validate case case.yaml` | Validate a case file and parameter references without meshing or solving |
-| `nanopnp validate …` | Run cross-implementation COMSOL validation checks |
-| `nanopnp env` | Show version, Python path, correction data locations, licence notice, your library of models, and active store |
-| `nanopnp gui` | Launch the local browser workbench on `127.0.0.1` (requires `gui` extra; [guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
-| `nanopnp project new\|import\|embed\|fetch\|export\|figure\|data\|adopt-runs` | Create, populate, extract, or package project folders, fetch a structure by its PDB ID, save a plot group as a figure or data file, or move runs an earlier parallel sweep left in the store into the project ([reference](../_generated/reference/cli.md#nanopnp-project)) |
-| `nanopnp model list\|users\|stale\|fork\|send-back\|tidy\|take\|save\|updates\|update` | List a project's models and what uses them, find out-of-date runs, fork models, and share them through your own library ([guide](python.md#a-projects-library-of-models), [reference](../_generated/reference/cli.md#nanopnp-model)) |
-| `nanopnp store prune` | Inspect and clean unused entries in the artefact store ([reference](../_generated/reference/cli.md#nanopnp-store)) |
+| `nanopnp sweep plan\|run\|collect\|script\|import` | Plan, execute, and collect parameter sweeps, generate cluster scripts, or import CSV points ([Sweeps and HPC](sweeps.md)) |
+| `nanopnp mesh-error case.yaml` | Solve a case across a 4-point mesh-refinement ladder and report observed convergence order, GCI error bar, and verdict ([Mesh-error estimation](sweeps.md#the-mesh-error)) |
+| `nanopnp validate case case.yaml` | Validate a case file and parameter references without meshing or solving (`validate …` also runs COMSOL cross-checks) |
 
-Every subcommand and flag is listed in the auto-generated
-[command-line reference](../_generated/reference/cli.md).
+### Projects, models, workbench, and maintenance
+
+| Command | Purpose |
+|---|---|
+| `nanopnp gui` | Launch the local browser workbench on `127.0.0.1` (requires `gui` extra; [guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
+| `nanopnp project …` | Manage workbench project folders (`new`, `import`, `embed`, `fetch`, `export`, `figure`, `data`, `adopt-runs`; [reference](../_generated/reference/cli.md#nanopnp-project)) |
+| `nanopnp model …` | Inspect, fork, tidy, and share a project's models (`list`, `users`, `stale`, `fork`, `send-back`, `tidy`, `take`, `save`, `updates`, `update`; [guide](python.md#a-projects-library-of-models), [reference](../_generated/reference/cli.md#nanopnp-model)) |
+| `nanopnp store prune` | Inspect and clean unused entries in the artefact store ([reference](../_generated/reference/cli.md#nanopnp-store)) |
+| `nanopnp env` | Print version, Python path, correction data locations, licence notice, user library path, and active store |
 
 **Command-line flags never alter the physics.** Flags only control output locations (`--store`,
 `--run-dir`), which stages execute (`--upto`, `--only`), threading, and logging verbosity. Every
@@ -61,7 +73,7 @@ errors, gate rejections, and solver non-convergence apart automatically:
 | `4` | Numerical or geometric gate failed | Read the diagnostic: refine the mesh, inspect the field, or adjust operating conditions |
 | `5` | Solver did not converge | Hard operating point; approach it gradually from a converged neighbour (e.g. via a sweep) |
 | `130` | Cancelled | Interrupted by user or cancel token |
-| `141` | Output closed early | The program reading the output stopped, as in `nanopnp stage --list \| head -1`; nothing went wrong (Linux and macOS) |
+| `141` | Output closed early | The downstream reader closed the pipe (e.g. `nanopnp stage --list \| head -1`); normal on Linux and macOS |
 
 See the generated [exit-code reference](../_generated/reference/exit-codes.md) for the exact
 exception-to-code mapping.

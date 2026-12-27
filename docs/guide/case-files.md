@@ -32,10 +32,10 @@ outputs: [current, transport_numbers]
 This minimal case is valid and runnable, but note that it solves **classical PNP-NS** rather than
 the validated ePNP-NS model. Each correction's schema default is `none`, whereas the validated model
 selects `willems2020_nacl` for each property ([Willems et al. (2020)][willems2020]) and `borukhov`
-for steric exclusion ([Borukhov et al. (1997)][borukhov1997]; see the
-*Validated default* column in the [case-file reference](../_generated/reference/case-file.md)).
-Because the corrections are omitted here, the run manifest will explicitly list them as deviations.
-To run the full validated ePNP-NS model, include the `electrolyte.corrections` block as shown in
+for steric exclusion ([Borukhov et al. (1997)][borukhov1997]; see the *Validated default* column in
+the [case-file reference](../_generated/reference/case-file.md)). Because the corrections are
+omitted here, the run manifest will explicitly list them as deviations. To run the full validated
+ePNP-NS model, include the `electrolyte.corrections` block as shown in
 [example 01](../_generated/examples/01-quickstart.md).
 
 ## Top-level sections
@@ -55,10 +55,10 @@ To run the full validated ePNP-NS model, include the `electrolyte.corrections` b
 
 ### Composing a model from its terms {#composing-a-model}
 
-Use `physics.terms` to choose the terms that a coupled model (`epnp-ns`, `pnp-ns` or `pnp`) solves.
-List every term that the model keeps, by the name that the *Equations* screen shows (*Nernst–Planck*
-takes an en dash). This case solves PNP-NS without the flow carrying the ions, by leaving out
-*Advection*:
+Use `physics.terms` to customise which equation terms a coupled model (`epnp-ns`, `pnp-ns`, or
+`pnp`) solves. List every active term using the exact names shown on the workbench's **Equations**
+screen (note that *Nernst–Planck* uses an en dash). For example, the case below solves PNP-NS
+without convective ion transport by omitting *Advection*:
 
 ```yaml
 physics:
@@ -75,16 +75,18 @@ numerics:
   continuation: none
 ```
 
-- **Terms you can leave out:** *Advection* (the flow carrying the ions) and *Body force* (the ions
-  driving the flow). Every other term must stay in the list. Most have a switch or a correction of
-  their own, and `nanopnp` then names the setting to change instead.
-- **Terms you can add:** any single term that an installed package registers. You can mix the terms
-  of several packages. A term that adds a force needs the flow, so it has no effect while
-  `physics.flow` is `false`.
-- **Continuation:** a composed model is solved in one stage, so set `numerics.continuation: none`. A
-  strongly charged pore may then not converge; `nanopnp` stops and says so.
-- **The record:** the run's manifest names the terms that you left out and added. No reference
-  verifies a composed model as a whole.
+- **Omitting built-in terms:** Only *Advection* (fluid flow carrying ions) and *Body force*
+  (electrostatic forcing on the fluid) may be omitted here. All other built-in terms are either
+  mandatory or controlled by dedicated switches and correction settings (if you omit one, `nanopnp`
+  names the switch to toggle instead).
+- **Adding extension terms:** Include any single term registered by an installed extension package
+  ([A single term](extensions.md#a-single-term)); you can combine terms from multiple packages.
+  Body-force terms require fluid flow and are inactive when `physics.flow: false`.
+- **Continuation:** Composed models solve in a single step, so set `numerics.continuation: none`.
+  Strongly charged pores may fail to converge without continuation, in which case `nanopnp` aborts
+  with a diagnostic.
+- **Provenance:** The manifest records all omitted and added terms under `deviations`. No benchmark
+  verifies an arbitrary composed model as a whole.
 
 ### Customising solved field names {#the-names-of-the-solved-fields}
 
@@ -133,23 +135,17 @@ electrolyte:
   trans_concentration_M: 3.0
 ```
 
-When `trans_concentration_M` is set, the applied bias represents the potential between two Ag/AgCl
-electrodes, so the potential difference between the trans and cis solutions is
-`φ_S,trans − φ_S,cis = V_bias + V_T ln(c_Cl,trans / c_Cl,cis)`
-([specification §4.2](../_generated/model/specification/04-physics.md#42-governing-equations)). Here
-`V_bias` is the cis-referenced bias, `V_T` the thermal voltage, and `c_Cl` each reservoir's chloride
-concentration, standing in for its activity. Under `ground: trans`, `bias_V` carries the opposite
-sign to the cis-referenced bias, so the physics is the same whichever electrode is grounded. The
-uncharged thin-double-layer reversal-potential limit follows the liquid-junction theory of [Planck
-(1890)][planck1890].
+When `trans_concentration_M` is set, the applied bias represents the voltage between two Ag/AgCl
+electrodes, including the Nernstian chloride offset between the two reservoirs. Because asymmetric
+reservoirs depart from the symmetric reference model, setting `trans_concentration_M` is recorded
+as a deviation in the manifest and enters the case hash. It must be finite, positive, and distinct
+from `concentration_M`, and requires a transport model containing `Cl-` (rejected for `pb`,
+`pb-linear`, and `poisson`). The continuation ladder handles both reservoir concentrations
+automatically.
 
-Because asymmetric reservoirs go beyond the symmetric reference model, setting
-`trans_concentration_M` is recorded as a deviation in the manifest and enters the case hash. It
-must be finite, positive, and distinct from `concentration_M`, and it requires a transport model
-with `Cl-` present (it is rejected for `pb`, `pb-linear`, and `poisson`). The continuation ladder
-handles both reservoir concentrations automatically. See
-[Outputs and quantities](outputs.md#unequal-reservoirs) for the additional quantities reported
-under salt gradients.
+See [Unequal reservoirs](outputs.md#unequal-reservoirs) for the electrode-offset equation,
+Planck's liquid-junction limit, differential conductance (`slope_conductance`), and reversal
+potential calculations.
 
 ### Analytic fixed-charge forms
 
@@ -206,12 +202,16 @@ directory containing the case file**, regardless of your current working directo
 that a case file, its sweep points, and `nanopnp reproduce` always load the same input files from
 any directory.
 
-Each run keeps its own copy of every custom correction file in the `corrections/` folder of its run
-directory. The fields and section currents of a finished run are computed with the coefficients in that
-copy, so you can edit, move, or delete your own file afterwards without changing an old run. Leave the
-copy itself unedited: `nanopnp` rejects the fields of a run whose copy has changed, or whose artefact
-store no longer holds the record of what the file contained. Runs made by an earlier version of
-`nanopnp` have no copy, so keep the correction files of those runs as they were.
+Each run saves an archived copy of every custom correction file inside `<run-dir>/corrections/`.
+Post-processing (exported fields and section currents) reads coefficients from that copy, so you
+can safely edit, move, or delete your original parameter file afterwards without affecting archived
+runs. Do not edit the archived copy itself: `nanopnp` refuses to load fields if the archived file
+has been altered or if the artefact store no longer holds its hash record.
+
+??? note "Runs archived by earlier versions"
+    Runs created before archived `corrections/` copies were introduced do not contain local copies
+    of custom correction files, so keep the original correction files intact at their recorded
+    paths for those older runs.
 
 In Python, `Case.load()` remembers the case file's directory, and `Case.with_()` resolves any new
 relative paths against that same directory so the manifest always records unambiguous absolute
@@ -226,6 +226,5 @@ for details on shipped and custom parameter sets.
 
 <!-- bibliography-refs:start -->
 [borukhov1997]: ../reference/bibliography.md#borukhov1997
-[planck1890]: ../reference/bibliography.md#planck1890
 [willems2020]: ../reference/bibliography.md#willems2020
 <!-- bibliography-refs:end -->

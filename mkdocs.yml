@@ -48,6 +48,7 @@ exclude_docs: |
   design/library/
   design/audit/
   design/workbench.md
+  sweeps/README.md
 
 theme:
   name: material
@@ -57,19 +58,30 @@ theme:
   # override; a template, not a build hook.
   custom_dir: docs/overrides
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
     - navigation.indexes
+    - navigation.path
     - navigation.top
+    - navigation.footer
     - content.code.copy
+    - content.tabs.link
     - search.highlight
+    - search.suggest
+    - toc.follow
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
@@ -90,6 +102,7 @@ plugins:
             filters: ["!^_"]
 
 extra_css:
+  - stylesheets/brand.css
   - stylesheets/import-graph.css
 extra_javascript:
   - javascripts/import-graph.js
@@ -98,12 +111,18 @@ markdown_extensions:
   - admonition
   - attr_list
   - footnotes
+  - md_in_html
   - tables
   - toc:
       permalink: true
   - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.highlight
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
 
 validation:
   nav:
@@ -120,22 +139,27 @@ nav:
   - Getting started: getting-started.md
   - User guide:
       - guide/index.md
-      - Concepts: guide/concepts.md
-      - Case files: guide/case-files.md
-      - Meshes: guide/meshes.md
-      - Structures and trajectories: guide/structures.md
-      - From a structure to a mesh: guide/geometry.md
-      - From a structure to a charge: guide/charge.md
-      - Charge and permittivity fields: guide/fields.md
-      - Running and exit codes: guide/running.md
-      - Sweeps and HPC: guide/sweeps.md
-      - Outputs and quantities: guide/outputs.md
-      - Provenance and deviations: guide/provenance.md
-      - Stabilisation modes: guide/stabilisation.md
-      - The Python interface: guide/python.md
-      - Extensions: guide/extensions.md
-      - Plugins: guide/plugins.md
-      - Notebooks: guide/notebooks.md
+      - Core workflow:
+          - Concepts: guide/concepts.md
+          - Case files: guide/case-files.md
+          - Running and exit codes: guide/running.md
+          - Outputs and quantities: guide/outputs.md
+          - Provenance and deviations: guide/provenance.md
+      - Structures, meshes and fields:
+          - Structures and trajectories: guide/structures.md
+          - From a structure to a mesh: guide/geometry.md
+          - From a structure to a charge: guide/charge.md
+          - Meshes: guide/meshes.md
+          - Charge and permittivity fields: guide/fields.md
+      - Solving and scaling:
+          - Stabilisation modes: guide/stabilisation.md
+          - Sweeps and HPC: guide/sweeps.md
+      - Python and extensibility:
+          - The Python interface: guide/python.md
+          - Notebooks: guide/notebooks.md
+          - Extensions: guide/extensions.md
+          - Plugins: guide/plugins.md
+          - Plugin API and scenes: guide/plugins-api.md
       - The workbench:
           - Overview: guide/workbench.md
           - The guided route: guide/workbench/route.md
@@ -584,35 +608,40 @@ nav:
       # END knowledge navigation
   - Project:
       - project/index.md
-      - Contributing: project/contributing.md
-      - Adding a physics model: project/physics-models.md
-      - Updating a dependency: project/updating-a-dependency.md
-      - Modularity report: _generated/project/modularity.md
-      - Modularity findings: _generated/project/modularity-findings.md
-      - Architecture survey: project/architecture-survey.md
-      - Ground-up review: project/ground-up-review.md
-      - "Ground-up review, appendices":
-          - How it was made: project/ground-up-review/method.md
-          - Blind design A: project/ground-up-review/design-a.md
-          - Blind design B: project/ground-up-review/design-b.md
-          - Blind design C: project/ground-up-review/design-c.md
-          - The evidence: project/ground-up-review/evidence.md
-          - Today's alternatives: project/ground-up-review/technologies.md
-          - The walk: project/ground-up-review/walk.md
-          - The challenge: project/ground-up-review/challenge.md
-      - Carry time: project/carry-time.md
-      - Modularity measurements: _generated/project/modularity-measurements.md
-      - Architecture: _generated/project/architecture.md
-      - Review register: _generated/project/review-register.md
-      - Decisions register: _generated/project/decisions.md
-      - Decisions register, closed: _generated/project/decisions-closed.md
-      - Plans: _generated/project/plans.md
-      - Code reviews: _generated/project/code-reviews.md
-      - Design reviews: _generated/project/design-reviews.md
-      - Workbench design: _generated/design/workbench.md
-      - Kernel design: design/kernel.md
-      - Citing: project/citing.md
-      - Release notes: _generated/project/changelog.md
-      - Licence: project/licence.md
-      - The reference sweep: sweeps/README.md
-      - COMSOL export contract: validation/comsol-export-contract.md
+      - About and contributing:
+          - Contributing: project/contributing.md
+          - Citing: project/citing.md
+          - Release notes: _generated/project/changelog.md
+          - Licence: project/licence.md
+      - Developer guides:
+          - Adding a physics model: project/physics-models.md
+          - Updating a dependency: project/updating-a-dependency.md
+          - The reference sweep: _generated/project/reference-sweep.md
+          - COMSOL export contract: validation/comsol-export-contract.md
+      - Engineering records:
+          - Architecture and modularity:
+              - Architecture: _generated/project/architecture.md
+              - Architecture survey: project/architecture-survey.md
+              - Modularity report: _generated/project/modularity.md
+              - Modularity findings: _generated/project/modularity-findings.md
+              - Modularity measurements: _generated/project/modularity-measurements.md
+              - Workbench design: _generated/design/workbench.md
+              - Kernel design: design/kernel.md
+          - Ground-up review:
+              - Overview: project/ground-up-review.md
+              - How it was made: project/ground-up-review/method.md
+              - Blind design A: project/ground-up-review/design-a.md
+              - Blind design B: project/ground-up-review/design-b.md
+              - Blind design C: project/ground-up-review/design-c.md
+              - The evidence: project/ground-up-review/evidence.md
+              - Today's alternatives: project/ground-up-review/technologies.md
+              - The walk: project/ground-up-review/walk.md
+              - The challenge: project/ground-up-review/challenge.md
+          - Registers and process records:
+              - Decisions register: _generated/project/decisions.md
+              - Decisions register, closed: _generated/project/decisions-closed.md
+              - Review register: _generated/project/review-register.md
+              - Plans: _generated/project/plans.md
+              - Code reviews: _generated/project/code-reviews.md
+              - Design reviews: _generated/project/design-reviews.md
+              - Carry time: project/carry-time.md

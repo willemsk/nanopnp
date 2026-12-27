@@ -1,43 +1,50 @@
 # Meso
 
-The **Meso** suite averages the structure around the pore axis: it computes the density, traces the
-pore's outline, and maps the fixed charge. **Density**, **Outline**, and **Charge map** share a
-synchronised three-view layout: a cutaway 3D *Structure*, a full-height `(r, z)` *Map*, and a
-*Residues* table (collapsing into tabs below 640 px). Each tool's form holds the molecular model's
-*Layers*, the same list that Molecular's **View** sets ([Layers](molecular.md#layers)).
+The **Meso** suite bridges atomic structures and the continuum domain: it computes the 3D atomic
+density map, extracts and refines the 2D pore outline, and inspects the deposited fixed-charge
+distribution. **Density**, **Outline**, and **Charge map** share a synchronised three-panel layout:
+a cutaway 3D *Structure*, a full-height `(r, z)` *Map*, and a *Residues* table (stacking into tabs
+below 640 px). All three tools share the molecular model's *Layers* list
+([Layers](molecular.md#layers)).
 
 ![The Charge map tool of the Meso suite on the ClyA pore: the conservation checks and charges beside the molecule in 3D, the residues table, and a map of areal charge density in r and z with the two worst planes marked](../img/workbench-meso.png)
 
 ## Density
 
-Click the density map, or place a probe on it, to list the five nearest residues, each with its
-distance in kernel widths.
+Click anywhere on the `(r, z)` density map—or place a probe—to list the five nearest protein
+residues along with their distance in Gaussian kernel widths.
 
 ## Outline
 
-**Outline** lets you choose, drag, insert, or delete contour vertices via mouse or keyboard, run
-*Measure* to check geometric gates and see which residues cross the pore wall, and save edits as a
-new continuum model. To work on several vertices at once, Shift-click a second vertex to select the
-run between them, press `Shift+[` or `Shift+]` to extend the run by one, or Shift-drag a box on
-empty canvas; the arrow keys then move every selected vertex together. The map's toolbar holds the
-vertex tools as icons, each named when you point at it: *Insert vertex*, *Delete vertex*, *Select
-all*, *Smooth*, *Snap to isolevel*, *Align r*, *Align z*, *Paste vertices*, *Undo*, and *Redo*. Each
-press is one step of the same history as `Ctrl+Z`. *Zoom to* fits the map to the pore's constriction
-or to a failed check, and the map draws the isolevel's contour each time you change the isolevel.
-The *Vertices* table, a tab beside *Residues*, lists every vertex's r and z in nm: type a value into
-a cell, copy the rows with *Copy CSV* under *Export*, or paste rows of r and z (or of the vertex's
-number, r, and z) with `Ctrl+V` to replace the selected run, or the whole outline when nothing is
-selected. Rows that all carry the vertex's number are placed in that order, so a copy of the table
-sorted by r or z pastes back as the outline it came from.
+**Outline** lets you inspect and refine the extracted pore contour before meshing:
+
+- **Direct vertex editing:** Select, drag, insert, or delete vertices with the mouse or keyboard.
+  Select a contiguous run of vertices by Shift-clicking a second vertex, extending with `Shift+[` /
+  `Shift+]`, or Shift-dragging a box on empty canvas; arrow keys move all selected vertices
+  together.
+- **Toolbar actions:** Hover any icon on the map toolbar for its label: *Insert vertex*, *Delete
+  vertex*, *Select all*, *Smooth* (Taubin smoothing on the selection), *Snap to isolevel*, *Align
+  r*, *Align z*, *Paste vertices*, *Undo*, and *Redo* (integrated with `Ctrl+Z`). *Zoom to* frames
+  the pore constriction or any failed geometric check, and changing the isolevel updates the
+  contour preview immediately.
+- **Tabular & spreadsheet editing:** Open the *Vertices* tab beside *Residues* to edit `(r, z)`
+  coordinates in nanometres directly, export via *Export → Copy CSV*, or paste two-column (`r, z`)
+  or three-column (`index, r, z`) rows with `Ctrl+V` to replace the selected run (or the full
+  outline if nothing is selected). Three-column pastes restore original vertex order even if the
+  table was sorted.
+- **Gate check & saving:** Click *Measure* to verify all geometric gates and see which residues
+  cross the pore wall, then save your edits as a new continuum model.
 
 ## Charge map
 
-**Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
-overlay over the structure, and a *One subunit* wedge toggle. A probe placed on its map (click, or
-press `P` and the arrow keys) shows the deposited charge density at that point in e nm⁻³, and
-*Residues at the probe* lists the five residues contributing most to it, each with its density and
-its share, until you press *Clear probe*. Its *Layer* choice adds *Dielectric on the mesh*, each
-mesh element's mean solid fraction from 0 to 1, with the dielectric's source and each material's
-mean. The layer is held until the charge has a solid fraction, for example once you set the
-continuum model's *Dielectric transition width* above zero ([Optional interface
-switches](../charge.md#the-two-fr-15-switches)).
+**Charge map** displays the full charge-conservation report, adjustable colour-bar percentiles, a
+3D charge overlay on the structure, and a *One subunit* wedge toggle:
+
+- **Charge probe:** Click the map (or press `P` and use arrow keys) to read the deposited volume
+  charge density in `e nm⁻³` at that point. *Residues at the probe* lists the five highest-contributing
+  residues with their signed densities and fractional shares until you click *Clear probe*.
+- **Dielectric layer:** Select *Dielectric on the mesh* in *Layer* to view each mesh element's mean
+  solid fraction `χ ∈ [0, 1]` along with per-material averages. This layer is enabled once the
+  charge stage has a solid-fraction field (for example, after setting a nonzero *Dielectric
+  transition width* on the continuum model; see
+  [Optional interface switches](../charge.md#the-two-fr-15-switches)).

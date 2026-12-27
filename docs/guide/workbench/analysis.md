@@ -1,128 +1,106 @@
 # Analysis
 
-**Analysis** replaces the project tree with a tree of results, saved beside the project file in
-`results.yaml`. Its five branches are:
+**Analysis** replaces the project tree with a results tree stored in `results.yaml` beside the
+project file. Its five branches organise every post-processing object:
 
-- **Data:** *Shown run* first, then each study with its runs and sweeps (each sweep lists its
-  points), then the runs of any study you deleted, then comparisons of two runs, sets of runs laid over one another, 3D revolutions, and
-  measured files. *Shown run* follows the project's newest
-  run until you choose one with *Show*; *Follow newest* sets it back. A run whose solve
-  departs from the validated defaults carries a mark, and its form opens with one line counting the
-  deviations, with a button, *Show list*, that lists them. A run solved before one of its models
-  changed carries ↻, and every map, plot, and table that draws it says *Out of date* with the first
-  value that changed. The run stays usable and keeps its own values; undo the change and the mark
-  goes, or run the study again. A run whose solve has left the store offers *Solve again*.
-- **Definitions:** your own constants and expressions, evaluated by the library over a run.
-- **Probes and cuts:** points and lines of the `(r, z)` plane. A cut runs along z at a fixed r,
-  along r at a fixed z, or between any two points. Place them on a map, then drag them or type their
-  coordinates. A probe's label gives the value that map draws there: a *Mirrored* map marks the probe
-  on both halves, each with its own run's value, and a *Difference* map gives the difference. A
-  *Mirrored* map also draws a cut along z on both halves; place or drag it on either one, and
-  `nanopnp` keeps its radius. For a cut along r, *Cut values* also averages each field over the
-  cross-section, and *Averaged over* says what that covers: an ion's concentration exists in the
-  electrolyte alone, while the potential's average takes in the membrane and protein the section
-  crosses.
-- **Quantities:** the scalar results shown, checked and ordered.
-- **Plot groups:** what the views draw. A *map* shows a field with its layers (surface, contours,
-  flow arrows, streamlines, the outline and the mesh) on a linear, logarithmic, or
-  symmetric-logarithmic colour scale. A *line* shows quantities along a cut, a *section* plot shows
-  each quantity's average or integral over the pore's cross-section against z, a *point* graph shows
-  a field at the probes across a sweep, and a *global* plot shows a quantity, such as the current,
-  against a swept value.
+- **Data:** *Shown run* (tracks the newest solved run until you pin one with *Show*; click *Follow
+  newest* to resume tracking), studies with their runs and expandable sweeps, runs from deleted
+  studies, two-run comparisons, run overlay sets, 3D revolutions, and imported measured datasets.
+  Runs with model deviations show a badge and a *Show list* button; out-of-date runs show `↻` and
+  banner every view with the first changed field (undoing the edit clears the badge). Runs whose
+  solved artefacts were pruned from the store offer *Solve again*.
+- **Definitions:** Unit-checked custom constants and algebraic expressions evaluated over runs.
+- **Probes and cuts:** Point probes and line cuts (axial along `z`, radial along `r`, or between
+  any two `(r, z)` points) placed on a map and adjusted by dragging or typing coordinates.
+  - Probe labels show the active map's value (both halves on *Mirrored* maps; the difference on
+    *Difference* maps).
+  - Axial cuts mirror automatically on *Mirrored* maps, preserving radius when dragged on either
+    side.
+  - Radial cuts report cross-sectional averages in *Cut values*, with *Averaged over* indicating
+    the domain (electrolyte only for ion concentrations; electrolyte plus crossed solids for
+    potential).
+- **Quantities:** Ordered checklist of scalar outputs to display.
+- **Plot groups:** Configured visualisations—2D *maps* (surface, contours, flow arrows,
+  streamlines, pore outline, mesh on linear, log, or symmetric-log scales), 1D *line* plots along
+  cuts, *section* plots of cross-sectional averages/integrals vs `z`, *point* plots tracking probes
+  across a sweep, and *global* plots of scalar quantities against a swept parameter.
 
 ![A map plot group in the Analysis suite: the tree of results and the group's layers and colour settings beside a map of the potential in r and z, with its contours, the fluid's outline and a colour bar](../img/workbench-analysis.png)
 
-## First plots
+## Default plots and layouts
 
-When you first open a solved project, Analysis adds default plot groups from what the run's model
-solves: maps of the potential, of each ion's concentration and, where flow is solved, of the flow
-with its arrows; the potential along the axis; and the current against the bias where a sweep varies
-it. Use a node's actions (for example *Plot map*, *Compare with shown*, or *Turn in 3D*) to add
-more.
+Opening a newly solved project populates default plot groups matching the active physics: maps of
+electrostatic potential, each ion concentration, and (when flow is active) velocity with arrows;
+potential along the symmetry axis; and current vs bias for bias sweeps. Use any node's menu
+(such as *Plot map*, *Compare with shown*, or *Turn in 3D*) to add more.
 
-Analysis opens with the tree, the selected node's form, and its views; *Lay out as tiles* (in the
-View menu and the command palette) lays out a map, a line, the plot against the bias, and the
-quantities two by two, and *Reset layout* returns to the default. Every change to the tree,
-including a probe moved and the shown run set, is one step that `Ctrl+Z` undoes. The **Edit** menu
-and the notice after an undo name each step by what it did to which node, such as *Probe p1 placed*
-or *Shown run follows the newest*.
+Use *View → Lay out as tiles* (or the command palette) for a 2×2 grid of map, cutline, I–V plot,
+and quantities, and *Reset layout* to return to the default arrangement. Every results-tree change
+(including moving probes or switching *Shown run*) is undoable with `Ctrl+Z`, with descriptive
+labels in the **Edit** menu and undo notices.
 
-## Maps
+## Maps and 3D revolutions
 
-- **Streamlines:** choose a vector field under the map group's *Streamlines*, beside its arrows. The
-  library traces the lines across the map's window, each with an arrowhead at its middle, once for
-  each run and window; a fine mesh may take a second or more the first time.
-- **Colour bar:** its title gives the quantity and the unit of its numbers. The numbers between the bar's
-  ends are round values, zero among them, and the line under it gives the lowest and highest value of the
-  whole field, also when you zoom in. The potential's bar is centred on zero, so it can reach further
-  than the values drawn.
-- **Value under the pointer:** rest the pointer on a map, and the line under it gives r, z and the value
-  drawn there with its unit, in the units you chose in the settings. It is the solved field's own value,
-  not one read from the colours. On a *Mirrored* map each half gives its own run's value, and on a
-  difference you read the difference itself. The line says *no value here* where the map draws nothing,
-  as in the membrane on a difference.
-- **Zoom to:** in a map's strip, *Zoom to* fits the view to the *Whole region* or to the *Pore* of the
-  run the map draws. A run on a supplied mesh that names no pore wall lists the whole region alone.
-- **3D:** a revolution turns the map about the axis through 270°, its materials parted and each
-  given an opacity and colour in the group's form. Drag or use the arrow keys to turn it, `+` and
-  `-` to zoom, and `0` to fit.
+- **Streamlines:** Select a vector field under *Streamlines* beside flow arrows; streamlines are
+  traced across the current view window with midpoint arrowheads and cached per run and window
+  (fine meshes may take a second on first trace).
+- **Colour bar:** Displays the quantity and unit in its title, clean round tick values (including
+  zero), and the global field minimum/maximum below the bar even when zoomed in. Potential bars
+  centre on zero.
+- **Hover readout:** Pointing anywhere on a map displays `r`, `z`, and the exact solved field value
+  in your chosen display units (each half's value on *Mirrored* maps, the difference on difference
+  maps, or *no value here* outside the field domain).
+- **Zoom to:** Fits either *Whole region* or *Pore* on the map toolbar (external meshes without a
+  `wall` boundary offer *Whole region* only).
+- **3D revolution:** Revolves a 2D field 270° around the pore axis with separate per-material
+  opacity and colour controls. Drag or press arrow keys to rotate, `+`/`−` to zoom, and `0` to
+  reset.
 
 ## Compare runs
 
-- **Two runs:** a comparison draws mirrored (the first run at negative r), side by side on one
-  colour scale, as their difference with the fluid's outline, or as their relative difference in
-  percent. The relative difference divides by the first run's magnitude, or by a floor where that is
-  smaller: a thousandth of its largest magnitude unless you type one in the form's *Floor*. A
-  difference is drawn as cells, small over the pore and larger in the reservoirs. Its colours are
-  centred on zero, so the middle colour means no change, unless you type a range. A difference
-  offers the *Linear* and *Symmetric log* scales; a plain logarithmic scale has no zero to centre on,
-  so a plot group set to *Log* draws its difference on *Symmetric log*. Its contours are those of the
-  difference, and its arrows and streamlines are the first run's; it has no mesh of its own to draw.
-  Choose the drawing in the view's strip or the group's form; the open views redraw at once. The
-  comparison's form tables *Numbers*: each number both runs record and each ion's current, with their
-  difference and its share of the first run's value.
-- **Sets of runs:** *Overlay on shown* on a run's node makes a set of the two; check runs
-  in or out in the set's form. A line or section plot of a set draws one series per run, and the plot
-  against the bias one marker per run.
+- **Two-run comparisons:** Switch views in the toolbar or form between *Mirrored* (first run at
+  negative `r`), *Side by side* (shared colour scale), *Difference*, and *Relative difference* (%).
+  - Relative difference divides by the first run's magnitude, floored at 0.1% of its peak magnitude
+    unless overridden in *Floor*.
+  - Difference maps are drawn on adaptive cells (fine in the pore, coarser in the reservoirs) with
+    zero-centred colours on *Linear* or *Symmetric log* scales (groups set to *Log* switch to
+    *Symmetric log* for differences). Contours reflect the difference; arrows and streamlines come
+    from the first run; mesh overlay is omitted.
+  - The *Numbers* table compares every shared scalar quantity and per-ion current with absolute and
+    percentage differences.
+- **Run overlay sets:** Click *Overlay on shown* on a run node to create a multi-run set and toggle
+  members in its form. Line and section plots draw one series per run; global plots draw one marker
+  per run.
 
 ## Sections, sweeps, and measured data
 
-- **Sections:** *Plot over sections* plots each quantity's average or integral over the pore's
-  cross-section against z. For a current density or a velocity, the integral is labelled as a sum of
-  the sampled field, which is not the run's current. Turn on *Current* to add the current through
-  nine sections between the membrane's two faces, computed by the same method as the run's reported
-  current; the plot states how far they depart from it. A section at or beyond a face has no current,
-  because there the method no longer separates the two electrodes, and the plot says so.
-- **Measured data:** in a plot against the bias, open *Measured data*, name the bias column, the
-  measured column and an optional error column with their units, then send a CSV, TSV, or text file.
-  `nanopnp` converts each column into SI units, refuses a unit of the wrong kind by its column's
-  name, and copies the file into the project's `inputs/` folder. The measured points are drawn as
-  markers with error bars. With *Residuals* on, the plot states the simulation less the measurement
-  against each line of a sweep (RMSE, MAE, the largest residual and, with error bars, χ²); measured
-  points outside the solved biases are counted as left out. The bias must use the same sign
-  convention as the run, the trans side less the cis side.
-- **Sweeps:** a map over a sweep keeps one colour scale while you step through the points with the
-  scrubber in the view's strip. A plot against the bias joins only the points of one sweep, one line
-  per value of its other axes; a study's single runs are shown as unjoined markers. Click a point,
-  or choose it with the arrow keys and press `Enter`, to make its run the shown run; the plot's
-  readout names the run.
-- **Tables:** while Analysis is shown, the bottom panel adds *Probes*, *Quantities*, and *Cut
-  values* tabs. Type a probe's r or z in its row and press `Enter` to move it; `Escape` restores the
-  value read.
+- **Sections:** *Plot over sections* plots cross-sectional averages or integrals vs `z` (sampled
+  current-density/velocity integrals are labelled distinctly from reported scalar currents). Enable
+  *Current* to overlay verified section currents across nine bands between the membrane faces
+  ([The current through a section](../outputs.md#the-current-through-a-section)).
+- **Measured data:** On a bias plot, open *Measured data*, map bias, measured value, and optional
+  error columns with units, and upload a CSV, TSV, or text file (copied into `inputs/` and
+  converted to SI; biases must match the run's sign convention). Toggle *Residuals* to report
+  simulation-minus-measurement RMSE, MAE, maximum residual, and χ² (see
+  [Measured data](../outputs.md#measured-data)).
+- **Sweeps:** Maps over a sweep lock a shared colour scale while you scrub points in the toolbar.
+  Bias plots connect points belonging to the same sweep (one curve per combination of other axes)
+  and draw standalone runs as unjoined markers. Click a point—or select with arrow keys and
+  `Enter`—to make that run the *Shown run*.
+- **Bottom-panel tables:** **Analysis** adds *Probes*, *Quantities*, and *Cut values* tabs to the
+  bottom panel. Edit probe `(r, z)` cells inline with `Enter` (`Escape` cancels).
 
 ## Export
 
-- **Figures and data:** every plot group except a 3D revolution ends its form with *Export*. *Save
-  figure* draws the group with Matplotlib as PDF, SVG, or PNG, 85 mm (one journal column) or
-  175 mm (a full page) wide, on white, with each drawn run's manifest, case and mesh hashes in the
-  file's metadata. On a map that crosses zero, a positive value takes the colour that the *Charge
-  colours* setting gives it, as on the screen. *Save data* saves the plotted numbers in SI: a plot as CSV or NPZ, a map as
-  NPZ or as VTU on the run's own mesh. The saved figure resembles the view without matching it
-  exactly: it takes the plot group's colour scale and range, but not a range you typed for one view
-  alone. The *Save PNG* and *Save SVG* of a plot's own *Export* button save what the browser drew,
-  and its *Copy CSV* and *Copy LaTeX* copy the plot's table. *Copy LaTeX* gives a `tabular` for
-  pdfLaTeX, with symbols written as LaTeX commands, and needs no package. A name in another script
-  than Latin or Greek needs LuaLaTeX or XeLaTeX. The same files come
-  from `nanopnp project figure` and `nanopnp project data` ([Figures](../outputs.md#figures)).
-- **Python:** *Export* also offers *Copy Python* and *Open in Marimo*, described in
-  [Python beside the workbench](python.md).
+- **Journal figures and data:** Every plot group except 3D revolutions provides an *Export*
+  section. *Save figure* renders via Matplotlib to PDF, SVG, or PNG (85 mm single-column or 175 mm
+  full-page on white, embedding run manifest/case/mesh hashes in file metadata, using your *Charge
+  colours* setting for positive values on zero-crossing maps, and following the plot group's saved
+  colour scale/range rather than one-off view overrides). *Save data* writes SI arrays as CSV/NPZ
+  (plots) or NPZ/VTU (maps). See [A project's plot groups](../outputs.md#a-projects-plot-groups)
+  for CLI and Python equivalents.
+- **Quick view exports:** Each plot's toolbar *Export* menu provides *Save PNG* / *Save SVG* of
+  the live browser view and *Copy CSV* / *Copy LaTeX* (a dependency-free `tabular` for pdfLaTeX;
+  non-Latin/Greek scripts require LuaLaTeX or XeLaTeX).
+- **Python & marimo:** Use *Copy Python* or *Open in Marimo* under *Export* to continue in code
+  ([Python beside the workbench](python.md)).

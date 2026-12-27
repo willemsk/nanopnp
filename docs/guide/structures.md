@@ -38,9 +38,9 @@ Two input defects are always rejected rather than guessed:
 - **Missing element symbols.** Every selected atom must declare its chemical element (PDB element
   columns or mmCIF `type_symbol`). Guessing elements from atom names can misclassify an alpha
   carbon (`CA`) as calcium and assign the wrong van der Waals radius.
-- **Alternate conformations (altlocs).** Choosing between alternate conformations is a biological
-  preparation decision; files containing altlocs in the selection are rejected, naming the first
-  offending atom.
+- **Alternate conformations (altlocs).** Crystal structures sometimes record multiple candidate
+  positions for a flexible side chain; choosing between them is a biological preparation decision,
+  so files containing altlocs in the selection are rejected, naming the first offending atom.
 
 ## Chains and symmetry checks
 
@@ -50,10 +50,10 @@ Chains are identified by chain ID (falling back to segment ID when the chain col
 The number of selected chains must exactly match `n` in `symmetry.point_group` (`C<n>`—for example,
 `C12` for ClyA ([Mueller et al. (2009)][mueller2009]), `C7` for α-haemolysin
 ([Song et al. (1996)][song1996]), or `C8` for MspA ([Faller et al. (2004)][faller2004])). `nanopnp`
-also checks that every listed chain exists, each chain has at least half as many C-alpha atoms as
-the most complete chain, and shared residue numbers have consistent residue names across chains
-(treating histidine protonation states as equivalent). Any mismatch halts the run with a clear
-message naming the offending chain.
+also checks that every listed chain exists, each chain has at least half as many backbone C-alpha
+(Cα) atoms as the most complete chain, and shared residue numbers have consistent residue names
+across chains (treating histidine protonation states as equivalent). Any mismatch halts the run
+with a clear message naming the offending chain.
 
 ## Ensembles and MD trajectories
 
@@ -83,12 +83,11 @@ indices and timestamps are recorded in the artefact summary.
     window longer than the recorded trajectory span (plus one frame interval). Verify your
     trajectory timestamps first, or select frames using `count` alone.
 
-To see which residues move most across the aligned frames, read stage 1's aligned ensemble with
-`nanopnp.structure.ensemble.AlignedEnsemble.read(path)` and call its `residue_rmsf_nm()`. It
-returns each residue's key `(chain, resid, icode)` in file order and the root-mean-square
-fluctuation of its heavy atoms about their mean places over the frames, in nanometres (zero for a
-single frame). The workbench colours a molecule's layer by these numbers with *Variation over the
-frames*.
+To measure residue mobility across aligned frames, load stage 1's output with
+`nanopnp.structure.ensemble.AlignedEnsemble.read(path)` and call `residue_rmsf_nm()`. It returns
+each residue's `(chain, resid, icode)` key in file order alongside the root-mean-square fluctuation
+(RMSF) of its heavy atoms about their mean positions in nanometres (zero for a single frame). The
+workbench colours molecular layers by this metric under *Variation over the frames*.
 
 ## Detecting and gating the pore axis
 
@@ -144,82 +143,71 @@ To handle the final orientation step explicitly outside the solver pipeline, use
 on the command line (or `nanopnp.structure.orient_pore()` in Python). It selects your chains,
 aligns the pore axis onto `z` with your chosen *cis* end (`"wider"` or `"narrower"`), optionally
 shifts a registration residue centroid to `z = 0`, and saves a `<output>.prepare.json` sidecar
-recording the input digest and every alignment decision. If your file already stands at the right
-height, add `--keep-height` (`keep_height=True` in Python): `z = 0` then stays where the pore axis,
-taken through the centroid of the C-alpha atoms you keep, crosses the file's own `z = 0`, whichever
-end you make *cis*. See `examples/06-pdb-to-mesh/prepare.py`
-for a worked example on ClyA (PDB `2WCD`).
+recording the input digest and every alignment decision. If your structure is already positioned at
+the desired axial height, pass `--keep-height` (`keep_height=True` in Python) to keep `z = 0` where
+the detected pore axis crosses the input file's `z = 0` plane regardless of which end faces *cis*.
+See `examples/06-pdb-to-mesh/prepare.py` for a worked example on ClyA (PDB `2WCD`).
 
-A PDB file names a chain by a single character. A biological assembly's file often uses longer names
-for its copied chains, such as `A-2`. When a chain you keep has such a name, `nanopnp prepare` gives
-every chain of the file its own character, prints each chain that it renamed, and records the
-original names under `chain_names` in the sidecar. Your case reads the prepared file, so write
-`structure.source.chains` with the prepared file's characters. The workbench does this for you.
+Because PDB format restricts chain identifiers to a single character, biological assembly files
+often contain multi-character copy IDs such as `A-2`. When any selected chain has a multi-character
+ID, `nanopnp prepare` assigns every chain a unique single-character ID, prints the mapping, and
+records the original names under `chain_names` in the sidecar. Reference the prepared single-character
+IDs in `structure.source.chains` (the workbench handles this automatically).
 
-To see where a preparation would place a structure without writing a file, read the protein once
-with `nanopnp.structure.orient.read_pore(path, chains)` and pass it to
-`nanopnp.structure.orient.placement(atoms, cis_end="wider")`. The result holds the rotation and
-the shift (in ångströms) that move the file's atoms as `x @ rotation.T + shift_a`, together with the
-detected axis and tilt that `orient_pore()` would record. The workbench's **Prepare structure**
-uses it to turn the structure as you type.
+To preview a placement without writing a file, call `nanopnp.structure.orient.read_pore(path, chains)`
+followed by `nanopnp.structure.orient.placement(atoms, cis_end="wider")`. It returns the rotation
+matrix, shift vector in ångströms (mapping coordinates as `x @ rotation.T + shift_a`), detected
+axis, and tilt angle.
 
 ## Fetching a structure by its PDB ID
 
-To download an entry from the RCSB Protein Data Bank into a project's `inputs/` folder:
+Download a deposited structure directly into a project's `inputs/` folder:
 
 ```console
 $ nanopnp project fetch my-project 2WCD
 ```
 
-This writes `inputs/2wcd.cif.gz` (add `--format pdb` for `2wcd.pdb.gz`) and prints the file's path
-and SHA-256; with `--json`, the values are printed as JSON. In Python, call
-`project.inputs.fetch("2WCD")` on an open `Project`, or
-`nanopnp.structure.fetch.fetch_structure("2WCD", folder)` for any folder. The file is written
-whole or not at all, and a file of the same name with different contents is never overwritten. An
-ID must be four characters, a digit followed by three letters or digits. Each download waits at
-most 30 s for the server.
+This writes `inputs/2wcd.cif.gz` (pass `--format pdb` for `2wcd.pdb.gz`) and prints the file path
+and SHA-256 digest (add `--json` for structured output). In Python, call
+`project.inputs.fetch("2WCD")` or `nanopnp.structure.fetch.fetch_structure("2WCD", folder)`.
+Downloads are atomic, never overwrite an existing file with different contents, require a valid
+four-character PDB ID, and time out after 30 s.
 
-You can choose which file of the entry you get:
-
-| You want | Command | File |
+| Download target | Command | Output file |
 |---|---|---|
-| The entry as deposited | `nanopnp project fetch my-project 2WCD` | `2wcd.cif.gz` |
-| A biological assembly | `nanopnp project fetch my-project 1UUN --assembly 1` | `1uun-assembly1.cif.gz` |
-| The protein placed in its membrane, from OPM | `nanopnp project fetch my-project 2WCD --source opm` | `2wcd.opm.pdb.gz` |
+| Deposited entry (RCSB) | `nanopnp project fetch my-project 2WCD` | `2wcd.cif.gz` |
+| Biological assembly (RCSB) | `nanopnp project fetch my-project 1UUN --assembly 1` | `1uun-assembly1.cif.gz` |
+| Membrane-oriented entry (OPM) | `nanopnp project fetch my-project 2WCD --source opm` | `2wcd.opm.pdb.gz` |
 
-In Python, pass `assembly=1` or `source="opm"`. To use a mirror, set `NANOPNP_STRUCTURE_SERVER` or
-`NANOPNP_OPM_SERVER` to its download address; `nanopnp --env` prints the addresses in use.
+In Python, pass `assembly=1` or `source="opm"`. Override download mirrors with
+`NANOPNP_STRUCTURE_SERVER` or `NANOPNP_OPM_SERVER` (active URLs are shown by `nanopnp --env`).
 
-**Deposited entry or assembly?** The deposited entry can hold more than one pore, or only part of
-one. 2WCD holds two ClyA dodecamers: keep chains A to L when you prepare it. 1UUN (MspA) holds two
-of the eight chains of its ring, and its assembly 1 holds all eight, the copies named `A-2`, `B-2`,
-and so on. `nanopnp prepare` keeps them all and gives each a name of one character
-([Preparing a structure beforehand](#preparing-a-structure-beforehand)).
+**Deposited entry vs biological assembly:** A deposited entry may contain multiple pores (e.g.
+`2WCD` holds two ClyA dodecamers—select chains `A–L`) or only part of the oligomeric ring (e.g.
+`1UUN` MspA deposits two of eight chains, while `--assembly 1` provides all eight with copy IDs
+`A-2`, `B-2`, etc., which `nanopnp prepare` renames automatically).
 
-The workbench offers the download in **Prepare structure** once you switch it on
-([Fetching a structure by its PDB ID](workbench/molecular.md#fetching-a-structure-by-its-pdb-id)).
+The browser workbench offers the same download inside **Prepare structure** once enabled in
+Settings ([Fetching a structure by its PDB ID](workbench/molecular.md#fetching-a-structure-by-its-pdb-id)).
 
 ### Structures from the OPM database
 
-The Orientations of Proteins in Membranes (OPM) database
-([Lomize et al. (2012)][lomize2012]) holds membrane proteins as whole biological units, each placed
-in its lipid bilayer by calculation ([Lomize et al. (2006)][lomize2006];
-[Lomize et al. (2011)][lomize2011]; [Lomize et al. (2022)][lomize2022]). In its files, the `z` axis
-is the membrane's normal and `z = 0` is the bilayer's centre. Choose OPM when you want to know where
-the membrane sits on your pore. Keep four things in mind:
+The Orientations of Proteins in Membranes (OPM) database ([Lomize et al. (2012)][lomize2012])
+provides complete biological assemblies pre-oriented in their lipid bilayer
+([Lomize et al. (2006)][lomize2006]; [Lomize et al. (2011)][lomize2011];
+[Lomize et al. (2022)][lomize2022]), with the membrane normal along `z` and the bilayer midplane at
+`z = 0`. Keep four details in mind when using OPM structures:
 
-- OPM holds membrane proteins only, and not every one. If it lacks your entry, fetch it from RCSB.
-- OPM's `+z` points to the outer side of the membrane, which need not be your *cis* side. Check the
-  *cis* end when you prepare the file.
-- To keep the membrane's place, prepare the file with `nanopnp prepare --keep-height`. A preparation
-  without it puts the centroid at the height you give, or at `z = 0`. The workbench keeps the
-  membrane's place unless you type a height.
-- The file marks the membrane's two surfaces with dummy atoms (residue name `DUM`).
-  `nanopnp prepare` and stage 1 keep protein atoms only, so these atoms and any water are left out.
+- OPM covers membrane proteins only; if your entry is absent, fetch it from RCSB instead.
+- OPM's `+z` axis points towards the extracellular/outer leaflet, which may not match your *cis*
+  side—verify orientation during preparation.
+- Run `nanopnp prepare --keep-height` to preserve OPM's `z = 0` bilayer placement (the workbench
+  preserves it automatically unless you enter an explicit z-centre).
+- OPM marks membrane boundaries with dummy atoms (`DUM`); `nanopnp prepare` and stage 1 select
+  protein atoms only, so `DUM` and water atoms are excluded automatically.
 
-Please cite the OPM database if you use one of its structures; the command prints the reference. OPM
-publishes its programming interface under the Apache 2.0 licence. We found no licence or terms of
-use for the structure files themselves, so check with the database before you redistribute one.
+Please cite the OPM database when using its structures (printed by the fetch command). OPM's API is
+Apache-2.0 licensed; check OPM's terms before redistributing downloaded structure files.
 
 ## Inspecting and exporting stage 1
 

@@ -5,29 +5,169 @@ preparing protein structures to running sweeps on a cluster, scripting in Python
 browser workbench.
 
 For the exact mathematical formulation and literature derivations, see
-[The model](../model/index.md). The guide focuses on practical usage. Where an equation helps you
-read an output or set a parameter, it is shown with a link to the part of the specification it comes
-from.
+[The model](../model/index.md). The guide focuses on practical usage; where an equation helps you
+interpret an output or choose a parameter, it is shown with a link to its normative section in the
+specification.
 
-| Page | What you'll learn |
-|---|---|
-| [Concepts](concepts.md) | Cases, pipeline stages, content-hashed artefacts, the store, and provenance manifests |
-| [Case files](case-files.md) | Structure of `nanopnp/case/v0.8` YAML files, sections, and dotted field paths |
-| [Meshes](meshes.md) | Supplying external meshes, region/boundary naming, quality gates, and built-in meshers |
-| [Structures and trajectories](structures.md) | Loading PDB/mmCIF files and MD trajectories, selecting chains, aligning the pore axis, and preparation |
-| [From a structure to a mesh](geometry.md) | Density smearing, symmetry reduction, contour extraction, membrane registration, and mesh export |
-| [From a structure to a charge](charge.md) | Protonation with PDB2PQR/PROPKA, fixed-charge deposition, conservation checks, and custom PQR files |
-| [Charge and permittivity fields](fields.md) | Supplying external charge and dielectric fields and verifying charge conservation |
-| [Running and exit codes](running.md) | Using `run`, `stage`, `inspect`, `reproduce`, logging options, and CLI exit codes |
-| [Sweeps and HPC](sweeps.md) | Defining parameter sweeps, warm-start waves, SLURM job arrays, and current rectification |
-| [Outputs and quantities](outputs.md) | Reported quantities, sign conventions, dual current extraction, field exports, and figures |
-| [Provenance and deviations](provenance.md) | Manifest sections and how deviations from the validated model are tracked |
-| [Stabilisation modes](stabilisation.md) | Choosing between `none`, `supg`, and `reference`, and why unstabilised is the default |
-| [The Python interface](python.md) | Working with `Case`, `Session`, results, plots, sweeps, and custom stage execution |
-| [Extensions](extensions.md) | Packaging custom physics terms, pore shapes, charge forms, and stages via entry points |
-| [Plugins](plugins.md) | Adding custom views and commands to the browser workbench |
-| [Notebooks](notebooks.md) | Running and editing the six interactive marimo notebooks, and the notebooks the workbench writes |
-| [The workbench](workbench.md) | Installing, launching, and remote SSH forwarding; the window, the project, the settings, and undo |
-| [The guided route](workbench/route.md) | Going from a structure to a conductance in the workbench, one step at a time |
-| Its suites: [Library](workbench/library.md), [Molecular](workbench/molecular.md), [Meso](workbench/meso.md), [Continuum](workbench/continuum.md), [Physics](workbench/physics.md), [Study](workbench/study.md), [Analysis](workbench/analysis.md) | What each suite of the workbench does, and how to use its tools |
-| [Python beside the workbench](workbench/python.md) | Carrying on from a view in a script, a marimo notebook, or the console |
+## Core workflow
+
+<div class="grid cards" markdown>
+
+-   :material-sitemap-outline:{ .lg .middle } **[Concepts](concepts.md)**
+
+    ---
+
+    Cases, pipeline stages, content-hashed artefacts, the store, and provenance manifests.
+
+-   :material-file-code-outline:{ .lg .middle } **[Case files](case-files.md)**
+
+    ---
+
+    Structure of `nanopnp/case/v0.8` YAML files, sections, model composition, and dotted paths.
+
+-   :material-play-box-outline:{ .lg .middle } **[Running and exit codes](running.md)**
+
+    ---
+
+    Using `run`, `stage`, `inspect`, `reproduce`, logging options, and CLI exit codes.
+
+-   :material-chart-line:{ .lg .middle } **[Outputs and quantities](outputs.md)**
+
+    ---
+
+    Reported quantities, sign conventions, dual current extraction, field exports, and figures.
+
+-   :material-fingerprint:{ .lg .middle } **[Provenance and deviations](provenance.md)**
+
+    ---
+
+    Manifest sections and how deviations from the validated model are tracked and verified.
+
+</div>
+
+## Structures, meshes and fields
+
+<div class="grid cards" markdown>
+
+-   :material-molecule:{ .lg .middle } **[Structures and trajectories](structures.md)**
+
+    ---
+
+    Loading PDB/mmCIF files and MD trajectories, selecting chains, aligning the pore axis, and
+    preparation.
+
+-   :material-vector-polygon:{ .lg .middle } **[From a structure to a mesh](geometry.md)**
+
+    ---
+
+    Density smearing, symmetry reduction, contour extraction, membrane registration, and mesh
+    export.
+
+-   :material-flash-outline:{ .lg .middle } **[From a structure to a charge](charge.md)**
+
+    ---
+
+    Protonation with PDB2PQR/PROPKA, fixed-charge deposition, conservation checks, and custom PQR
+    files.
+
+-   :material-grid:{ .lg .middle } **[Meshes](meshes.md)**
+
+    ---
+
+    Supplying external meshes, region and boundary naming, quality gates, and built-in meshers.
+
+-   :material-gradient-horizontal:{ .lg .middle } **[Charge and permittivity fields](fields.md)**
+
+    ---
+
+    Supplying external charge and dielectric fields and verifying charge conservation.
+
+</div>
+
+## Solving and scaling
+
+<div class="grid cards" markdown>
+
+-   :material-tune:{ .lg .middle } **[Stabilisation modes](stabilisation.md)**
+
+    ---
+
+    Choosing between `none`, `supg`, and `reference`, and why unstabilised is the default.
+
+-   :material-server-network:{ .lg .middle } **[Sweeps and HPC](sweeps.md)**
+
+    ---
+
+    Defining parameter sweeps, warm-start waves, SLURM job arrays, and current rectification.
+
+</div>
+
+## Python and extensibility
+
+<div class="grid cards" markdown>
+
+-   :material-language-python:{ .lg .middle } **[The Python interface](python.md)**
+
+    ---
+
+    Working with `Case`, `Session`, results, plots, sweeps, and custom stage execution.
+
+-   :material-notebook-outline:{ .lg .middle } **[Notebooks](notebooks.md)**
+
+    ---
+
+    Running and editing the six interactive marimo notebooks, and notebooks written by the
+    workbench.
+
+-   :material-puzzle-outline:{ .lg .middle } **[Extensions](extensions.md)**
+
+    ---
+
+    Packaging custom physics terms, pore shapes, charge forms, and stages via entry points.
+
+-   :material-toy-brick-plus-outline:{ .lg .middle } **[Plugins](plugins.md)**
+
+    ---
+
+    Building and packaging custom suites, tools, and commands for the browser workbench.
+
+-   :material-api:{ .lg .middle } **[Plugin API and scenes](plugins-api.md)**
+
+    ---
+
+    Front-end workbench API, declarative property forms, suite trees, and shared scientific views.
+
+</div>
+
+## The workbench
+
+<div class="grid cards" markdown>
+
+-   :material-monitor-dashboard:{ .lg .middle } **[Workbench overview](workbench.md)**
+
+    ---
+
+    Self-test, launching, remote SSH forwarding, workspace layout, projects, settings, and undo.
+
+-   :material-compass-outline:{ .lg .middle } **[The guided route](workbench/route.md)**
+
+    ---
+
+    Going from a structure to a conductance in the workbench, one step at a time.
+
+-   :material-view-grid-outline:{ .lg .middle } **The seven suites**
+
+    ---
+
+    [Library](workbench/library.md) · [Molecular](workbench/molecular.md) ·
+    [Meso](workbench/meso.md) · [Continuum](workbench/continuum.md) ·
+    [Physics](workbench/physics.md) · [Study](workbench/study.md) ·
+    [Analysis](workbench/analysis.md)
+
+-   :material-console-line:{ .lg .middle } **[Python beside the workbench](workbench/python.md)**
+
+    ---
+
+    Carrying on from any workbench view in a script, a marimo notebook, or the embedded console.
+
+</div>

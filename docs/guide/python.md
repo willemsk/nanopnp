@@ -263,6 +263,7 @@ was generated from a different solve; pass `write=True` to build it from the sto
 in its declared units.
 
 Inside expressions:
+
 - Scalar fields and run quantities drop their unit suffixes (`phi`, `p`, `c_Na`, `c_Cl`, `bias`,
   `current`); vector fields use `_r` and `_z` (`u_r`, `u_z`, `j_Na_r`, `j_Na_z`); coordinates are
   `r` and `z` (in nm).
@@ -283,47 +284,37 @@ membrane) evaluate cleanly to `NaN`.
 
 ### Species current density {#a-species-current-density}
 
-The vector components `j_Na_r` and `j_Na_z` represent the pointwise local ionic current density
-computed from the solved fields (excluding stabilisation terms) for maps, quiver plots, and
-cutlines. Reported scalar currents never read these sampled fields—they come from the dual-route
-domain/reaction functionals.
-
-Because discrete flux evaluation right next to a charged wall suffers from cancellation error on
-coarse meshes, check how well your wall mesh resolves local flux arrows with
-`run.wall_current_shares()`:
+The vector components `j_Na_r` and `j_Na_z` give the pointwise local ionic current density (excluding
+stabilisation terms) for maps, quiver plots, and cutlines—reported scalar currents never use these
+sampled fields. Check wall-mesh flux resolution with `run.wall_current_shares()`:
 
 ```python
 run.write_fields()
 print(run.wall_current_shares())
 ```
 
-This reports the spurious integrated flux entering the impermeable `wall` boundary divided by each
-species' total current (see [Wall-normal current diagnostic](outputs.md#the-current-into-the-wall)
-and
-[the sampled current density note](../_generated/model/knowledge/06-numerics-fem/the-sampled-current-density-at-a-wall.md)).
-Refining `wall_h_nm` reduces this artefact cleanly without altering bulk cross-section accuracy.
+See [Wall-normal current diagnostic](outputs.md#the-current-into-the-wall) for how this metric is
+computed and interpreted.
 
 ## Exporting a run's fields {#export-a-runs-fields}
 
-Call `run.export()` to write the same XDMF/HDF5 (or `.vtu`) field files, `case.yaml` copy, and custom
-correction files as `nanopnp export`:
+Call `run.export()` to write the same XDMF/HDF5 (or `.vtu`) field files, `case.yaml` copy, and
+custom correction files as `nanopnp export`:
 
 ```python
 for path in run.export():
     print(path)
 ```
 
-By default files are written to `<run>/export` (pass a target directory to write elsewhere, and
+Files are written to `<run>/export` by default (pass a target directory to write elsewhere, and
 `store=` if the run used a non-default store). See [Exported fields](outputs.md#exported-fields)
-for details on formats and attributes.
+for format details.
 
-## A project's results file {#a-projects-results-file}
+## Working with a project's results file {#a-projects-results-file}
 
-A workbench project keeps what you look at in its results in one readable file, `results.yaml`, beside
-the project file. It lists the data you show (a run, which can follow its study's newest run, a sweep's
-runs, two runs compared, or a run revolved about the axis), your own constants and expressions, probes,
-cuts, the quantities listed in order, and the map groups drawn. It holds no physics. Read and write it
-through `Project.results`:
+A workbench project stores its analysis configuration—selected runs, sweeps, comparisons, 3D
+revolutions, custom expressions, probes, cuts, quantities, and plot groups—in `results.yaml` beside
+the project file. It contains no physics. Read and update it through `Project.results`:
 
 ```python
 import numpy as np
@@ -353,35 +344,34 @@ at_newer, at_older = project.results.values("two-biases", "scaled", r_nm, z_nm)
 print(project.results.problems())
 ```
 
-- `RunNode` without `run=` follows the study's newest run that reached its results, passing over a
-  walk you stopped before its solve; name a run's folder, relative to the project, to keep one.
-- `set_definition` checks the name, the unit and the expression's grammar before it writes the file;
-  pass `None` to remove a definition. Expressions follow the rules of
-  [custom field expressions](#custom-field-expressions-rundata).
-- `values` evaluates a definition at your points for each run of an entry, one array per run. Over two
-  runs compared, the second run is read under the first run's field names.
-- `definitions(run)` returns the checked definitions over one run and the definitions that run cannot
-  evaluate, each with its reason. One a run refuses, such as an expression naming a species the run
-  does not hold, is reported by name while the others still evaluate.
-- `problems()` lists each entry whose run cannot be read by this version, each sweep entry whose
-  folder is gone, and each run entry naming a study the project does not hold; these never stop the
-  project from opening. An entry following a study you have not run yet is not a problem: it shows
-  no run until you run the study.
+- `RunNode` without `run=` automatically tracks the study's newest completed run (ignoring partial
+  runs stopped before the solve); pass a project-relative run directory to pin a specific run.
+- `set_definition()` validates the name, unit, and expression syntax before saving; pass `None` to
+  delete a definition. Expressions follow the rules in
+  [Custom field expressions](#custom-field-expressions-rundata).
+- `values()` evaluates a definition at `(r_nm, z_nm)` for each run in an entry, returning one array
+  per run (for a comparison, the second run is evaluated under the first run's field names).
+- `definitions(run)` returns both the valid definitions for a run and any that cannot be evaluated
+  (for example, referencing a species absent from that run), each with its diagnostic reason.
+- `problems()` reports unreadable runs, missing sweep directories, and references to unknown
+  studies without preventing the project from opening. A `RunNode` tracking a study with no runs
+  yet is valid and not reported as a problem.
 
-The first time a project's results are read, any comparisons saved by an earlier release's
-workbench move into the file, each as a comparison entry and a map group with its runs,
-quantity, view, colour map and range, and their files are removed. Opening a project moves nothing,
-and writing the file moves nothing either, so a file you build whole never drops a comparison waiting
-to move. The id `shown` belongs to the run Analysis shows, so a comparison saved as `shown` moves in
-as `shown-comparison`, and an entry `shown` that is no run is renamed the same way when the file is
-read, each rename written to the log. A results file of another version is never written over: each
-call raises an error naming the file, and the project still opens. Exporting a project copies
-`results.yaml` unchanged and names each sweep's runs at their place in the copy, so the copy's sweeps
-read the copy's own runs; a project folder you move reads its sweeps' runs from its new place too.
+Exporting or moving a project folder updates sweep run paths automatically so sweeps always read
+from the project's own runs. A `results.yaml` written by an incompatible schema version is never
+overwritten; reading it raises an error while leaving the rest of the project openable.
 
-### A plot group's numbers and figure {#a-plot-groups-numbers-and-figure}
+??? note "Migrating saved comparisons from earlier versions"
+    The first time `Project.results` reads a project created by an earlier workbench release, any
+    legacy standalone comparison files are migrated into `results.yaml` (each as a comparison entry
+    and matching map group) and removed from disk. Simply opening the project or calling `write()`
+    directly does not trigger migration. Because the ID `shown` is reserved for the active run in
+    **Analysis**, a migrated comparison named `shown` is renamed to `shown-comparison` (logged on
+    migration).
 
-Each plot group of `results.yaml` can be read from Python by its id, as the workbench draws it:
+### Reading plot-group data, figures, and scripts {#a-plot-groups-numbers-and-figure}
+
+Read any plot group defined in `results.yaml` by its ID:
 
 ```python
 from pathlib import Path
@@ -389,32 +379,27 @@ from pathlib import Path
 from nanopnp import Project
 
 project = Project.open("my-project")
-data = project.results.data("potential")  # numbers by name, in SI; positions in nm
-figure = project.results.figure("potential")  # a Matplotlib figure, as Export saves it
+data = project.results.data("potential")  # SI arrays; positions in nm
+figure = project.results.figure("potential")  # Matplotlib figure
 project.results.export_figure("potential", Path("potential.pdf"))
-print(project.results.script("potential"))  # the script Copy Python puts on the clipboard
-Path("potential.py").write_text(project.results.notebook("potential"))  # a marimo notebook
+print(project.results.script("potential"))  # Copy Python script
+Path("potential.py").write_text(project.results.notebook("potential"))  # marimo notebook
 ```
 
-- `data(group, point=0)` returns the arrays that `export_data` writes as NPZ: one per column of a
-  plot, a row per sample, or a map's nodes, cells, and values. `point` chooses the point of a sweep
-  that a map draws.
-- `figure(group, width_mm=None, point=0, positive="blue")` draws the group with Matplotlib (the
-  `plot` extra) at the group's saved width unless you give one; `export_figure` saves the same figure
-  ([A project's plot groups](outputs.md#a-projects-plot-groups)). `positive` is the colour of a
-  positive value on a map that crosses zero, `"blue"` or `"red"`.
-- `script(group, point=0, positive="blue")` returns the short script of the workbench's *Copy
-  Python*, and `notebook(group, point=0, positive="blue")` the notebook of *Open in Marimo*. The notebook finds its project two
-  folders above its own file, so keep it in the project's `notebooks/` folder, where the workbench
-  saves it; exporting a project copies that folder. Each refuses a group the results do not hold.
+- `data(group, point=0)` returns the SI arrays written by `export_data` (`point` selects the sweep
+  point for a map over a sweep).
+- `figure(group, width_mm=None, point=0, positive="blue")` renders a Matplotlib figure (requires
+  the `plot` extra), and `export_figure()` saves it to PDF, SVG, or PNG
+  ([A project's plot groups](outputs.md#a-projects-plot-groups)). `positive` sets the colour for
+  positive values on diverging maps (`"blue"` or `"red"`).
+- `script(group, point=0, positive="blue")` and `notebook(group, point=0, positive="blue")` return
+  the same code generated by the workbench's *Copy Python* and *Open in Marimo* actions (see
+  [Python beside the workbench](workbench/python.md#copy-python-and-open-in-marimo)).
 
-A script or a notebook that changes the project's files while the workbench has it open is followed:
-the workbench shows the change within about a second ([Python beside the
-workbench](workbench.md#python-beside-the-workbench)). Both can change the project: `nanopnp` reads
-the project again just before each change, so neither undoes what the other saved.
-
-The results file is the exception that needs a line from you, because `write` replaces it whole. Hold
-the project while you read, change, and write it:
+Changes made by a script or notebook appear in an open workbench within about a second
+([Changes from outside](workbench/python.md#changes-from-outside)). Because `results.write()`
+replaces `results.yaml` as a whole, wrap read-modify-write sequences in `changing()` to prevent
+overwriting concurrent edits:
 
 ```python
 with project.results.changing():
@@ -422,17 +407,15 @@ with project.results.changing():
     project.results.write(results.model_copy(update={"quantities": ["current_A"]}))
 ```
 
-Without `changing()`, a `write` is refused with a message if the results have changed since you last
-called `read` or `write`, whether another program changed them or a call such as `set_definition` did.
-Read them again inside the block: results you read before it can be out of date.
+Without `changing()`, `write()` fails if `results.yaml` changed since your last `read()` or
+`write()`. Always re-read inside the `with` block.
 
-## A project's library of models {#a-projects-library-of-models}
+## Managing a project's library of models {#a-projects-library-of-models}
 
-A project keeps its models in files of three kinds: molecular (the structure and its charges),
-continuum (the pore, the membrane, and the mesh), and physics (the electrolyte, the bias, and the
-equations). A study names one of each. A project can also take models from two libraries outside it:
-the models shipped with `nanopnp`, called `presets`, and your own, called `user`, which all your
-projects share. This example builds a first study from shipped models alone:
+A project organises simulations into reusable molecular, continuum, and physics models, which
+studies combine in threes. You can copy models into a project from the built-in `presets` library
+or from your personal `user` library (see [Library](workbench/library.md) for the conceptual
+overview):
 
 ```python
 from nanopnp import Project
@@ -449,28 +432,22 @@ project.studies.new("first", "no-structure", "cylinder-2nm", "epnp-ns-nacl")
 result = project.session().run(project.studies.case("first"))
 ```
 
-| Shipped model | Kind | Contents |
+| Shipped preset | Kind | Contents |
 |---|---|---|
-| `epnp-ns-nacl` | physics | ePNP-NS for NaCl, with every correction switched on |
-| `pnp-ns-nacl` | physics | PNP-NS for NaCl, with no corrections |
-| `pnp-nacl` | physics | PNP for NaCl, with neither corrections nor flow |
-| `no-structure` | molecular | An empty model, for a pore without a protein structure |
-| `cylinder-2nm` | continuum | A cylindrical pore of 2 nm radius through a 6 nm membrane |
+| `epnp-ns-nacl` | physics | ePNP-NS for NaCl with all validated corrections enabled |
+| `pnp-ns-nacl` | physics | Classical PNP-NS for NaCl with no corrections |
+| `pnp-nacl` | physics | Classical PNP for NaCl with neither corrections nor fluid flow |
+| `no-structure` | molecular | Empty molecular model for idealised pores without a protein structure |
+| `cylinder-2nm` | continuum | Toy 2 nm cylindrical pore in a 6 nm membrane (for quick tests only—replace with your own pore before drawing scientific conclusions) |
 
-The three physics models are set to 0.15 M and zero bias, so set your own concentration and bias
-before you compare currents.
+The three physics presets default to 0.15 M NaCl and 0 V bias, so set your own concentration and
+bias before running. Studies using `pnp-nacl` must also set
+`project.studies.set_value("my-study", "numerics.continuation", "none")` because the default
+continuation ladder assumes coupled fluid flow.
 
-- **The starter pore is a toy geometry.** `cylinder-2nm` lets you try `nanopnp` without a structure.
-  It represents no real nanopore, and it is not a recommended starting point for one. Replace it with
-  your own pore before you draw any conclusion from a result.
-- **A study over `pnp-nacl` needs one more setting.** The default solver path passes through models
-  with flow, which PNP lacks. Set
-  `project.studies.set_value("my-study", "numerics.continuation", "none")` for each such study;
-  otherwise, its run is rejected.
+### Checking impact and out-of-date runs {#find-what-a-model-affects}
 
-### Find what a model affects {#find-what-a-model-affects}
-
-Several studies can share a model, so check what an edit reaches before you make it:
+Before editing a shared model, inspect which studies and finished runs it affects:
 
 ```python
 from nanopnp import Project
@@ -479,23 +456,21 @@ project = Project.open("my-project")
 models = project.models
 print(models.used_by("physics", "epnp-ns-nacl"))  # studies, sweeps, forks, and pairings
 edit = {"boundary_conditions.bias_V": 0.1}
-print(models.impact("physics", "epnp-ns-nacl", edit).runs)  # the runs this edit makes out of date
+print(models.impact("physics", "epnp-ns-nacl", edit).runs)  # runs that would become stale
 models.set_values("physics", "epnp-ns-nacl", edit)
 
 for run in project.runs.stale("first"):
     print(run, project.runs.staleness(run).changes)
 ```
 
-A finished run is out of date when its models would now produce a different case from the one it
-recorded. Renaming a model, or changing a value that the study sets itself, leaves a run current. An
-out-of-date run keeps its results. Run the study again to bring them up to date.
+A finished run is marked out of date whenever its models would now generate a different case from
+the one it recorded (renaming a model or editing a field overridden by the study leaves the run
+current). Call `models.unused()` to list unreferenced models and `models.tidy(models.unused())` to
+remove them.
 
-`models.unused()` lists the models that nothing uses, and `models.tidy(models.unused())` deletes
-them.
+### Forking a model {#fork-a-model}
 
-### Fork a model {#fork-a-model}
-
-A fork holds only the values it changes and reads all others from the model it follows, its source:
+A fork stores only the fields it overrides and inherits all other values from its source model:
 
 ```python
 from nanopnp import Project
@@ -505,23 +480,25 @@ models = project.models
 salt = {"electrolyte.concentration_M": 1.0}
 models.fork("physics", "epnp-ns-nacl", "nacl-1m", salt)
 
-sent = models.send_back("physics", "nacl-1m", check=True)  # check=True writes nothing
+sent = models.send_back("physics", "nacl-1m", check=True)  # preview without writing
 print(sent.values, sent.studies, sent.runs)
 ```
 
-An edit of the source reaches every fork that does not set the same value itself.
-`models.fork_for_study(study, kind, name)` forks the model a study names and switches that study to
-the fork, leaving every other study as it was. `send_back` without `check` moves the fork's values
-into its source, which changes each study listed in `sent.studies`.
+Edits to the source propagate to every fork that has not overridden the same field. Use
+`models.fork_for_study(study, kind, name)` to fork a model for one study without affecting others,
+and `send_back()` (without `check=True`) to merge a fork's overrides back into its source.
 
-### Share models between projects {#share-models-between-projects}
+### Sharing models across projects {#share-models-between-projects}
+
+Save models to your personal library (`library/` in your configuration directory, or
+`$NANOPNP_LIBRARY`, shown by `nanopnp env`) and pull updates into other projects:
 
 ```python
 from nanopnp import Project
 
 project = Project.open("my-project")
 library = project.library
-library.save("physics", "nacl-1m")  # to your own library, with its input files
+library.save("physics", "nacl-1m")  # copies model and its input files to user library
 
 update = library.update("physics", "epnp-ns-nacl")
 if update is not None:
@@ -530,25 +507,17 @@ if update is not None:
     library.take_update("physics", "epnp-ns-nacl")
 ```
 
-- `take` copies the model and its input files into the project, so the project stays complete if the
-  library later changes or disappears. If the project already holds a different model of that name,
-  the copy gets the next free name, such as `epnp-ns-nacl-2`; `take` returns the name used.
-- `save` writes every value of the model, including those a fork reads from its source. Pass
-  `replace=True` to replace a model already saved under that name.
-- `update` lists only the values that changed in the library since you took the model: each value when
-  you took it, in your project now, and in the library now. Nothing changes until you call
-  `take_update`, which writes every row, or only the paths you name. A value that you alone edited
-  stays as it is.
-- An update compares values, not the contents of input files. If a file changes in the library but
-  keeps its name, `update` does not list it; copy the new file into your project's `inputs/` folder
-  yourself.
+- `take()` copies a model and its input files into the project (choosing a unique name such as
+  `epnp-ns-nacl-2` if a different model already uses that name, and returning the name used).
+- `save()` writes a self-contained snapshot including inherited fork values (pass `replace=True` to
+  overwrite an existing library entry).
+- `update()` compares parameter values changed in the library since `take()` without modifying the
+  project; `take_update()` applies all rows (or selected paths) while keeping fields you edited
+  locally. Input file contents are not diffed—if a library input file changes under the same name,
+  copy it into `inputs/` manually.
 
-Your own library is the `library/` folder in your `nanopnp` configuration folder. To keep it
-elsewhere, choose a folder in the workbench's Settings or set `$NANOPNP_LIBRARY`, which takes
-precedence; `nanopnp env` prints the location in use.
-
-The same actions are available on the command line. `send-back`, `tidy`, and `update` show what they
-would change, and write it only with `--yes`:
+The same operations are available from the CLI (`send-back`, `tidy`, and `update` preview changes
+until you pass `--yes`):
 
 ```console
 $ nanopnp model list my-project

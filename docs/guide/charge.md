@@ -83,26 +83,23 @@ For every frame, the protonation artefact records:
 Inspect this record with `nanopnp stage protonation case.yaml --json`, or export the protonated
 charges and radii as a multi-model PQR file with `--export protein.pqr`.
 
-### The net charge against pH
+### Inspecting net charge against pH
 
-The protonation assigns each titratable group a whole charge at `charge.ph`. To see how sensitive
-the net charge is to that choice, `nanopnp.charge.titration.averaged_net_charge(table, ph)` returns
-each frame's net charge at every pH you pass, with each titrated group taking its fractional charge
-from its PROPKA pKa in that frame (the definition is in the note on the averaged net charge under
+Protonation assigns each titratable group an integer charge at `charge.ph`. To inspect how
+sensitive the net charge is to pH, call `nanopnp.charge.titration.averaged_net_charge(table, ph)`,
+which returns each frame's fractional net charge across any pH values using PROPKA's per-frame pKa
+values (defined under
 [§4.4](../_generated/model/specification/04-physics.md#44-fixed-charge-and-dielectric-model)).
-Groups whose state or charge you edited, groups whose state the force field could not apply, and
-groups without a pKa in a frame keep their assigned charge. With `rounded=True`, each group takes
-its whole charge instead, so the curve at `charge.ph` equals each frame's `Q_net`.
-`titrated_groups(table)` lists the groups the curve titrates with their mean, lowest, and highest
-pKa over the frames. This curve is a display only: no solve reads it, and every run uses the whole
-charges. The workbench draws it in **Protonation** as *Net charge against pH*
-([The workbench](workbench.md#molecular)).
+Edited residues, unapplied force-field states, and groups without a pKa retain their assigned
+charge. Pass `rounded=True` to use integer charges (matching each frame's `Q_net` at `charge.ph`),
+and call `titrated_groups(table)` to list titrated groups with their mean, minimum, and maximum pKa
+across frames. This curve is for inspection only—every solve uses integer charges. The workbench
+plots it under **Protonation** ([Molecular](workbench/molecular.md#ensemble-protonation-and-charge-edits)).
 
-To know what a charge edit will do before you build it, call
-`nanopnp.charge.edits.net_charge_change(table, edits)` with the unedited table and a list of
-resolved edits. It returns each frame's change of the net charge: a charge edit adds its value on
-every chain's copy of the residue, a state edit adds the difference between the target state's
-charge and the charge of the state the frame holds, and a radius edit adds nothing.
+To preview the impact of per-residue edits before running deposition, call
+`nanopnp.charge.edits.net_charge_change(table, edits)` with the unedited table and resolved edits:
+charge edits add their delta across all subunit copies, state edits add the charge difference
+between target and current states, and radius edits leave net charge unchanged.
 
 ### Supplying a PQR
 
@@ -117,14 +114,16 @@ inputs:
 Omit PDB2PQR/PROPKA keys under `charge:` when supplying a PQR file, but keep your `structure:`
 section so stages 1–6 can still build the pore geometry. Stage 7 superposes each PQR frame onto the
 aligned structure's C-alpha atoms and verifies that heavy atoms match and every atom carries a
-positive radius; mismatched structures or frame counts are rejected. To supply several frames, put
-each one between a `MODEL` and an `ENDMDL` record: files simply joined end to end are rejected,
-because their charges would add up. If you also use `charge.edits`, give each copy of a chain its own
-chain identifier. Because deposition depends
-only on atomic positions, charges, and radii, re-supplying an exported PQR reproduces the exact same
-charge field.
+positive radius; mismatched structures or frame counts are rejected. For multi-frame PQR files,
+enclose each frame between `MODEL` and `ENDMDL` records (concatenated files without `MODEL` records
+are rejected to prevent charges from summing across frames). If you also use `charge.edits`, assign
+each subunit its own chain identifier. Because deposition depends only on atomic positions, charges,
+and radii, re-supplying an exported PQR reproduces the exact same charge field.
 
 ## Charge deposition
+
+![Fixed-charge deposition from protonated atoms to weighted finite-element projection with conservation checks](../assets/figures/charge-deposition-light.svg#only-light)
+![Fixed-charge deposition from protonated atoms to weighted finite-element projection with conservation checks](../assets/figures/charge-deposition-dark.svg#only-dark)
 
 Each charged atom is smeared into a 3D Gaussian of width `sharpness × atomic radius`, whose exact
 azimuthal average around the pore axis is evaluated in closed form without constructing a 3D grid.
@@ -211,17 +210,16 @@ recorded as deviations when enabled—let you explore alternative interface trea
 Both switches are rejected if they would have no effect (for example, alongside a supplied mesh) or
 if set below the resolution of the underlying density grid.
 
-In a workbench project, both widths belong to the continuum model, because they describe the pore's
-surface: importing a case puts them there, and a study that sets either holds it as an override of
-the model's value. Meso's **Charge map** sets *Dielectric transition width* and, once it is above
-zero, draws the solid fraction on the mesh as its *Dielectric on the mesh* layer
-([The workbench](workbench.md#meso)).
+In a workbench project, both widths belong to the continuum model (studies can override them per
+study). Setting a nonzero *Dielectric transition width* enables the *Dielectric on the mesh* layer
+in **Meso → Charge map** ([Meso](workbench/meso.md#charge-map)).
 
-To see which residues make up the charge at a point, place a probe on the Charge map. The workbench
-reports the deposit's volume charge density there and lists the five residues that contribute most,
-each with its signed density and its share. A share is the residue's magnitude over the sum of all
-residues' magnitudes, so the shares stay between 0 and 1 where positive and negative charges nearly
-cancel. The same numbers are available in Python from `ResidueCharges.probe` in `nanopnp.plot.data`.
+Place a probe on the **Charge map** to inspect which residues dominate the local fixed charge: the
+workbench reports the deposited volume charge density at that point and lists the top five
+contributing residues with their signed densities and fractional shares (defined as each residue's
+magnitude divided by the sum of all residues' magnitudes, keeping shares in `[0, 1]` even where
+opposite charges nearly cancel). Call `ResidueCharges.probe` in `nanopnp.plot.data` for the same
+breakdown in Python.
 
 ## Which physics models accept fixed charge {#which-models-take-a-charge}
 

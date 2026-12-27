@@ -5,6 +5,9 @@ manifest uses the exact same canonical serialisation format that `nanopnp` hashe
 floating-point numbers in lossless hexadecimal—so the archived record and the hashed bytes can
 never disagree. Use `nanopnp inspect <run-dir>` to read it in plain text (or `--json` for scripts).
 
+![Provenance lifecycle from case file and inputs through content-hashed artefacts and manifest to nanopnp reproduce](../assets/figures/provenance-flow-light.svg#only-light)
+![Provenance lifecycle from case file and inputs through content-hashed artefacts and manifest to nanopnp reproduce](../assets/figures/provenance-flow-dark.svg#only-dark)
+
 ## Manifest sections
 
 Each manifest is organised into eight sections:
@@ -59,15 +62,16 @@ $ nanopnp reproduce <run-directory>
 (bypassing all cached stages) and compares every recorded scalar output against the original run
 within `--tolerance`. It exits `0` only if every quantity matches.
 
-`nanopnp` numbers the versions of a few of its own algorithms, and each number is part of a stage's
-hash. If such a number is all that changed since the run, the reproduction does not fail for it: the
-report shows the old and the new number, and the mesh and the results decide.
+Internal algorithm version numbers are hashed into their respective stage keys. If only an internal
+algorithm version changed between the original run and reproduction, `nanopnp reproduce` reports
+both version numbers and judges agreement by the reproduced mesh and numerical outputs.
 
 Differences in library versions, Python interpreter, or platform are reported alongside the
-comparison; pass `--strict-environment` to treat environment differences, a changed
-algorithm number included, as failures. Input files referenced by the case must still exist at their
-recorded paths, except custom correction files, which are read from the run's own copies if yours have
-changed or gone. If you specify `--store`, it must not already contain the run's cached artefacts.
+comparison; pass `--strict-environment` to treat environment differences (including algorithm
+version changes) as failures. Input files referenced by the case must still exist at their recorded
+paths, except custom correction files, which are read from the run's archived copies if the
+originals have moved or changed. If you specify `--store`, it must not already contain the run's
+cached artefacts.
 
 <!-- bibliography-refs:start -->
 [borukhov1997]: ../reference/bibliography.md#borukhov1997

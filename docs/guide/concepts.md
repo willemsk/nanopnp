@@ -16,49 +16,42 @@ what was solved. See [Case files](case-files.md) for details.
 
 ## Pipeline stages
 
-The full pipeline consists of twelve stages covering structure preparation, meshing, solving, and
-post-processing. If you supply a pre-built mesh via `inputs.mesh`, `nanopnp` skips the upstream
-geometry stages and runs only what is needed:
+![End-to-end nanopnp pipeline from structure, profile, or mesh to solved quantities with content-hashed caching and verification gates](../assets/figures/pipeline-overview-light.svg#only-light)
+![End-to-end nanopnp pipeline from structure, profile, or mesh to solved quantities with content-hashed caching and verification gates](../assets/figures/pipeline-overview-dark.svg#only-dark)
 
-| # | Stage | What it produces |
+The full pipeline consists of twelve stages covering structure preparation, meshing, fixed-charge
+deposition, solving, and post-processing. Depending on how you supply your geometry, `nanopnp`
+enters the pipeline at the appropriate stage and skips everything upstream:
+
+- **Protein structure (`structure:`):** starts at stage 1 (`structure`).
+- **Pre-extracted pore profile (`inputs.profile`):** starts at stage 5 (`region`).
+- **Idealised pore (`geometry.pore`) or external mesh (`inputs.mesh`):** enters at stage 6 (`mesh`),
+  after validating the case configuration.
+
+| Stage | Name | What it produces |
 |---|---|---|
-| 9 | `case` | The validated, resolved case configuration |
-| 6 | `mesh` | The loaded or generated finite-element mesh after quality checks |
-| 7 | `protonation` | Per-frame atomic partial charges and radii from PDB2PQR/PROPKA or `inputs.pqr` |
-| 7 | `charge` | Fixed-charge density and dielectric fields on the mesh, verified for charge conservation |
+| 1 | `structure` | Aligned protein assembly (PDB/mmCIF and optional MD trajectory) with the Cₙ symmetry axis placed along `r = 0` |
+| 7a | `protonation` | Per-frame atomic partial charges and radii from PDB2PQR/PROPKA or `inputs.pqr` (runs right after stage 1 so pH changes propagate into the density map and mesh) |
+| 2 | `density` | 3D atomic density map smeared with van der Waals Gaussian kernels and averaged across frames |
+| 3 | `symmetry` | Azimuthally averaged `(r, z)` density map with Cₙ symmetry variance metrics |
+| 4 | `contour` | Conditioned, gate-verified 2D pore profile (`nanopnp/profile/v0.5`) extracted at the chosen isolevel |
+| 5 | `region` | Model-frame domain assembly shifting the membrane midplane to `z = 0` and attaching the lipid bilayer and hemispherical reservoirs |
+| 6 | `mesh` | Loaded or generated 2D-axisymmetric finite-element mesh verified by element-quality and wall-resolution gates |
+| 7b | `charge` | Fixed-charge density and dielectric fields projected onto the mesh, verified for charge conservation |
 | 8 | `materials` | Concentration- and wall-dependent electrolyte correction functions |
-| 10 | `solve` | The converged steady-state finite-element solution via continuation |
-| 11 | `qoi` | Scalar quantities of interest (current, conductance, selectivity, electro-osmotic flow) |
-| 12 | `report` | Optional exported 2D spatial fields (XDMF/HDF5) |
+| 9 | `case` | Validated, resolved case configuration (checked up front before meshing or solving begins) |
+| 10 | `solve` | Converged steady-state finite-element solution obtained via continuation |
+| 11 | `qoi` | Scalar quantities of interest (ionic current, conductance, transport numbers, electro-osmotic flow) |
+| 12 | `report` | Optional exported 2D spatial fields (XDMF/HDF5 or VTU) |
 
-When a case defines a `structure:` block, `nanopnp` runs the full geometry pipeline automatically:
-
-1. **`structure` (stage 1):** Reads a PDB or mmCIF structure (and optional MD trajectory),
-   superposes ensemble frames, detects the Cₙ symmetry axis, and aligns it onto the z-axis at
-   `r = 0`.
-2. **`protonation`:** Runs before density deposition so changes in pH are reflected in the atomic
-   density, pore contour, and mesh.
-3. **`density` (stage 2):** Smears each frame's atoms onto a 3D grid using van der Waals Gaussian
-   kernels and averages across frames.
-4. **`symmetry` (stage 3):** Azimuthally averages the 3D density map into the (r, z) plane and
-   quantifies any deviation from Cₙ symmetry.
-5. **`contour` (stage 4):** Extracts the pore boundary at the chosen isolevel, smooths and
-   conditions the polygon, and validates it against the largest sphere fitting along the pore axis.
-   The output is a reusable pore profile (`nanopnp/profile/v0.5`).
-6. **`region` (stage 5):** Shifts the profile into the model frame using
-   `geometry.membrane.centre_z_nm`, attaches the lipid bilayer and hemispherical reservoirs, and
-   verifies the protein–membrane junction.
-7. **`mesh` (stage 6):** Meshes the assembled region using Netgen (or optionally Gmsh) and checks
-   both element quality and wall resolution.
-
-A case supplying `inputs.profile` starts at stage 5 (`region`). You can stop after any intermediate
-stage with `--upto <stage>` (for example, `nanopnp run case.yaml --upto contour`), list all
-registered stages with `nanopnp stage --list`, or run and export a single stage with
-`nanopnp stage <name> case.yaml --export PATH` (see
+You can stop after any intermediate stage with `--upto <stage>` (for example,
+`nanopnp run case.yaml --upto contour`), list all registered stages with `nanopnp stage --list`, or
+run and export a single stage with `nanopnp stage <name> case.yaml --export PATH` (see
 [Exporting what the stages store](geometry.md#exporting-what-the-stages-store)).
 
-See [Structures and trajectories](structures.md) for stage 1 and
-[From a structure to a mesh](geometry.md) for stages 2–6.
+See [Structures and trajectories](structures.md) for stage 1,
+[From a structure to a mesh](geometry.md) for stages 2–6, and
+[From a structure to a charge](charge.md) for stage 7 (`7a` protonation and `7b` charge deposition).
 
 ## Artefacts and the store
 
@@ -67,6 +60,7 @@ human-readable summary. Its **content hash** is computed from the actual payload
 from file paths or timestamps—and serves as its cache key in the store.
 
 Before running a stage, `nanopnp` computes its expected key from its inputs:
+
 - If an artefact with that key already exists in the store, `nanopnp` reuses it immediately.
 - If you change one parameter, only the stages downstream of that change are recomputed.
 
@@ -84,8 +78,9 @@ Each completed run writes three files into its run directory:
   mesh quality, charge conservation, electrolyte parameters, solver settings, stabilisation mode,
   and any deviations from the validated model (see [Provenance and deviations](provenance.md)).
 
-A case that names its own correction files by path also gets a `corrections/` folder with a copy of each,
-as the run read it.
+If a case references custom electrolyte correction files by path, `nanopnp` also copies each file
+verbatim into a `corrections/` subdirectory inside the run directory so the run remains
+self-contained.
 
 Run records are versioned by schema. Prior to `v1.0`, records written by an older incompatible
 version are refused rather than silently migrated; re-run the case to generate a current record.
