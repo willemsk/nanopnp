@@ -4,7 +4,7 @@ title: A map's column of colour bars and keys takes much width for what it holds
 area: interface
 severity: low
 status: fixed
-ruling: 'the NOTE of WP8.19''s ruling record on item 38, the carrying session''s choice; WP8.19''s item 39 (D9)'
+ruling: 'the NOTE of WP8.19''s ruling record on item 38, the carrying session''s choice, confirmed by the author (RUL-8.19-10); WP8.19''s item 39 (D9)'
 ---
 
 # REV-8.26-1: a map's column of colour bars and keys takes much width for what it holds

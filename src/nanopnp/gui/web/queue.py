@@ -249,10 +249,10 @@ class Queue:
                 start()
             except Exception as error:
                 # A walk that cannot start, as a child the system refuses, ends its entry alone.
-                logger.warning("%s did not start: %s", entry.label, error)
-                self.set(entry, "failed")
                 # Named by its class: some errors carry no words, and the page sends the user here.
                 kind = type(error).__name__
+                logger.warning("%s did not start (%s): %s", entry.label, kind, error)
+                self.set(entry, "failed")
                 self.say(f"{entry.label} did not start ({kind}): {error}", entry)
                 continue
             started.append(entry)

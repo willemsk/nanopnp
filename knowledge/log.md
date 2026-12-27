@@ -4,6 +4,7 @@ Entries are the dated events the notes record, newest first; git holds every ear
 
 ## 2026-12-27
 * **Update**: an MDAnalysis universe holds its file open until Python collects garbage, which on Windows stops the file being deleted or replaced (WP8.19) ([2. Structure, trajectory and density](07-software-stack/02-structure-trajectory-and-density.md))
+* **Update**: a trajectory refused for its atom count stays open in the same way, and MDAnalysis never closes a TRR file whose first header it cannot read (WP8.19) ([2. Structure, trajectory and density](07-software-stack/02-structure-trajectory-and-density.md))
 * **Update**: Gmsh puts the broken-pipe signal back to its default when it starts, and `signal.getsignal` does not show it (WP8.19 item 7) ([4. Geometry, meshing and I/O](07-software-stack/04-geometry-meshing-and-io.md)).
 * **Update**: Lumino's drag in a scrolled bar is mended by a patch file that every `npm ci` applies, and `patch-package` needs `--error-on-fail` (WP8.19 item 29) ([the frame tightened](07-software-stack/the-workbench-frame-tightened-and-made-robust.md), [the front end built into the wheel](07-software-stack/the-workbench-front-end-built-into-the-wheel.md)).
 * **Update**: pytest-xdist's `load` and `worksteal` can also stop a run at a send to a worker that has just ended, and the suite's schedulers now cover both (WP8.19 item 41) ([12.3 A worker's death under `loadfile`](07-software-stack/12-the-suites-blas-threads-buy-nothing.md#123-a-workers-death-under-loadfile)).

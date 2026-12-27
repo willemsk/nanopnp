@@ -1,13 +1,13 @@
 {
- "about": "Every mark that a kept script measures, taken again at the close of Phase 8 (WP8.19, items 48 to 51; its D5) on 27 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, at 1440 x 900 unless a state names its own size, with no solve timed and so no stabilisation mode. K1, K2, `cut`, `words` and the view area's width: 228 states of the nine states files at 1b56aeb (audit.sh). K3 and K11: the nine files again at f7e094f and at 4e44bb0, which changes records alone; then Molecular and Study once more with item 60's fix. The ship's screen fixes came after them all: `after_the_ship`. The speed and exactness marks at 633ae41 (speed.sh, alone on the machine), but Analysis's C3 and P3, taken again at f7e094f with the instrument corrected. Times are in ms, the median and the 95th percentile. The trial's seventeen marks are in docs/design/trial/report.md and WP8.02's in docs/design/trial/map-report.md; the trial's screen has left the tree.",
+ "about": "Every mark that a kept script measures, taken again at the close of Phase 8 (WP8.19, items 48 to 51; its D5) on 27 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, at 1440 x 900 unless a state names its own size, with no solve timed and so no stabilisation mode. K1, K2, `cut`, `words` and the view area's width: 228 states of the nine states files at 1b56aeb (audit.sh). K3 and K11: the nine files again at f7e094f and at 4e44bb0, which changes records alone; then Molecular and Study once more with item 60's fix. The speed and exactness marks at 633ae41 (speed.sh, alone on the machine), but Analysis's C3 and P3, taken again at f7e094f with the instrument corrected. The ship's screen fixes came after them all, so `marks` holds the later takes where one was made, as `after_the_ship` says. Times are in ms, the median and the 95th percentile. The trial's seventeen marks are in docs/design/trial/report.md and WP8.02's in docs/design/trial/map-report.md; the trial's screen has left the tree.",
  "after_the_audit": "Between 1b56aeb and f7e094f the page changed in three files: gui/web/turn.py and gui/workbench/app.py, which set the order in which reads are answered, and web/plugins/views/molecule/view.ts, which asks for a graphics context before it builds a viewer again. No markup, style or word changed, so K1, K2, `cut` and `words` were not taken again; K3, K11, P1 and the redraw were. Item 60 then changed web/src/frame/Form.tsx, in what a box that finds its choice by typing holds and selects as it takes the focus, with no markup, style or word: K3 and K11 were taken again on Molecular and Study, the two suites that have such a box.",
- "after_the_ship": "The ship's screen fixes and the review of part 4 then changed styles, words and the code that draws a map's key and notes and a plot. On the review's code, K1, K2, `cut`, `words`, K3 and K11 were taken again on the 84 states of Analysis, Meso, Molecular and the shared views: K1 168 runs, K2 and `cut` 336 each, `words` 84 and K3 182 actions, none failing, and K11 met on each. Analysis's C3 was taken again too, with a largest difference of 0; exact.py had not followed the spaces that break no line in a probe's name. The states of the frame, Library, Study, Physics and Continuum, and every speed mark, were not taken again: C1, C2, K7, P2 and the redraw are of 633ae41.",
+ "after_the_ship": "The ship's screen fixes and the review of part 4 changed styles, words and the code that draws a map's key and notes and a plot after the takes that `about` names. On the review's code, K1, K2, `cut`, `words`, K3 and K11 were taken again on the 84 states of Analysis, Meso, Molecular and the shared views (Analysis has one state more since, difference-arrows): K1 168 runs, K2 and `cut` 336 each, `words` 84 and K3 182 actions, none failing, and K11 met on each. Analysis's C3 was taken again too, with a largest difference of 0; exact.py had not followed the spaces that break no line in a probe's name. Then, at e503172a5: K1, K2, `cut`, `words`, K3 and K11 on the 145 states of the frame, Library, Study, Physics and Continuum (K1 288 runs, K2 and `cut` 576 each, `words` 145, K3 258 actions of 258, K11 met), and C1, C2, K7, P2, the redraw and the empty page's control in software, alone on the machine. Every mark holds. One measure, Continuum's keys, missed one action (build-region, light) at its first take, beside three other measures, and met alone: the script checked a build before it had ended, which 68a3d09eb mends. Since e503172a5 no file under web/ has changed, and under src/ only the text of two log lines, so these marks stand for the head. Not taken again: the card's measure, P1, P3, the bytes, the cold views, the big project and the shared views' C3, which are of 633ae41 or f7e094f. The difference in K7 between the take of 633ae41 (77.6 ms) and this one (112.1 ms) is the machine's: at the ship 633ae41 and 33a6874a4 were measured in turn, alone, twice each, with K7's 95th percentile at 115.1 and 113.6 ms on the older code against 109.5 and 99.9 ms, and the software redraw at 122.5 and 107.4 ms against 111.1 and 114.5 ms. The map's key drawing costs nothing that can be measured there, so the card was not measured again for it; its redraw of 92.8 ms is of 633ae41.",
  "instrument": "exact.py and kit.cjs had not followed three rulings made after WP8.12 took Analysis's C3: a minus is U+2212 and an ion's charge is raised (RUL-8.12-15), a probe's r and z stand in boxes (RUL-8.12-7), and Cut values says what a section's average covers (REV-p961-1), a column that is now compared too. No tolerance changed.",
  "marks": {
   "K1": {
    "met": true,
    "line": "no axe-core violation (criterion 4)",
-   "runs": 454,
+   "runs": 456,
    "failing": 0,
    "by_file": {
     "frame": 118,
@@ -17,14 +17,14 @@
     "continuum": 28,
     "physics": 48,
     "study": 72,
-    "analysis": 42,
+    "analysis": 44,
     "library": 22
    }
   },
   "K2": {
    "met": true,
    "line": "the project's measures of contrast and target size (criterion 4)",
-   "runs": 908,
+   "runs": 912,
    "failing": 0,
    "by_file": {
     "frame": 236,
@@ -34,14 +34,14 @@
     "continuum": 56,
     "physics": 96,
     "study": 144,
-    "analysis": 84,
+    "analysis": 88,
     "library": 44
    }
   },
   "cut": {
    "met": true,
    "line": "no text cut in its box",
-   "runs": 908,
+   "runs": 912,
    "failing": 0,
    "by_file": {
     "frame": 236,
@@ -51,14 +51,14 @@
     "continuum": 56,
     "physics": 96,
     "study": 144,
-    "analysis": 84,
+    "analysis": 88,
     "library": 44
    }
   },
   "words": {
    "met": true,
    "line": "no refused word on a screen",
-   "runs": 228,
+   "runs": 229,
    "failing": 0,
    "by_file": {
     "frame": 60,
@@ -68,7 +68,7 @@
     "continuum": 14,
     "physics": 24,
     "study": 36,
-    "analysis": 21,
+    "analysis": 22,
     "library": 11
    }
   },
@@ -79,66 +79,66 @@
     "views": {
      "triangles": 438776,
      "pages_ms": [
-      1183.9,
-      1011,
-      1019.9,
-      1041.5,
-      939.4
+      1613.7,
+      1259.8,
+      1317.7,
+      1332.7,
+      1294.1
      ],
      "met": true
     },
     "physics": {
      "triangles": 109694,
      "pages_ms": [
-      1807.2,
-      497.6,
-      508.2,
-      503,
-      481.5
+      1717.2,
+      646,
+      658.8,
+      628.6,
+      700.3
      ],
      "met": true
     },
     "continuum": {
      "triangles": 109694,
      "pages_ms": [
-      1656.7,
-      505.6,
-      506.4,
-      531.7,
-      504.8
+      1768.9,
+      707.5,
+      672.9,
+      591.8,
+      724.3
      ],
      "met": true
     },
     "continuum-fine": {
      "triangles": 108052,
      "pages_ms": [
-      956,
-      979.2,
-      632.5,
-      625,
-      946.9
+      1734.3,
+      1117.1,
+      776.7,
+      770.5,
+      1130.1
      ],
      "met": true
     },
     "meso": {
      "triangles": 0,
      "pages_ms": [
-      468.8,
-      424.9,
-      356.4,
-      421.7,
-      381.2
+      697.4,
+      460.2,
+      470.4,
+      492,
+      518.1
      ],
      "met": true
     },
     "analysis": {
      "triangles": 4188,
      "pages_ms": [
-      302.2,
-      385.9,
-      292,
-      338.4,
-      289
+      446.7,
+      375.6,
+      371.9,
+      370.8,
+      358.9
      ],
      "met": true
     }
@@ -150,97 +150,97 @@
    "by_view": {
     "views": {
      "count": 94,
-     "median_ms": 28.2,
-     "p95_ms": 45.7,
+     "median_ms": 25.4,
+     "p95_ms": 44.2,
      "drag": {
       "count": 57,
-      "median_ms": 27.7,
-      "p95_ms": 28.6
+      "median_ms": 24.5,
+      "p95_ms": 26.5
      },
      "zoom": {
       "count": 37,
-      "median_ms": 45.3,
-      "p95_ms": 46.1
+      "median_ms": 42.8,
+      "p95_ms": 45.7
      },
      "met": true
     },
     "physics": {
      "count": 94,
-     "median_ms": 28.1,
-     "p95_ms": 45.4,
+     "median_ms": 25.9,
+     "p95_ms": 44.3,
      "drag": {
       "count": 57,
-      "median_ms": 27.5,
-      "p95_ms": 28.5
+      "median_ms": 25.1,
+      "p95_ms": 26.4
      },
      "zoom": {
       "count": 37,
-      "median_ms": 44.7,
-      "p95_ms": 46.4
+      "median_ms": 43.1,
+      "p95_ms": 45.7
      },
      "met": true
     },
     "continuum": {
      "count": 94,
-     "median_ms": 27.7,
-     "p95_ms": 45.4,
+     "median_ms": 26.7,
+     "p95_ms": 44.1,
      "drag": {
       "count": 57,
-      "median_ms": 27,
-      "p95_ms": 28.4
+      "median_ms": 25.5,
+      "p95_ms": 27.5
      },
      "zoom": {
       "count": 37,
-      "median_ms": 44.7,
-      "p95_ms": 45.6
+      "median_ms": 42.8,
+      "p95_ms": 44.6
      },
      "met": true
     },
     "continuum-fine": {
      "count": 94,
-     "median_ms": 28.6,
-     "p95_ms": 45.5,
+     "median_ms": 25.9,
+     "p95_ms": 44.3,
      "drag": {
       "count": 57,
-      "median_ms": 27.9,
-      "p95_ms": 29
+      "median_ms": 25,
+      "p95_ms": 26.6
      },
      "zoom": {
       "count": 37,
-      "median_ms": 45,
-      "p95_ms": 45.9
+      "median_ms": 43.3,
+      "p95_ms": 44.8
      },
      "met": true
     },
     "meso": {
      "count": 94,
-     "median_ms": 27.9,
-     "p95_ms": 45.5,
+     "median_ms": 25.7,
+     "p95_ms": 43.9,
      "drag": {
       "count": 57,
-      "median_ms": 27.3,
-      "p95_ms": 28.5
+      "median_ms": 24.8,
+      "p95_ms": 26.1
      },
      "zoom": {
       "count": 37,
-      "median_ms": 44.4,
-      "p95_ms": 45.8
+      "median_ms": 42.9,
+      "p95_ms": 45.3
      },
      "met": true
     },
     "analysis": {
      "count": 94,
-     "median_ms": 44.7,
-     "p95_ms": 60.9,
+     "median_ms": 25.7,
+     "p95_ms": 43.8,
      "drag": {
       "count": 57,
-      "median_ms": 44.3,
-      "p95_ms": 45.3
+      "median_ms": 24.6,
+      "p95_ms": 26.4
      },
      "zoom": {
       "count": 37,
-      "median_ms": 52.7,
-      "p95_ms": 62.1
+      "median_ms": 42.8,
+      "p95_ms": 44.2
      },
      "met": true
     }
@@ -251,13 +251,13 @@
    "line": "none in software; 33 ms is the card's",
    "drag": {
     "count": 57,
-    "median_ms": 27.7,
-    "p95_ms": 28.8
+    "median_ms": 25.3,
+    "p95_ms": 27.1
    },
    "zoom": {
     "count": 37,
-    "median_ms": 44.8,
-    "p95_ms": 46
+    "median_ms": 43.1,
+    "p95_ms": 44.8
    },
    "what": "C2's steps on an empty page. Its zoom is the floor of a wheel step in this browser (REV-258)."
   },
@@ -265,8 +265,8 @@
    "met": true,
    "line": "a typed cut redraws within 200 ms at the 95th percentile (criterion 6)",
    "count": 20,
-   "median_ms": 75.9,
-   "p95_ms": 77.6,
+   "median_ms": 93.2,
+   "p95_ms": 112.1,
    "lost": 0
   },
   "P2": {
@@ -275,21 +275,24 @@
    "by_view": {
     "views": {
      "count": 27,
-     "median_ms": 29.8,
-     "p95_ms": 30.8,
-     "missed": 0
+     "median_ms": 28.4,
+     "p95_ms": 29.1,
+     "missed": 0,
+     "met": true
     },
     "continuum": {
      "count": 27,
-     "median_ms": 29.4,
-     "p95_ms": 30,
-     "missed": 0
+     "median_ms": 28.5,
+     "p95_ms": 29.4,
+     "missed": 0,
+     "met": true
     },
     "meso": {
      "count": 27,
-     "median_ms": 29.8,
-     "p95_ms": 30.6,
-     "missed": 0
+     "median_ms": 28.3,
+     "p95_ms": 28.9,
+     "missed": 0,
+     "met": true
     }
    }
   },
@@ -497,20 +500,21 @@
    "met": true,
    "line": "the map's next draw within 200 ms at the 95th percentile (WB-23), which gates on the card",
    "count": 20,
-   "median_ms": 78.9,
-   "p95_ms": 92.6,
+   "median_ms": 99.9,
+   "p95_ms": 117.4,
    "clicks": 23,
+   "lost": 0,
    "molecule_not_drawn": 0,
    "gating_nothing": {
     "the map's last draw": {
      "count": 20,
-     "median_ms": 128.6,
-     "p95_ms": 294.9
+     "median_ms": 170.9,
+     "p95_ms": 215.4
     },
     "the molecule's next frame": {
      "count": 20,
-     "median_ms": 347,
-     "p95_ms": 365.8
+     "median_ms": 463,
+     "p95_ms": 570.1
     }
    }
   },
