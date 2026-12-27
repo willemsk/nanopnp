@@ -1042,7 +1042,7 @@ class MolecularSide:
 
     def _chain(self, context: Context, model: MolecularModel, chain: str) -> None:
         self._writable(model)
-        held = model.source_chains()
+        held = model.kept_chains()
         if "+" in held:
             raise InvalidValueError(GROUPED_HELD, case_paths=(CHAINS,))
         named = [] if held == "all" else [c.strip() for c in held.split(",")]
@@ -1051,7 +1051,9 @@ class MolecularSide:
         chosen = [c for c in chosen if c != chain] if chain in chosen else [*chosen, chain]
         if not chosen:
             raise InvalidValueError("Keep at least one chain.")
-        whole = set(chosen) == set(found)
+        # ``all`` is the chains that the model's own file holds. Where a prepared one lacks some,
+        # they are named, and a build refuses them until the structure is prepared again.
+        whole = set(chosen) == set(found) and model.prepared_chains() is None
         # A chain named that the file's list lacks stays named, after the file's own.
         ordered = [*(c for c in found if c in chosen), *(c for c in chosen if c not in found)]
         # Every chain is the default, which a fork over a source that names some holds itself.
@@ -1697,7 +1699,7 @@ class _Form:
         model = self.model
         held = self.held()
         found = model.chains() if self.structure else ()
-        chosen = model.source_chains()
+        chosen = model.kept_chains()
         named = (
             set(found)
             if chosen == "all"

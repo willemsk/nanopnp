@@ -111,7 +111,9 @@ preparation record's `chain_names` gives the source's name by character; a file 
 model that names a prepared file names its chains, `structure.source.chains`, as that file does. The workbench SHALL write them so in the
 write that names the file, show and tick them by the source file's names, and give them those names again where the model comes to name another file. It
 SHALL do the same, in that write, to the chains of each linked variant that holds chains of its own and reads the file through the model, one
-refused for another value included; every file is written or none.
+refused for another value included; every file is written or none. `all` names the chains that the model's own file holds: the
+workbench SHALL tick those alone, and SHALL write chains ticked beyond a prepared file's by name, which stage 1 refuses until the
+structure is prepared again.
 A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
 `models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable
@@ -148,8 +150,9 @@ recorded as they are now, under the values its study gave, and a run is **stale*
 recorded: a value differs, a model is gone, no longer reads or no longer forms a case with the others, or a parameter
 set the run read from a file has other text or is gone. It names each, and raises for none of them; `refused` holds those
 of its changes whose value now is a refusal, so that no text a value holds is read as one. In a project moved or
-exported a set of the project's own is read at its place there, and a model file that a study names outside the project
-is read where the run recorded it. A value the run's
+exported a set of the project's own is read at its place there, and a model file that a study names outside the project,
+one of another project included, is read where the run recorded it: a model is the project's own only where the run's case stood in
+the project that the model stands in. A value the run's
 study overrides or writes, or its sweep's point sets, stays the study's whatever its model now holds; any other input
 counts by its path; and a change that moves no value, such as a rename, a model's exposed list, the models or the
 values of the study now, or the project's place, leaves the run current. A sweep's point is read against the models of

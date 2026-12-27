@@ -76,7 +76,9 @@ A file counts as OPM's when its name ends in `.opm.pdb.gz`, as the download's do
 
 *Chains* lists the chains of your original file. A prepared file names each chain by a single
 character, so a copied chain such as `A-2` gets a new name when you save. Its row then also shows the
-name it has in the prepared file, which is the name that the later tools use. A linked variant that keeps chains of its own follows its
+name it has in the prepared file, which is the name that the later tools use. If you tick a chain that
+the prepared file does not hold, save the prepared structure again: until then, a build stops with a
+message that names the missing chain. A linked variant that keeps chains of its own follows its
 parent's file in the same way.
 
 ## Ensemble, protonation, and charge edits

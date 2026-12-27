@@ -138,6 +138,7 @@ __all__ = [
     "RunResult",
     "StageRecord",
     "UnknownStageError",
+    "case_project",
     "earlier_projects",
     "export_run",
     "held_corrections",
@@ -781,13 +782,7 @@ def earlier_projects(
             behind.append(Path(*written.parts[: -len(inside)]))
     if store is not None and Path(store).name == STORE_FOLDER:
         behind.append(Path(store).parent)
-    of_case: Path | None = None
-    if base is not None:
-        # A study's own folder, or that of a sweep, whose points are read beside its base case.
-        if base.name == item_folder("study"):
-            of_case = base.parent
-        elif base.parent.name == SWEEPS_FOLDER:
-            of_case = base.parents[1]
+    of_case = case_project(base)
     if of_case is not None:
         behind.append(of_case)
     earlier += [each for each in behind if not each.is_dir() or (each / PROJECT_FILENAME).is_file()]
@@ -800,6 +795,22 @@ def earlier_projects(
             if not model.is_file() or (root / PROJECT_FILENAME).is_file():
                 earlier.append(root)
     return [each for each in dict.fromkeys(earlier) if each != project]
+
+
+def case_project(base: Path | None) -> Path | None:
+    """Return the project that a run's case stood in, by the names of its folders alone, or None.
+
+    Parameters
+    ----------
+    base
+        The directory that the run read its case's paths against (:func:`recorded_base`).
+    """
+    # A study's own folder, or that of a sweep, whose points are read beside its base case.
+    if base is not None and base.name == item_folder("study"):
+        return base.parent
+    if base is not None and base.parent.name == SWEEPS_FOLDER:
+        return base.parents[1]
+    return None
 
 
 def recorded_files(inputs: Mapping[str, Canonicalisable]) -> dict[str, Path]:

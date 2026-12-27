@@ -345,10 +345,28 @@ class MolecularModel(BuiltModel):
         characters = {name: each for each, name in self._chain_names(file).items()}
         return renamed_chains(self.source_chains() if chains is None else chains, characters)
 
+    def prepared_chains(self) -> tuple[str, ...] | None:
+        """Return the chains the prepared file holds, as the file it was made from names them.
+
+        None where it holds every one, or where the model names no prepared file.
+        """
+        record, source = self.record(), self.source()
+        if record is None or source == self.raw_source():
+            return None
+        kept = parse_chains(record.chains)
+        return None if kept is None or set(kept) >= set(self.chains()) else kept
+
+    def kept_chains(self) -> str:
+        """Return the chains the model keeps, as the file a preparation reads names them.
+
+        ``all`` of a prepared file that holds some of them is read as those.
+        """
+        chains, prepared = self.source_chains(), self.prepared_chains()
+        return ",".join(prepared) if chains == "all" and prepared else chains
+
     def renamed(self) -> dict[str, str]:
         """Return the character of each chain that the prepared file holds under a new name."""
-        record = self.record()
-        kept = None if record is None else parse_chains(record.chains)
+        kept = self.prepared_chains()
         return {
             name: here
             for here, name in self._chain_names(self.source()).items()
@@ -648,7 +666,7 @@ def prepare_choices(model: MolecularModel, held: Draft, *, typed: bool) -> dict[
     if typed and held.tilt is not None:
         axis = axis_of_angles(float(held.tilt), float(held.azimuth or 0.0))
     return {
-        "chains": model.source_chains().replace("+", ","),
+        "chains": model.kept_chains().replace("+", ","),
         "cis_end": held.cis_end,
         "registration_residues": _registration(held.registration),
         "centroid_z_nm": None if held.keep_height else float(held.centre or 0.0),

@@ -22,7 +22,7 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.charge.protonation import ProtonationTable
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.gui.web import molecular as molecular_logic
 from nanopnp.gui.web import molview
 from nanopnp.gui.web.builds import refusals
@@ -1202,6 +1202,50 @@ def test_ver116_a_a_save_writes_the_models_chains_as_the_prepared_file_names_the
     other = assembly_cif(tmp_path / "other.cif", ("A", "A-2", "B", "B-2"), residues=30)
     bench.set(item, "prepare", field=SOURCE, value=str(other))
     assert _value(bench.body(), CHAINS) == "A,A-2,B"
+
+
+@pytest.mark.parametrize("names", [("A", "B", "C"), ("A", "A-2", "B")], ids=["short", "long"])
+def test_ver116_a_a_chain_ticked_that_the_prepared_file_lacks_is_named_and_not_left_out(
+    bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, names: tuple[str, ...]
+) -> None:
+    # Written as all, every chain ticked was built as the prepared file's two, while the form
+    # showed all three kept.
+    from nanopnp.structure.orient import protein_chains
+    from nanopnp.structure.read import load_universe, select
+    from tests.tier1.structure.test_structure_axis import assembly_cif
+
+    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    source = assembly_cif(tmp_path / "trimer.cif", names)
+    item = bench.new()
+    bench.set(item, "prepare", field=SOURCE, value=str(source))
+    *_, last = names
+    bench.set(item, "prepare", action=f"chain:{last}")
+    # Any three chains stand on a ring, of which two show no axis.
+    for field in ("tilt", "azimuth"):
+        bench.set(item, "prepare", field=f"prepare.{field}", value=0.0)
+    bench.set(item, "prepare", action="save-prepared")
+    two = {name: name != last for name in names}
+    assert _ticked(bench, item) == two
+    prepared = bench.named(_value(bench.body(), SOURCE))
+    assert protein_chains(prepared) == ("A", "B")
+
+    # A model that keeps all of the prepared file keeps those two, and the form says so.
+    bench.project.models.set_value("molecular", FRESH, CHAINS, None)
+    assert _ticked(bench, item) == two
+
+    bench.set(item, "prepare", action=f"chain:{last}")
+    assert _ticked(bench, item) == dict.fromkeys(names, True)
+    assert _value(bench.body(), CHAINS) == "A,B,C"
+    with pytest.raises(NanopnpError, match="C"):
+        select(load_universe(prepared), selection="protein", chains="A,B,C", n=3)
+
+    # Saved again, the file holds the three, and every chain is all of it.
+    bench.set(item, "prepare", action="save-prepared")
+    assert protein_chains(bench.named(_value(bench.body(), SOURCE))) == ("A", "B", "C")
+    for _ in range(2):
+        bench.set(item, "prepare", action=f"chain:{last}")
+    assert _value(bench.body(), CHAINS) is None
+    assert _ticked(bench, item) == dict.fromkeys(names, True)
 
 
 def test_ver116_a_a_linked_variants_own_chains_follow_its_parents_file(
