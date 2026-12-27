@@ -56,8 +56,9 @@ def _request(port: int, path: str, cookie: str = "") -> http.client.HTTPResponse
 
 
 # What stands in for Marimo: it reads its token to the end, as Marimo does, then serves once a file
-# `go` stands beside its script, or ends once a file `end` does. Its child sleeps on.
-STAND_IN = """import http.server, pathlib, subprocess, sys, time
+# `go` stands beside its script, or ends once a file `end` does. Its child sleeps on. Not an
+# HTTPServer, whose bind looks its host's name up: on a macOS runner that took over 30 s.
+STAND_IN = """import http.server, pathlib, socketserver, subprocess, sys, time
 
 token = sys.stdin.read()
 here = pathlib.Path(__file__).parent
@@ -80,7 +81,7 @@ class Health(http.server.BaseHTTPRequestHandler):
         pass
 
 
-http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), Health).serve_forever()
+socketserver.TCPServer(("127.0.0.1", int(sys.argv[1])), Health).serve_forever()
 """
 
 
