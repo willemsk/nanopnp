@@ -306,3 +306,17 @@ def structure_server() -> str:
     """
     configured = os.environ.get(STRUCTURE_SERVER_VARIABLE, "").strip()
     return (configured or DEFAULT_STRUCTURE_SERVER).rstrip("/")
+
+
+OPM_SERVER_VARIABLE = "NANOPNP_OPM_SERVER"
+
+DEFAULT_OPM_SERVER = "https://biomembhub.org/shared/opm-assets/pdb"
+
+
+def opm_server() -> str:
+    """Return the address OPM's structures are fetched from: ``$NANOPNP_OPM_SERVER``, else OPM's.
+
+    The address is the folder that holds ``<id>.pdb``, without its trailing slash.
+    """
+    configured = os.environ.get(OPM_SERVER_VARIABLE, "").strip()
+    return (configured or DEFAULT_OPM_SERVER).rstrip("/")

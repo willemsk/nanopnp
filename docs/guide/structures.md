@@ -162,27 +162,58 @@ uses it to turn the structure as you type.
 
 ## Fetching a structure by its PDB ID
 
-To download a deposited entry from the RCSB Protein Data Bank into a project's `inputs/` folder:
+To download an entry from the RCSB Protein Data Bank into a project's `inputs/` folder:
 
 ```console
 $ nanopnp project fetch my-project 2WCD
 ```
 
 This writes `inputs/2wcd.cif.gz` (add `--format pdb` for `2wcd.pdb.gz`) and prints the file's path
-and SHA-256; with `--json`, the three values are printed as JSON. In Python, call
+and SHA-256; with `--json`, the values are printed as JSON. In Python, call
 `project.inputs.fetch("2WCD")` on an open `Project`, or
 `nanopnp.structure.fetch.fetch_structure("2WCD", folder)` for any folder. The file is written
 whole or not at all, and a file of the same name with different contents is never overwritten. An
 ID must be four characters, a digit followed by three letters or digits. Each download waits at
-most 30 s for the server. To use a mirror, set `NANOPNP_STRUCTURE_SERVER` to its download address
-(the default is `https://files.rcsb.org/download`); `nanopnp --env` prints the address in use.
+most 30 s for the server.
 
-The entry is fetched as deposited, not as a biological assembly. Where the deposited entry holds
-the whole pore, select its chains when you prepare it: 2WCD, for example, holds two ClyA
-dodecamers, and chains A to L make one of them. Where it holds only part of the ring, build the full
-assembly yourself before preparing it. The workbench
-offers the same download in **Prepare structure** once you switch it on
+You can choose which file of the entry you get:
+
+| You want | Command | File |
+|---|---|---|
+| The entry as deposited | `nanopnp project fetch my-project 2WCD` | `2wcd.cif.gz` |
+| A biological assembly | `nanopnp project fetch my-project 1UUN --assembly 1` | `1uun-assembly1.cif.gz` |
+| The protein placed in its membrane, from OPM | `nanopnp project fetch my-project 2WCD --source opm` | `2wcd.opm.pdb.gz` |
+
+In Python, pass `assembly=1` or `source="opm"`. To use a mirror, set `NANOPNP_STRUCTURE_SERVER` or
+`NANOPNP_OPM_SERVER` to its download address; `nanopnp --env` prints the addresses in use.
+
+**Deposited entry or assembly?** The deposited entry can hold more than one pore, or only part of
+one. 2WCD holds two ClyA dodecamers: keep chains A to L when you prepare it. 1UUN (MspA) holds two
+of the eight chains of its ring, and its assembly 1 holds all eight, the copies named `A-2`, `B-2`,
+and so on. `nanopnp prepare` keeps them all and gives each a name of one character
+([Preparing a structure beforehand](#preparing-a-structure-beforehand)).
+
+The workbench offers the download in **Prepare structure** once you switch it on
 ([Fetching a structure by its PDB ID](workbench/molecular.md#fetching-a-structure-by-its-pdb-id)).
+
+### Structures from the OPM database
+
+The Orientations of Proteins in Membranes (OPM) database
+([Lomize et al. (2012)][lomize2012]) holds membrane proteins as whole biological units, each placed
+in its lipid bilayer by calculation ([Lomize et al. (2006)][lomize2006];
+[Lomize et al. (2011)][lomize2011]; [Lomize et al. (2022)][lomize2022]). In its files, the `z` axis
+is the membrane's normal and `z = 0` is the bilayer's centre. Choose OPM when you want to know where
+the membrane sits on your pore. Keep three things in mind:
+
+- OPM holds membrane proteins only, and not every one. If it lacks your entry, fetch it from RCSB.
+- OPM's `+z` points to the outer side of the membrane, which need not be your *cis* side. Check the
+  *cis* end when you prepare the file.
+- The file marks the membrane's two surfaces with dummy atoms (residue name `DUM`).
+  `nanopnp prepare` and stage 1 keep protein atoms only, so these atoms and any water are left out.
+
+Please cite the OPM database if you use one of its structures; the command prints the reference. OPM
+publishes its programming interface under the Apache 2.0 licence. We found no licence or terms of
+use for the structure files themselves, so check with the database before you redistribute one.
 
 ## Inspecting and exporting stage 1
 
@@ -202,6 +233,10 @@ You can also review the preparation record interactively in the workbench's **Mo
 
 <!-- bibliography-refs:start -->
 [faller2004]: ../reference/bibliography.md#faller2004
+[lomize2006]: ../reference/bibliography.md#lomize2006
+[lomize2011]: ../reference/bibliography.md#lomize2011
+[lomize2012]: ../reference/bibliography.md#lomize2012
+[lomize2022]: ../reference/bibliography.md#lomize2022
 [michaudagrawal2011]: ../reference/bibliography.md#michaudagrawal2011
 [mueller2009]: ../reference/bibliography.md#mueller2009
 [song1996]: ../reference/bibliography.md#song1996

@@ -580,6 +580,28 @@ def test_ver116_e_project_fetch_prints_the_path_and_hash_of_the_fetched_entry(
     assert capsys.readouterr().out.strip().endswith(f"SHA-256 {expected}")
 
 
+def test_ver116_e_project_fetch_from_opm_asks_for_its_paper_to_be_cited(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from nanopnp.structure.fetch import OPM_CITE
+    from tests.tier1.structure.test_structure_fetch import databank
+
+    monkeypatch.setenv("NANOPNP_CONFIG", str(tmp_path / "config"))
+    project = tmp_path / "project"
+    assert main(["project", "new", str(project)]) == EXIT_OK
+    capsys.readouterr()
+    fetch = ["project", "fetch", str(project), "2wcd"]
+    with databank(monkeypatch):
+        assert main([*fetch, "--source", "opm", "--json"]) == EXIT_OK
+        assert json.loads(capsys.readouterr().out)["cite"] == OPM_CITE
+        assert main([*fetch, "--source", "opm"]) == EXIT_OK
+        assert capsys.readouterr().out.splitlines()[-1] == OPM_CITE
+        assert main([*fetch, "--assembly", "1"]) == EXIT_OK
+    assert "cite" not in capsys.readouterr().out.lower()
+    assert "doi:10.1093/nar/gkr703" in OPM_CITE
+    assert (project / "inputs" / "2wcd-assembly1.cif.gz").is_file()
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="a closed pipe is another error there")
 @pytest.mark.parametrize("command", [["stage", "--list"], ["--env"], ["--help"]])
 def test_ver32_output_into_a_closed_pipe_is_no_internal_error(command: list[str]) -> None:

@@ -77,8 +77,9 @@ A PDB of `MODEL` records read by MDAnalysis has frames 1 ps apart, a time no fie
 On 20 December 2026, `https://files.rcsb.org/download/1CRN.cif.gz`, `1crn.pdb.gz` and `1CRN-assembly1.cif.gz` each
 answered 200 as `application/gzip`, and `0XXX.cif.gz` answered 404. The deposited 1UUN holds chains A and B of an
 octamer; its assembly file names the copies `A-2` and `B-2` to `B-4`, which `orient_pore`'s PDB, written through
-MDAnalysis's one-character chain column, reads back as A, B and X. The fetch therefore downloads the deposited entry
-alone (REV-8.14-1).[^plan] [verified]
+MDAnalysis's one-character chain column, read back as A, B and X. The fetch therefore downloaded the deposited entry
+alone until WP8.19, when a prepared file gave each chain a character of its own and the fetch took an assembly
+(REV-8.14-1).[^plan] [verified]
 
 ### The measures' timings
 

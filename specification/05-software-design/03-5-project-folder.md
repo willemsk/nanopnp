@@ -89,9 +89,14 @@ write the sweep's `csv:` as `../inputs/<name>`. An input is copied whole before 
 study written, is flushed to the disk before it takes its name, as a store entry is (§5.3.2). A different file of a
 taken input name is refused, naming both. A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
-project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
+project fetch`, WP8.14, WP8.19; WB-109; RUL-8.19-7, RUL-8.19-8) downloads an entry by its PDB ID, four characters, a digit then three letters or
 digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
-`<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all, and none over 1 GiB compressed; it fetches no biological assembly (REV-8.14-1).
+`<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all, and none over 1 GiB as sent. With `assembly=k` it takes the entry's biological
+assembly *k*, as mmCIF alone, written `<id>-assembly<k>.cif.gz`. With `source="opm"` it takes the entry's file from the
+OPM database, `<id>.pdb` at `$NANOPNP_OPM_SERVER` (by default `https://biomembhub.org/shared/opm-assets/pdb`), and writes
+it compressed as `<id>.opm.pdb.gz`, its text unchanged; the file is the whole protein placed in its membrane, whose centre is z = 0 and whose normal is z.
+RCSB SHALL be the default. A choice that the source does not hold is refused before any request, and a fetch from OPM
+SHALL ask the user to cite the database's paper.
 A prepared structure (FR-37) names each chain by one character, as a PDB file's chain column holds one (WP8.19;
 REV-8.14-1; VER-116 (a)). Where every chain kept has a name of one character, the names stand. Otherwise each protein chain of the source
 file, those left out included, SHALL take a character of its own in file order, as stage 1's export gives them, and the

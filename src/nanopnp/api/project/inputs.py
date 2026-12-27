@@ -216,16 +216,32 @@ class ProjectInputs:
         with staging(self._folder, [source]) as copies, self._folder.locked():
             return copies.place(source)
 
-    def fetch(self, pdb_id: str, *, form: Literal["cif", "pdb"] = "cif") -> Path:
-        """Download a deposited entry by its PDB ID into ``inputs/`` and return the file.
+    def fetch(
+        self,
+        pdb_id: str,
+        *,
+        form: Literal["cif", "pdb"] | None = None,
+        assembly: int | None = None,
+        source: Literal["rcsb", "opm"] = "rcsb",
+    ) -> Path:
+        """Download an entry by its PDB ID into ``inputs/`` and return the file.
+
+        It is the entry as deposited, one of its biological assemblies, or OPM's file of it,
+        placed in its membrane, as :func:`nanopnp.structure.fetch.fetch_structure` says.
 
         Raises
         ------
         FetchError
-            If the ID does not read, the databank gives no whole file, or a different file
+            If the ID does not read, the source gives no whole file, or a different file
             already has its name in ``inputs/``.
         """
-        return fetch_structure(pdb_id, self._folder.root / INPUTS_FOLDER, form=form)
+        return fetch_structure(
+            pdb_id,
+            self._folder.root / INPUTS_FOLDER,
+            form=form,
+            assembly=assembly,
+            source=source,
+        )
 
     def linked(self) -> tuple[Path, ...]:
         """Return each input file an item names that lies outside the project's ``inputs/``.

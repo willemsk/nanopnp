@@ -350,8 +350,13 @@ WP8.22's D8. For the fetch:
   the author's own `2wcd.pdb` holds 12 × 285 C-alpha atoms at 57.0 Å
   (`knowledge/04-clya-geometry-and-charge/01-geometry-pipeline-as-executed.md`).
 - By a researcher's report, resting on its quoted passages alone: OPM holds about 14,000 membrane proteins, chosen
-  as representative entries; one designed pore gave 404; a file is the biological unit, one for each entry; its
-  origin is the bilayer's centre and its z axis the membrane's normal (the paper of PPM 3.0).
+  as representative entries; one designed pore gave 404; a file is the biological unit, one for each entry. The
+  frame was read at item 22 in the paper of PPM 3.0 itself: "the origin of the coordinates corresponds to the center
+  of the lipid bilayer. Z axis coincides with the membrane normal; atoms with a positive sign for its Z coordinate are
+  arranged in the outer leaflet".
+- Item 22 looked on OPM's site for a licence of the files, as the author's "Not sure" left it: the whole text of the
+  site's script and the interface's description speak of Apache 2.0 for the interface alone, and the two files read
+  carry no terms. The guide says so.
 
 **D14.** `tests/tier1/gui/test_gui_frame_side.py` holds the tests of `builds.py:move_held`, so REV-8.17-2 goes
 with REV-8.17-1 in lane B. `web/tests/answers/*/settings.json` hold `store_cap_gb`, so REV-p1078-1 moves recorded
@@ -648,7 +653,7 @@ without a root are under `src/nanopnp/`.
   `chains` in the file's names, with §5.3.5 and the guide's page on structures (D8; REV-8.14-1); done when
   `tests/tier1/structure/test_structure_axis.py` and `tests/tier1/gui/test_gui_molecular_side.py` pass.
   **Executor:** main
-- [ ] 22. `structure/fetch.py`, `core/paths.py`, `api/project/inputs.py:fetch` and `cli/workbench.py`'s
+- [x] 22. `structure/fetch.py`, `core/paths.py`, `api/project/inputs.py:fetch` and `cli/workbench.py`'s
   `project fetch`: an assembly from RCSB and a file from OPM, with §5.3.5, `nanopnp --env`, the guide's page on
   structures and OPM's four papers in `bibliography/references.yaml` (D11); done when
   `tests/tier1/structure/test_structure_fetch.py`, `tests/tier1/api/test_project.py` and
@@ -788,6 +793,8 @@ without a root are under `src/nanopnp/`.
     - *Open in Marimo* answers before its server stands, and a killed workbench leaves no notebook server behind.
     - A prepared file keeps every chain of a biological assembly, each under one character; its record's `chain_names`
       holds the original names, and the workbench writes a model's `chains` to match.
+    - `nanopnp project fetch` and `Project.inputs.fetch` take a biological assembly (`--assembly`) and a file from the
+      OPM database (`--source opm`), and `nanopnp --env` prints OPM's address, `NANOPNP_OPM_SERVER`.
 
 ### Verification
 
