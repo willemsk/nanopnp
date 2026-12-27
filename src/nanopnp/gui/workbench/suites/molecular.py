@@ -46,6 +46,7 @@ from nanopnp.gui.web.molview import (
     annotation,
     backbone,
     charged_keys,
+    drawn_stamp,
     extent_a,
     frame_count,
     group_keys,
@@ -399,20 +400,23 @@ class MolecularSide:
                     leads_to=to_build(shown, f"{NAME}:prepare"),
                     drop=self.drop(shown),
                 )
-            # The viewer keeps what it read from an address, so a rebuilt structure takes a new one.
-            stamp = structure_stamp(shown) if placed is None else source_stamp(placed[0])
-            structure_url = _file_url(
-                shown.name, "structure" if placed is None else "source", v=stamp
-            )
             count = frame_count(shown) if placed is None else 1
             frames = (
                 range(min(count, OVERLAY_MOST))
                 if look["overlay"] and placed is None
                 else (max(0, min(int(look["frame"]), count - 1)),)
             )
+            # The camera is kept while the first frame stands, whichever frame is drawn.
+            framing = structure_stamp(shown) if placed is None else source_stamp(placed[0])
+            # The viewer keeps what it read from an address, so a structure rebuilt, in any frame
+            # drawn, takes a new one.
+            stamp = drawn_stamp(shown, frames) if placed is None else framing
+            structure_url = _file_url(
+                shown.name, "structure" if placed is None else "source", v=stamp
+            )
             layers = shown.project.models.layers(shown.name)
             colours = self.colours(
-                shown, look, [layer.colour for layer in layers], stamp, positive=positive
+                shown, look, [layer.colour for layer in layers], framing, positive=positive
             )
             membrane = shown.membrane()[0]
             document = scene(
@@ -452,7 +456,7 @@ class MolecularSide:
                 switches=[{"id": "cut", "label": "Cut", "on": bool(look["clip"]), "icon": "clip"}],
                 switch=f"{NAME}/switch",
                 context=where,
-                framing=stamp,
+                framing=framing,
                 axis=extent_a(shown),
             )
 

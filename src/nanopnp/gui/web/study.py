@@ -19,6 +19,7 @@ import yaml
 from pydantic import TypeAdapter, ValidationError
 
 from nanopnp.api.project.studies import Preflight, StudyValue, described
+from nanopnp.core import paths
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import (
     InvalidValueError,
@@ -1244,11 +1245,11 @@ def planned(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Planned:
     """Return the study's sweep planned, with its forecast, built once while nothing it reads moves.
 
     The plan is kept by project and study while the texts of the sweep's file, the study's and
-    its three models' and the stamps of the input files the case names and of the CSVs the sweep
-    names stand. Its forecast is kept with it while ``ended``, the count of the queue's ended
-    entries, which may have filled the store the forecast reads, and ``cleaned``, how often that
-    store was cleaned, stand too. It takes as long as the sweep is large: :func:`planned_so_far`
-    does not.
+    its three models' and the stamps of the input files the case names, of the installed
+    correction files and of the CSVs the sweep names stand. Its forecast is kept with it while
+    ``ended``, the count of the queue's ended entries, which may have filled the store the
+    forecast reads, and ``cleaned``, how often that store was cleaned, stand too. It takes as long
+    as the sweep is large: :func:`planned_so_far` does not.
     """
     return _planned(model, ended, cleaned)
 
@@ -1328,7 +1329,10 @@ def _plan_basis(model: StudyModel) -> Hashable:
 def _input_stamps(model: StudyModel) -> tuple[Hashable, ...]:
     case = model.case()
     base = model.project.root if case is None or case.source.base is None else case.source.base
-    return tuple(stamp_of(base / file) for file in input_paths(case or {}).values())
+    named = [base / file for file in input_paths(case or {}).values()]
+    # Every installed correction file, since the case names one by its name and a sweep may vary it.
+    installed = sorted(paths.CORRECTIONS_DIR.glob("*.yaml"))
+    return tuple((file, stamp_of(file)) for file in (*named, *installed))
 
 
 # The work that ``make`` does of ``given``, given up where the files it read moved meanwhile: its
