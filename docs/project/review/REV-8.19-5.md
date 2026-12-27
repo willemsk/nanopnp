@@ -1,0 +1,28 @@
+---
+id: REV-8.19-5
+title: Views laid side by side on a wide page stay side by side when it is zoomed to 320 px
+area: interface
+severity: low
+status: open
+ruling: 'none; found by the criteria''s walk of WP8.19''s item 54; its item 55 puts the status to a ruling'
+---
+
+# REV-8.19-5: views laid side by side stay side by side at 320 px
+
+*Area:* interface. *Severity:* low. *Found:* the walk of WCAG 2.2's criteria at WP8.19's item 54
+([the walk](../../design/audit/wp8.19-criteria.md)), on 27 December 2026. It is older than WP8.19.
+
+Under 640 px a tool opens the views that it names beside another as tabs of one area (RUL-8.09-4). A layout made on a
+wide page keeps its areas when the page is then made narrow, as a zoom to 400 % does. Meso's *Structure* and *Map* are
+then each about 150 px wide, and so is each of Analysis' four tiles. A strip's buttons take four rows there, a molecule
+is left with no height, a table shows one column and a half, and the plot of a run's steps loses the ends of its
+numbers.
+
+Nothing is lost. The page is 320 px wide, a table and a map's key scroll in their own box, and *Maximise* in the menu of
+an area gives its view the whole width. So no criterion fails, but the views are of little use until it is pressed. A plot whose key has many entries, as
+Electrolyte's, keeps some 35 px for its curves even at the whole width of 320 px. Its table holds the numbers.
+
+*Recommendation:* in the stacked frame (WB-73) lay the areas one under another, and put the wide page's arrangement back
+once the page is wide again. `web/src/platform/workspace.ts` holds the whole arrangement in the same way while an area is
+maximised. What a view opened, closed or moved meanwhile does to the kept arrangement has to be settled first, which is
+why it was not built at the close. A key of many entries would then stand under its plot, as a map's does (WB-159).

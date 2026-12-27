@@ -1,7 +1,7 @@
 // VER-103 (f), (k), (u) and (x), VER-118 (p) and VER-125 (i), on the page's side: the shared plot over the gallery's recorded
 // scenes.
 
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, onTestFinished, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { PlotScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
@@ -226,6 +226,58 @@ test("test_ver125_o_a_rules_words_are_whole_beside_its_line_and_left_of_one_near
   const far = await standing(low + 0.98 * (high - low));
   expect(far.whole).toBe(true);
   expect(far.text.right).toBeLessThanOrEqual(far.line.right + 1);
+});
+
+test("test_ver125_o_a_low_panels_long_title_folds_and_stays_on_the_plot_under_the_text_spacing", async () => {
+  // *potential φ, section average (mV)* over a panel 170 px high lost its unit at 1440 px, and more at 200 %.
+  const title = "potential φ, section average (mV)";
+  sceneOf(CUT).panels[0].y.label = title;
+  const style = document.createElement("style");
+  style.textContent = "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }";
+  document.head.append(style);
+  onTestFinished(() => style.remove());
+  const view = await mountView(
+    "views:plot",
+    { source: "gallery/cut", quantity: "potential", cut: "c1" },
+    answers,
+    [640, 300],
+  );
+  const drawn = one<SVGElement>(view, ".g-ytitle text");
+  expect([...drawn.querySelectorAll("tspan.line")].map((each) => each.textContent).join(" ")).toBe(title);
+  const [words, sheet] = [drawn, one<SVGElement>(view, ".main-svg")].map((each) => each.getBoundingClientRect());
+  for (const side of ["top", "left"] as const) expect(words[side]).toBeGreaterThanOrEqual(sheet[side]);
+  expect(words.bottom).toBeLessThanOrEqual(sheet.bottom);
+});
+
+test("test_ver125_o_a_view_lower_than_its_panels_scrolls_to_them_and_to_the_notes", async () => {
+  // At 320 px the notes left a section plot's two panels some 40 px each, one's title over the other's.
+  const scene = sceneOf(CUT);
+  scene.panels.push(structuredClone(scene.panels[0]));
+  scene.series.push({ ...structuredClone(scene.series[0]), panel: 1 });
+  scene.notes = ["The current is read through sections between the membrane's faces. ".repeat(4)];
+  const view = await mountView(
+    "views:plot",
+    { source: "gallery/cut", quantity: "potential", cut: "c1" },
+    answers,
+    [300, 380],
+  );
+  expect(one(view, ".np-views-chart").clientHeight).toBeGreaterThanOrEqual(2 * 180);
+  const body = one(view, ".np-views-body");
+  body.scrollTop = body.scrollHeight;
+  const [notes, edge] = [one(view, ".np-views-notes"), body].map((each) => each.getBoundingClientRect());
+  expect(notes.bottom).toBeLessThanOrEqual(edge.bottom + 1);
+  expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth);
+  // The key of one entry stands over its panel, which keeps the width; no axis's title lies on its numbers.
+  for (const [n, axis] of ["y", "y2"].entries()) {
+    const title = one<SVGElement>(view, `.g-${axis}title text`).getBoundingClientRect();
+    const numbers = all<SVGElement>(view, `.${axis}tick text`);
+    expect(numbers.length).toBeGreaterThan(0);
+    for (const each of numbers) expect(each.getBoundingClientRect().left).toBeGreaterThanOrEqual(title.right - 1);
+    const key = one<SVGElement>(view, `.legend${n === 0 ? "" : n + 1}`).getBoundingClientRect();
+    const panel = all<SVGElement>(view, ".draglayer .nsewdrag")[n].getBoundingClientRect();
+    expect(key.bottom).toBeLessThanOrEqual(panel.top + 6);
+    expect(panel.width).toBeGreaterThan(120);
+  }
 });
 
 test("test_ver125_o_an_axis_writes_a_power_of_ten_and_its_boxes_hold_their_unit_beside_them", async () => {

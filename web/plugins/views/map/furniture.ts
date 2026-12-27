@@ -118,6 +118,8 @@ const NARROW = 320;
 // The room below a narrow map for its bars, legends and notes, stacked: the bar's title, strip and
 // ends' texts, an end wrapped on two lines, then a note of three lines.
 const BELOW = 144;
+// Under a plot narrower than this the bars and the key take the map's whole width: a name had 54 px and was cut.
+const BELOW_LEAST = 160;
 // The least height a bar beside the plot is given, its ends' buttons in it, and the gap between its numbers and title.
 const BAR_LEAST = 80;
 const TITLE_GAP = 4;
@@ -175,8 +177,9 @@ export function layout(
       width: Math.max(0, width - MARGIN.left - MARGIN.right - right),
       height: Math.max(0, height - MARGIN.top - MARGIN.bottom - under),
     };
+    const inset = plot.width < BELOW_LEAST ? MARGIN.right : MARGIN.left;
     const box = below
-      ? { left: MARGIN.left, top: height - BELOW, width: plot.width, height: BELOW }
+      ? { left: inset, top: height - BELOW, width: Math.max(0, width - inset - MARGIN.right), height: BELOW }
       : { left: width - right, top: MARGIN.top, width: room, height: plot.height };
     return {
       plot,

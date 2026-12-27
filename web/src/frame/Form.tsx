@@ -583,12 +583,11 @@ function Control({
             {/* The box shows the choice's label alone: a held choice's reason stands in the list, and its
                 words in the box were not the box's name (WCAG 2.2 2.5.3). */}
             <SelectValue>
-              {({ isPlaceholder, defaultChildren }) =>
-                isPlaceholder
-                  ? defaultChildren
-                  : ((field.choices ?? []).find((choice) => choice.value === String(field.value))?.label ??
-                    defaultChildren)
-              }
+              {({ isPlaceholder, defaultChildren }) => {
+                const label = (field.choices ?? []).find((choice) => choice.value === String(field.value))?.label;
+                // A label the box cuts short is whole in its tooltip, as a name in the tree is.
+                return isPlaceholder || label === undefined ? defaultChildren : <span title={label}>{label}</span>;
+              }}
             </SelectValue>
             <span aria-hidden="true">▾</span>
           </Button>

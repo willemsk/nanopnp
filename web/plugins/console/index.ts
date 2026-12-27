@@ -210,9 +210,17 @@ class ConsoleView {
     });
     this.interrupt.addEventListener("click", () => void this.interrupted());
     this.restart.addEventListener("click", () => void this.restarted());
+    let width = 0;
+    const widened = new ResizeObserver(() => {
+      if (this.box.clientWidth === width) return;
+      width = this.box.clientWidth;
+      this.fit();
+    });
+    widened.observe(this.box);
     this.stops.push(
       workbench.server.stream(CHANNEL, (data) => this.heard(data as Said)),
       workbench.server.on("frame:project", () => void this.read()),
+      () => widened.disconnect(),
     );
     this.drawState();
     void this.read();
@@ -410,6 +418,9 @@ class ConsoleView {
   /** Fit the box to its lines, up to `BOX_LINES`, and colour its text in the shade under it. */
   private fit(): void {
     this.box.rows = Math.min(BOX_LINES, Math.max(1, this.box.value.split("\n").length));
+    // Empty, it shows how it is used, which a narrow page wraps: the box is as high as those lines.
+    const cut = (): boolean => this.box.value === "" && this.box.scrollHeight > this.box.clientHeight + 1;
+    while (cut() && this.box.rows < BOX_LINES) this.box.rows += 1;
     // A last empty line is drawn by the shade too, so that its height is the box's.
     const text = this.box.value.endsWith("\n") ? `${this.box.value}\u200b` : this.box.value;
     this.shade.replaceChildren(...highlighted(text));

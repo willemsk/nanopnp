@@ -141,7 +141,11 @@
   min-height: 0;
   margin: 0;
 }
-/* Below a narrow map the bar spans the plot's width, the notes under it. */
+/* Below a narrow map the bar spans the plot's width, the notes under it, and what the room does not hold scrolls. */
+.np-map-column-below {
+  overflow-y: auto;
+  pointer-events: auto;
+}
 .np-map-column-below .np-map-bar {
   flex: none;
 }

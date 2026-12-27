@@ -101,6 +101,12 @@ function extent(values: (number | null)[]): [number, number] | null {
 /** A band label's width per character and the room kept between two labels, in CSS pixels. */
 const LABEL_CHAR_PX = 7;
 const LABEL_GAP_PX = 6;
+/** The length a character of an axis's title is given, in CSS pixels, under WCAG 2.2's text spacing (1.4.12) too. */
+const TITLE_CHAR_PX = 9;
+/** The least height a panel is given, in CSS pixels: a view lower than its panels and its notes scrolls. */
+const PANEL_LEAST_PX = 180;
+/** Narrower than this, in CSS pixels, a plot has a key of one entry a panel over the panels: beside them it halved them. */
+const NARROW_PX = 360;
 /** The width a key beside the plot takes, at most, in CSS pixels. */
 const KEY_PX = 140;
 
@@ -159,9 +165,22 @@ function colours(): Colours {
   };
 }
 
+/** An axis's title in lines that `room` CSS pixels hold: a long one on one line left a low panel's plot at both ends. */
+function folded(title: string, room: number): string {
+  const most = Math.max(1, Math.floor(room / TITLE_CHAR_PX));
+  const lines: string[] = [];
+  for (const word of title.split(" ")) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && last.length + 1 + word.length <= most) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines.join("<br>");
+}
+
 /**
  * One axis's layout: a square-root axis plots the root, ticked at the roots in the axis's own values. `kept` is the
- * range the user zoomed or typed, in the axis's own values, which stands over the scene's.
+ * range the user zoomed or typed, in the axis's own values, which stands over the scene's; `room` is the length that
+ * the title has.
  */
 function axisLayout(
   own: PlotAxis,
@@ -169,10 +188,11 @@ function axisLayout(
   ink: string,
   grid: string,
   kept: [number, number] | undefined,
+  room: number,
 ): Record<string, unknown> {
   const axis: PlotAxis = kept === undefined ? own : { ...own, range: kept };
   const base: Record<string, unknown> = {
-    title: { text: axis.label, standoff: NAME_GAP_PX },
+    title: { text: folded(axis.label, room), standoff: NAME_GAP_PX },
     color: ink,
     gridcolor: grid,
     linecolor: ink,
@@ -328,7 +348,8 @@ function figure(
   const shapes: Record<string, unknown>[] = [];
   const keys = keyed.reduce((count, each) => count + each.size, 0) > 1;
   // A key above its panel, in one row, leaves the curves the panel's whole width.
-  const above = scene.key === "above";
+  const lifted = width < NARROW_PX && keyed.every((each) => each.size <= 1);
+  const above = scene.key === "above" || lifted;
   const labelled = bandLabels(scene, width, keys && !above, over.ranges);
   const annotations: Record<string, unknown>[] = [];
   for (const [at, band] of scene.bands.entries()) {
@@ -432,10 +453,11 @@ function figure(
       });
     }
   }
+  const top = annotations.length > 0 || (lifted && keys) ? BANDED_TOP_PX : MARGIN.t;
   const layout: Record<string, unknown> = {
     width,
     height,
-    margin: { ...MARGIN, ...(annotations.length > 0 ? { t: BANDED_TOP_PX } : {}) },
+    margin: { ...MARGIN, t: top },
     annotations,
     paper_bgcolor: background,
     plot_bgcolor: background,
@@ -448,12 +470,14 @@ function figure(
     hovermode: "closest",
     shapes,
   };
-  // The panels stand one above the other, a gap of 0.3 of a panel's height between them; each key stands at
-  // the top of its panel, on its right, or over its top in one row where the scene puts it above.
-  const tall = 1 / (panels.length + PANEL_GAP * (panels.length - 1));
+  // The panels stand one above the other, a gap of 0.3 of a panel's height between them, or of twice that where a
+  // narrow plot's keys stand in it. Each key stands at the top of its panel, on its right, or over its top in one row
+  // where the scene puts it above or the plot is narrow.
+  const gap = lifted && keys ? 2 * PANEL_GAP : PANEL_GAP;
+  const tall = 1 / (panels.length + gap * (panels.length - 1));
   panels.forEach((panel, index) => {
     const mine = scene.series.filter((each) => each.panel === index);
-    const top = 1 - index * tall * (1 + PANEL_GAP);
+    const head = 1 - index * tall * (1 + gap);
     const end = suffix(index);
     layout[`xaxis${end}`] = {
       ...axisLayout(
@@ -462,6 +486,7 @@ function figure(
         ink,
         grid,
         over.ranges[`xaxis${end}`],
+        Number.POSITIVE_INFINITY,
       ),
       anchor: `y${end}`,
     };
@@ -472,17 +497,18 @@ function figure(
         ink,
         grid,
         over.ranges[`yaxis${end}`],
+        tall * (height - top - MARGIN.b),
       ),
       anchor: `x${end}`,
-      domain: [Math.max(0, top - tall), top],
+      domain: [Math.max(0, head - tall), head],
     };
     layout[`legend${end}`] = {
       // A click hides or shows the entry's series, a double click shows it alone (WB-85).
       itemclick: "toggle",
       itemdoubleclick: "toggleothers",
       ...(above
-        ? { orientation: "h", x: 0, xanchor: "left", y: top, yanchor: "bottom" }
-        : { x: 1.02, xanchor: "left", y: top, yanchor: "top" }),
+        ? { orientation: "h", x: 0, xanchor: "left", y: head, yanchor: "bottom" }
+        : { x: 1.02, xanchor: "left", y: head, yanchor: "top" }),
     };
   });
   return { data: data as unknown as Data[], layout: layout as Partial<Layout> };
@@ -668,6 +694,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const draw = () => {
     if (!scene) return;
     const shownScene = scene;
+    chart.style.minHeight = `${PANEL_LEAST_PX * Math.max(1, scene.panels.length)}px`;
     const width = chart.clientWidth || 640;
     const height = chart.clientHeight || 360;
     size = { width, height };

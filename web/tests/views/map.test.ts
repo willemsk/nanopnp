@@ -1178,6 +1178,38 @@ test("test_ver103_ab_a_key_stands_under_a_map_limited_by_its_width_and_beside_on
   expect(one(view, KEY).closest(".np-map-column")).not.toBeNull();
 });
 
+test("test_ver103_ab_under_a_map_half_a_320_px_page_wide_the_keys_names_are_whole_and_the_rest_scrolls", async () => {
+  // Beside another view on such a page the map is 134 px wide: its key took the plot's 54 px, cut there with no scroll.
+  furnished(2);
+  const view = await potential([150, 560]);
+  await eventually(() => below(view)).toBe(true);
+  await settled(view);
+  const column = one(view, ".np-map-column");
+  const edge = column.getBoundingClientRect();
+  for (const name of all(view, `${KEY} li span:last-child`)) {
+    const { left, right } = name.getBoundingClientRect();
+    expect(left).toBeGreaterThanOrEqual(edge.left);
+    expect(right).toBeLessThanOrEqual(edge.right);
+  }
+  expect(column.scrollHeight).toBeGreaterThan(column.clientHeight);
+  column.scrollTop = column.scrollHeight;
+  const last = one(view, ".np-map-foot > :last-child").getBoundingClientRect();
+  expect(last.bottom).toBeLessThanOrEqual(edge.bottom + 1);
+});
+
+test("test_ver103_ab_a_chooser_of_a_long_name_widens_no_view_past_its_edge", async () => {
+  const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  const label = "Shown: charged-tube, +50 mV, 05:35:24";
+  const chooser = { id: "run", label: "Data", value: "a", choices: [{ value: "a", label }], write: "run" };
+  const scene = { ...structuredClone(head), choosers: [{ ...chooser, context: {}, key: "run" }] };
+  answers["gallery/field?quantity=potential"] = { head: scene as unknown as Arrays["head"], arrays };
+  const view = await potential([260, 640]);
+  await eventually(() => all(view, ".np-views-chooser select").length).toBeGreaterThan(0);
+  await settled(view);
+  const strip = one(view, ".np-views-choosers");
+  expect(strip.scrollWidth).toBeLessThanOrEqual(strip.clientWidth);
+});
+
 test("test_ver103_ab_a_maps_only_bar_hidden_and_shown_again_stands_beside_the_plot_as_before", async () => {
   const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
   const scene = structuredClone(head) as unknown as MapHead;

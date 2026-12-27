@@ -10,8 +10,10 @@ import {
   all,
   anyModel,
   areas,
+  button,
   drawn,
   eventually,
+  FORM,
   first,
   focused,
   focusedField,
@@ -297,6 +299,94 @@ test("test_ver102_q_at_700_the_frame_stacks_with_no_drawer", async () => {
   expect(all("[data-drawer]")).toEqual([]);
   // The views' dock keeps its old width until its `ResizeObserver` hears of the new one.
   await eventually(() => document.documentElement.scrollWidth).toBeLessThanOrEqual(700);
+});
+
+/** Open a view of the test's own, named `name`. */
+async function openOwn(name: string): Promise<void> {
+  const mount = (element: HTMLElement): ViewHandle => {
+    element.innerHTML = `<div data-own="${name}">${name}</div>`;
+    return { dispose: () => element.replaceChildren() };
+  };
+  onTestFinished(workspace.register({ kind: `own:${name}`, title: () => name, mount }, "own"));
+  workspace.open(`own:${name}`, {});
+  await found(`[data-own='${name}']`);
+}
+
+test("test_ver102_q_stacked_each_area_under_another_adds_its_own_height", async () => {
+  // Two areas shared the height of one, and a map kept 40 px of it at 320 px wide and at 200 % (WCAG 2.2 1.4.4).
+  await window_.viewport(700, 450);
+  await openOwn("over");
+  const height = () => region("views")?.getBoundingClientRect().height ?? 0;
+  await eventually(height).toBe(480);
+  await openOwn("under");
+  await page.execute("workspace:split-down");
+  await eventually(() => groups().length).toBe(2);
+  await eventually(height).toBe(960);
+  expect(Math.min(...(await areas(page)).map((each) => each.height))).toBeGreaterThan(400);
+  await page.execute("workspace:maximise");
+  await eventually(height).toBe(480);
+  await page.execute("workspace:maximise");
+  await eventually(height).toBe(960);
+});
+
+/** How far `box` cuts, at its left or its top, the ring that stands 4 px out from a control, scrolled to its start. */
+const ringCut = (control: HTMLElement, box: HTMLElement): number => {
+  const [c, b] = [control.getBoundingClientRect(), box.getBoundingClientRect()];
+  return Math.max(b.left + box.clientLeft - box.scrollLeft - (c.left - 4), b.top - box.scrollTop - (c.top - 4));
+};
+
+test.each([[1280, 800] as const, [320, 256] as const])(
+  "test_ver102_q_at_%s_by_%s_the_settings_cut_no_controls_ring",
+  async (wide, high) => {
+    await window_.viewport(wide, high);
+    await page.execute("app:settings");
+    const search = (await found(".np-SettingsNav input")) as HTMLElement;
+    const boxes = () =>
+      all(".np-SettingsNav, .np-SettingsBody, .np-SettingsBody > .np-SheetBody").filter(
+        (each) => getComputedStyle(each).overflowX !== "visible",
+      );
+    const cut = () =>
+      [search, ...all(".np-SettingsBody button").filter((each) => each.offsetWidth > 1)].flatMap((control) =>
+        boxes()
+          .filter((box) => box.contains(control))
+          .map((box) => ringCut(control, box)),
+      );
+    await eventually(() => cut().length).toBeGreaterThan(5);
+    expect(Math.max(...cut())).toBeLessThanOrEqual(0.01);
+  },
+);
+
+test("test_ver102_q_the_changed_values_table_lengthens_no_page", async () => {
+  // The heads a reader alone hears were placed in the page, which scrolled some 400 px past its end at 320 px.
+  await page.execute("app:show-changes");
+  await button("Table", "[data-region='bottom']");
+  await found("[data-region='bottom'] table");
+  await eventually(() => document.documentElement.scrollHeight).toBe(800);
+});
+
+test("test_ver115_l_the_consoles_empty_box_is_as_high_as_the_words_it_shows", async () => {
+  // At 320 px the words that say how a new line starts ran onto a second line, which the box of one line hid.
+  const state = { started: true, prompt: "ipython", running: false };
+  page.answers["console/lines?after=0"] = { root: "charged-tube", lines: [], state };
+  await page.execute("app:show-bottom", { tab: "console:console" });
+  const box = (await found(".np-console-box")) as HTMLTextAreaElement;
+  await eventually(() => box.disabled).toBe(false);
+  await eventually(() => box.rows).toBe(1);
+  await window_.viewport(320, 800);
+  await eventually(() => box.rows).toBeGreaterThan(1);
+  await eventually(() => box.scrollHeight - box.clientHeight).toBeLessThanOrEqual(1);
+  await window_.viewport(1280, 800);
+  await eventually(() => box.rows).toBe(1);
+});
+
+test("test_ver102_q_a_choice_cut_short_in_its_box_is_whole_in_its_tooltip", async () => {
+  const label = "As in the settings (Positive blue, negative red)";
+  const form = structuredClone(page.answers[FORM]) as Form;
+  const mode = form.sections.flatMap((each) => each.fields).find((each) => each.id === "panes.mode");
+  Object.assign(mode ?? {}, { choices: [{ value: "a", label, held: null }] });
+  page.answers[FORM] = form;
+  page.changed("panes:form");
+  await eventually(() => first("[data-field='panes.mode'] .np-SelectButton [title]").title).toBe(label);
 });
 
 /** A view with a form of its own, whose one section folds, beside a view with none, the active one: each takes focus. */

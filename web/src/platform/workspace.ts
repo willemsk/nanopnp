@@ -10,7 +10,7 @@
 import { MessageLoop } from "@lumino/messaging";
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Drawing, Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
-import { Dock, restoreTree, type SavedArea, saveTree } from "./dock";
+import { Dock, restoreTree, rowsOf, type SavedArea, saveTree } from "./dock";
 import { state } from "./state";
 import { reasonOf } from "./words";
 
@@ -723,6 +723,11 @@ export const workspace = {
   onLayout(listener: () => void): () => void {
     layoutListeners.add(listener);
     return () => void layoutListeners.delete(listener);
+  },
+
+  /** How many areas stand one under the other, by which a page that scrolls gives the view area its height. */
+  rows(): number {
+    return rowsOf(dock.saveLayout().main);
   },
 
   /** Whether the active view shares its area with another view, which a split leaves there. */

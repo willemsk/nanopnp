@@ -507,6 +507,13 @@ function sharesOf(area: DockLayout.AreaConfig | null): number[][] {
   return area?.type === "split-area" ? [area.sizes, ...area.children.flatMap(sharesOf)] : [];
 }
 
+/** How many areas stand one under the other where the dock is split the most: 1 for one area, or for none. */
+export function rowsOf(area: DockLayout.AreaConfig | null): number {
+  if (area?.type !== "split-area") return 1;
+  const rows = area.children.map(rowsOf);
+  return area.orientation === "vertical" ? rows.reduce((sum, each) => sum + each, 0) : Math.max(1, ...rows);
+}
+
 /** Write the dock's layout as the saved tree, each widget named by `idOf`; null where it holds none. */
 export function saveTree(dock: DockPanel, idOf: (widget: Widget) => string | null): SavedArea | null {
   const walk = (area: DockLayout.AreaConfig): SavedArea | null => {
