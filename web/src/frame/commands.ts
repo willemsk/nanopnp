@@ -695,7 +695,7 @@ const APP: Command[] = [
       if (store.get().dialog === "view") store.set({ dialog: null, viewing: null });
     },
   },
-  // The browser's own chord for its history: in the workbench it walks the tab's places, and a text box keeps it.
+  // The browser's own chord for its history: in the workbench it walks the tab's places, and a box typed in keeps it.
   {
     id: "app:back",
     label: "Back",

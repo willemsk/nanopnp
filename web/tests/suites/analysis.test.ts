@@ -260,6 +260,21 @@ test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_giv
   await eventually(frame).toEqual(start);
 });
 
+test("test_ver120_i_a_press_from_one_tile_to_another_is_no_place_that_back_returns_to", { tags: ["ci"] }, async () => {
+  await page.execute("analysis:lay-out-tiles", { asked: true });
+  await eventually(() => (page.state().boxes as unknown[]).length).toBe(4);
+  await page.quiet();
+  const { trail, activeView } = page.state();
+  const values = opened().find((view) => view.includes("quantities")) as string;
+  for (const view of [values, activeView as string, values]) {
+    const panel = all("[data-view-id]").find((each) => each.dataset.viewId === view);
+    await pressed(`[role='tab'][aria-controls='${panel?.id}']`);
+    await eventually(() => page.state().activeView).toBe(view);
+    await page.quiet();
+  }
+  expect(page.state().trail).toBe(trail);
+});
+
 test("test_ver112_i_with_the_tree_folded_no_strip_stands_and_analysis_carries_no_count", async () => {
   await page.execute("app:toggle-rail");
   await eventually(() => frame().rail_folded).toBe(true);

@@ -421,6 +421,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // one layout alone would lay the map out for ever.
   let content = UNMEASURED;
   let refits = 0;
+  // A scene, a layer or a theme may bring other content: it is measured anew, from the first guess where nothing stood
+  // beside the plot, for which no room is kept to measure it in.
+  const remeasure = (): void => {
+    refits = 0;
+    if (content.bars <= 0 && content.key <= 0) content = UNMEASURED;
+  };
 
   const shown = (id: string): boolean =>
     kept.layers?.[id] ?? scene?.head.layers.find((each) => each.id === id)?.shown ?? true;
@@ -1749,6 +1755,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     keep();
     drawing.show(id, value && reshaping?.layer !== id);
     if (scene) {
+      remeasure();
       place();
       schedule();
     }
@@ -1962,6 +1969,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const moved = windowBefore?.some((each, k) => each !== found.head.window_nm[k]) === true;
       // A map mounted linked keeps the shared camera its pin applied rather than fitting over it.
       const shared = first && camera !== null && isPinned(context.id);
+      remeasure();
       place();
       if ((first && !shared) || (fitted && moved)) fit();
       schedule();
@@ -1985,6 +1993,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const stopTheme = workbench.state.on("theme", () => {
     look = lookOf(root, workbench.state.theme());
     drawing.restyle(look);
+    remeasure();
     schedule();
   });
   const observer = new ResizeObserver(() => {

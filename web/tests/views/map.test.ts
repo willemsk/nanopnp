@@ -1178,6 +1178,29 @@ test("test_ver103_ab_a_key_stands_under_a_map_limited_by_its_width_and_beside_on
   expect(one(view, KEY).closest(".np-map-column")).not.toBeNull();
 });
 
+test("test_ver103_ab_a_maps_only_bar_hidden_and_shown_again_stands_beside_the_plot_as_before", async () => {
+  const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  const scene = structuredClone(head) as unknown as MapHead;
+  scene.layers = scene.layers.filter((layer) => "bar" in layer && layer.bar);
+  scene.notes = [];
+  answers["gallery/field?quantity=potential"] = { head: scene as unknown as Arrays["head"], arrays };
+  const view = await potential();
+  const { plot } = await settled(view);
+  const layer = (): Field => {
+    const found = view.handle.properties?.().sections.flatMap((each) => each.fields);
+    const field = found?.find((each) => each.id === `layer:${scene.layers[0].id}`);
+    if (field === undefined) throw new Error("the map lists no layer");
+    return field;
+  };
+  await layer().set?.(false);
+  await eventually(() => all(view, ".np-map-bar").length).toBe(0);
+  await eventually(() => probe(view).plot.width).toBeGreaterThan(plot.width);
+  await settled(view);
+  await layer().set?.(true);
+  await eventually(() => all(view, ".np-map-bar").filter((each) => each.checkVisibility()).length).toBe(1);
+  await eventually(() => probe(view).plot).toEqual(plot);
+});
+
 test("test_ver103_ab_a_level_lines_height_stands_on_the_plot_and_covers_no_other", async () => {
   furnished(2);
   const view = await potential([560, 900]);

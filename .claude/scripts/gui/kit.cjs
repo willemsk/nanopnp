@@ -939,7 +939,7 @@ function frameSnap() {
   const states = Object.fromEntries([...document.querySelectorAll("[data-tool-row][data-state]")].map((e) => [e.dataset.toolRow, e.dataset.state]));
   const fields = Object.fromEntries(
     [...document.querySelectorAll(`${form} [data-field]`)].map((e) => {
-      const input = e.querySelector("input:not([type=file])");
+      const input = e.querySelector("input:not([type=file]), textarea");
       const shownValue = input ? (input.type === "checkbox" ? String(input.checked) : input.value) : (e.querySelector(".np-SelectButton > :first-child")?.textContent?.trim() ?? null);
       return [e.dataset.field, shownValue];
     }),

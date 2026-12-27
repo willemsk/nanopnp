@@ -1,9 +1,10 @@
 // Where the tab stands, and the way back (WB-133). A place is the suite shown, the study the tree unfolds, the item
 // selected, the tool its form shows and the view in front. Each change of one of the first four, by whatever route,
 // puts the place before it on a trail that *Back* walks, and so does a step between a view that shows no item, as the
-// project map, and an item's; another tab of the same views is no place. The tab keeps its place and its trail for each
-// project, so that a reload keeps them.
+// project map, and an item's, unless the two stand side by side; another tab of the same views is no place. The tab
+// keeps its place and its trail for each project, so that a reload keeps them.
 
+import { onMac } from "../platform/commands";
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
@@ -11,9 +12,6 @@ import { isNode, treebox } from "../platform/trees";
 import { parseViewId, workspace } from "../platform/workspace";
 import { selectItem, shownTool } from "./commands";
 import { type Place, store } from "./store";
-
-/** Whether the page runs on macOS, where Alt+Left moves a text box's caret and leaves no page. */
-const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** How many places the trail keeps. */
 const TRAIL = 50;
@@ -86,9 +84,15 @@ function placeNow(): Place {
 /** The item a view shows; null where it shows none, as the project map. */
 const itemOf = (view: string): string | null => parseViewId(view).subject.item ?? null;
 
-/** Whether one place shows an item's view and the other a view of none; a place with no view yet differs from neither. */
-const apart = (a: Place, b: Place): boolean =>
-  Boolean(a.view && b.view) && (itemOf(a.view ?? "") === null) !== (itemOf(b.view ?? "") === null);
+/**
+ * Whether one place shows an item's view and the other a view of none, the two not in sight together, as two of
+ * Analysis' tiles are; a place with no view yet differs from neither.
+ */
+function apart({ view: a }: Place, { view: b }: Place): boolean {
+  if (!a || !b || (itemOf(a) === null) === (itemOf(b) === null)) return false;
+  const inSight = workspace.groups().map((group) => group.active);
+  return !(inSight.includes(a) && inSight.includes(b));
+}
 
 const same = (a: Place, b: Place): boolean =>
   a.suite === b.suite && a.study === b.study && a.item === b.item && a.tool === b.tool && !apart(a, b);
@@ -181,9 +185,10 @@ export function trackPlaces(): void {
   state.on("selection", note);
   toolbox.on(note);
   workspace.onProperties(note);
-  // Alt+Left where *Back* does not take it, in a box typed in or with no place left: the browser would leave the page.
+  // Alt+Left where *Back* does not take it, in a box typed in or with no place left: the browser would leave the page,
+  // but on macOS, where the chord moves a text box's caret.
   window.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowLeft" && event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey && !MAC)
+    if (event.key === "ArrowLeft" && event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey && !onMac())
       event.preventDefault();
   });
 }
