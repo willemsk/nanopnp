@@ -79,7 +79,8 @@ concentration. A correction's *Bulk* and *Wall* switches beside `none` are off a
 - **Variable names** lists each field's unit and a vector's components (such as `u_r, u_z`), and
   still lists the model's fields when the shown study is blocked, with a note saying why.
 - In **Exposed values**, you can type one end of a range alone; the other end stays open.
-- Each browser tab keeps its own pick, shown study, and *Show mesh* setting.
+- Each browser tab keeps its own pick, shown study, and *Show mesh* setting. A duplicated tab starts
+  from the defaults, and what you choose there leaves the original tab as it was.
 
 ## Values a form cannot use
 

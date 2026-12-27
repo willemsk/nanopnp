@@ -1,4 +1,5 @@
-// VER-126 (l): the guided route's layer over the charged tube's recorded project, whose study has all but its run.
+// VER-126 (l): the guided route's layer over the charged tube's recorded project, whose study has all but its run. And
+// VER-118 (l): the tab's id, as a reload, a duplicate and a page hidden or kept whole leave it.
 
 import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent, page as window_ } from "vitest/browser";
@@ -366,4 +367,39 @@ test("test_ver126_l_the_dimmed_page_keeps_the_contrast_of_its_text_and_its_contr
     expect(ratio("accent-ink", "accent"), theme).toBeGreaterThanOrEqual(4.5);
     for (const ground of ["panel", "bg"]) expect(ratio("control-edge", ground), theme).toBeGreaterThanOrEqual(3);
   }
+});
+
+test("test_ver118_l_a_copied_tab_takes_an_id_of_its_own_and_a_reloaded_one_keeps_its_own", async () => {
+  const [ID, MARK] = ["nanopnp/workbench/tab", "nanopnp/workbench/tab-live"];
+  const storage = window.sessionStorage;
+  const forget = (): void =>
+    [ID, MARK].forEach((key) => {
+      storage.removeItem(key);
+    });
+  forget();
+  onTestFinished(forget);
+  let loads = 0;
+  /** The id of a page that loads now: the module run again, as each page runs it. */
+  const loaded = async (): Promise<string> => {
+    loads += 1;
+    return (await import(/* @vite-ignore */ `/src/platform/tab.ts?load=${loads}`)).tabId;
+  };
+  const says = (event: string): void => void window.dispatchEvent(new PageTransitionEvent(event));
+  const id = await loaded();
+  expect([storage.getItem(ID), storage.getItem(MARK)]).toEqual([id, "1"]);
+  // The page lives, so its mark is set, and a page that starts from a copy of its storage is another tab.
+  const copy = await loaded();
+  expect(copy).not.toBe(id);
+  expect(storage.getItem(ID)).toBe(copy);
+  // A reload unloads the page first.
+  says("pagehide");
+  expect(storage.getItem(MARK)).toBeNull();
+  expect(await loaded()).toBe(copy);
+  // A page behind another tab lives on, and one that *Back* shows whole again lives again.
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(storage.getItem(MARK)).toBe("1");
+  says("pagehide");
+  says("pageshow");
+  expect(storage.getItem(MARK)).toBe("1");
+  expect(await loaded()).not.toBe(copy);
 });

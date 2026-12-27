@@ -535,8 +535,9 @@ as its first argument, exposing `context.project` (the open project or `None`) a
 `context.changed(topic)` to notify subscribed browser tabs (`workbench.server.on(topic, ...)`). Each
 call also carries `context.tab`, an id that the browser tab which sent it keeps for its lifetime (an
 empty string where none was sent), so a plugin can hold what each tab shows apart, as Physics holds
-each tab's pick, shown study and *Show mesh*. Use `workbench.server.heard()` to detect concurrent
-writes during an in-flight read.
+each tab's pick, shown study and *Show mesh*. A duplicated tab has an id of its own, and a tab
+whose page crashed gets a new one. Use `workbench.server.heard()` to detect concurrent writes
+during an in-flight read.
 
 Handlers return:
 - plain JSON-serialisable data (no `NaN` or `Infinity`);

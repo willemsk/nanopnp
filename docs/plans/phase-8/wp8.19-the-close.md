@@ -300,6 +300,12 @@ Facts at `4dd6cbfe`.
 - REV-8.24-1: the item's pointers are stale: its named test is a component test now
   (`web/tests/suites/analysis.test.ts`), and no browser test of the section exists.
 
+> **Outcome — items 29 to 33, where the build differs.** The tab's id moved into a module of its own,
+> `web/src/platform/tab.ts`, so that a test can load it as a second page does. The frame keeps its places and the route
+> in `state.shared`, by the project's folder itself, and the example plugin's list and Comment Mode's session are
+> preferences too. REV-8.16-6's number was lost; a Ctrl+Alt chord is left to the box (WB-70), so the fault needed the
+> user's own key, or macOS.
+
 **D10, the fixes of part 3.**
 
 - REV-8.28-2: `gallery/views.states.json` runs the macro `map-and-cut` for two states on one server, and the
@@ -706,10 +712,10 @@ without a root are under `src/nanopnp/`.
 - [x] 32. `web/src/platform/commands.ts` and `web/src/frame/Form.tsx`: the box typed in forgotten at a commit,
   with ADR-004's *Plugins*, VER-102 (t) and the three pages that describe it (D9; REV-8.22-2); done when
   `web/tests/frame/undo.test.ts` and `tests/gui/frame/test_gui_frame_undo.py` pass. **Executor:** main
-- [ ] 33. `web/src/platform/server.ts:tab`: a copied tab's own identifier, with VER-118 (l) and the guide's
+- [x] 33. `web/src/platform/server.ts:tab`: a copied tab's own identifier, with VER-118 (l) and the guide's
   sentence (D9; REV-8.27-1); done when `web/tests/frame/route.test.ts` and
   `tests/gui/frame/test_gui_frame.py` pass. **Executor:** main
-- [ ] 34. Compaction checkpoint. **Executor:** main
+- [x] 34. Compaction checkpoint. **Executor:** main
 - [ ] 35. `web/src/frame/Properties.tsx`: the status emptied, and the note's words (D9; REV-8.18-2,
   REV-8.32-2); done when `web/tests/frame/form.test.ts` and `web/tests/frame/project.test.ts` pass.
   **Executor:** main

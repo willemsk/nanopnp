@@ -3,8 +3,8 @@ id: REV-8.27-1
 title: A duplicated browser tab shares the original tab's pick, shown study and Show mesh
 area: interface
 severity: low
-status: open
-ruling: 'none; a doubt of WP8.27''s review, D13 as chosen'
+status: fixed
+ruling: none; WP8.19's item 33 (D9), with no message between tabs
 ---
 
 # REV-8.27-1: a duplicated browser tab shares the original tab's pick, shown study and Show mesh
@@ -18,3 +18,7 @@ apart needs the tabs to coordinate, such as a `BroadcastChannel` claim on load, 
 
 *Recommendation:* accept it as the plan's choice and say so in the guide's line on tabs, or give a later package the
 handshake.
+
+*Fixed:* WP8.19's item 33. A mark stands in the tab's session storage while its page lives (`web/src/platform/tab.ts`), so
+a page that finds it set at its load is a copy and takes an id of its own. A tab whose page ended by a crash, or was
+discarded by the browser, also takes a new one, and loses the three.
