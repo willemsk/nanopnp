@@ -252,47 +252,47 @@ def _check_no_repeats(points: np.ndarray) -> None:
 
 
 def _check_simple(points: np.ndarray) -> None:
+    import numpy as np
+
     count = len(points)
-    starts = points
-    ends = [points[(i + 1) % count] for i in range(count)]
+    ends = np.roll(points, -1, axis=0)
     for i in range(count):
-        for j in range(i + 1, count):
-            if j == i + 1 or (i == 0 and j == count - 1):
-                continue
-            if _segments_cross(starts[i], ends[i], starts[j], ends[j]):
-                raise ValueError(
-                    f"the loop is not simple: edge {i} from (r, z) = "
-                    f"({starts[i][0]:.6g}, {starts[i][1]:.6g}) crosses edge {j} from "
-                    f"({starts[j][0]:.6g}, {starts[j][1]:.6g}) nm"
-                )
+        # The edges after the next one, which shares a vertex; the last edge shares the first's.
+        later = slice(i + 2, count - 1 if i == 0 else count)
+        crossed = _segments_cross(points[i], ends[i], points[later], ends[later])
+        if bool(np.any(crossed)):
+            j = i + 2 + int(np.argmax(crossed))
+            raise ValueError(
+                f"the loop is not simple: edge {i} from (r, z) = "
+                f"({points[i][0]:.6g}, {points[i][1]:.6g}) crosses edge {j} from "
+                f"({points[j][0]:.6g}, {points[j][1]:.6g}) nm"
+            )
 
 
-def _orientation(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> float:
-    return float((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+def _orientation(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> np.ndarray:
+    found: np.ndarray = (b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (
+        b[..., 1] - a[..., 1]
+    ) * (c[..., 0] - a[..., 0])
+    return found
 
 
-def _segments_cross(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> bool:
+def _segments_cross(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> np.ndarray:
+    # One segment (a, b) against each of the segments (c, d), touching counted as crossing.
     d1, d2 = _orientation(c, d, a), _orientation(c, d, b)
     d3, d4 = _orientation(a, b, c), _orientation(a, b, d)
-    proper = (d1 > 0.0) != (d2 > 0.0) and (d3 > 0.0) != (d4 > 0.0)
-    if proper and 0.0 not in (d1, d2, d3, d4):
-        return True
-    for point, (start, end), cross in (
-        (a, (c, d), d1),
-        (b, (c, d), d2),
-        (c, (a, b), d3),
-        (d, (a, b), d4),
-    ):
-        if cross == 0.0 and _on_segment(start, end, point):
-            return True
-    return False
+    apart = (d1 != 0.0) & (d2 != 0.0) & (d3 != 0.0) & (d4 != 0.0)
+    crossed: np.ndarray = apart & ((d1 > 0.0) != (d2 > 0.0)) & ((d3 > 0.0) != (d4 > 0.0))
+    for point, start, end, turn in ((a, c, d, d1), (b, c, d, d2), (c, a, b, d3), (d, a, b, d4)):
+        crossed |= (turn == 0.0) & _on_segment(start, end, point)
+    return crossed
 
 
-def _on_segment(start: np.ndarray, end: np.ndarray, point: np.ndarray) -> bool:
-    return bool(
-        min(start[0], end[0]) <= point[0] <= max(start[0], end[0])
-        and min(start[1], end[1]) <= point[1] <= max(start[1], end[1])
-    )
+def _on_segment(start: np.ndarray, end: np.ndarray, point: np.ndarray) -> np.ndarray:
+    import numpy as np
+
+    inside = (np.minimum(start, end) <= point) & (point <= np.maximum(start, end))
+    found: np.ndarray = np.all(inside, axis=-1)
+    return found
 
 
 def load_profile(name_or_path: str | Path) -> PoreProfile:

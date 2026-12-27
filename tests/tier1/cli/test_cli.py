@@ -16,6 +16,7 @@ import pytest
 from nanopnp import Case, Session
 from nanopnp.cli import build_parser, main
 from nanopnp.core.errors import (
+    EXIT_CANCELLED,
     EXIT_CASE,
     EXIT_GATE,
     EXIT_OK,
@@ -236,6 +237,18 @@ def test_ver32_a_geometry_file_plots_and_a_structures_region_is_not_meshed(
         main(["mesh", str(region), "--out", str(tmp_path / "x.msh")])
     assert refused.value.code == EXIT_USAGE
     assert "structure" in capsys.readouterr().err
+
+
+def test_ver32_an_interrupted_command_says_so(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Ctrl-C carries no words, so the line ended after the command's name.
+    def interrupted(args: object) -> int:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("nanopnp.cli._env", interrupted)
+    assert main(["--env"]) == EXIT_CANCELLED
+    assert capsys.readouterr().err == "nanopnp --env: The command was interrupted.\n"
 
 
 @pytest.mark.parametrize("name", ["pore.vol", "pore"])

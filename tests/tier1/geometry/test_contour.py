@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import LinearRing, Point, Polygon, box
 
 from nanopnp import Case, Session
 from nanopnp.core.errors import InvalidValueError, refusal_of
@@ -38,6 +38,7 @@ from nanopnp.geometry.contour import (
 from nanopnp.geometry.probe import probe_radius_profile
 from nanopnp.geometry.profile import (
     PIPELINE_SOURCE,
+    check_loop,
     load_profile,
     min_feature_size,
     min_vertex_spacing,
@@ -440,6 +441,53 @@ def test_ver55_measure_is_the_gate_without_the_raise() -> None:
         "band",
         "constriction",
     }
+
+
+def _is_simple(loop: np.ndarray) -> bool:
+    try:
+        check_loop(loop)
+    except ValueError as refusal:
+        assert "the loop is not simple" in str(refusal)
+        return False
+    return True
+
+
+def test_ver51_an_outline_is_simple_exactly_where_geos_finds_it_so() -> None:
+    # A crossing missed between two edges far apart along the loop would reach the mesher.
+    turns = np.linspace(0.0, 2.0 * np.pi, 2000, endpoint=False)
+    radii = 1.0 + 0.2 * np.sin(9.0 * turns)
+    fine = np.column_stack((5.0 + radii * np.cos(turns), radii * np.sin(turns)))
+    late, far = fine.copy(), fine.copy()
+    late[[-2, -1]] = late[[-1, -2]]
+    far[[500, 1500]] = far[[1500, 500]]
+    loops = {name: loop for name, (loop, _) in _failing_loops().items() if len(loop) > 2}
+    loops |= {"fine": fine, "crossing at its last edges": late, "crossing far along": far}
+    rng = np.random.default_rng(20261227)
+    loops |= {f"drawn {k}": rng.random((3 + k % 6, 2)) for k in range(400)}
+    verdicts = {name: _is_simple(loop) for name, loop in loops.items()}
+    assert verdicts == {name: bool(LinearRing(loop).is_simple) for name, loop in loops.items()}
+    assert verdicts["fine"] and not verdicts["bowtie"]
+    assert 50 < sum(verdicts.values()) < 350, "the drawn loops are nearly all of one kind"
+
+
+@pytest.mark.parametrize(
+    "loop",
+    [
+        [(0, 0), (4, 0), (4, 4), (2, 0), (0, 4)],
+        [(0, 0), (4, 0), (4, 2), (3, 0), (1, 0), (0, 2)],
+        [(1, 1), (3, 3), (3, 0), (2, 2), (0, 3)],
+    ],
+    ids=["a vertex on an edge", "an edge along an edge", "a vertex on a slanted edge"],
+)
+def test_ver51_an_outline_that_only_touches_itself_is_refused(loop: list[tuple[int, int]]) -> None:
+    # A touch has a turn of exactly zero, which the test of a proper crossing passes over.
+    assert not _is_simple(np.array(loop, dtype=np.float64))
+
+
+def test_ver51_a_crossing_is_named_by_its_first_pair_of_edges() -> None:
+    loop = np.array([(0, 0), (4, 4), (4, 0), (0, 4), (0, 3), (5, 3), (5, 5), (-1, 5)], dtype=float)
+    with pytest.raises(ValueError, match=r"edge 0 from \(r, z\) = \(0, 0\) crosses edge 2 from"):
+        check_loop(loop)
 
 
 def _raised(build: object) -> ContourGateError:
