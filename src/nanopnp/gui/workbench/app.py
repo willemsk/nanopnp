@@ -425,10 +425,16 @@ def _call(
         return JSONResponse({"error": type(error).__name__}, status_code=500)
 
 
-# The reads of a whole project, which a selection asks for beside the views it changes.
+# A map's marks, which show a click where it was made: one click asks for some eight reads at once.
+_FIRST = frozenset(
+    {(suite, "marks") for suite in ("analysis", "continuum", "meso", "physics")}
+    | {("analysis", "pair_marks"), ("analysis", "difference_marks")}
+)
+# The reads of a whole project, which a selection asks for beside the views it changes, and the
+# molecule beside Meso's map: Mol* holds the page as it draws, and a map answered after it waits.
 _LAST = frozenset(
     {("frame", name) for name in ("project", "problems", "changes", "tree", "marks")}
-    | {("analysis", "tree")}
+    | {("analysis", "tree"), ("meso", "scene")}
 )
 
 
@@ -442,7 +448,8 @@ def _read(
 ) -> Response:
     # What the read writes itself, the results file and a run's fields among them, is taken
     # silently by the follower.
-    with TURN.taken(last=(plugin, name) in _LAST), opened.follow.reading(opened):
+    called = (plugin, name)
+    with TURN.taken(first=called in _FIRST, last=called in _LAST), opened.follow.reading(opened):
         return _call("reads", plugin, name, context, parameters, held=held)
 
 

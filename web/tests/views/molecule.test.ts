@@ -162,6 +162,34 @@ test("test_ver124_j_a_molecule_given_no_context_is_built_when_it_is_next_shown",
   await drawnAgain(view, before);
 });
 
+test("test_ver124_j_a_molecule_given_no_context_builds_no_viewer_for_a_scene_until_it_is_given_one", {
+  tags: ["ci"],
+}, async () => {
+  const view = await molecule();
+  const extension = contextOf(view).getExtension("WEBGL_lose_context");
+  if (extension !== null) vi.spyOn(extension, "restoreContext").mockImplementation(() => undefined);
+  takeContext(view);
+  await eventually(() => probe(view).contextLost).toBe(1);
+  const given = refuseContexts();
+  await expect.poll(() => view.refusal(), { timeout: 5000 }).toContain("no graphics memory");
+  await eventually(() => probe(view).busy).toBe(false);
+  const { builds } = probe(view);
+
+  changed(view, { background: "#204060" });
+  await eventually(() => view.asked.filter((each) => each === SCENE)).toHaveLength(2);
+  await frames(5);
+  await eventually(() => probe(view).busy).toBe(false);
+  expect(probe(view).builds).toBe(builds);
+  expect(view.refusal()).toContain("no graphics memory");
+
+  given();
+  changed(view, { background: "#604020" });
+  await eventually(() => probe(view).builds).toBe(builds + 1);
+  await rested(view);
+  expect(all(view, "canvas")).toHaveLength(1);
+  expect(view.refusal()).toBeNull();
+});
+
 test("test_ver124_i_a_molecule_that_rests_wakes_to_the_scene_read_meanwhile_and_shows_the_next", {
   tags: ["ci"],
 }, async () => {

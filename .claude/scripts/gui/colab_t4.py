@@ -18,8 +18,11 @@ artefacts keep their keys), ``repo/`` (this folder and the two pictures that
 with its ``gui`` and ``structure`` extras and ``playwright``, and ``render_workbench.py --frames``
 runs once for each entry of ``RUNS``. The marks are criterion 7's: the drag within 33 ms, the zoom
 within 33 ms where the empty page's zoom is, else reported, and the charge map's redraw within
-200 ms, each at the 95th percentile. A renderer that is not the card's fails the step ``renderer``,
-and a mark that timed nothing the step ``marks``, since ``frames.cjs`` exits 0 where one raised.
+200 ms, each at the 95th percentile. The redraw's line is of a click with the molecule drawn beside
+the map, so a redraw whose molecule stopped drawing gates nothing: it is measured once more through
+OpenGL, by ``EGL_FLAGS``, and the first is kept as ``meso-vulkan``. A renderer that is not the
+card's fails the step ``renderer``, and a mark that timed nothing the step ``marks``, since
+``frames.cjs`` exits 0 where one raised.
 
 With ``NANOPNP_T4_DRY=1`` in the environment, as ``colab.sh``'s dry run sets it, ``NANOPNP_T4_ROOT``
 names the parts' folder. The machine's own Chrome and Node are used, in software: a module, a file
@@ -60,6 +63,7 @@ CHROME_FLAGS = (
     "--no-sandbox --headless=new --use-angle=vulkan --enable-features=Vulkan "
     "--disable-vulkan-surface"
 )
+EGL_FLAGS = "--no-sandbox --headless=new --use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist"
 NODE_MAJOR = 22
 HEARTBEAT_S = 20.0
 TAIL = 1500
@@ -230,21 +234,37 @@ def measure_workbench(steps: list[dict[str, Any]]) -> dict[str, Any]:
     )
     chrome = os.environ.get("NANOPNP_CHROMIUM") or shutil.which("google-chrome-stable")
     flags = SOFTWARE_FLAGS if DRY else CHROME_FLAGS
-    env = (
-        f"NANOPNP_GUI_CACHE={WORK / 'cache'} NODE_PATH={WORK / 'node_modules'} "
-        f"NANOPNP_CHROMIUM={chrome} NANOPNP_CHROMIUM_ARGS='{flags}'"
-    )
-    found: dict[str, Any] = {}
-    for name, (states, options) in RUNS.items():
+
+    def run(name: str, as_name: str, flags: str) -> dict[str, Any]:
+        states, options = RUNS[name]
+        env = (
+            f"NANOPNP_GUI_CACHE={WORK / 'cache'} NODE_PATH={WORK / 'node_modules'} "
+            f"NANOPNP_CHROMIUM={chrome} NANOPNP_CHROMIUM_ARGS='{flags}'"
+        )
         shell(
             steps,
-            f"frames-{name}",
-            f"{path} {env} env/bin/python {SCRIPTS}/render_workbench.py --frames out/{name} "
-            f"--states {SCRIPTS}/{states} {options} --json > {name}.json 2> {name}.err; "
-            f"status=$?; tail -c {TAIL} {name}.err; exit $status",
+            f"frames-{as_name}",
+            f"{path} {env} env/bin/python {SCRIPTS}/render_workbench.py --frames out/{as_name} "
+            f"--states {SCRIPTS}/{states} {options} --json > {as_name}.json 2> {as_name}.err; "
+            f"status=$?; tail -c {TAIL} {as_name}.err; exit $status",
             timeout_s=1800.0,
         )
-        found[name] = json.loads((WORK / f"{name}.json").read_text())
+        result: dict[str, Any] = json.loads((WORK / f"{as_name}.json").read_text())
+        return result
+
+    found = {name: run(name, name, flags) for name in RUNS}
+    if (found["meso"].get("redraw") or {}).get("beside_lost") and not DRY:
+        first = found["meso"]
+        said = {"step": "meso-egl", "ok": False, "seconds": 0.0}
+        try:
+            again = run("meso", "meso-egl", EGL_FLAGS)
+        except Exception as error:  # the first run's object is kept whatever stopped the second
+            steps.append({**said, "tail": repr(error)[:TAIL]})
+            return found
+        if of_card((again.get("gpu") or {}).get("renderer") or ""):
+            found = {**found, "meso": again, "meso-vulkan": first}
+        else:
+            steps.append({**said, "tail": str(again.get("gpu"))[:TAIL]})
     return found
 
 
@@ -274,6 +294,9 @@ def workbench_summary(found: dict[str, Any]) -> dict[str, Any]:
     for name in ("drag", "zoom"):
         marks[name]["met"] = marks[name]["met"] and c2.get("unchanged") == 0
     marks["redraw"]["met"] = marks["redraw"]["met"] and redraw.get("lost") == 0
+    # The line is of a click with the molecule drawn beside the map.
+    marks["redraw"]["beside_lost"] = redraw.get("beside_lost")
+    marks["redraw"]["gates"] = redraw.get("beside_lost") == 0
     # The zoom gates only where the empty page's own zoom is within the line (RUL-P8.3-7).
     empty = marks["control"]["zoom"]
     marks["zoom"]["gates"] = empty["met"] if empty["count"] else None

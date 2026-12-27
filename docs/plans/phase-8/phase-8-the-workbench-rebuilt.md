@@ -320,7 +320,7 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
    > ([the audit](../../design/audit/wp8.15.json), `after`, taken after the package's reviews).
 7. **Speed on a Colab T4** (RUL-P8.3-7): the drag within 33 ms; the zoom within 33 ms where the empty page's
    is, else reported; the charge map's redraw within 200 ms (WB-23; REV-258) (WP8.15; WP8.19 makes the measure, in
-   one attempt, RUL-8.19-2). Predicted: the drag
+   one attempt and up to three runs more to check a fix, RUL-8.19-2 and RUL-8.19-9). Predicted: the drag
    passes; the zoom and the redraw unknown.
 
    > **Outcome (WP8.15) — not measured.** Of the two attempts that WP8.15's D10 allows, Colab refused the first on 24
@@ -328,6 +328,10 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
    > this is neither a pass nor a miss (REV-258). In software, on the same steps, the drag takes 29 ms and the zoom
    > 47 ms where the empty page's takes 32, and the charge map's redraw 122 ms at the median and 1,548 ms at the 95th
    > percentile ([the audit](../../design/audit/wp8.15.json), `after`).
+
+   > **Outcome (WP8.19), not finished — measured on the card on 27 December 2026, and not met yet.** The drag takes
+   > 29.5 ms, the zoom 46.9 ms and the redraw 814.5 ms at the 95th percentile. The empty page's zoom was timed 16 ms
+   > short, and the redraw is fixed since; a further run on the card checks both (REV-258).
 8. **Every number shown is the library's**: a probe, a cut, a table's and the pointer's value equal its read within
    10⁻¹² (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table and WP8.21 to the pointer's
    value, at each package that shows one; QR-13 by review.

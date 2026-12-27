@@ -46,12 +46,15 @@
 //   the map's scene is read. A step that no read of its suite answered misses too.
 // redraw: the measures' `redraw`, `{view, beside, steps, points}`: 23 clicks at the points, in nm, each
 //   from the click to the frame after the map's next draw, which gates; beside it `whole`, to its last draw,
-//   its marks and its scene both read, and to the next of the view `beside`.
+//   its marks and its scene both read, and to the next of the view `beside`. Where that view stopped drawing, as a
+//   molecule that the browser gives no context, `beside_lost` counts its clicks and the mark is no measure: the line
+//   is of a click with the molecule drawn. `steps` holds each click's reads and the tasks over 50 ms that held the page.
 // cold: the page's start on the fresh server, then each of the measures' `cold` entries, `{id, views,
 //   prepare, steps}`, on a fresh page: from the first of `steps` to the frame after each view's first draw, and
 //   how long each read took. Measured before any other mark, and only the first entry meets a server that has drawn
 //   nothing.
-// control: an empty page whose one text each pointer move and wheel step rewrites, given C2's steps.
+// control: an empty page whose one text each pointer move and wheel step rewrites, given C2's steps. `heard` is the
+//   time from a step's event to its listener, which is the browser's own and which no page shortens.
 // big: each of the measures' `screens`, `{id, view, prepare, open, change, restore}`: five opens on fresh
 //   pages, then 20 changes, each to the frame after the view's next draw. `change`, where the screen has one,
 //   is `{prepare, step}`, its `{n}` the change's number plus `from`. A screen makes fewer where its opens, or its
@@ -115,10 +118,17 @@ async function launch() {
   return chromium.launch(launchOptions());
 }
 
+// What the browser said of a page's graphics, such as why it took a context, each once: the first 50.
+const graphicsSaid = new Set();
+
 // A fresh page of a context, ready by the contract; its page errors go to `errors`.
 async function open(context, url, errors) {
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(String(error).slice(0, 300)));
+  page.on("console", (message) => {
+    const said = message.text().replace(/^\[\.WebGL-0x\w+\]/, "").slice(0, 300);
+    if (graphicsSaid.size < 50 && /webgl|gpu|context/i.test(said)) graphicsSaid.add(said);
+  });
   await page.goto(url);
   await page.waitForFunction(() => window.__nanopnp && window.__nanopnp.ready === true, null, { timeout: READY_MS });
   return page;
@@ -171,7 +181,7 @@ function frameAfter(holds, from, ms) {
 function noteInputs() {
   window.__frames = { last: null };
   for (const type of ["pointermove", "wheel", "keydown"]) {
-    window.addEventListener(type, (event) => (window.__frames.last = { type, at: event.timeStamp }), true);
+    window.addEventListener(type, (event) => (window.__frames.last = { type, at: event.timeStamp, heard: performance.now() }), true);
   }
 }
 
@@ -203,7 +213,9 @@ async function c1(browser, url, route, pages, errors) {
 }
 
 // One timed step: `send()` makes the input; the page times it from the input event to the first
-// frame at which `changed` (run in the page, given the state before) holds.
+// frame at which `changed` (run in the page, given the state before) holds. A wheel step that no listener may
+// stop is answered to the driver before the page hears it, so its event's time is read once the step has shown:
+// timed from the driver's answer, an empty page's step came out 16 ms short (WP8.19).
 async function step(page, send, changedText, before) {
   await page.evaluate(() => (window.__frames.last = null));
   await send();
@@ -211,12 +223,15 @@ async function step(page, send, changedText, before) {
     ([changedText, before, limit, frameAfterText]) => {
       const after = eval(`(${frameAfterText})`);
       const changed = eval(`(${changedText})`);
-      const from = window.__frames.last ? window.__frames.last.at : performance.now();
-      return after(() => changed(before), from, limit);
+      const asked = performance.now();
+      return after(() => changed(before), asked, limit).then((ms) => (ms === null ? null : ms + asked - (window.__frames.last?.at ?? asked)));
     },
     [changedText, before, STEP_MS, frameAfter.toString()],
   );
 }
+
+// How long after its event the last step's listener ran.
+const heardOf = (page) => page.evaluate(() => (window.__frames.last ? window.__frames.last.heard - window.__frames.last.at : null));
 
 const rangeOf = (page, id) => page.evaluate((id) => JSON.stringify(window.__nanopnp.state().probes[id]?.range ?? null), id);
 const RANGE_CHANGED = `(before) => JSON.stringify(window.__nanopnp.state().probes["${MAP}"]?.range ?? null) !== before`;
@@ -440,7 +455,7 @@ async function viewsC2(browser, spec, errors) {
   const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
   const cameraOf = () => page.evaluate((id) => JSON.stringify(window.__nanopnp.state().probes[id]?.camera ?? null), V.map);
   const changed = `(before) => JSON.stringify(window.__nanopnp.state().probes[${JSON.stringify(V.map)}]?.camera ?? null) !== before`;
-  const drag = [], zoom = [];
+  const drag = [], zoom = [], heard = { drag: [], zoom: [] };
   let unchanged = 0;
   // 240 px, or as much of a narrow plot's width as starts and ends inside it.
   const reach = Math.min(120, 0.4 * box.width);
@@ -454,6 +469,7 @@ async function viewsC2(browser, spec, errors) {
     const ms = await step(page, () => page.mouse.move(cx - reach + (2 * reach * i) / 60, cy), changed, before);
     if (ms === null) unchanged++;
     else drag.push(ms);
+    heard.drag.push(await heardOf(page));
   }
   await page.mouse.up();
   await page.waitForTimeout(500);
@@ -463,6 +479,7 @@ async function viewsC2(browser, spec, errors) {
     const ms = await step(page, () => page.mouse.wheel(0, i % 2 ? 120 : -120), changed, before);
     if (ms === null) unchanged++;
     else zoom.push(ms);
+    heard.zoom.push(await heardOf(page));
   }
   const gpu = await gpuOf(page);
   await context.close();
@@ -472,7 +489,7 @@ async function viewsC2(browser, spec, errors) {
   const result = lined(pooled, line);
   return {
     drew: true, line_ms: line, unchanged, ...result, met: result.met && unchanged === 0,
-    drag: lined(counted(drag), line), zoom: lined(counted(zoom), line), drag_ms: drag.map(tenth), zoom_ms: zoom.map(tenth),
+    drag: lined(counted(drag), line), zoom: lined(counted(zoom), line), heard: heardIn(heard), drag_ms: drag.map(tenth), zoom_ms: zoom.map(tenth),
   };
 }
 
@@ -746,14 +763,33 @@ function noteClicks() {
 
 const forgetClicks = (page) => page.evaluate(() => (window.__clicked = null));
 
+// Run in the page: note each task that holds it for over 50 ms.
+function noteTasks() {
+  window.__tasks = [];
+  new PerformanceObserver((list) => {
+    for (const { startTime, duration } of list.getEntries()) window.__tasks.push([startTime, duration]);
+  }).observe({ type: "longtask" });
+}
+
+// Run in the page: the last click's reads, each `[name, from, to]`, and its long tasks, `[from, for]`, in ms from it.
+function clickSteps() {
+  const since = (time) => Math.round(time - window.__clicked);
+  const reads = performance
+    .getEntriesByType("resource")
+    .filter((entry) => /\/api\/(read|write)\//.test(entry.name) && entry.startTime >= window.__clicked - 50)
+    .map((entry) => [new URL(entry.name).pathname.split(/\/api\/(?:read|write)\//)[1], since(entry.startTime), since(entry.responseEnd)]);
+  return { reads, tasks: window.__tasks.filter(([at]) => at >= window.__clicked).map(([at, ms]) => [since(at), Math.round(ms)]) };
+}
+
 async function viewsRedraw(browser, spec, errors) {
   const m = spec.measures.redraw;
   const { context, page } = await viewsPage(browser, spec, errors);
   await page.evaluate(noteClicks);
+  await page.evaluate(noteTasks);
   for (const step of m.steps) await servedStep(page, step);
   await settled(page);
-  const map = [], whole = [], beside = [];
-  let lost = 0;
+  const map = [], whole = [], beside = [], steps = [];
+  let lost = 0, besideLost = 0;
   for (let i = 0; i < 23; i++) {
     const [r, z] = m.points[i % m.points.length];
     const { plot, camera } = (await state(page)).probes[m.view];
@@ -762,21 +798,26 @@ async function viewsRedraw(browser, spec, errors) {
     await page.mouse.move(x, y);
     await settled(page);
     await forgetClicks(page);
+    await page.evaluate(() => performance.clearResourceTimings());
     await page.evaluate(watchDraws, [m.view, m.beside]);
     await page.mouse.click(x, y);
     const times = await drawsWatched(page, STEP_MS, true);
     if (times[m.view] === null) lost++;
     else map.push(times[m.view]);
     if (times[m.beside] !== null) beside.push(times[m.beside]);
+    else besideLost++;
     await settled(page);
     const last = (await drawTimes(page, "last", true))[m.view];
     if (last !== null) whole.push(last);
+    steps.push(await page.evaluate(clickSteps));
   }
+  const { probes } = await state(page);
+  const drawn = Object.entries(probes).find(([id]) => id === m.beside || (m.beside.includes("=") && id.includes(m.beside)))?.[1] ?? {};
   await context.close();
   const line = LINES.redraw_ms, result = lined(counted(map), line);
   return {
-    clicks: 23, lost, line_ms: line, ...result, met: result.met && lost === 0,
-    whole: lined(counted(whole), line), beside: { view: m.beside, ...lined(counted(beside), line) }, times_ms: map.map(tenth), whole_ms: whole.map(tenth), beside_ms: beside.map(tenth),
+    clicks: 23, lost, beside_lost: besideLost, line_ms: line, ...result, met: result.met && lost === 0 && besideLost === 0,
+    whole: lined(counted(whole), line), beside: { view: m.beside, builds: drawn.builds ?? null, context_lost: drawn.contextLost ?? null, ...lined(counted(beside), line) }, times_ms: map.map(tenth), whole_ms: whole.map(tenth), beside_ms: beside.map(tenth), steps,
   };
 }
 
@@ -822,6 +863,14 @@ async function viewsCold(browser, spec, errors) {
   return { start, views };
 }
 
+const heardIn = (heard) =>
+  Object.fromEntries(
+    Object.entries(heard).map(([name, values]) => {
+      const { median, p95 } = summary(counted(values));
+      return [name, { median_ms: tenth(median), p95_ms: tenth(p95) }];
+    }),
+  );
+
 async function control(browser) {
   const context = await browser.newContext({ viewport: VIEWPORT });
   const page = await context.newPage();
@@ -838,12 +887,19 @@ async function control(browser) {
   const drag = [], zoom = [];
   await page.mouse.move(cx - 120, cy);
   await page.mouse.down();
-  for (let i = 1; i <= 60; i++) drag.push(await step(page, () => page.mouse.move(cx - 120 + 4 * i, cy), changed, await textOf()));
+  const heard = { drag: [], zoom: [] };
+  for (let i = 1; i <= 60; i++) {
+    drag.push(await step(page, () => page.mouse.move(cx - 120 + 4 * i, cy), changed, await textOf()));
+    heard.drag.push(await heardOf(page));
+  }
   await page.mouse.up();
-  for (let i = 0; i < 40; i++) zoom.push(await step(page, () => page.mouse.wheel(0, i % 2 ? 120 : -120), changed, await textOf()));
+  for (let i = 0; i < 40; i++) {
+    zoom.push(await step(page, () => page.mouse.wheel(0, i % 2 ? 120 : -120), changed, await textOf()));
+    heard.zoom.push(await heardOf(page));
+  }
   await context.close();
   const line = LINES.c2_gpu_ms;
-  return { line_ms: line, drag: lined(counted(drag), line), zoom: lined(counted(zoom), line), drag_ms: drag.map(tenth), zoom_ms: zoom.map(tenth) };
+  return { line_ms: line, drag: lined(counted(drag), line), zoom: lined(counted(zoom), line), heard: heardIn(heard), drag_ms: drag.map(tenth), zoom_ms: zoom.map(tenth) };
 }
 
 // The longest any one wait of `big` lasts, and the longest a screen's opens, and then its changes, go on for.
@@ -961,6 +1017,7 @@ async function viewsMain(argv) {
   }
   await browser.close();
   result.page_errors = errors;
+  result.graphics_said = [...graphicsSaid];
   if (argv.includes("--json")) return console.log(JSON.stringify(result));
   const say = (label, value) => console.log(`${label.padEnd(28)} ${value}`);
   say("renderer", result.gpu.renderer);
@@ -971,7 +1028,7 @@ async function viewsMain(argv) {
   }
   const said = (r) => (r?.error ? r.error : `median ${r?.median_ms} ms, p95 ${r?.p95_ms} ms`);
   if (result.control) say("control", result.control.error ?? `drag ${said(result.control.drag)}; zoom ${said(result.control.zoom)}`);
-  if (result.redraw) say("redraw", `${said(result.redraw)}; whole ${said(result.redraw.whole)}; beside ${said(result.redraw.beside)}${result.redraw.met ? "" : "  MISS"}`);
+  if (result.redraw) say("redraw", `${said(result.redraw)}; whole ${said(result.redraw.whole)}; beside ${said(result.redraw.beside)}${result.redraw.beside_lost ? `, not drawn on ${result.redraw.beside_lost} clicks: no measure` : result.redraw.met ? "" : "  MISS"}`);
   if (result.bytes?.error) say("bytes", result.bytes.error);
   for (const s of result.bytes?.steps ?? []) say(`bytes: ${s.id}`, `${s.bytes} bytes, ${s.again_bytes} sent again, ${s.scene_reads} scene read(s)${s.met ? "" : "  MISS"}`);
   if (result.cold) say("cold", result.cold.error ?? `ready in ${result.cold.start.ready_ms} ms; ${Object.entries(result.cold.views).map(([id, v]) => `${id} ${JSON.stringify(v.drawn_ms)}`).join("; ")}`);

@@ -35,6 +35,8 @@ class Turn:
         self._free = threading.Condition()
         self._busy = False
         self._waiting = 0
+        # The calls among them that go first.
+        self._first = 0
         # The calls that do not go last, counted as each comes.
         self._come = 0
         # When each call that works beside the turn began, by its own object.
@@ -47,11 +49,15 @@ class Turn:
         return bool(getattr(self._mine, "held", False))
 
     @contextmanager
-    def taken(self, *, last: bool = False, waits: bool = True) -> Iterator[None]:
+    def taken(
+        self, *, first: bool = False, last: bool = False, waits: bool = True
+    ) -> Iterator[None]:
         """Work in turn; a thread that holds it already goes on.
 
         Parameters
         ----------
+        first
+            Go before every other call that waits, for what answers a click.
         last
             Let every other call that waits, or comes within :data:`GRACE_S`, go first, for what
             no one looks at first.
@@ -68,12 +74,16 @@ class Turn:
                 self._free.wait_for(self._idle, max(0.0, until - time.monotonic()))
             elif waits:
                 self._waiting += 1
+                self._first += first
                 self._come += 1
                 self._free.notify_all()
                 try:
-                    self._free.wait_for(lambda: not self._busy, self._wait_s)
+                    self._free.wait_for(
+                        lambda: not self._busy and (first or self._first == 0), self._wait_s
+                    )
                 finally:
                     self._waiting -= 1
+                    self._first -= first
             # A call that did not wait takes no turn from one that does.
             if not self._busy and (waits or self._waiting == 0):
                 self._busy = self._mine.held = True

@@ -280,6 +280,15 @@ const once = <T>(stream: Stream<T>, test: (value: T) => boolean): Promise<void> 
 const contextOf = (canvas: HTMLCanvasElement): WebGLRenderingContext | WebGL2RenderingContext | null =>
   canvas.getContext("webgl2") ?? canvas.getContext("webgl");
 
+const NO_MEMORY = "The browser gave this view no graphics memory. Close another view, then show this one again.";
+
+/** Whether the browser gives a canvas a context now, asked with one that is given back at once. */
+const givesContext = (): boolean => {
+  const given = contextOf(document.createElement("canvas"));
+  given?.getExtension("WEBGL_lose_context")?.loseContext();
+  return given !== null;
+};
+
 /** How long a canvas may take to lose its context or to get it back, in ms. */
 const CONTEXT_MS = 2000;
 
@@ -383,8 +392,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const build = async (): Promise<Viewer> => {
     if (viewer) return viewer;
-    builds += 1;
     const again = unbuilt;
+    // Each scene read asks again, and a viewer built only to be refused its context holds the page meanwhile.
+    if (again && !givesContext()) throw new Error(NO_MEMORY);
+    builds += 1;
     unbuilt = true;
     if (again) host.replaceChildren();
     const made = await molstar.Viewer.create(host, OPTIONS);
@@ -395,7 +406,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     // Where the browser gives Mol* no context, its viewer stands without a canvas and says so to no caller.
     if (!made.plugin.canvas3d) {
       made.dispose();
-      throw new Error("The browser gave this view no graphics memory. Close another view, then show this one again.");
+      throw new Error(NO_MEMORY);
     }
     unbuilt = false;
     if (again) workbench.views.refused(context.id, null);

@@ -90,6 +90,28 @@ def test_ver124_p_what_no_one_looks_at_first_goes_after_every_call_that_waits() 
     assert sorted(order[:2]) == ["a", "b"] and order[2] == "last"
 
 
+def test_ver124_p_what_answers_a_click_goes_before_every_call_that_waits() -> None:
+    own, work, done = Turn(wait_s=BOUND_S), threading.Event(), threading.Event()
+    order: list[str] = []
+
+    def call(name: str) -> None:
+        with own.taken(first=name == "marks"):
+            order.append(name)
+
+    with ThreadPoolExecutor(4) as pool:
+        working = pool.submit(_worker, own, work, done)
+        assert work.wait(BOUND_S)
+        later = []
+        # The marks come last of the three, as a condition wakes its waiters in the order they came.
+        for count, name in enumerate(("a", "b", "marks"), start=1):
+            later.append(pool.submit(call, name))
+            until(lambda count=count: own._waiting == count, f"{name} waiting")
+        done.set()
+        for each in (working, *later):
+            each.result(BOUND_S)
+    assert order[0] == "marks" and sorted(order[1:]) == ["a", "b"]
+
+
 def test_ver124_p_what_no_one_looks_at_first_goes_after_a_call_that_comes_just_behind_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -217,3 +239,33 @@ def test_ver124_p_a_served_read_works_in_its_turn_and_gives_it_up(
         app._read(opened, "study", "map", cast("Any", None), {}, frozenset())
     assert held == [True]
     assert not turn.TURN.held
+
+
+@pytest.mark.parametrize(
+    ("called", "order"),
+    [
+        *[
+            ((suite, "marks"), (True, False))
+            for suite in ("analysis", "continuum", "meso", "physics")
+        ],
+        (("meso", "map"), (False, False)),
+        (("meso", "scene"), (False, True)),
+        (("frame", "marks"), (False, True)),
+    ],
+)
+def test_ver124_p_a_click_on_a_map_is_answered_at_its_marks_and_at_the_molecule_last(
+    monkeypatch: pytest.MonkeyPatch, called: tuple[str, str], order: tuple[bool, bool]
+) -> None:
+    # Mol* holds the page as it draws: marks answered after the molecule's scene waited 1 s for it.
+    asked: list[tuple[bool, bool]] = []
+    taken = turn.TURN.taken
+
+    def noted(*, first: bool = False, last: bool = False) -> Any:  # noqa: ANN401
+        asked.append((first, last))
+        return taken(first=first, last=last)
+
+    monkeypatch.setattr(turn.TURN, "taken", noted)
+    monkeypatch.setattr(app, "_call", lambda *_, **__: None)
+    opened = cast("Opened", SimpleNamespace(project=None, follow=Follow()))
+    app._read(opened, *called, cast("Any", None), {}, frozenset())
+    assert asked == [order]
