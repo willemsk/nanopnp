@@ -78,7 +78,18 @@ then writes `failed_at: "session"` and exits 0. [verified][^refused]
 
 `colab.sh --workbench` sends the real server, since a click on it is a write, which a frozen page cannot answer: the
 wheel, the kept scripts and two built projects, 85 MB in 29 parts. `NANOPNP_COLAB_DRY=1` runs the same pack in software
-from an empty folder, in about 2 minutes. It has not run on a card yet. [verified][^refused]
+from an empty folder, in about 2 minutes. [verified][^refused] On the card it took about 5 minutes and 0.04 compute
+units on 27 December 2026, with Google Chrome 159.0.8154.112. The map drew to the end. Mol\*'s context was taken after
+its second drawing, and Chrome gave it no other; the run did not record why. [verified][^second]
+
+### A wheel step's floor
+
+In headless Chromium driven by Playwright 1.63, a page hears a wheel step 27 to 31 ms after the event's own time, and a
+pointer's move 11 to 14 ms after. An empty page shows the wheel step at the next frame, 44 to 47 ms after the event, and
+no page can be faster. It is the same for a passive listener and for one that may call `preventDefault`. The driver
+differs between them: `mouse.wheel` returns before the page hears a passive listener's step, so a script that takes its
+start from the driver's return times that step about 16 ms short. Take the start from the event's `timeStamp`, read once
+the step has shown. [verified][^wheel]
 
 ### What it costs
 
@@ -86,6 +97,9 @@ from an empty folder, in about 2 minutes. It has not run on a card yet. [verifie
 and 600.00 units before and after. The measured run took about 5 minutes and 0.03 compute units
 (600.00 before, 599.97 after), and left no assignment. [verified][^run]
 
+[^second]: WP8.19's item 50 at `1b56aeb`: REV-258.
+[^wheel]: WP8.19's item 50, in software with Chromium's build 1243, 40 steps of each kind: `control` and `heard` of
+    `.claude/scripts/gui/frames.cjs`; REV-258.
 [^refused]: WP8.15's first attempt and its dry run, 24 December 2026: items 13 and 14 of
     `docs/plans/phase-8/wp8.15-the-performance-package.md`; REV-258.
 [^run]: WP8.01's T4 run of 5 December 2026 from the claude.ai cloud host: `colab.sh
