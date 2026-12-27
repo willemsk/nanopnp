@@ -4,8 +4,9 @@
 // narrower where the window would leave the views under their least width. From 768 to 960 px the tree and the
 // properties are drawn in a drawer over the views instead (WB-104). It draws no view of its own.
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Dialog, DialogTrigger, Modal, ModalOverlay, Tooltip, TooltipTrigger } from "react-aria-components";
+import { workspace } from "../platform/workspace";
 import { ActivityBar } from "./ActivityBar";
 import { BottomPanel } from "./BottomPanel";
 import { Dialogs } from "./Dialogs";
@@ -184,6 +185,7 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
   const { frame } = useFrame();
   const width = useWindowWidth();
   const drawer = useMedia(DRAWER_WIDTHS);
+  const rows = useSyncExternalStore(workspace.onLayout, workspace.rows);
   const [opened, setOpened] = useState(false);
   // A window grown or narrowed past the drawer's widths closes it, so that it never comes back open.
   useEffect(() => {
@@ -213,6 +215,7 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
     "--np-properties": `${properties}px`,
     "--np-psep": folded.properties ? "0px" : `${SEPARATOR_PX}px`,
     "--np-bottom": folded.bottom ? "auto" : `${frame.bottom_px}px`,
+    "--np-view-rows": rows,
   } as CSSProperties;
   return (
     <div

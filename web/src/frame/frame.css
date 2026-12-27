@@ -796,6 +796,8 @@ code {
 }
 
 .np-TabPanel {
+  /* What a table hides for a reader is placed in the panel, not in the page, which then scrolled past its end. */
+  position: relative;
   overflow: auto;
   flex: 1;
   padding: 4px 0;
@@ -1674,7 +1676,9 @@ code {
 
 .np-SettingsNav {
   border-right: 1px solid var(--line);
-  padding-right: calc(var(--pad) + 4px);
+  /* A box that scrolls cuts at its edge: the room on its left and top holds the ring of a control that stands there. */
+  margin: -4px 0 0 -4px;
+  padding: 4px calc(var(--pad) + 4px) 0 4px;
   overflow: auto;
 }
 
@@ -1711,7 +1715,8 @@ code {
 .np-SettingsBody > .np-SheetBody {
   overflow: auto;
   min-height: 0;
-  padding-right: var(--pad);
+  margin-left: -4px;
+  padding: 0 var(--pad) 4px 4px;
 }
 
 .np-SectionHead {
@@ -1734,6 +1739,8 @@ code {
   .np-SettingsBody {
     display: block;
     overflow: auto;
+    margin: -4px -4px 0;
+    padding: 4px 4px 0;
   }
 
   .np-SettingsNav {
@@ -1741,12 +1748,13 @@ code {
     border-right: none;
     border-bottom: 1px solid var(--line);
     padding: 0 0 8px;
-    margin-bottom: 12px;
+    margin: 0 0 12px;
   }
 
   .np-SettingsBody > .np-SheetBody {
     overflow: visible;
-    padding-right: 0;
+    margin: 0;
+    padding: 0 0 4px;
   }
 }
 
@@ -2237,6 +2245,11 @@ code {
   text-align: left;
 }
 
+/* The button fills the pane's foot, whose edges cut a ring drawn outside it. */
+.np-RailFoot > .np-Button:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
 .np-DrawerButton {
   width: 100%;
 }
@@ -2266,7 +2279,8 @@ code {
     height: auto;
     min-height: 100vh;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto max(480px, 85vh) 4px var(--np-bottom);
+    /* Each area that stands under another adds its own least height: two shared one's, and a map kept 40 px of it. */
+    grid-template-rows: auto auto auto auto max(480px * var(--np-view-rows, 1), 85vh) 4px var(--np-bottom);
     grid-template-areas: "title" "suites" "rail" "properties" "views" "bsep" "bottom";
   }
 

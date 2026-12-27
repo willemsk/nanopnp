@@ -2,11 +2,13 @@
 .np-views-plot .np-views-body {
   display: flex;
   flex-direction: column;
+  overflow: hidden auto;
   background: var(--canvas-plot);
 }
+/* The view gives it 180 px for each of its panels (view.ts). */
 .np-views-chart {
   flex: 1 1 60%;
-  min-height: 160px;
+  min-height: 180px;
 }
 .np-views-chart:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus);

@@ -76,11 +76,13 @@
   align-items: center;
   gap: var(--gap);
   min-width: 0;
+  max-width: 100%;
   color: var(--ink);
 }
 .np-views-chooser select {
   min-height: var(--target-min, 24px);
-  max-width: 28em;
+  max-width: min(28em, 100%);
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
