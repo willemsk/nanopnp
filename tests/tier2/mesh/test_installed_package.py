@@ -123,13 +123,15 @@ def _run(
     folder: Path | None = None,
     label: str = "",
     terms: Sequence[str] = (),
+    migration: bool = True,
 ) -> tuple[Path, subprocess.CompletedProcess[str]]:
-    case = installed.work / f"{model}.case.yaml"
+    case = installed.work / f"{model}{label}.case.yaml"
+    # JSON is YAML, so a name with any character is written whole.
+    listed = f"\n  terms: {json.dumps(list(terms))}" if terms else ""
     case.write_text(
         CASE.format(
             model=model,
-            # JSON is YAML, so a name with any character is written whole.
-            terms=f"\n  terms: {json.dumps(list(terms))}" if terms else "",
+            terms=listed if migration else f"{listed}\n  migration: false",
             mesh=installed.mesh,
             concentration_M=CONCENTRATION_M,
             bias_V=BIAS_V,

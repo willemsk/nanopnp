@@ -604,7 +604,15 @@ the total is of order one on a right solution: measured at `E_rev` on VER-95's p
 currents ±2.416 × 10⁻¹⁰ A, the totals 5 × 10⁻²⁶ A and 6 × 10⁻²¹ A, 2 × 10⁻¹¹ of the species current apart. There the
 check of the total and of each species SHALL be relative to the larger of `|I|` and the largest species current
 `max_i |I_i|`, the summary naming that scale, and SHALL be applied at zero bias too. With equal reservoirs it is
-unchanged.
+unchanged, but for the NOTE below.
+
+NOTE (NUM-26, migration off; PHY-22; RUL-0.1127-8; VER-133): with `physics.migration` off, equal reservoirs and no
+other term in force that drives an ion or the water, each ion stays at its bulk concentration at every bias, so that
+both routes are round-off and the check SHALL NOT be applied, as at zero bias (NUM-27's NOTE). The library's terms that
+drive one are Migration and PHY-23's pair; a registered term counts as driving one, because the library cannot know
+otherwise. Where such a term is in force, the check SHALL be applied, relative to the larger of `|I|` and the largest
+species current, as between unequal reservoirs: a force on the water alone carries both ions and next to no net
+current.
 
 NOTE (NUM-26): the reference computed `F*(z_cpos*tds.ntflux_cpos + z_cneg*tds.ntflux_cneg)` at integration
 order 4, `ntflux` being the variational reaction flux from the assembled weak residual, so the
@@ -642,6 +650,13 @@ reported as undefined (`null`) rather than computed, and the NUM-26 check SHALL 
 because a relative difference between two round-offs is of order one whatever the extraction does.
 The summary records `routes_checked: false`. The currents and `Q_EOF` are still reported, and a
 case asking only for `eof_rate` at zero bias SHALL run.
+
+NOTE (NUM-27, migration off; PHY-22; RUL-0.1127-8; VER-133): where NUM-26's NOTE on migration leaves the check out,
+the transport number and the conductance SHALL be `null` at every bias, the slope conductance `null` with nothing
+solved, and a sweep SHALL give a note in place of the rectification ratio of a pair with such a member. Where another
+term does drive a current, `t₊` and the chord conductance SHALL be `null` where `|I| ≤ 10⁻³ Σ_i |I_i|`, the floor of
+the NOTE below. A sweep SHALL give a note and no ratio for any pair with a member whose total is under that floor, with
+migration or without, since the ratio is then one of two unresolved totals.
 
 NOTE (NUM-27, unequal reservoirs; FR-48, PHY-09; RUL-7.10-3): where the reservoirs differ, the current at
 `V_bias = 0` is the junction's and the electrodes', not round-off, so the zero-bias NOTE above does not apply

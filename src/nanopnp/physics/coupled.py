@@ -38,6 +38,7 @@ __all__ = [
     "BODY_FORCE",
     "COUPLED_TERMS",
     "DENSITY_CONTINUITY",
+    "DIELECTRIC_DECREMENT",
     "DIELECTRIC_FORCE",
     "EPNP_NS",
     "MAXWELL_FORCES",
@@ -49,6 +50,7 @@ __all__ = [
     "PRESSURE_CONSTRAINT",
     "SOURCES",
     "STABILISATION",
+    "UNDRIVING",
     "VARIABLE_DENSITY",
     "applies_force",
     "coupled_slots",
@@ -69,6 +71,7 @@ SOURCES = "Sources"
 VARIABLE_DENSITY = "Variable density"
 DENSITY_CONTINUITY = "Density continuity"
 PORE_CHARGE_FORCE = "Pore-charge force"
+DIELECTRIC_DECREMENT = "Dielectric decrement"
 
 
 def _dot_test(total: Expression, context: Context) -> Expression:
@@ -291,9 +294,9 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         verified_by="VER-18",
     ),
     KernelTerm(
-        "Dielectric decrement",
+        DIELECTRIC_DECREMENT,
         "PHY-23",
-        _display("Dielectric decrement"),
+        _display(DIELECTRIC_DECREMENT),
         drift=nernst_planck.decrement_drift,
         drift_text="D_i grad(mu~_ex,i)",
         verified_by="VER-98",
@@ -430,7 +433,7 @@ PNP_NS: tuple[KernelTerm, ...] = variant(
     COUPLED_TERMS,
     without=(
         "Steric flux",
-        "Dielectric decrement",
+        DIELECTRIC_DECREMENT,
         VARIABLE_DENSITY,
         DENSITY_CONTINUITY,
         DIELECTRIC_FORCE,
@@ -453,3 +456,14 @@ PNP: tuple[KernelTerm, ...] = variant(
     displays=WITHOUT_FLOW,
 )
 """``pnp``'s terms: the coupled ones without each term the flow brings in."""
+
+UNDRIVING: frozenset[str] = frozenset(each.name for each in (*EPNP_NS, *PNP_NS, *PNP)) - {
+    MIGRATION,
+    DIELECTRIC_DECREMENT,
+    DIELECTRIC_FORCE,
+}
+"""The library's terms that drive no ion and no water where each ion is at its bulk concentration.
+
+A term outside it, as each that a package registers, counts as driving a current. No case gives a
+manufactured source, so the sources are among them.
+"""
