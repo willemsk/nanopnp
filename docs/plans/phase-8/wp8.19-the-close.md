@@ -754,9 +754,12 @@ without a root are under `src/nanopnp/`.
   > **Outcome — no shared context.** One state takes 28 s, not 88 s, since a test walks a suite and not a screen.
   > The shared context was built and saved nothing, so neither file changes
   > ([REV-p822-1](../../project/review/REV-p822-1.md)).
-- [ ] 43. `.claude/scripts/gui/gallery/views.states.json` or `kit.cjs`: the state `cut-table` measured (D10;
+- [x] 43. `.claude/scripts/gui/gallery/views.states.json` or `kit.cjs`: the state `cut-table` measured (D10;
   REV-8.28-2); done when the kit's run over that file reports the state, and the code and review say so.
   **Executor:** main
+
+  > **Outcome — measured with no change.** The kit reports `cut-table`, and the refusal does not show on any tree since
+  > 25 December 2026 that was tried ([REV-8.28-2](../../project/review/REV-8.28-2.md)).
 - [ ] 44. `.claude/scripts/gui/shoot.cjs`, `digest.py` and `digest.tpl.html`: a try card's animated picture
   (D10; REV-p782-1); done when the code and review say so. **Executor:** main
 - [ ] 45. `.claude/scripts/usage.py`, tokens by step, and `.claude/scripts/session_events.py`, new (D10;
