@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tests import REPOSITORY
 
 RUN_WAIT_S = 120.0
@@ -60,14 +62,16 @@ def pytest_sessionstart():
 """
 
 
-def _run(folder: Path, files: dict[str, str]) -> subprocess.CompletedProcess[str]:
+def _run(
+    folder: Path, files: dict[str, str], dist: str = "loadfile"
+) -> subprocess.CompletedProcess[str]:
     for name, text in {"pytest.ini": "[pytest]\n", "conftest.py": CONFTEST, **files}.items():
         (folder / name).write_text(text, encoding="utf-8")
     # An outer run's own variables would make this one a worker of it.
     environment = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
     environment["PYTHONPATH"] = str(REPOSITORY)
     return subprocess.run(
-        [sys.executable, "-m", "pytest", "-n", "2", "--dist", "loadfile", "-p", "no:cacheprovider"],
+        [sys.executable, "-m", "pytest", "-n", "2", "--dist", dist, "-p", "no:cacheprovider"],
         cwd=folder,
         env=environment,
         capture_output=True,
@@ -163,15 +167,56 @@ def test_a_file_sent_to_a_worker_that_just_ended_goes_to_another_and_the_run_goe
     assert (tmp_path / "ran").read_text(encoding="utf-8") == "ran\n"
 
 
+@pytest.mark.parametrize("dist", ["loadfile", "load", "worksteal"])
 def test_a_worker_that_ends_before_its_first_file_leaves_no_test_unrun_and_blames_none(
-    tmp_path: Path,
+    tmp_path: Path, dist: str
 ) -> None:
     files = {f"test_{name}.py": _passing(2) for name in "abcd"}
     files |= {"conftest.py": CONFTEST + ENDS_AT_A_SEND.format(number=1, kill=True)}
-    ran = _run(tmp_path, files)
+    ran = _run(tmp_path, files, dist)
     assert "node down" in ran.stdout, ran.stdout
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert "8 passed" in ran.stdout, ran.stdout
+
+
+def test_tests_sent_to_a_worker_that_ends_between_two_sends_run_once(tmp_path: Path) -> None:
+    # The third send follows the first test. Its worker holds one more, which waits for the next
+    # test's name and is taken for the one that ended it; the two sent then went out twice.
+    files = {"test_a.py": _passing(8)}
+    files |= {"conftest.py": CONFTEST + ENDS_AT_A_SEND.format(number=3, kill=True)}
+    ran = _run(tmp_path, files, "load")
+    assert ran.returncode == 1, ran.stdout + ran.stderr
+    assert "1 failed, 7 passed" in ran.stdout, ran.stdout
+
+
+# Ends the worker between the scheduler's look at its queue and its asking for tests back.
+ENDS_AT_A_STEAL = """
+from xdist.workermanage import WorkerController
+
+send = WorkerController.send_steal
+
+
+def send_once_the_worker_ended(node, indices):
+    node.gateway._io.popen.kill()
+    node.gateway._io.popen.wait(60.0)
+    send(node, indices)
+
+
+WorkerController.send_steal = send_once_the_worker_ended
+"""
+
+
+def test_a_worker_that_ends_as_tests_are_asked_back_leaves_no_other_test_unrun(
+    tmp_path: Path,
+) -> None:
+    # The first worker's first test runs until its replacement starts, so the second worker asks for
+    # the first one's tests, and the ask's error stopped the run.
+    files = {"test_a.py": WAITS_FOR_THE_REPLACEMENT + "\n\n" + _passing(9)}
+    files |= {"conftest.py": CONFTEST + ENDS_AT_A_STEAL}
+    ran = _run(tmp_path, files, "worksteal")
+    assert ran.returncode == 1, ran.stdout + ran.stderr
+    assert "crashed while running 'test_a.py::test_waits'" in ran.stdout, ran.stdout
+    assert "1 failed, 9 passed" in ran.stdout, ran.stdout
 
 
 # The first worker given a file takes it and ends before it starts a test: each worker waits before
@@ -208,14 +253,15 @@ def pytest_runtestloop():
 """
 
 
+@pytest.mark.parametrize("dist", ["loadfile", "load", "worksteal"])
 def test_a_worker_that_ends_with_a_file_it_never_started_leaves_no_test_unrun_and_blames_none(
-    tmp_path: Path,
+    tmp_path: Path, dist: str
 ) -> None:
     # The send went through, so the file's first test was named as the one that ended the worker,
     # and never ran. On Windows a killed worker's pipe outlives the venv's launcher that is killed.
     files = {f"test_{name}.py": _passing(2) for name in "abcd"}
     files |= {"conftest.py": CONFTEST + ENDS_WITH_ITS_FILE}
-    ran = _run(tmp_path, files)
+    ran = _run(tmp_path, files, dist)
     assert "node down" in ran.stdout, ran.stdout
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert "8 passed" in ran.stdout, ran.stdout

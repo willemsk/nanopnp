@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 import yaml
 from filelock import FileLock
-from xdist.scheduler import LoadFileScheduling
+from xdist.scheduler import LoadFileScheduling, LoadScheduling, WorkStealingScheduling
 
 from nanopnp import Case, Session
 from nanopnp.io.artefact import CASE_SCHEMA
@@ -169,23 +169,17 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(pytest.mark.timeout(LONG_TEST_TIMEOUT_S))
 
 
-# Under `--dist loadfile` xdist hands a dead worker's file out again with the test that killed it
-# still in it. On Windows a test that meets its bound ends its worker, so it would run once more for
-# each restart xdist allows, its whole bound each time, and spend the leg's limit before the summary
-# that names it. That test counts as run before the file goes back: `pytest_handlecrashitem` comes
-# only once another worker may hold the file.
-#
-# A worker can also end between xdist's look at it and the send of its next file, and the send's
-# error would stop the whole run. That file never reached it, so it goes back to the queue's front:
-# left with the worker, a test in it could be named as the one that ended it, and not run.
+# A worker can end between xdist's look at it and a send to it, and the send's error would stop the
+# whole run. What was sent never reached it, so it goes back to the queue's front: left with the
+# worker, a test in it could be named as the one that ended it, and not run.
 #
 # The send can also go through to a worker that is ending, whose pipe is still open: on Windows
 # the venv's `python.exe` starts the interpreter as a child, which holds the pipe a moment after
 # that `python.exe` ends. So a send says nothing of a start; the worker's own word does. A worker
-# that started no test was ended by none, and its files go back whole. Where xdist replaces no more
+# that started no test was ended by none, and its tests go back whole. Where xdist replaces no more
 # workers they stay in the queue, so a run that ends with tests waiting has failed. So has one that
 # ends before every worker has collected, when no test was given out.
-class _EndedTestRunsOnce(LoadFileScheduling):
+class _KnowsWhatStarted:
     def __init__(self, config: pytest.Config, log: Producer) -> None:
         super().__init__(config, log)
         self._started: set[str] = set()
@@ -205,6 +199,16 @@ class _EndedTestRunsOnce(LoadFileScheduling):
         self._has_run.add(node)
         super().mark_test_complete(node, item_index, duration)
 
+    def _started_none(self, node: WorkerController, waiting: set[str]) -> bool:
+        return node not in self._has_run and waiting.isdisjoint(self._started)
+
+
+# Under `--dist loadfile` xdist hands a dead worker's file out again with the test that killed it
+# still in it. On Windows a test that meets its bound ends its worker, so it would run once more for
+# each restart xdist allows, its whole bound each time, and spend the leg's limit before the summary
+# that names it. That test counts as run before the file goes back: `pytest_handlecrashitem` comes
+# only once another worker may hold the file.
+class _EndedTestRunsOnce(_KnowsWhatStarted, LoadFileScheduling):
     def _assign_work_unit(self, node: WorkerController) -> None:
         file = next(iter(self.workqueue))
         try:
@@ -222,7 +226,7 @@ class _EndedTestRunsOnce(LoadFileScheduling):
             for test, done in unit.items()
             if not done
         }
-        if node not in self._has_run and waiting.isdisjoint(self._started):
+        if self._started_none(node, waiting):
             super().remove_node(node)
             return None
         for unit in self.assigned_work[node].values():
@@ -234,9 +238,46 @@ class _EndedTestRunsOnce(LoadFileScheduling):
         return super().remove_node(node)
 
 
+# `load` and `worksteal` hold each worker's tests as numbers in one list, and take the test that
+# ended a worker out of it themselves.
+class _TakesBackTheUnsent(_KnowsWhatStarted):
+    def _send_tests(self, node: WorkerController, num: int) -> None:
+        tests = self.pending[:num]
+        try:
+            super()._send_tests(node, num)
+        except OSError:
+            if not _has_ended(node):
+                raise
+            del self.node2pending[node][-len(tests) :]
+            self.pending[:0] = tests
+
+    def remove_node(self, node: WorkerController) -> str | None:
+        held = self.node2pending[node]
+        if held and self._started_none(node, {self.collection[test] for test in held}):
+            self.pending[:0] = held
+            held.clear()
+        return super().remove_node(node)
+
+
+class _LoadTakesBackTheUnsent(_TakesBackTheUnsent, LoadScheduling):
+    pass
+
+
+# This one also asks the worker with the longest queue for tests back. One that has ended gives them
+# all up at its removal, which xdist has queued by then.
+class _WorkStealingTakesBackTheUnsent(_TakesBackTheUnsent, WorkStealingScheduling):
+    def check_schedule(self) -> None:
+        up = [node for node in self.nodes if not node.shutting_down]
+        try:
+            super().check_schedule()
+        except OSError:
+            if not _has_ended(max(up, key=lambda node: len(self.node2pending[node]))):
+                raise
+
+
 # The channel closes only after xdist has queued the worker's end, so a worker that has ended is
-# always removed and replaced. One that is still up after the wait failed to take its file for
-# another reason.
+# always removed and replaced. One that is still up after the wait failed to take what was sent
+# for another reason.
 def _has_ended(node: WorkerController) -> bool:
     try:
         node.channel.waitclose(WORKER_END_WAIT_S)
@@ -249,9 +290,14 @@ def _has_ended(node: WorkerController) -> bool:
 
 @pytest.hookimpl(optionalhook=True)
 def pytest_xdist_make_scheduler(config: pytest.Config, log: Producer) -> Scheduling | None:
-    if config.getvalue("dist") != "loadfile":
+    schedulers = {
+        "loadfile": _EndedTestRunsOnce,
+        "load": _LoadTakesBackTheUnsent,
+        "worksteal": _WorkStealingTakesBackTheUnsent,
+    }
+    if (dist := config.getvalue("dist")) not in schedulers:
         return None
-    scheduler = _EndedTestRunsOnce(config, log)
+    scheduler = schedulers[dist](config, log)
     config.pluginmanager.register(scheduler)  # for the hook that says a test started
     return scheduler
 
