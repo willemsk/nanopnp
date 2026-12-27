@@ -43,9 +43,10 @@ place and ``field_at``'s value of the potential and of each ion there, in their 
 within 10⁻¹² of each quantity's largest nodal magnitude and as the workbench's text; each cut's
 row with the lowest and highest of ``axial_cutline``'s, ``radial_cutline``'s or, for a cut
 between two points, ``segment_cutline``'s samples and their places, and a cut along r its average
-over the section by ``post.sections.section_values`` (WP8.24); and each quantity's row with the
-shown run's record by ``plot.data.qoi_rows``, in the results file's order. It prints one JSON
-object and exits 0 once compared, met or not.
+over the section by ``post.sections.section_values`` (WP8.24) with what that average covers; and
+each quantity's row with the shown run's record by ``plot.data.qoi_rows``, each ion's charge raised,
+in the results file's order. A place's minus is U+2212 (RUL-8.12-15). It prints one JSON object and
+exits 0 once compared, met or not.
 """
 
 from __future__ import annotations
@@ -53,6 +54,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -250,6 +252,18 @@ def _within(shown: object, want: float, largest: float) -> float | None:
     return abs(float(shown) - want) / largest if largest > 0 else abs(float(shown) - want)
 
 
+def _signed(value: float) -> str:
+    """Return a place's number to four figures, its minus U+2212, written apart from the server."""
+    return f"{value:.4g}".replace("-", "\u2212")
+
+
+def _raised(name: str) -> str:
+    """Return a recorded quantity's name with a bracketed ion's charge raised: ``(Na⁺)``."""
+    from nanopnp.core.quantities import ion_label
+
+    return re.sub(r"\(([^()]+)\)", lambda ion: f"({ion_label(ion[1])})", name)
+
+
 def _table_check(
     rows: list[list[str]],
     wanted: list[list[str]],
@@ -300,10 +314,11 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
     shown = page["map"]
     names = [probe.label or probe.id for probe in probes]
     texts = list(shown["texts"])
-    # A probe's mark reads its name and place, then the value:
+    # A probe's mark reads its name and place, then the value, each minus U+2212 (RUL-8.12-15):
     # "Probe p1 at r = 1 nm, z = 2 nm: 9.633 mV".
     leads = [
-        probe.label or f"Probe {probe.id} at r = {probe.r_nm:.4g} nm, z = {probe.z_nm:.4g} nm"
+        probe.label
+        or f"Probe {probe.id} at r = {_signed(probe.r_nm)} nm, z = {_signed(probe.z_nm)} nm"
         for probe in probes
     ]
     led = len(texts) == len(leads) and all(
@@ -363,7 +378,7 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
 
     record = held_record(Path(run))
     quantities = [
-        [row["quantity"], row["value"], row["unit"]]
+        [_raised(row["quantity"]), row["value"], row["unit"]]
         for key in results.quantities
         if record is not None and key in record.quantities
         for row in qoi_rows({key: record.quantities[key]})
@@ -377,6 +392,7 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
     cut_numbers: list[list[float]] = []
     cut_texts: list[list[str]] = []
     cut_scales: list[list[float]] = []
+    cut_covers: list[str] = []
     for each in results.cuts:
         for key, factor, scale in zip(keys, factors, largest, strict=True):
             if each.axis == "points" and each.ends_nm is not None:
@@ -397,10 +413,13 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
             else:
                 row = [math.nan] * 5
             # A cut along r at a fixed z is a section: its row gives the field's average over it.
-            average = math.nan
+            average, covers = math.nan, ""
             if each.axis == "z" and each.at_nm is not None:
-                found_average = section_values(fields, key, np.array([each.at_nm])).average[0]
-                average = float(found_average) * factor
+                section = section_values(fields, key, np.array([each.at_nm]))
+                average = float(section.average[0]) * factor
+                if not math.isnan(average):
+                    covers = "electrolyte and solids" if section.solids[0] else "electrolyte"
+            cut_covers.append(covers)
             row.append(average)
             reach = max(1.0, float(np.max(np.abs(along))))
             cut_numbers.append(row)
@@ -414,7 +433,11 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
         cut_numbers,
         cut_scales,
     )
-    found["cut_values"]["units_equal"] = [row[6] for row in shown_cuts] == [  # type: ignore[index]
+    # The last two columns: what the average is taken over (REV-p961-1), and the unit.
+    found["cut_values"]["covers_equal"] = [  # type: ignore[index]
+        row[6] for row in shown_cuts
+    ] == cut_covers
+    found["cut_values"]["units_equal"] = [row[7] for row in shown_cuts] == [  # type: ignore[index]
         display_of(key, Look())[0] for _ in results.cuts for key in keys
     ]
     found["cuts"] = [{"id": c.id, "axis": c.axis, "at_nm": c.at_nm} for c in results.cuts]
@@ -422,7 +445,10 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
     found["met"] = all(
         bool(found[part]["met"])  # type: ignore[index]
         for part in ("map", "line", "probes", "quantities", "cut_values")
-    ) and bool(found["cut_values"]["units_equal"])  # type: ignore[index]
+    ) and all(
+        bool(found["cut_values"][part])  # type: ignore[index]
+        for part in ("covers_equal", "units_equal")
+    )
     return found
 
 

@@ -1379,15 +1379,17 @@ async function readServed(p, name) {
   return p.evaluate(async (name) => (await (await fetch(new URL(`api/read/${name}`, document.baseURI))).json()).value, name);
 }
 
-// The rows of the bottom panel's table, each row's cells' text, its groups' headers left out; read until two reads a
-// second apart agree.
+// The rows of the bottom panel's table, each row's cells' text, a cell with a box (a probe's r and z, RUL-8.12-7) the
+// box's own, its groups' headers left out; read until two reads a second apart agree.
 async function bottomRows(p, tab) {
   await p.click(tab);
   let last = null;
   for (let k = 0; k < 30; k++) {
     await p.waitForTimeout(1000);
     const rows = await p.evaluate(() =>
-      [...document.querySelectorAll("[data-region='bottom'] .np-PanelView tbody tr:not(.np-views-group)")].map((row) => [...row.children].map((cell) => cell.textContent)),
+      [...document.querySelectorAll("[data-region='bottom'] .np-PanelView tbody tr:not(.np-views-group)")].map((row) =>
+        [...row.children].map((cell) => cell.querySelector("input[data-field]")?.value ?? cell.textContent),
+      ),
     );
     if (rows.length > 0 && JSON.stringify(rows) === JSON.stringify(last)) return rows;
     last = rows;

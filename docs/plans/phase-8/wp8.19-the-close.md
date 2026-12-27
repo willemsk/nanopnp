@@ -788,20 +788,34 @@ without a root are under `src/nanopnp/`.
   > **Outcome — the form had the first fault too.** With `all` over a prepared file that holds some of
   > the chains, the form ticked every chain of the original file, and a save in Prepare would have brought them back.
   > Both now read the prepared file's own.
-- [ ] 48. The audit run, handed back as `RUN` (`alone: no`) with *The two runs*' first block (D5); done when
+- [x] 48. The audit run, handed back as `RUN` (`alone: no`) with *The two runs*' first block (D5); done when
   each of the nine files' results is under `<git common dir>/wp8.19/audit/`. **Executor:** main
-- [ ] 49. The speed and exactness run, handed back as `RUN` (`alone: yes`) with the second block (D5); done when
+
+  > **Outcome — every mark holds, one of them at its second taking.** K1, K2, `cut` and `words` hold on 228 states at
+  > `1b56aeb`. K3 missed one action of 440 there: a residue typed in *Charge edit* was taken as another one. It could not
+  > be made to happen again ([REV-8.19-7](../../project/review/REV-8.19-7.md)). K3 and K11 were taken again over all nine
+  > files on the final code, and hold: 440 of 440.
+- [x] 49. The speed and exactness run, handed back as `RUN` (`alone: yes`) with the second block (D5); done when
   each mark's result is under `<git common dir>/wp8.19/speed/`. **Executor:** main
-- [ ] 50. The card: an `ASK` for the author's word that their other Colab session has ended, then a `RUN` of
+
+  > **Outcome — every mark that gates holds, once an instrument followed the page.** Analysis's C3 failed on names and
+  > units with every number equal: `exact.py` and `kit.cjs` still read the page as WP8.12 had measured it, before
+  > RUL-8.12-7, RUL-8.12-15 and REV-p961-1. Corrected with no change to the tolerance, it holds.
+- [x] 50. The card: an `ASK` for the author's word that their other Colab session has ended, then a `RUN` of
   `.claude/scripts/gui/colab.sh --workbench <out>` by REV-258's steps, once (D3); done when REV-258 holds the
   card's numbers or the second refusal. **Executor:** main
 
-  > **Outcome, not finished — the first run is taken, and up to three more may check its fixes (RUL-8.19-9).** The drag
-  > passes. The empty page's zoom was timed 16 ms short, and the redraw's miss was a fault of the reads' order, fixed
-  > here with its test ([REV-258](../../project/review/REV-258.md)). The next run on the card checks both.
-- [ ] 51. `docs/design/audit/wp8.19.json` from the three runs, each mark beside its line; a miss by D6;
+  > **Outcome — each line that gates holds, on the second of the four runs that RUL-8.19-2 and RUL-8.19-9 allow.** The
+  > first run found the empty page's zoom timed 16 ms short, and a redraw of 814.5 ms from a fault of the reads' order,
+  > fixed here with its test. The second gives the drag 28.8 ms and the redraw 92.8 ms, and the zoom is reported at
+  > 46.3 ms beside the empty page's 45.3 ([REV-258](../../project/review/REV-258.md)). Through Vulkan the browser takes
+  > the molecule's graphics context, whose cause is not known ([REV-8.19-6](../../project/review/REV-8.19-6.md)).
+- [x] 51. `docs/design/audit/wp8.19.json` from the three runs, each mark beside its line; a miss by D6;
   REV-8.15-2's status (D5, D6); done when the code and review say so. **Executor:** main
-- [ ] 52. Compaction checkpoint. **Executor:** main
+
+  > **Outcome — no line that gates is missed** ([the audit](../../design/audit/wp8.19.json)). A change on the big project's
+  > map is answered within 595 ms at the 95th percentile, so REV-8.15-2 is `fixed` (D6).
+- [x] 52. Compaction checkpoint. **Executor:** main
 - [x] 53. `docs/design/audit/wp8.19-ledger.md`: the ledger's 125 lines walked again (D7); done when the code
   and review say so. **Executor:** four `general-purpose` workers on Sonnet at high effort, a share of the lines
   each; the verdicts read by main
@@ -811,9 +825,12 @@ without a root are under `src/nanopnp/`.
   > carried by REV-8.16-4 (4.6-3; the [record](../../../specification/history/wp8.19-the-close.md)'s last NOTE). Fixed
   > beside them: *Delete* in Analysis' tree no longer asks (WB-107), and the column *Figure*, which WP8.14 left to WP8.26
   > and WP8.27, reads *Value*.
-- [ ] 54. `docs/design/audit/wp8.19-criteria.md`: WCAG 2.2's 55 A and AA criteria walked over the whole workbench
+- [x] 54. `docs/design/audit/wp8.19-criteria.md`: WCAG 2.2's 55 A and AA criteria walked over the whole workbench
   (D7; criterion 4); done when the code and review say so.
   **Executor:** main
+
+  > **Outcome — 46 pass, 9 are not applicable and none fails,** with eight faults found by the walk and fixed. Criterion
+  > 4's K4 is met.
 - [x] 55. The statuses of the seventeen review items that no fix closes, as *Implementation details* gives
   them, and a new review item for OPM as the default source, `deferred` to the project's re-plan (D1, D11);
   done when `uv run .claude/scripts/decisions.py --check` passes. **Executor:** `general-purpose` on Sonnet at

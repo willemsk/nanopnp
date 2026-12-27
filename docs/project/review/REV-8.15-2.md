@@ -3,7 +3,7 @@ id: REV-8.15-2
 title: One change in twenty on the project map of a big project takes just over 1 s
 area: interface
 severity: low
-status: open
+status: fixed
 ruling: RUL-8.15-4; owned by Phase 8, for WP8.16; changed in WP8.16 and to be measured again by WP8.19
 ---
 
@@ -29,3 +29,8 @@ answered.
 **Changed** by WP8.16 (item 15), not measured. A read of the whole project now waits up to 50 ms for a view's read to
 come, so that the view's goes first (`Turn.taken(last=True)`; VER-124 (p)). One that has begun still runs to its end.
 WP8.19, the close, runs the mark `big` again and settles this item by its number.
+
+**Fixed** (WP8.19's item 51, 27 December 2026; [the audit](../../design/audit/wp8.19.json), `study-big`). The mark `big`
+was run again at `633ae41`, alone on the machine, in software, on the project of 1,000 solved points and 50 studies. Over
+20 changes, a study selected on the project map is drawn as selected after 544 ms at the median and 595 ms at the 95th
+percentile, within RUL-8.15-4's 1 s. Every other target of the mark is met at both too.

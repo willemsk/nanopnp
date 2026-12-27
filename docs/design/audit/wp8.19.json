@@ -1,0 +1,1034 @@
+{
+ "about": "Every mark that a kept script measures, taken again at the close of Phase 8 (WP8.19, items 48 to 51; its D5) on 27 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, at 1440 x 900 unless a state names its own size, with no solve timed and so no stabilisation mode. K1, K2, `cut`, `words` and the view area's width: 228 states of the nine states files at 1b56aeb (audit.sh). K3 and K11: the nine files again at f7e094f, the package's last change to code, and at 4e44bb0, which changes records alone. The speed and exactness marks at 633ae41 (speed.sh, alone on the machine), but Analysis's C3 and P3, taken again at f7e094f with the instrument corrected. Times are in ms, the median and the 95th percentile. The trial's seventeen marks are in docs/design/trial/report.md and WP8.02's in docs/design/trial/map-report.md; the trial's screen has left the tree.",
+ "after_the_audit": "Between 1b56aeb and f7e094f the page changed in three files: gui/web/turn.py and gui/workbench/app.py, which set the order in which reads are answered, and web/plugins/views/molecule/view.ts, which asks for a graphics context before it builds a viewer again. No markup, style or word changed, so K1, K2, `cut` and `words` were not taken again; K3, K11, P1 and the redraw were.",
+ "instrument": "exact.py and kit.cjs had not followed three rulings made after WP8.12 took Analysis's C3: a minus is U+2212 and an ion's charge is raised (RUL-8.12-15), a probe's r and z stand in boxes (RUL-8.12-7), and Cut values says what a section's average covers (REV-p961-1), a column that is now compared too. No tolerance changed.",
+ "marks": {
+  "K1": {
+   "met": true,
+   "line": "no axe-core violation (criterion 4)",
+   "runs": 454,
+   "failing": 0,
+   "by_file": {
+    "frame": 118,
+    "views": 42,
+    "molecular": 40,
+    "meso": 42,
+    "continuum": 28,
+    "physics": 48,
+    "study": 72,
+    "analysis": 42,
+    "library": 22
+   }
+  },
+  "K2": {
+   "met": true,
+   "line": "the project's measures of contrast and target size (criterion 4)",
+   "runs": 908,
+   "failing": 0,
+   "by_file": {
+    "frame": 236,
+    "views": 84,
+    "molecular": 80,
+    "meso": 84,
+    "continuum": 56,
+    "physics": 96,
+    "study": 144,
+    "analysis": 84,
+    "library": 44
+   }
+  },
+  "cut": {
+   "met": true,
+   "line": "no text cut in its box",
+   "runs": 908,
+   "failing": 0,
+   "by_file": {
+    "frame": 236,
+    "views": 84,
+    "molecular": 80,
+    "meso": 84,
+    "continuum": 56,
+    "physics": 96,
+    "study": 144,
+    "analysis": 84,
+    "library": 44
+   }
+  },
+  "words": {
+   "met": true,
+   "line": "no refused word on a screen",
+   "runs": 228,
+   "failing": 0,
+   "by_file": {
+    "frame": 60,
+    "views": 21,
+    "molecular": 20,
+    "meso": 21,
+    "continuum": 14,
+    "physics": 24,
+    "study": 36,
+    "analysis": 21,
+    "library": 11
+   }
+  },
+  "C1": {
+   "met": true,
+   "line": "a map first draws within 5,000 ms (criterion 6)",
+   "by_view": {
+    "views": {
+     "triangles": 438776,
+     "pages_ms": [
+      1183.9,
+      1011,
+      1019.9,
+      1041.5,
+      939.4
+     ],
+     "met": true
+    },
+    "physics": {
+     "triangles": 109694,
+     "pages_ms": [
+      1807.2,
+      497.6,
+      508.2,
+      503,
+      481.5
+     ],
+     "met": true
+    },
+    "continuum": {
+     "triangles": 109694,
+     "pages_ms": [
+      1656.7,
+      505.6,
+      506.4,
+      531.7,
+      504.8
+     ],
+     "met": true
+    },
+    "continuum-fine": {
+     "triangles": 108052,
+     "pages_ms": [
+      956,
+      979.2,
+      632.5,
+      625,
+      946.9
+     ],
+     "met": true
+    },
+    "meso": {
+     "triangles": 0,
+     "pages_ms": [
+      468.8,
+      424.9,
+      356.4,
+      421.7,
+      381.2
+     ],
+     "met": true
+    },
+    "analysis": {
+     "triangles": 4188,
+     "pages_ms": [
+      302.2,
+      385.9,
+      292,
+      338.4,
+      289
+     ],
+     "met": true
+    }
+   }
+  },
+  "C2": {
+   "met": true,
+   "line": "the drag and the zoom within 100 ms at the 95th percentile, in software (criterion 6)",
+   "by_view": {
+    "views": {
+     "count": 94,
+     "median_ms": 28.2,
+     "p95_ms": 45.7,
+     "drag": {
+      "count": 57,
+      "median_ms": 27.7,
+      "p95_ms": 28.6
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 45.3,
+      "p95_ms": 46.1
+     },
+     "met": true
+    },
+    "physics": {
+     "count": 94,
+     "median_ms": 28.1,
+     "p95_ms": 45.4,
+     "drag": {
+      "count": 57,
+      "median_ms": 27.5,
+      "p95_ms": 28.5
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 44.7,
+      "p95_ms": 46.4
+     },
+     "met": true
+    },
+    "continuum": {
+     "count": 94,
+     "median_ms": 27.7,
+     "p95_ms": 45.4,
+     "drag": {
+      "count": 57,
+      "median_ms": 27,
+      "p95_ms": 28.4
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 44.7,
+      "p95_ms": 45.6
+     },
+     "met": true
+    },
+    "continuum-fine": {
+     "count": 94,
+     "median_ms": 28.6,
+     "p95_ms": 45.5,
+     "drag": {
+      "count": 57,
+      "median_ms": 27.9,
+      "p95_ms": 29
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 45,
+      "p95_ms": 45.9
+     },
+     "met": true
+    },
+    "meso": {
+     "count": 94,
+     "median_ms": 27.9,
+     "p95_ms": 45.5,
+     "drag": {
+      "count": 57,
+      "median_ms": 27.3,
+      "p95_ms": 28.5
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 44.4,
+      "p95_ms": 45.8
+     },
+     "met": true
+    },
+    "analysis": {
+     "count": 94,
+     "median_ms": 44.7,
+     "p95_ms": 60.9,
+     "drag": {
+      "count": 57,
+      "median_ms": 44.3,
+      "p95_ms": 45.3
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 52.7,
+      "p95_ms": 62.1
+     },
+     "met": true
+    }
+   }
+  },
+  "control": {
+   "gates": false,
+   "line": "none in software; 33 ms is the card's",
+   "drag": {
+    "count": 57,
+    "median_ms": 27.7,
+    "p95_ms": 28.8
+   },
+   "zoom": {
+    "count": 37,
+    "median_ms": 44.8,
+    "p95_ms": 46
+   },
+   "what": "C2's steps on an empty page. Its zoom is the floor of a wheel step in this browser (REV-258)."
+  },
+  "K7": {
+   "met": true,
+   "line": "a typed cut redraws within 200 ms at the 95th percentile (criterion 6)",
+   "count": 20,
+   "median_ms": 75.9,
+   "p95_ms": 77.6,
+   "lost": 0
+  },
+  "P2": {
+   "met": true,
+   "line": "a vertex follows within 100 ms at the 95th percentile (criterion 6)",
+   "by_view": {
+    "views": {
+     "count": 27,
+     "median_ms": 29.8,
+     "p95_ms": 30.8,
+     "missed": 0
+    },
+    "continuum": {
+     "count": 27,
+     "median_ms": 29.4,
+     "p95_ms": 30,
+     "missed": 0
+    },
+    "meso": {
+     "count": 27,
+     "median_ms": 29.8,
+     "p95_ms": 30.6,
+     "missed": 0
+    }
+   }
+  },
+  "P1": {
+   "met": true,
+   "line": "the molecule is built once through a move (criterion 6)",
+   "by_view": {
+    "views": {
+     "mounts": 1,
+     "builds": 1,
+     "sameCanvas": true,
+     "contextLost": false,
+     "met": true
+    },
+    "meso": {
+     "mounts": 1,
+     "builds": 1,
+     "sameCanvas": true,
+     "contextLost": false,
+     "met": true
+    },
+    "molecular": {
+     "mounts": 1,
+     "builds": 1,
+     "sameCanvas": true,
+     "contextLost": false,
+     "met": true
+    }
+   }
+  },
+  "P3": {
+   "met": true,
+   "line": "a 3D view is built once through a move (criterion 6)",
+   "by_view": {
+    "views": {
+     "mounts": 1,
+     "sameCanvas": true,
+     "contextLost": false,
+     "met": true
+    },
+    "analysis": {
+     "mounts": 1,
+     "sameCanvas": true,
+     "contextLost": false,
+     "met": true
+    }
+   }
+  },
+  "C3": {
+   "met": true,
+   "line": "each number equals the library's within 1e-12 of the largest nodal magnitude, and each text and name is equal (criterion 8)",
+   "views": {
+    "probes": 20,
+    "max_relative": 0.0,
+    "texts_equal": true,
+    "under_the_pointer": {
+     "count": 20,
+     "shown": 20,
+     "max_relative": 0.0,
+     "texts_equal": true,
+     "met": true
+    },
+    "cuts": [
+     {
+      "r_nm": 0,
+      "points": 400,
+      "max_relative": 0.0,
+      "rows": 400,
+      "rows_equal": true
+     },
+     {
+      "r_nm": 0.5,
+      "points": 400,
+      "max_relative": 0.0,
+      "rows": 400,
+      "rows_equal": true
+     },
+     {
+      "r_nm": 1.3,
+      "points": 400,
+      "max_relative": 0.0,
+      "rows": 400,
+      "rows_equal": true
+     }
+    ]
+   },
+   "analysis": {
+    "map": {
+     "probes": 20,
+     "named": true,
+     "placed": true,
+     "max_relative": 0.0,
+     "texts_equal": true,
+     "outside_domain": 0,
+     "met": true
+    },
+    "line": {
+     "r_nm": 0.0,
+     "points": 400,
+     "z_max_abs_nm": 0.0,
+     "max_relative": 0.0,
+     "rows": 400,
+     "rows_equal": true,
+     "met": true
+    },
+    "probes": {
+     "rows": 20,
+     "wanted_rows": 20,
+     "rows_equal": true,
+     "values_compared": 100,
+     "max_relative": 0.0,
+     "met": true
+    },
+    "quantities": {
+     "rows": 5,
+     "rows_equal": true,
+     "met": true
+    },
+    "cut_values": {
+     "rows": 9,
+     "wanted_rows": 9,
+     "rows_equal": true,
+     "values_compared": 45,
+     "max_relative": 0.0,
+     "met": true,
+     "covers_equal": true,
+     "units_equal": true
+    }
+   },
+   "first_take": "At 633ae41 the numbers of Analysis were equal and its names and units were not. The instrument was out of date, not the page: `instrument` says how."
+  },
+  "bytes": {
+   "met": true,
+   "line": "a mark that moves sends no array of the mesh again (criterion 16)",
+   "by_view": {
+    "continuum-fine": {
+     "triangles": 108052,
+     "scene_bytes": 2243520,
+     "steps": {
+      "probe": {
+       "bytes": 1187,
+       "again_bytes": 0,
+       "scene_reads": 0
+      },
+      "probe-moved": {
+       "bytes": 1188,
+       "again_bytes": 0,
+       "scene_reads": 0
+      },
+      "part": {
+       "bytes": 40939,
+       "again_bytes": 0,
+       "scene_reads": 1
+      },
+      "band": {
+       "bytes": 41154,
+       "again_bytes": 0,
+       "scene_reads": 1
+      },
+      "clear": {
+       "bytes": 1089,
+       "again_bytes": 0,
+       "scene_reads": 0
+      }
+     },
+     "met": true
+    },
+    "meso": {
+     "triangles": 0,
+     "scene_bytes": 1038744,
+     "steps": {
+      "pick": {
+       "bytes": 35802,
+       "again_bytes": 0,
+       "scene_reads": 1
+      },
+      "probe": {
+       "bytes": 32260,
+       "again_bytes": 0,
+       "scene_reads": 1
+      }
+     },
+     "met": true
+    },
+    "analysis": {
+     "triangles": 4188,
+     "scene_bytes": 109736,
+     "steps": {
+      "cut": {
+       "bytes": 35825,
+       "again_bytes": 0,
+       "scene_reads": 1
+      },
+      "cut-typed": {
+       "bytes": 35824,
+       "again_bytes": 0,
+       "scene_reads": 1
+      }
+     },
+     "met": true
+    }
+   }
+  },
+  "redraw": {
+   "met": true,
+   "line": "the map's next draw within 200 ms at the 95th percentile (WB-23), which gates on the card",
+   "count": 20,
+   "median_ms": 78.9,
+   "p95_ms": 92.6,
+   "clicks": 23,
+   "molecule_not_drawn": 0,
+   "gating_nothing": {
+    "the map's last draw": {
+     "count": 20,
+     "median_ms": 128.6,
+     "p95_ms": 294.9
+    },
+    "the molecule's next frame": {
+     "count": 20,
+     "median_ms": 347,
+     "p95_ms": 365.8
+    }
+   }
+  },
+  "cold": {
+   "gates": false,
+   "line": "none",
+   "by_view": {
+    "continuum-fine": {
+     "start": {
+      "ready_ms": 541,
+      "settled_ms": 932
+     },
+     "views_drawn_ms": {
+      "mesh": {
+       "mesh": 1415.7,
+       "quality": 1502.1
+      },
+      "region": {
+       "region": 306.3
+      },
+      "exposed": {
+       "exposed": 99.3
+      }
+     }
+    },
+    "meso": {
+     "start": {
+      "ready_ms": 842,
+      "settled_ms": 872
+     },
+     "views_drawn_ms": {
+      "density": {
+       "structure": 3046.5,
+       "map": 962.5,
+       "residues": 154.4
+      },
+      "outline": {
+       "map": 628.4,
+       "residues": 217.3
+      },
+      "charge": {
+       "map": 678.9,
+       "residues": 664
+      }
+     }
+    },
+    "analysis": {
+     "start": {
+      "ready_ms": 894,
+      "settled_ms": 1073
+     },
+     "views_drawn_ms": {
+      "map": {
+       "map": 433.5
+      },
+      "line": {
+       "line": 716.4
+      },
+      "global": {
+       "global": 216.2
+      },
+      "comparison": {
+       "group=tube-bias": 1915.8
+      },
+      "revolved": {
+       "group=shown-3d-1-map-1": 1835.9
+      }
+     }
+    }
+   }
+  },
+  "big": {
+   "met": true,
+   "gates": false,
+   "line": "RUL-8.15-4's targets, which gate nothing: ready within 10,000 ms, a view opened within 3,000 ms and a change answered within 1,000 ms",
+   "project": "1,000 solved points and 50 studies",
+   "by_screen": {
+    "runs": {
+     "ready": {
+      "count": 5,
+      "median_ms": 2361,
+      "p95_ms": 5582
+     },
+     "open": {
+      "count": 5,
+      "median_ms": 477.8,
+      "p95_ms": 753
+     }
+    },
+    "sweep": {
+     "ready": {
+      "count": 5,
+      "median_ms": 2318,
+      "p95_ms": 2459
+     },
+     "open": {
+      "count": 5,
+      "median_ms": 418.8,
+      "p95_ms": 588.4
+     },
+     "change": {
+      "count": 20,
+      "median_ms": 266.9,
+      "p95_ms": 431.3
+     }
+    },
+    "map": {
+     "ready": {
+      "count": 5,
+      "median_ms": 2300,
+      "p95_ms": 2358
+     },
+     "open": {
+      "count": 5,
+      "median_ms": 616.3,
+      "p95_ms": 656.2
+     },
+     "change": {
+      "count": 20,
+      "median_ms": 543.9,
+      "p95_ms": 594.9
+     }
+    },
+    "points": {
+     "ready": {
+      "count": 5,
+      "median_ms": 2238,
+      "p95_ms": 2682
+     },
+     "open": {
+      "count": 5,
+      "median_ms": 374.9,
+      "p95_ms": 1179.8
+     },
+     "change": {
+      "count": 20,
+      "median_ms": 414.1,
+      "p95_ms": 591.4
+     }
+    }
+   }
+  },
+  "K3": {
+   "met": true,
+   "line": "every action by keys alone, its focus kept, ringed and not covered (criterion 4)",
+   "actions_by_file": {
+    "frame": 32,
+    "views": 29,
+    "molecular": 22,
+    "meso": 26,
+    "continuum": 17,
+    "physics": 26,
+    "study": 35,
+    "analysis": 14,
+    "library": 19
+   },
+   "good": 440,
+   "of": 440,
+   "first_take": "At 1b56aeb, 439 of 440: Molecular's `residue`, in the light theme, left LYS 8 in the box where GLU 129 was typed. It held in the six theme runs after it and in the two on the final code; the cause is not known (REV-8.19-7)."
+  },
+  "K11": {
+   "met": true,
+   "line": "the dock's structure and its keys (criterion 4)",
+   "by_file": {
+    "frame": {
+     "tabs": 2,
+     "tabsWired": 2,
+     "separators": 1,
+     "separatorsGood": 1,
+     "moved_by_keys": true
+    },
+    "views": {
+     "tabs": 4,
+     "tabsWired": 4,
+     "separators": 1,
+     "separatorsGood": 1,
+     "moved_by_keys": true
+    },
+    "molecular": {
+     "tabs": 4,
+     "tabsWired": 4,
+     "separators": 10,
+     "separatorsGood": 10,
+     "moved_by_keys": true
+    },
+    "meso": {
+     "tabs": 3,
+     "tabsWired": 3,
+     "separators": 5,
+     "separatorsGood": 5,
+     "moved_by_keys": true
+    },
+    "continuum": {
+     "tabs": 3,
+     "tabsWired": 3,
+     "separators": 1,
+     "separatorsGood": 1,
+     "moved_by_keys": true
+    },
+    "physics": {
+     "tabs": 3,
+     "tabsWired": 3,
+     "separators": 1,
+     "separatorsGood": 1,
+     "moved_by_keys": true
+    },
+    "study": {
+     "tabs": 6,
+     "tabsWired": 6,
+     "separators": 14,
+     "separatorsGood": 14,
+     "moved_by_keys": true
+    },
+    "analysis": {
+     "tabs": 2,
+     "tabsWired": 2,
+     "separators": 1,
+     "separatorsGood": 1,
+     "moved_by_keys": true
+    },
+    "library": {
+     "tabs": 2,
+     "tabsWired": 2,
+     "separators": 6,
+     "separatorsGood": 6,
+     "moved_by_keys": true
+    }
+   }
+  },
+  "K4": {
+   "met": true,
+   "line": "each A and AA criterion of WCAG 2.2 passes or is not applicable (criterion 4)",
+   "pass": 46,
+   "fail": 0,
+   "not_applicable": 9,
+   "walk": "wp8.19-criteria.md"
+  }
+ },
+ "view_area": {
+  "line": "at 1280 x 800 at least 760 px, and at least 1,200 px in focus mode (criterion 15)",
+  "at_other_sizes": {
+   "frame/first-study-320": {
+    "width": 0,
+    "viewport": [
+     320,
+     256
+    ]
+   },
+   "frame/route-structure-320": {
+    "width": 0,
+    "viewport": [
+     320,
+     256
+    ]
+   },
+   "frame/route-run-900": {
+    "width": 848,
+    "viewport": [
+     900,
+     700
+    ]
+   },
+   "frame/route-salt-320": {
+    "width": 320,
+    "viewport": [
+     320,
+     256
+    ]
+   },
+   "frame/frame-1280": {
+    "width": 802,
+    "viewport": [
+     1280,
+     800
+    ]
+   },
+   "frame/focus-1280": {
+    "width": 1228,
+    "viewport": [
+     1280,
+     800
+    ]
+   },
+   "frame/drawer-900": {
+    "width": 848,
+    "viewport": [
+     900,
+     800
+    ]
+   },
+   "frame/stack-700": {
+    "width": 700,
+    "viewport": [
+     700,
+     800
+    ]
+   },
+   "molecular/protonation-2560": {
+    "width": 1757,
+    "viewport": [
+     2560,
+     1440
+    ]
+   },
+   "meso/charge-2560": {
+    "width": 1757,
+    "viewport": [
+     2560,
+     1440
+    ]
+   },
+   "continuum/mesh-2560": {
+    "width": 1757,
+    "viewport": [
+     2560,
+     1440
+    ]
+   },
+   "physics/composer-left-out": {
+    "width": 962,
+    "viewport": [
+     1440,
+     1100
+    ]
+   },
+   "physics/composer-force": {
+    "width": 962,
+    "viewport": [
+     1440,
+     1200
+    ]
+   },
+   "physics/composer-narrow": {
+    "width": 546,
+    "viewport": [
+     1024,
+     900
+    ]
+   },
+   "physics/composer-narrow-off": {
+    "width": 546,
+    "viewport": [
+     1024,
+     900
+    ]
+   },
+   "physics/conditions-2560": {
+    "width": 1757,
+    "viewport": [
+     2560,
+     1440
+    ]
+   },
+   "study/runs-2560": {
+    "width": 1757,
+    "viewport": [
+     2560,
+     1440
+    ]
+   },
+   "study/runs-600": {
+    "width": 600,
+    "viewport": [
+     600,
+     900
+    ]
+   },
+   "study/map-1280": {
+    "width": 802,
+    "viewport": [
+     1280,
+     800
+    ]
+   },
+   "study/map-600": {
+    "width": 600,
+    "viewport": [
+     600,
+     900
+    ]
+   },
+   "analysis/map-2560": {
+    "width": 1757,
+    "viewport": [
+     2560,
+     1440
+    ]
+   },
+   "library/models-2560": {
+    "width": 1757,
+    "viewport": [
+     2560,
+     1440
+    ]
+   },
+   "library/models-900": {
+    "width": 848,
+    "viewport": [
+     900,
+     800
+    ]
+   }
+  },
+  "met": true
+ },
+ "card": {
+  "commit": "633ae411a0c703dc71db97398473c1e6db2cbfb8",
+  "when": "2026-12-27T08:04:00.177848+00:00",
+  "card": {
+   "name": "Tesla T4",
+   "driver": "580.82.07",
+   "memory": "15360 MiB"
+  },
+  "chromium": "159.0.8154.112",
+  "compute_units": 0.05,
+  "control": {
+   "drag": {
+    "count": 57,
+    "median_ms": 28.2,
+    "p95_ms": 28.7,
+    "line_ms": 33
+   },
+   "zoom": {
+    "count": 37,
+    "median_ms": 45,
+    "p95_ms": 45.3,
+    "line_ms": 33
+   }
+  },
+  "drag": {
+   "count": 57,
+   "median_ms": 28.3,
+   "p95_ms": 28.8,
+   "line_ms": 33,
+   "gates": true,
+   "met": true
+  },
+  "zoom": {
+   "count": 37,
+   "median_ms": 45.9,
+   "p95_ms": 46.3,
+   "line_ms": 33,
+   "gates": false,
+   "why": "the empty page's zoom is over 33 ms (RUL-P8.3-7)"
+  },
+  "redraw": {
+   "count": 20,
+   "median_ms": 56.2,
+   "p95_ms": 92.8,
+   "line_ms": 200,
+   "gates": true,
+   "met": true,
+   "molecule_not_drawn": 0,
+   "clicks": 23,
+   "gating_nothing": {
+    "the map's last draw": {
+     "count": 20,
+     "median_ms": 355.9,
+     "p95_ms": 637.4
+    },
+    "the molecule's next frame": {
+     "count": 20,
+     "median_ms": 452.2,
+     "p95_ms": 924.8
+    }
+   }
+  },
+  "renderers": {
+   "control, drag and zoom": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)",
+   "redraw": "ANGLE (NVIDIA Corporation, Tesla T4/PCIe/SSE2, OpenGL ES 3.2)"
+  },
+  "through_vulkan": {
+   "renderer": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)",
+   "count": 20,
+   "median_ms": 196.8,
+   "p95_ms": 316.5,
+   "molecule_not_drawn": 21,
+   "what": "no measure: the browser took the molecule's graphics context (REV-8.19-6)"
+  },
+  "first_run": {
+   "commit": "1b56aeb212576f2b1dc215450356498a65f0da36",
+   "compute_units": 0.04,
+   "drag": {
+    "count": 57,
+    "median_ms": 29,
+    "p95_ms": 29.5
+   },
+   "zoom": {
+    "count": 37,
+    "median_ms": 46.4,
+    "p95_ms": 46.9
+   },
+   "redraw": {
+    "count": 20,
+    "median_ms": 352.6,
+    "p95_ms": 814.5
+   },
+   "control": {
+    "drag": {
+     "count": 57,
+     "median_ms": 29,
+     "p95_ms": 29.8
+    },
+    "zoom": {
+     "count": 37,
+     "median_ms": 31.4,
+     "p95_ms": 31.9
+    }
+   },
+   "what": "superseded: the empty page's zoom was timed 16 ms short, and the redraw had no molecule beside it on 21 clicks and a fault of the reads' order, fixed since (REV-258)"
+  }
+ },
+ "faults_fixed": [
+  "The charge map's redraw waited for the molecule beside it where the molecule's scene was answered first (REV-258; VER-124).",
+  "A molecule refused a graphics context built its viewer again at each scene (REV-258)."
+ ],
+ "open": [
+  "REV-8.19-6: through Vulkan on a Tesla T4 the browser takes the molecule's graphics context.",
+  "REV-8.19-7: a residue typed was once taken as another one."
+ ],
+ "page_errors": 0
+}
