@@ -1,29 +1,32 @@
-# WP8.19 hand-off, ship: the close is confirmed and folded; QR-07's whole solve is next
+# WP8.19 hand-off, ship: the screen reviews are sorted; the builder's fixes are next
 
-- **Step:** Ship of Phase 8 (`np-ship/phase.md`). Part 4 (#1108, `claude/loving-ride-9az0rw-part4`) is at step 3, before
-  its review. Parts 1 to 3 are reviewed.
-- **Done:** `docs: fold the notes into the 0.9.0 release` (the fold, `CITATION.cff`, the three wheel lines, the README's
-  roadmap, the streams' pages and the phase plan's status); this note.
-- **Confirmed on this tree:** the other packages are merged; open decisions 1 to 16 are settled or carried; the findings
-  log is `closed`; no review item of the phase is open; `changelog.d/` holds its README alone; `uv run just docs`
-  passes. Part 4 is not behind `main`.
-- **Measured:** nothing new.
-- **Decided:** as before: the author is away, and the main session answers an `ASK` on their delegation; merging is theirs.
+- **Step:** Ship of Phase 8 (`np-ship/phase.md`). Part 4 (#1108, `claude/loving-ride-9az0rw-part4`), before its hunt.
+  Parts 1 to 3 (#1104, #1105, #1107) are reviewed. All four are drafts.
+- **Done:** `docs: WP8.19, the screen reviews' findings recorded` (REV-8.19-8 to REV-8.19-12, this note).
+- **Measured:** `gui-reviewer`: 28 findings, 0 blocking, 6 major. `critique`: 66 findings, no P0 or P1. Both replies are
+  in `R`, `<git common dir>/wp8.19/screens-ship`, as `review.md` and `critique.md`. The detector found nothing.
+- **Decided:** by the main session on the author's delegation, open to their change:
+  - Fixed before the hunt, by `np-builder`: what the stack caused or made worse where the fix is small, and an older
+    fault that misinforms on a screen the stack changed. Every other fault is in REV-8.19-8 to REV-8.19-12, deferred to
+    the re-plan.
+  - Refuted: the *PDB ID* section keeps its name (RUL-p932-1, WB-109); the form's head stays one line, and a tool with no
+    verdict shows its row's `–` (WB-103); the charge map's clipped range keeps its reason in *Map range*'s hint (WB-97).
+  - Live page: Analysis' blank view area stands after 8 s with no plot group opened, so it is no timing artefact
+    (REV-8.19-8). *Go to Outline* with Outline open is confirmed from `suites/meso.py`, and fixed.
 - **Open:** nothing.
 - **Next:**
-  1. Read `<git common dir>/speedup/whole.log` and `speed-up.json`. Copy that JSON to `docs/project/speed-up.json`
-     (it holds the old record with `whole` replaced). In the phase plan's *End-of-phase report*, add QR-07's elapsed
-     seconds and peak memory beside 2,000 s and 9.6 GiB (not gated; RUL-7.16-2), bring the `pardiso.against_umfpack`
-     paragraph up to date, and take the fold and `CITATION.cff` out of "Four things are the ship's". Commit.
-  2. The platforms: read the `ci.yml` dispatch on part 4's branch; each `platforms` leg and self-test must pass.
-     Windows is the first run of REV-p1001-1's test.
-  3. The screen review and digest of the whole stack's screens (`/np-gui`, diff against `origin/main`), by `WORKER` for
-     `gui-reviewer`, then `PUBLISH`. Screens changed: the map's column (colour bar and key), Analysis's tree and its
-     forms of a difference, a long list in a table's cell, *Prepare structure*'s fetch, the *Value* heading, and the
-     narrow, 200 % and text-spacing layouts. A screen fix goes in before the hunt.
-  4. Record under #1108's **Verification** the base `9ab777ed771331dc486af49d115ba9564fe61118` and the landed head,
-     then hand back `REVIEW`. Look hardest at the redraw's order of reads (`gui/web/turn.py`, `molecule/view.ts`), the
+  1. Take the builder's commits, then render the changed states again (`R/render.sh`, after `uv run just web` and
+     `npm ci` in `.claude/scripts/gui`, with `NODE_PATH=$(npm root -g)`), and read the shots against the fixes:
+     `meso outline,charge,charge-90`, `analysis comparison,differences,relative,streamlines,quantities` and the
+     builder's new state, `molecular prepare-fetch`.
+  2. The digest (`np-gui/publish.md`, steps 1 to 6 and 9; topic `close`, round 1), commit, hand back `PUBLISH`. Screens
+     changed by the stack: the map's column, Analysis's tree and its forms of a difference, a long list in a table's
+     cell, *Prepare structure*'s fetch, and the narrow layouts. No state renders 200 % or text spacing.
+  3. The platforms: the main session watches run 52098745916 on `f2501e23f`; claim none as passed that it has not
+     reported. They run again on the grouped head before the PR is made ready.
+  4. Record under #1108's **Verification** the base `9ab777ed771331dc486af49d115ba9564fe61118` and the landed head, then
+     hand back `REVIEW`. Look hardest at the redraw's order of reads (`gui/web/turn.py`, `molecule/view.ts`), the
      correction of how the card's control is timed in `frames.cjs` (it changed whether the zoom's line gates), the
-     exactness script's correction, and `SearchControl` (REV-8.19-7).
+     exactness script's correction, `SearchControl` (REV-8.19-7), and `opened_universe` (`structure/read.py`).
   5. After the review, `SKILL.md` §4 steps 3 to 5: the report's cost row for WP8.19 ends at item 56; the sizes are of
      `26e127d`.

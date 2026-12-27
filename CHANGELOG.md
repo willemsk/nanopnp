@@ -74,6 +74,9 @@ measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuil
   - In a box that finds a choice as you type, such as *Residue* in *Charge edit*, text typed as the form was drawn could
     be added after the choice already held. It then matched nothing, and Enter kept the choice held in place of the one
     typed. A choice read again while you type no longer replaces your text either.
+  - On Windows, a structure's file stayed open after it was read, so a first study made from a file that you had sent to
+    the workbench failed, and *Prepare structure* held a model's input open. The file is now closed once it is read
+    (VER-48, VER-126).
   - A model whose prepared file holds only some of a structure's chains keeps those chains when every chain is ticked, and
     a run whose study names another project's model is no longer always out of date.
   - A run that asks for a quantity that only a sweep gives is refused before its first stage.

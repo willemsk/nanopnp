@@ -412,7 +412,8 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
 
 Measured on the close's own tree on 27 December 2026, in Playwright's Chromium 159.0.8154.112 on SwiftShader, on the
 sessions' container of four cores, at 1440 × 900 unless a state names its own size. Every mark's number, by view and by
-file, is in [the audit](../../design/audit/wp8.19.json), and no solve was timed. The commits:
+file, is in [the audit](../../design/audit/wp8.19.json); no solve was timed for a mark, and QR-07's whole solve was run
+on its own at the ship. The commits:
 
 - K1, K2, `cut`, `words` and the view area's width: `1b56aeb`. No markup, style or word changed between it and `f7e094f`.
 - C1, C2, K7, P2, `bytes`, `redraw`, `cold` and `big`: `633ae41`, with nothing else running.
@@ -420,9 +421,13 @@ file, is in [the audit](../../design/audit/wp8.19.json), and no solve was timed.
   again.
 - The card's: `633ae41`, on a Colab Tesla T4.
 
-A number that only a record holds names its record. Four things are the ship's, and this report does not hold them: the
-three platforms (criterion 13), QR-07's whole solve, the fold of the notes, and `CITATION.cff` (`np-ship/phase.md`,
-steps 3 to 5).
+A number that only a record holds names its record. One thing is the ship's and this report does not hold it: the three
+platforms (criterion 13; `np-ship/phase.md`, steps 3 and 4).
+
+- **QR-07's whole solve** (`docs/project/speed-up.json`, `whole`; recorded, not gated; RUL-7.16-2), on `a3d7a382a` with
+  nothing else running: 1,499 s of wall against 2,000 s, 1,469 s of it the solve, and a peak of 8,205 MiB (8.0 GiB)
+  against 9.6 GiB; 108,512 cells and 1,000,560 unknowns, with UMFPACK. The container's processor was an Intel Xeon at
+  2.10 GHz, 4 cores and 15.7 GiB, not the 2.30 GHz one that QR-07's NOTE names for its two bounds.
 
 - **The trial's marks** (a record: [the trial's report](../../design/trial/report.md); WP8.01, 5 December). The trial's
   screen left the tree at WP8.01's ship, so its seventeen marks were not run again. Fifteen passed. C2 missed on Plotly:
@@ -550,12 +555,10 @@ steps 3 to 5).
   REV-8.19-1 waits for Phase 11, REV-8.05-2 for Phase 10, REV-p945-1 for the first change that shows a WebGL view in the
   bottom panel, and REV-p1090-1 for the author.
 
-- **PARDISO against UMFPACK** (`docs/project/speed-up.json`; a record of WP7.16, which this phase did not run again).
-  `pardiso.against_umfpack` gives 0.54 for the solve's time. It was measured at WP7.16 on one machine of four cores, 834.5
-  against 1,534.9 s, and it stands. The UMFPACK run that it was divided by is no longer in the file: the ship of Phase 7
-  replaced `whole` with a run on 24 cores of another processor, 1,267 s. The file's `pardiso` and `whole` therefore cannot
-  be compared, and the quotient of the two, 0.66, means nothing. `nanopnp.validation.speedup` works the ratio out again
-  when either is run, and compares no time between two machines.
+- **PARDISO against UMFPACK** (`docs/project/speed-up.json`, `pardiso`; a run of WP7.16, which this phase did not run
+  again). The file gives no speed-up. Its `pardiso` run names a processor at 2.30 GHz and this ship's `whole` run one at
+  2.10 GHz, and `nanopnp.validation.speedup` compares only the quantities of runs on two machines: they agree to
+  1.3 × 10⁻¹³ relative. WP7.16's ratio, measured on one machine, stays in its records (NUM-21's NOTE).
 
 - **The phase's cost,** from the sessions' own logs (`.claude/measures/`) and, before WP8.04,
   from the pull requests' **Measured** lines. A log is written at each land, so a ship's last minutes are in none:
