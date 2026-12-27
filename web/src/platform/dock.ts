@@ -1,6 +1,7 @@
 // The dock: Lumino's DockPanel with its accessibility repaired through its own renderers, and its layout
-// read and written as the project file's tree of view ids. Nothing of Lumino is patched, and no private member of it is
-// touched but one: `PressedTabBar` corrects the places of a drag in a bar that is scrolled (RUL-8.16-15).
+// read and written as the project file's tree of view ids. No private member of Lumino is touched, and one fault of
+// it is mended by a patch file that every install applies: the places of a drag in a bar that is scrolled
+// (web/patches/, REV-8.16-3).
 //   - A tab names the panel it controls; its close icon is hidden, and Delete on the tab closes it.
 //   - A split handle is a named, focusable separator with its orientation and value, moved by the arrows.
 //   - A pressed tab becomes current on a release over it, not on the press (WCAG 2.5.2).
@@ -49,13 +50,6 @@ class TabRenderer extends TabBar.Renderer {
 }
 
 const tabRenderer = new TabRenderer();
-
-/** What Lumino 2.11.0 keeps of a tab dragged within its bar: where each tab stood, from the left of the bar's content. */
-interface TabDrag {
-  dragActive: boolean;
-  tabPos: number;
-  tabLayout: { pos: number }[];
-}
 
 /**
  * Lumino 2.11.0 makes a pressed tab current on `pointerdown`. This bar holds the change the press asks for and
@@ -129,22 +123,6 @@ class PressedTabBar extends TabBar<Widget> {
       if (over && this.titles.includes(held.title)) {
         this.currentTitle = held.title;
         held.title.owner.activate();
-      }
-      return;
-    }
-    if (event.type === "pointermove") {
-      const drag = (): TabDrag | null => (this as unknown as { _dragData: TabDrag | null })._dragData;
-      const begins = drag()?.dragActive === false;
-      // Read before the move, so that the tabs are not drawn where Lumino first puts them.
-      const by = begins ? this.contentNode.scrollLeft : 0;
-      super.handleEvent(event);
-      const data = drag();
-      // Lumino measures the tabs as if the bar stood unscrolled, and the pointer from the bar's edge in sight. No option
-      // of it says otherwise, so its own data are corrected here until a release of it does so (REV-8.16-3).
-      if (by > 0 && data?.dragActive) {
-        data.tabPos -= by;
-        for (const tab of data.tabLayout) tab.pos -= by;
-        super.handleEvent(event);
       }
       return;
     }

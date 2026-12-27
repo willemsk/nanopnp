@@ -690,7 +690,7 @@ without a root are under `src/nanopnp/`.
 
 **Part 2: the page.**
 
-- [ ] 29. `web/patches/`, `web/package.json` with its lock (`patch-package`, `postinstall`, `build`), the `justfile`'s
+- [x] 29. `web/patches/`, `web/package.json` with its lock (`patch-package`, `postinstall`, `build`), the `justfile`'s
   recipes `web` and `web-test`, and `web/src/platform/dock.ts`: Lumino's change as a patch file that every install
   applies and every build checks, the repair gone, with ADR-004's packaging NOTE, and the pull request's text in
   `docs/project/review/REV-8.16-3.md` (D9); done when `web/tests/suites/study.test.ts` passes with its `ci` test of

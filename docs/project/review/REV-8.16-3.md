@@ -3,8 +3,8 @@ id: REV-8.16-3
 title: Lumino misplaces a tab dragged in a scrolled tab bar; the patch file and the pull request to it are to be drafted
 area: interface
 severity: low
-status: open
-ruling: RUL-8.16-15; owned by a later chore
+status: fixed
+ruling: RUL-8.16-15; WP8.19's item 29, as recommended
 ---
 
 # REV-8.16-3: the patch file and the pull request to Lumino for a drag in a scrolled tab bar
@@ -63,3 +63,74 @@ MPL stays unmodified, which this one is not.
 installs the packages, take the branch `pointermove` and the interface `TabDrag` out of `dock.ts` with VER-121 (j) still
 passing, and draft the pull request's text for the author to send. Once a release of Lumino holds the change, delete the
 patch file and raise the pin.
+
+*Fixed:* WP8.19's item 29. The change is `web/patches/@lumino+widgets+2.11.0.patch`, which each `npm ci` applies and each
+build checks, and `dock.ts` has lost its repair. VER-121 (j) passes on the patch alone and fails without it.
+
+## The pull request's text
+
+For the author to send to `jupyterlab/lumino`. Nothing has been sent. A search of that repository's issues and pull
+requests for "tab scroll drag", "offsetLeft" and "TabBar scroll" on 27 December 2026 found two closed pull requests, 297
+(*Implement tab scrolling on tabbar*) and 319 (*Lumino 2 - meta PR*), and none on this fault by its title. Neither they
+nor the repository's present source were read, so look first whether `tabbar.ts` still reads as below.
+
+**Title:** Fix the drag of a tab in a scrolled `TabBar`
+
+**Body:**
+
+> When the content node of a `TabBar` is scrolled, a dragged tab lands in the wrong place.
+>
+> To reproduce it with a `TabBar` or a `DockPanel` whose tabs are wider than the bar:
+>
+> 1. Style the bar with `.lm-TabBar-content { overflow-x: auto; }` and scroll it to its end.
+> 2. Press the last tab and drag it a few pixels to the left, less than half its neighbour's width.
+> 3. Release it.
+>
+> The tab lands several places to the left, although it should stay the last. The other tabs also move aside from the
+> first `pointermove`.
+>
+> **Cause.** The drag mixes two origins. `tabPos` and each `tabLayout[i].pos` come from `offsetLeft`, which counts from
+> the start of the content whatever is scrolled. `layoutTabs` counts the pointer from `contentRect.left`, the edge in
+> sight, and compares the two. A vertical bar has the same fault with `offsetTop`.
+>
+> **Change.** As the drag begins, the content node's scroll is subtracted from every position, so that all of them count
+> from the edge in sight. Without a scroll it is zero, and nothing changes. A bar that scrolls during a drag is not
+> covered.
+>
+> We have used this change on 2.11.0 with a horizontal bar. The vertical case follows from the source.
+
+**The change to `packages/widgets/src/tabbar.ts`:**
+
+```diff
+       let tabRect = data.tab.getBoundingClientRect();
++      let scroll =
++        this._orientation === 'horizontal'
++          ? this.contentNode.scrollLeft
++          : this.contentNode.scrollTop;
+       if (this._orientation === 'horizontal') {
+-        data.tabPos = data.tab.offsetLeft;
++        data.tabPos = data.tab.offsetLeft - scroll;
+@@
+-        data.tabPos = data.tab.offsetTop;
++        data.tabPos = data.tab.offsetTop - scroll;
+@@
+-      data.tabLayout = Private.snapTabLayout(tabs, this._orientation);
++      data.tabLayout = Private.snapTabLayout(tabs, this._orientation, scroll);
+@@
+   export function snapTabLayout(
+     tabs: HTMLCollection,
+-    orientation: TabBar.Orientation
++    orientation: TabBar.Orientation,
++    scroll: number
+   ): ITabLayout[] {
+@@
+-          pos: node.offsetLeft,
++          pos: node.offsetLeft - scroll,
+@@
+-          pos: node.offsetTop,
++          pos: node.offsetTop - scroll,
+```
+
+**The test it needs,** beside Lumino's own of `TabBar`: a bar narrower than its tabs, scrolled to its end, in both
+orientations. The last tab, dragged by 15 % of its neighbour's width, stays the last; dragged by the whole width, it
+changes places with its neighbour.

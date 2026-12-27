@@ -38,7 +38,11 @@ checks, and a file the build wrote that git tracked would move the hash and fail
 
 ### What the build costs
 
-`npm ci` runs only where the lock differs from the copy the last install left in `node_modules/.lock`, by `cmp`.
+`npm ci` runs only where the lock, or since WP8.19 a file of `web/patches/`, differs from the copy the last install
+left in `node_modules/.lock`, by `cmp`. The script `postinstall` then applies the patches with `patch-package`, and
+the script `build` checks them again; it needs `--error-on-fail`, because without it a patch that does not apply ends
+with status 0. Vite keeps a patched package that the component tests load in `node_modules/.vite` until the lock or
+`patches/` moves, so a package changed by hand is not what the next test run reads.
 In this container, Node 22.23.5: `uv run just web` took 2.1 s with the host's `npm ci` and 0.7 s without; with
 the example's build and wheel added, 2.6 s and 1.6 s. The host's `node_modules` held 30 packages, 76 MB, of which
 13 `@lumino/*` packages are bundled, each BSD-3-Clause and none shipping its licence text, which `web/licences/`

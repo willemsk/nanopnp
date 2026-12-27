@@ -19,6 +19,11 @@ Two Playwrights move together: `uv.lock`'s, which the browser tests use, and the
 so one download serves both. Update them in one commit, `web/package-lock.json` by
 `npm install --save-dev --save-exact playwright@<version>` in `web/`, and run `uv run just web-test`.
 
+An npm package with a patch file in `web/patches/` needs one more step. The file's name holds the version it was made
+for, so after raising the version, look whether the new release holds the change. If it does, delete the patch file.
+If not, make the change again in `web/node_modules/<package>/`, run `npx patch-package <package>` in `web/`, and delete
+the old file. Then run the test that the package's review item names, such as REV-8.16-3's for `@lumino/widgets`.
+
 A numeric library or the mesher is updated in these steps:
 
 1. Build the update in a tree of its own, so that the checkout stays as it was:
