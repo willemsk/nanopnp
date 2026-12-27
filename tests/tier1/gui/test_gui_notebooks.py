@@ -66,6 +66,7 @@ child = subprocess.Popen([sys.executable, "-c", sleep])
 (here / f"started-{len(list(here.glob('started-*')))}").write_text(f"{token} {child.pid}")
 while not (here / "go").exists():
     if (here / "end").exists():
+        child.kill()
         raise SystemExit(1)
     time.sleep(0.02)  # noqa: TID251 - a poll that ends once either file stands
 
@@ -103,6 +104,14 @@ def _opened(notebooks: Notebooks, root: Path, name: str) -> str:
     address, refused = notebooks.address(root, name)
     assert address is not None and refused is None
     return address
+
+
+def _runs(process: psutil.Process) -> bool:
+    # One ended and not yet reaped runs no more.
+    try:
+        return process.is_running() and process.status() != psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return False
 
 
 def _refuses(port: int) -> bool:
@@ -281,8 +290,43 @@ def test_ver115_k_the_write_keeps_a_notebook_there_and_without_marimo_writes_not
     assert not (folder / f"{refused}.py").exists()
 
 
+def test_ver115_k_the_launcher_ends_marimo_and_its_child_once_its_pipe_closes(
+    tmp_path: Path, stand_in: Path
+) -> None:
+    # Marimo, in a session of its own with its input closed, outlived a workbench that was killed.
+    process, _port, token = module._start(tmp_path / "notebooks")
+    try:
+        started = stand_in / "started-0"
+        until(lambda: started.exists() and bool(started.read_text()), "the token read", READY_S)
+        # Read to its end, while the launcher's own pipe stays open.
+        given, child = started.read_text(encoding="utf-8").split()
+        assert given == token and process.poll() is None
+        marimo = psutil.Process(int(child)).parent()
+        held = [psutil.Process(process.pid), marimo, psutil.Process(int(child))]
+        assert process.pid != marimo.pid
+        assert process.stdin is not None
+        process.stdin.close()
+        until(lambda: not any(map(_runs, held)), "all three ended", STOP_S)
+        assert process.wait(STOP_S) is not None
+    finally:
+        module._end(process)
+
+
+def test_ver115_k_the_launcher_ends_where_marimo_ends_first(tmp_path: Path, stand_in: Path) -> None:
+    # The workbench asks the launcher whether its server still stands.
+    process, _port, _token = module._start(tmp_path / "notebooks")
+    try:
+        started = stand_in / "started-0"
+        until(lambda: started.exists() and bool(started.read_text()), "the token read", READY_S)
+        (stand_in / "end").touch()
+        until(lambda: process.poll() is not None, "the launcher ended with its server", STOP_S)
+    finally:
+        module._end(process)
+
+
+@pytest.mark.parametrize("killed", [False, True], ids=["stopped", "killed"])
 def test_ver115_k_a_served_workbench_ends_the_notebook_server_its_write_started(
-    solved: Path, tmp_path: Path
+    solved: Path, tmp_path: Path, killed: bool
 ) -> None:
     require_front_end()
     root = tmp_path / "solved"
@@ -327,6 +371,10 @@ def test_ver115_k_a_served_workbench_ends_the_notebook_server_its_write_started(
         assert notebook.port is not None
         assert _request(notebook.port, "/health").status == 200
         assert (root / file).is_file()
+        if killed:
+            # As a crash or a supervisor ends it: no clean-up of the workbench runs.
+            process.kill()
+            process.wait(STOP_S)
     finally:
         _stop(process)
     until(lambda: _refuses(notebook.port), "the notebook server ended with the workbench", 10)

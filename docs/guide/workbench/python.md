@@ -30,10 +30,11 @@ no script draws it; save its picture with *Save PNG* on its view.
 
 *Open in Marimo* needs the `notebook` extra; without it, the action is greyed out and names the
 extra to install. The workbench starts one marimo server for each project, the first time you open a
-notebook, and stops it when the workbench stops. The server listens only on the loopback interface
-and asks for a token of its own, which the address in the new tab carries. If the browser blocks the
-new tab, a notice says so; the notebook is saved all the same. Marimo's page is marimo's own,
-outside the workbench.
+notebook, and stops it when the workbench stops, even if the workbench is killed or crashes. The new
+tab stays blank for the few seconds the server takes to start; if marimo does not start, the tab
+closes and a notice says why. The server listens only on the loopback interface and asks for a token
+of its own, which the address in the new tab carries. If the browser blocks the new tab, a notice
+says so; the notebook is saved all the same. Marimo's page is marimo's own, outside the workbench.
 
 ## The console
 
