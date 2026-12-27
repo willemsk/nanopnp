@@ -5,7 +5,7 @@ This page specifies how the documentation's figures are drawn (QR-15, VER-45). I
 `nanopnp.plot.style`, so that the result plots can adopt it later; they have not adopted it yet.
 
 The style sits between that of [Willems (2021)][willems2021thesis] and the figures it replaced. It takes its
-principles from Jean-luc Doumont's [*Effective graphical displays*][doumont]: a figure shows its essential
+principles from Jean-luc Doumont's [*Effective graphical displays*](https://www.principiae.be/pdfs/TM&Th-4.0-summary.pdf): a figure shows its essential
 information on the drawing, and nothing that does not carry information competes with it.
 
 ## The author's choices
@@ -102,5 +102,6 @@ Meshes, atoms and fields are stored as pictures at 200 dpi in 256 colours. CI ru
 redraws every figure and compares the wording exactly, the numbers to 0.01 and the pictures by their mean
 difference, so that another machine's last decimal does not fail the build.
 
-[willems2021thesis]: https://doi.org/10.48550/arXiv.2103.05043
-[doumont]: https://www.principiae.be/pdfs/TM&Th-4.0-summary.pdf
+<!-- bibliography-refs:start -->
+[willems2021thesis]: ../reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->
