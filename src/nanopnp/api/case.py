@@ -47,7 +47,14 @@ __all__ = ["DEFAULT_OUTPUTS", "Case", "CaseSource"]
 
 DEFAULT_OUTPUTS: tuple[str, ...] = ("current", "transport_numbers", "eof_rate")
 
-_ORIENT_KEYS = ("chains", "cis_end", "registration_residues", "centroid_z_nm", "axis")
+_ORIENT_KEYS = (
+    "chains",
+    "cis_end",
+    "registration_residues",
+    "centroid_z_nm",
+    "keep_height",
+    "axis",
+)
 
 
 @dataclass(frozen=True)
@@ -321,8 +328,8 @@ class Case(CaseDocument):
             The pore's symmetry, ``C<n>``.
         orient
             Keywords of ``orient_pore`` (``chains``, ``cis_end``, ``registration_residues``,
-            ``centroid_z_nm``, ``axis``): the structure is oriented first, into ``structures``,
-            and the case reads the oriented file.
+            ``centroid_z_nm``, ``keep_height``, ``axis``): the structure is oriented first, into
+            ``structures``, and the case reads the oriented file.
         chains
             The chains the case reads, as the file it reads names them: an oriented file names
             each of its chains by one character.

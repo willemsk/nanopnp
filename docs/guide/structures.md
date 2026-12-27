@@ -144,7 +144,9 @@ To handle the final orientation step explicitly outside the solver pipeline, use
 on the command line (or `nanopnp.structure.orient_pore()` in Python). It selects your chains,
 aligns the pore axis onto `z` with your chosen *cis* end (`"wider"` or `"narrower"`), optionally
 shifts a registration residue centroid to `z = 0`, and saves a `<output>.prepare.json` sidecar
-recording the input digest and every alignment decision. See `examples/06-pdb-to-mesh/prepare.py`
+recording the input digest and every alignment decision. If your file already stands at the right
+height, add `--keep-height` (`keep_height=True` in Python): `z = 0` then stays where the pore axis
+crosses the file's own `z = 0`, whichever end you make *cis*. See `examples/06-pdb-to-mesh/prepare.py`
 for a worked example on ClyA (PDB `2WCD`).
 
 A PDB file names a chain by a single character. A biological assembly's file often uses longer names
@@ -203,11 +205,13 @@ The Orientations of Proteins in Membranes (OPM) database
 in its lipid bilayer by calculation ([Lomize et al. (2006)][lomize2006];
 [Lomize et al. (2011)][lomize2011]; [Lomize et al. (2022)][lomize2022]). In its files, the `z` axis
 is the membrane's normal and `z = 0` is the bilayer's centre. Choose OPM when you want to know where
-the membrane sits on your pore. Keep three things in mind:
+the membrane sits on your pore. Keep four things in mind:
 
 - OPM holds membrane proteins only, and not every one. If it lacks your entry, fetch it from RCSB.
 - OPM's `+z` points to the outer side of the membrane, which need not be your *cis* side. Check the
   *cis* end when you prepare the file.
+- To keep the membrane's place, prepare the file with `nanopnp prepare --keep-height`. A preparation
+  without it puts the centroid at the height you give, or at `z = 0`.
 - The file marks the membrane's two surfaces with dummy atoms (residue name `DUM`).
   `nanopnp prepare` and stage 1 keep protein atoms only, so these atoms and any water are left out.
 

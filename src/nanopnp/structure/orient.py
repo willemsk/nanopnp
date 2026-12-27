@@ -60,6 +60,9 @@ OFF_AXIS_WARNING_NM = 0.1
 MEMBRANE_OFF_NM = 0.01
 """How far the registration centroid may lie from the membrane's centre, in nm, before a warning."""
 
+LEVEL_AXIS = 1e-3
+"""The z of a unit axis below which it lies level, and crosses no plane of one height."""
+
 _ANGSTROM_PER_NM = 10.0
 
 
@@ -81,7 +84,14 @@ class PreparationRecord(BaseModel):
     chains: str
     cis_end: Literal["wider", "narrower"]
     registration_residues: tuple[int, int] | None
-    centroid_z_nm: float
+    centroid_z_nm: float = Field(
+        description="The height of the registration centroid in the prepared file, in nm."
+    )
+    height: Literal["typed", "file"] = Field(
+        default="typed",
+        description="Where that height comes from: it was given, or the source file's own height "
+        "was kept.",
+    )
     axis: tuple[float, float, float] = Field(
         description="The unit axis used, in the source file's frame, signed to point to cis."
     )
@@ -112,10 +122,11 @@ class PreparationRecord(BaseModel):
     def off_membrane_nm(self, centre_z_nm: float) -> float | None:
         """Return how far the registration centroid lies above the membrane's centre, in nm.
 
-        None where the record names no registration residues or the offset is within
+        None where the record names no registration residues, where the height is the source
+        file's, which those residues did not set, or where the offset is within
         ``MEMBRANE_OFF_NM``.
         """
-        if self.registration_residues is None:
+        if self.registration_residues is None or self.height == "file":
             return None
         off = self.centroid_z_nm - centre_z_nm
         return None if abs(off) <= MEMBRANE_OFF_NM else off
@@ -313,6 +324,7 @@ class Placement:
     off_axis_nm: float
     warnings: tuple[str, ...]
     chain_names: Mapping[str, str]
+    height: Literal["typed", "file"]
 
     @property
     def upright(self) -> bool:
@@ -327,6 +339,7 @@ class Placement:
             cis_end=self.cis_end,
             registration_residues=self.registration_residues,
             centroid_z_nm=self.centroid_z_nm,
+            height=self.height,
             axis=self.axis,
             tilt_deg=self.tilt_deg,
             method=self.method,
@@ -366,6 +379,14 @@ def _checked_choices(cis_end: str, axis: tuple[float, float, float] | None) -> n
             f"The axis is {worded(axis)}. Give three finite numbers, not all zero."
         )
     return np.asarray(typed / length)
+
+
+def _checked_height(centroid_z_nm: float | None, keep_height: bool) -> None:
+    if keep_height and centroid_z_nm is not None:
+        raise InvalidValueError(
+            f"The height of the file is to be kept, and the centroid's height is given as "
+            f"{centroid_z_nm:g} nm too. Give one of the two."
+        )
 
 
 def read_pore(source: str | Path, chains: str = "all") -> PoreAtoms:
@@ -433,18 +454,21 @@ def placement(
     *,
     cis_end: Literal["wider", "narrower"],
     registration_residues: tuple[int, int] | None = None,
-    centroid_z_nm: float = 0.0,
+    centroid_z_nm: float | None = None,
+    keep_height: bool = False,
     axis: tuple[float, float, float] | None = None,
 ) -> Placement:
     """Return where a preparation puts ``atoms``: the axis, the turn onto z and the shift.
 
-    Nothing is written. The choices are ``orient_pore``'s, which writes the atoms so placed.
+    Nothing is written. The choices are ``orient_pore``'s, which writes the atoms so placed. The
+    result's ``centroid_z_nm`` is the height that the choices give, kept or typed.
 
     Raises
     ------
     InvalidValueError
-        ``cis_end`` is neither of its two words, the axis is a zero vector, or no kept C-alpha
-        lies in the registration residues.
+        ``cis_end`` is neither of its two words, the axis is a zero vector, no kept C-alpha
+        lies in the registration residues, a height is given beside ``keep_height``, or the
+        height is kept and the axis lies level in the file.
     ComputedValueError
         No axis can be estimated: none of the three covariance axes gives a channel that
         converges and covers the structure.
@@ -452,6 +476,7 @@ def placement(
     import numpy as np
 
     typed = _checked_choices(cis_end, axis)
+    _checked_height(centroid_z_nm, keep_height)
     calpha = atoms.calpha_a
     method: Literal["covariance", "channel", "typed"]
     point = calpha.mean(axis=0)
@@ -490,15 +515,30 @@ def placement(
             "that far from r = 0. A chain perhaps lacks some of the registration residues.",
             off_axis,
         )
+    if keep_height:
+        # The axis, through the kept C-alphas' centroid c, crosses the file's plane z = 0 at
+        # X = c - (c_z / a_z) a. That point is put at z' = a.x' = 0, whichever end is cis.
+        level = calpha.mean(axis=0)
+        if abs(float(axis_used[2])) < LEVEL_AXIS:
+            raise InvalidValueError(
+                "The pore axis lies at right angles to the file's z, so it crosses no plane of "
+                "one height there, and the file's height cannot be kept. Give the centroid's "
+                "height."
+            )
+        crossing = level - (level[2] / axis_used[2]) * axis_used
+        height_nm = float((centroid - crossing) @ axis_used) / _ANGSTROM_PER_NM
+    else:
+        height_nm = centroid_z_nm or 0.0
     rotation = _onto_z(axis_used)
-    target = np.array([0.0, 0.0, centroid_z_nm * _ANGSTROM_PER_NM])
+    target = np.array([0.0, 0.0, height_nm * _ANGSTROM_PER_NM])
     return Placement(
         rotation=rotation,
         shift_a=target - rotation @ centroid,
         chains=atoms.chains,
         cis_end=cis_end,
         registration_residues=registration_residues,
-        centroid_z_nm=centroid_z_nm,
+        centroid_z_nm=height_nm,
+        height="file" if keep_height else "typed",
         axis=(float(axis_used[0]), float(axis_used[1]), float(axis_used[2])),
         tilt_deg=tilt,
         method=method,
@@ -514,7 +554,8 @@ def orient_pore(
     chains: str = "all",
     cis_end: Literal["wider", "narrower"],
     registration_residues: tuple[int, int] | None = None,
-    centroid_z_nm: float = 0.0,
+    centroid_z_nm: float | None = None,
+    keep_height: bool = False,
     axis: tuple[float, float, float] | None = None,
     out: str | Path,
 ) -> Path:
@@ -541,6 +582,12 @@ def orient_pore(
     registration_residues
         The ``(first, last)`` residues whose C-alpha centroid is placed on the axis at
         ``centroid_z_nm``; every kept C-alpha when ``None``.
+    centroid_z_nm
+        The height of that centroid; 0 when ``None`` and the height is not kept.
+    keep_height
+        Whether the file's own height is kept: z = 0 is then the point where the pore axis,
+        through the kept C-alpha centroid, crosses the file's plane z = 0. A file whose z = 0 is
+        the membrane's centre, as OPM's is, keeps the membrane's place so.
     axis
         The pore axis in the file's frame, any length and sign; the sign is set by ``cis_end``.
         It passes through the kept C-alpha centroid. Estimated when ``None``.
@@ -553,8 +600,9 @@ def orient_pore(
         MDAnalysis is not installed; the message names the ``structure`` extra.
     InvalidValueError
         ``cis_end`` is neither of its two words, a chain is not in the file, too few C-alpha are
-        selected, the axis is a zero vector, or no kept C-alpha lies in the registration
-        residues.
+        selected, the axis is a zero vector, no kept C-alpha lies in the registration
+        residues, a height is given beside ``keep_height``, or the height is kept and the axis
+        lies level in the file.
     EnsembleFormatError
         A chain kept has a name longer than one character, and the file holds more protein
         chains than a PDB file has characters for.
@@ -564,12 +612,14 @@ def orient_pore(
     """
     _structure_reader("orient_pore")
     _checked_choices(cis_end, axis)
+    _checked_height(centroid_z_nm, keep_height)
     atoms = read_pore(source, chains)
     placed = placement(
         atoms,
         cis_end=cis_end,
         registration_residues=registration_residues,
         centroid_z_nm=centroid_z_nm,
+        keep_height=keep_height,
         axis=axis,
     )
     protein = atoms.group
@@ -636,7 +686,8 @@ def prepared_pore(
     chains: str = "all",
     cis_end: Literal["wider", "narrower"],
     registration_residues: tuple[int, int] | None = None,
-    centroid_z_nm: float = 0.0,
+    centroid_z_nm: float | None = None,
+    keep_height: bool = False,
     axis: tuple[float, float, float] | None = None,
 ) -> Path:
     """Return ``orient_pore``'s file for these choices, written under ``directory`` once.
@@ -651,7 +702,8 @@ def prepared_pore(
         "chains": chains,
         "cis_end": cis_end,
         "registration_residues": registration_residues,
-        "centroid_z_nm": centroid_z_nm,
+        "centroid_z_nm": centroid_z_nm if keep_height else centroid_z_nm or 0.0,
+        "keep_height": keep_height,
         "axis": None if axis is None else [float(value) for value in axis],
     }
     digest = hashlib.sha256(origin.read_bytes())
@@ -671,6 +723,7 @@ def prepared_pore(
                 cis_end=cis_end,
                 registration_residues=registration_residues,
                 centroid_z_nm=centroid_z_nm,
+                keep_height=keep_height,
                 axis=axis,
                 out=staged,
             )

@@ -9,6 +9,7 @@ import math
 import re
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import pytest
@@ -885,6 +886,9 @@ def test_the_membrane_offset_warns_only_beyond_its_tolerance() -> None:
     assert record(0.25, (10, 20)).off_membrane_nm(0.0) == 0.25
     assert record(-0.25, (10, 20)).off_membrane_nm(0.0) == -0.25
     assert record(3.0, (10, 20)).off_membrane_nm(1.0) == 2.0
+    # A height kept from the file was not set by the registration residues.
+    kept = record(3.0, (10, 20)).model_copy(update={"height": "file"})
+    assert kept.off_membrane_nm(0.0) is None
     # No registration residues: the centroid is not the pore's, so nothing to compare.
     assert record(3.0, None).off_membrane_nm(0.0) is None
 
@@ -994,6 +998,86 @@ def test_ver116_a_placement_moves_the_atoms_as_orient_pore_writes_them(
         centroid_z_nm=2.5,
         axis=tuple(2.0 * tipped) if typed else None,
     )
+
+
+@pytest.mark.parametrize("cis_end", ["wider", "narrower"])
+@pytest.mark.parametrize("registration", [None, (5, 12)], ids=["every-calpha", "registered"])
+def test_ver116_a_a_kept_height_leaves_the_files_plane_z_0_where_the_axis_crosses_it(
+    cis_end: Literal["wider", "narrower"], registration: tuple[int, int] | None, tmp_path: Path
+) -> None:
+    # OPM's z = 0 is the membrane's centre: a pore turned upright about another point, or
+    # flipped about its own centroid, would stand off its membrane with nothing said.
+    mda = pytest.importorskip("MDAnalysis")
+    from nanopnp.structure.orient import PreparationRecord, orient_pore, placement, read_pore
+
+    source = tmp_path / "2wcd.opm.pdb"
+    source.write_bytes(opm_pdb(turned_deg=20.0))
+    axis = _rotation(np.array([1.0, 1.0, 0.0]), math.radians(20.0)) @ [0.0, 0.0, 1.0]
+    centre = np.asarray(RING_CENTRE_A)
+    crossing = centre - centre[2] / axis[2] * axis
+    placed = placement(
+        read_pore(source), cis_end=cis_end, registration_residues=registration, keep_height=True
+    )
+    assert abs((placed.rotation @ crossing + placed.shift_a)[2]) < 0.01
+
+    out = orient_pore(
+        source,
+        cis_end=cis_end,
+        registration_residues=registration,
+        keep_height=True,
+        out=tmp_path / "out.pdb",
+    )
+    written = mda.Universe(str(out)).atoms
+    # The ring's centre lies up the file's z, at the wider end's side of its plane z = 0.
+    above = 12.0 / axis[2] * (1.0 if cis_end == "wider" else -1.0)
+    assert abs(written.positions[:, 2].mean() - above) < 0.01
+    record = PreparationRecord.model_validate_json(
+        out.with_suffix(".prepare.json").read_text(encoding="utf-8")
+    )
+    first, last = registration or (1, 40)
+    anchor = written.positions[(written.resids >= first) & (written.resids <= last), 2].mean()
+    assert record.height == "file"
+    assert abs(10.0 * record.centroid_z_nm - anchor) < 0.01
+
+
+def test_ver116_a_a_height_is_kept_or_typed_and_never_both(tmp_path: Path) -> None:
+    pytest.importorskip("MDAnalysis")
+    from nanopnp.structure.orient import (
+        PreparationRecord,
+        orient_pore,
+        placement,
+        prepared_pore,
+        read_pore,
+    )
+
+    source = tmp_path / "2wcd.opm.pdb"
+    source.write_bytes(opm_pdb())
+    out = tmp_path / "out.pdb"
+    # A height of 0 is a height given: left unread, it would be lost without a word.
+    with pytest.raises(InvalidValueError, match="Give one of the two"):
+        orient_pore(source, cis_end="wider", centroid_z_nm=0.0, keep_height=True, out=out)
+    with pytest.raises(InvalidValueError, match="right angles"):
+        placement(read_pore(source), cis_end="wider", keep_height=True, axis=(1.0, 0.0, 0.0))
+    assert not out.exists()
+
+    kept = prepared_pore(source, directory=tmp_path / "kept", cis_end="wider", keep_height=True)
+    record = json.loads(kept.with_suffix(".prepare.json").read_text(encoding="utf-8"))
+    typed = prepared_pore(
+        source,
+        directory=tmp_path / "kept",
+        cis_end="wider",
+        centroid_z_nm=record["centroid_z_nm"],
+    )
+    # Two files, since their records say another thing of the height.
+    assert typed != kept
+    assert typed.read_bytes() == kept.read_bytes()
+    unsaid = prepared_pore(source, directory=tmp_path / "kept", cis_end="wider")
+    zero = prepared_pore(source, directory=tmp_path / "kept", cis_end="wider", centroid_z_nm=0.0)
+    assert unsaid == zero
+
+    # A record written before a height could be kept reads as one whose height was typed.
+    del record["height"], record["chain_names"]
+    assert PreparationRecord.model_validate(record).height == "typed"
 
 
 @pytest.mark.parametrize("typed", [False, True], ids=["estimated", "typed"])

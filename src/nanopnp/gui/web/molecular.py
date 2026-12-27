@@ -44,6 +44,7 @@ __all__ = [
     "MolecularModel",
     "Readout",
     "Shown",
+    "centre_shown",
     "draft",
     "draft_placement",
     "edit_text",
@@ -113,7 +114,8 @@ class Draft:
     """What Prepare holds between a visit and a save: no case value holds it.
 
     ``typed`` says the user changed a value since the draft last followed the prepared record, and
-    ``source`` is the file a preparation read then: what was typed is of that file alone.
+    ``source`` is the file a preparation read then: what was typed is of that file alone. With
+    ``keep_height`` the file's own height is kept, and ``centre`` is not read.
     """
 
     tilt: float | None = None
@@ -121,6 +123,7 @@ class Draft:
     cis_end: Literal["wider", "narrower"] = "wider"
     registration: str = ""
     centre: float = 0.0
+    keep_height: bool = False
     typed: bool = False
     source: Path | None = None
 
@@ -206,6 +209,8 @@ _CHAINS: dict[tuple[Path, int], tuple[str, ...]] = {}
 # The atoms a preparation reads, by file, its time and the chains kept; the last few alone.
 _PORES: dict[tuple[Path, int, str], PoreAtoms] = {}
 PORES_KEPT = 4
+# Where the last draft drawn stands: its atoms, its choices and the placement.
+_PLACED: list[tuple[PoreAtoms, dict[str, Any], Placement]] = []
 
 
 @dataclass
@@ -586,6 +591,7 @@ def draft(model: MolecularModel | None) -> Draft:
         cis_end=record.cis_end,
         registration="" if registration is None else f"{registration[0]}:{registration[1]}",
         centre=record.centroid_z_nm,
+        keep_height=record.height == "file",
         typed=False,
         source=source,
     )
@@ -609,7 +615,8 @@ def prepare_choices(model: MolecularModel, held: Draft, *, typed: bool) -> dict[
         "chains": model.source_chains().replace("+", ","),
         "cis_end": held.cis_end,
         "registration_residues": _registration(held.registration),
-        "centroid_z_nm": float(held.centre or 0.0),
+        "centroid_z_nm": None if held.keep_height else float(held.centre or 0.0),
+        "keep_height": held.keep_height,
         "axis": axis,
     }
 
@@ -649,6 +656,16 @@ def pore_atoms(source: Path, chains: str) -> PoreAtoms:
     return _PORES[key]
 
 
+def _placed(atoms: PoreAtoms, chosen: Mapping[str, Any]) -> Placement:
+    # The view and the form each ask where the one draft stands, and an axis sought in the
+    # channel takes seconds: the last answer is kept while the atoms and the choices stand.
+    kept = next(iter(_PLACED), None)
+    if kept is None or kept[0] is not atoms or kept[1] != chosen:
+        kept = (atoms, dict(chosen), placement(atoms, **chosen))
+        _PLACED[:] = [kept]
+    return kept[2]
+
+
 def draft_placement(
     model: MolecularModel, held: Draft
 ) -> tuple[Path, Placement, tuple[float, float]]:
@@ -672,9 +689,23 @@ def draft_placement(
         )
     chosen = prepare_choices(model, held, typed=True)
     atoms = pore_atoms(source, chosen.pop("chains"))
-    placed = placement(atoms, **chosen)
+    placed = _placed(atoms, chosen)
     z = (atoms.calpha_a @ placed.rotation.T + placed.shift_a)[:, 2]
     return source, placed, (float(z.min()), float(z.max()))
+
+
+def centre_shown(model: MolecularModel, held: Draft) -> float | None:
+    """Return the height the registration centre has as the draft stands, in nm.
+
+    Where the file's height is kept, it is the height a save would give; None where the
+    preparation refuses the file, which *Orientation* says.
+    """
+    if not held.keep_height or (not held.typed and model.record() is not None):
+        return held.centre
+    try:
+        return draft_placement(model, held)[1].centroid_z_nm
+    except (*REFUSED, RuntimeError):
+        return None
 
 
 def save_prepared(model: MolecularModel, held: Draft) -> Path:

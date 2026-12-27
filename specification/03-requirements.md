@@ -109,7 +109,8 @@ wanted.
 
 NOTE (IF-02, preparation): `nanopnp prepare SOURCE --cis-end {wider,narrower} --out OUT` wraps
 `orient_pore` (FR-37): it keeps the chains named (`--chains`), sets the flip, places the registration
-centroid (`--registration FIRST:LAST`, `--centroid-z-nm`) and writes the oriented PDB with a
+centroid (`--registration FIRST:LAST`, at `--centroid-z-nm` or, with `--keep-height`, at the file's own
+height, §5.3.5) and writes the oriented PDB with a
 preparation record beside it, `OUT` with the suffix `.prepare.json`. The axis is the one `--axis X,Y,Z`
 gives, else the C-alpha covariance's where one eigenvalue stands apart from the other two, else the
 channel's (§5.2 NOTE on stage 1), found from each of the three covariance axes and taken from the

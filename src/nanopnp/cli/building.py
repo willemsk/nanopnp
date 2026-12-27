@@ -138,6 +138,7 @@ def _prepare(args: argparse.Namespace) -> int:
             cis_end=args.cis_end,
             registration_residues=args.registration,
             centroid_z_nm=args.centroid_z_nm,
+            keep_height=args.keep_height,
             axis=args.axis,
             out=out,
         )
@@ -148,13 +149,14 @@ def _prepare(args: argparse.Namespace) -> int:
     record = written.with_suffix(".prepare.json")
     payload: dict[str, Canonicalisable] = json.loads(record.read_text(encoding="utf-8"))
     axis = ", ".join(f"{value:.4f}" for value in payload["axis"])
+    kept_height = payload["height"] == "file"
     lines = [
         f"structure {written}",
         f"record    {record}",
         f"axis      ({axis}) by {payload['method']}, {payload['tilt_deg']:.2f} degrees from z",
         f"cis end   the {payload['cis_end']} one, now +z",
         f"centroid  {payload['off_axis_nm']:.3f} nm from the axis, at z = "
-        f"{payload['centroid_z_nm']:g} nm",
+        f"{payload['centroid_z_nm']:g} nm{', by the height of the source' * kept_height}",
     ]
     kept = parse_chains(payload["chains"])
     lines += [
@@ -293,8 +295,14 @@ def _register_prepare(subparsers: Subparsers) -> None:
     prepare.add_argument(
         "--centroid-z-nm",
         type=float,
-        default=0.0,
+        default=None,
         help="Where that centroid goes on z, in nm. The default is 0.",
+    )
+    prepare.add_argument(
+        "--keep-height",
+        action="store_true",
+        help="Keep the source's own height in place of --centroid-z-nm: z = 0 stays where the "
+        "pore axis crosses the source's z = 0, which in a file from OPM is the membrane's centre.",
     )
     prepare.add_argument(
         "--axis",

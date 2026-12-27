@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -30,7 +31,7 @@ from nanopnp.pipeline.run import (
 from nanopnp.validation.errors import error_classes
 from tests.gui.gui_server import require_front_end
 from tests.tier1.api.test_project_results import _Solved, solved
-from tests.tier1.structure.test_structure_axis import _tilted_ring_pdb, assembly_cif
+from tests.tier1.structure.test_structure_axis import _tilted_ring_pdb, assembly_cif, opm_pdb
 
 __all__ = ["solved"]  # a fixture, shared with this module
 
@@ -320,6 +321,24 @@ def test_prepare_says_which_character_each_renamed_chain_has(
         ["B", "is", "the", "source's", "A-2"],
         ["C", "is", "the", "source's", "B"],
     ]
+
+
+def test_prepare_keeps_the_height_of_the_source_or_takes_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pytest.importorskip("MDAnalysis")
+    source = tmp_path / "2wcd.opm.pdb"
+    source.write_bytes(opm_pdb())
+    out = tmp_path / "oriented.pdb"
+    command = ["prepare", str(source), "--cis-end", "wider", "--out", str(out), "--keep-height"]
+    assert main(command) == EXIT_OK
+    assert "by the height of the source" in capsys.readouterr().out
+    record = json.loads(out.with_suffix(".prepare.json").read_text())
+    # The ring's centre stands 1.2 nm up the file's z, on an axis turned 2 degrees.
+    assert record["centroid_z_nm"] == pytest.approx(1.2 / math.cos(math.radians(2)), abs=1e-3)
+    with pytest.raises(SystemExit):
+        main([*command, "--centroid-z-nm", "0"])
+    assert "Give one of the two" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("command", [["geometry", "cylinder"], ["mesh"]])

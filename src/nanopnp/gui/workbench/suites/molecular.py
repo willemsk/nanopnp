@@ -31,6 +31,7 @@ from nanopnp.gui.web.molecular import (
     STRUCTURE_SUFFIXES,
     TRAJECTORY_SUFFIXES,
     MolecularModel,
+    centre_shown,
     draft,
     draft_placement,
     edit_text,
@@ -1251,6 +1252,9 @@ class MolecularSide:
                 raise InvalidValueError(f"Prepare has no value {name}.")
             if name == "centre" and value is None:
                 value = 0.0
+            if name == "centre":
+                # A height typed takes the place of the file's own.
+                draft(model).update(keep_height=False)
             draft(model).update(**{name: value, "typed": True})
             context.changed(TOPIC)
             return
@@ -1762,7 +1766,7 @@ class _Form:
                 "prepare.centre",
                 "Centre, z",
                 "number",
-                None if held_draft is None else held_draft.centre,
+                None if held_draft is None else centre_shown(model, held_draft),
                 unit="nm",
                 held=held,
             ),
