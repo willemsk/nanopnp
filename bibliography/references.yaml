@@ -3999,3 +3999,90 @@ entries:
     verification: unopened
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
     usage: Cited in the post-v1 planning notes on reverse design (tier C).
+
+  - key: lomize2006
+    type: article
+    category: biology
+    authors:
+      - Lomize, Andrei L.
+      - Pogozheva, Irina D.
+      - Lomize, Mikhail A.
+      - Mosberg, Henry I.
+    year: 2006
+    title: "Positioning of proteins in membranes: A computational approach"
+    journal: Protein Science
+    volume: "15"
+    number: "6"
+    pages: 1318-1333
+    doi: 10.1110/ps.062126106
+    open_access:
+      - label: PMC2242528
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC2242528/
+    verification: verified
+    verification_note: Full text opened via PubMed Central; metadata checked against Crossref.
+    usage: Method that places a protein in the lipid bilayer, behind the files of the OPM database.
+
+  - key: lomize2011
+    type: article
+    category: biology
+    authors:
+      - Lomize, Andrei L.
+      - Pogozheva, Irina D.
+      - Mosberg, Henry I.
+    year: 2011
+    title: "Anisotropic Solvent Model of the Lipid Bilayer. 2. Energetics of Insertion of Small Molecules, Peptides, and Proteins in Membranes"
+    journal: Journal of Chemical Information and Modeling
+    volume: "51"
+    number: "4"
+    pages: 930-946
+    doi: 10.1021/ci200020k
+    open_access:
+      - label: PMC3091260
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3091260/
+    verification: verified
+    verification_note: Full text opened via PubMed Central; metadata checked against Crossref.
+    usage: Bilayer model of the method behind the files of the OPM database.
+
+  - key: lomize2012
+    type: article
+    category: biology
+    authors:
+      - Lomize, Mikhail A.
+      - Pogozheva, Irina D.
+      - Joo, Hyeon
+      - Mosberg, Henry I.
+      - Lomize, Andrei L.
+    year: 2012
+    title: "OPM database and PPM web server: resources for positioning of proteins in membranes"
+    journal: Nucleic Acids Research
+    volume: "40"
+    number: "D1"
+    pages: D370-D376
+    doi: 10.1093/nar/gkr703
+    open_access:
+      - label: PMC3245162
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3245162/
+    verification: verified
+    verification_note: Full text opened via PubMed Central; metadata checked against Crossref.
+    usage: The OPM database, a source of a structure fetched by its PDB ID.
+
+  - key: lomize2022
+    type: article
+    category: biology
+    authors:
+      - Lomize, Andrei L.
+      - Todd, Spencer C.
+      - Pogozheva, Irina D.
+    year: 2022
+    title: "Spatial arrangement of proteins in planar and curved membranes by PPM 3.0"
+    journal: Protein Science
+    volume: "31"
+    number: "1"
+    pages: 209-220
+    doi: 10.1002/pro.4219
+    open_access:
+      - label: PMC8740824
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC8740824/
+    verification: verified
+    verification_note: Full text opened via PubMed Central; metadata checked against Crossref.
+    usage: The frame of OPM's files, whose origin is the bilayer's centre and whose z axis is the membrane's normal.

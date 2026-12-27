@@ -539,6 +539,34 @@ Robert B. Best, Xiao Zhu, Jihyun Shim, Pedro E. M. Lopes, Jeetain Mittal, Michae
 - **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
 - **Used for:** CHARMM36 all-atom protein force field (re-optimised backbone and side-chain dihedrals, inheriting additive CHARMM partial charges and Rmin/2 atomic radii).
 
+### `lomize2006`
+
+Andrei L. Lomize, Irina D. Pogozheva, Mikhail A. Lomize, Henry I. Mosberg (2006). *Positioning of proteins in membranes: A computational approach*. *Protein Science* **15**(6), 1318–1333. DOI: [`10.1110/ps.062126106`](https://doi.org/10.1110/ps.062126106) · [PMC2242528](https://pmc.ncbi.nlm.nih.gov/articles/PMC2242528/)
+
+- **Verification:** Verified — Full text opened via PubMed Central; metadata checked against Crossref.
+- **Used for:** Method that places a protein in the lipid bilayer, behind the files of the OPM database.
+
+### `lomize2011`
+
+Andrei L. Lomize, Irina D. Pogozheva, Henry I. Mosberg (2011). *Anisotropic Solvent Model of the Lipid Bilayer. 2. Energetics of Insertion of Small Molecules, Peptides, and Proteins in Membranes*. *Journal of Chemical Information and Modeling* **51**(4), 930–946. DOI: [`10.1021/ci200020k`](https://doi.org/10.1021/ci200020k) · [PMC3091260](https://pmc.ncbi.nlm.nih.gov/articles/PMC3091260/)
+
+- **Verification:** Verified — Full text opened via PubMed Central; metadata checked against Crossref.
+- **Used for:** Bilayer model of the method behind the files of the OPM database.
+
+### `lomize2012`
+
+Mikhail A. Lomize, Irina D. Pogozheva, Hyeon Joo, Henry I. Mosberg, Andrei L. Lomize (2012). *OPM database and PPM web server: resources for positioning of proteins in membranes*. *Nucleic Acids Research* **40**(D1), D370–D376. DOI: [`10.1093/nar/gkr703`](https://doi.org/10.1093/nar/gkr703) · [PMC3245162](https://pmc.ncbi.nlm.nih.gov/articles/PMC3245162/)
+
+- **Verification:** Verified — Full text opened via PubMed Central; metadata checked against Crossref.
+- **Used for:** The OPM database, a source of a structure fetched by its PDB ID.
+
+### `lomize2022`
+
+Andrei L. Lomize, Spencer C. Todd, Irina D. Pogozheva (2022). *Spatial arrangement of proteins in planar and curved membranes by PPM 3.0*. *Protein Science* **31**(1), 209–220. DOI: [`10.1002/pro.4219`](https://doi.org/10.1002/pro.4219) · [PMC8740824](https://pmc.ncbi.nlm.nih.gov/articles/PMC8740824/)
+
+- **Verification:** Verified — Full text opened via PubMed Central; metadata checked against Crossref.
+- **Used for:** The frame of OPM's files, whose origin is the bilayer's centre and whose z axis is the membrane's normal.
+
 ## Numerical methods
 
 ### `mitschabaude2017`

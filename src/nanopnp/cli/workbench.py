@@ -20,12 +20,14 @@ from nanopnp.core.paths import (
     GEOMETRY_DIR,
     LIBRARY_VARIABLE,
     LICENCE_NOTICE,
+    OPM_SERVER_VARIABLE,
     REFERENCE_DATA_VARIABLE,
     STORE_ROOT_VARIABLE,
     STRUCTURE_SERVER_VARIABLE,
     config_root,
     last_project,
     library_root,
+    opm_server,
     reference_data_root,
     remember_project,
     store_root,
@@ -58,6 +60,8 @@ def _environment() -> dict[str, Canonicalisable]:
         REFERENCE_DATA_VARIABLE: os.environ.get(REFERENCE_DATA_VARIABLE),
         "structure_server": structure_server(),
         STRUCTURE_SERVER_VARIABLE: os.environ.get(STRUCTURE_SERVER_VARIABLE),
+        "opm_server": opm_server(),
+        OPM_SERVER_VARIABLE: os.environ.get(OPM_SERVER_VARIABLE),
         # CON-11: the default solver, UMFPACK, is GPL-2+ and ships inside the NGSolve wheel.
         "licence": "GPL-2+",
         "licence_notice": str(LICENCE_NOTICE),
@@ -120,6 +124,8 @@ def _env(args: argparse.Namespace) -> int:
         f"({REFERENCE_DATA_VARIABLE}={found[REFERENCE_DATA_VARIABLE] or 'unset'})",
         f"fetch     {found['structure_server']} "
         f"({STRUCTURE_SERVER_VARIABLE}={found[STRUCTURE_SERVER_VARIABLE] or 'unset'})",
+        f"opm       {found['opm_server']} "
+        f"({OPM_SERVER_VARIABLE}={found[OPM_SERVER_VARIABLE] or 'unset'})",
         f"licence   this installation is used under {found['licence']}: its default linear "
         "solver, UMFPACK, is GPL-2+ (the library is BSD-3-Clause); "
         f"see {found['licence_notice']}",
@@ -357,20 +363,23 @@ def _project_embed(args: argparse.Namespace) -> int:
 def _project_fetch(args: argparse.Namespace) -> int:
     from nanopnp.api.project import Project
     from nanopnp.core.hashing import file_hash
+    from nanopnp.structure.fetch import OPM_CITE
 
     project = Project.open(args.project)
-    fetched = project.inputs.fetch(args.pdb_id, form=args.format)
+    fetched = project.inputs.fetch(
+        args.pdb_id, form=args.format, assembly=args.assembly, source=args.source
+    )
     digest = file_hash(fetched)
     payload: dict[str, Canonicalisable] = {
         "id": args.pdb_id.upper(),
         "path": str(fetched),
         "sha256": digest,
     }
-    _emit(
-        payload,
-        [f"fetched {args.pdb_id.upper()} as {fetched}, SHA-256 {digest}"],
-        as_json=_as_json(args),
-    )
+    lines = [f"fetched {args.pdb_id.upper()} as {fetched}, SHA-256 {digest}"]
+    if args.source == "opm":
+        payload["cite"] = OPM_CITE
+        lines.append(OPM_CITE)
+    _emit(payload, lines, as_json=_as_json(args))
     return EXIT_OK
 
 
@@ -523,17 +532,34 @@ def _register_project(subparsers: Subparsers) -> None:
     fetch = _common(
         actions.add_parser(
             "fetch",
-            help="Download a deposited structure by its PDB ID into the project's inputs.",
-            description="Download the entry as deposited from the databank's file server into "
-            "the project's inputs/ folder, as <id>.cif.gz or <id>.pdb.gz. Print its path and "
-            "SHA-256. A biological assembly is not fetched. NANOPNP_STRUCTURE_SERVER names "
-            "another server.",
+            help="Download a structure by its PDB ID into the project's inputs.",
+            description="Download an entry into the project's inputs/ folder and print its path "
+            "and SHA-256. The entry comes from the RCSB databank, as deposited or, with "
+            "--assembly, as a biological assembly; or from the OPM database, which places a "
+            "membrane protein in its membrane, centred at z = 0 with its normal along z. "
+            "NANOPNP_STRUCTURE_SERVER and NANOPNP_OPM_SERVER name other servers.",
         )
     )
     fetch.add_argument("project", type=Path, help="The project folder.")
     fetch.add_argument("pdb_id", help="The entry's PDB ID: a digit then three letters or digits.")
     fetch.add_argument(
-        "--format", choices=("cif", "pdb"), default="cif", help="The file's format: cif or pdb."
+        "--source",
+        choices=("rcsb", "opm"),
+        default="rcsb",
+        help="The database: rcsb, the default, or opm.",
+    )
+    fetch.add_argument(
+        "--assembly",
+        type=int,
+        default=None,
+        metavar="K",
+        help="The number of a biological assembly, from 1. RCSB alone holds these.",
+    )
+    fetch.add_argument(
+        "--format",
+        choices=("cif", "pdb"),
+        default=None,
+        help="The file's format. The default is cif from RCSB and pdb from OPM.",
     )
     fetch.set_defaults(handler=_project_fetch)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import socket
 import threading
 from collections.abc import Iterator
@@ -9,12 +10,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any, Literal
 
 import pytest
 
-from nanopnp.core.paths import STRUCTURE_SERVER_VARIABLE
-from nanopnp.structure.fetch import FetchError, fetch_structure
+from nanopnp.core.paths import OPM_SERVER_VARIABLE, STRUCTURE_SERVER_VARIABLE
+from nanopnp.structure.fetch import FetchError, fetch_structure, fetched_name
 from tests import TESTS
+from tests.tier1.structure.test_structure_axis import opm_pdb
 
 DEPOSITED_CIF = TESTS / "data" / "structures" / "2wcd.cif.gz"
 
@@ -29,8 +32,18 @@ class Databank:
 
 @contextmanager
 def databank(monkeypatch: pytest.MonkeyPatch) -> Iterator[Databank]:
-    """Serve 2WCD's deposited mmCIF on the loopback, 0XXX as unknown and 1BAD as no gzip."""
-    served = {"/2WCD.cif.gz": DEPOSITED_CIF.read_bytes(), "/1BAD.cif.gz": b"not a gzip file"}
+    """Serve 2WCD's deposited mmCIF on the loopback, 0XXX as unknown and 1BAD as no gzip.
+
+    Its assembly 1 is the same bytes, and under ``/opm`` stands OPM's: 2WCD a placed pore, 1BAD
+    a page.
+    """
+    served = {
+        "/2WCD.cif.gz": DEPOSITED_CIF.read_bytes(),
+        "/2WCD-assembly1.cif.gz": DEPOSITED_CIF.read_bytes(),
+        "/1BAD.cif.gz": b"not a gzip file",
+        "/opm/2wcd.pdb": opm_pdb(),
+        "/opm/1bad.pdb": b"<!DOCTYPE html>",
+    }
     asked: list[str] = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -54,6 +67,7 @@ def databank(monkeypatch: pytest.MonkeyPatch) -> Iterator[Databank]:
     thread.start()
     address = f"http://127.0.0.1:{server.server_address[1]}/"
     monkeypatch.setenv(STRUCTURE_SERVER_VARIABLE, address)
+    monkeypatch.setenv(OPM_SERVER_VARIABLE, f"{address}opm")
     # The loopback is never sent through a proxy the host may set.
     for name in ("no_proxy", "NO_PROXY"):
         monkeypatch.setenv(name, "127.0.0.1,localhost")
@@ -97,6 +111,61 @@ def test_ver116_e_a_refused_fetch_writes_nothing(
     assert list(tmp_path.iterdir()) == []
 
 
+def test_ver116_e_an_assembly_and_opms_file_are_written_under_names_of_their_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Under the entry's own name, the whole ring and the part that was deposited would pass for
+    # each other, and so would a file whose heights are the membrane's.
+    pytest.importorskip("MDAnalysis")
+    from nanopnp.structure.orient import read_pore
+
+    with databank(monkeypatch) as bank:
+        assembly = fetch_structure("2wcd", tmp_path, assembly=1)
+        placed = fetch_structure("2WCD", tmp_path, source="opm")
+        assert fetch_structure("2WCD", tmp_path, source="opm", form="pdb") == placed
+    assert bank.asked == ["/2WCD-assembly1.cif.gz", "/opm/2wcd.pdb", "/opm/2wcd.pdb"]
+    assert assembly == tmp_path / "2wcd-assembly1.cif.gz"
+    assert assembly.read_bytes() == DEPOSITED_CIF.read_bytes()
+    assert placed == tmp_path / "2wcd.opm.pdb.gz"
+    assert gzip.decompress(placed.read_bytes()) == opm_pdb()
+    assert fetched_name("2WCD", assembly=1) == assembly.name
+    assert fetched_name("2WCD", source="opm") == placed.name
+    # The water and the atoms that draw the membrane are no part of the pore.
+    assert set(read_pore(placed).group.resnames) == {"ALA"}
+
+
+@pytest.mark.parametrize(
+    ("choices", "said", "requests"),
+    [
+        ({"assembly": 0}, "numbered from 1", 0),
+        ({"assembly": 1, "form": "pdb"}, "as cif alone", 0),
+        ({"assembly": 1, "source": "opm"}, "no assembly to choose", 0),
+        ({"source": "opm", "form": "cif"}, "PDB files alone", 0),
+        ({"assembly": 3}, "The databank holds no assembly 3 of an entry 1BAD", 1),
+        ({"source": "opm"}, "OPM's answer for 1BAD is not a PDB file", 1),
+    ],
+)
+def test_ver116_e_a_choice_the_source_does_not_hold_is_refused(
+    choices: dict[str, Any],
+    said: str,
+    requests: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with databank(monkeypatch) as bank, pytest.raises(FetchError, match=said):
+        fetch_structure("1BAD", tmp_path, **choices)
+    assert len(bank.asked) == requests
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_ver116_e_an_entry_opm_lacks_is_said_to_be_perhaps_no_membrane_protein(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with databank(monkeypatch), pytest.raises(FetchError, match=r"membrane proteins.*RCSB"):
+        fetch_structure("1UBQ", tmp_path, source="opm")
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_ver116_e_a_closed_port_is_said_to_give_no_answer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -126,6 +195,7 @@ def _answering(monkeypatch: pytest.MonkeyPatch, answer: bytes) -> Iterator[None]
     thread.start()
     address = f"http://127.0.0.1:{listener.getsockname()[1]}"
     monkeypatch.setenv(STRUCTURE_SERVER_VARIABLE, address)
+    monkeypatch.setenv(OPM_SERVER_VARIABLE, address)
     for name in ("no_proxy", "NO_PROXY"):
         monkeypatch.setenv(name, "127.0.0.1,localhost")
     try:
@@ -140,15 +210,23 @@ def _answering(monkeypatch: pytest.MonkeyPatch, answer: bytes) -> Iterator[None]
     [
         b"SSH-2.0-OpenSSH_9.6\r\n",
         b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nff\r\nhalf",
+        b"HTTP/1.1 200 OK\r\nContent-Length: 4000\r\n\r\nREMARK half a file\n",
     ],
-    ids=["not-http", "broken-off"],
+    ids=["not-http", "broken-off", "cut-short"],
 )
+@pytest.mark.parametrize("source", ["rcsb", "opm"])
 def test_ver116_e_a_broken_answer_is_refused_in_words(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: bytes
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    answer: bytes,
+    source: Literal["rcsb", "opm"],
 ) -> None:
-    """Neither is an error of the connection, so the fetch ended in a traceback."""
+    """None is an error of the connection, so the fetch ended in a traceback.
+
+    A plain file cut short reads as a shorter file, so OPM's would be taken for whole.
+    """
     with _answering(monkeypatch, answer), pytest.raises(FetchError, match="add the file by hand"):
-        fetch_structure("2WCD", tmp_path)
+        fetch_structure("2WCD", tmp_path, source=source)
     assert list(tmp_path.iterdir()) == []
 
 
@@ -169,5 +247,7 @@ def test_ver116_e_project_inputs_fetch_puts_the_file_in_inputs(
     project = Project.create(tmp_path / "project")
     with databank(monkeypatch):
         fetched = project.inputs.fetch("2WCD")
+        placed = project.inputs.fetch("2WCD", source="opm")
     assert fetched == project.root / "inputs" / "2wcd.cif.gz"
     assert fetched.read_bytes() == DEPOSITED_CIF.read_bytes()
+    assert placed == project.root / "inputs" / "2wcd.opm.pdb.gz"

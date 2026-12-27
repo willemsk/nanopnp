@@ -298,24 +298,45 @@ def test_ver48_the_frame_puts_the_axis_on_z_and_keeps_the_axial_coordinate() -> 
     assert np.allclose(np.mod(np.diff(phi[list(record.order)]), 360.0), 30.0, atol=1e-9)
 
 
-def _tilted_ring_pdb(path: Path, *, n: int = 8, residues: int = 40) -> None:
-    # A C_n ring of C-alpha, wider at its +z end, then turned 160 degrees so the file's +z
-    # points at the narrow end, and moved off the origin.
+RING_CENTRE_A = (5.0, -3.0, 12.0)
+
+
+def _ring_atoms(*, n: int = 8, residues: int = 40, turned_deg: float = 160.0) -> list[str]:
+    # A C_n ring of C-alpha, wider at its +z end, then turned about (1, 1, 0) and moved off the
+    # origin.
     height = np.linspace(-60.0, 60.0, residues)
     radius = 30.0 + 0.25 * height
     wobble = 0.3 * np.sin(np.arange(residues))
-    tilt = _rotation(np.array([1.0, 1.0, 0.0]), math.radians(160.0))
+    tilt = _rotation(np.array([1.0, 1.0, 0.0]), math.radians(turned_deg))
     lines = []
     for chain in range(n):
         phi = 2.0 * math.pi * chain / n + wobble
         ring = np.column_stack([radius * np.cos(phi), radius * np.sin(phi), height])
-        for residue, (x, y, z) in enumerate(ring @ tilt.T + [5.0, -3.0, 12.0], start=1):
+        for residue, (x, y, z) in enumerate(ring @ tilt.T + RING_CENTRE_A, start=1):
             serial = chain * residues + residue
             lines.append(
                 f"ATOM  {serial:5d}  CA  ALA {chr(65 + chain)}{residue:4d}    "
                 f"{x:8.3f}{y:8.3f}{z:8.3f}  1.00  0.00           C"
             )
-    path.write_text("\n".join([*lines, "END", ""]))
+    return lines
+
+
+def _tilted_ring_pdb(path: Path, *, n: int = 8, residues: int = 40) -> None:
+    # Turned 160 degrees, so the file's +z points at the narrow end.
+    path.write_text("\n".join([*_ring_atoms(n=n, residues=residues), "END", ""]))
+
+
+def opm_pdb(turned_deg: float = 2.0) -> bytes:
+    # A file as OPM writes one: the pore placed in its membrane, whose centre is z = 0, then a
+    # water, and the membrane's two planes drawn in atoms of the residue DUM.
+    others = [
+        "HETATM  321  O   HOH A 100      44.203  -1.000  48.078  1.00 54.78      A    O  ",
+        "HETATM  322  N   DUM   322      48.000  10.000 -15.400                          ",
+        "HETATM  323  O   DUM   323      48.000  10.000  15.400                          ",
+    ]
+    remark = f"{'REMARK      1/2 of bilayer thickness:   15.4':80}"
+    text = "\n".join([remark, *_ring_atoms(turned_deg=turned_deg), *others, ""])
+    return text.encode("ascii")
 
 
 def assembly_cif(path: Path, names: Sequence[str], *, residues: int = 40) -> Path:
