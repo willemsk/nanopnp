@@ -1,7 +1,7 @@
 // VER-112 (i) to (m) and VER-115 (m), on the page's side: Analysis over the recorded solved project, its tree of
 // results, the views each plot group opens, the bottom panel's tables and a plot's Python.
 
-import { beforeAll, beforeEach, expect, test } from "vitest";
+import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import type { MapHead, Marks, PlotScene, RevolvedHead, TableScene } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
@@ -806,23 +806,78 @@ test("test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_
   expect(page.errors).toEqual([]);
 });
 
+const ADDRESS = "http://127.0.0.1:39971/?file=axial.py&access_token=recorded";
+
+/** Marimo's server as the page's reads of a notebook's address find it: starting, until the test sets its answer. */
+function marimo(): { answer: { address: string | null; refused: string | null }; reads: () => number } {
+  const file = "notebooks/axial.py";
+  page.answers["write/analysis/notebook"] = { file };
+  const reads = (): number => page.asked.filter((each) => each.startsWith("analysis/notebook_address?")).length;
+  const served = { answer: { address: null, refused: null }, reads };
+  page.answers["analysis/notebook_address"] = (asked: Record<string, unknown>) => {
+    expect(asked).toEqual({ root: "/project", file });
+    return served.answer;
+  };
+  return served;
+}
+
 const script = (group: string): string => (page.answers[`analysis/python?group=${group}`] as { script: string }).script;
 
 test("test_ver115_m_copy_python_copies_the_reads_script_and_open_in_marimo_opens_its_address", async () => {
   const copied = clipboard();
   const opening = tabs();
-  const address = "http://127.0.0.1:39971/?file=axial.py&access_token=recorded";
-  page.answers["write/analysis/notebook"] = { address, file: "notebooks/axial.py" };
+  const served = marimo();
   await select(AXIAL);
   await pressed(form("group", "button[data-action='copy-python']"));
   await eventually(() => copied.text).toBe(script("axial"));
   await pressed(form("group", "button[data-action='open-notebook']"));
-  await eventually(() => opening.map((each) => each.address)).toEqual([address]);
+  // The tab stays blank while the server starts, and is sent to its address once the page hears that it stands.
+  await eventually(served.reads).toBe(1);
+  await page.quiet();
+  expect([opening.map((each) => each.address), served.reads()]).toEqual([["about:blank"], 1]);
+  served.answer = { address: ADDRESS, refused: null };
+  page.changed("analysis:notebook");
+  await eventually(() => opening.map((each) => each.address)).toEqual([ADDRESS]);
   // Marimo's page is another program's: it is given no handle on this one.
   expect(opening.map((each) => [each.closed, each.opener])).toEqual([[false, null]]);
   expect(written("notebook")).toEqual([{ root: "/project", group: "axial" }]);
   await page.quiet();
   expect(page.errors).toEqual([]);
+});
+
+test("test_ver115_m_a_notebook_whose_server_does_not_start_closes_its_tab_and_says_why", async () => {
+  const opening = tabs();
+  const served = marimo();
+  await select(AXIAL);
+  await pressed(form("group", "button[data-action='open-notebook']"));
+  await eventually(served.reads).toBe(1);
+  served.answer = { address: null, refused: "Marimo ended before it answered." };
+  page.changed("analysis:notebook");
+  await eventually(() => opening.map((each) => [each.address, each.closed])).toEqual([["about:blank", true]]);
+  await eventually(() => document.body.textContent).toContain("Marimo ended before it answered.");
+});
+
+test.each([
+  ["opens_a_notebook_whose_event_was_lost", { address: ADDRESS, refused: null }],
+  ["leaves_no_blank_tab_where_the_server_never_stands", { address: null, refused: null }],
+])("test_ver115_m_the_wait_for_marimo_%s", async (_name, last) => {
+  const opening = tabs();
+  const served = marimo();
+  await select(AXIAL);
+  await page.quiet();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+  await pressed(form("group", "button[data-action='open-notebook']"));
+  await eventually(served.reads).toBe(1);
+  served.answer = last;
+  vi.advanceTimersByTime(40_000);
+  await eventually(served.reads).toBe(2);
+  if (last.address === null) {
+    await eventually(() => opening.map((each) => each.closed)).toEqual([true]);
+    await eventually(() => document.body.textContent).toContain("Marimo did not start within 40 s.");
+  } else {
+    await eventually(() => opening.map((each) => each.address)).toEqual([ADDRESS]);
+  }
 });
 
 test("test_ver115_m_a_plots_strip_offers_its_python_as_icons_and_its_form_with_their_words", {

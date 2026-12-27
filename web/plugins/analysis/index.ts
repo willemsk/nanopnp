@@ -245,29 +245,91 @@ async function copyPython(workbench: WorkbenchApi, group: string): Promise<void>
   workbench.notify(`Copied the plot's Python: ${found.name}.`);
 }
 
+/** How long the page waits for a notebook's server before it says that Marimo did not start, in milliseconds. */
+const NOTEBOOK_WAIT_MS = 40_000;
+
+/** What `openNotebook` waits on: the server's word that a start ended, and the end of its patience. */
+interface Wait {
+  /** How often either came. */
+  count: number;
+  over: boolean;
+  next(): Promise<void>;
+  end(): void;
+}
+
+function notebookWait(workbench: WorkbenchApi): Wait {
+  let wake = (): void => undefined;
+  const come = (): void => {
+    wait.count += 1;
+    wake();
+  };
+  const deaf = workbench.server.on(`${NAME}:notebook`, come);
+  const timer = window.setTimeout(() => {
+    wait.over = true;
+    come();
+  }, NOTEBOOK_WAIT_MS);
+  const wait: Wait = {
+    count: 0,
+    over: false,
+    next: () =>
+      new Promise((resolve) => {
+        wake = resolve;
+      }),
+    end: () => {
+      deaf();
+      window.clearTimeout(timer);
+    },
+  };
+  return wait;
+}
+
+/** The address of a notebook written, once its server stands: read again each time the server says that a start ended. */
+async function notebookAddress(workbench: WorkbenchApi, root: string, file: string, wait: Wait): Promise<string> {
+  for (;;) {
+    const { count, over } = wait;
+    const found = await workbench.server.read<{ address: string | null; refused: string | null }>("notebook_address", {
+      root,
+      file,
+    });
+    if (found.address !== null) return found.address;
+    if (found.refused !== null) throw new Error(found.refused);
+    // The last read finds a server whose event was lost.
+    if (over) {
+      const waited = NOTEBOOK_WAIT_MS / 1000;
+      throw new Error(`Marimo did not start within ${waited} s. Run \`marimo edit\` in a terminal to see why.`);
+    }
+    // One heard as the read was in flight is not waited for.
+    if (wait.count === count) await wait.next();
+  }
+}
+
 /**
  * Open a plot group's notebook in Marimo: a blank tab opened at the click, as a browser allows a tab only then, the
- * notebook written and its server started, then the tab sent to its address with no way back to this page. A refusal
+ * notebook written, then the tab sent to its address once its server stands, with no way back to this page. A refusal
  * closes the tab; a tab the browser blocked is said in a notice, the notebook written all the same.
  */
 async function openNotebook(workbench: WorkbenchApi, group: string): Promise<void> {
   const tab = window.open("about:blank", "_blank");
-  let found: { address: string; file: string };
+  // Heard from before the write, which may answer after the server stands.
+  const wait = notebookWait(workbench);
   try {
-    const project = await workbench.server.read<{ root: string | null }>("frame/project");
-    if (!project.root) throw new Error("No project is open. Open or create one first.");
-    found = await workbench.server.write<{ address: string; file: string }>("notebook", { root: project.root, group });
+    const { root } = await workbench.server.read<{ root: string | null }>("frame/project");
+    if (!root) throw new Error("No project is open. Open or create one first.");
+    const { file } = await workbench.server.write<{ file: string }>("notebook", { root, group });
+    if (tab === null || tab.closed) {
+      workbench.notify(`The browser blocked the notebook's tab. ${file} is saved. Allow this page's pop-ups.`);
+      return;
+    }
+    const address = await notebookAddress(workbench, root, file, wait);
+    // Marimo's page is another program's: it is given no handle on this one.
+    tab.opener = null;
+    tab.location.href = address;
   } catch (error) {
     tab?.close();
     throw error;
+  } finally {
+    wait.end();
   }
-  if (tab === null || tab.closed) {
-    workbench.notify(`The browser blocked the notebook's tab. ${found.file} is saved. Allow this page's pop-ups.`);
-    return;
-  }
-  // Marimo's page is another program's: it is given no handle on this one.
-  tab.opener = null;
-  tab.location.href = found.address;
 }
 
 const plugin: Plugin = {

@@ -6,17 +6,19 @@ import http.client
 import json
 import shutil
 import sys
+import threading
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import pytest
 
 from nanopnp.api.project import Project
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.gui.web.states import SOLVED
+from nanopnp.gui.workbench import notebooks as module
 from nanopnp.gui.workbench.interface import Context
-from nanopnp.gui.workbench.notebooks import STOP_S, Notebooks, marimo_installed
-from nanopnp.gui.workbench.suites.analysis import AnalysisSide
+from nanopnp.gui.workbench.notebooks import READY_S, STOP_S, Notebooks, marimo_installed
+from nanopnp.gui.workbench.suites.analysis import NOTEBOOK_TOPIC, AnalysisSide
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from tests.gui.gui_server import _start, _stop, fixture_project, require_front_end, until
 from tests.tier1.gui.test_gui_history import Bench
@@ -53,6 +55,56 @@ def _request(port: int, path: str, cookie: str = "") -> http.client.HTTPResponse
     return answer
 
 
+# What stands in for Marimo: it reads its token to the end, as Marimo does, then serves once a file
+# `go` stands beside its script, or ends once a file `end` does. Its child sleeps on.
+STAND_IN = """import http.server, pathlib, subprocess, sys, time
+
+token = sys.stdin.read()
+here = pathlib.Path(__file__).parent
+sleep = "import threading; threading.Event().wait(600)"
+child = subprocess.Popen([sys.executable, "-c", sleep])
+(here / f"started-{len(list(here.glob('started-*')))}").write_text(f"{token} {child.pid}")
+while not (here / "go").exists():
+    if (here / "end").exists():
+        raise SystemExit(1)
+    time.sleep(0.02)  # noqa: TID251 - a poll that ends once either file stands
+
+
+class Health(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, *_):
+        pass
+
+
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), Health).serve_forever()
+"""
+
+
+@pytest.fixture
+def stand_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    folder = tmp_path / "stand-in"
+    folder.mkdir()
+    script = folder / "marimo.py"
+    script.write_text(STAND_IN, encoding="utf-8")
+    monkeypatch.setattr(
+        module, "_command", lambda _folder, port: [sys.executable, str(script), str(port)]
+    )
+    return folder
+
+
+def _opened(notebooks: Notebooks, root: Path, name: str) -> str:
+    # The address once the server stands, as the page reads it.
+    done = threading.Event()
+    notebooks.start(root, done.set)
+    until(lambda: notebooks.address(root, name) != (None, None), "the server's start", READY_S)
+    address, refused = notebooks.address(root, name)
+    assert address is not None and refused is None
+    return address
+
+
 def _refuses(port: int) -> bool:
     try:
         _request(port, "/health")
@@ -71,9 +123,9 @@ def test_ver115_k_a_notebook_server_serves_by_its_token_alone_once_and_ends_at_i
     (root / NOTEBOOKS_FOLDER / "click.py").write_text(PLANTED, encoding="utf-8")
     notebooks = Notebooks()
     try:
-        address = notebooks.address(root, "a.py")
+        address = _opened(notebooks, root, "a.py")
         # Started once for two calls: the same server, by its port, its token and its process.
-        assert notebooks.address(root, "a.py") == address
+        assert _opened(notebooks, root, "a.py") == address
         parts = urlsplit(address)
         assert parts.hostname == "127.0.0.1" and parts.port is not None
         port = parts.port
@@ -121,6 +173,82 @@ def solved(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return fixture_project(tmp_path_factory, SOLVED)
 
 
+def test_ver115_k_a_second_write_is_answered_while_the_first_notebooks_server_starts(
+    solved: Path, tmp_path: Path, stand_in: Path
+) -> None:
+    # The first write waited for Marimo, up to 30 s, and every other write waited behind it.
+    root = tmp_path / "solved"
+    shutil.copytree(solved, root)
+    bench = Bench(root, SOLVED)
+    analysis = AnalysisSide(bench.opened)
+
+    def context() -> Context:
+        return Context(project=bench.project)
+
+    analysis.tree(context())
+    first, second = [group.id for group in bench.project.results.read().plot_groups[:2]]
+    file = f"{NOTEBOOKS_FOLDER}/{second}.py"
+    try:
+        for group in (first, second):
+            answer = analysis.notebook(context(), str(root), group)
+            assert answer == {"file": f"{NOTEBOOKS_FOLDER}/{group}.py"}
+        until(lambda: (stand_in / "started-0").exists(), "the stand-in's start")
+        waiting = {"address": None, "refused": None}
+        assert analysis.notebook_address(context(), str(root), file) == waiting
+        assert NOTEBOOK_TOPIC not in bench.opened.run_due()
+        (stand_in / "go").touch()
+        # The topic is named once the address stands, and the page then reads it.
+        until(lambda: NOTEBOOK_TOPIC in bench.opened.run_due(), "the server's topic")
+        found = analysis.notebook_address(context(), str(root), file)
+        assert isinstance(found, dict) and found["refused"] is None
+        parts = urlsplit(str(found["address"]))
+        assert f"file={second}.py" in parts.query and parts.port is not None
+        assert _request(parts.port, "/health").status == 200
+        assert not (stand_in / "started-1").exists(), "one server for both"
+    finally:
+        bench.opened.notebooks.stop()
+
+
+def test_ver115_k_a_server_that_does_not_start_says_why_until_the_next_write_tries_again(
+    tmp_path: Path, stand_in: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, notebooks, told = tmp_path / "project", Notebooks(), threading.Semaphore(0)
+
+    def refused() -> str:
+        notebooks.start(root, told.release)
+        assert told.acquire(timeout=READY_S), "the start's end is told"
+        address, why = notebooks.address(root, "a.py")
+        assert address is None and why is not None
+        return why
+
+    try:
+        (stand_in / "end").touch()
+        assert refused().startswith("Marimo ended before it answered.")
+        (stand_in / "end").unlink()
+        with monkeypatch.context() as brief:
+            brief.setattr(module, "READY_S", 0.3)
+            assert refused().startswith("Marimo did not start within 0 s.")
+        (stand_in / "go").touch()
+        assert _opened(notebooks, root, "a.py")
+        # One that ended since is said too, and started again.
+        server = notebooks._servers[root]
+        assert server.process is not None
+        module._end(server.process)
+        assert notebooks.address(root, "a.py")[1] == f"Marimo has ended. {module._SEE_WHY}"
+        assert _opened(notebooks, root, "a.py")
+        # A start that the workbench ends goes no further, and leaves no process.
+        (stand_in / "go").unlink()
+        other = tmp_path / "other"
+        notebooks.start(other, told.release)
+        starting = notebooks._servers[other]
+        until(lambda: starting.process is not None, "the process of the start")
+        notebooks.forget(other)
+        assert starting.ended() and not told.acquire(blocking=False)
+        assert notebooks.address(other, "a.py") == (None, None)
+    finally:
+        notebooks.stop()
+
+
 def test_ver115_k_the_write_keeps_a_notebook_there_and_without_marimo_writes_nothing(
     solved: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -138,10 +266,7 @@ def test_ver115_k_the_write_keeps_a_notebook_there_and_without_marimo_writes_not
     (folder / f"{kept}.py").write_bytes(mine)
     try:
         answer = analysis.notebook(Context(project=bench.project), str(root), kept)
-        assert answer == {
-            "address": bench.opened.notebooks.address(root, f"{kept}.py"),
-            "file": f"{NOTEBOOKS_FOLDER}/{kept}.py",
-        }
+        assert answer == {"file": f"{NOTEBOOKS_FOLDER}/{kept}.py"}
         assert (folder / f"{kept}.py").read_bytes() == mine
         analysis.notebook(Context(project=bench.project), str(root), written)
         assert (folder / f"{written}.py").read_text(encoding="utf-8") == (
@@ -164,13 +289,14 @@ def test_ver115_k_a_served_workbench_ends_the_notebook_server_its_write_started(
     shutil.copytree(solved, root)
     process, found = _start("--project", str(root), config=tmp_path / "config")
     try:
-        address = urlsplit(found.group(1))
-        assert address.port is not None
-        host = http.client.HTTPConnection("127.0.0.1", address.port, timeout=60)
-        host.request("GET", f"/?{address.query}")
+        served = urlsplit(found.group(1))
+        assert served.port is not None
+        port = served.port
+        host = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+        host.request("GET", f"/?{served.query}")
         cookie = (host.getresponse().getheader("Set-Cookie") or "").split(";")[0]
         host.close()
-        writing = http.client.HTTPConnection("127.0.0.1", address.port, timeout=60)
+        writing = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
         writing.request("GET", "/api/read/analysis/tree", headers={"Cookie": cookie})
         writing.getresponse().read()
         group = Project.open(root).results.read().plot_groups[0].id
@@ -184,10 +310,23 @@ def test_ver115_k_a_served_workbench_ends_the_notebook_server_its_write_started(
         body = json.loads(answer.read())
         writing.close()
         assert answer.status == 200, body
-        notebook = urlsplit(body["value"]["address"])
+        file = body["value"]["file"]
+        query = urlencode({"root": str(root), "file": file})
+
+        def address() -> str | None:
+            asking = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+            path = f"/api/read/analysis/notebook_address?{query}"
+            asking.request("GET", path, headers={"Cookie": cookie})
+            found = json.loads(asking.getresponse().read())["value"]
+            asking.close()
+            assert found["refused"] is None
+            return found["address"]
+
+        until(lambda: address() is not None, "the notebook's address", READY_S)
+        notebook = urlsplit(address() or "")
         assert notebook.port is not None
         assert _request(notebook.port, "/health").status == 200
-        assert (root / body["value"]["file"]).is_file()
+        assert (root / file).is_file()
     finally:
         _stop(process)
     until(lambda: _refuses(notebook.port), "the notebook server ended with the workbench", 10)
