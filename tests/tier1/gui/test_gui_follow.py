@@ -14,7 +14,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import ProjectError
-from nanopnp.core.errors import Refusal
+from nanopnp.core.errors import InvalidValueError, Refusal, refusal_of
 from nanopnp.gui.web import builds
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.continuum import ContinuumModel
@@ -138,6 +138,53 @@ def test_ver126_h_a_model_and_a_study_another_program_removed_leave_nothing_held
         bench.project.path(kind, name).unlink()
         bench.opened.follow.catch_up(bench.opened)
         assert named.held(bench.root, kind, name) == set(), name
+
+
+def test_ver115_d_a_model_another_program_changes_or_removes_during_a_write_is_forgotten(
+    bench: Bench,
+) -> None:
+    # The write's end took the files, so that no catch-up found them: a refused build stayed
+    # refused, and a removed model's build stayed held.
+    _elsewhere(bench.root, "project.models.new('physics', 'spare')")
+    bench.opened.follow.catch_up(bench.opened)
+    named = Named(bench.opened)
+    assert named.fill(bench.root, "physics", "spare")
+    held = builds._Held(refusal=("region", refusal_of(InvalidValueError("no"))))
+    builds._MODELS[bench.root, "physics", NAME] = held
+    history = bench.opened.history()
+    assert history is not None
+    other = bench.project.path("physics", NAME)
+
+    def during() -> None:
+        _rewrite(other, "")
+        bench.project.path("physics", "spare").unlink()
+
+    # The write itself changes a third model of the kind.
+    bench.project.models.new("physics", "third")
+    bench.opened.follow.catch_up(bench.opened)
+    write = bench.set("physics", "electrolyte", "physics/third", field=TEMPERATURE, value=305)
+    try:
+        assert _served(bench, write, during) == ()
+        assert held.refusal is None and builds._MODELS[bench.root, "physics", NAME] is held
+        assert named.held(bench.root, "physics", "spare") == set()
+        assert history.next_undo() is not None
+    finally:
+        builds._MODELS.pop((bench.root, "physics", NAME), None)
+
+
+def test_ver115_d_a_rename_brings_the_models_refusal_along(bench: Bench) -> None:
+    # The end of the write forgets what is held of a file it finds changed, and a rename adds one.
+    bench.project.models.new("physics", "spare")
+    bench.opened.follow.catch_up(bench.opened)
+    refusal = ("region", refusal_of(InvalidValueError("no")))
+    builds._MODELS[bench.root, "physics", "spare"] = builds._Held(refusal=refusal)
+    try:
+        rename = bench.frame.rename_model
+        _served(bench, lambda c: rename(c, "physics/spare", "again", str(bench.root)))
+        assert builds._MODELS[bench.root, "physics", "again"].refusal == refusal
+    finally:
+        for name in ("spare", "again"):
+            builds._MODELS.pop((bench.root, "physics", name), None)
 
 
 def _rewrite(path: Path, text: str) -> None:
