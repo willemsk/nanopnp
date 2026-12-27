@@ -55,7 +55,7 @@ from nanopnp.structure.read import (
     StructureInputError,
     check_chains_whole,
     frame_times,
-    load_universe,
+    opened_universe,
     positions_nm,
     select,
     select_frames,
@@ -163,33 +163,33 @@ def align(
         parameters = structure_parameters(structure)
     check_cancelled(cancel, "reading the structure")
     report(progress, 0.0, f"reading {spec.source.path.name}")
-    universe = load_universe(spec.source.path, spec.ensemble.trajectory)
     axis_mode = spec.symmetry.axis
     channel = _takes_channel(structure)
-    chosen = select(
-        universe,
-        selection=spec.source.selection,
-        chains=spec.source.chains,
-        n=n,
-        channel=channel,
-    )
-    times, interval = frame_times(universe)
-    window = select_frames(
-        times, interval, last_ns=spec.ensemble.frames.last_ns, count=spec.ensemble.frames.count
-    )
-    logger.info(
-        "structure: %d atoms, %d units by %s, %d common C-alpha; frames %d of %d",
-        len(chosen.atoms),
-        n,
-        chosen.chain_key,
-        chosen.common_index.shape[1],
-        len(window.indices),
-        window.available,
-    )
+    with opened_universe(spec.source.path, spec.ensemble.trajectory) as universe:
+        chosen = select(
+            universe,
+            selection=spec.source.selection,
+            chains=spec.source.chains,
+            n=n,
+            channel=channel,
+        )
+        times, interval = frame_times(universe)
+        window = select_frames(
+            times, interval, last_ns=spec.ensemble.frames.last_ns, count=spec.ensemble.frames.count
+        )
+        logger.info(
+            "structure: %d atoms, %d units by %s, %d common C-alpha; frames %d of %d",
+            len(chosen.atoms),
+            n,
+            chosen.chain_key,
+            chosen.common_index.shape[1],
+            len(window.indices),
+            window.available,
+        )
 
-    check_cancelled(cancel, "reading the frames")
-    report(progress, 0.2, f"reading {len(window.indices)} frames")
-    positions = positions_nm(chosen.group, window.indices)
+        check_cancelled(cancel, "reading the frames")
+        report(progress, 0.2, f"reading {len(window.indices)} frames")
+        positions = positions_nm(chosen.group, window.indices)
     check_chains_whole(chosen, positions, window.indices)
 
     report(progress, 0.5, "superposing the frames on the earliest")

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import logging
 import math
+import traceback
 import warnings
 import zlib
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -100,8 +102,25 @@ def _require_file(path: Path, key: str) -> None:
         )
 
 
+@contextmanager
+def opened_universe(source: Path, trajectory: Path | None = None) -> Iterator[mda.Universe]:
+    """Hold :func:`load_universe`'s universe open, and close its file at the end.
+
+    The current frame's coordinates stay readable afterwards; no other frame does.
+    """
+    universe = load_universe(source, trajectory)
+    try:
+        yield universe
+    finally:
+        universe.trajectory.close()
+
+
 def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
     """Read a structure, and optionally a trajectory, into one universe.
+
+    The universe holds its file open, which Windows then neither deletes nor replaces, and a
+    reference cycle keeps it so until Python next collects garbage: :func:`opened_universe`
+    closes it.
 
     Raises
     ------
@@ -124,8 +143,12 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
                 _check_pdb_models(source)
                 universe = mda.Universe(str(source), topology_format="PDB", format="PDB")
         except (ValueError, OSError, IndexError, RuntimeError, EOFError, zlib.error) as error:
+            # A reader that failed as it was made is held, its file open, by the traceback alone.
+            traceback.clear_frames(error.__traceback__)
             raise _unreadable(source, error) from error
         if trajectory is not None:
+            # The structure's own reader, which the trajectory's replaces.
+            universe.trajectory.close()
             try:
                 universe.load_new(str(trajectory), format=chosen)
             except ValueError as error:

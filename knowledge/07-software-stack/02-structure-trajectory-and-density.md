@@ -277,6 +277,13 @@ with scratch prototypes while planning WP19. They are not the implementation, an
   not packed, `RuntimeError`. SciPy raises `TypeError` for a trajectory that is no NetCDF file. A caller of a reader
   therefore catches all of them, `zlib.error` too; in this repository `structure/read.py:load_universe` alone does, and
   refuses the file by name **[tested: tests/tier1/structure/test_structure_stage.py::test_ver48_a_damaged_structure_is_refused_by_name_and_not_by_its_readers_own_error]**.
+- **An MDAnalysis universe holds its coordinate file open after its last use.** Seen on 27 December 2026 with MDAnalysis
+  2.11.0: a universe is in a reference cycle, so its PDB reader closes only when Python next collects garbage, or when
+  `universe.trajectory.close()` is called. A PDB reader that fails on a bad coordinate stays open as long as the
+  exception's traceback. Windows does not delete or replace an open file, so a workbench there answered a first study of
+  a sent file with `PermissionError`. After the close, the current frame can still be read and written, and no other
+  can. In this repository `structure/read.py:opened_universe` closes it
+  **[tested: tests/tier1/structure/test_structure_stage.py::test_ver48_a_structure_read_or_refused_is_not_held_open]**.
 - **The CHARMM radius set against 2WCD.** All 26,844 atoms resolve, with radii of 0.170 to
   0.2275 nm. Its 216 `ILE CD1` resolve through the alias to `CD`, and its 120 `HIS` atoms because
   HSD, HSE and HSP agree on every heavy atom. `CHARMM.DAT` in PDB2PQR 3.7.1 holds 2,587 entry

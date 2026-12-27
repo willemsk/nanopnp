@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import dataclasses
+import gc
 import gzip
 import json
 import logging
 import math
+import os
 import subprocess
 import sys
 import warnings
@@ -30,12 +32,13 @@ from nanopnp.pipeline.case import (
 from nanopnp.pipeline.run import UnknownStageError, selected_stages
 from nanopnp.structure.axis import SymmetryGateError, measure_axis, minimal_rotation
 from nanopnp.structure.ensemble import AlignedEnsemble
-from nanopnp.structure.orient import prepared_pore
+from nanopnp.structure.orient import prepared_pore, protein_chains
 from nanopnp.structure.read import (
     StructureInputError,
     check_chains_whole,
     frame_times,
     load_universe,
+    opened_universe,
     positions_nm,
     select,
     select_frames,
@@ -307,6 +310,47 @@ def test_ver48_stage_one_and_the_preparation_refuse_a_damaged_structure_by_name(
     assert not list(tmp_path.glob("prepared/*"))
 
 
+def _held_open(path: Path) -> bool:
+    # Linux lists what a process holds open; Windows does not delete such a file.
+    listed = Path("/proc/self/fd")
+    if listed.is_dir():
+        for each in listed.iterdir():
+            try:
+                if os.readlink(each) == str(path):
+                    return True
+            except OSError:  # the listing's own, closed since
+                continue
+        return False
+    try:
+        path.unlink()
+    except PermissionError:
+        return True
+    return False
+
+
+@pytest.mark.parametrize("name", ["read.pdb", "read.pdb.gz", "typed.pdb"])
+def test_ver48_a_structure_read_or_refused_is_not_held_open(tmp_path: Path, name: str) -> None:
+    # MDAnalysis closed it only once Python next collected garbage. On Windows, until then, a
+    # first study of a sent file ended in a PermissionError, and an input was not replaced.
+    refused = name.startswith("typed")
+    text = _ATOMS.replace("1.000", "1.0a0", 1) if refused else _ATOMS
+    path = tmp_path / name
+    path.write_bytes(gzip.compress(text.encode()) if name.endswith(".gz") else text.encode())
+    gc.collect()
+    gc.disable()
+    try:
+        if refused:
+            with pytest.raises(StructureInputError) as caught:
+                protein_chains(path)
+            # Asked while the refusal is at hand, as a folder's clean-up asks it.
+            assert not _held_open(path), caught.value
+        else:
+            assert protein_chains(path) == ("A", "B")
+            assert not _held_open(path)
+    finally:
+        gc.enable()
+
+
 @pytest.fixture(scope="module")
 def two_chains(
     dodecamer_2wcd: mda.AtomGroup, tmp_path_factory: pytest.TempPathFactory
@@ -334,12 +378,13 @@ def test_ver48_each_trajectory_format_reads(
         warnings.simplefilter("ignore")
         group = mda.Universe(str(topology)).atoms
     path = _write(group, frames, tmp_path / f"ab{suffix}")
-    universe = load_universe(topology, path)
-    read = positions_nm(universe.atoms, range(3))
+    with opened_universe(topology, path) as universe:
+        read = positions_nm(universe.atoms, range(3))
     assert read.shape == (3, len(group), 3)
     written_nm = frames.astype(np.float32).astype(np.float64) * 0.1
     assert np.max(np.abs(read - written_nm)) <= tolerance_nm
     assert 2.0 * math.ldexp(1.0, -23) * 13.0 == pytest.approx(3.1e-6, abs=1e-8)
+    assert not _held_open(path)
 
 
 def test_ver48_frame_selection_and_the_time_gate(
