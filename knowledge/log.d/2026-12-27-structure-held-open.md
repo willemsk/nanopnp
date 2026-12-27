@@ -1,0 +1,1 @@
+* **Update**: an MDAnalysis universe holds its file open until Python collects garbage, which on Windows stops the file being deleted or replaced (WP8.19) ([2. Structure, trajectory and density](../07-software-stack/02-structure-trajectory-and-density.md))

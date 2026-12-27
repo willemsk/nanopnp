@@ -406,8 +406,9 @@ def read_pore(source: str | Path, chains: str = "all") -> PoreAtoms:
     import numpy as np
 
     path = Path(source)
-    universe = read.load_universe(path)
-    protein = universe.select_atoms("protein")
+    # The first model alone is read, whose coordinates outlast the file's reader.
+    with read.opened_universe(path) as universe:
+        protein = universe.select_atoms("protein")
     keys, chain_key = read.chain_keys(protein)
     present = tuple(dict.fromkeys(keys))
     listed = parse_chains(chains)
@@ -653,8 +654,8 @@ def protein_chains(source: str | Path) -> tuple[str, ...]:
     A chain is its chain identifier, or its segment identifier where the chain column is blank.
     """
     read = _structure_reader("protein_chains")
-    protein = read.load_universe(Path(source)).select_atoms("protein")
-    keys, _ = read.chain_keys(protein)
+    with read.opened_universe(Path(source)) as universe:
+        keys, _ = read.chain_keys(universe.select_atoms("protein"))
     return tuple(dict.fromkeys(keys))
 
 
