@@ -722,7 +722,7 @@ without a root are under `src/nanopnp/`.
 - [x] 36. `web/src/frame/store.ts:Place`, `places.ts` and `commands.ts`: *Back* shows the view that was in
   front, with VER-120 (i) and WB-133 (D9; REV-8.32-1); done when `web/tests/frame/project.test.ts` and
   `tests/gui/frame/test_gui_tree.py` pass. **Executor:** main
-- [ ] 37. The problem of REV-8.24-1 looked for in a browser, by D10's rule (D10); done when
+- [x] 37. The problem of REV-8.24-1 looked for in a browser, by D10's rule (D10); done when
   `tests/gui/suites/test_gui_analysis.py` passes, or the review item holds what three tries ran.
   **Executor:** main
 - [ ] 38. Two variants each of the map's column (`web/plugins/views/map/furniture.ts`), Analysis' narrow tree
