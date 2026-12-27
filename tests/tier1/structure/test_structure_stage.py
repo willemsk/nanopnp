@@ -328,22 +328,51 @@ def _held_open(path: Path) -> bool:
     return False
 
 
-@pytest.mark.parametrize("name", ["read.pdb", "read.pdb.gz", "typed.pdb"])
-def test_ver48_a_structure_read_or_refused_is_not_held_open(tmp_path: Path, name: str) -> None:
+@pytest.mark.parametrize(
+    ("name", "said"),
+    [
+        ("read.pdb", ""),
+        ("read.pdb.gz", ""),
+        ("typed.pdb", "does not read as a structure"),
+        ("other.dcd", "don't have the same number of atoms"),
+        ("other.xtc", "don't have the same number of atoms"),
+        ("other.trr", "don't have the same number of atoms"),
+        ("other.nc", r"Supplied n_atoms \(\d+\) != natom from ncdf"),
+        ("words.xtc", "XDR read error = magic"),
+        ("words.trr", "XDR read error = string"),
+        ("words.nc", "not a valid NetCDF 3 file"),
+        ("empty.trr", "XDR read error = integer"),
+    ],
+)
+def test_ver48_a_structure_read_or_refused_is_not_held_open(
+    tmp_path: Path, name: str, said: str
+) -> None:
     # MDAnalysis closed it only once Python next collected garbage. On Windows, until then, a
-    # first study of a sent file ended in a PermissionError, and an input was not replaced.
-    refused = name.startswith("typed")
-    text = _ATOMS.replace("1.000", "1.0a0", 1) if refused else _ATOMS
+    # first study of a sent file ended in a PermissionError, and an input was not replaced. A TRR
+    # file whose header it cannot read it never closes.
     path = tmp_path / name
-    path.write_bytes(gzip.compress(text.encode()) if name.endswith(".gz") else text.encode())
+    source, trajectory = path, None
+    text = _ATOMS.replace("1.000", "1.0a0", 1) if name.startswith("typed") else _ATOMS
+    if ".pdb" not in name:
+        source, trajectory = tmp_path / "read.pdb", path
+    source.write_bytes(gzip.compress(text.encode()) if name.endswith(".gz") else text.encode())
+    if name.startswith("other"):
+        with opened_universe(source) as universe:
+            _write(universe.atoms[:1], np.zeros((3, 1, 3)), path)
+    elif trajectory is not None:
+        path.write_bytes(b"no trajectory\n" * 40 if name.startswith("words") else b"")
     gc.collect()
     gc.disable()
     try:
-        if refused:
-            with pytest.raises(StructureInputError) as caught:
-                protein_chains(path)
+        if said:
+            with (
+                pytest.raises(StructureInputError, match=said) as caught,
+                opened_universe(source, trajectory),
+            ):
+                pass
             # Asked while the refusal is at hand, as a folder's clean-up asks it.
             assert not _held_open(path), caught.value
+            assert not _held_open(source), caught.value
         else:
             assert protein_chains(path) == ("A", "B")
             assert not _held_open(path)

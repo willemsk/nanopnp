@@ -23,7 +23,7 @@ Line numbers are the reviewed head's. Findings 1 to 9 are the hunt's leads, in i
 | 2 | Important, confirmed by a failing test | `web/plugins/views/plot/plot.css:26`; specification axis (VER-125 (o)) | In a low view a plot's table, switched on, was 1 px high, and no scroll reached it | Fixed: it keeps 120 px, and the view scrolls to it, with a test |
 | 3 | Important, confirmed by a run | `src/nanopnp/gui/workbench/suites/analysis.py:3831`; physics axis | A comparison listed 0.1 V and 0.10001 V as `+100 mV and +100 mV` | Fixed: the figures rise until unlike values differ, in the comparison's name in the tree too, with a test |
 | 4 | Important, confirmed by a failing test | `web/plugins/views/map/furniture.ts:749`; specification axis (VER-103 (ab); QR-16) | The keys' focus fell to the page where the notes that held it moved under the plot | Fixed: the map takes it, with a test |
-| 5 | Important, older, confirmed by a run | `src/nanopnp/structure/read.py:153`; standards axis | A trajectory refused for its atom count stays open until Python collects garbage, so that Windows neither deletes nor replaces it | **Left to the author**, below |
+| 5 | Important, older, confirmed by a run | `src/nanopnp/structure/read.py:153`; standards axis | A trajectory refused for its atom count stays open until Python collects garbage, so that Windows neither deletes nor replaces it | Fixed after the review, below |
 | 6 | Minor, confirmed | `src/nanopnp/gui/workbench/scenes.py:1494`; physics axis | A difference's map named the 99th percentile as its colours' end also where `map_scale` had fallen back to the largest value or to 0.5 | Fixed: each of the three ends has its own words, with a test against `map_scale` |
 | 7 | Minor, confirmed by a run | `src/nanopnp/gui/workbench/suites/analysis.py:4333`; specification axis | A map had a note on arrows or streamlines that it did not draw | Fixed: the note names the layers drawn, with a test |
 | 8 | Minor, confirmed | `CHANGELOG.md:86`; specification axis (§5.3.5) | The release note said that a prepared file's chains are kept when every chain is ticked, where stage 1 refuses the build until the structure is prepared again | Fixed, in the guide's sense |
@@ -40,9 +40,14 @@ Line numbers are the reviewed head's. Findings 1 to 9 are the hunt's leads, in i
   (`furniture.ts:reach`), a drag's frames among them, and the speed marks are older than that. *Recommendation:* before the
   merge, take C1, C2, K7, P2 and the redraw again in software, alone on the machine, and K1 to K3, `cut` and `words` on the
   states of the frame, Library, Study, Physics and Continuum. By the plan's D6 a miss is a fault.
-- **The refused trajectory's file** (finding 5). The lines are older than this part, which mends the same fault for a
-  structure's file. *Recommendation:* a review item. In both `except` branches, close `universe.trajectory`, clear the
-  traceback's frames, and extend `test_ver48_a_structure_read_or_refused_is_not_held_open` to a trajectory.
+
+**Fixed after the review:** the refused trajectory's file (finding 5). The main session pulled it into this package on the
+author's delegation; the choice is open to the author's change. A trajectory refused for its atoms, or that cannot be read,
+is now closed in each format, as is the structure's file, and the message is the same.
+`test_ver48_a_structure_read_or_refused_is_not_held_open` covers it with seven refused trajectories that fail without the
+fix. One case was not in the finding: MDAnalysis never closes a TRR file whose first header it cannot read, not even once
+Python collects garbage. `structure/read.py:_check_trr_header` therefore refuses such a file before MDAnalysis opens it, in
+MDAnalysis's own words.
 
 The report's sizes are of an earlier commit, as it says; the hand-off already has the ship bring them up to date.
 
