@@ -1,11 +1,14 @@
 // Where the tab stands, and the way back (WB-133). A place is the suite shown, the study the tree unfolds, the item
-// selected and the tool its form shows. Each change of one, by whatever route, puts the place before it on a trail
-// that *Back* walks, and the tab keeps its place and its trail for each project, so that a reload keeps them.
+// selected, the tool its form shows and the view in front. Each change of one of the first four, by whatever route,
+// puts the place before it on a trail that *Back* walks, and so does a step between a view that shows no item, as the
+// project map, and an item's; another tab of the same views is no place. The tab keeps its place and its trail for each
+// project, so that a reload keeps them.
 
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
+import { parseViewId, workspace } from "../platform/workspace";
 import { selectItem, shownTool } from "./commands";
 import { type Place, store } from "./store";
 
@@ -76,11 +79,19 @@ store.subscribe(() => {
 function placeNow(): Place {
   const { suite, study } = store.get();
   const item = state.selection();
-  return { suite, study, item, tool: item === null ? null : (shownTool(item)?.id ?? null) };
+  const tool = item === null ? null : (shownTool(item)?.id ?? null);
+  return { suite, study, item, tool, view: workspace.activeView() };
 }
 
+/** The item a view shows; null where it shows none, as the project map. */
+const itemOf = (view: string): string | null => parseViewId(view).subject.item ?? null;
+
+/** Whether one place shows an item's view and the other a view of none; a place with no view yet differs from neither. */
+const apart = (a: Place, b: Place): boolean =>
+  Boolean(a.view && b.view) && (itemOf(a.view ?? "") === null) !== (itemOf(b.view ?? "") === null);
+
 const same = (a: Place, b: Place): boolean =>
-  a.suite === b.suite && a.study === b.study && a.item === b.item && a.tool === b.tool;
+  a.suite === b.suite && a.study === b.study && a.item === b.item && a.tool === b.tool && !apart(a, b);
 
 /** Whether a place waits for its suite's own tree to select a node, as Analysis does a moment after it shows. */
 const unsettled = ({ suite, item }: Place): boolean => treebox.of(suite).length > 0 && !isNode(item);
@@ -95,7 +106,14 @@ function note(): void {
   queueMicrotask(() => {
     noted = false;
     const now = placeNow();
-    if (last === null || same(last, now)) return;
+    if (last === null) return;
+    if (same(last, now)) {
+      if (last.view === now.view) return;
+      // The place left for another later is this one with the view then in front.
+      last = now;
+      keep();
+      return;
+    }
     const { trail, shown } = store.get();
     const settling = unsettled(last) && last.suite === now.suite && last.study === now.study;
     const patch = {
@@ -162,6 +180,7 @@ export function trackPlaces(): void {
   store.subscribe(note);
   state.on("selection", note);
   toolbox.on(note);
+  workspace.onProperties(note);
   // Alt+Left where *Back* does not take it, in a box typed in or with no place left: the browser would leave the page.
   window.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft" && event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey && !MAC)
@@ -169,7 +188,21 @@ export function trackPlaces(): void {
   });
 }
 
-/** Return to the place before this one, passing over a place whose item is gone. */
+/** Bring a place's view to the front of its suite: one of the place's own item while it is open, or one of none. */
+function bringForward({ item, view }: Place): void {
+  if (!view || view === workspace.activeView()) return;
+  const { kind, subject } = parseViewId(view);
+  const shown = subject.item ?? null;
+  const open = workspace.groups().some((group) => group.views.includes(view));
+  if (shown !== null && (shown !== item || !open)) return;
+  try {
+    workspace.open(kind, subject);
+  } catch (error) {
+    console.warn(`the view ${kind} did not open`, error);
+  }
+}
+
+/** Return to the place before this one with its view in front, passing over a place whose item is gone. */
 export function goBack(): void {
   const trail = [...store.get().trail];
   const now = placeNow();
@@ -189,6 +222,7 @@ export function goBack(): void {
     store.set({ tool });
     state.select(item);
   } else selectItem(item, tool);
+  bringForward(place);
   // Showing the suite may have selected another study's item on the way.
   store.set({ study, trail });
   last = placeNow();

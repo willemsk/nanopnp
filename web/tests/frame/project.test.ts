@@ -250,6 +250,55 @@ test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reac
   expect(page.errors).toEqual([]);
 });
 
+test("test_ver120_i_back_from_a_cell_of_the_map_shows_the_map_again", async () => {
+  await mapInFront();
+  await pressed(`${cellOf("physics@third")} [data-tool='physics:conditions']`);
+  await stands(page, "physics", "physics/nacl-fork", "physics:conditions");
+  await back();
+  await mapInFront();
+  // The study's own screen stands in the map's suite, with the same item and tool: the map is a place beside it.
+  await pressed(toolRow(`${page.state().selection}#study:overview`));
+  await eventually(() => page.state().activeView).not.toBe("study:map");
+  await page.quiet();
+  await back();
+  await mapInFront();
+  // Reached from another suite, the map leaves no place of the study's own views between them.
+  await unfold(page, "third");
+  await pressed(toolRow("study/third#study:overview"));
+  await stands(page, "study", "study/third", "study:overview");
+  await pressed(toolRow("physics/nacl-fork#physics:conditions"));
+  await stands(page, "physics", "physics/nacl-fork", "physics:conditions");
+  await root();
+  await mapInFront();
+  await back();
+  await stands(page, "physics", "physics/nacl-fork", "physics:conditions");
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver120_i_back_shows_the_tab_that_was_in_front_among_a_tools_views", async () => {
+  await mapInFront();
+  const item = `study/${TUBE}`;
+  await page.execute("app:show-tool", { item, tool: "study:runs" });
+  await stands(page, "study", item, "study:runs");
+  await page.quiet();
+  const front = (): string => String(page.state().activeView);
+  const [behind] = (page.state().groups as { views: string[]; active: string }[]).flatMap((group) =>
+    group.views.filter((view) => view !== group.active && view.includes("manifest")),
+  );
+  await pressed("[data-region='views'] [title^='Manifest']");
+  await eventually(front).toBe(behind);
+  await pressed(toolRow(`${item}#study:setup`));
+  await stands(page, "study", item, "study:setup");
+  await back();
+  await stands(page, "study", item, "study:runs");
+  await eventually(front).toBe(behind);
+  // A tab brought forward is no place of its own.
+  await back();
+  await mapInFront();
+  expect(page.errors).toEqual([]);
+});
+
 /** Clone the study `third` five times, in every answer that lists a study. */
 function eightStudies(): string[] {
   const names = [0, 1, 2, 3, 4].map((each) => `study-${each}`);

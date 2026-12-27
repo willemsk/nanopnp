@@ -237,12 +237,14 @@ export interface MarksView {
   studies: Record<string, { stale: number; headline: string | null; tip: string }>;
 }
 
-/** Where the tab stands: the suite shown, the study unfolded, the item selected and the tool its form shows. */
+/** Where the tab stands: the suite shown, the study unfolded, the item selected, its form's tool and the view in front. */
 export interface Place {
   suite: string;
   study: string | null;
   item: string | null;
   tool: string | null;
+  /** The active view's id; null where the suite shows none. */
+  view: string | null;
 }
 
 /** The project's history: the label of the step an undo would set back and of the one a redo would put back. */
