@@ -133,6 +133,13 @@ def _same(one: Path, other: Path, *, plain: bool) -> bool:
         return False
 
 
+def _broken_off(who: str, what: str) -> str:
+    return (
+        f"{who}'s answer for {what} broke off or is not HTTP. Nothing was "
+        "written. Try again, or add the file by hand."
+    )
+
+
 def _take(
     answer: http.client.HTTPResponse, handle: IO[bytes] | gzip.GzipFile, who: str, what: str
 ) -> None:
@@ -148,7 +155,7 @@ def _take(
         handle.write(block)
     # A read by blocks ends in silence where the connection closes short of the length promised.
     if answer.length:
-        raise http.client.IncompleteRead(b"", answer.length)
+        raise FetchError(_broken_off(who, what))
 
 
 def _download(address: str, staged: Path, who: str, what: str, *, plain: bool) -> None:
@@ -240,10 +247,7 @@ def fetch_structure(
                 f"{who} did not answer: {reason}. Check the connection, or add the file by hand."
             ) from error
         except http.client.HTTPException as error:
-            raise FetchError(
-                f"{who}'s answer for {what} broke off or is not HTTP. Nothing was "
-                "written. Try again, or add the file by hand."
-            ) from error
+            raise FetchError(_broken_off(who, what)) from error
         if not (_opens_as_pdb if plain else _whole_gzip)(staged):
             raise FetchError(
                 f"{who}'s answer for {what} is not {'a PDB' if plain else 'a whole gzip'} file. "

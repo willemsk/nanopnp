@@ -1,13 +1,11 @@
 # WP8.19 hand-off, implement, part 1
 
-- **Step:** Implement. Part 1 of the stack (D2), on the package's own branch `claude/loving-ride-9az0rw`. Items 1 to 20
-  are ticked: lanes A and B are joined. Item 21 comes next. No pull request is open yet: item 28 opens part 1's.
-- **Done:** lane A's items 5 to 11 and lane B's items 12 to 19, a commit each, picked with no conflict; this commit,
-  item 20, with the records of the workers' replies. The lines for the changelog wait under item 58 in the plan.
-- **Measured:** Lane A took 19 minutes of agent time for items 5 to 11; lane B's last commit is 20 minutes after
-  lane A's. The plan's estimates were 1,120 minutes serial and 745 in lanes. On the joined tree: 804 tests in the
-  test files that the lanes changed, with the static checks, 139 more of the workbench's server, session and
-  quantities, and the 28 component tests of `analysis.test.ts` pass.
+- **Step:** Implement. Part 1 of the stack (D2), on the package's own branch `claude/loving-ride-9az0rw`. Items 1 to 23
+  and 25 to 27 are ticked. Item 24 waits for the answer below, and item 28 closes the part. No pull request is open yet.
+- **Done:** `e67477e` (item 21), `b7808f9` (22), `90fa992` (23), `6f3f74c` (25), `c2bf4ea` (27), `6800357` (26)
+  and `ecf2e94` (messages of 22 and 23).
+  Items 25 to 27 do not rest on item 24.
+- **Measured:** Item 27's numbers are in REV-p888-2: worst relative difference 7.2e-9 against `1e-6`.
 - **Decided,** for every helper until part 4 ends:
   - The author is away since the evening of 26 December and wrote: "I will go to bed now. Work autonomously. Take
     decisions using your best judgement, and in the long-term usability and maintainability of the program." Hand back
@@ -22,20 +20,23 @@
   - The refusal of a sweep's word stands in `run_document`, not where the case is resolved as REV-8.28-5 proposed.
   - `test_backend_registries.py`'s forwarding test compares two solves bit for bit and fails unless the thread counts
     are 1 (RUL-p888-1).
-- **Carry to item 22:** after the plan was reviewed, the author wrote of OPM "License is Apache 2.0 it says on the
-  site." Asked whether that covers the structure files or only the interface, they chose "Not sure", whose description
-  was: "The plan stays as it is. The build looks for the statement on the site when it writes the fetch, and corrects
-  the guide if the files are covered."
-- **Carry to item 26:** the description of the setting *Charge colours* (`gui/web/settings.py`) still says "In the 3D
-  view and the charge map."; it now also covers the signed maps and a saved figure.
+  - No case with an analyte in its mesh solves (REV-8.19-1, new, Phase 11's). Item 55 must give it a ruled status.
+  - A linked variant that sets its own `chains` but takes its file from its parent keeps the old names when the parent's
+    prepared file renames them. By reading alone; a build then refuses a missing chain or reads another one.
+- **For item 24:** the library and the draft are ready. `Draft.keep_height`, `centre_shown` and the clearing by a typed
+  height stand and are tested, but nothing in the form sets `keep_height` yet. `fetched_name` and `Project.inputs.fetch`
+  take `assembly` and `source`; `OPM_CITE` and `OPM_SUFFIX` are in `structure/fetch.py`. The setting *Fetch structures
+  by PDB ID* (`gui/web/settings.py`) must name both addresses. The first study's fetch (`frame.py`) stays RCSB's.
 - **For every helper's tools:**
   - Browser tests need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
   - The commit hook checks the tree before the command runs, so format in an earlier call than the commit. Another
     hook refuses a whole Bash call that prints a long file, its other commands included.
-  - `uv run just web-answers all` takes 87 s and changes about 110 files; keep those whose shape or words changed, and
-    restore the rest.
-- **Open:** Nothing blocks. The questions of items 24, 38 and 50, and perhaps 27, are asked where the plan places them.
-- **Next:** Item 21, by `/np-implement wp 8.19`: read `src/nanopnp/structure/orient.py` (`orient_pore`,
-  `PreparationRecord`), `structure/ensemble.py:chain_characters`, `src/nanopnp/gui/web/molecular.py` and
-  `gui/workbench/suites/molecular.py`, then *The chains' names* in the plan's *Implementation details*. REV-p973-1
-  stays open until item 25 fixes leads 11 and 13.
+  - `uv run just web-answers all` takes 90 s, so run it in the background, and changes about 147 files. Take only the
+    lines whose words changed, and restore the rest.
+  - Run `tests/tier1/validation/test_error_base.py` with an item that writes a message.
+- **Open:** "When you prepare a file fetched from OPM in the workbench, should Prepare keep the membrane's place that
+  the file came with?" Kept by default for such a file (recommended), or a choice *Height*, *Typed* by default for
+  every file.
+- **Next:** Item 24, by `/np-implement wp 8.19`: read `src/nanopnp/gui/workbench/suites/molecular.py` (`_fetch`, `_look`,
+  `fetch`, `_prepare`) and `screens.md`, build the form as answered, and record the answer in
+  `specification/history/wp8.19-the-close.md`. Then item 28.
