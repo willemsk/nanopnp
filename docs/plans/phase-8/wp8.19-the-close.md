@@ -585,62 +585,62 @@ without a root are under `src/nanopnp/`.
   and `web/tests/suites/analysis.test.ts` pass, the recorded answers recorded again where VER-122 (c) asks.
   **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. `sweep/plan.py:_warnings`, the warning's words (D8; REV-8.29-2); done when
+- [x] 5. `sweep/plan.py:_warnings`, the warning's words (D8; REV-8.29-2); done when
   `tests/tier1/sweep/test_sweep_plan.py`, `test_sweep_generate.py` and `test_forecast.py` pass.
   **Executor:** np-builder, lane A
-- [ ] 6. `api/reproduce.py`: a moved revision counter forgiven and named, as *A moved counter* says, with §5.3.2's
+- [x] 6. `api/reproduce.py`: a moved revision counter forgiven and named, as *A moved counter* says, with §5.3.2's
   NOTE and QR-08 (D8; REV-p1033-1); done when `tests/tier1/pipeline/test_extensions.py` passes.
   **Executor:** np-builder, lane A
-- [ ] 7. A helper in `mesh/gmsh_backend.py` that `gui/web/selftest.py` also calls: the broken-pipe signal's
+- [x] 7. A helper in `mesh/gmsh_backend.py` that `gui/web/selftest.py` also calls: the broken-pipe signal's
   handler set back after Gmsh starts (D8; REV-p952-1); done when `tests/tier1/mesh/test_mesh_gmsh.py` and
   `tests/tier1/gui/test_gui_selftest.py` pass. **Executor:** np-builder, lane A
-- [ ] 8. `gui/web/server.py:_stop_dev`: on Windows a worker's whole tree ended once the grace has passed, and
+- [x] 8. `gui/web/server.py:_stop_dev`: on Windows a worker's whole tree ended once the grace has passed, and
   elsewhere the worker asked again, as today (D8; REV-p1001-1); done when `tests/tier1/gui/test_gui_solver_process.py`
   passes, and `test_gui_server.py`'s `ci` test of the reloading server by name. **Executor:** np-builder, lane A
-- [ ] 9. `validation/attribution.py`, `validation/paper.py` and `validation/speedup.py`, each first shown (D8;
+- [x] 9. `validation/attribution.py`, `validation/paper.py` and `validation/speedup.py`, each first shown (D8;
   leads 3 to 5); done when `tests/tier1/validation/test_attribution.py`, `test_paper_comparison.py` and the test
   file that the item adds for the speed study pass. **Executor:** np-builder, lane A
-- [ ] 10. `mesh/adapter.py`, `mesh/ingest.py`, `mesh/idealised.py:write_gated_msh` and `cli/building.py`, each
+- [x] 10. `mesh/adapter.py`, `mesh/ingest.py`, `mesh/idealised.py:write_gated_msh` and `cli/building.py`, each
   first shown (D8; leads 8 to 10); done when `tests/tier1/mesh/test_mesh_adapter.py`, `test_mesh_ingest.py`,
   `tests/tier1/pipeline/test_idealised_pore.py` and `tests/tier1/cli/test_cli.py` pass.
   **Executor:** np-builder, lane A
-- [ ] 11. `cli/__init__.py` and `geometry/profile.py:_check_simple`, each first shown (D8; leads 12 and 14); done
+- [x] 11. `cli/__init__.py` and `geometry/profile.py:_check_simple`, each first shown (D8; leads 12 and 14); done
   when `tests/tier1/cli/test_cli.py` and `tests/tier1/geometry/test_contour.py` pass.
   **Executor:** np-builder, lane A
-- [ ] 12. `gui/web/study.py:record_of` and `gui/workbench/outdated.py`, with the pauses in `io/stamps.py`: a record
+- [x] 12. `gui/web/study.py:record_of` and `gui/workbench/outdated.py`, with the pauses in `io/stamps.py`: a record
   that did not open, and a run whose staleness could not be read, read again, with VER-124 (l) (D8; REV-8.15-3);
   done when `tests/tier1/gui/test_gui_study_side.py` passes. **Executor:** np-builder, lane B
-- [ ] 13. `io/project.py:ProjectFile`, `api/project/folder.py`, `api/project/transfer.py:_write_export`,
+- [x] 13. `io/project.py:ProjectFile`, `api/project/folder.py`, `api/project/transfer.py:_write_export`,
   `gui/workbench/frame.py:open_project` and `gui/workbench/opened.py`: a project's identity, and the earlier
   project's solves ended before another opens in its folder, with §5.3.5; and `gui/web/builds.py:move_held` and
   `dismiss_held` (D8; REV-8.17-1, REV-8.17-2); done when
   `tests/tier1/api/test_project.py`, `test_project_copies.py`, `tests/tier1/gui/test_gui_frame_side.py` and
   `tests/gui/frame/test_gui_first_study.py` pass. **Executor:** np-builder, lane B
-- [ ] 14. `gui/workbench/history.py` and `frame.py`: the window's writes unread and the history's 1 GB, with
+- [x] 14. `gui/workbench/history.py` and `frame.py`: the window's writes unread and the history's 1 GB, with
   VER-111 and the guide's sentence (D11; REV-8.22-1); done when `tests/tier1/gui/test_gui_history.py` passes.
   **Executor:** np-builder, lane B
-- [ ] 15. `gui/workbench/notebooks.py`, `suites/analysis.py` (the write `notebook` and the read
+- [x] 15. `gui/workbench/notebooks.py`, `suites/analysis.py` (the write `notebook` and the read
   `notebook_address`) and `web/plugins/analysis/index.ts:openNotebook`: a notebook's server started outside the
   write's turn, and its address or its refusal read by the page, as *The notebook server* says, with VER-115 (D8;
   REV-8.25-1); done when `tests/tier1/gui/test_gui_notebooks.py`, `test_gui_follow.py`,
   `test_gui_turn.py` and `web/tests/suites/analysis.test.ts` pass. **Executor:** np-builder, lane B
-- [ ] 16. `gui/workbench/notebook_launcher.py`, new, and `notebooks.py:_start`: Marimo ended with its launcher's pipe,
+- [x] 16. `gui/workbench/notebook_launcher.py`, new, and `notebooks.py:_start`: Marimo ended with its launcher's pipe,
   its token handed on by a second pipe, as *The notebook server* says, with ADR-004's NOTE and the guide's page on
   Python (D8; REV-8.25-2); done when `tests/tier1/gui/test_gui_notebooks.py` passes. **Executor:** np-builder, lane B
-- [ ] 17. `gui/workbench/follow.py:Follow.settle`: what is held of a model or a study forgotten where its file moved
+- [x] 17. `gui/workbench/follow.py:Follow.settle`: what is held of a model or a study forgotten where its file moved
   during a write (D8; REV-8.32-6); done when
   `tests/tier1/gui/test_gui_follow.py` passes. **Executor:** np-builder, lane B
-- [ ] 18. `pipeline/run.py:read_run` and `_moved_case`, `api/project/runs.py`, `api/project/transfer.py`,
+- [x] 18. `pipeline/run.py:read_run` and `_moved_case`, `api/project/runs.py`, `api/project/transfer.py`,
   `api/session.py`, `gui/render.py` and `validation/runs.py`: a moved project whose runs are linked elsewhere; and
   `pipeline/run.py:run_document` with `post/outputs.py:check_selection`: a sweep's word refused before a run's first
   stage (D8; REV-8.31-1, REV-8.28-5); done when `tests/tier1/api/test_project_results.py`,
   `test_project_stale.py`, `test_session.py`, `tests/tier1/pipeline/test_run.py` and
   `tests/tier1/post/test_qoi_stage.py` pass. **Executor:** np-builder, lane B
-- [ ] 19. `gui/web/study.py:_plan_basis`, `gui/workbench/suites/molecular.py:structure_stamp` and
+- [x] 19. `gui/web/study.py:_plan_basis`, `gui/workbench/suites/molecular.py:structure_stamp` and
   `gui/web/molview.py:_table`, each first shown (D8; leads 6, 7 and 15); done when
   `tests/tier1/gui/test_gui_study_side.py` and `test_gui_molecular_side.py` pass.
   **Executor:** np-builder, lane B
-- [ ] 20. Join lanes A and B (D14); done when both lanes' commits are on the branch and it lands.
+- [x] 20. Join lanes A and B (D14); done when both lanes' commits are on the branch and it lands.
   **Executor:** main
 - [ ] 21. `structure/orient.py:orient_pore` and `PreparationRecord.chain_names`; `gui/web/molecular.py`
   (`prepare_choices`, the chain list) and `gui/workbench/suites/molecular.py` (`_save_prepared`, `_chain`,
@@ -770,6 +770,22 @@ without a root are under `src/nanopnp/`.
   the knowledge notes with their log entries (OPM's files and frame; what
   the close measured), `docs/plans/phase-8/current.md` and the hand-off (D13); done when the land's push gate
   passes. **Executor:** main
+  - Part 1's lanes left these lines for the changelog note:
+    - `nanopnp reproduce` forgives a stage key that only a library revision counter moved, and reports the counter's
+      two values; `--strict-environment` refuses it.
+    - An unnamed surface and an unnamed curve of one number are read as `surface-<n>` and `curve-<n>`, and a case that
+      maps such a group in `inputs.mesh.groups` must name it so. A Gmsh file saved with all elements is refused with
+      how to save it, and `nanopnp mesh --out` takes a `.msh` name only.
+    - A sweep's warning of an axis solved from scratch is in plain words. Ctrl-C says that the command was
+      interrupted. A write to a closed pipe no longer ends a process that used Gmsh.
+    - On Windows, a `--dev` server that stops slowly leaves no notebook server running.
+    - The check that an outline does not cross itself is about 20 times faster at 2,000 points.
+    - `nanopnp validate`'s attribution report gains `incomplete`.
+    - A project's file holds an `identity`, also read as `Project.identity`.
+    - The undo history holds at most 1 GB.
+    - `read_run`, `open_run` and `Session.read` take `project=`.
+    - A run that asks for an output only a sweep gives is refused before its first stage.
+    - *Open in Marimo* answers before its server stands, and a killed workbench leaves no notebook server behind.
 
 ### Verification
 

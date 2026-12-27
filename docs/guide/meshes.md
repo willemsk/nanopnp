@@ -29,7 +29,9 @@ The solver assigns physics and boundary conditions using a fixed set of domain a
 
 If an external mesh uses different physical group names, map them in `inputs.mesh.groups` as
 `{name_in_file: nanopnp_name}`. Multiple file groups can map to the same target name (useful when a
-CAD tool splits one surface into several curves). Six rules are enforced strictly:
+CAD tool splits one surface into several curves). A group that has a number but no name is called
+`group-<number>`, or `surface-<number>` and `curve-<number>` if a surface and a curve share the
+number. Six rules are enforced strictly:
 
 - **Every group must be mapped or recognised.** An unclaimed boundary would silently receive a
   natural (zero-flux) condition, so unmapped groups are rejected. Map interior fluid–fluid seams to

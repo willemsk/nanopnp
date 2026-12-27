@@ -37,6 +37,8 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_a_gmsh_session_leaves_the_search_paths_of_later_processes
   at: '2026-12-22T00:00:00Z'
+- by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_a_write_to_a_closed_pipe_still_raises_after_gmsh_ran
+  at: '2026-12-27T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_the_same_region_passes_the_same_gates_on_both_backends
@@ -229,6 +231,12 @@ Outcomes):
   that could not start `git` fits this. `-noenv` as the first argument prevents it:
   `gmsh.initialize(["-noenv"], ...)`. In a later place it works too, but Gmsh warns that it skips an
   unknown option.
+- **`gmsh.initialize()` puts the broken-pipe signal back to its default, and `finalize()` leaves it so
+  [tested: tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_a_write_to_a_closed_pipe_still_raises_after_gmsh_ran].**
+  Python ignores SIGPIPE, so that a write to a closed pipe raises `BrokenPipeError`; after Gmsh has
+  started, such a write ends the process with no message. `signal.getsignal` still answers `SIG_IGN`,
+  so the change cannot be read there. Setting the handler again after `initialize` restores it, which
+  Python allows in the main thread alone. Windows has no such signal.
 - **A stage-5 region goes into the built-in `geo` kernel from netgen's own coordinates.** Reading
   `set(shape.vertices)`, `set(shape.edges)` and each face's `set(face.edges)` off the glued shape
   gives the graph: 193 vertices and 195 edges on the ClyA fixture. Its face areas, in closed form
