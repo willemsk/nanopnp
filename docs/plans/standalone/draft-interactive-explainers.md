@@ -1,9 +1,8 @@
 # Interactive explainers in the documentation
 
-**Status: drafted and ruled, 27 December 2026; no number and no pull request of its own yet.** Written on 27 December
-2026, before Phase 8's close had merged. The author answered fourteen questions on that day ([Rulings](#rulings)). Next:
-`/np-plan new` opens the draft pull request that names the package, and this file takes that name, the rulings'
-identifiers and the specification amendments listed under *Scope*.
+**Status: requested, 27 December 2026.** Drafted and ruled on that day, before Phase 8's close had merged: the author
+answered fourteen questions ([Rulings](#rulings)). Next: the plan's helper checks the draft against the code on `main`,
+gives the rulings their identifiers and makes the specification amendments listed under *Scope*.
 
 This plan has no phase plan above it. `SPECIFICATION.md` governs, and identifiers here are pointers into it. Nothing in
 it is amended yet.
@@ -30,7 +29,13 @@ results and leaves a refresh to you (rulings 13 and 14).
 
 ## The request
 
-The author's words, unchanged:
+The author's words that start the package, unchanged:
+
+> Interactive explainers in the documentation. Build on the drafted and ruled plan in
+> `docs/plans/standalone/draft-interactive-explainers.md`: keep its fourteen rulings and check it against the code on
+> `main`. Move that file into the package's plan; don't write this request over it.
+
+The author's words that the draft was written from, unchanged:
 
 - "Ideally we compose them from re-usable assets (self made or otherwise) to maximise consistency and style."
 - "visually appealing with all essential information on the graphs in a non-obtrusive way (Jean-luc Dumont-like)"
