@@ -4,7 +4,8 @@
     uv run python .claude/scripts/gui/digest.py build <picks.json> <render>... <out-dir>
 
 A ``<render>`` is a render's ``index.json``, or a folder of its PNGs, each shot's id its file's
-name. A later render replaces an earlier one's shot of the same id.
+name, and ``<id>-clip.png`` beside ``<id>.png`` that shot's clip. A later render replaces an earlier
+one's shot of the same id.
 
 ``similar`` prints the groups of light shots whose pictures differ by at most ``NEAR`` of the 256
 bits of a difference hash: the shots one card can stand for.
@@ -58,7 +59,7 @@ IDENTIFIER = re.compile(
     r"|\b(?:findings?|points?|items?|critique)\s+\d+(?![\d.]*\s*(?:px|pixels?|pt|%))",
 )
 AUTHOR_TEXT = ("title", "question", "hint")
-CROPS = ("after", "where", "before", "diff", "clip")
+CROPS = ("after", "where", "before", "diff", "clip", "still")
 
 
 class Render:
@@ -72,11 +73,16 @@ class Render:
         for source in sources:
             path = Path(source)
             if path.is_dir():
-                for png in sorted(path.glob("*.png")):
-                    self.files[png.stem] = png
-                    self.boxes[png.stem] = {}
-                    self.clips.pop(png.stem, None)
-                    self.failed.discard(png.stem)
+                pngs = {png.stem: png for png in sorted(path.glob("*.png"))}
+                for sid, png in pngs.items():
+                    if sid.endswith("-clip") and sid.removesuffix("-clip") in pngs:
+                        continue
+                    self.files[sid] = png
+                    self.boxes[sid] = {}
+                    self.clips.pop(sid, None)
+                    if clip := pngs.get(f"{sid}-clip"):
+                        self.clips[sid] = clip
+                    self.failed.discard(sid)
                 continue
             for entry in json.loads(path.read_text()):
                 sid = entry["id"]
@@ -348,20 +354,21 @@ def draw_card(card: dict[str, Any], render: Render, earlier: Render | None, out:
         return []
     card["shot"] = shot
     source = render.files[shot]
-    (out / "shots").mkdir(parents=True, exist_ok=True)
     clip = render.clips.get(shot) if kind == "try" else None
     if clip == source:
-        # The page shows the clip's first frame as its still.
+        # The clip's first frame is the still, under the card's own name: another card on the same
+        # shot shows the clip itself.
         with Image.open(source) as first:
-            first.convert("RGB").save(out / "shots" / source.name, optimize=True)
+            card["file"] = save(first.convert("RGB"), out, f"{cid}-still.png")
     else:
+        (out / "shots").mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, out / "shots" / source.name)
+        card["file"] = f"shots/{source.name}"
     if clip is not None:
         (out / "cards").mkdir(parents=True, exist_ok=True)
         shutil.copy2(clip, out / "cards" / f"{cid}-clip.png")
         card["clip"] = f"cards/{cid}-clip.png"
         card["clip_size"] = list(Image.open(clip).size)
-    card["file"] = f"shots/{source.name}"
     card["size"] = list(Image.open(source).size)
     if "region" not in card:
         return []

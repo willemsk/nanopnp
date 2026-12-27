@@ -245,9 +245,10 @@ class _TakesBackTheUnsent(_KnowsWhatStarted):
         tests = self.pending[:num]
         try:
             super()._send_tests(node, num)
-        except OSError:
+        except OSError as error:
             if not _has_ended(node):
-                raise
+                # Not an OSError, which `worksteal` below would take for its own request's.
+                raise RuntimeError("a worker that is still up took no tests") from error
             del self.node2pending[node][-len(tests) :]
             self.pending[:0] = tests
 

@@ -19,12 +19,15 @@ of its sub-agents beside it, and prints one Markdown line for a report or a pull
   the output tokens, thinking included, and the input read from the prompt cache.
 - **Steps** split those tokens into plan, build, review, ship and other, for ``--json``, the log and
   ``--summary``. A sub-agent's step is its agent's, ``agentType`` in ``<stem>.meta.json`` beside its
-  transcript: ``np-planner``, ``np-builder``, ``np-reviewer`` or ``np-shipper``. One with a
-  ``parentAgentId`` there takes its parent's step, and any other the main session's step at the
-  time of its own first message. The main session is in "other" until it runs ``/np-plan``,
-  ``/np-implement`` or ``/np-ship``, calls the ``code-review`` skill (review) or starts one of those
-  four agents. ``/np-carry`` changes nothing, and any other ``/np-`` command gives "other". The
-  message that makes a call counts in the step before it.
+  transcript: ``np-planner``, ``np-builder``, ``np-reviewer`` or ``np-shipper``. The
+  ``/code-review`` hunt's agent is review, and one with a ``parentAgentId`` there takes its parent's
+  step. Any other takes the main session's step at the time of its own first message, a review left
+  out, since a worker can build while a review runs. The main session is in "other" until it runs
+  ``/np-plan``, ``/np-implement``, ``/np-ship`` or ``/code-review``, typed or as a skill, or starts
+  one of those four agents. A review ends with the last message of the agents that make it, and the
+  session is then back in the step before. ``/np-carry`` changes nothing, any other ``/np-`` command
+  that is typed gives "other", and a prompt that only names a command changes nothing. The message
+  that makes a call counts in the step before it.
 
 The window opens at the last prompt that ran an ``/np-`` command, or at the ``/compact`` typed just
 before it; at ``--since`` (an ISO time, or a
@@ -117,7 +120,12 @@ AGENT_STEPS = {
     "np-reviewer": "review",
     "np-shipper": "ship",
 }
-COMMAND_STEPS = {"np-plan": "plan", "np-implement": "build", "np-ship": "ship"}
+COMMAND_STEPS = {
+    "np-plan": "plan",
+    "np-implement": "build",
+    "np-ship": "ship",
+    "code-review": "review",
+}
 
 
 def _transcript(*, own: bool = False) -> Path | None:
@@ -194,45 +202,77 @@ def _subagents(path: Path) -> list[Path]:
 def _step_after(event: dict[str, Any]) -> str | None:
     # The step that an event of the main transcript moves the session to, or None.
     if _typed(event):
-        command = _np_command(_text((event.get("message") or {}).get("content")))
-        if command is None or command.group(1) == "np-carry":
-            return None
-        return COMMAND_STEPS.get(command.group(1), "other")
+        text = _text((event.get("message") or {}).get("content"))
+        run = COMMAND_NAME.search(text) or re.match(r"\s*/([\w:-]+)", text)
+        command = run.group(1) if run else ""
+        other = "other" if command.startswith("np-") and command != "np-carry" else None
+        return COMMAND_STEPS.get(command, other)
     step = None
     for block in _blocks(event):
         if block.get("type") != "tool_use":
             continue
         given = block.get("input") or {}
-        if block.get("name") == "Skill" and given.get("skill") == "code-review":
-            step = "review"
+        if block.get("name") == "Skill":
+            step = COMMAND_STEPS.get(str(given.get("skill")), step)
         elif block.get("name") == "Agent":
             step = AGENT_STEPS.get(str(given.get("subagent_type")), step)
     return step
 
 
-def _step_at(changes: list[tuple[float, str]], time: float) -> str:
-    return next((step for changed, step in reversed(changes) if changed < time), "other")
+class _Steps:
+    """The step of the main session at a time, and of each of its sub-agents."""
 
+    def __init__(self, path: Path) -> None:
+        # The whole transcript, because a window can open in the middle of a step.
+        self.changes = [(e["_t"], step) for e in _events(path) if (step := _step_after(e))]
+        self.spans: dict[Path, tuple[float, float]] = {}
+        self.meta: dict[Path, dict[str, Any]] = {}
+        for agent in _subagents(path):
+            # The attachments before its first message can carry the main session's earlier times.
+            times = [e["_t"] for e in _events(agent) if e.get("type") in ("user", "assistant")]
+            if times:
+                self.spans[agent] = times[0], times[-1]
+            try:
+                meta = json.loads(agent.with_suffix(".meta.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                meta = None
+            self.meta[agent] = meta if isinstance(meta, dict) else {}
+        self.reviews = [
+            self.spans[agent]
+            for agent, meta in self.meta.items()
+            if agent in self.spans and not meta.get("parentAgentId") and self._own(meta) == "review"
+        ]
 
-def _helper_step(
-    transcript: Path, changes: list[tuple[float, str]], below: frozenset[Path] = frozenset()
-) -> str:
-    try:
-        meta = json.loads(transcript.with_suffix(".meta.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        meta = None
-    meta = meta if isinstance(meta, dict) else {}
-    if parent := meta.get("parentAgentId"):
-        above = transcript.with_name(f"agent-{parent}.jsonl")
-        if above.is_file() and above not in below:
-            return _helper_step(above, changes, below | {transcript})
-    if step := AGENT_STEPS.get(str(meta.get("agentType"))):
-        return step
-    # Its own first message: the attachments before it can carry the main session's earlier times.
-    first = next(
-        (e["_t"] for e in _events(transcript) if e.get("type") in ("user", "assistant")), None
-    )
-    return "other" if first is None else _step_at(changes, first)
+    @staticmethod
+    def _own(meta: dict[str, Any]) -> str | None:
+        # The hunt's agent is a `general-purpose` one, known by its description.
+        if str(meta.get("description")).startswith("/code-review"):
+            return "review"
+        return AGENT_STEPS.get(str(meta.get("agentType")))
+
+    def main(self, time: float) -> str:
+        """Return the main session's step at ``time``."""
+        began, step = next(((t, s) for t, s in reversed(self.changes) if t < time), (0.0, "other"))
+        if step != "review":
+            return step
+        # A review made without an agent has no end that the transcript tells.
+        ends = [end for start, end in self.reviews if start < time and end > began]
+        return self.work(time) if ends and time > max(ends) else step
+
+    def work(self, time: float) -> str:
+        """Return the main session's step at ``time``, a review left out."""
+        return next((s for t, s in reversed(self.changes) if t < time and s != "review"), "other")
+
+    def helper(self, agent: Path, below: frozenset[Path] = frozenset()) -> str:
+        """Return the step of the sub-agent whose transcript is ``agent``."""
+        meta = self.meta[agent]
+        if parent := meta.get("parentAgentId"):
+            above = agent.with_name(f"agent-{parent}.jsonl")
+            if above in self.meta and above not in below:
+                return self.helper(above, below | {agent})
+        if step := self._own(meta):
+            return step
+        return self.work(self.spans[agent][0]) if agent in self.spans else "other"
 
 
 def _by_model(tokens: Counter[tuple[str, str]]) -> dict[str, dict[str, int]]:
@@ -244,13 +284,12 @@ def _by_model(tokens: Counter[tuple[str, str]]) -> dict[str, dict[str, int]]:
 
 def _spent(path: Path, start: float) -> dict[str, Any]:
     # The tokens by model, and by step and model. One pass counts both, so the steps add up.
-    # The whole main transcript sets the steps, because a window can open in the middle of one.
-    changes = [(event["_t"], step) for event in _events(path) if (step := _step_after(event))]
+    known = _Steps(path)
     tokens: Counter[tuple[str, str]] = Counter()
     steps: dict[str, Counter[tuple[str, str]]] = {step: Counter() for step in STEPS}
     seen: set[str] = set()
     for transcript in [path, *_subagents(path)]:
-        helper = None if transcript == path else _helper_step(transcript, changes)
+        helper = None if transcript == path else known.helper(transcript)
         for event in _events(transcript):
             message = event.get("message") or {}
             usage, key = message.get("usage"), message.get("id") or event.get("uuid")
@@ -258,7 +297,7 @@ def _spent(path: Path, start: float) -> dict[str, Any]:
                 continue
             seen.add(key)
             model = str(message.get("model", "unknown"))
-            step = helper or _step_at(changes, event["_t"])
+            step = helper or known.main(event["_t"])
             for kind, field in (("out", "output_tokens"), ("cached", "cache_read_input_tokens")):
                 tokens[model, kind] += usage.get(field) or 0
                 steps[step][model, kind] += usage.get(field) or 0

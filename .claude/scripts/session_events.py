@@ -43,6 +43,7 @@ HEADER = re.compile(r"(step|note|land):\s*(.*)")
 # The harness indents a report's every line, so only its own closing tag stands at column zero.
 MESSAGE = re.compile(r'(?ms)<agent-message from="([^"]*)">(.*?)(?:^</agent-message>|\Z)')
 SHOWN = 300
+SAME_REPORT_S = 60.0
 
 
 def _answer(question: str, event: dict[str, Any], block: dict[str, Any]) -> str | None:
@@ -71,8 +72,10 @@ def _questions(events: list[dict[str, Any]]) -> Iterator[tuple[float, dict[str, 
     for event in events:
         for block in usage._blocks(event):
             if block.get("type") == "tool_use" and block.get("name") == "AskUserQuestion":
-                asked = (block.get("input") or {}).get("questions") or []
-                calls[block["id"]] = (event["_t"], asked)
+                # A call that the tool refused can hold its questions in another form.
+                asked = (block.get("input") or {}).get("questions")
+                asked = asked if isinstance(asked, list) else []
+                calls[block["id"]] = (event["_t"], [q for q in asked if isinstance(q, dict)])
             elif block.get("type") == "tool_result" and block.get("tool_use_id") in calls:
                 results[block["tool_use_id"]] = (event, block)
     for call, (called, asked) in calls.items():
@@ -105,7 +108,7 @@ def _reports(event: dict[str, Any], agents: set[str]) -> Iterator[tuple[str, str
 
 def _handbacks(events: list[dict[str, Any]]) -> Iterator[tuple[float, dict[str, Any]]]:
     agents: set[str] = set()
-    seen: set[tuple[str, ...]] = set()
+    seen: dict[tuple[str, ...], float] = {}
     for event in events:
         for block in usage._blocks(event):
             if block.get("type") == "tool_use" and block.get("name") == "Agent":
@@ -117,9 +120,12 @@ def _handbacks(events: list[dict[str, Any]]) -> Iterator[tuple[float, dict[str, 
             if not found:
                 continue
             lines = [line.strip() for line in report[found.start() :].split("\n") if line.strip()]
-            if (key := (sender, *lines)) in seen:
+            # One report can come both as a message and as its call's result. Equal words later are
+            # another hand-back, as a second WAIT after a red run is.
+            key = (sender, *lines)
+            if event["_t"] - seen.get(key, float("-inf")) < SAME_REPORT_S:
                 continue
-            seen.add(key)
+            seen[key] = event["_t"]
             given: dict[str, str] = {}
             for line in lines[1:]:
                 header = HEADER.fullmatch(line)
