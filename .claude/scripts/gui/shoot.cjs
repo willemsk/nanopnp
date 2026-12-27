@@ -14,6 +14,14 @@
 // press a key, `{press}`, rest the pointer on a fraction of an element's box, `{hover, x, y}`, run a
 // command of the rebuilt workbench, `{execute, args}`, wait for a view's first draw, `{drawn: <view id>}`,
 // or wait, `{wait: ms}` (`act`).
+//
+// `clip`, `{steps, of}`, shoots a moving picture for a digest's try card once the entry's own shot is
+// taken: its `steps` are those of `click`, played one after another, each held `CLIP_HOLD_MS`, while the
+// box of the selector `of`, the whole page by default, is shot at most each 100 ms. The frames are
+// written as one animated PNG, `<out>/<id>-clip.png`, each shown as long as it took and equal ones
+// merged, and the shot's `clip` names it with its frames and length. A drag is `{hover}`,
+// `{pointer: "down"}`, `{hover}` and `{pointer: "up"}`. The clip starts from the shot's page and focus,
+// but a menu open in the shot has been closed by its checks. An entry with `expand` takes no clip.
 // Entries that share a server
 // (the first address of `via`) run in order, since a server's state carries from one shot to the
 // next; the servers' entries run side by side, `NANOPNP_SHOOT_JOBS` at a time (default: one fewer
@@ -34,6 +42,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const zlib = require("zlib");
 const { pathToFileURL } = require("url");
 const { chromium } = require("playwright");
 
@@ -42,6 +51,9 @@ const SCREEN_SETTLE_MS = 150;
 const CLICK_SETTLE_MS = 400;
 const QUIET_MS = 150;
 const SETTLE_EXTRA_MS = 2000;
+const CLIP_FRAME_MS = 100;
+const CLIP_HOLD_MS = 700;
+const CLIP_END_MS = 1200;
 
 // Run inside the page: WCAG 2.2 1.4.3 (contrast) and 2.5.8 (target size, minimum), measured.
 function checkPage() {
@@ -413,7 +425,8 @@ class Seat {
 // (x, y) of the selector's box, the middle by default; `{execute, args}`, a command of the rebuilt
 // workbench run through `window.__nanopnp`; `{select, value}`, the option of that value chosen in the
 // select the selector names, as a map's *Zoom to* place by its id; or `{until}`, a JavaScript expression waited on until it
-// is true, as `window.__nanopnp.state().history.undo !== null` once a write's step reaches the page.
+// is true, as `window.__nanopnp.state().history.undo !== null` once a write's step reaches the page;
+// or `{pointer}`, the pointer's button pressed, `down`, or let go, `up`, where the pointer is.
 async function act(page, step) {
   if (typeof step === "string") {
     await page.waitForSelector(step, { state: "visible", timeout: 30000 });
@@ -436,6 +449,9 @@ async function act(page, step) {
     const x = box.x + box.width * (step.x ?? 0.5), y = box.y + box.height * (step.y ?? 0.5);
     await page.mouse.move(x - 3, y);
     await page.mouse.move(x, y);
+  } else if (step.pointer !== undefined) {
+    if (!["down", "up"].includes(step.pointer)) throw new Error(`a pointer step is "down" or "up", not ${JSON.stringify(step.pointer)}`);
+    await page.mouse[step.pointer]();
   } else if (step.execute !== undefined) {
     await page.evaluate(([id, args]) => window.__nanopnp.execute(id, args), [step.execute, step.args || {}]);
   } else if (step.drawn !== undefined) {
@@ -501,9 +517,103 @@ async function act(page, step) {
     }
   } else {
     throw new Error(
-      `a click step is a selector, {fill, value}, {select, value}, {plane_vertex}, {press}, {focus}, {hover, x?, y?}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?, reloads?}: ${JSON.stringify(step)}`,
+      `a click step is a selector, {fill, value}, {select, value}, {plane_vertex}, {press}, {focus}, {hover, x?, y?}, {pointer}, {execute, args}, {drawn}, {until}, {wait} or {write, values, refusable?, unless?, reloads?}: ${JSON.stringify(step)}`,
     );
   }
+}
+
+// One PNG's chunks, each `[type, data]`.
+function chunksOf(png) {
+  const chunks = [];
+  for (let at = 8; at < png.length; ) {
+    const length = png.readUInt32BE(at);
+    chunks.push([png.toString("latin1", at + 4, at + 8), png.subarray(at + 8, at + 8 + length)]);
+    at += length + 12;
+  }
+  return chunks;
+}
+
+function chunk(type, data) {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, "latin1");
+  const check = Buffer.alloc(4);
+  check.writeUInt32BE(zlib.crc32(data, zlib.crc32(head.subarray(4))), 0);
+  return Buffer.concat([head, data, check]);
+}
+
+// The frames, each `{png, ms}`, as one animated PNG that plays without end: the first frame's own
+// data stays in IDAT, which a reader without animation shows, and each later one's goes to fdAT.
+function animated(frames) {
+  const first = chunksOf(frames[0].png);
+  const header = first.find(([type]) => type === "IHDR")[1];
+  const parts = [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header)];
+  const control = Buffer.alloc(8);
+  control.writeUInt32BE(frames.length, 0);
+  parts.push(chunk("acTL", control));
+  let sequence = 0;
+  frames.forEach(({ png, ms }, position) => {
+    const chunks = position === 0 ? first : chunksOf(png);
+    if (!chunks.find(([type]) => type === "IHDR")[1].equals(header)) throw new Error("the clip's frames are not of one size and form");
+    const frame = Buffer.alloc(26);
+    frame.writeUInt32BE(sequence++, 0);
+    header.copy(frame, 4, 0, 8);
+    frame.writeUInt16BE(Math.min(65535, Math.max(20, Math.round(ms))), 20);
+    frame.writeUInt16BE(1000, 22);
+    parts.push(chunk("fcTL", frame));
+    for (const [type, data] of chunks) {
+      if (type !== "IDAT") continue;
+      if (position === 0) {
+        parts.push(chunk("IDAT", data));
+        continue;
+      }
+      const number = Buffer.alloc(4);
+      number.writeUInt32BE(sequence++, 0);
+      parts.push(chunk("fdAT", Buffer.concat([number, data])));
+    }
+  });
+  return Buffer.concat([...parts, chunk("IEND", Buffer.alloc(0))]);
+}
+
+// Play an entry's clip and write it; its file, frames and length. A step that fails fails the entry.
+async function shootClip(page, entry, out) {
+  const { steps, of } = entry.clip;
+  if (!Array.isArray(steps) || steps.length === 0) throw new Error("a clip is {steps, of?}, its steps those of `click`");
+  let area;
+  if (of !== undefined) {
+    const element = await page.waitForSelector(of, { state: "visible", timeout: 30000 });
+    area = await element.boundingBox();
+  }
+  const frames = [];
+  let playing = true;
+  let fault = null;
+  const play = (async () => {
+    for (const step of steps) {
+      await act(page, step);
+      await page.waitForTimeout(CLIP_HOLD_MS);
+    }
+    await page.waitForTimeout(CLIP_END_MS);
+  })()
+    .catch((error) => (fault = error))
+    .finally(() => (playing = false));
+  const shots = [];
+  while (playing) {
+    const began = Date.now();
+    shots.push({ png: await page.screenshot(area ? { clip: area } : {}), at: began });
+    await new Promise((done) => setTimeout(done, Math.max(0, CLIP_FRAME_MS - (Date.now() - began))));
+  }
+  const ended = Date.now();
+  await play;
+  if (fault) throw fault;
+  shots.forEach(({ png, at }, position) => {
+    const ms = (shots[position + 1]?.at ?? ended) - at;
+    const last = frames.at(-1);
+    if (last && last.png.equals(png)) last.ms += ms;
+    else frames.push({ png, ms });
+  });
+  const file = `${entry.id}-clip.png`;
+  fs.writeFileSync(path.join(out, file), animated(frames));
+  return { file, frames: frames.length, ms: ended - shots[0].at };
 }
 
 // The parts a digest card can name without a selector of its own.
@@ -550,6 +660,7 @@ function boxesOf(named) {
 }
 
 async function shootOne(seat, entry, out) {
+  if (entry.clip && entry.expand) throw new Error("an entry with `expand` takes no clip");
   const [width, height] = entry.viewport || [1280, 800];
   const { context, page, consoleErrors, pageErrors } = await seat.open(entry);
 
@@ -610,6 +721,7 @@ async function shootOne(seat, entry, out) {
         elements.map((e) => e.getAttribute("data-screen")).filter(Boolean),
       )
     : [null];
+  const focused = await page.evaluateHandle(() => document.activeElement);
   for (const screen of screens) {
     const id = screen ? `${entry.id}-${screen}` : entry.id;
     if (screen) {
@@ -625,6 +737,12 @@ async function shootOne(seat, entry, out) {
     const viewer = await page.evaluate(viewerState);
     const url = screen ? `${entry.url.split("#")[0]}#${screen}` : entry.url;
     records.push({ ...record(id, url), viewer, ...checks, boxes });
+  }
+  if (entry.clip) {
+    await focused.asElement()?.focus();
+    records[0].clip = await shootClip(page, entry, out);
+    records[0].console.push(...consoleErrors.slice(seenConsole));
+    records[0].page_errors.push(...pageErrors.slice(seenPage));
   }
   return { records, loaded };
 }

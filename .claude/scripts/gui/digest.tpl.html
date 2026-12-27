@@ -81,7 +81,7 @@ textarea { resize: vertical; min-height: 64px; }
 .pins { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pins li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
 .pins .n { width: 22px; height: 22px; border-radius: 50%; background: var(--pin); color: #fff; font: 600 11.5px/22px var(--font-ui); text-align: center; }
-.pins button, .verdict button, dialog button { font: 500 13px var(--font-ui); min-height: 36px; border-radius: var(--radius); border: 1px solid var(--control-edge); background: var(--panel); color: var(--ink); cursor: pointer; padding: 4px 12px; }
+.pins button, .verdict button, dialog button, .play { font: 500 13px var(--font-ui); min-height: 36px; border-radius: var(--radius); border: 1px solid var(--control-edge); background: var(--panel); color: var(--ink); cursor: pointer; padding: 4px 12px; }
 .pin-hint { font-size: 12.5px; color: var(--muted); margin: 0; }
 .verdict { display: flex; gap: 6px; }
 .verdict button { flex: 1; min-height: 40px; }
@@ -90,6 +90,7 @@ textarea { resize: vertical; min-height: 64px; }
 .verdict button[aria-pressed="true"][data-tone="warn"] { background: var(--warn); border-color: var(--warn); color: var(--panel); }
 .hint { margin: 0; font-size: 13.5px; color: var(--muted); }
 ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.play { justify-self: start; }
 a.go { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius); background: var(--accent); color: var(--panel); text-decoration: none; font-weight: 500; justify-self: start; }
 a.live { font-size: 13.5px; color: var(--accent); }
 details { font-size: 12.5px; color: var(--muted); }
@@ -128,7 +129,7 @@ const TONE = { keep: "ok", prefer: "ok", fine: "ok", A: "ok", drop: "err", rejec
 const SECTIONS = [
   ["feel", "The feel", "Whole screens, for the overall look."],
   ["detail", "The changes", "One part of the screen each, zoomed: as it was, and as it is now."],
-  ["try", "Try it", "Behaviour, which a still cannot show: open the page and take the steps."],
+  ["try", "Try it", "Behaviour, which a still cannot show: watch the clip where there is one, or open the page and take the steps."],
 ];
 const verdicts = {};
 let db = null;
@@ -164,6 +165,31 @@ function plain(src, alt, box, caption) {
   return el("figure", {}, [el("div", { className: "scroll-pic" }, [holder]), el("figcaption", { innerHTML: caption })]);
 }
 
+// A try card's clip. It plays without end, so a button stops it, and it waits for the button where the
+// reader asks for less motion. Stopped, the card shows the still it starts from.
+function moving(c) {
+  const still = c.after || c.file;
+  const box = c.after ? c.crop : [0, 0, c.size[0], c.size[1]];
+  const label = `${c.title}: what happens as the steps below are taken`;
+  const fig = plain(still, label, box, "");
+  const img = $("img", fig);
+  const button = el("button", { type: "button", className: "play" });
+  const show = (playing) => {
+    img.src = playing ? c.clip : still;
+    const size = playing ? c.clip_size : [box[2], box[3]];
+    const holder = $(".plain-box", fig);
+    holder.style.maxWidth = `${Math.min(2 * size[0], 2000)}px`;
+    holder.style.setProperty("--w", size[0]);
+    $("figcaption", fig).innerHTML = playing ? "<b>What happens</b>" : "<b>Where it starts</b>";
+    button.textContent = playing ? "Stop the clip" : "Play the clip";
+    button.dataset.playing = String(playing);
+  };
+  button.addEventListener("click", () => show(button.dataset.playing !== "true"));
+  show(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+  fig.append(button);
+  return fig;
+}
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
 function pictures(c) {
@@ -187,6 +213,8 @@ function pictures(c) {
       const share = Math.round((c.diff_share || 0) * 100);
       pics.append(el("label", { className: "toggle", htmlFor: `diff-${c.id}` }, [box2, el("span", { textContent: `Mark what changed: magenta is new, teal is gone (${share}% of this part)` })]));
     }
+  } else if (c.clip) {
+    pics.append(moving(c));
   } else if (c.after) {
     pics.append(plain(c.after, `${c.title}: where it starts`, c.crop, "<b>Where it starts</b>"));
   } else if (c.file) {

@@ -13,7 +13,8 @@ bits of a difference hash: the shots one card can stand for.
 ``index.html``, ``digest.json`` and the pictures into ``<out-dir>``. A ``feel`` card shows a whole
 screen; a ``detail`` card a crop of the part that changed, its box drawn on a thumbnail of the
 whole screen, beside the earlier render's crop where the picks name one, and a picture of the
-pixels that differ where it asks; a ``try`` card the steps to take on the page to try. Every shot
+pixels that differ where it asks; a ``try`` card the steps to take on the page to try, above them
+the shot's clip, an animated PNG, where its render took one. Every shot
 of the renders goes to each card that shows it, else to the one card whose matching ``stands_for``
 pattern is the most specific, or to the picks' ``unjudged`` patterns. It exits 1, naming each
 fault, if a shot goes to none or failed in its render, a card's shot or box is not in its render,
@@ -57,15 +58,16 @@ IDENTIFIER = re.compile(
     r"|\b(?:findings?|points?|items?|critique)\s+\d+(?![\d.]*\s*(?:px|pixels?|pt|%))",
 )
 AUTHOR_TEXT = ("title", "question", "hint")
-CROPS = ("after", "where", "before", "diff")
+CROPS = ("after", "where", "before", "diff", "clip")
 
 
 class Render:
-    """The shots of one or more renders: each id's PNG and the boxes its renderer recorded."""
+    """The shots of one or more renders: each id's PNG, boxes and, where one was shot, its clip."""
 
     def __init__(self, sources: list[str]) -> None:
         self.files: dict[str, Path] = {}
         self.boxes: dict[str, dict[str, list[int]]] = {}
+        self.clips: dict[str, Path] = {}
         self.failed: set[str] = set()
         for source in sources:
             path = Path(source)
@@ -73,6 +75,7 @@ class Render:
                 for png in sorted(path.glob("*.png")):
                     self.files[png.stem] = png
                     self.boxes[png.stem] = {}
+                    self.clips.pop(png.stem, None)
                     self.failed.discard(png.stem)
                 continue
             for entry in json.loads(path.read_text()):
@@ -80,11 +83,18 @@ class Render:
                 if entry.get("file"):
                     self.files[sid] = path.parent / entry["file"]
                     self.boxes[sid] = entry.get("boxes") or {}
+                    self.clips.pop(sid, None)
+                    # shoot.cjs writes a clip beside its shot; clips.py's shot is itself the clip.
+                    if clip := (entry.get("clip") or {}).get("file"):
+                        self.clips[sid] = path.parent / clip
+                    elif entry.get("frames"):
+                        self.clips[sid] = self.files[sid]
                     self.failed.discard(sid)
                 else:
                     # A shot that failed to load replaces an earlier render's, which is stale.
                     self.files.pop(sid, None)
                     self.boxes.pop(sid, None)
+                    self.clips.pop(sid, None)
                     self.failed.add(sid)
 
 
@@ -339,7 +349,18 @@ def draw_card(card: dict[str, Any], render: Render, earlier: Render | None, out:
     card["shot"] = shot
     source = render.files[shot]
     (out / "shots").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, out / "shots" / source.name)
+    clip = render.clips.get(shot) if kind == "try" else None
+    if clip == source:
+        # The page shows the clip's first frame as its still.
+        with Image.open(source) as first:
+            first.convert("RGB").save(out / "shots" / source.name, optimize=True)
+    else:
+        shutil.copy2(source, out / "shots" / source.name)
+    if clip is not None:
+        (out / "cards").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(clip, out / "cards" / f"{cid}-clip.png")
+        card["clip"] = f"cards/{cid}-clip.png"
+        card["clip_size"] = list(Image.open(clip).size)
     card["file"] = f"shots/{source.name}"
     card["size"] = list(Image.open(source).size)
     if "region" not in card:
