@@ -30,6 +30,7 @@ import {
   TooltipTrigger,
   useFilter,
 } from "react-aria-components";
+import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { reasonOf } from "../platform/words";
 import type { Action, Field as FieldSpec, Form as FormSpec, Section, Sending, Value } from "../workbench-api";
@@ -850,12 +851,14 @@ export function FieldRow({
   }, [field.refusal, field.tone, valueKey]);
   const run = (work: () => void | Promise<void>): Promise<void> => {
     const sentAt = shownKey.current;
+    const committed = commands.committing();
     setSending((n) => n + 1);
     return Promise.resolve()
       .then(work)
       .then(() => {
         // Taken before a read showed it: the next value read is this write's.
         if (shownKey.current === sentAt) wroteAt.current = sentAt;
+        committed();
         setRefusal(null);
         setRefusedHere(false);
         setSending((n) => n - 1);

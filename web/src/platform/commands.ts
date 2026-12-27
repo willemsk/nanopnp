@@ -58,16 +58,16 @@ function typing(target: EventTarget | null): boolean {
   return !["button", "checkbox", "radio", "range", "color", "file", "submit", "reset"].includes(target.type);
 }
 
-// The box typed in since it took the focus. A box the frame focused itself, as a field's once its *Reset* hides, has
-// no text of its own to undo, so that Ctrl+Z there takes back the reset.
-let typedIn: EventTarget | null = null;
+// The box typed in since it took the focus and since a write took its value, anew at each key. A box the frame focused
+// itself, as a field's once its *Reset* hides, has no text of its own to undo, so that Ctrl+Z there takes back the reset.
+let typedIn: { box: EventTarget | null } | null = null;
 
 /**
- * Whether a key event in a box that takes typed text, typed in since it took the focus, is a chord of a command
- * marked `outsideText`, left to the box.
+ * Whether a key event in a box that takes typed text, typed in and not yet committed, is a chord of a command marked
+ * `outsideText`, left to the box.
  */
 function leftToText(event: KeyboardEvent): boolean {
-  if (event.target !== typedIn || !typing(event.target)) return false;
+  if (event.target !== typedIn?.box || !typing(event.target)) return false;
   const stroke = CommandRegistry.keystrokeForKeydownEvent(event);
   return registry.keyBindings.some(
     (binding) => binding.keys[0] === stroke && owners.get(binding.command)?.command.outsideText === true,
@@ -163,17 +163,29 @@ export const commands = {
   },
 
   /**
+   * Called as a form sends a value: returns what to call once the write took it, after which the box that it was typed
+   * in has no text of its own to undo, unless more was typed there meanwhile.
+   */
+  committing(): () => void {
+    const sent = typedIn;
+    return () => {
+      if (typedIn === sent) typedIn = null;
+    };
+  },
+
+  /**
    * Listen at the capture phase: Lumino's tab bar stops the arrow keys whatever the modifiers, so a
    * binding on them would never be seen in the bubble phase. A Ctrl+Alt chord typed in a text field is
    * left to the field: it is AltGr on many European keyboards, which types a character there (WB-70). So is the
-   * chord of a command marked `outsideText`, as Ctrl+Z, which undoes the field's own text once text is typed there.
+   * chord of a command marked `outsideText`, as Ctrl+Z, which undoes the field's own text while what is typed there
+   * is not yet committed.
    */
   listen(): void {
     document.addEventListener("focusin", (event) => {
-      if (event.target !== typedIn) typedIn = null;
+      if (event.target !== typedIn?.box) typedIn = null;
     });
     document.addEventListener("input", (event) => {
-      typedIn = event.target;
+      typedIn = { box: event.target };
     });
     document.addEventListener(
       "keydown",
