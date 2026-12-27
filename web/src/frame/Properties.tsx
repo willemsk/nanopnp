@@ -8,8 +8,11 @@
 
 import {
   createContext,
+  type Dispatch,
   type ReactNode,
   type RefObject,
+  type SetStateAction,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -167,7 +170,7 @@ function Shown({ form, empty, of }: { form: ReturnType<typeof workspace.properti
 // The pane's one polite status: a note that appears or changes in a shown form after its first draw is said there,
 // its tone, its title and its first line, as the answer of work that runs off the queue (WCAG 2.2's 4.1.3). A note
 // marked quiet, as a run's progress, changes too often to be said, and is read where it stands.
-const Say = createContext<(words: string) => void>(() => undefined);
+const Say = createContext<Dispatch<SetStateAction<string>>>(() => undefined);
 
 const TONE_WORDS: Record<Note["tone"], string> = {
   info: "Note",
@@ -195,19 +198,33 @@ const notesOf = (form: Form | null): Map<string, string> =>
     ),
   );
 
-// Say the notes a form read again adds or changes; the form's first draw for its tool and item says nothing.
+// Say the notes a form read again adds or changes; the form's first draw for its tool and item says nothing. The
+// status is emptied where a note it said leaves the form, and where the form becomes another tool's or item's: it then
+// holds no note that has gone, and one that comes back is said again.
 function useNotesSaid(found: ReturnType<typeof useToolForm>, of: string): void {
   const say = useContext(Say);
   const seen = useRef<{ of: string; notes: Map<string, string> } | null>(null);
+  const last = useRef<{ keys: string[]; words: string }>({ keys: [], words: "" });
+  // What another section of the pane said since stays.
+  const unsay = useCallback(() => say((now) => (now === last.current.words ? "" : now)), [say]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run as the form becomes another tool's or item's
+  useEffect(() => unsay, [of, unsay]);
   useEffect(() => {
-    if (found === null || found.refusal !== null) return;
+    if (found === null) return;
+    if (found.refusal !== null) {
+      unsay();
+      return;
+    }
     const notes = notesOf(found.form);
     const before = seen.current;
     seen.current = { of, notes };
     if (before === null || before.of !== of) return;
-    const fresh = [...notes].filter(([key, words]) => before.notes.get(key) !== words).map(([, words]) => words);
-    if (fresh.length > 0) say(fresh.join(" "));
-  }, [found, of, say]);
+    const fresh = [...notes].filter(([key, words]) => before.notes.get(key) !== words);
+    if (fresh.length > 0) {
+      last.current = { keys: fresh.map(([key]) => key), words: fresh.map(([, words]) => words).join(" ") };
+      say(last.current.words);
+    } else if (last.current.keys.some((key) => !notes.has(key))) unsay();
+  }, [found, of, say, unsay]);
 }
 
 /**
@@ -355,7 +372,7 @@ function SharedNote({ item, tool }: { item: string; tool: Tool }) {
     title: `Shared by ${mark.studies.length} studies`,
     lines: [
       `${inWords(mark.studies)} use this model${forked ? " or a fork of it" : ""}.`,
-      `An edit changes it for each of them${mark.runs === 0 ? "" : ` and leaves ${runs} out of date`}.`,
+      `An edit changes it for each of them${mark.runs === 0 ? "" : ` and leaves ${runs} out of date, each point of a sweep counted`}.`,
     ],
     actions:
       study !== null && naming(study)

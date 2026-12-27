@@ -716,7 +716,7 @@ without a root are under `src/nanopnp/`.
   sentence (D9; REV-8.27-1); done when `web/tests/frame/route.test.ts` and
   `tests/gui/frame/test_gui_frame.py` pass. **Executor:** main
 - [x] 34. Compaction checkpoint. **Executor:** main
-- [ ] 35. `web/src/frame/Properties.tsx`: the status emptied, and the note's words (D9; REV-8.18-2,
+- [x] 35. `web/src/frame/Properties.tsx`: the status emptied, and the note's words (D9; REV-8.18-2,
   REV-8.32-2); done when `web/tests/frame/form.test.ts` and `web/tests/frame/project.test.ts` pass.
   **Executor:** main
 - [ ] 36. `web/src/frame/store.ts:Place`, `places.ts` and `commands.ts`: *Back* shows the view that was in

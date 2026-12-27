@@ -11,9 +11,11 @@ import {
   button,
   eventually,
   FILE_FORM,
+  FORM,
   first,
   focusedField as focused,
   found,
+  items,
   note,
   pressed,
   STUDY,
@@ -382,6 +384,58 @@ test("test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_firs
   await eventually(() => all(`${pane} [data-note='progress']`)[0]?.textContent).toContain("Step 8 of 100.");
   expect(all(`${pane} [data-said='notes']`).map((each) => each.getAttribute("role"))).toEqual(["status"]);
   expect(all(`${pane} [aria-live]:not([role='status'])`)).toEqual([]);
+});
+
+/** What the pane's status holds, and the fixture's form with its note *Counted* put in, or taken away where null. */
+const said = (): string | null | undefined => all("[data-region='properties'] [data-said='notes']")[0]?.textContent;
+async function counted(line: string | null): Promise<void> {
+  const form = section(page);
+  form.notes = form.notes.filter((each) => each.id !== "counted");
+  if (line !== null) form.notes.push(note("counted", "Counted", [line]));
+  page.changed("panes:form");
+  await eventually(() => all(`${SERVED} [data-note='counted']`).length).toBe(line === null ? 0 : 1);
+}
+
+test("test_ver102_o_the_status_does_not_keep_the_words_of_a_note_that_has_left_the_form", async () => {
+  await counted("The count is 7 nm.");
+  await eventually(said).toBe("Note: Counted. The count is 7 nm.");
+  await counted(null);
+  await eventually(said).toBe("");
+});
+
+test("test_ver102_o_a_note_that_comes_back_with_the_same_words_is_said_again", async () => {
+  const words = "Note: Counted. The count is 7 nm.";
+  // A reader hears a status only where its text changes, so every text it takes is listed.
+  const heard: (string | null)[] = [];
+  const status = first("[data-region='properties'] [data-said='notes']");
+  const watch = new MutationObserver(() => heard.push(status.textContent));
+  onTestFinished(() => watch.disconnect());
+  watch.observe(status, { childList: true, characterData: true, subtree: true });
+  for (const line of ["The count is 7 nm.", null, "The count is 7 nm."]) {
+    await counted(line);
+    await eventually(said).toBe(line === null ? "" : words);
+  }
+  expect(heard).toEqual([words, "", words]);
+});
+
+test("test_ver102_o_the_status_does_not_keep_a_note_of_another_tool_or_item", async () => {
+  await counted("The count is 7 nm.");
+  await eventually(said).toContain("7 nm");
+  await fileTool();
+  await eventually(said).toBe("");
+  // The same tool of another item keeps the pane's section, whose form then holds no such note.
+  await servedForm(page);
+  await counted(null);
+  await counted("The count is 7 nm.");
+  await eventually(said).toContain("7 nm");
+  const other = "study/other";
+  items(page).study.push({ name: "other", changed: false, refused: false });
+  page.answers[FORM.replace(STUDY, other)] = structuredClone(page.answers[FORM]);
+  page.changed("frame:project");
+  await page.quiet();
+  await page.execute("app:show-tool", { item: other, tool: "panes:served" });
+  await eventually(() => page.state().selection).toBe(other);
+  await eventually(said).toBe("");
 });
 
 test("test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row", { tags: ["ci"] }, async () => {

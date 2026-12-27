@@ -3,8 +3,8 @@ id: REV-8.18-2
 title: The form's hidden status keeps the words of a note that has gone
 area: interface
 severity: low
-status: open
-ruling: 'none; found by WP8.18''s walk of the criteria'
+status: fixed
+ruling: none; WP8.19's item 35 (D9)
 ---
 
 # REV-8.18-2: the form's hidden status keeps the words of a note that has gone
@@ -25,3 +25,6 @@ the same words is not said the second time, because the status's text does not c
 
 *Recommendation:* a chore that empties the status when the note it said leaves the form and when the form is another
 item's or tool's, with a component test of the three cases beside VER-102 (o)'s.
+
+*Fixed:* WP8.19's item 35. `useNotesSaid` empties the status where a note it said leaves the form, where the form's read
+is refused, and where the form becomes another tool's or item's. Three component tests stand beside VER-102 (o)'s.
