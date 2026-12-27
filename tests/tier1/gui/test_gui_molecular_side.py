@@ -23,8 +23,9 @@ import yaml
 from nanopnp.api.project import Project
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.core.errors import InvalidValueError, NanopnpError
+from nanopnp.gui.solver import Finished
+from nanopnp.gui.web import builds, molview
 from nanopnp.gui.web import molecular as molecular_logic
-from nanopnp.gui.web import molview
 from nanopnp.gui.web.builds import refusals
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.layers import selector_of
@@ -798,6 +799,51 @@ def test_gui_a_waiting_build_dropped_from_the_queue_is_cancelled_and_not_refused
     assert not model.building
     assert entry.cause == "dropped"
     assert not refusals(bench.project)
+
+
+class _Child:
+    # A build's process that ends when it is told to.
+    ended = False
+
+    def drain(self) -> list[Any]:
+        return [Finished("")] if self.ended else []
+
+
+@pytest.mark.parametrize("read_before", [False, True])
+def test_gui_a_build_that_ends_while_its_states_are_read_is_running_or_built(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, read_before: bool
+) -> None:
+    # The store was looked in before the build ended and the build after it, so that a stage just
+    # built was said to be neither running nor built.
+    model = bench.molecular.model(bench.context(), f"molecular/{PORE}")
+    ticked = dataclasses.replace(model)
+    child, queue = _Child(), bench.opened.bench.queue
+    entry = queue.add(f"{PORE} to structure", "running", poll=ticked.poll)
+    process: Any = child
+    model._held.build = builds._Build(process, entry, tmp_path / "case", "structure", "structure")
+    model._held.refusal = None
+
+    def end() -> None:
+        # As the queue's own thread does, by another object of the model.
+        child.ended = True
+        queue.tick()
+
+    def stored() -> dict[str, Artefact]:
+        found: Any = {"structure": None} if child.ended else {}
+        if not child.ended and not read_before:
+            end()
+        return found
+
+    monkeypatch.setattr(model, "_artefacts", stored)
+    with model.keyed_once():
+        if read_before:
+            assert model.artefacts() == {}
+            end()
+            assert model.states()["structure"] == "built"
+        else:
+            assert model.states()["structure"] == "building"
+            assert model.states()["structure"] == "built"
+    assert entry.status == "done"
 
 
 def test_ver116_i_another_charge_edit_gives_the_changed_colours_another_address(

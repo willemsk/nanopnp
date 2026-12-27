@@ -570,12 +570,11 @@ A number that only a record holds names its record. The three platforms ran at t
   main session on the author's delegation; the author confirmed all three at [the close's
   digest](../../design/reviews/2026-12-27-close.md), with `keep` on its three other cards (RUL-8.19-10).
 
-- **The review items** (§8.4.6). None is open. Seventeen items that this phase raised go to `/np-plan project`:
+- **The review items** (§8.4.6). None is open. Sixteen items that this phase raised go to `/np-plan project`:
   REV-8.12-7, REV-8.14-3, REV-8.16-4, REV-8.18-1, REV-8.19-2, REV-8.19-4 to REV-8.19-6, REV-8.19-8 to REV-8.19-12, the
-  screen faults found at the ship, REV-8.19-13, one test's run that sometimes does not start on Windows, whose cause is
-  unexplained, REV-8.19-14, two faults in reading a damaged trajectory, REV-8.24-3 and REV-8.26-2. REV-8.19-1 waits for
-  Phase 11, REV-8.05-2 for Phase 10, REV-p945-1 for the first change that shows a WebGL view in the bottom panel, and
-  REV-p1090-1 for the author.
+  screen faults found at the ship, REV-8.19-14, two faults in reading a damaged trajectory, REV-8.24-3 and REV-8.26-2.
+  REV-8.19-1 waits for Phase 11, REV-8.05-2 for Phase 10, REV-p945-1 for the first change that shows a WebGL view in the
+  bottom panel, and REV-p1090-1 for the author.
 
 - **PARDISO against UMFPACK** (`docs/project/speed-up.json`, `pardiso`; a run of WP7.16, which this phase did not run
   again). The file gives no speed-up. Its `pardiso` run names a processor at 2.30 GHz and this ship's `whole` run one at
@@ -639,8 +638,9 @@ A number that only a record holds names its record. The three platforms ran at t
 8. Met: C3, above; QR-13 by each package's review.
 9. Met: VER-109 for the results file and VER-112 for what each plot reads.
 10. Met: VER-126 for the guided route (FR-36); VER-127 and VER-128 for the composed models (FR-40).
-11. Met: REV-274 is `fixed`, and each review item the phase owns is fixed or ruled. The last two, REV-8.19-13 and -14,
-    are `deferred` to the project's re-plan by the main session's choice, open to the author's change.
+11. Met: REV-274 is `fixed`, and each review item the phase owns is fixed or ruled. Of the last two, REV-8.19-13 is
+    `fixed`, and REV-8.19-14 is `deferred` to the project's re-plan by the main session's choice, open to the author's
+    change.
 12. Met by VER-45, the strict build of the guide, which passed at the ship in run 52130133838.
 13. Met: Tiers 1 and 2 pass on Linux, macOS and Windows, in run 52130133838 on `bdac41e88`. The close's pull request is
     made ready only once they pass again on its grouped head, macOS waived where GitHub gives no machine (RUL-8.19-11).

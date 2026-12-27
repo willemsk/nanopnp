@@ -70,6 +70,7 @@ from nanopnp.gui.web.study import (
     SweepRows,
     case_rows,
     listed_runs,
+    listed_sweeps,
     queue_places,
     record_quantities,
     text_of,
@@ -96,6 +97,7 @@ from nanopnp.gui.workbench.suites.study import (
     POLL_S,
     RUN_TOPIC,
     StudySide,
+    run_state,
     study_label,
 )
 from nanopnp.io.case_paths import case_fields
@@ -505,6 +507,130 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
     picked = bench.side.picked(model)
     assert picked is not None
     assert picked.key == f"record:{records[0].name}"
+
+
+def _ends_after(
+    monkeypatch: pytest.MonkeyPatch, owner: object, name: str, end: Callable[[], None]
+) -> None:
+    # The queue's thread ends the run at one place of a read: once ``name`` has answered.
+    real = getattr(owner, name)
+
+    def answered(*args: Any, **given: Any) -> object:  # noqa: ANN401 - any call's own
+        found = real(*args, **given)
+        end()
+        return found
+
+    monkeypatch.setattr(owner, name, answered)
+
+
+def test_study_side_a_run_that_ends_while_runs_is_read_is_not_said_to_have_no_record(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # The records were listed before the run wrote its own and its state read after it ended, so
+    # that Runs said "no record" of a run that was solved.
+    model, queue = bench.model(), bench.opened.bench.queue
+    (record,) = model.records()
+    kept = record.rename(tmp_path / record.name)
+    entry = bench.entry("running")
+
+    def end() -> None:
+        if not entry.ended:
+            kept.rename(record)
+            assert entry.run is not None
+            entry.run.directory = record
+            queue.set(entry, "done")
+
+    try:
+        with monkeypatch.context() as patched:
+            _ends_after(patched, ProjectRuns, "of", end)
+            (row,) = listed_runs(model, queue)
+        assert entry.ended
+        assert (row.key, row.number) == (f"entry:{entry.number}", entry.number)
+        assert run_state(row) == ("building", "running")
+        (row,) = listed_runs(model, queue)
+        assert (row.key, run_state(row)) == (f"record:{record.name}", ("built", "solved"))
+    finally:
+        end()
+
+
+def test_study_side_the_count_of_runs_never_lacks_the_newest_that_it_says_is_solved(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # The records were counted before the run ended and the newest run named after it.
+    (record,) = bench.model().records()
+    kept = record.rename(tmp_path / record.name)
+    entry = bench.entry("running")
+
+    def end() -> None:
+        if not entry.ended:
+            kept.rename(record)
+            assert entry.run is not None
+            entry.run.directory = record
+            bench.opened.bench.queue.set(entry, "done")
+
+    def said() -> str:
+        return str(_notes(bench.pane("overview"))["runs"]["lines"][0])
+
+    try:
+        with monkeypatch.context() as patched:
+            _ends_after(patched, StudyModel, "records", end)
+            assert said() == "0 runs recorded, none solved. The newest: running."
+        assert entry.ended
+        assert said().startswith("1 run recorded, 1 solved. The newest: solved")
+    finally:
+        end()
+
+
+def test_study_side_a_point_that_ends_while_its_sweep_is_read_is_not_said_to_be_not_run(
+    bench: Bench, swept: tuple[str, SweepPlan], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The sweep's folder was read before the point wrote its file and its entry after it ended.
+    sweep, plan = swept
+    queue = bench.opened.bench.queue
+    entry = bench.entry("running", sweep=sweep, index=0)
+
+    def end() -> None:
+        if not entry.ended:
+            _member(bench, sweep, plan, 0, "ok", quantities={"bias_V": -0.1, "current_A": -2e-9})
+            queue.set(entry, "done")
+
+    def word() -> str:
+        found = next(s for s in listed_sweeps(bench.model(), queue) if s.folder == sweep)
+        return found.points[0].word
+
+    with monkeypatch.context() as patched:
+        # A point is labelled between the read of its file and that of its entry.
+        _ends_after(patched, study_logic, "sweep_label", end)
+        assert word() == "running"
+    assert entry.ended
+    assert word() == "solved"
+
+
+def test_study_side_a_run_that_ends_as_it_is_followed_is_looked_at_once_more(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The last look took the run's state before it ended and stopped after it, naming no change.
+    queue = bench.opened.bench.queue
+    entry = bench.entry("running")
+    bench.side.follow(bench.model())
+    with monkeypatch.context() as patched:
+        _ends_after(patched, bench.side, "_signature", lambda: queue.set(entry, "failed"))
+        assert RUN_TOPIC not in bench.due()
+    assert RUN_TOPIC in bench.due()
+    assert RUN_TOPIC not in bench.due()
+
+
+def test_study_side_cancel_ends_the_queues_own_entry(bench: Bench) -> None:
+    # A row of Runs holds a copy of the entry: a copy dropped would leave the run waiting.
+    queue = bench.opened.bench.queue
+    entry = bench.entry()
+    bench.side.pick(bench.context(), bench.root, bench.name, f"entry:{entry.number}")
+    bench.set("runs", action="cancel")
+    assert entry.word == "stopped"
+    copied = queue.snapshot()[-1]
+    for move in (lambda: queue.drop(copied), lambda: queue.set(copied, "done")):
+        with pytest.raises(ValueError, match="is a copy"):
+            move()
 
 
 def test_study_side_lists_two_runs_of_an_unchanged_study_as_the_last_ones_record(
@@ -1358,7 +1484,8 @@ def test_ver121_d_a_queue_line_of_a_point_opens_its_sweep_and_picks_its_row(
     queue.set(last, "running")
     assert last.run is not None
     picked = bench.side.picked(bench.model())
-    assert isinstance(picked, Listed) and picked.entry is last
+    assert isinstance(picked, Listed) and picked.entry is not None
+    assert picked.entry.number == last.number
     states = bench.side.states(bench.context(), bench.item)
     assert isinstance(states, dict)
     assert states["study:runs"] == {"state": "building", "word": "waiting"}

@@ -261,7 +261,9 @@ def test_ver110_f_cleared_runs_stay_in_runs_a_retry_queues_anew_and_a_run_names_
     assert isinstance(shown, dict)
     assert all(row["number"] != failed.number for row in shown["entries"])
     listed = listed_runs(StudyModel(project, study, queue), queue)
-    assert any(row.entry is failed for row in listed), "Runs keeps the failed run"
+    assert any(row.entry is not None and row.entry.number == failed.number for row in listed), (
+        "Runs keeps the failed run"
+    )
 
     before = len(queue.entries)
     side.retry(_context(opened), failed.number)
@@ -497,6 +499,34 @@ def test_ver126_h_nothing_held_of_a_study_shows_on_another_of_its_name(opened: O
         assert named.held(project.root, "study", name) == set()
     model = StudyModel(project, "again", queue)
     assert listed_runs(model, queue) == [], "a run of an earlier study of the name"
+
+
+def test_gui_a_run_that_ends_while_the_queue_is_read_is_shown_in_one_state(
+    opened: Opened, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Each part of a line asked the entry anew: a run said to run held the result of a done one.
+    queue = opened.bench.queue
+    entry = queue.add("again run", "running", run=RunModel())
+    entry.study = "again"
+    real = frame._progress
+
+    def ends(shown: Entry) -> str:
+        found = real(shown)
+        if not entry.ended:
+            assert entry.run is not None
+            entry.run.directory = tmp_path
+            queue.set(entry, "done")
+        return found
+
+    side = FrameSide(opened, stop=lambda: None)
+    with monkeypatch.context() as patched:
+        patched.setattr(frame, "_progress", ends)
+        shown = side.queue(_context(opened))
+    assert isinstance(shown, dict)
+    assert entry.ended
+    row = next(row for row in shown["entries"] if row["number"] == entry.number)
+    assert (row["status"], row["result"]) == ("running", "")
+    assert "1 running" in shown["status"]
 
 
 def test_ver126_h_nothing_held_of_an_item_shows_on_a_first_studys(tmp_path: Path) -> None:

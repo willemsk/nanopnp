@@ -12,6 +12,7 @@ import pytest
 from nanopnp.api.project import Project
 from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, Refusal
 from nanopnp.gui.run_model import RunModel
+from nanopnp.gui.web import route as route_logic
 from nanopnp.gui.web.molecular import Draft, MolecularModel, save_prepared
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.route import BIAS, BUILDING, NO_BIAS, NOT_STARTED, RUNNING, SALT, STEPS
@@ -275,6 +276,50 @@ def test_ver126_i_a_finished_run_leads_to_its_conductance_until_the_study_change
     assert found["steps"][-1]["held"] == NOT_STARTED
     project.path("study", study).write_bytes(before)
     assert project.runs.standing(study) == run
+
+
+@pytest.mark.parametrize("moment", ["before its record is seen", "after its state is read"])
+def test_ver126_i_a_run_that_ends_while_the_route_is_read_is_not_said_to_have_failed(
+    solved: Route, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, moment: str
+) -> None:
+    # The queue's thread ended the run between two looks of one read, and a run that was solved
+    # was said to have failed, or never to have started.
+    project, queue = solved.project, solved.opened.bench.queue
+    study = "charged-tube"
+    record = project.runs.standing(study)
+    assert record is not None
+    kept = record.rename(tmp_path / record.name)
+    entry = _entry(solved, study, status="running", run=RunModel())
+
+    # At the end of the call, whatever it answered.
+    owner, name = (
+        (type(project.runs), "standing")
+        if moment == "before its record is seen"
+        else (route_logic, "study_blocked")
+    )
+    real = getattr(owner, name)
+
+    def ends(*args: Any, **given: Any) -> object:  # noqa: ANN401 - any call's own
+        found = real(*args, **given)
+        if not entry.ended:
+            kept.rename(record)
+            assert entry.run is not None
+            entry.run.directory = record
+            queue.set(entry, "done")
+        return found
+
+    with monkeypatch.context() as patched:
+        patched.setattr(owner, name, ends)
+        found = solved.side.route(Context(project=project), study=study)
+    assert entry.status == "done"
+    assert isinstance(found, dict)
+    steps = {each["id"]: each for each in found["steps"]}
+    assert found["at"] == "queue"
+    assert steps["run"]["done"]
+    assert steps["queue"]["held"] == steps["conductance"]["held"] == RUNNING
+    assert "without a result" not in " ".join(steps["queue"]["lines"])
+    found = solved.side.route(Context(project=project), study=study)
+    assert isinstance(found, dict) and found["at"] == "conductance"
 
 
 class Walked:
