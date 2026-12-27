@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import errno
 import gc
 import gzip
 import json
@@ -16,6 +17,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import gemmi
 import MDAnalysis as mda  # noqa: N813 - the alias the library documents
 import numpy as np
 import pytest
@@ -295,6 +297,43 @@ def test_ver48_a_structure_with_one_bad_value_is_refused_with_its_readers_words(
     path.write_text(_ATOMS.replace("1.000", "1.0a0", 1), encoding="utf-8")
     with pytest.raises(StructureInputError, match=r"Its reader says: .*1\.0a0"):
         load_universe(path)
+
+
+def test_ver48_a_damaged_structure_is_not_refused_for_another_calls_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The mmCIF reader takes the C library's last error number, which an unrelated call had left:
+    # an empty file was refused as "Inappropriate ioctl for device", with its folder.
+    path = tmp_path / "damaged.cif"
+    path.write_bytes(b"")
+
+    def left_over(name: str) -> None:
+        raise OSError(errno.ENOTTY, f"Failed to read: {name}: {os.strerror(errno.ENOTTY)}")
+
+    monkeypatch.setattr(gemmi.cif, "read", left_over)
+    with pytest.raises(StructureInputError, match="it is empty, cut short or damaged") as refused:
+        load_universe(path)
+    assert os.strerror(errno.ENOTTY) not in str(refused.value)
+    assert str(tmp_path) not in str(refused.value)
+
+
+def test_ver48_a_structure_the_system_does_not_open_is_refused_with_the_systems_reason(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Said to be damaged, a file that is out of reach was fetched again in vain.
+    path = tmp_path / "gone.cif"
+    path.write_bytes(b"data_a\n")
+    read = gemmi.cif.read
+
+    def gone(name: str) -> object:
+        path.unlink()
+        return read(name)
+
+    monkeypatch.setattr(gemmi.cif, "read", gone)
+    with pytest.raises(StructureInputError) as refused:
+        load_universe(path)
+    reason = os.strerror(errno.ENOENT)
+    assert str(refused.value) == f"gone.cif does not read as a structure: {reason}."
 
 
 def test_ver48_stage_one_and_the_preparation_refuse_a_damaged_structure_by_name(
