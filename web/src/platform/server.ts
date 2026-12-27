@@ -3,6 +3,7 @@
 
 import type { ArraysHead, Boot, Built, Changed, Listing, Streamed } from "../wire";
 import type { Arrays, NamedArray, Parameters, Sending } from "../workbench-api";
+import { tabId } from "./tab";
 
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
 /** The header of a read that names the arrays the page holds, `app.py`'s `HELD_HEADER`. */
@@ -20,8 +21,6 @@ const address = (path: string): string => new URL(path, document.baseURI).href;
 
 /** The header naming the browser tab a request comes from, by which the server holds what each tab shows. */
 const TAB_HEADER = "X-Nanopnp-Tab";
-/** Where the tab's id stands in its session storage, which a reload keeps and a new tab does not share. */
-const TAB_KEY = "nanopnp/workbench/tab";
 
 /**
  * The header naming the project this page laid out, by the mark the server gave it: a write names its project by the
@@ -33,32 +32,9 @@ const UNMADE = "none";
 /** The mark sent with each write; undefined before the page has laid out a project, when none is sent. */
 let made: string | undefined;
 
-let tabId: string | null = null;
-
-/** A fresh id: `crypto.randomUUID` where the page is a secure context, as the workbench's own address is. */
-const freshId = (): string =>
-  typeof crypto.randomUUID === "function"
-    ? crypto.randomUUID()
-    : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-
-/** This tab's id: made once, kept in its session storage, or for the page's life where the storage is closed. */
-function tab(): string {
-  if (tabId !== null) return tabId;
-  try {
-    tabId = window.sessionStorage.getItem(TAB_KEY);
-    if (tabId === null) {
-      tabId = freshId();
-      window.sessionStorage.setItem(TAB_KEY, tabId);
-    }
-  } catch {
-    tabId ??= freshId();
-  }
-  return tabId;
-}
-
 /** Fetch with this tab's id. */
 const sent = (url: string, init: RequestInit = {}): Promise<Response> =>
-  fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), [TAB_HEADER]: tab() } });
+  fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), [TAB_HEADER]: tabId } });
 
 async function answer(response: Response): Promise<Response> {
   if (response.ok) return response;
@@ -302,7 +278,7 @@ export const server = {
         return;
       }
       request.open("POST", route("write", owner, name));
-      request.setRequestHeader(TAB_HEADER, tab());
+      request.setRequestHeader(TAB_HEADER, tabId);
       if (made !== undefined) request.setRequestHeader(MADE_HEADER, made);
       request.responseType = "text";
       request.upload.onprogress = (event) => {

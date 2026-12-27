@@ -131,6 +131,47 @@ def test_ver102_b_two_tabs_keep_their_selections_over_a_reload_and_idle_send_not
     assert sent == []
 
 
+def test_ver118_l_a_copied_tab_keeps_its_own_show_mesh_and_a_reloaded_one_its_own(
+    charged: Served, context: BrowserContext
+) -> None:
+    # A browser copies a tab's session storage into its duplicate, as into a page that the tab
+    # opens: under one id, the server drew each tab's choice in the other.
+    tool = {"item": "physics/charged-tube", "tool": "physics:conditions"}
+    mesh = "[data-tool='physics:conditions'] [data-field='mesh'] input"
+
+    def shows(page: Page) -> bool:
+        ready(page)
+        execute(page, "app:show-tool", tool)
+        page.locator(mesh).wait_for(state="attached")
+        quiet(page)
+        return page.locator(mesh).is_checked()
+
+    def tab(page: Page) -> str:
+        return str(page.evaluate("() => sessionStorage.getItem('nanopnp/workbench/tab')"))
+
+    def copied(page: Page) -> Page:
+        with page.expect_popup() as opened:
+            page.evaluate("(url) => void window.open(url)", charged.url)
+        return opened.value
+
+    first = context.new_page()
+    first.goto(charged.url)
+    assert not shows(first)
+    _written(first, lambda: first.locator(mesh).focus() or first.keyboard.press("Space"))
+    expect(first.locator(mesh)).to_be_checked()
+    front = copied(first)
+    in_front = shows(front)
+    # The first tab now stands behind the one it opened.
+    behind = copied(first)
+    in_the_background = shows(behind)
+    ids = {tab(page) for page in (first, front, behind)}
+    first.reload()
+    kept = shows(first)
+    assert (in_front, in_the_background, kept) == (False, False, True)
+    assert len(ids) == 3
+    assert tab(first) in ids
+
+
 def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_in_the_file(
     charged: Served, page: Page
 ) -> None:
