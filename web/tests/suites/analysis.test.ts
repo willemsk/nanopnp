@@ -857,6 +857,20 @@ test("test_ver115_m_a_notebook_whose_server_does_not_start_closes_its_tab_and_sa
   await eventually(() => document.body.textContent).toContain("Marimo ended before it answered.");
 });
 
+test("test_ver115_m_a_tab_closed_while_marimo_starts_is_said_and_the_notebook_named", async () => {
+  const opening = tabs();
+  const served = marimo();
+  await select(AXIAL);
+  await pressed(form("group", "button[data-action='open-notebook']"));
+  await eventually(served.reads).toBe(1);
+  // As the user closes it: the address then sent to it opens nothing.
+  opening[0].closed = true;
+  served.answer = { address: ADDRESS, refused: null };
+  page.changed("analysis:notebook");
+  await eventually(() => document.body.textContent).toContain("notebooks/axial.py is saved. Open it again.");
+  expect(opening.map((each) => each.address)).toEqual(["about:blank"]);
+});
+
 test.each([
   ["opens_a_notebook_whose_event_was_lost", { address: ADDRESS, refused: null }],
   ["leaves_no_blank_tab_where_the_server_never_stands", { address: null, refused: null }],

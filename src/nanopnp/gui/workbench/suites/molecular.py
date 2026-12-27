@@ -23,7 +23,6 @@ from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.layers import acted, components, named, section, written
-from nanopnp.gui.web.misread import written_body
 from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
     EDIT_STATES,
@@ -1704,12 +1703,7 @@ class _Form:
             if chosen == "all"
             else {c.strip() for c in chosen.replace("+", ",").split(",")}
         )
-        source = model.source() if self.structure else None
-        renamed = {
-            chain: here
-            for chain in found
-            if source is not None and (here := model.chains_in(source, chain)) != chain
-        }
+        renamed = model.renamed() if self.structure else {}
         # A row toggles one chain, which would break a group apart.
         toggles = held or (GROUPED_HELD if "+" in chosen else None)
         chains = FormTable(
@@ -2354,22 +2348,11 @@ def _height_hint(model: MolecularModel, kept: bool) -> str | None:
 def _name_file(model: MolecularModel, file: Path, path: str) -> None:
     # The model comes to name the file, and each linked variant that reads the file through it
     # with chains of its own names them as the file does.
-    project = model.project
-    renamed: dict[str, str] = {}
-    for name in project.items("molecular"):
-        variant = MolecularModel(project, name, model.queue)
-        # A variant that is refused as it stands does not hold up its parent's file.
-        if variant.parent() != model.name or variant.case() is None:
-            continue
-        own = written_body(project.path("molecular", name))
-        chains = _value_of(own, CHAINS)
-        if _value_of(own, SOURCE) is None and isinstance(chains, str):
-            here = model.chains_in(file, model.source_chains(chains))
-            if here != chains:
-                renamed[name] = here
-    project.models.set_values("molecular", model.name, {SOURCE: path, **_chains_as(model, file)})
-    for name, chains in renamed.items():
-        project.models.set_value("molecular", name, CHAINS, chains)
+    model.project.models.name_structure(
+        model.name,
+        {SOURCE: path, **_chains_as(model, file)},
+        lambda chains: model.chains_in(file, model.source_chains(chains)),
+    )
 
 
 def _empty_model(model: MolecularModel) -> bool:

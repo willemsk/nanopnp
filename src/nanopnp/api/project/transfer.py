@@ -61,12 +61,7 @@ from nanopnp.io.project import (
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_record
 from nanopnp.io.store import LOCKS, Store, atomic_write_bytes
-from nanopnp.pipeline.run import (
-    CORRECTIONS_DIRNAME,
-    earlier_projects,
-    recorded_base,
-    recorded_files,
-)
+from nanopnp.pipeline.run import CORRECTIONS_DIRNAME, moved_from
 
 __all__ = ["export", "import_case", "importing", "model_files", "named_files"]
 
@@ -572,17 +567,7 @@ def _moved_case(
         return
     manifest = Manifest.from_document(json.loads((run / MANIFEST_FILENAME).read_bytes()))
     here = root.resolve()
-    stood = (
-        here,
-        *earlier_projects(
-            here,
-            run,
-            written=Path(record.directory),
-            store=record.store,
-            base=recorded_base(manifest.inputs),
-            files=recorded_files(manifest.inputs),
-        ),
-    )
+    stood = (here, *moved_from(here, run, manifest, record))
     body = load_yaml(manifest.case_text)
     if isinstance(body, dict) and any(
         [moved_inputs(body, each, target, where=partial) for each in stood]

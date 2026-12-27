@@ -113,8 +113,12 @@ class Notebooks:
             if held is not None and not held.refused and not held.ended():
                 return
             server = self._servers[root] = _Server()
+            earlier = None if held is None else held.process
             server.thread = threading.Thread(
-                target=self._started, args=(root, server, done), name="notebook server", daemon=True
+                target=self._started,
+                args=(root, server, earlier, done),
+                name="notebook server",
+                daemon=True,
             )
             server.thread.start()
 
@@ -160,9 +164,17 @@ class Notebooks:
                 # A start that had no process yet ends the one that it makes.
                 server.thread.join(STOP_S)
 
-    def _started(self, root: Path, server: _Server, done: Callable[[], None]) -> None:
+    def _started(
+        self,
+        root: Path,
+        server: _Server,
+        earlier: subprocess.Popen[bytes] | None,
+        done: Callable[[], None],
+    ) -> None:
         refused = ""
         try:
+            if earlier is not None:
+                _end(earlier)
             process, port, token = _start(root / NOTEBOOKS_FOLDER)
             with self._lock:
                 server.process, server.port, server.token = process, port, token
@@ -270,27 +282,28 @@ def _healthy(port: int) -> bool:
 
 
 def _end(process: subprocess.Popen[bytes]) -> None:
-    if process.poll() is not None:
-        return
-    if sys.platform == "win32":
-        # Neither terminate() nor kill() reaches a child on Windows; taskkill ends the tree.
-        subprocess.run(
-            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-            check=False,
-            capture_output=True,
-        )
-    else:
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(process.pid, signal.SIGTERM)
-    with contextlib.suppress(subprocess.TimeoutExpired):
-        process.wait(STOP_S)
+    if process.poll() is None:
+        if sys.platform == "win32":
+            # Neither terminate() nor kill() reaches a child on Windows; taskkill ends the tree.
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                check=False,
+                capture_output=True,
+            )
+        else:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGTERM)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.wait(STOP_S)
     if sys.platform != "win32":
-        # A notebook's kernel left in the group outlives its server: the group is killed whole.
+        # A notebook's kernel outlives its server, and both outlive a launcher that was killed
+        # alone: what is left of the group is killed whole.
         with contextlib.suppress(ProcessLookupError, PermissionError):
             os.killpg(process.pid, signal.SIGKILL)
     if process.poll() is None:
         process.kill()
         process.wait(STOP_S)
     if process.stdin is not None:
-        process.stdin.close()
+        with contextlib.suppress(OSError):
+            process.stdin.close()
     logger.debug("A notebook server ended: process %d", process.pid)

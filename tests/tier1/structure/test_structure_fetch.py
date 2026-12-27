@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import shutil
 import socket
 import threading
 from collections.abc import Iterator
@@ -164,6 +165,18 @@ def test_ver116_e_an_entry_opm_lacks_is_said_to_be_perhaps_no_membrane_protein(
     with databank(monkeypatch), pytest.raises(FetchError, match=r"membrane proteins.*RCSB"):
         fetch_structure("1UBQ", tmp_path, source="opm")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_ver116_e_a_mirror_in_a_folder_gives_its_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A file:// answer promises no length, and the fetch ended in a traceback once it was read.
+    mirror = tmp_path / "mirror"
+    mirror.mkdir()
+    shutil.copyfile(DEPOSITED_CIF, mirror / "2WCD.cif.gz")
+    monkeypatch.setenv(STRUCTURE_SERVER_VARIABLE, mirror.as_uri())
+    fetched = fetch_structure("2WCD", tmp_path / "inputs")
+    assert fetched.read_bytes() == DEPOSITED_CIF.read_bytes()
 
 
 def test_ver116_e_a_closed_port_is_said_to_give_no_answer(

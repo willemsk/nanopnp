@@ -321,6 +321,10 @@ async function openNotebook(workbench: WorkbenchApi, group: string): Promise<voi
       return;
     }
     const address = await notebookAddress(workbench, root, file, wait);
+    if (tab.closed) {
+      workbench.notify(`The notebook's tab was closed before Marimo started. ${file} is saved. Open it again.`);
+      return;
+    }
     // Marimo's page is another program's: it is given no handle on this one.
     tab.opener = null;
     tab.location.href = address;

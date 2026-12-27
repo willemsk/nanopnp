@@ -70,7 +70,8 @@ is explained in place of the molecule. *Save prepared structure* stays in view b
 
 In a file from OPM, `z = 0` is the centre of the membrane. **Prepare structure** keeps that place:
 *Centre, z* shows the height at which the protein then sits. Type a height to set your own, or empty
-the box to return to the file's. OPM's `+z` need not be your *cis* side, so check which end is *cis*.
+the box to return to the file's. If your study's membrane is not centred at `z = 0`, a warning says so.
+OPM's `+z` need not be your *cis* side, so check which end is *cis*.
 A file counts as OPM's when its name ends in `.opm.pdb.gz`, as the download's does.
 
 *Chains* lists the chains of your original file. A prepared file names each chain by a single

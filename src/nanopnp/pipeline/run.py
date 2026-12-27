@@ -143,6 +143,7 @@ __all__ = [
     "held_corrections",
     "input_files",
     "keyed_walk",
+    "moved_from",
     "offered",
     "open_run",
     "read_run",
@@ -640,18 +641,7 @@ def read_run(
         source, manifest_document=manifest_document, record_document=record_document
     )
     root = _project_of(source) if project is None else project.resolve()
-    earlier = (
-        []
-        if root is None
-        else earlier_projects(
-            root,
-            source,
-            written=Path(record.directory),
-            store=record.store,
-            base=recorded_base(manifest.inputs),
-            files=recorded_files(manifest.inputs),
-        )
-    )
+    earlier = [] if root is None else moved_from(root, source, manifest, record)
     return RecordedRun(
         directory=source,
         document=_moved_case(
@@ -731,6 +721,26 @@ def _project_of(directory: Path) -> Path | None:
     return None if found is None else found.resolve()
 
 
+def moved_from(project: Path, directory: Path, manifest: Manifest, record: RunRecord) -> list[Path]:
+    """Return the folders under which a run's case may name the inputs of its moved ``project``.
+
+    None where the run stands in the project where its record was written: its case names each
+    input in its place, one of another project included, and an export names its copies anew.
+    """
+    written = Path(record.directory)
+    here = directory.resolve()
+    if here.is_relative_to(project) and written.resolve() == here:
+        return []
+    return earlier_projects(
+        project,
+        directory,
+        written=written,
+        store=record.store,
+        base=recorded_base(manifest.inputs),
+        files=recorded_files(manifest.inputs),
+    )
+
+
 def earlier_projects(
     project: Path,
     directory: Path,
@@ -771,14 +781,18 @@ def earlier_projects(
             behind.append(Path(*written.parts[: -len(inside)]))
     if store is not None and Path(store).name == STORE_FOLDER:
         behind.append(Path(store).parent)
+    of_case: Path | None = None
     if base is not None:
         # A study's own folder, or that of a sweep, whose points are read beside its base case.
         if base.name == item_folder("study"):
-            behind.append(base.parent)
+            of_case = base.parent
         elif base.parent.name == SWEEPS_FOLDER:
-            behind.append(base.parents[1])
+            of_case = base.parents[1]
+    if of_case is not None:
+        behind.append(of_case)
     earlier += [each for each in behind if not each.is_dir() or (each / PROJECT_FILENAME).is_file()]
-    for kind in MODEL_KINDS:
+    # Where the case names the project, a model of another folder is another project's.
+    for kind in MODEL_KINDS if of_case is None else ():
         model = files.get(f"models.{kind}")
         if model is not None and in_item_folder(kind, model):
             root = model.parents[2]

@@ -6,8 +6,9 @@ import csv
 import json
 import logging
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -157,7 +158,8 @@ class _Map:
     panels: tuple[tuple[MapSide, ...], ...]
     titles: tuple[str, ...]
     label: str
-    scale: MapScale
+    # Worked out only where the map is drawn: a sweep's reads the fields of every point.
+    scale: Callable[[], MapScale]
     window_nm: tuple[float, float, float, float]
     runs: tuple[Path, ...]
     fields: SolutionFields | None = None
@@ -627,7 +629,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
                 per = 100.0 if view == "relative" else factor
                 ends = (group.range[0] * per, group.range[1] * per)
             # The scale the workbench's map takes, so that both show one difference in one range.
-            scale = map_scale(near, (0.0, 0.0), typed=ends, kind=group.scale, centred=True)
+            scale = partial(map_scale, near, (0.0, 0.0), typed=ends, kind=group.scale, centred=True)
             return _Map(
                 arrays,
                 ((side,),),
@@ -664,7 +666,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
             panels,
             titles,
             _axis_label(name, unit),
-            _scale(owner, group, node, both, factor),
+            partial(_scale, owner, group, node, both, factor),
             window,
             runs,
         )
@@ -685,7 +687,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
         ((side,),),
         (run.name,) if len(runs) > 1 else (),
         _axis_label(name, unit),
-        _scale(owner, group, node, shown, factor),
+        partial(_scale, owner, group, node, shown, factor),
         window,
         (run,),
         fields,
@@ -765,12 +767,13 @@ def _drawn(
     sampled = _sampled(owner, group, point)
     width = float(found.export.width_mm if width_mm is None else width_mm)
     if isinstance(sampled, _Map):
+        scale = sampled.scale()
         drawn = map_figure(
             sampled.panels,
             width_mm=width,
             label=sampled.label,
-            cmap=_palette(found, sampled.scale.signed, positive),
-            scale=sampled.scale,
+            cmap=_palette(found, scale.signed, positive),
+            scale=scale,
             titles=sampled.titles,
             window_nm=sampled.window_nm,
         )

@@ -52,6 +52,7 @@ from nanopnp.gui.workbench.suites.molecular import (
     MolecularSide,
 )
 from nanopnp.io.artefact import Artefact
+from nanopnp.io.case import Membrane
 from nanopnp.io.project import INPUTS_FOLDER, Layer
 from nanopnp.io.stamps import Stamped
 from nanopnp.structure.axis import SymmetryGateError
@@ -1194,6 +1195,8 @@ def test_ver116_a_a_save_writes_the_models_chains_as_the_prepared_file_names_the
     raw = MolecularModel(bench.project, FRESH).raw_source()
     assert raw is not None
     assert raw.name == "dimer.cif"
+    # A chain left out has no name in a file that does not hold it.
+    assert MolecularModel(bench.project, FRESH).renamed() == {"A-2": "B", "B": "C"}
 
     # Another file takes the names back, since no character of the prepared file is one of its.
     other = assembly_cif(tmp_path / "other.cif", ("A", "A-2", "B", "B-2"), residues=30)
@@ -1220,9 +1223,33 @@ def test_ver116_a_a_linked_variants_own_chains_follow_its_parents_file(
     models.fork("molecular", FRESH, "apart", {CHAINS: "A,B"})
     own = assembly_cif(tmp_path / "own.cif", names, residues=20)
     bench.set("molecular/apart", "prepare", field=SOURCE, value=str(own))
+    # One refused for another value would select other chains once that value is mended.
+    models.fork("molecular", FRESH, "refused", {CHAINS: "A,B"})
+    refused = bench.project.path("molecular", "refused")
+    written = yaml.safe_load(refused.read_text(encoding="utf-8"))
+    written["structure"]["symmetry"] = {"point_group": ["no group"]}
+    refused.write_text(yaml.safe_dump(written, sort_keys=False), encoding="utf-8")
+    assert MolecularModel(bench.project, "refused").case() is None
+
+    # A variant that cannot be written leaves the model and the others as they were.
+    files = {each: bench.project.path("molecular", each) for each in (FRESH, "part", "refused")}
+    before = {each: path.read_bytes() for each, path in files.items()}
+    replace = Path.replace
+
+    def held(self: Path, target: Path) -> Path:
+        if target == files["refused"]:
+            raise PermissionError(f"{target} is open in another program")
+        return replace(self, target)
+
+    with monkeypatch.context() as busy:
+        busy.setattr(Path, "replace", held)
+        with pytest.raises(PermissionError):
+            bench.set(item, "prepare", action="save-prepared")
+    assert {each: path.read_bytes() for each, path in files.items()} == before
 
     bench.set(item, "prepare", action="save-prepared")
     assert _value(bench.body("part"), CHAINS) == "A,C"
+    assert _value(bench.body("refused"), CHAINS) == "A,C"
     assert _ticked(bench, "molecular/part") == {"A": True, "A-2": False, "B": True, "B-2": False}
     assert _value(bench.body("apart"), CHAINS) == "A,B"
     assert _value(bench.body("follows"), CHAINS) is None
@@ -1371,6 +1398,17 @@ def test_ver116_n_a_file_fetched_from_opm_keeps_its_membranes_place_unless_a_hei
     assert kept != 0.0
     bench.set(item, "prepare", action="save-prepared")
     assert height() == (kept, "file")
+
+    # A study whose membrane is elsewhere would lose the place kept, with nothing said.
+    def warned(centre_z_nm: float) -> list[str]:
+        membrane = Membrane(centre_z_nm=centre_z_nm)
+        with monkeypatch.context() as paired:
+            paired.setattr(MolecularModel, "membrane", lambda _self: (membrane, "tube"))
+            return [said for _, said in model().membrane_warning(Look().text)]
+
+    assert warned(0.0) == []
+    [said] = warned(1.5)
+    assert "OPM" in said and "study tube's membrane is centred at 1.5" in said
 
     typed("prepare.centre", 1.0)
     bench.set(item, "prepare", action="save-prepared")
