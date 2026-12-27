@@ -40,7 +40,8 @@ Line numbers are the reviewed head's. Findings 1 to 14 are the hunt's leads, in 
 - **The verdict of REV-p1058-1** (finding 10). The item keeps the helpers' surveys because the findings did not rise in
   all (52, then 48 and 45). For each plan item they rose, from 1.6 to 1.8 and 2.4, and the item's rule does not say which
   of the two it means. The text gives both. *Recommendation:* keep the practice, because no finding is traced to a survey
-  and the tokens fell by either measure.
+  and the tokens fell by either measure. *Taken* by the carrying session on 27 December 2026, on
+  the author's delegation and open to their change.
 
 ## Checked and found true
 
