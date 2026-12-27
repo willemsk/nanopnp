@@ -62,6 +62,10 @@ tilt, an azimuth, a flip, a centre, or registration residues, *Orientation* turn
 where *Save prepared structure* would place it, before you save; a value the preparation cannot use
 is explained in place of the molecule. *Save prepared structure* stays in view beside *Build*.
 
+*Chains* lists the chains of your original file. A prepared file names each chain by a single
+character, so a copied chain such as `A-2` gets a new name when you save. Its row then also shows the
+name it has in the prepared file, which is the name that the later tools use.
+
 ## Ensemble, protonation, and charge edits
 
 - **Ensemble:** *Trajectory* is a file field (`.dcd`, `.xtc`, `.trr`, `.nc`, or `.ncdf`), copied

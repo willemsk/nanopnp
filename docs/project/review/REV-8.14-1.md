@@ -3,8 +3,8 @@ id: REV-8.14-1
 title: A biological assembly's copied chains do not survive Prepare
 area: structure
 severity: medium
-status: open
-ruling: 'none; found at WP8.14''s plan, whose fetch by PDB ID downloads the deposited entry alone (its D7)'
+status: fixed
+ruling: none; WP8.19's item 21, as recommended
 ---
 
 # REV-8.14-1: a biological assembly's copied chains do not survive Prepare
@@ -27,3 +27,7 @@ gives each chain of a prepared file one character through `structure.ensemble.ch
 export does, and records the map in the preparation's record; the fetch then gains its `--assembly`. Until then
 WP8.14's fetch downloads the deposited entry, which holds the whole pore wherever the pore was deposited whole, as
 2WCD's is. Not a small edit, since the record's format and Prepare's chain list change with it.
+
+*Fixed:* WP8.19's item 21. Where a chain that is kept has a longer name, every protein chain of the source file takes one
+character, and the preparation's record keeps the map. The workbench writes a model's chains as the prepared file names
+them and shows them as the original file does. The fetch's `--assembly` is item 22's.

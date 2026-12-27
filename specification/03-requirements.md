@@ -118,7 +118,8 @@ usage error naming what was tried. A straightest start whose farthest centre lie
 straightness limit does not refuse it: the command warns, naming the distance and the limit, in the
 record's `warnings` and in its text output (§8.2.39 AO4); an axis found from joggled input is warned of the same way (§8.2.55 BE6). The record holds the source's name and SHA-256, the choices, the
 axis in the file's frame, its tilt from z, how it was found (`covariance`, `channel` or `typed`) and the
-registration centroid's distance from it. Text output is a reading of the record, and `--json` is the
+registration centroid's distance from it, and, where the prepared file names its chains anew (§5.3.5), the source's
+name of each. Text output is a reading of the record, and `--json` is the
 record.
 
 NOTE (IF-02, export): `nanopnp stage <name> <case> --export

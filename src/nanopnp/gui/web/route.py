@@ -16,7 +16,7 @@ from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, blocked_by, study_block
 from nanopnp.gui.web.builds import REFUSED, BuiltModel
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.fields import label_of, plain
-from nanopnp.gui.web.molecular import Draft, MolecularModel, pore_atoms, prepare_choices
+from nanopnp.gui.web.molecular import MolecularModel, pore_atoms
 from nanopnp.gui.web.study import (
     StudyModel,
     listed,
@@ -195,7 +195,7 @@ def _upright(model: MolecularModel) -> bool:
     if source is None or not source.is_file():
         return False
     try:
-        chains = prepare_choices(model, Draft(), typed=False)["chains"]
+        chains = model.named_chains().replace("+", ",")
         key = (source, source.stat().st_mtime_ns, chains)
         if key not in _UPRIGHT:
             _UPRIGHT[key] = placement(pore_atoms(source, chains), cis_end="wider").upright

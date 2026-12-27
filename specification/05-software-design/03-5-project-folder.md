@@ -92,6 +92,12 @@ contents and not its path (§5.3.2), so neither choice moves a key. `Project.inp
 project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
 digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
 `<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all, and none over 1 GiB compressed; it fetches no biological assembly (REV-8.14-1).
+A prepared structure (FR-37) names each chain by one character, as a PDB file's chain column holds one (WP8.19;
+REV-8.14-1; VER-116 (a)). Where every chain kept has a name of one character, the names stand. Otherwise each protein chain of the source
+file, those left out included, SHALL take a character of its own in file order, as stage 1's export gives them, and the
+preparation record's `chain_names` gives the source's name by character; a file of more than 62 such chains is refused. A molecular
+model that names a prepared file names its chains, `structure.source.chains`, as that file does. The workbench SHALL write them so in the
+write that names the file, show and tick them by the source file's names, and give them those names again where the model comes to name another file.
 A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
 `models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable

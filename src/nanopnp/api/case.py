@@ -323,6 +323,9 @@ class Case(CaseDocument):
             Keywords of ``orient_pore`` (``chains``, ``cis_end``, ``registration_residues``,
             ``centroid_z_nm``, ``axis``): the structure is oriented first, into ``structures``,
             and the case reads the oriented file.
+        chains
+            The chains the case reads, as the file it reads names them: an oriented file names
+            each of its chains by one character.
         structures
             Where an oriented file is written; the store's ``structures`` directory when ``None``.
         parameters

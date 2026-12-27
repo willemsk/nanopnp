@@ -1139,6 +1139,68 @@ def test_ver116_s_a_marker_picked_names_its_residue_and_charge_edit_shown_takes_
     assert bench.molecular.edit(model)["residue"] == f"{parent_residue(resname)} {number}"
 
 
+CHAINS = "structure.source.chains"
+
+
+def _ticked(bench: Bench, item: str) -> dict[str, bool]:
+    form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
+    (chains,) = [t for s in form["sections"] for t in s["tables"] if t["id"] == "chains"]
+    return {row["id"]: row["pressed"] for row in chains["rows"]}
+
+
+def test_ver116_a_a_save_writes_the_models_chains_as_the_prepared_file_names_them(
+    bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The prepared file names each chain of an assembly by one character. A model left with the
+    # names of the file before it would build other chains, here chain B, which was A-2, for B.
+    from nanopnp.gui.web.route import _upright
+    from nanopnp.structure.orient import angles_of_axis, protein_chains
+    from nanopnp.structure.read import load_universe, select
+    from tests.tier1.structure.test_structure_axis import assembly_cif
+
+    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    source = assembly_cif(tmp_path / "dimer.cif", ("A", "A-2", "B", "B-2"))
+    item = bench.new()
+    bench.set(item, "prepare", field=SOURCE, value=str(source))
+    grouped = {CHAINS: "A+A-2,B+B-2", POINT_GROUP: "C2"}
+    bench.project.models.set_values("molecular", FRESH, grouped)
+
+    bench.set(item, "prepare", action="save-prepared")
+    body = bench.body()
+    prepared = bench.named(_value(body, SOURCE))
+    assert _value(body, CHAINS) == "A+B,C+D"
+    selected = select(load_universe(prepared), selection="protein", chains="A+B,C+D", n=2)
+    assert selected.groups == (("A", "B"), ("C", "D"))
+    assert _upright(MolecularModel(bench.project, FRESH))
+
+    # The form ticks the names of the file a preparation reads, and a tick writes a character.
+    bench.project.models.set_value("molecular", FRESH, CHAINS, "A,B")
+    assert _ticked(bench, item) == {"A": True, "A-2": True, "B": False, "B-2": False}
+    bench.set(item, "prepare", action="chain:B")
+    assert _value(bench.body(), CHAINS) == "A,B,C"
+    assert _ticked(bench, item) == {"A": True, "A-2": True, "B": True, "B-2": False}
+
+    # A second save starts from the original file, with the chains ticked in it, which show no
+    # axis of their own.
+    record = MolecularModel(bench.project, FRESH).record()
+    assert record is not None
+    for field, angle in zip(("tilt", "azimuth"), angles_of_axis(record.axis), strict=True):
+        bench.set(item, "prepare", field=f"prepare.{field}", value=angle)
+    bench.set(item, "prepare", action="save-prepared")
+    body = bench.body()
+    assert _value(body, CHAINS) == "A,B,C"
+    assert bench.named(_value(body, SOURCE)) != prepared
+    assert protein_chains(bench.named(_value(body, SOURCE))) == ("A", "B", "C")
+    raw = MolecularModel(bench.project, FRESH).raw_source()
+    assert raw is not None
+    assert raw.name == "dimer.cif"
+
+    # Another file takes the names back, since no character of the prepared file is one of its.
+    other = assembly_cif(tmp_path / "other.cif", ("A", "A-2", "B", "B-2"), residues=30)
+    bench.set(item, "prepare", field=SOURCE, value=str(other))
+    assert _value(bench.body(), CHAINS) == "A,A-2,B"
+
+
 def _prepare_fields(bench: Bench, item: str) -> dict[str, dict[str, Any]]:
     form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
     return {field["id"]: field for section in form["sections"] for field in section["fields"]}

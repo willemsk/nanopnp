@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import warnings
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -18,9 +19,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from nanopnp.core.errors import ComputedValueError, InvalidValueError, worded
 from nanopnp.core.stages import MissingExtraError
-from nanopnp.io.resolved import parse_chains
+from nanopnp.io.resolved import parse_chain_groups, parse_chains
 from nanopnp.structure import cavity
 from nanopnp.structure.axis import ORIENTATION_LIMIT_DEG, SymmetryGateError
+from nanopnp.structure.ensemble import chain_characters
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -41,6 +43,7 @@ __all__ = [
     "prepared_pore",
     "protein_chains",
     "read_pore",
+    "renamed_chains",
 ]
 
 logger = logging.getLogger(__name__)
@@ -99,6 +102,12 @@ class PreparationRecord(BaseModel):
         description="What the preparation went on despite: the channel's straightness where "
         "over its limit, and a triangulation of joggled input; empty when nothing was.",
     )
+    chain_names: dict[str, str] = Field(
+        default_factory=dict,
+        description="The source file's name of each chain, by the one character that names it in "
+        "the prepared file, a chain that was not kept included; empty where the source's names "
+        "stand.",
+    )
 
     def off_membrane_nm(self, centre_z_nm: float) -> float | None:
         """Return how far the registration centroid lies above the membrane's centre, in nm.
@@ -110,6 +119,17 @@ class PreparationRecord(BaseModel):
             return None
         off = self.centroid_z_nm - centre_z_nm
         return None if abs(off) <= MEMBRANE_OFF_NM else off
+
+
+def renamed_chains(chains: str, names: Mapping[str, str]) -> str:
+    """Return ``source.chains`` with each chain that ``names`` holds called by its value there.
+
+    The groups stay as they are, and so does a chain that ``names`` lacks; ``all`` stays ``all``.
+    """
+    groups = parse_chain_groups(chains)
+    if groups is None or not names:
+        return chains
+    return ",".join("+".join(names.get(chain, chain) for chain in group) for group in groups)
 
 
 def axis_of_angles(tilt_deg: float, azimuth_deg: float) -> tuple[float, float, float]:
@@ -239,7 +259,9 @@ class PoreAtoms:
     """The kept protein of a structure file, read once for a preparation and its placement.
 
     Positions are in ångströms in the file's frame, as float64 copies of the file's float32;
-    ``group`` is the MDAnalysis group they were read from.
+    ``group`` is the MDAnalysis group they were read from. ``chain_ids`` holds the character of
+    each atom's chain in a prepared file, and ``chain_names`` is the
+    :class:`PreparationRecord`'s.
     """
 
     source: Path
@@ -249,6 +271,8 @@ class PoreAtoms:
     calpha_a: np.ndarray
     calpha_resids: np.ndarray
     group: Any
+    chain_ids: tuple[str, ...]
+    chain_names: Mapping[str, str]
 
     @cached_property
     def heavy_a(self) -> np.ndarray:
@@ -288,6 +312,7 @@ class Placement:
     method: Literal["covariance", "channel", "typed"]
     off_axis_nm: float
     warnings: tuple[str, ...]
+    chain_names: Mapping[str, str]
 
     @property
     def upright(self) -> bool:
@@ -307,6 +332,7 @@ class Placement:
             method=self.method,
             off_axis_nm=self.off_axis_nm,
             warnings=self.warnings,
+            chain_names=dict(self.chain_names),
         )
 
 
@@ -351,6 +377,9 @@ def read_pore(source: str | Path, chains: str = "all") -> PoreAtoms:
         MDAnalysis is not installed; the message names the ``structure`` extra.
     InvalidValueError
         A chain is not in the file, or the chains kept hold fewer than 3 C-alpha.
+    EnsembleFormatError
+        A chain kept has a name longer than one character, and the file holds more protein
+        chains than a PDB file has characters for.
     """
     read = _structure_reader("read_pore")
     import numpy as np
@@ -359,16 +388,18 @@ def read_pore(source: str | Path, chains: str = "all") -> PoreAtoms:
     universe = read.load_universe(path)
     protein = universe.select_atoms("protein")
     keys, chain_key = read.chain_keys(protein)
+    present = tuple(dict.fromkeys(keys))
     listed = parse_chains(chains)
     if listed is not None:
-        present = tuple(dict.fromkeys(keys))
         missing_chains = [chain for chain in listed if chain not in present]
         if missing_chains:
             raise InvalidValueError(
                 f"The chains {', '.join(missing_chains)} are not in {path.name}. Its "
                 f"protein holds the chains {', '.join(present)} by {chain_key}."
             )
-        protein = protein[np.isin(np.asarray(keys), np.asarray(listed))]
+        chosen = np.isin(np.asarray(keys), np.asarray(listed))
+        protein = protein[chosen]
+        keys = [key for key, kept in zip(keys, chosen, strict=True) if kept]
     calpha_atoms = protein.select_atoms("name CA")
     if len(calpha_atoms) < 3:
         raise InvalidValueError(
@@ -381,7 +412,20 @@ def read_pore(source: str | Path, chains: str = "all") -> PoreAtoms:
     )
     for array in arrays:
         array.setflags(write=False)
-    return PoreAtoms(path, chains, chain_key, *arrays, group=protein)
+    # A PDB file's chain column holds one character, so longer names, as the copies in a
+    # biological assembly have, are each given one. Every chain of the file is named, so that a
+    # chain left out can still be told by its character.
+    stand = all(len(key) == 1 for key in set(keys))
+    characters = {key: key for key in present} if stand else chain_characters(present)
+    return PoreAtoms(
+        path,
+        chains,
+        chain_key,
+        *arrays,
+        group=protein,
+        chain_ids=tuple(characters[key] for key in keys),
+        chain_names={} if stand else {characters[key]: key for key in present},
+    )
 
 
 def placement(
@@ -460,6 +504,7 @@ def placement(
         method=method,
         off_axis_nm=off_axis,
         warnings=tuple(notes),
+        chain_names=atoms.chain_names,
     )
 
 
@@ -482,7 +527,8 @@ def orient_pore(
     warning is logged where it is more than :data:`OFF_AXIS_WARNING_NM` off, as when a chain
     lacks some of those residues. A :class:`PreparationRecord` is written beside ``out``, at
     ``out.with_suffix(".prepare.json")``. The file is :func:`read_pore`'s atoms moved by
-    :func:`placement`. Returns ``out``.
+    :func:`placement`. Where a chain kept has a name longer than one character, each chain is
+    written under one character, and the record's ``chain_names`` says which. Returns ``out``.
 
     Parameters
     ----------
@@ -509,6 +555,9 @@ def orient_pore(
         ``cis_end`` is neither of its two words, a chain is not in the file, too few C-alpha are
         selected, the axis is a zero vector, or no kept C-alpha lies in the registration
         residues.
+    EnsembleFormatError
+        A chain kept has a name longer than one character, and the file holds more protein
+        chains than a PDB file has characters for.
     ComputedValueError
         No axis can be estimated: none of the three covariance axes gives a channel that
         converges and covers the structure.
@@ -525,7 +574,9 @@ def orient_pore(
     )
     protein = atoms.group
     read_positions = protein.positions.copy()
+    read_chain_ids = protein.chainIDs.copy()
     protein.positions = (atoms.positions_a @ placed.rotation.T + placed.shift_a).astype("float32")
+    protein.chainIDs = list(atoms.chain_ids)
     destination = Path(out)
     try:
         with warnings.catch_warnings():
@@ -534,6 +585,7 @@ def orient_pore(
             protein.write(str(destination))
     finally:
         protein.positions = read_positions
+        protein.chainIDs = read_chain_ids
     record = placed.record(
         SourceFile(
             name=Path(source).name, sha256=hashlib.sha256(Path(source).read_bytes()).hexdigest()
@@ -590,8 +642,9 @@ def prepared_pore(
     """Return ``orient_pore``'s file for these choices, written under ``directory`` once.
 
     The file is named by a digest of the source file's bytes, the choices and the code of this
-    module, of the channel's axis and of the reader, so a changed source or preparation is a new
-    file; it is written whole or not at all, with its ``.prepare.json`` beside it.
+    module, of the channel's axis, of the reader and of the chains' characters, so a changed
+    source or preparation is a new file; it is written whole or not at all, with its
+    ``.prepare.json`` beside it.
     """
     origin = Path(source)
     choices = {
@@ -604,7 +657,7 @@ def prepared_pore(
     digest = hashlib.sha256(origin.read_bytes())
     digest.update(json.dumps(choices, sort_keys=True).encode())
     here = Path(__file__)
-    for code in (here, here.with_name("cavity.py"), here.with_name("read.py")):
+    for code in (here, *(here.with_name(name) for name in ("cavity.py", "read.py", "ensemble.py"))):
         digest.update(code.read_bytes())
     prepared = Path(directory) / f"{origin.name.split('.')[0]}-{digest.hexdigest()[:12]}.pdb"
     if not prepared.is_file():
