@@ -74,7 +74,7 @@ code {
   display: flex;
   align-items: center;
   gap: var(--gap);
-  padding: 0 var(--pad) 0 12px;
+  padding: 0 var(--pad) 0 calc(var(--pad) + 4px);
   min-height: calc(var(--row) + 10px);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
@@ -418,7 +418,7 @@ code {
 /* A choice found by typing: its box, and the list's button beside it. */
 .np-ComboBox {
   display: flex;
-  gap: 4px;
+  gap: calc(var(--gap) - 2px);
   min-width: 0;
 }
 
@@ -733,7 +733,7 @@ code {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--gap);
 }
 
 .np-Switch-track {
@@ -763,7 +763,7 @@ code {
 .np-StatusLine {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: calc(var(--pad) + 6px);
   padding: 0 var(--gap);
   min-height: var(--row);
 }
@@ -1422,7 +1422,7 @@ code {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--pad) calc(var(--pad) + 8px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -1527,7 +1527,7 @@ code {
 .np-Problems li {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
-  column-gap: 6px;
+  column-gap: var(--gap);
 }
 
 .np-ProblemText > * + * {
@@ -1760,7 +1760,7 @@ code {
 
 .np-Field-inline {
   grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
-  column-gap: 24px;
+  column-gap: calc(var(--pad) + 16px);
   align-items: start;
   padding: var(--pad) 0;
   border-bottom: 1px solid var(--line);
@@ -1771,7 +1771,7 @@ code {
 @media (width < 800px) {
   .np-SettingsSection .np-Field-inline {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 6px;
+    row-gap: var(--gap);
   }
 }
 
@@ -1820,7 +1820,7 @@ code {
 .np-ThemeColours {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
-  column-gap: 24px;
+  column-gap: calc(var(--pad) + 16px);
   row-gap: var(--gap);
   grid-auto-flow: row dense;
   align-items: center;
@@ -1983,7 +1983,7 @@ code {
   .np-Multi[data-columns="2"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
+    column-gap: calc(var(--pad) + 4px);
   }
 }
 
@@ -2256,8 +2256,8 @@ code {
 
 .np-DrawerButton + .np-SuitesToolbar {
   border-top: 1px solid var(--line);
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: var(--gap);
+  padding-top: var(--gap);
 }
 
 /* The stacked frame, below 768 px wide (WB-73; WCAG 2.2 1.4.10): one column, the title bar, the suites as a row,
@@ -2877,7 +2877,7 @@ code {
 @container (width >= 400px) {
   .np-FieldHead {
     grid-template-columns: minmax(0, 2fr) minmax(calc(7ch + 18px + 2 * var(--gap) + 1.5em + var(--icon-button)), 3fr);
-    column-gap: 8px;
+    column-gap: var(--pad);
     align-items: center;
   }
 
@@ -3375,7 +3375,7 @@ td > .np-Progress {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  padding: 12px 14px;
+  padding: calc(var(--pad) + 4px) calc(var(--pad) + 6px);
   background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--control-edge);
@@ -3425,7 +3425,7 @@ td > .np-Progress {
 
 .np-RouteText {
   display: grid;
-  gap: 4px;
+  gap: calc(var(--gap) - 2px);
 }
 
 .np-RouteDone {
@@ -3439,22 +3439,21 @@ td > .np-Progress {
 .np-RouteActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--gap);
 }
 
 @media (width < 768px) {
   .np-RouteCard {
     width: min(480px, calc(100vw - 16px));
     max-height: 55vh;
-    gap: 6px;
-    padding: 8px 10px;
+    padding: var(--pad) calc(var(--pad) + 2px);
   }
 
   .np-RouteHead {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 8px;
+    gap: 0 var(--pad);
   }
 }
 
@@ -3469,7 +3468,7 @@ td > .np-Progress {
   }
 
   .np-RouteActions {
-    gap: 4px;
+    gap: calc(var(--gap) - 2px);
   }
 
   .np-RouteActions .np-Button {

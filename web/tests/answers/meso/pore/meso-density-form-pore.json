@@ -357,12 +357,12 @@
     {
      "id": "record-density",
      "title": "Density",
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 11:20:33 UTC"],
+       "lines": ["2026-12-27 06:29:02 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -490,7 +490,7 @@
       {
        "id": "24",
        "label": "structure payload digest",
-       "lines": ["5142b8ba8b822e272f0ce080f8536f7fb1aa6cf3907495e6bc43dc5c2f62255e"],
+       "lines": ["d99a2ab70d0c92ba8662b7dd0f15d3f87eebbf327345afe77924051b0742febc"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -505,12 +505,12 @@
     {
      "id": "record-symmetry",
      "title": "Reduction to (r, z)",
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 11:20:37 UTC"],
+       "lines": ["2026-12-27 06:29:05 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -613,7 +613,7 @@
       {
        "id": "15",
        "label": "source payload digest",
-       "lines": ["389082624e6ce6b8f70012b0d935aeaee4de7518d436992c90bc68e9ffc7bf90"],
+       "lines": ["3c558efd25f0d3faa7b3dda029e74502dd8117f623f5f4a705f1d2e64933d7bd"],
        "fields": [],
        "pressed": null,
        "actions": [],

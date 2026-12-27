@@ -504,7 +504,7 @@ def record_section(stages: Sequence[tuple[str, Sequence[RecordRow]]], look: Look
             FormTable(
                 id=f"record-{stage}",
                 title=STAGE_TITLES.get(stage, stage) if len(stages) > 1 else None,
-                columns=["Figure"],
+                columns=["Value"],
                 rows=[
                     TableRow(id=str(index), label=name, lines=[_recorded(value, unit, look)])
                     for index, (name, value, unit) in enumerate(rows)

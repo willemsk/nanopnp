@@ -188,15 +188,16 @@ test("test_ver102_q_an_action_marked_beside_stands_plain_in_the_footer_after_the
   expect(all(`${FOOTER} button[data-action]`)).toEqual([]);
 });
 
+/** Set the settings' density and spacing, and wait for the page to take them. */
+async function look(density: string, spacing: string): Promise<void> {
+  for (const each of page.answers["frame/settings"] as { id: string; value: unknown }[])
+    if (each.id === "density" || each.id === "spacing") each.value = each.id === "density" ? density : spacing;
+  page.changed("frame:settings");
+  await eventually(() => ({ ...document.documentElement.dataset })).toMatchObject({ density, spacing });
+}
+
 test("test_ver102_q_at_the_densest_look_the_frame_tightens_and_no_control_is_under_24_px", async () => {
   // A row or a gap left in px stays as it is at any density; one tightened too far leaves a target under 24 px.
-  const settings = page.answers["frame/settings"] as { id: string; value: unknown }[];
-  const look = async (density: string, spacing: string): Promise<void> => {
-    for (const each of settings)
-      if (each.id === "density" || each.id === "spacing") each.value = each.id === "density" ? density : spacing;
-    page.changed("frame:settings");
-    await eventually(() => ({ ...document.documentElement.dataset })).toMatchObject({ density, spacing });
-  };
   const small = (within: string): string[] =>
     all(
       `${within} :is(button, [role='tab'], [role='option'], [role='menuitem'], [role='combobox'], input[type='text'])`,
@@ -230,6 +231,43 @@ test("test_ver102_q_at_the_densest_look_the_frame_tightens_and_no_control_is_und
     expect(small("[role='dialog']"), command).toEqual([]);
     await userEvent.keyboard("{Escape}");
     await eventually(() => all("[role='dialog']").length).toBe(0);
+  }
+});
+
+test("test_ver102_q_the_gaps_and_paddings_of_a_bar_a_dialog_and_a_form_tighten_with_the_look", async () => {
+  // Each part stands on a page of its own, so an empty element of its class is read: a length left in px stays as it
+  // is at every look, and nothing says so.
+  const probe = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => probe.remove());
+  const lengths = (part: string): number[] => {
+    probe.className = part;
+    const { rowGap, columnGap, paddingTop, paddingLeft } = getComputedStyle(probe);
+    return [rowGap, columnGap, paddingTop, paddingLeft].map((each) => Number.parseFloat(each) || 0);
+  };
+  const wide: Record<string, number[]> = {
+    "np-TitleBar": [6, 6, 0, 12],
+    "np-StatusLine": [14, 14, 0, 6],
+    "np-Banner": [8, 16, 8, 12],
+    "np-Switch": [6, 6, 0, 0],
+    "np-ComboBox": [4, 4, 0, 0],
+    "np-RouteCard": [6, 6, 12, 14],
+    "np-RouteText": [4, 4, 0, 0],
+    "np-RouteActions": [6, 6, 0, 0],
+  };
+  const narrow: Record<string, number[]> = { "np-RouteCard": [6, 6, 8, 10], "np-RouteHead": [0, 8, 0, 0] };
+  const read = (parts: Record<string, number[]>) =>
+    Object.fromEntries(Object.keys(parts).map((part) => [part, lengths(part)]));
+  for (const [px, parts] of [
+    [1280, wide],
+    [700, narrow],
+  ] as const) {
+    await window_.viewport(px, 800);
+    await look("medium", "default");
+    expect(read(parts)).toEqual(parts);
+    await look("compact", "tight");
+    for (const [part, found] of Object.entries(read(parts)))
+      for (const [at, length] of found.entries())
+        if (parts[part][at] > 0) expect(length, `${part}, its length ${at}`).toBeLessThan(parts[part][at]);
   }
 });
 

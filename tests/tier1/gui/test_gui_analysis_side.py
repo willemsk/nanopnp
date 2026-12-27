@@ -1636,6 +1636,20 @@ def test_ver112_h_each_write_of_the_tree_undone_and_redone_restores_the_file_byt
     assert bench.file.read_bytes() == after
 
 
+def test_ver112_h_no_action_of_the_tree_asks_first_as_undo_takes_each_back(bench: Bench) -> None:
+    bench.side.probe(bench.context(), bench.root, 0.5, 1.0)
+    tree = bench.side.tree(bench.context())
+    assert isinstance(tree, dict)
+    actions = [
+        action
+        for branch in tree["branches"]
+        for node in branch["nodes"]
+        for action in node.get("actions", [])
+    ]
+    assert sum(action["id"] == "delete" for action in actions) > 3
+    assert {action.get("confirm") for action in actions} == {None}
+
+
 def _drawn(bench: Bench) -> dict[str, Call]:
     # What the page may keep open of the results: the tree and each kind of view, and one form.
     side, group = bench.side, "analysis/groups:map/potential"

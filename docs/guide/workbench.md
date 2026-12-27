@@ -258,9 +258,10 @@ without them if you have removed them in Settings since. Until you remove them, 
 the runs under *Study x, deleted*, and no new study can take the name.
 
 Because every edit can be undone, the workbench no longer asks before a field's reset, *Reset* in
-the changed values, *Stop exposing*, *Remove variable*, *Remove axis*, or *Discard edit*. *Cancel
-all*, *Reset layout*, and *Quit* still ask first; turn off *Ask before resetting or quitting* in
-Settings to skip those questions too. Deleting a model or a study always asks.
+the changed values, *Stop exposing*, *Remove variable*, *Remove axis*, *Discard edit*, or *Delete*
+in Analysis' tree of results. *Cancel all*, *Reset layout*, and *Quit* still ask first; turn off
+*Ask before resetting or quitting* in Settings to skip those questions too. Deleting a model or a
+study always asks.
 
 Keep these limits in mind:
 

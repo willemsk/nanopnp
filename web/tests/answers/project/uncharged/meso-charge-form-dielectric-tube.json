@@ -322,12 +322,12 @@
     {
      "id": "record-charge",
      "title": null,
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-26 11:58:18 UTC"],
+       "lines": ["2026-12-27 06:30:43 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

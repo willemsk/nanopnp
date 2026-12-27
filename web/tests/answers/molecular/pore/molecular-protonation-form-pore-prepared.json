@@ -394,12 +394,12 @@
     {
      "id": "record-protonation",
      "title": null,
-     "columns": ["Figure"],
+     "columns": ["Value"],
      "rows": [
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 14:50:51 UTC"],
+       "lines": ["2026-12-27 06:29:25 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

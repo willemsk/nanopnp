@@ -116,7 +116,7 @@ const RULES = `
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 0;
   border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
 }
-.np-views-sheet tr.np-views-group button::before, .np-views-sheet .np-views-opens::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.1s; }
+.np-views-sheet tr.np-views-group button::before, .np-views-sheet .np-views-opens::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform var(--motion-fast) var(--ease); }
 .np-views-sheet tr.np-views-group button[aria-expanded="true"]::before,
 .np-views-sheet .np-views-opens[aria-expanded="true"]::before { transform: rotate(90deg); }
 /* The name gives way to the columns beside it, down to a few words, before the table scrolls. */
