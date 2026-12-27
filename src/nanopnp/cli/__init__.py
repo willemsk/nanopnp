@@ -74,7 +74,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             if rule:
                 print(f"nanopnp {args.command}: rule {', '.join(rule)}", file=sys.stderr)
         else:
-            print(f"nanopnp {args.command}: {error}", file=sys.stderr)
+            # Ctrl-C raises an exception with no words of its own.
+            words = str(error) or (
+                "The command was interrupted." if isinstance(error, KeyboardInterrupt) else ""
+            )
+            print(f"nanopnp {args.command}: {words}", file=sys.stderr)
             if code == EXIT_UNEXPECTED:
                 print(
                     f"nanopnp {args.command}: The error {type(error).__name__} is unexpected. "
