@@ -1032,7 +1032,7 @@ class MolecularSide:
 
     def _chain(self, context: Context, model: MolecularModel, chain: str) -> None:
         self._writable(model)
-        held = _chains_of(model)
+        held = model.source_chains()
         if "+" in held:
             raise InvalidValueError(GROUPED_HELD, case_paths=(CHAINS,))
         named = [] if held == "all" else [c.strip() for c in held.split(",")]
@@ -1045,7 +1045,9 @@ class MolecularSide:
         # A chain named that the file's list lacks stays named, after the file's own.
         ordered = [*(c for c in found if c in chosen), *(c for c in chosen if c not in found)]
         # Every chain is the default, which a fork over a source that names some holds itself.
-        values = {} if whole else {CHAINS: ",".join(ordered)}
+        source = model.source()
+        kept = ",".join(ordered) if source is None else model.chains_in(source, ",".join(ordered))
+        values = {} if whole else {CHAINS: kept}
         model.project.models.set_values(
             "molecular", model.name, values, defaults=(CHAINS,) if whole else ()
         )
@@ -1165,7 +1167,9 @@ class MolecularSide:
         self._writable(model, source=True)
         path = model.project.inputs.path_for("molecular", copied)
         if group is None:
-            model.project.models.set_value("molecular", model.name, SOURCE, path)
+            model.project.models.set_values(
+                "molecular", model.name, {SOURCE: path, **_chains_as(model, copied)}
+            )
         else:
             # The first file and its point group form a case only together: one write.
             model.project.models.set_values(
@@ -1180,7 +1184,9 @@ class MolecularSide:
         self._writable(model)
         written = save_prepared(model, draft(model))
         path = model.project.inputs.path_for("molecular", written)
-        model.project.models.set_value("molecular", model.name, SOURCE, path)
+        model.project.models.set_values(
+            "molecular", model.name, {SOURCE: path, **_chains_as(model, written)}
+        )
         model.dismiss()
         file_changed(context, TOPIC)
         self._build(context, MolecularModel(model.project, model.name, model.queue), "structure")
@@ -1666,12 +1672,18 @@ class _Form:
         model = self.model
         held = self.held()
         found = model.chains() if self.structure else ()
-        chosen = _chains_of(model)
+        chosen = model.source_chains()
         named = (
             set(found)
             if chosen == "all"
             else {c.strip() for c in chosen.replace("+", ",").split(",")}
         )
+        source = model.source() if self.structure else None
+        renamed = {
+            chain: here
+            for chain in found
+            if source is not None and (here := model.chains_in(source, chain)) != chain
+        }
         # A row toggles one chain, which would break a group apart.
         toggles = held or (GROUPED_HELD if "+" in chosen else None)
         chains = FormTable(
@@ -1682,6 +1694,9 @@ class _Form:
                 TableRow(
                     id=chain,
                     label=chain,
+                    lines=[f"Chain {renamed[chain]} of the prepared file"]
+                    if chain in renamed
+                    else [],
                     pressed=chain in named,
                     actions=[Action(id=f"chain:{chain}", label=f"Use chain {chain}", held=toggles)],
                 )
@@ -2266,6 +2281,12 @@ def _empty() -> dict[str, Any]:
     return {"metadata": {"version": "1.4"}, "root": {"kind": "root", "children": []}}
 
 
+def _chains_as(model: MolecularModel, file: Path) -> dict[str, str]:
+    # The model's chains as the file it comes to name calls them, where it names any.
+    chains = model.chains_in(file)
+    return {} if chains == "all" else {CHAINS: chains}
+
+
 def _empty_model(model: MolecularModel) -> bool:
     # A model whose file loads and names neither a structure nor a PQR file.
     return model.case() is not None and not model.has_structure() and model.pqr() is None
@@ -2325,11 +2346,6 @@ def _value_of(body: object, path: str) -> object:
             return None
         cursor = cursor[part]
     return cursor
-
-
-def _chains_of(model: MolecularModel) -> str:
-    case = model.case()
-    return "all" if case is None or case.structure is None else str(case.structure.source.chains)
 
 
 def _suite_tools() -> tuple[Tool, ...]:

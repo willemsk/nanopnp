@@ -30,7 +30,7 @@ from nanopnp.pipeline.run import (
 from nanopnp.validation.errors import error_classes
 from tests.gui.gui_server import require_front_end
 from tests.tier1.api.test_project_results import _Solved, solved
-from tests.tier1.structure.test_structure_axis import _tilted_ring_pdb
+from tests.tier1.structure.test_structure_axis import _tilted_ring_pdb, assembly_cif
 
 __all__ = ["solved"]  # a fixture, shared with this module
 
@@ -304,6 +304,22 @@ def test_prepare_writes_the_oriented_pore_and_its_record(
     assert record["method"] == "covariance"
     # The ring is turned 160 degrees about (1, 1, 0): its axis lies 20 degrees from the file's z.
     assert abs(record["tilt_deg"] - 20.0) < 0.5
+
+
+def test_prepare_says_which_character_each_renamed_chain_has(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A case reads the prepared file by its new names, so a renaming left unsaid picks the wrong
+    # chains without a word.
+    pytest.importorskip("MDAnalysis")
+    source = assembly_cif(tmp_path / "dimer.cif", ("A", "A-2", "B"))
+    out = tmp_path / "oriented.pdb"
+    assert main(["prepare", str(source), "--cis-end", "wider", "--out", str(out)]) == EXIT_OK
+    said = [line.split() for line in capsys.readouterr().out.splitlines()]
+    assert [line[1:] for line in said if line[0] == "chain"] == [
+        ["B", "is", "the", "source's", "A-2"],
+        ["C", "is", "the", "source's", "B"],
+    ]
 
 
 @pytest.mark.parametrize("command", [["geometry", "cylinder"], ["mesh"]])

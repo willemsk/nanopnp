@@ -26,6 +26,7 @@ from nanopnp.structure.orient import (
     prepared_pore,
     protein_chains,
     read_pore,
+    renamed_chains,
 )
 from nanopnp.structure.protonated import parent_residue
 
@@ -303,13 +304,7 @@ class MolecularModel(BuiltModel):
     def record(self) -> PreparationRecord | None:
         """Return the record of the preparation that wrote the model's file, or None."""
         source = self.source()
-        if source is None:
-            return None
-        beside = source.with_suffix(".prepare.json")
-        try:
-            return PreparationRecord.model_validate_json(beside.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
+        return None if source is None else _record_beside(source)
 
     def raw_source(self) -> Path | None:
         """Return the file a preparation reads: the one a prepared file was made from, else it."""
@@ -318,6 +313,33 @@ class MolecularModel(BuiltModel):
             return source
         original = source.with_name(record.source.name)
         return original if original.is_file() else source
+
+    def named_chains(self) -> str:
+        """Return the chains the model keeps, as its case names them: ``all``, or a list."""
+        case = self.case()
+        return "all" if case is None or case.structure is None else case.structure.source.chains
+
+    def source_chains(self) -> str:
+        """Return the chains the model keeps, as the file a preparation reads names them."""
+        names = self._chain_names(self.source())
+        return renamed_chains(self.named_chains(), names)
+
+    def chains_in(self, file: Path, chains: str | None = None) -> str:
+        """Return ``chains``, or the chains the model keeps, as ``file`` names them.
+
+        ``chains`` are named as the file a preparation reads names them, and so is the answer
+        unless ``file`` was prepared from that one under other names.
+        """
+        characters = {name: each for each, name in self._chain_names(file).items()}
+        return renamed_chains(self.source_chains() if chains is None else chains, characters)
+
+    def _chain_names(self, file: Path | None) -> Mapping[str, str]:
+        # The names in the file a preparation reads, by the characters of one prepared from it.
+        raw = self.raw_source()
+        if file is None or raw is None or file == raw:
+            return {}
+        record = _record_beside(file)
+        return {} if record is None or record.source.name != raw.name else record.chain_names
 
     def chains(self) -> tuple[str, ...]:
         """Return the protein chains of the file a preparation reads; none where it reads none.
@@ -580,15 +602,11 @@ def prepare_choices(model: MolecularModel, held: Draft, *, typed: bool) -> dict[
     InvalidValueError
         If the registration residues are not two whole numbers, as ``164:186``.
     """
-    case = model.case()
-    chains = "all"
-    if case is not None and case.structure is not None:
-        chains = str(case.structure.source.chains).replace("+", ",")
     axis = None
     if typed and held.tilt is not None:
         axis = axis_of_angles(float(held.tilt), float(held.azimuth or 0.0))
     return {
-        "chains": chains,
+        "chains": model.source_chains().replace("+", ","),
         "cis_end": held.cis_end,
         "registration_residues": _registration(held.registration),
         "centroid_z_nm": float(held.centre or 0.0),
@@ -662,7 +680,8 @@ def draft_placement(
 def save_prepared(model: MolecularModel, held: Draft) -> Path:
     """Write the prepared structure into the project's inputs and return it; the draft follows it.
 
-    The caller names the file in the model, ``structure.source.path``.
+    The caller names the file in the model, ``structure.source.path``, and the model's chains as
+    that file does, by :meth:`MolecularModel.chains_in`.
 
     Raises
     ------
@@ -693,6 +712,14 @@ def edit_text(entry: object) -> str:
         if key != "residue"
     )
     return f"{entry.get('residue', '?')}: {rest}"
+
+
+def _record_beside(file: Path) -> PreparationRecord | None:
+    beside = file.with_suffix(".prepare.json")
+    try:
+        return PreparationRecord.model_validate_json(beside.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def _value_of(body: object, path: str) -> object:

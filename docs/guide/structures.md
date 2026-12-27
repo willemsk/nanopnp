@@ -147,6 +147,12 @@ shifts a registration residue centroid to `z = 0`, and saves a `<output>.prepare
 recording the input digest and every alignment decision. See `examples/06-pdb-to-mesh/prepare.py`
 for a worked example on ClyA (PDB `2WCD`).
 
+A PDB file names a chain by a single character. A biological assembly's file often uses longer names
+for its copied chains, such as `A-2`. When a chain you keep has such a name, `nanopnp prepare` gives
+every chain of the file its own character, prints each chain that it renamed, and records the
+original names under `chain_names` in the sidecar. Your case reads the prepared file, so write
+`structure.source.chains` with the prepared file's characters. The workbench does this for you.
+
 To see where a preparation would place a structure without writing a file, read the protein once
 with `nanopnp.structure.orient.read_pore(path, chains)` and pass it to
 `nanopnp.structure.orient.placement(atoms, cis_end="wider")`. The result holds the rotation and

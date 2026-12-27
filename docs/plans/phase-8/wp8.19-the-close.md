@@ -642,7 +642,7 @@ without a root are under `src/nanopnp/`.
   **Executor:** np-builder, lane B
 - [x] 20. Join lanes A and B (D14); done when both lanes' commits are on the branch and it lands.
   **Executor:** main
-- [ ] 21. `structure/orient.py:orient_pore` and `PreparationRecord.chain_names`; `gui/web/molecular.py`
+- [x] 21. `structure/orient.py:orient_pore` and `PreparationRecord.chain_names`; `gui/web/molecular.py`
   (`prepare_choices`, the chain list) and `gui/workbench/suites/molecular.py` (`_save_prepared`, `_chain`,
   `_chains_of`, `_source`); `cli/building.py:_prepare`: one character a chain, the map in the record and the model's
   `chains` in the file's names, with §5.3.5 and the guide's page on structures (D8; REV-8.14-1); done when
@@ -770,7 +770,7 @@ without a root are under `src/nanopnp/`.
   the knowledge notes with their log entries (OPM's files and frame; what
   the close measured), `docs/plans/phase-8/current.md` and the hand-off (D13); done when the land's push gate
   passes. **Executor:** main
-  - Part 1's lanes left these lines for the changelog note:
+  - Part 1's items 5 to 26 left these lines for the changelog note:
     - `nanopnp reproduce` forgives a stage key that only a library revision counter moved, and reports the counter's
       two values; `--strict-environment` refuses it.
     - An unnamed surface and an unnamed curve of one number are read as `surface-<n>` and `curve-<n>`, and a case that
@@ -786,6 +786,8 @@ without a root are under `src/nanopnp/`.
     - `read_run`, `open_run` and `Session.read` take `project=`.
     - A run that asks for an output only a sweep gives is refused before its first stage.
     - *Open in Marimo* answers before its server stands, and a killed workbench leaves no notebook server behind.
+    - A prepared file keeps every chain of a biological assembly, each under one character; its record's `chain_names`
+      holds the original names, and the workbench writes a model's `chains` to match.
 
 ### Verification
 

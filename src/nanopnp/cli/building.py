@@ -127,6 +127,7 @@ def _mesh(args: argparse.Namespace) -> int:
 
 def _prepare(args: argparse.Namespace) -> int:
     from nanopnp.core.stages import MissingExtraError
+    from nanopnp.io.resolved import parse_chains
     from nanopnp.structure.orient import orient_pore
 
     out = _destination(args, ".pdb")
@@ -154,6 +155,12 @@ def _prepare(args: argparse.Namespace) -> int:
         f"cis end   the {payload['cis_end']} one, now +z",
         f"centroid  {payload['off_axis_nm']:.3f} nm from the axis, at z = "
         f"{payload['centroid_z_nm']:g} nm",
+    ]
+    kept = parse_chains(payload["chains"])
+    lines += [
+        f"chain     {here} is the source's {there or 'chain with no name'}"
+        for here, there in payload["chain_names"].items()
+        if here != there and (kept is None or there in kept)
     ]
     lines += [f"warning   {line}" for line in payload["warnings"]]
     _emit(payload, lines, as_json=args.json)

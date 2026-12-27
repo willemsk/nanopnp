@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -317,6 +318,22 @@ def _tilted_ring_pdb(path: Path, *, n: int = 8, residues: int = 40) -> None:
     path.write_text("\n".join([*lines, "END", ""]))
 
 
+def assembly_cif(path: Path, names: Sequence[str], *, residues: int = 40) -> Path:
+    # The tilted ring as an mmCIF file whose chains carry the names given, as the file of a
+    # biological assembly names its copies.
+    import gemmi
+
+    ring = path.with_suffix(".pdb")
+    _tilted_ring_pdb(ring, n=len(names), residues=residues)
+    structure = gemmi.read_structure(str(ring))
+    ring.unlink()
+    for chain, name in zip(structure[0], names, strict=True):
+        chain.name = name
+    structure.setup_entities()
+    structure.make_mmcif_document().write_file(str(path))
+    return path
+
+
 @pytest.mark.parametrize("cis_end", ["wider", "narrower"])
 def test_orient_pore_puts_a_tilted_ring_on_z_with_the_named_end_cis(
     cis_end: str, tmp_path: Path
@@ -434,6 +451,57 @@ def test_prepared_pore_is_keyed_by_the_source_and_the_choices(tmp_path: Path) ->
         for path in (tmp_path / "kept").glob("ring-*.pdb")
         for name in (path.name, path.with_suffix(".prepare.json").name)
     )
+
+
+COPIES = ("A", "A-2", "B", "B-2", "C", "C-2", "D", "D-2", "E")
+
+
+def test_ver116_a_prepare_keeps_every_chain_of_an_assembly_under_one_character(
+    tmp_path: Path,
+) -> None:
+    # A PDB file's chain column holds one character: copies written under their own names read
+    # back as one chain, and stage 1 finds no ring.
+    pytest.importorskip("MDAnalysis")
+    from nanopnp.structure.orient import (
+        PreparationRecord,
+        orient_pore,
+        protein_chains,
+        renamed_chains,
+    )
+
+    def record_of(written: Path) -> PreparationRecord:
+        beside = written.with_suffix(".prepare.json")
+        return PreparationRecord.model_validate_json(beside.read_text(encoding="utf-8"))
+
+    source = assembly_cif(tmp_path / "assembly.cif", COPIES)
+    assert protein_chains(source) == COPIES
+    whole = orient_pore(source, cis_end="wider", out=tmp_path / "whole.pdb")
+    names = record_of(whole).chain_names
+    assert protein_chains(whole) == tuple("ABCDEFGHI")
+    assert tuple(names[each] for each in protein_chains(whole)) == COPIES
+    assert renamed_chains("A+B,C+Z", names) == "A+A-2,B+Z"
+    assert renamed_chains("all", names) == "all"
+
+    # A chain left out keeps its character in the map, so that it can be asked for again. Two
+    # chains of a ring show no axis of their own.
+    axis = record_of(whole).axis
+    part = orient_pore(
+        source, chains="B-2,B", cis_end="wider", axis=axis, out=tmp_path / "part.pdb"
+    )
+    assert protein_chains(part) == ("C", "D")
+    assert record_of(part).chain_names == names
+
+    # Names of one character stand, whatever the chains left out are called.
+    plain = orient_pore(
+        source, chains="B,C", cis_end="wider", axis=axis, out=tmp_path / "plain.pdb"
+    )
+    assert protein_chains(plain) == ("B", "C")
+    assert record_of(plain).chain_names == {}
+
+    # A record written before the map was kept still reads.
+    older = json.loads(plain.with_suffix(".prepare.json").read_text(encoding="utf-8"))
+    del older["chain_names"]
+    assert PreparationRecord.model_validate(older).chain_names == {}
 
 
 GROUP_UNITS = 8
