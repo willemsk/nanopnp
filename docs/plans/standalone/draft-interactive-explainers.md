@@ -1,8 +1,8 @@
 # Interactive explainers in the documentation
 
-**Status: drafted and ruled, 27 December 2026; no number and no pull request of its own yet.** Written at `232a981db`,
-which stands on Phase 8's unmerged close. The author answered fourteen questions on that day ([Rulings](#rulings)).
-Next: `/np-plan new` opens the draft pull request that names the package, and this file takes that name, the rulings'
+**Status: drafted and ruled, 27 December 2026; no number and no pull request of its own yet.** Written on 27 December
+2026, before Phase 8's close had merged. The author answered fourteen questions on that day ([Rulings](#rulings)). Next:
+`/np-plan new` opens the draft pull request that names the package, and this file takes that name, the rulings'
 identifiers and the specification amendments listed under *Scope*.
 
 This plan has no phase plan above it. `SPECIFICATION.md` governs, and identifiers here are pointers into it. Nothing in
@@ -25,9 +25,8 @@ is added.
 against that. The pinned results may lag behind the program; the label and the check show it. About a third of the
 combinations fail a check, and the page says so.
 
-**Your call.** Should the program still get a switch for diffusion that no page offers? *Recommendation:* no, because it
-would most likely lead only to failed runs. Is a check at each phase's end, with the refresh left to you, what you
-meant? *Recommendation:* yes.
+**Your call.** Nothing is open. You ruled that diffusion gets no switch, and that each phase's close checks the pinned
+results and leaves a refresh to you (rulings 13 and 14).
 
 ## The request
 
