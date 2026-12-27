@@ -1,7 +1,7 @@
 // VER-102 (t) and (u), on the page's side: the undo and redo of a value typed in Physics' form, by their keys, the
 // *Edit* menu and the palette, the notice that says each, and a reset that writes at once.
 
-import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
+import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
@@ -176,6 +176,25 @@ test("test_ver102_t_ctrl_z_in_a_box_whose_text_was_committed_undoes_the_edit", a
   await page.quiet();
   expect(written("frame/undo").length).toBe(1);
   await userEvent.keyboard("{Escape}");
+});
+
+test("test_ver102_t_on_macos_option_and_an_arrow_move_the_caret_of_a_box_whose_text_was_committed", async () => {
+  // There the chord moves the caret by a word: taken by *Back*, it left the form that was being typed in.
+  const [suite, tool] = [page.state().suite, page.state().tool];
+  expect(page.state().trail).toBeGreaterThan(0);
+  await userEvent.fill(await found<HTMLInputElement>(`${BOX} input`), "305.25");
+  await userEvent.keyboard("{Enter}");
+  await eventually(history).toEqual({ undo: LABEL, redo: null });
+  await page.quiet();
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  onTestFinished(() => platform.mockRestore());
+  await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+  await page.quiet();
+  expect([page.state().suite, page.state().tool]).toEqual([suite, tool]);
+  // Elsewhere the chord is *Back*'s, as it is on every platform.
+  leave();
+  await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+  await eventually(() => [page.state().suite, page.state().tool]).not.toEqual([suite, tool]);
 });
 
 test("test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_its_field", {

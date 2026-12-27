@@ -418,6 +418,21 @@ test("test_ver102_o_a_note_that_comes_back_with_the_same_words_is_said_again", a
   expect(heard).toEqual([words, "", words]);
 });
 
+test("test_ver102_o_a_note_that_comes_back_after_a_refused_read_of_the_form_is_said_again", async () => {
+  const words = "Note: Counted. The count is 7 nm.";
+  await counted("The count is 7 nm.");
+  await eventually(said).toBe(words);
+  const form = page.answers[FORM];
+  page.answers[FORM] = () => {
+    throw { refusal: "The form cannot be read." };
+  };
+  page.changed("panes:form");
+  await eventually(said).toBe("");
+  page.answers[FORM] = form;
+  page.changed("panes:form");
+  await eventually(said).toBe(words);
+});
+
 test("test_ver102_o_the_status_does_not_keep_a_note_of_another_tool_or_item", async () => {
   await counted("The count is 7 nm.");
   await eventually(said).toContain("7 nm");

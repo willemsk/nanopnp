@@ -213,6 +213,8 @@ function useNotesSaid(found: ReturnType<typeof useToolForm>, of: string): void {
     if (found === null) return;
     if (found.refusal !== null) {
       unsay();
+      // What the status said is gone from the pane with the form, and is said again as it comes back.
+      for (const key of last.current.keys) seen.current?.notes.delete(key);
       return;
     }
     const notes = notesOf(found.form);

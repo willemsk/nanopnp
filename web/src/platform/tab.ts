@@ -2,6 +2,8 @@
 // keeps and a new tab does not share, but which a browser copies into a duplicated tab, or one the page opens. So a mark
 // stands beside it while its page lives: a page that finds the mark set at its load is a copy, and takes an id of its
 // own. A page that ended unheard, by a crash or the browser's discarding it, left its mark and is taken for a copy too.
+// One case is not told apart: a tab duplicated while it shows another site has no page of the workbench alive to mark it,
+// so where both tabs then go back to the workbench they share the id.
 
 const ID = "nanopnp/workbench/tab";
 const MARK = "nanopnp/workbench/tab-live";

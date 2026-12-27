@@ -3314,6 +3314,13 @@ code {
   white-space: pre-wrap;
 }
 
+/* Where the box cannot grow with its lines, it scrolls to them. */
+@supports not (field-sizing: content) {
+  .np-Text > .np-Input.np-List {
+    overflow: auto;
+  }
+}
+
 /* A running entry's bar under its name. */
 td > .np-Progress {
   max-width: 320px;

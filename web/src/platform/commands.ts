@@ -62,12 +62,17 @@ function typing(target: EventTarget | null): boolean {
 // itself, as a field's once its *Reset* hides, has no text of its own to undo, so that Ctrl+Z there takes back the reset.
 let typedIn: { box: EventTarget | null } | null = null;
 
+/** Whether the page runs on macOS, where Option and an arrow move a text box's caret. */
+export const onMac = (): boolean => /Mac|iPhone|iPad/.test(navigator.platform);
+
 /**
- * Whether a key event in a box that takes typed text, typed in and not yet committed, is a chord of a command marked
- * `outsideText`, left to the box.
+ * Whether a key event in a box that takes typed text is a chord left to the box: one of a command marked `outsideText`,
+ * while what is typed there is not yet committed, and on macOS Option alone with an arrow always.
  */
 function leftToText(event: KeyboardEvent): boolean {
-  if (event.target !== typedIn?.box || !typing(event.target)) return false;
+  if (!typing(event.target)) return false;
+  if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.startsWith("Arrow") && onMac()) return true;
+  if (event.target !== typedIn?.box) return false;
   const stroke = CommandRegistry.keystrokeForKeydownEvent(event);
   return registry.keyBindings.some(
     (binding) => binding.keys[0] === stroke && owners.get(binding.command)?.command.outsideText === true,
