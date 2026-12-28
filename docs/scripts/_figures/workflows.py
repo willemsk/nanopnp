@@ -254,9 +254,10 @@ def sweep_waves(p: Palette) -> Figure:
     grid.set_xticks(
         range(len(_BIASES_V)), [f"{v * 1000:+g}".replace("-", "\N{MINUS SIGN}") for v in _BIASES_V]
     )
-    grid.set_yticks(range(len(_SALTS_M)), [f"{c:g} M" for c in _SALTS_M])
+    grid.set_yticks(range(len(_SALTS_M)), [f"{c:g}" for c in _SALTS_M])
     grid.tick_params(length=0, pad=6)
-    grid.set_xlabel("bias (mV)")
+    grid.set_xlabel("bias, mV")
+    grid.set_ylabel("salt, M")
     # One edge is shown failing: its child starts cold.
     failed, child = (3, 0), (3, 1)
     edges = [(points[q.parent].coordinates, q.coordinates) for q in points if q.parent is not None]

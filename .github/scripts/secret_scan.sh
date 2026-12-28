@@ -61,7 +61,7 @@ case $status in
 
 Betterleaks found what looks like a secret, printed above with its value redacted.
 - A real one: take it out of the change. If a commit already holds it, rewrite that commit before any
-  push. If it was ever pushed, revoke it first (SECURITY.md, "If a secret leaks").
+  push. If it was ever pushed, revoke it first (SECURITY.md, "Leaked secrets").
 - Not a secret: add an exception to .github/betterleaks.toml, as its header says.
 TEXT
         ;;

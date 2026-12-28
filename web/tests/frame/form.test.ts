@@ -1,8 +1,9 @@
-// VER-102 (j), (l) to (p) and (s), on the page's side: a served form's parts, what it writes, its actions, its file
+// VER-102 (j), (l) to (p), (s) and (aa), on the page's side: a served form's parts, what it writes, its actions, its file
 // field and its notes said, and its table's groups, over the fixture plugin `panes`'s recorded forms.
 
 import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
+import { onceReleased } from "../../src/frame/pointer";
 import { aim, focus, frames, press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { PATIENCE_MS } from "../patience";
@@ -176,6 +177,60 @@ test("test_ver102_aa_a_form_read_again_under_a_press_moves_nothing_until_the_rel
   ]);
   await eventually(() => line()?.textContent).toBe("Default 1 nm");
   expect(pick().getBoundingClientRect().top).toBeGreaterThan(before);
+});
+
+test("test_ver102_aa_a_refusal_under_a_press_moves_nothing_until_the_release", async () => {
+  // The refusal's line stands above the button pressed, so drawn at once it pushed the button from under the pointer.
+  const pick = (): HTMLElement => part("[data-table='rows'] [aria-pressed]");
+  const refused = (): string | undefined => one("panes.count").querySelector(".np-Refusal")?.textContent ?? undefined;
+  page.answers["write/panes/set"] = (values: Record<string, unknown>) => {
+    if (values.field === "panes.count") throw { refusal: "A count is not negative." };
+    return null;
+  };
+  await focus(() => one("panes.count", "input"));
+  await userEvent.fill(one("panes.count", "input"), "-5");
+  const at = await aim(pick);
+  const before = pick().getBoundingClientRect().top;
+  await commands.mouse([{ do: "move", ...at }, { do: "down" }]);
+  await eventually(() => page.writes.length).toBe(1);
+  await page.quiet();
+  expect(refused()).toBeUndefined();
+  expect(pick().getBoundingClientRect().top).toBe(before);
+  await commands.mouse([{ do: "up" }]);
+  await eventually(() => page.writes.map((each) => each.values.action ?? each.values.field)).toEqual([
+    "panes.count",
+    "pick:one",
+  ]);
+  await eventually(refused).toBe("A count is not negative.");
+  expect(one<HTMLInputElement>("panes.count", "input").value).toBe("-5");
+  expect(pick().getBoundingClientRect().top).toBeGreaterThan(before);
+});
+
+test("test_ver102_aa_a_press_that_opens_a_menu_or_ends_without_a_mouse_leaves_no_form_held", async () => {
+  // A form held for a release that never comes shows old values until the next click.
+  const drawn: string[] = [];
+  const say = (type: string, init: PointerEventInit): void => {
+    window.dispatchEvent(new PointerEvent(type, { pointerId: 9, bubbles: true, ...init }));
+  };
+  say("pointerdown", { button: 2, pointerType: "mouse" });
+  onceReleased(() => drawn.push("another button"));
+  expect(drawn).toEqual(["another button"]);
+  say("pointerdown", { button: 0, pointerType: "mouse" });
+  onceReleased(() => drawn.push("a menu"));
+  expect(drawn).toHaveLength(1);
+  say("contextmenu", {});
+  await eventually(() => drawn).toEqual(["another button", "a menu"]);
+  // A finger's click comes in a task after its release: what is read between the two waits for it.
+  say("pointerdown", { button: 0, pointerType: "touch" });
+  say("pointerup", { button: 0, pointerType: "touch" });
+  await new Promise((done) => {
+    const between = new MessageChannel();
+    between.port1.onmessage = done;
+    between.port2.postMessage(null);
+  });
+  onceReleased(() => drawn.push("a finger"));
+  expect(drawn).toHaveLength(2);
+  await eventually(() => drawn).toEqual(["another button", "a menu", "a finger"]);
 });
 
 test("test_ver125_m_a_number_typed_alone_is_sent_with_the_unit_its_box_reads_it_in", async () => {

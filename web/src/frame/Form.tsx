@@ -40,6 +40,7 @@ import { Info } from "./Info";
 import { Icon } from "./icons";
 import { Sentence } from "./Math";
 import { PendingButton } from "./PendingButton";
+import { onceReleased } from "./pointer";
 import { store } from "./store";
 import { Marked } from "./Term";
 
@@ -887,6 +888,7 @@ export function FieldRow({
     setTone(field.tone);
     setRefusedHere(false);
   }, [field.refusal, field.tone, valueKey]);
+  // A refusal is a line under the control, so each change of it here waits for the release of a pointer that is down.
   const run = (work: () => void | Promise<void>): Promise<void> => {
     const sentAt = shownKey.current;
     const committed = commands.committing();
@@ -897,15 +899,19 @@ export function FieldRow({
         // Taken before a read showed it: the next value read is this write's.
         if (shownKey.current === sentAt) wroteAt.current = sentAt;
         committed();
-        setRefusal(null);
-        setRefusedHere(false);
-        setSending((n) => n - 1);
+        onceReleased(() => {
+          setRefusal(null);
+          setRefusedHere(false);
+          setSending((n) => n - 1);
+        });
       })
       .catch((error: unknown) => {
-        setRefusal(refusalOf(error));
-        setTone("blocks");
-        setRefusedHere(true);
-        setSending((n) => n - 1);
+        onceReleased(() => {
+          setRefusal(refusalOf(error));
+          setTone("blocks");
+          setRefusedHere(true);
+          setSending((n) => n - 1);
+        });
       });
   };
   // A default in its control's own words: a switch's on or off, a range's two ends, a multiple choice's labels, an
@@ -987,16 +993,20 @@ export function FieldRow({
           inputId={boxId}
           keep={keep}
           commit={(value) => void run(() => field.set?.(value))}
-          kept={() => {
-            setRefusal(field.refusal ?? null);
-            setTone(field.tone);
-            setRefusedHere(false);
-          }}
-          refuse={(reason) => {
-            setRefusal(reason);
-            setTone("blocks");
-            setRefusedHere(false);
-          }}
+          kept={() =>
+            onceReleased(() => {
+              setRefusal(field.refusal ?? null);
+              setTone(field.tone);
+              setRefusedHere(false);
+            })
+          }
+          refuse={(reason) =>
+            onceReleased(() => {
+              setRefusal(reason);
+              setTone("blocks");
+              setRefusedHere(false);
+            })
+          }
           described={described}
         />
       )}

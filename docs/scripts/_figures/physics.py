@@ -58,11 +58,23 @@ def _held(low: float, high: float, per_pt: float) -> _Scale:
 
 
 def _chosen(
-    low: float, high: float, per_pt: float, apart_pt: float, *, across: bool = False
+    low: float,
+    high: float,
+    per_pt: float,
+    apart_pt: float,
+    *,
+    across: bool = False,
+    fitted: bool = False,
 ) -> _Scale:
-    """Return an axis whose range is the figure's, so that it ends at round values."""
+    """Return an axis whose range is the figure's, so that it ends at round values.
+
+    ``per_pt`` is a unit's points at the panel's limits. Where the panel is ``fitted``, its limits
+    are the data's and become the ends, which leaves a unit fewer.
+    """
     length = (high - low) * per_pt
     ends, values, parts = opened(low, high, length, apart=apart_pt, divided=DIVIDED_PT)
+    if fitted:
+        per_pt = length / (ends[1] - ends[0])
     ticks, labels = capped(values, ends, per_pt, SMALL, across=across)
     return _Scale(ticks, labels, minor(parts, ticks))
 
@@ -91,7 +103,7 @@ def _spanned(
     """Frame a panel of curves: ``x`` is what they cover, and ``y`` their least and greatest."""
     ax.set_xlim(*x)
     ax.set_ylim(*y)
-    up = _chosen(*y, _per_pt(ax, across=False), apart_pt)
+    up = _chosen(*y, _per_pt(ax, across=False), apart_pt, fitted=True)
     ax.set_ylim(up.ticks[0], up.ticks[-1])
     _framed(ax, _held(*x, _per_pt(ax, across=True)), up, offset_pt=offset_pt)
 
