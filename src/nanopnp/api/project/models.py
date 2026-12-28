@@ -386,7 +386,7 @@ class ProjectModels:
         """
         declared = declaration(model)
         location = self._folder.path("physics", name)
-        held = _body(location)
+        held = upgraded_model("physics", _body(location))
         own = dict(leaves(read_model_file("physics", location, rebase=False).body))
         wanted: dict[str, FieldValue | None] = {"physics.model": model}
         for record in SWITCHES:
@@ -718,7 +718,8 @@ class ProjectModels:
         found: dict[tuple[ModelKind, str], Mapping[str, Any]] = {(kind, name): layer}
         for fork in forks:
             beside = self._folder.path(kind, fork)
-            found[kind, fork] = merge_layers([layer, _own_layer(_body(beside), beside)])
+            held = upgraded_model(kind, _body(beside))
+            found[kind, fork] = merge_layers([layer, _own_layer(held, beside)])
         return found
 
     def unused(self) -> tuple[tuple[ModelKind, str], ...]:
@@ -915,7 +916,8 @@ class ProjectModels:
     ) -> dict[str, Any]:
         # The model's file, or ``body`` in its place, with the values set and nothing written. A
         # linked variant keeps no value equal to its source's.
-        body = _body(self._folder.path(kind, name)) if body is None else body
+        if body is None:
+            body = upgraded_model(kind, _body(self._folder.path(kind, name)))
         resets = tuple(resets)
         defaults = (*defaults, *resets)
         for path in (*values, *defaults):
@@ -1111,7 +1113,7 @@ class ProjectModels:
         folder.free_name(kind, name)
         self._held(kind, source)
         body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
-        held = _body(folder.path(kind, source))
+        held = upgraded_model(kind, _body(folder.path(kind, source)))
         if _linked(held):
             own = _without_header(held)
             if "exposes" in held:
@@ -1176,7 +1178,7 @@ class ProjectModels:
         self._held(kind, name)
         folder = self._folder
         location = folder.path(kind, name)
-        body = _body(location)
+        body = upgraded_model(kind, _body(location))
         if not _linked(body):
             raise ProjectError(
                 f"{kind} {name!r} is no fork. Only a fork sends its values back to its source."
@@ -1189,7 +1191,7 @@ class ProjectModels:
         own = _without_header(body)
         if not own:
             return SentBack()
-        held = _body(beside)
+        held = upgraded_model(kind, _body(beside))
         merged = {**held, **merge_layers([_without_header(held), own])}
         exposed_values(kind, merged, str(beside))
         self._check_forks(kind, source, merged)

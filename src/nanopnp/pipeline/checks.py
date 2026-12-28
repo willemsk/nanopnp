@@ -50,7 +50,7 @@ from nanopnp.physics.interface import LADDER_STRATEGY, PhysicsModel
 from nanopnp.physics.registry import MODELS, TERMS, TERMS_PATH, composed, declaration
 from nanopnp.physics.stabilisation import STABILISATIONS, inf_sup_problem
 from nanopnp.physics.steric import STERIC_MODELS
-from nanopnp.pipeline.reservoirs import check_reservoirs
+from nanopnp.pipeline.reservoirs import check_reservoirs, check_reversal
 from nanopnp.post.definitions import DefinitionError, field_names
 from nanopnp.post.export import field_keys
 from nanopnp.post.outputs import OUTPUTS, provided, record_keys
@@ -425,6 +425,7 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
     if document.numerics.continuation == LADDER_STRATEGY:
         _check_ladder_can_honour(document)
     _check_outputs(document)
+    check_reversal(document)
     return mesh
 
 

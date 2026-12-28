@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.physics.registry import transport_model
-from nanopnp.post.qoi import extract, indicator_currents, total_current
+from nanopnp.post.qoi import extract, indicator_currents, total_current, unresolved
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Mapping
@@ -188,13 +188,14 @@ class _Currents:
         self.indicator = extraction.indicator
         self.last: ModelSolution = extraction.solution
         self.last_V = extraction.bias_V
+        self.resolved = True
 
     def __call__(self, bias_V: float) -> float:
         self.last = self.solver.solve(bias_V, self.last)
         self.last_V = bias_V
-        value = total_current(
-            indicator_currents(self.last, self.extraction.measures, self.indicator)
-        )
+        carried = indicator_currents(self.last, self.extraction.measures, self.indicator)
+        value = total_current(carried)
+        self.resolved = self.resolved and not unresolved(carried)
         logger.info("current at %+.6e V: %+.6e A", bias_V, value)
         return value
 
@@ -236,10 +237,13 @@ def reversal_potential(extraction: Extraction) -> Mapping[str, Canonicalisable]:
 def slope_conductance(extraction: Extraction) -> Mapping[str, Canonicalisable]:
     """Return ``G_d``, the central slope of the current at the run's cis-referenced bias.
 
-    It is None, with nothing solved, where no term drives a current between equal reservoirs.
+    Between equal reservoirs it is None, with nothing solved, where no term drives a current, and
+    None without migration where either side's total is not resolved.
     """
     currents = _Currents(extraction)
-    if currents.solver.reservoir_ratio is None and transport_model(extraction.solution).undriven:
+    model = transport_model(extraction.solution)
+    equal = currents.solver.reservoir_ratio is None
+    if equal and model.undriven:
         return {"slope_conductance_S": None, "slope_step_V": SLOPE_STEP_V}
     start = extraction.solution
 
@@ -250,7 +254,9 @@ def slope_conductance(extraction: Extraction) -> Mapping[str, Canonicalisable]:
         currents.checked()
         return value
 
+    slope = central_slope(side, extraction.bias_V, SLOPE_STEP_V)
+    noise = equal and not model.migration and not currents.resolved
     return {
-        "slope_conductance_S": central_slope(side, extraction.bias_V, SLOPE_STEP_V),
+        "slope_conductance_S": None if noise else slope,
         "slope_step_V": SLOPE_STEP_V,
     }

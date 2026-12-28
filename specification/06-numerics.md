@@ -655,8 +655,13 @@ NOTE (NUM-27, migration off; PHY-22; RUL-0.1127-8; VER-133): where NUM-26's NOTE
 the transport number and the conductance SHALL be `null` at every bias, the slope conductance `null` with nothing
 solved, and a sweep SHALL give a note in place of the rectification ratio of a pair with such a member. Where another
 term does drive a current, `t₊` and the chord conductance SHALL be `null` where `|I| ≤ 10⁻³ Σ_i |I_i|`, the floor of
-the NOTE below. A sweep SHALL give a note and no ratio for any pair with a member whose total is under that floor, with
-migration or without, since the ratio is then one of two unresolved totals.
+the NOTE below, and the slope conductance where either of its two solves is under it. A sweep SHALL give a note and no
+ratio for any pair with a member whose total is under that floor, with migration or without, since the ratio is then
+one of two unresolved totals; `post/qoi.py` `rectification` SHALL refuse both kinds of pair. Between unequal
+reservoirs, a case with migration off and no other term in force that NUM-26's NOTE counts as driving SHALL be refused
+where it asks for a reversal potential or a crossing. The bias then reaches the ions through the flow alone, by the
+body force on the charge that diffusion separates: on the pore of `test_without_migration.py`, 0.15 M against 0.3 M,
+300 mV moved the total by 1.5 × 10⁻⁵ of itself, and by round-off without the flow.
 
 NOTE (NUM-27, unequal reservoirs; FR-48, PHY-09; RUL-7.10-3): where the reservoirs differ, the current at
 `V_bias = 0` is the junction's and the electrodes', not round-off, so the zero-bias NOTE above does not apply

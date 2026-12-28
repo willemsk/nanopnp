@@ -153,6 +153,7 @@ def test_ver133_the_equations_with_migration_on_are_those_written_before_the_spl
     assert found[NERNST_PLANCK].equation == FLUX_AS_WRITTEN[model]
     assert (found[NERNST_PLANCK].notes, found[corrections].notes) == NOTES_AS_WRITTEN[model]
     assert found[NERNST_PLANCK].joined[0].name == MIGRATION
+    assert found[NERNST_PLANCK].declared.part == "Diffusion"
 
     off = _equations(model, migration=False)
     assert r"\nabla \phi" not in off[NERNST_PLANCK].equation
@@ -223,6 +224,23 @@ def test_ver133_an_earlier_documents_list_of_terms_reads_as_naming_migration_too
         path.write_text(yaml.safe_dump(body), encoding="utf-8")
         found.append(read_model_file("physics", path).body)
     assert found[0] == found[1]
+
+
+def test_ver133_a_reversal_potential_that_no_bias_reaches_is_refused_before_the_solve() -> None:
+    def between(**away: str) -> None:
+        text = _case(False).replace("outputs: [current]", "outputs: [reversal_potential]")
+        for old, new in away.items():
+            assert old in text
+            text = text.replace(old, new)
+        body = yaml.safe_load(text)
+        body["electrolyte"]["trans_concentration_M"] = 0.3
+        body["electrolyte"]["corrections"] = {"permittivity": {"model": "willems2020_nacl"}}
+        resolve(loads_case(yaml.safe_dump(body)))
+
+    with pytest.raises(CaseValidationError, match="no bias brings the current"):
+        between()
+    between(**{"migration: false": "migration: true"})
+    between(**{"migration: false": "migration: false, dielectric_gradient_forces: true"})
 
 
 @pytest.mark.parametrize("model", ["pb", "pb-linear", "poisson"])

@@ -648,7 +648,13 @@ def report_clamp_activations(solution: ModelSolution, measures: Measures) -> int
 
 
 def rectification(forward: QuantitiesOfInterest, reverse: QuantitiesOfInterest) -> float:
-    """Return the rectification ratio of a matched pair of opposite biases."""
+    """Return the rectification ratio of a matched pair of opposite biases.
+
+    Raises
+    ------
+    ComputedValueError
+        If either total is round-off or too small beside the species currents to resolve.
+    """
     if not forward.bias_V > 0.0:
         raise InvalidValueError(
             f"The biases are forward={forward.bias_V} V and reverse={reverse.bias_V} V. "
@@ -661,4 +667,14 @@ def rectification(forward: QuantitiesOfInterest, reverse: QuantitiesOfInterest) 
             f"The biases are {forward.bias_V} V and {reverse.bias_V} V. A rectification ratio "
             "compares opposite biases."
         )
+    for point in (forward, reverse):
+        # A transport number is None under a bias only where nothing drives the current or its
+        # total is unresolved.
+        if point.transport_number is None or unresolved(point.currents_A):
+            raise ComputedValueError(
+                f"The current at {point.bias_V} V is {point.current_A:.3e} A. It is round-off, or "
+                "too small beside the currents of the ions to resolve, so a rectification ratio "
+                "of it means nothing.",
+                rule=("NUM-27",),
+            )
     return rectification_ratio(forward.current_A, reverse.current_A)

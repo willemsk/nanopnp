@@ -105,7 +105,11 @@ records it as a deviation.
   very high. If the solve stops at its iteration limit, raise `numerics.nonlinear.max_iter`.
 - **Currents:** Between equal reservoirs nothing then drives an ion, so every current is numerical
   noise at any bias. `nanopnp` reports no conductance, transport number, or rectification ratio for
-  such a run.
+  such a run. The exceptions are `physics.dielectric_gradient_forces: true` and a term from an
+  extension package. Either can still drive a current, so `nanopnp` checks that current and reports
+  these quantities where it can resolve them.
+- **Reversal potential:** `reversal_potential` and `reversal_crossing` are rejected unless one of
+  those two exceptions applies, because no bias then brings the current to zero.
 - **Models:** `epnp-ns`, `pnp-ns`, and `pnp` accept this setting. The electrostatic models (`pb`,
   `pb-linear`, and `poisson`) solve no ion flux and reject it.
 

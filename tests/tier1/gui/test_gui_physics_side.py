@@ -1599,6 +1599,9 @@ def test_ver129_a_a_model_of_one_field_offers_no_chip_to_press(bench: Bench) -> 
     assert len(switches) == len(MOVED)
     for chip in (*placed.values(), *out.values(), *switches):
         assert chip["state"] == "fixed" and chip["why"] and chip["write"] is None
+    # A switch held on where no ion is solved would read as ions that drift.
+    _, migration = _switches(_scene(bench))["physics.migration"]
+    assert "has no Nernst\N{EN DASH}Planck equation" in migration["why"]
 
 
 @pytest.mark.usefixtures("isolated")

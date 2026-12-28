@@ -284,7 +284,7 @@ class ProjectStudies:
             raise ProjectError(
                 f"{path} is the study file's own. It is not a value to set.", case_paths=(path,)
             )
-        body = _body(self._folder.path("study", name))
+        body = upgraded(_body(self._folder.path("study", name)))
         if path.startswith("models.") and value is not None:
             kind = next((k for k in MODEL_KINDS if f"models.{k}" == path), None)
             if kind is None:
@@ -353,7 +353,7 @@ class ProjectStudies:
             raise ProjectError(
                 f"{variable} takes a value or an expression, not both. Give one of the two."
             )
-        body = _body(self._folder.path("study", name))
+        body = upgraded(_body(self._folder.path("study", name)))
         defined = body.get("variables")
         block: dict[str, Any] = dict(defined) if isinstance(defined, dict) else {}
         if value is None and expression is None:

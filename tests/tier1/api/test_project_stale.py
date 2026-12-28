@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import shutil
 import sys
@@ -22,8 +23,10 @@ from nanopnp.api.session import Session
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
+from nanopnp.io.artefact import CASE_SCHEMA
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.case_paths import input_paths, schema_default
+from nanopnp.io.manifest import Manifest
 from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelKind, read_model_file
 from nanopnp.io.stamps import Stamped
 from nanopnp.io.store import Store
@@ -222,6 +225,26 @@ def test_ver126_i_a_study_stands_at_the_newest_run_of_its_case_and_inputs_as_the
     location = project.root / SET
     text = location.read_text("utf-8")
     location.write_text(text + "# corrected\n", "utf-8")
+    assert project.runs.standing(TUBE) is None
+
+
+def test_ver133_a_study_stands_at_a_run_whose_case_was_recorded_under_an_earlier_identifier(
+    copied: Solved,
+) -> None:
+    # The identifier is in the case's hash, so every finished study would read as never run.
+    project, run = copied.project, copied.project.root / copied.runs["own"]
+    manifest = Manifest.from_document(json.loads((run / "manifest.json").read_text("utf-8")))
+    before = dataclasses.replace(
+        manifest,
+        case_text=manifest.case_text.replace(CASE_SCHEMA, "nanopnp/case/v0.8"),
+        case_hash="0" * 64,
+    )
+    assert before.case_text != manifest.case_text
+    before.write(run)
+    record = json.loads((run / "run.json").read_text("utf-8"))
+    (run / "run.json").write_text(json.dumps({**record, "manifest": before.hash}), "utf-8")
+    assert project.runs.standing(TUBE) == run
+    project.studies.set_value(TUBE, SALT, 0.4)
     assert project.runs.standing(TUBE) is None
 
 

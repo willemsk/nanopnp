@@ -489,6 +489,10 @@ class PhysicsModel(BuiltModel):
                 ):
                     # A density no correction moves is constant, whatever the switch says.
                     return f"{name} reads no density correction, so the density is constant."
+                equation = switch_equation(record)
+                if honoured[0] and equation not in {term.name for term in declared.terms}:
+                    # On, yet of an equation the model lacks: "keeps it on" would say it solves it.
+                    return f"{name} has no {equation} equation, so this switch changes nothing."
                 return f"{name} keeps {_label(path).lower()} {state}. It cannot change."
             if len(honoured) > 1 and not self.shown(path):
                 conflict = _conflict_on(record, self)

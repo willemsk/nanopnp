@@ -127,8 +127,22 @@ Override = tuple[FieldValue, FieldValue]
 
 
 def upgraded_model(kind: ModelKind, body: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a model file's mapping as its upgrade to its kind's present identifier."""
-    return upgraded(body, earlier=EARLIER_MODEL_SCHEMAS.get(kind, ()), schema=SCHEMAS[kind])
+    """Return a model file's mapping as its upgrade to its kind's present identifier.
+
+    The values its ``origin`` records, taken under the same identifier, are upgraded with it.
+    """
+    earlier = EARLIER_MODEL_SCHEMAS.get(kind, ())
+    found = upgraded(body, earlier=earlier, schema=SCHEMAS[kind])
+    origin = body.get("origin")
+    if body.get("schema") not in earlier or not isinstance(origin, Mapping):
+        return found
+    values = origin.get("values")
+    if isinstance(values, Mapping):
+        whole = {**values, "schema": body["schema"]}
+        taken = upgraded(whole, earlier=earlier, schema=SCHEMAS[kind])
+        del taken["schema"]
+        found["origin"] = {**origin, "values": taken}
+    return found
 
 
 def owner_of(path: str) -> Kind:
