@@ -61,3 +61,18 @@ Python 3.12:
 - An `attr_list` heading id may begin with a digit, and the table-of-contents slug of all 241
   headings of the bundle was checked against the slug the bundle checker computed (since removed, REV-117), including the
   `_1` suffix of a repeat.
+
+**A figure that moves in a README, 28 December 2026** (WP0.1127 item 25). What GitHub and the browsers do with an SVG
+that a README shows as a picture:
+
+- A file of the repository is sent with `content-security-policy: default-src 'none'; style-src 'unsafe-inline';
+  sandbox`, which names no source for pictures (read from the answer of `raw.githubusercontent.com`). Chromium 1243,
+  Firefox 1572 and WebKit 2388 of Playwright still draw a `data:` picture that such an SVG embeds, and play its CSS
+  animation, when an `<img>` shows it (tried by hand on a local server that sends that header, not on GitHub itself).
+- `@media (prefers-reduced-motion)` inside the SVG follows the system's setting in Chromium
+  (`--force-prefers-reduced-motion`) and Firefox (`ui.prefersReducedMotion`), and not the one that Playwright's
+  `reduced_motion` emulates for the page. WebKit was tried with the emulated one alone, which it ignores too.
+- Where a reader has chosen a theme on GitHub, the script of `<themed-picture>` gives every `<source>` that names that
+  theme in its `media` a query that always holds, and every other one `not all`. The first source of the theme then wins
+  whatever else its `media` asks, such as a width. So the one that suits most readers comes first.
+- A `<picture>` with `loading="lazy"` that the page hides is not fetched, so a site may hold a light and a dark one.

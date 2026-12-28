@@ -28,8 +28,34 @@ workflow with an automated, reproducible open-source pipeline.
 Starting from a protein structure (PDB/mmCIF, optionally with an MD trajectory), an idealised pore
 geometry, or an external mesh, `nanopnp` solves the coupled electrostatics, ion transport, and fluid
 flow equations at steady state on a 2D-axisymmetric finite-element mesh. From a single run, you
-obtain ionic current and conductance, ion selectivity (transport numbers), current rectification,
-electro-osmotic flow rate, and the underlying 2D spatial fields.
+obtain ionic current and conductance, ion selectivity (transport numbers), electro-osmotic flow
+rate, and the underlying 2D spatial fields. A voltage sweep adds current rectification.
+
+The interactive pages of [Explore the model](https://nanopnp.readthedocs.io/en/latest/explore/) show results of `nanopnp` for a real
+pore, ClyA. [The equations at work](https://nanopnp.readthedocs.io/en/latest/explore/equations/)
+shows how the current depends on each part of the model, and
+[Voltage and salt](https://nanopnp.readthedocs.io/en/latest/explore/voltage-and-salt/)
+shows how it depends on the applied voltage and on the salt concentration. The pages run in the
+browser and require neither Python nor an installation.
+
+<p align="center">
+  <a href="https://nanopnp.readthedocs.io/en/latest/explore/voltage-and-salt/">
+    <picture>
+      <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="docs/assets/figures/voltage-sweep-dark.svg" />
+      <source media="(prefers-color-scheme: light) and (min-width: 768px)" srcset="docs/assets/figures/voltage-sweep-light.svg" />
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/voltage-sweep-narrow-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="docs/assets/figures/voltage-sweep-narrow-light.svg" />
+      <img alt="Maps of the Na⁺ and Cl⁻ concentrations, the electric potential and the velocity of the water in a section through a ClyA pore, beside its current–voltage curve, on which a marker moves as the voltage goes from −150 to 150 mV and back" src="docs/assets/figures/voltage-sweep-light.svg" />
+    </picture>
+  </a>
+</p>
+
+The ions, the electric potential and the flow of the water in ClyA, at each voltage of a sweep in
+0.15 M NaCl. The voltage is applied to the trans side, below the membrane, and the cis side above it
+is grounded. A negative current means that positive charge flows towards the trans side.
+**Illustration, not a prediction.** The equations were solved on a coarse mesh, once for each voltage
+shown. [Voltage and salt](https://nanopnp.readthedocs.io/en/latest/explore/voltage-and-salt/)
+states the size of the mesh and its effect on the current.
 
 <table>
   <tr>
@@ -49,11 +75,12 @@ electro-osmotic flow rate, and the underlying 2D spatial fields.
   ([Dolinsky et al. (2004)][dolinsky2004]) and PROPKA ([Olsson et al. (2011)][olsson2011]), smear
   atomic density and fixed charges onto the axisymmetric plane, extract and condition the pore
   contour, and generate a quality-checked finite-element mesh.
-- **Validated physics with modular ablations.** Every ePNP-NS concentration and pore-wall
-  correction (diffusivity, mobility, permittivity, viscosity, density, and steric exclusion) can be
-  toggled independently. All fitted electrolyte parameters live in versioned YAML data files rather
-  than hard-coded formulas, and classical PNP-NS, PNP, Poisson, and Poisson–Boltzmann models are
-  built in.
+- **The complete ePNP-NS model, with a switch for each correction.** The corrections for the salt
+  concentration and for the pore wall (diffusivity, mobility, permittivity, viscosity, and density)
+  and the steric flux can be switched off one by one, as can the migration of the ions in the
+  electric field, their advection by the water, and the flow itself. All fitted electrolyte
+  parameters live in versioned YAML data files rather than hard-coded formulas, and classical
+  PNP-NS, PNP, Poisson, and Poisson–Boltzmann models are built in.
 - **Built-in numerical safeguards.** Two independent routes extract the ionic current and must agree
   before a result is accepted. Mesh quality, fixed-charge conservation, concentration positivity,
   and steric packing limits are gated automatically so invalid runs fail loudly with a clear
@@ -168,13 +195,14 @@ See [`CHANGELOG.md`](CHANGELOG.md) for detailed release notes and
 
 ## Documentation
 
-The documentation site—covering installation, a user guide, worked examples, auto-generated
-CLI/API/case-file references, and the normative physics specification—is built from [`docs/`](docs)
+The documentation site—covering installation, interactive pages on the model, a user guide, worked
+examples, auto-generated CLI/API/case-file references, and the normative physics specification—is built from [`docs/`](docs)
 and hosted at [nanopnp.readthedocs.io](https://nanopnp.readthedocs.io/).
 
 | Resource | Description |
 |---|---|
 | [Getting started](docs/getting-started.md) | Installation, environment checks, and your first simulation |
+| [Explore the model](https://nanopnp.readthedocs.io/en/latest/explore/) | Interactive pages on the model's equations and on the effect of voltage and salt, for a ClyA pore |
 | [User guide](docs/guide/index.md) | Case files, structures, meshes, charges, sweeps, Python API, notebooks, and workbench |
 | [Worked examples](examples/) | Eight runnable examples verified by the test suite |
 | [Interactive notebooks](notebooks/) | Six marimo notebooks walking through geometry, charge, solving, and sweeps |

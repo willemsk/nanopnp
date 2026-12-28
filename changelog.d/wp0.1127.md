@@ -1,6 +1,6 @@
 WP0.1127: interactive explainers in the documentation, and migration as a term with a switch (FR-23, FR-25, FR-40,
 QR-12, QR-13, QR-15; VER-130 to VER-133, new; PHY-04, PHY-22, NUM-24, NUM-26 and VER-46 amended; RUL-0.1127-1 to
-RUL-0.1127-24). The documentation gains two pages that a reader operates. The
+RUL-0.1127-25). The documentation gains two pages that a reader operates. The
 [plan](../docs/plans/standalone/wp0.1127-interactive-explainers.md) records the work.
 
 - **Added**
@@ -8,6 +8,9 @@ RUL-0.1127-24). The documentation gains two pages that a reader operates. The
     parts of the model off, and *Voltage and salt* moves the conditions. Each shows the current, what carries it, and the
     maps of ions, potential and water, from solves made in advance. The numbers are an illustration and not a prediction,
     and each page names its mesh and the version that computed it. A guide says how to add a page.
+  - The README and the documentation's front page show an animated figure of a voltage sweep through ClyA: the maps of the
+    ions, the potential and the water beside the current–voltage curve, one solved voltage at a time. It stands still for
+    a reader who asks for reduced motion.
   - The case key `physics.migration`, true by default. False removes the drift of the ions in the electric field, for
     teaching. It is a deviation in the manifest, the continuation ladder refuses it, and the electrostatic models take it
     true alone. *Equations* in `nanopnp gui` has its switch.
@@ -15,6 +18,8 @@ RUL-0.1127-24). The documentation gains two pages that a reader operates. The
     carries, such as diffusion or migration.
   - A sweep's record of a refused member holds the check, its value and its place, beside the message.
 - **Changed**
+  - The README and the front page name the switches of the model that the program has, and say that the rectification takes
+    a voltage sweep.
   - The schemas are `nanopnp/case/v0.10` and `nanopnp/physics-model/v0.10`. Files under `v0.6` and `v0.8` still read. A
     case's own hash moves once with the identifier. No stored result does, and a state that an earlier version solved
     still opens.

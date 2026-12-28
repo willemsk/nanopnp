@@ -261,7 +261,8 @@ def take(number: str) -> int:
         if before is not None:
             moved = compared(before, {state.id: state for state in index.states})
             print("\n".join(f"  {line}" for line in moved) or "  no state moved by more than 1%")
-    print("Draw the pages' figures again: uv run docs/scripts/figures.py")
+    print("Draw the figures again: uv run docs/scripts/explainers.py fetch, then")
+    print("uv run docs/scripts/figures.py")
     return pages()
 
 

@@ -112,6 +112,17 @@
   text-align: center;
 }
 
+/* The animated figure of the landing page, at the size that its lettering is set for */
+.np-sweep {
+  margin: 1.5rem 0;
+  text-align: center;
+}
+
+.np-sweep img {
+  max-width: 100%;
+  height: auto;
+}
+
 /* Compact metadata pill for example runtime / audience badges */
 .np-badge {
   display: inline-block;

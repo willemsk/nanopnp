@@ -2,7 +2,8 @@
 
 The figures are drawn with the house style of ``nanopnp.plot.style``, and read what they show from
 ``nanopnp`` (correction models, sweep planner, mesh sizes, stage registry) or from a run's
-artefacts kept by ``_figures/make_data.py``. Those of the explainers read ``docs/explainers/``.
+artefacts kept by ``_figures/make_data.py``. Those of the explainers read ``docs/explainers/``, and
+``_figures/sweep.py`` also the maps that ``explainers.py fetch`` downloads, where they are at hand.
 
 Run::
 
@@ -26,7 +27,7 @@ import numpy as np
 
 matplotlib.use("Agg")
 
-from _figures import explainers, geometry, physics, workflows
+from _figures import explainers, geometry, physics, sweep, workflows
 from matplotlib.figure import Figure
 
 from nanopnp.plot.style import PALETTES, Palette, house_style, save_svg
@@ -50,14 +51,22 @@ REGISTRY: dict[str, Callable[[Palette], Figure]] = {
     "workbench-layout": workflows.workbench_layout,
     **explainers.figures(),
 }
+WRITTEN: dict[str, Callable[[Palette, str], str]] = sweep.written()
+"""The figures that write their own SVG, each given the committed one."""
+SLUGS = [*REGISTRY, *WRITTEN]
 
-_IMAGE = re.compile(r'data:image/png;base64,\s*([A-Za-z0-9+/=\s]+?)(?=")')
+_IMAGE = re.compile(r'data:image/(?:png|webp);base64,\s*([A-Za-z0-9+/=\s]+?)(?=")')
 _ID = re.compile(r'(?:id="|url\(#|href="#)([A-Za-z][\w.-]*)')
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
 
 def render(slug: str, palette: Palette, path: Path) -> None:
     """Draw one figure in one theme to ``path``."""
+    if slug in WRITTEN:
+        held = FIGURES_DIR / f"{slug}-{palette.name}.svg"
+        text = held.read_text(encoding="utf-8") if held.is_file() else ""
+        path.write_text(WRITTEN[slug](palette, text), encoding="utf-8", newline="\n")
+        return
     with house_style(palette):
         figure = REGISTRY[slug](palette)
         save_svg(figure, path)
@@ -71,7 +80,7 @@ def _split(svg: str) -> tuple[str, list[float], list[np.ndarray]]:
         np.asarray(Image.open(io.BytesIO(base64.b64decode(data))), dtype=float)
         for data in _IMAGE.findall(svg)
     ]
-    svg = _IMAGE.sub("data:image/png;base64,", svg)
+    svg = _IMAGE.sub("data:image;base64,", svg)
     # Element ids are hashes of the coordinates, so they are renamed in order of appearance.
     names: dict[str, str] = {}
     for name in _ID.findall(svg):
@@ -102,9 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     """Write or verify the generated documentation SVGs."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="fail if a committed SVG is stale")
-    parser.add_argument("--only", action="append", choices=sorted(REGISTRY), help="one figure")
+    parser.add_argument("--only", action="append", choices=sorted(SLUGS), help="one figure")
     args = parser.parse_args(argv)
-    slugs = args.only or list(REGISTRY)
+    slugs = args.only or SLUGS
 
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     stale: list[Path] = []
@@ -123,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
                 ):
                     stale.append(target.relative_to(ROOT))
 
-    wanted = {FIGURES_DIR / f"{slug}-{p.name}.svg" for slug in REGISTRY for p in PALETTES}
+    wanted = {FIGURES_DIR / f"{slug}-{p.name}.svg" for slug in SLUGS for p in PALETTES}
     orphans = sorted(path.relative_to(ROOT) for path in set(FIGURES_DIR.glob("*.svg")) - wanted)
     for path in stale:
         print(f"figures: out of date: {path}", file=sys.stderr)
