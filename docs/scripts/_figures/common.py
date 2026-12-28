@@ -119,17 +119,15 @@ def domain_overview(ax: Axes, palette: Palette, *, pore_scale: float = 0.036) ->
 
     ``pore_scale`` is the drawn size of one nanometre of the pore and membrane.
     """
-    outline = [(r * pore_scale, (z - 3.0) * pore_scale) for r, z in reference_outline()]
+    outline = [(r * pore_scale, z * pore_scale) for r, z in reference_outline()]
     half = HALF_MEMBRANE_NM * pore_scale
     ax.add_patch(Wedge((0, 0), 1.0, -90, 90, facecolor=palette.fluid, edgecolor="none"))
-    inner = [
-        (glyphs.outer_radius(list(reference_outline()), z / pore_scale + 3.0) * pore_scale, z)
-        for z in np.linspace(-half, half, 40)
-    ]
+    seam = glyphs.seam(list(reference_outline()), HALF_MEMBRANE_NM)
+    inner = [(r * pore_scale, z * pore_scale) for r, z in seam]
     edge = float(np.cos(np.arcsin(half)))
     ax.add_patch(
         Polygon(
-            [*inner, (edge, half), (edge, -half)],
+            [*inner, (edge, -half), (edge, half)],
             closed=True,
             facecolor=palette.membrane,
             edgecolor=palette.wall,
