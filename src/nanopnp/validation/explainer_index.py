@@ -317,10 +317,18 @@ class PointRecord(_Strict):
 
 
 class SwitchRecord(_Strict):
-    """One switch by the study's name for it, and the marks of the equations that it moves."""
+    """One switch by the study's name for it, and the marks of the equations that it moves.
+
+    Parameters
+    ----------
+    without
+        What a case holds, by path, with the switch off. On the path of the list of terms it is
+        the list, and two switches off leave what both their lists hold.
+    """
 
     key: str
     marks: list[str]
+    without: dict[str, FieldValue]
 
 
 class MeshCheckRecord(_Strict):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -68,9 +69,13 @@ from nanopnp.validation.explainers import (
 )
 from nanopnp.validation.runs import reopen
 from tests import REPOSITORY
+from tests.conftest import RECORD_ANSWERS
 from tests.tier1.pipeline.test_extensions import _added
 
 STUDIES = REPOSITORY / "docs" / "explainers"
+
+RECORDED = REPOSITORY / "web" / "tests" / "explainers" / "data"
+"""The small study's index and maps, over which the component tests draw the page."""
 
 SET = "willems2020_nacl"
 MOBILITY = "electrolyte.corrections.mobility.concentration"
@@ -412,6 +417,48 @@ def test_ver132_each_map_read_back_is_the_field_of_its_own_state(made: Made) -> 
             total = sum(parts.values())
             largest = max(abs(value) for value in parts.values())
             assert total == pytest.approx(state.currents_A[species], abs=1e-5 * largest)
+
+
+def _outline(held: object) -> object:
+    # A number computed on another machine differs, and so does a digest of its bytes.
+    if isinstance(held, dict):
+        return {key: _outline(value) for key, value in held.items()}
+    if isinstance(held, list):
+        return [_outline(value) for value in held]
+    if isinstance(held, int | float) and not isinstance(held, bool):
+        return "number"
+    digest = isinstance(held, str) and re.search(r"[0-9a-f]{12}", held)
+    return "digest" if digest else held
+
+
+# VER-132 (j) to (n): what the component tests draw is what the exporter writes today.
+def test_ver132_the_component_tests_draw_an_index_of_todays_exporter(
+    made: Made, request: pytest.FixtureRequest
+) -> None:
+    if request.config.getoption(RECORD_ANSWERS) == "explainers":
+        shutil.rmtree(RECORDED, ignore_errors=True)
+        (RECORDED / "maps").mkdir(parents=True)
+        shutil.copy(made.folder / "small.json", RECORDED)
+        for file in made.index.files:
+            shutil.copy(made.folder / "maps" / file.name, RECORDED / "maps")
+    recorded_index = load_index(RECORDED / "small.json")
+    assert {each.name for each in recorded_index.files} == {
+        path.name for path in (RECORDED / "maps").iterdir()
+    }
+    then, now = (
+        each.model_dump(mode="json", by_alias=True) for each in (recorded_index, made.index)
+    )
+    # Which version solved them, and when, is the recording's own.
+    for each in (then, now):
+        del each["computed"]
+    for key in ("switches", "equations", "couplings", "combinations", "presets", "points", "grid"):
+        assert then[key] == now[key], key
+    assert _outline(then) == _outline(now)
+    # What a page copies to reproduce a state: the case's own values with each switch off.
+    for at, switch in enumerate(made.index.switches):
+        key = switch.key
+        path = "physics.terms" if key in made.compiled.study.terms else key
+        assert switch.without == {path: made.compiled.at(0, [key]).assignments[path]}, at
 
 
 # VER-132 (a)

@@ -889,7 +889,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   it needs to start the computation once the part's review has closed (*How the first pinned set is computed*;
   RUL-0.1127-16).
   **Executor:** main
-- [ ] 16. The viewer's host, state, label, table and refusal parts, the tools over the folder and the amended §7.1 and
+- [x] 16. The viewer's host, state, label, table and refusal parts, the tools over the folder and the amended §7.1 and
   §7.6 (D4, D6, D7); done when `web/tests/explainers/host.test.ts` (new) passes, over the index of item 12's small study
   recorded in `web/tests/explainers/data/`. **Executor:** main
 - [ ] 17. The equations part, with the coupled switches read from the index (D2, D12, Q11); done when

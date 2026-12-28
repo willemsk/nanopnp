@@ -518,7 +518,7 @@ if [[ -n $base ]]; then
     # --no-renames: a rename names its source too, so a file moved out of src/ is not prose.
     changed_paths=$({ git diff --name-only --no-renames "$base"; git ls-files --others --exclude-standard; } 2>/dev/null)
     .github/scripts/prose-only.sh <<<"$changed_paths" && docs_only=true
-    grep -qE '^(web/|src/nanopnp/gui/|docs/design/tokens\.css$)' <<<"$changed_paths" || workbench=false
+    grep -qE '^(web/|src/nanopnp/gui/|docs/design/tokens\.css$|docs/javascripts/explainers/)' <<<"$changed_paths" || workbench=false
 fi
 
 if [[ $mode == run ]]; then

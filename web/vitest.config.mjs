@@ -30,9 +30,20 @@ const FILES = [
   ["/plugins/views/molstar/", join(web, "vendor", "molstar")],
   ["/katex/", join(web, "vendor", "katex")],
   ["/tests/answers/", join(web, "tests", "answers")],
+  // The explainers of the documentation, at the places that they have on the site beside one another.
+  ["/javascripts/explainers/", resolve(web, "..", "docs", "javascripts", "explainers")],
+  ["/_generated/explainers/katex/", join(web, "vendor", "katex")],
+  ["/_generated/explainers/maps/", join(web, "tests", "explainers", "data", "maps")],
+  ["/tests/explainers/data/", join(web, "tests", "explainers", "data")],
   ["/tokens.css", resolve(web, "..", "docs", "design", "tokens.css")],
 ];
-const TYPES = { ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2" };
+const TYPES = {
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".woff2": "font/woff2",
+};
 
 const asTheyAre = {
   name: "files-as-they-are",
