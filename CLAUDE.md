@@ -2,8 +2,11 @@
 
 `nanopnp` is an open-source Python reimplementation of the **ePNP-NS** framework for biological
 nanopores (Willems *et al.*, *Nanoscale* **12**, 16775–16795, 2020), replacing a manual COMSOL
-workflow. It solves 2D-axisymmetric steady-state transport across a `structure → mesh → solve →
-analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
+workflow. It is a continuum finite-element electrokinetics solver (Poisson–Nernst–Planck coupled
+with Navier–Stokes) for single-molecule nanopore sensing in artificial lipid bilayers, computing
+ionic conductance, selectivity, electro-osmotic flow, and axial forces from input pore geometries or
+structure files. It solves 2D-axisymmetric steady-state transport across a `structure → mesh →
+solve → analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
 
 ## Before doing anything
 
