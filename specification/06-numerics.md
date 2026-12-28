@@ -560,6 +560,15 @@ difference the term makes SHALL be reported per species as the stabilisation's c
 current, which is NUM-11's "SUPG biases the current quantity of interest" turned into a number from a
 single run rather than from a difference of two.
 
+NOTE (NUM-24, a term's current; FR-23, QR-13; RUL-0.1127-1, RUL-0.1127-8; VER-130): the current that one term of a
+species' flux carries through a section is this form with that term's own contribution to the flux in place of `J_i`:
+diffusion's, migration's, the steric flux's, advection's or a registered term's. The stabilisation's contribution of the
+NOTE above, taken with every term in force because its wind sums their drifts, has a current of its own. The terms'
+currents and the stabilisation's add up to the species' current at every section. That sum alone is conserved: a term's
+own current changes from height to height, so its value is a mean over the band of `ψ`, and a report of it SHALL state the
+band's half-width. Each is evaluated as the product of `ψ`'s coefficients with one vector over `ψ`'s space
+(`post.qoi.term_loads`), by the quadrature rule of the whole flux.
+
 NOTE (NUM-24, a section's band; RUL-8.24-2): the current through a section `z = z₀` is this form with the
 indicator's band at the section, each side of `z₀` the lesser of a tenth of the membrane's span and the distance to
 the nearer face (`post.sections.section_currents`; `RunResult`, `RunData` and `Project.results.section_currents`).

@@ -20,4 +20,6 @@ FESpace: TypeAlias = Any
 
 GridFunction: TypeAlias = Any
 
+Vector: TypeAlias = Any
+
 Option: TypeAlias = Any

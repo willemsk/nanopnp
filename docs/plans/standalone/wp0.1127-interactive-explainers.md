@@ -1,6 +1,6 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: part 1 being built, 27 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+**Status: part 2 being built, 28 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
 decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
 same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
@@ -708,7 +708,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   main
 - [x] 6. Close part 1 (D9), its *Equations* screen rendered for the design digest that item 19 publishes (Q7); done when
   it lands and its pull request is open. **Executor:** main
-- [ ] 7. `post/qoi.py`: one vector for each species and flux term (D3), with NUM-24's NOTE on a term's current, and the
+- [x] 7. `post/qoi.py`: one vector for each species and flux term (D3), with NUM-24's NOTE on a term's current, and the
   solved `epnp-ns` pore of VER-130 (a) as a fixture of its test; done when `tests/tier2/numerics/test_current_routes.py`
   passes. **Executor:** main
 - [ ] 8. `post/indicator.py` and `post/sections.py`: `ψ` in the lumen, for the exporter alone, and currents by term, off
