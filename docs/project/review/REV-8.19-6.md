@@ -4,7 +4,7 @@ title: Through Vulkan on a Tesla T4, the browser takes the molecule's graphics c
 area: interface
 severity: low
 status: deferred
-ruling: 'none; found by the card''s two runs at WP8.19''s item 50. Deferred to the project''s re-plan by WP8.19''s build on 27 December 2026, under the author''s delegation and open to their change'
+ruling: 'none; found by the card''s two runs at WP8.19''s item 50. Deferred to the project''s re-plan by WP8.19''s build on 27 December 2026, under the author''s delegation and open to their change; placed by RUL-p1144-11, 28 December 2026: the standalone polish package of the review items with no owning phase'
 ---
 
 # REV-8.19-6: through Vulkan on a Tesla T4, the browser takes the molecule's graphics context

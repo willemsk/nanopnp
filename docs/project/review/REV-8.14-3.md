@@ -4,7 +4,7 @@ title: The layer list takes much of the form's height for what it holds
 area: interface
 severity: low
 status: deferred
-ruling: 'none; the author''s pin on WP8.14''s round 3, the card layered: looked into later. Deferred to the project''s re-plan (RUL-8.19-4)'
+ruling: 'none; the author''s pin on WP8.14''s round 3, the card layered: looked into later. Deferred to the project''s re-plan (RUL-8.19-4); placed by RUL-p1144-11, 28 December 2026: the standalone polish package of the review items with no owning phase'
 ---
 
 # REV-8.14-3: the layer list takes much of the form's height for what it holds

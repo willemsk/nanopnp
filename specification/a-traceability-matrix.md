@@ -71,6 +71,12 @@ needed.
 | FR-48 | VER-95 (the reversal potential searched on one run and read from a sweep against Planck's junction and the electrodes' term; the slope conductance against a sweep's members), with `tests/tier2/numerics/test_ladder.py` (the ladder's top with unequal reservoirs against a cold solve) and `tests/tier1/sweep/test_reversal_search.py` (the search, the slope and the crossing), from WP7.10 (§8.2.18 T6; §8.2.53 BC21; RUL-7.10-1 to RUL-7.10-3) |
 | FR-49 | None yet; Phase 12 (§8.2.53 BC19) |
 | FR-50 | The library, from WP8.31: VER-119 (a) to (j) (who uses a model, stale runs and an edit's impact, forks, send back, the tidy, a model taken from outside with its update, and the presets) (RUL-8.31-1 to RUL-8.31-3); its screens, from WP8.32: VER-120 (a) to (m) (the project tree, the project map, the Library, the chooser, the notes and marks, and each write undone) (RUL-P8.6-2; RUL-8.32-1 to RUL-8.32-3) |
+| FR-51 | None yet; Phase 14, each reaction against an analytic equilibrium and against the explicit-rate solves whose regime `fd-7` mapped (RUL-p1144-8) |
+| FR-52 | None yet; Phase 14, the regulated charge against a fixed-pH run at the same pH in the dilute limit, and its consistency loop against a solve iterated by hand (RUL-p1144-9) |
+| FR-53 | None yet; Phase 14, the mixture's properties against the measured tables `fd-9` read, and a single salt reproducing today's numbers exactly (RUL-p1144-10) |
+| FR-54 | None yet; Phase 14, the trajectory's equilibrium distribution against Boltzmann's and the two kernels held together on one seed (RUL-p1144-1) |
+| FR-55 | None yet; Phase 15, a synthetic case whose parameters the search recovers, and the pre-filter checked again on a shaped pore (RUL-p1144-1) |
+| FR-56 | None yet; Phase 13, each tool delegating to `nanopnp.api` and the action log read back (RUL-p1144-1) |
 | QR-01 | VER-12 to VER-22, in particular VER-17 and VER-18 |
 | QR-02 | VAL-16, VAL-17 (gating v0.13); VAL-01, VAL-02 (kept, not required) |
 | QR-03 | VER-01, VER-29, VER-58, VAL-15 |

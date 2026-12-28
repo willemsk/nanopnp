@@ -64,6 +64,26 @@ Phase 8's measured costs under `§8.3` are recorded. Up to three concurrent phas
 
 ---
 
+## What the re-plan of 28 December 2026 ruled
+
+The round read this note, [00-overview.md](00-overview.md) and the note of 26 December (pull request 1097), and ruled
+as [its record](../../../../specification/history/pr1144-the-project-rescoped-to-v1-0.md) states. Against the sequencing
+this note proposed, the author postponed v1.0 and put the waves **inside** v1 rather than after it (`RUL-p1144-1`):
+
+| This note's wave | The phase it became | Release |
+|---|---|---|
+| Wave 0, the agentic layers 1 and 2 | Phase 13, in the auxiliary stream beside the core line (`RUL-p1144-6`) | v0.14 |
+| Wave 1, the pH, multi-salt and sensing suite | Phase 14, with the general reaction term and the regulated charge the author added (`RUL-p1144-8`, `RUL-p1144-9`) | v0.15 |
+| Wave 2, reverse design and the in-page assistant | Phase 15 | v0.16 |
+| Wave 3, the heavy companion packages | Phase 16, gated on the packages and not on their rented runs (`RUL-p1144-7`) | v0.17 |
+| Wave 4, the horizon | Unchanged: `§2.7`'s post-1.0 backlog, `N4` and `N5` untouched | — |
+
+Validation runs twice: Phase 12 gates the reference model against the published results and takes v0.13, and a new
+Phase 17 measures the platform and gates v1.0 (`RUL-p1144-3`, `RUL-p1144-4`). The five open rulings below are answered:
+1 by `RUL-p1144-1`, `RUL-p1144-2` and `RUL-p1144-5`; 2 by `RUL-p1144-1` and `RUL-p1144-7`, with `CON-07`'s NOTE on an
+optional accelerator written; 3 unchanged, still `/np-plan phase 10`'s; 4 by `RUL-p1144-13`; and 5 by this round for
+the rows the rulings above name, the rest promoted as each phase enters planning.
+
 ## Open rulings for `/np-plan project` (`RUL-P8.4-13`)
 
 1. **Formal phase numbering, release tags, and estimates:** Convert Waves 0–3 into official phases (`Phase 13+`) using Phase 8's measured build costs (`§8.3`) and confirm Wave 0's concurrency alongside Phases 9–12.

@@ -59,6 +59,11 @@ Many post-v1 tracks build on Phase 8–11 work packages (`docs/plans/phase-8/aud
 *(Single source of truth for decisions across all six topic notes; topic notes reference this table
 rather than duplicating it.)*
 
+**Promoted, 28 December 2026.** The project re-plan ruled on the sequencing and on the two items the author added
+there, and its record is normative where the rows below are not
+([`pr1144`](../../../../specification/history/pr1144-the-project-rescoped-to-v1-0.md); `RUL-p1144-1` to `RUL-p1144-15`).
+A row below that its rulings do not name is still planning only, and is promoted as its wave enters formal planning.
+
 **Status values.** *Settled* is the author's choice among the options a brainstorming session or the
 physics and feasibility review of 18 December 2026 offered. *Superseded* marks a row that a later row
 replaces, and *Amended* one that a later row changes in part; both stay as the record. No row

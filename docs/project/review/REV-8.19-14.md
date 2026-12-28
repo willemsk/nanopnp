@@ -4,7 +4,7 @@ title: A damaged trajectory can end stage 1 in a bare error, or crash the proces
 area: structure
 severity: medium
 status: deferred
-ruling: 'none; found at WP8.19''s ship, on 27 December 2026, in code older than the package. Deferred to the project''s re-plan by the main session on 27 December 2026, under the author''s delegation and open to their change'
+ruling: 'none; found at WP8.19''s ship, on 27 December 2026, in code older than the package. Deferred to the project''s re-plan by the main session on 27 December 2026, under the author''s delegation and open to their change; placed by RUL-p1144-11, 28 December 2026: Phase 9, with the structure pipeline''s loose ends'
 ---
 
 # REV-8.19-14: a damaged trajectory can end stage 1 in a bare error, or crash the process

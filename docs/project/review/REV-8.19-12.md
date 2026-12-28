@@ -4,7 +4,7 @@ title: What an Analysis map draws is hard to read or to tell apart
 area: interface
 severity: low
 status: deferred
-ruling: 'none; found by the screen review and the plugin''s critique of WP8.19''s stack at its ship. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change'
+ruling: 'none; found by the screen review and the plugin''s critique of WP8.19''s stack at its ship. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change; placed by RUL-p1144-11, 28 December 2026: the standalone polish package of the review items with no owning phase'
 ---
 
 # REV-8.19-12: what an Analysis map draws is hard to read or to tell apart

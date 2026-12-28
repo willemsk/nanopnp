@@ -4,7 +4,7 @@ title: Export saves a plot group's figure and data as a first cut, to be expande
 area: interface
 severity: low
 status: deferred
-ruling: 'none; the author''s note on WP8.24''s round 3, the card export: kept as functional for now, expanded and refined later. Deferred to the project''s re-plan (RUL-8.19-4)'
+ruling: 'none; the author''s note on WP8.24''s round 3, the card export: kept as functional for now, expanded and refined later. Deferred to the project''s re-plan (RUL-8.19-4); placed by RUL-p1144-11, 28 December 2026: the standalone polish package of the review items with no owning phase'
 ---
 
 # REV-8.24-3: Export's figure and data, a first cut

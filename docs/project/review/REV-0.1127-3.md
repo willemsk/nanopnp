@@ -4,7 +4,7 @@ title: "The solver gives the water a flow at 0 mV in the classical model, where 
 area: numerics
 severity: medium
 status: open
-ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4)'
+ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4); placed by RUL-p1144-15, 28 December 2026: Phase 14, the electrolyte, the pH and sensing, which investigates and fixes it'
 ---
 
 # REV-0.1127-3: a false flow of the water at 0 mV
