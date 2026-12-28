@@ -10,8 +10,8 @@ export default function notes(explainer) {
     const coupled = index.couplings
       .filter((each) => !explainer.isOn(each.switch))
       .map((each) => {
-        const names = each.takes.map((key) => explainer.named(key)).join(" and ");
-        const said = `Switching off ${explainer.named(each.switch)} also switches off ${names}.`;
+        const [by, taken] = [[each.switch], each.takes].map((keys) => explainer.phrase(keys).text);
+        const said = `Switching off ${by} also switches off ${taken}.`;
         return el("p", {}, el("strong", {}, said), " ", each.why);
       });
     const claimed = state.claim === null ? null : el("p", {}, index.claims[state.claim].why);

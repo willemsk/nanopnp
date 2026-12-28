@@ -2,7 +2,7 @@
 
 The figures are drawn with the house style of ``nanopnp.plot.style``, and read what they show from
 ``nanopnp`` (correction models, sweep planner, mesh sizes, stage registry) or from a run's
-artefacts kept by ``_figures/make_data.py``. The two of the explainers read ``docs/explainers/``.
+artefacts kept by ``_figures/make_data.py``. Those of the explainers read ``docs/explainers/``.
 
 Run::
 
@@ -37,6 +37,7 @@ FIGURES_DIR = ROOT / "docs" / "assets" / "figures"
 REGISTRY: dict[str, Callable[[Palette], Figure]] = {
     "pipeline-overview": workflows.pipeline_overview,
     "axisymmetric-domain": physics.axisymmetric_domain,
+    "pore-in-membrane": physics.pore_in_membrane,
     "epnpns-vs-pnp": physics.epnpns_vs_pnp,
     "entry-points": workflows.entry_points,
     "structure-to-mesh": geometry.structure_to_mesh,

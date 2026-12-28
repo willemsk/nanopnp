@@ -82,7 +82,7 @@ function readings(found: Element): Record<string, number[]> {
 /** The first number of a reading as it is written, with the digits that it shows after its point. */
 function written(found: Element, map: string, at = 0): { value: number; least: number; unit: number } {
   const said = found.querySelectorAll(`.np-x-map[aria-label="${map}"] .np-x-reading strong`)[at]?.textContent ?? "";
-  const [number] = said.replace("\u2212", "-").split(" ");
+  const [number] = said.replace("\u2212", "-").split(/\s/);
   const point = number.split(".")[1]?.length ?? 0;
   if (point > 0) return { value: Number(number), least: 10 ** -point, unit: 10 ** -point };
   // A whole number that ends in zeros may be rounded there or not, so its last digit has two readings.
@@ -172,7 +172,7 @@ test("a reading stands over the full model's, and a difference that the bytes do
   const potential = () => text(found, '.np-x-map[aria-label="Potential"] .np-x-then');
   const full = text(found, '.np-x-map[aria-label="Potential"] strong');
   button(found, "Momentum").click();
-  await expect.poll(potential).toBe("as in the full model");
+  await expect.poll(potential).toBe("no resolvable difference");
   button(found, "Momentum").click();
   button(found, "Advection").click();
   await expect.poll(potential).toBe(`full model ${full}`);
@@ -269,6 +269,50 @@ test("water at rest is said to be, and has no arrows", async () => {
   button(found, "Momentum").click();
   await expect.poll(() => text(found, ".np-x-map:last-child .np-x-reading")).toBe("The water is at rest.");
   expect(found.querySelectorAll(".np-x-arrow").length).toBe(0);
+});
+
+test.each([
+  [1, "at rest", 0],
+  [2, "1 mm/s towards cis", 1],
+])("a flow of %i steps of its byte reads as %s", async (step, said, least) => {
+  const index = await recorded();
+  const file = index.files[index.states[index.combinations[0][0]].map[0]];
+  const plain = ((await fetch(MAPS + file.name)).body as ReadableStream).pipeThrough(new DecompressionStream("gzip"));
+  const bytes = new Uint8Array(await new Response(plain).arrayBuffer());
+  const size = file.states.length * index.grid.r_nm[1] * index.grid.z_nm[1];
+  // One flow everywhere in the water, along the pore: a first step of 0.3 mm/s, which its digits show as zero.
+  const steady = bytes.map((code, at) => {
+    const name = Object.keys(file.scales)[Math.floor(at / size)];
+    return code === 0 || !name.startsWith("u_") ? code : name === "u_z" ? 128 + step : 128;
+  });
+  answered(`${MAPS}steady-${step}`, () => new Response(steady.slice()));
+  const found = await figure({
+    alter: (held) => {
+      for (const each of held.quantities) if (each.field === "velocity") each.limits = [-100, 100];
+      const own = held.files[index.files.indexOf(file)];
+      own.name = `steady-${step}`;
+      for (const name of ["u_r", "u_z"]) own.scales[name] = { codes: "signed", lo: -4839, hi: 4839 };
+    },
+  });
+  await settled(found);
+  expect(text(found, '.np-x-map[aria-label="Velocity"] .np-x-reading')).toBe(said);
+  const arrows = found.querySelectorAll(".np-x-arrow").length;
+  if (least > 0) expect(arrows).toBeGreaterThan(0);
+  else expect(arrows).toBe(0);
+});
+
+test("the maps say that an ion's colours follow the salt where a study varies it, and only there", async () => {
+  const notes = async (alter?: (held: Json) => void) => {
+    const found = await figure({ alter });
+    await expect.poll(() => text(found, ".np-x-map-notes")).toContain("colour scales are the same for every state");
+    return text(found, ".np-x-map-notes");
+  };
+  expect(await notes()).not.toContain("change with the salt concentration");
+  const varied = await notes((held) => {
+    for (const name of Object.keys(held.points[1].bulk_M)) held.points[1].bulk_M[name] *= 2;
+  });
+  expect(varied).toContain("the values on its colour bar change with the salt concentration");
+  expect(varied).toContain("The other colour scales are the same for every state.");
 });
 
 test("an arrow's radial part changes sign on the mirrored half, and its axial part does not", async () => {
@@ -516,7 +560,7 @@ test("a press on the curve goes to the nearest point, and to the present line's 
   const said = () => text(found, "[role=status]");
   const rings = () => Array.from(found.querySelectorAll(".np-x-ring"));
   const ringAt = (salt: string, volt: string) =>
-    rings().find((each) => each.textContent?.startsWith(`${volt} mV, ${salt} M`)) as Element;
+    rings().find((each) => each.textContent?.replaceAll("\u00a0", " ").startsWith(`${volt} mV, ${salt} M`)) as Element;
   press(ringAt("0.15", "0"));
   expect(said()).toContain("0.15 M and a voltage of 0 mV");
   press(ringAt("0.5", "100"));
@@ -622,6 +666,10 @@ test("the maps' scale and colour bars have regular ticks, drawn as the axis is, 
     const values = ticks(each, "value").slice(0, bulk ? -1 : undefined);
     if (at === 1) expect(values).toEqual([0.001, 0.01, 0.1, 1]);
     else expect(steps(values).length).toBe(1);
+    // The colour grows as the root of the speed, so a value besides the even ones stands in the lower half of its bar.
+    const low = each.querySelector<HTMLElement>("[data-besides]");
+    expect(low !== null).toBe(at === bars.length - 1);
+    if (low) expect(Number.parseFloat(low.style.left)).toBeLessThan(50);
     if (bulk) expect(bulk.textContent).toBe(`bulk ${Object.values(index.points[0].bulk_M)[0]} M`);
   }
 });
@@ -643,8 +691,8 @@ test("a voltage reads with every digit that it has, wherever the figure names it
     slider.value = String(at);
     slider.dispatchEvent(new Event("input"));
     expect(slider.getAttribute("aria-valuetext")).toBe(said);
-    expect(text(found, "output")).toBe(said);
-    expect(text(found, "[role=status]")).toContain(`a voltage of ${said}:`);
+    expect(found.querySelector("output")?.textContent).toBe(said);
+    expect(text(found, "[role=status]")).toContain(`a voltage of ${said.replace("\u00a0", " ")}:`);
   }
 });
 

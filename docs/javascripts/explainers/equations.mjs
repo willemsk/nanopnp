@@ -2,7 +2,7 @@
 // typeset once and a switch changes its look alone, so that a part that is off can be read and switched on again.
 import { katex } from "./katex.mjs";
 import { hue, terms } from "./terms.mjs";
-import { el, listed, plain, svg } from "./words.mjs";
+import { capital, el, lower, phrased, plain, svg } from "./words.mjs";
 
 /**
  * @typedef {import("./study.mjs").Explainer} Explainer
@@ -179,7 +179,7 @@ function equation(explainer, line, math, colours) {
   const title = line.marks.find((mark) => mark.place === "title");
   const heads = title !== undefined && switchOf(explainer, title) >= 0;
   const clause = explainer.links.get(line.clause);
-  const sentences = [...line.notes, ...reasons(line, reasoned)].map((each) => sentence(each, math));
+  const sentences = [...about(title), ...line.notes, ...reasons(line, reasoned)].map((each) => sentence(each, math));
   const block = el(
     "section",
     { class: line.symbols.length > MANY ? "np-x-equation np-x-many" : "np-x-equation", "aria-label": line.title },
@@ -267,22 +267,49 @@ function equation(explainer, line, math, colours) {
       // One switch may stand at two equations, and the first says what follows. A narrow page folds a copy of each.
       const first = explainer.equations().find((each) => each.marks.some((one) => switchOf(explainer, one) === key));
       if (first?.title !== line.title) {
-        if (heads) found.push(`${line.title} is switched off together with ${explainer.named(key)}.`);
+        if (heads && title)
+          found.push(
+            `${capital(phrased([title]).text)} is switched off together with ${explainer.phrase([key]).text}.`,
+          );
         continue;
       }
       if (explainer.effect(key)) found.push(explainer.effect(key));
       for (const each of explainer.quiets(key)) told.add(each);
     }
-    /** @type {Map<string, {names: string[], causes: number[]}>} */
+    /** @type {Map<string, {idle: Mark[], causes: number[]}>} */
     const rest = new Map();
     for (const key of keys) {
       if (!explainer.idle(key) || told.has(key)) continue;
       const causes = explainer.causes(key);
-      const held = rest.get(causes.join()) ?? { names: [], causes };
-      held.names.push(explainer.named(key));
+      const held = rest.get(causes.join()) ?? { idle: [], causes };
+      // One switch may have another name here than at the equation where it stands first.
+      const own = line.marks.filter((each) => switchOf(explainer, each) === key);
+      held.idle.push(...new Map(own.map((each) => [each.name, each])).values());
       rest.set(causes.join(), held);
     }
-    return [...found, ...[...rest.values()].map(({ names, causes }) => explainer.idling(names, causes))].join(" ");
+    for (const { idle, causes } of rest.values()) found.push(explainer.idling(phrased(idle), causes));
+    return [...found, ...lasting()].join(" ");
+  };
+
+  /** Which factors of a part that is off still act on another that is on. */
+  const lasting = () => {
+    /** @type {Map<string, {factors: Mark[], off: Mark[], on: Mark[]}>} */
+    const found = new Map();
+    for (const factor of line.marks) {
+      const key = switchOf(explainer, factor);
+      if (key < 0 || !explainer.isOn(key) || explainer.idle(key)) continue;
+      const holders = factor.within.flatMap((id) => marks.get(id) ?? []);
+      const [off, on] = [holders.filter(isOff), holders.filter((each) => !isOff(each))];
+      if (off.length === 0 || on.length === 0) continue;
+      const held = found.get(factor.within.join()) ?? { factors: [], off, on };
+      held.factors.push(factor);
+      found.set(factor.within.join(), held);
+    }
+    return Array.from(found.values(), ({ factors, off, on }) => {
+      const [what, gone] = [phrased(factors), phrased(off)];
+      const still = `${capital(what.text)} still ${what.many ? "affect" : "affects"} ${phrased(on).text}`;
+      return `${still}, although ${gone.text} ${gone.many ? "are" : "is"} switched off.`;
+    });
   };
 
   const mark = () => {
@@ -302,7 +329,9 @@ function equation(explainer, line, math, colours) {
     const rests = moot || (title !== undefined && isOff(title));
     block.classList.toggle("np-x-rest", rests);
     for (const each of sentences) each.hidden = rests;
-    note.textContent = moot ? explainer.idling([line.title], [...new Set(unmet.flat())]) : said();
+    note.textContent = moot
+      ? explainer.idling({ text: `the ${lower(line.title)} equation`, many: false }, [...new Set(unmet.flat())])
+      : said();
     note.hidden = note.textContent === "";
     for (const each of line.marks) {
       const key = switchOf(explainer, each);
@@ -322,18 +351,28 @@ function equation(explainer, line, math, colours) {
   return { block, mark };
 }
 
-/** Why the parts without a switch have none, each reason once. @param {Equation} line @param {Mark[]} reasoned */
+/** What the reason of an equation without a switch says, which stands first, right under its title. @param {Mark | undefined} title */
+function about(title) {
+  if (title === undefined || title.kind !== "fixed" || !title.why) return [];
+  return [title.why.replace(/^This equation\b/, `The ${title.name} equation`)];
+}
+
+/** Why the other parts without a switch have none, each reason once. @param {Equation} line @param {Mark[]} reasoned */
 function reasons(line, reasoned) {
-  const names = (/** @type {Mark[]} */ marks) => [...new Set(marks.map((mark) => plain(mark.name)))];
-  const told = line.marks.filter((mark) => mark.why && !reasoned.includes(mark));
-  const held = names(told.filter((mark) => mark.kind === "held"));
-  const others = told.filter((mark) => mark.kind !== "held");
+  /** A mark may stand at several places of an equation. @param {(mark: Mark) => boolean} wanted */
+  const named = (wanted) => {
+    const found = line.marks.filter((mark) => mark.why && !reasoned.includes(mark) && wanted(mark));
+    return phrased([...new Map(found.map((mark) => [mark.name, mark])).values()]);
+  };
+  const fixed = line.marks.filter((mark) => mark.kind === "fixed" && mark.place !== "title").map((mark) => mark.why);
+  const held = named((mark) => mark.kind === "held");
   return [
-    ...[...new Set(others.map((mark) => mark.why))].map(
-      (why) => `${listed(names(others.filter((mark) => mark.why === why)))}: ${lower(why)}`,
-    ),
-    ...(held.length > 0
-      ? [`${listed(held)} ${held.length > 1 ? "remain" : "remains"} switched on throughout this page.`]
+    ...[...new Set(fixed)]
+      .map((why) => ({ why, what: named((mark) => mark.kind === "fixed" && mark.why === why) }))
+      .filter(({ what }) => what.text !== "")
+      .map(({ why, what }) => `${capital(what.text)} cannot be switched off. ${why}`),
+    ...(held.text
+      ? [`${capital(held.text)} ${held.many ? "remain" : "remains"} switched on throughout this page.`]
       : []),
   ];
 }
@@ -350,9 +389,16 @@ function meanings(symbols, math) {
 /** A sentence with its mathematics between $ signs. @param {string} text @param {(text: string, display: boolean) => string} math */
 function sentence(text, math) {
   const line = el("p", { class: "np-x-note" });
-  text.split("$").forEach((each, at) => {
-    if (at % 2 === 0) line.append(each);
-    else line.append(Object.assign(document.createElement("span"), { innerHTML: math(each, false) }));
+  const parts = text.split("$");
+  parts.forEach((each, at) => {
+    // The mark that follows an expression stays on its line.
+    const [mark] = at > 0 ? (/^[.,;:]/.exec(each) ?? [""]) : [""];
+    if (at % 2 === 0) line.append(each.slice(mark.length));
+    else {
+      const [after] = /^[.,;:]/.exec(parts[at + 1] ?? "") ?? [""];
+      const own = Object.assign(document.createElement("span"), { innerHTML: math(each, false) });
+      line.append(el("span", { class: "np-x-whole" }, own, after));
+    }
   });
   return line;
 }
@@ -374,9 +420,6 @@ function extent(part) {
   const bottom = Math.max(...boxes.map((each) => each.bottom));
   return { left, right, top, bottom, width: right - left };
 }
-
-/** @param {string} text */
-const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** @param {string} text */
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-");

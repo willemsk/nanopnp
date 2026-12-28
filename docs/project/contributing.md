@@ -93,8 +93,8 @@ Write `docs/explore/<name>.md`, named after the study. Copy the front matter and
 `<figure class="np-explainer">` block of an existing page, and change these things in it:
 
 - the link to the data, `../explainers/<name>.json`;
-- the two images, `explainer-<name>-light.svg` and `explainer-<name>-dark.svg`, with their
-  description;
+- the four images, `explainer-<name>-light.svg` and `explainer-<name>-dark.svg` for a wide page, and
+  the same with `-narrow` before the theme for a phone, with their description;
 - the caption under the images;
 - the links to the specification, one for each equation shown;
 - `data-state`, the state at which the page opens, such as `concentration_M=0.15&bias_V=-0.15`. It

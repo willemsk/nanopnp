@@ -1110,7 +1110,24 @@ As built after part 5's review, on the author's marks on round 2 of the digest
   points of its axes (RUL-0.1127-23, RUL-0.1127-24).
 
 Decided under the author's delegation, all clear: the bulk's value stands above its bar, the unit of a swept axis stands
-in its title because its labels fill the axis, and an idle part's frame has the colour of what is not used.
+in its title because its labels fill the axis, and an idle part's frame is drawn in ink.
+
+As built after the screen review of the real pages ([outcomes](../../design/explainers/round-3/findings.md)):
+
+- **Names in sentences.** `phrased` in `words.mjs` names the parts of the equations as a text does, from each mark's name
+  and place in the index: "the momentum equation", "the salt and wall factors of the viscosity". A button keeps the
+  registry's own name.
+- **The front page's figure** is `pore-in-membrane` of `docs/scripts/figures.py`. `axisymmetric-domain` stays in the
+  guide to meshes.
+- **A drawing for a phone.** Each study has a second static figure, `explainer-<study>-narrow`, and `brand.css` shows
+  one of the two by the page's width. A new page embeds four pictures in place of two.
+- **Water without a voltage** still moves at up to 2.7 mm/s beside the wall in the data at 0 mV. The arrows leave such
+  speeds out, and the colours show them. Whether that is the solver's error or the model's own circulation, from salt
+  factors that differ between diffusivity and mobility, was not looked into.
+
+Decided under the delegation, all clear: a sentence in place of a radial axis; a tick in the lower half of the speed's
+bar; dashed zero lines; the share of the page's speed below which no arrow is drawn, from the data at 0 mV; and one
+sentence in place of the unit in each cell of the static table.
 
 ### Verification
 

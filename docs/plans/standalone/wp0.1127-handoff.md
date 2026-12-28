@@ -1,46 +1,48 @@
 # WP0.1127 hand-off
 
-**Step.** Ship, part 5 of 5 (#1138), review closed. The author's marks on round 2 of the design digest are acted on, and
-two limits of a study are changed by the author's rulings.
+**Step.** Ship, part 5 of 5 (#1138). The screen review of the real pages is closed: every finding is fixed. The author
+asked for one more item in the same round, on the README. Round 3 of the design digest is not begun.
 
 **Done.**
 
-- `b18cf21` fix: fail a screenshot that shows the wrong theme
-- `9f86604` feat: write a study's voltages with every digit they have (RUL-0.1127-23)
-- `f169cc6` fix: act on the author's marks on the explainers' second round
-- `cfb268e` feat: let a study with switches have up to six points (RUL-0.1127-24)
-- The commit of this note: the review record, the design text, VER-132 (j) and (r), the as-built notes, REV-0.1127-2.
+- `a026b88` fix: act on the screen review of the explore pages
+- `0669a2f` fix: mend what the unshot states of the explore pages showed
+- The commit of this note: the numbers' table on a phone, a full stop that stood alone on a line, `round-3/review.md`
+  and `round-3/findings.md`, the review record, the as-built notes.
 
-**Measured.** The render of the real pages, `<git dir>/wp0.1127/screens/part5-round-3/`, 38 shots with `index.json`:
+**Measured.** `<git dir>/wp0.1127/screens/part5-round-3-final/`: 64 shots of the pages and `static-six-light`, each
+window as tall as its page, all in the theme asked for. No page scrolls sideways, and no fault of the figures' own. The
+only console error on the pages is GitHub's rate limit for the star count.
 
-- The 16 dark shots have a mean brightness of 28 to 37 of 255, the 22 light ones 239 to 250. No page error, and no fault
-  of the figures' own in contrast, focus or target size.
-- No label collides and no page scrolls sideways at 1440 or 390 px.
+**Decided.** In [the findings](../../design/explainers/round-3/findings.md) and the plan's as-built notes. No close call.
 
-**Decided.** In the [review record](../../design/reviews/2026-12-28-explainers.md) and the plan's as-built notes. No close
-call.
+**Environment.** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`, `NODE_PATH` at the global modules; the three thread
+variables at 1 in every test call. After `docs/scripts/generate.py` run `uv run docs/scripts/explainers.py fetch`, or the
+pages have no maps. `docs/explainers/*.yaml` and `*.json` must not change.
 
-**Still to do in the ship.**
+**Open.** Nothing for the author.
 
-- The bodies of #1137 and #1138: their claims about light and dark, and #1138's line on VER-132 (q). The main session
-  has the texts from this stretch's hand-back.
-- `usage.py --summary` in the plan and in #1138's Measured; delete this note; commit `docs: WP0.1127 review recorded`;
-  read the early run; make the parts ready from the bottom up.
-- The titles of #1129, #1130, #1136 and #1137 end in a line break, and their chains still say that part 5 is being
-  built.
-- The update onto `main` (six commits ahead at `97f2a0a`) waits for *Making the stack ready*.
-- `docs/explainers/*.yaml` and `*.json` must not change (REV-0.1127-2).
-- Name in the closing report the follow-up chore that folds the axis rules into the general figure style.
-- Expected tag at the top part's merge: `v0.10.0-alpha.1`, unless another package merges first.
+**Next.**
 
-**Environment.** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`, `NODE_PATH` at the global modules; `OMP_NUM_THREADS`,
-`OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` at 1 in every test call. `docs/scripts/generate.py` empties
-`docs/_generated/`, so run `uv run docs/scripts/explainers.py fetch` after it and before `mkdocs build`, or the pages
-have no maps.
+1. **The README.** The author, 28 December 2026: "Ensure consistency with the readme.md, and add some scientific
+   eyecandy to there as well." Start at `README.md` and `docs/index.md`, which this stretch left alone. `pore-in-membrane`
+   and the static figures of `docs/assets/figures/` are at hand in both themes.
+2. **Round 3 of the digest** (`.claude/skills/np-gui/publish.md`, steps 1 to 6 and 9): topic `explainers`, label "Round 3,
+   the real pages", built into `<git dir>/wp0.1127/digest/explainers/round-3/out/`, its `earlier` round 2's `shots/`.
+   Render again what the README item changes. Plain words, one question a card, no identifiers, the earlier crop beside
+   each changed one. Round 2's `equations-full-dark` is a light shot. Cards:
+   - the current–voltage curve's axes (`voltage-full-light`, box `curve`; before: round 2's);
+   - the flow switched off (`equations-flow-light`, boxes `flux` and `momentum`; before: round 2's);
+   - the rewritten words, a page whole at a size that can be read (`phone-voltage-full-light` is 390 px wide);
+   - the maps' ticks (`equations-wall-light`, box `maps`; before: round 2's);
+   - the dark page, really dark (`equations-full-dark`);
+   - the front page with its new figure (`index-full-light`, box `system`; the front page was in no earlier round);
+   - the six panels on made-up values, said to be made up (`static-six-light`);
+   - the README.
 
-**Open.** Nothing for the author but the merge.
-
-**Next.** The main session lands these commits and starts the `gui-reviewer` on
-`<git dir>/wp0.1127/screens/part5-round-3/` (`.claude/skills/np-gui/review.md`). A builder then fixes what it finds and
-builds round 3 of the digest `explainers` at the same address. After that, `/np-ship wp 0.1127` resumes at
-`np-ship/SKILL.md` §4, step 1.
+   What the author marked *keep* without a note goes under `stands_for` or `unjudged`. Commit `round-3/` and hand back
+   `PUBLISH`.
+3. On the author's marks, `/np-ship wp 0.1127` at `np-ship/SKILL.md` §4, step 1. Still to do there: the bodies of #1137
+   and #1138; `usage.py --summary`; delete this note; `docs: WP0.1127 review recorded`; the early run; the titles of
+   #1129, #1130, #1136 and #1137 end in a line break; the update onto `main`; and the follow-up chore that folds the axis
+   rules into the general figure style, for the closing report.

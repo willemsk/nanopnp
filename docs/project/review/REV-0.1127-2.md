@@ -31,4 +31,9 @@ computation:
   the limit is 100%." Change *take up* to *occupy* and *at one place* to *at one position*.
 - `src/nanopnp/physics/registry.py`, the corrections: "It adds nothing by itself. It sets how the other terms read their
   properties." Change it to "The corrections add no term of their own. They modify the properties used in the other
-  terms." The workbench shows this sentence too.
+  terms." The workbench shows this sentence too. Until then the page writes the old one right under the heading
+  *Corrections*, without the prefix "Corrections:".
+- `src/nanopnp/physics/terms.py`, the note on a force that is applied in another equation: "The solve applies this
+  force here: Body force." Change it to "The body force acts in this equation."
+- `src/nanopnp/physics/terms.py`, the variable density: "Each equation above that writes $\varrho$ uses it." Change it to
+  "This density applies in every equation that contains $\varrho$."

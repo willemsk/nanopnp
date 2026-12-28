@@ -65,7 +65,8 @@ export function text(within: Element, selector: string): string {
 /** The button whose whole name is `name`. */
 export function button(within: Element, name: string): HTMLButtonElement {
   const found = Array.from(within.querySelectorAll("button")).find(
-    (each) => (each.getAttribute("aria-label") ?? each.textContent?.trim()) === name,
+    // A number and its unit stand with a no-break space between them.
+    (each) => (each.getAttribute("aria-label") ?? each.textContent)?.replace(/\s+/g, " ").trim() === name,
   );
   if (found === undefined) throw new Error(`no button is named ${name}`);
   return found;

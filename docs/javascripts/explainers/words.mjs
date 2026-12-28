@@ -38,9 +38,12 @@ export function number(value, digits) {
   return (Number(text) === 0 ? text.replace("-", "") : text).replace("-", "\u2212");
 }
 
+/** What stands between a number and its unit, which no line may end at. */
+const NEXT = "\u00a0";
+
 /** A current in pA. @param {number} amperes */
 export function pA(amperes) {
-  return `${number(amperes * 1e12, 1)} pA`;
+  return `${number(amperes * 1e12, 1)}${NEXT}pA`;
 }
 
 /** The smallest current that the pages tell from none, in A: half of the last digit that `pA` writes. */
@@ -72,21 +75,46 @@ export function change(now, full) {
   return `${percent.startsWith("\u2212") || Number(percent) === 0 ? "" : "+"}${percent}%`;
 }
 
+const ZEROS = /^(\D?(?:0\.0*[1-9]\d\d|[1-9]\.\d\d|[1-9]\d\.\d)\d*?)0+$/;
+
 /**
  * A number to the last digit that it holds, where it may be wrong by `margin`: that digit is then wrong by one at most.
+ * Zeros at its end past the third significant digit are left out, as where a map holds one value everywhere.
  * @param {number} value @param {number} margin
  */
 export function held(value, margin) {
   if (!(margin > 0)) return number(value, 0);
   const digits = Math.min(6, Math.floor(-Math.log10(margin)));
   // A digit before the point is rounded away as one behind it is.
-  return digits >= 0 ? number(value, digits) : number(Math.round(value * 10 ** digits) / 10 ** digits, 0);
+  return digits >= 0
+    ? number(value, digits).replace(ZEROS, "$1")
+    : number(Math.round(value * 10 ** digits) / 10 ** digits, 0);
 }
 
-/** Words as a sentence joins them. @param {string[]} words */
+/** Words as a sentence joins them, as the pages' own prose does: "a, b and c". @param {string[]} words */
 export function listed(words) {
   if (words.length < 2) return words.join("");
-  return `${words.slice(0, -1).join(", ")}${words.length > 2 ? "," : ""} and ${words.at(-1)}`;
+  return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
+/**
+ * Parts of the equations as a sentence names them, and whether they are more than one: "advection and the salt and wall
+ * factors of the viscosity". An equation is one by its title, and the factors of a property stand together and last.
+ * @param {{name: string, place: string}[]} marks
+ */
+export function phrased(marks) {
+  /** @type {string[]} */
+  const words = [];
+  /** @type {Map<string, string[]>} */
+  const factors = new Map();
+  for (const { name, place } of marks) {
+    const [, property, factor] = /^(.*), ([^,]+)$/.exec(name) ?? [];
+    if (factor) factors.set(property, [...(factors.get(property) ?? []), factor]);
+    else words.push(place === "title" ? `the ${lower(name)} equation` : lower(name));
+  }
+  for (const [property, each] of factors)
+    words.push(`the ${listed(each)} factor${each.length > 1 ? "s" : ""} of the ${lower(property)}`);
+  return { text: listed(words), many: marks.length > 1 };
 }
 
 /**
@@ -104,7 +132,7 @@ export function measured({ unit }, value) {
 export function valued(axis, value) {
   if (typeof value !== "number") return String(value);
   const { amount, unit } = measured(axis, value);
-  return `${String(amount).replace(/^-/, "\u2212")}${unit ? ` ${unit}` : ""}`;
+  return `${String(amount).replace(/^-/, "\u2212")}${unit ? `${NEXT}${unit}` : ""}`;
 }
 
 /** A mark's name as a sentence takes it: "Mobility, wall" holds a comma of its own. @param {string} name */
@@ -115,6 +143,11 @@ export function plain(name) {
 /** @param {string} text */
 export function capital(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** @param {string} text */
+export function lower(text) {
+  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 /** A species' name with its charge raised, as Na⁺. @param {string} name */

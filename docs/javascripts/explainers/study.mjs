@@ -1,6 +1,6 @@
 // A study's index as the figures read it, and the one state that they share. Nothing here knows a term, a correction
 // or a model by name: the index says which state each combination of switches has, and which switches go off together.
-import { listed, plain } from "./words.mjs";
+import { capital, phrased, plain } from "./words.mjs";
 
 /**
  * @typedef {{gate: string, quantity: string, value: number | null, r_nm: number | null, z_nm: number | null,
@@ -198,6 +198,16 @@ export class Explainer {
     return plain(this.marks.get(marks[0])?.name ?? path);
   }
 
+  /** Switches as a sentence names them, and whether they are more than one. @param {number[]} keys */
+  phrase(keys) {
+    return phrased(
+      keys.map((key) => {
+        const { marks, key: path } = this.index.switches[key];
+        return this.marks.get(marks[0]) ?? { name: path, place: "" };
+      }),
+    );
+  }
+
   /** The switches that are off. @param {number} combination */
   off(combination = this.combination) {
     return this.index.switches.flatMap((_, key) => ((combination >> key) & 1 ? [key] : []));
@@ -367,17 +377,18 @@ export class Explainer {
 
   /** What a switch that is off leaves without effect, in a sentence, or nothing. @param {number} key */
   effect(key) {
-    const names = this.quiets(key).map((each) => this.named(each));
-    if (names.length === 0) return "";
-    const so = this.stills(key) ? "so the water is at rest and " : "so ";
-    return `${this.named(key)} is switched off, ${so}${listed(names)} ${names.length > 1 ? "have" : "has"} no effect.`;
+    const keys = this.quiets(key);
+    if (keys.length === 0) return "";
+    const so = this.stills(key) ? "so the water is at rest, and " : "so ";
+    const { text, many } = this.phrase(keys);
+    return `${capital(this.phrase([key]).text)} is switched off, ${so}${text} ${many ? "have" : "has"} no effect.`;
   }
 
-  /** Why something has no effect, in a sentence. @param {string[]} names @param {number[]} causes */
-  idling(names, causes) {
-    const said = `${listed(names)} ${names.length > 1 ? "have" : "has"} no effect`;
+  /** Why something has no effect, in a sentence. @param {{text: string, many: boolean}} what @param {number[]} causes */
+  idling({ text, many }, causes) {
+    const said = `${capital(text)} ${many ? "have" : "has"} no effect`;
     if (causes.length === 0) return `${said} in this state${this.state().driven ? "" : ", in which no ion moves"}.`;
-    const off = `${listed(causes.map((key) => this.named(key)))} ${causes.length > 1 ? "are" : "is"} switched off`;
+    const off = `${this.phrase(causes).text} ${causes.length > 1 ? "are" : "is"} switched off`;
     return `${said}, because ${off}${causes.some((key) => this.stills(key)) ? " and the water is at rest" : ""}.`;
   }
 }

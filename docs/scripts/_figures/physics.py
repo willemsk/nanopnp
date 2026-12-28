@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 from matplotlib.figure import Figure
-from matplotlib.patches import ConnectionPatch, Rectangle
+from matplotlib.patches import ConnectionPatch, Polygon, Rectangle
 
 from _figures import common
 from nanopnp.materials.models import FittedCorrection, create
@@ -12,6 +12,7 @@ from nanopnp.plot import glyphs
 from nanopnp.plot.style import (
     NOTE,
     SMALL,
+    TEXT,
     Palette,
     dimension,
     label,
@@ -20,6 +21,50 @@ from nanopnp.plot.style import (
     range_axes,
 )
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
+
+
+def pore_in_membrane(p: Palette) -> Figure:
+    """Draw the pore between its two reservoirs, with the voltage's side and the current's sign.
+
+    The voltage stands on trans and cis is the ground (PHY-09), and a positive current flows from
+    trans to cis (NUM-24).
+    """
+    fig = common.canvas(4.3, 4.6)
+    ax = fig.add_axes((0.0, 0.0, 1.0, 1.0))
+    r_max, z_low, z_high = 13.5, -8.6, 16.6
+    ax.set_xlim(-r_max, r_max)
+    ax.set_ylim(z_low, z_high)
+    ax.axis("off")
+    fluid = (-r_max, z_low), 2 * r_max, z_high - z_low
+    ax.add_patch(Rectangle(*fluid, facecolor=p.fluid, edgecolor="none"))
+    outline = list(common.reference_outline())
+    half = common.HALF_MEMBRANE_NM
+    heights = np.linspace(-half, half, 57)
+    for side in (1, -1):
+        inner = [(side * glyphs.outer_radius(outline, z), z) for z in heights]
+        edge = [*inner, (side * r_max, half), (side * r_max, -half)]
+        bilayer = {"facecolor": p.membrane, "edgecolor": p.wall, "linewidth": 0.9, "zorder": 2}
+        ax.add_patch(Polygon(edge, closed=True, **bilayer))
+        glyphs.pore(ax, [(side * r, z) for r, z in outline], p)
+    for sign, points in (
+        (1, [(-10.4, 7.2), (9.9, 9.4), (-1.7, 9.6), (5.0, -3.9), (-10.8, -3.6)]),
+        (-1, [(-8.0, 10.0), (11.6, 5.6), (1.8, 7.0), (10.6, -5.0), (-5.6, -3.2)]),
+    ):
+        glyphs.ions(ax, points, sign, p, size=10.0)
+    label(ax, (9.9, 9.4), "Na\N{SUPERSCRIPT PLUS SIGN}", p.cation, offset_pt=(8, 0), size=TEXT)
+    label(ax, (10.6, -5.0), "Cl\N{SUPERSCRIPT MINUS}", p.anion, offset_pt=(8, 0), size=TEXT)
+    for z, name, voltage, color in (
+        (15.2, "cis side", "grounded, 0 mV", p.cis),
+        (-6.0, "trans side", "voltage applied", p.trans),
+    ):
+        ax.text(-12.6, z, name, color=color, fontsize=TEXT + 1, fontweight="bold", va="center")
+        ax.text(-12.6, z - 1.5, voltage, color=p.ink, fontsize=TEXT, va="center")
+    ax.text(9.4, 0.0, "membrane", fontsize=TEXT, ha="center", va="center", zorder=5)
+    leader(ax, (4.6, 5.0), (7.0, 3.2), "pore (ClyA)", p.ink, size=TEXT)
+    glyphs.arrow(ax, (0.0, -7.6), (0.0, 14.8), p.ink, linewidth=1.8, head=14)
+    ax.text(0.9, 14.6, "positive current:\nfrom trans to cis", fontsize=TEXT, va="center")
+    common.footnote(ax, 12.9, -7.9, "ions not to scale", p, ha="right", style="italic")
+    return fig
 
 
 def axisymmetric_domain(p: Palette) -> Figure:

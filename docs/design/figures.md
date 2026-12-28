@@ -100,24 +100,33 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
   as their labels leave room for, on the interactive drawings and the static ones alike. An axis that a study sweeps,
   the slider's scale included, also has a tick at each value that was solved. A special value, such as the bulk's
   concentration or the present state, may be marked besides a regular tick and never in its place. A logarithmic bar has
-  a tick at each power of ten.
-- **A tick is part of its axis,** drawn in the same colour and width.
-- **A current–voltage curve has the lines of zero current and zero voltage.**
+  a tick at each power of ten. A square-root bar has one round value more in its lower half, where the regular ticks
+  leave none.
+- **A tick is part of its axis,** drawn in the same colour and width, with a contrast of at least 3.
+- **An axis's unit stands in its title,** as in *Voltage, mV* or *Velocity, mm/s*, and no tick's label repeats it.
+- **A current–voltage curve has the lines of zero current and zero voltage.** They are dashed, so that a curve of small
+  currents is told apart from the line it nearly lies on.
 - **Off and idle differ by more than colour.** A part that is off stays in place, struck through. A part that is on but
-  has no effect, because another is off, has a dotted frame and the words *no effect* on its button. A sentence beside
-  the switch that caused it says what it left without effect and why, and the status line says so to a screen reader.
+  has no effect, because another is off, has a dotted frame and the words *no effect* on its button, both in ink, since
+  `flag` is close to the colour of a term. A sentence beside the switch that caused it says what it left without effect
+  and why, and the status line says so to a screen reader. A factor that stands in a part that is off and in one that is
+  on says which part it still acts on.
 - **The words are those of a scientific text.** The pages and the viewer explain cause and effect in whole sentences and
   proper terms, without slogans or a teaching voice.
 - **One scale per page.** The colours of the maps and the length of the bars do not move with a switch, so that what
-  changes on the screen is the result.
+  changes on the screen is the result. An ion's colours show its concentration relative to the bulk's, so where a study
+  varies the salt, the values on its bar move and the note under the maps says so.
 - **No result is shown as none.** A state that a check refused clears the maps, gives the reason and offers the nearest
   states that have a result. It never keeps the last state's picture.
 - **A reading holds no more digits than its byte.** A difference that the maps' encoding cannot hold is not shown as
   one.
+- **A direction needs a speed.** Water whose speed reads as zero is *at rest*, and no arrow is drawn below 0.35% of the
+  page's greatest speed. That is the fastest flow at an arrow's place in the data without a voltage.
 - **Nothing moves by itself,** and a reader who asks for reduced motion sees each change at once.
 - **Without a script** the page shows a drawing of the same data, the label, a table and the links. The drawing comes
-  from `docs/scripts/_figures/explainers.py` and the table from `docs/scripts/explainer_pages.py`. Neither names a
-  study.
+  from `docs/scripts/_figures/explainers.py`, once for a wide page and once for a phone (`-narrow`), and the table from
+  `docs/scripts/explainer_pages.py`. Neither names a study. Their axes are drawn in `second`, the grey of a second
+  line, `#8b909b` in light and `#858b98` in dark.
 
 How a page is added stands in [Contributing](../project/contributing.md#adding-an-interactive-page). The design's
 review, with the outcome of each finding, is in `docs/design/explainers/`.
@@ -136,7 +145,7 @@ for text, 8.5 pt for labels and ticks and 8 pt for notes. A figure is 7.8 in wid
 | Drawn parts | `src/nanopnp/plot/glyphs.py` | pore, membrane, axis, ions, arrows and flow nodes |
 | Shared drawings | `docs/scripts/_figures/common.py` | the whole domain, the pore window, the mesh, charge colours |
 | Figures | `docs/scripts/_figures/{physics,geometry,workflows}.py` | one `draw(palette)` function each |
-| Interactive pages' static figures | `docs/scripts/_figures/explainers.py` | one drawing for each index in `docs/explainers/` |
+| Interactive pages' static figures | `docs/scripts/_figures/explainers.py` | a wide and a narrow drawing for each index in `docs/explainers/` |
 | Interactive figures | `docs/javascripts/explainers/` | the viewer: one module for each part, and its styles |
 | Data from a run | `docs/scripts/_figures/data/clya-2wcd.npz` | PDB 2WCD through the pipeline, built by `make_data.py` |
 | Fonts | `docs/scripts/_figures/fonts/` | Inter, subset, under the SIL Open Font Licence (`OFL.txt`) |
