@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +17,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.io.case import CASE_SCHEMA, CaseDocument, CaseValidationError
-from nanopnp.io.case_paths import value_at
+from nanopnp.io.case_paths import substitute, value_at
 from nanopnp.io.store import Store
 from nanopnp.numerics.gates import GateViolationError
 from nanopnp.physics.registry import TERMS
@@ -66,6 +67,8 @@ from nanopnp.validation.explainers import (
 from nanopnp.validation.runs import reopen
 from tests import REPOSITORY
 from tests.tier1.pipeline.test_extensions import _added
+
+STUDIES = REPOSITORY / "docs" / "explainers"
 
 SET = "willems2020_nacl"
 MOBILITY = "electrolyte.corrections.mobility.concentration"
@@ -808,3 +811,62 @@ def test_ver132_a_registered_term_is_exported_with_no_change_of_code(
     assert name not in off.terms_A["Na+"]
     assert index.switches[0].marks == ["extra-drift"]
     assert "extra-drift" in json.dumps(index.equations)
+
+
+# VER-132 (a), (e)
+@pytest.mark.parametrize(
+    ("name", "at_a_point", "in_all", "checked_states"),
+    # 512 states with the flow, 64 without, 2 without migration, and the 8 samples of the claim.
+    [("equations", 512 + 64 + 2 + 8, 1172, 26), ("voltage-and-salt", 1, 52, 2)],
+)
+def test_ver132_the_pages_studies_plan_the_states_that_their_pages_name(
+    name: str, at_a_point: int, in_all: int, checked_states: int
+) -> None:
+    found = compiled(load_study(STUDIES / f"{name}.yaml"))
+    assert all(not state.refused for state in found.states)
+    assert len(found.states) == in_all
+    assert sum(state.point == 0 for state in found.states) == at_a_point
+    *jobs, check = found.jobs()
+    assert sorted(state.id for job in jobs for state in found.solved(job)) == sorted(
+        state.id for state in found.states
+    )
+    assert len(found.solved(check)) == checked_states
+    # The base on a mesh and atoms made before is a case that runs, and holds no key of the
+    # mesher: a mesh check would otherwise solve the coarse mesh again and find no difference.
+    case = pinned(found.base, Path("/pinned/pore.msh"), Path("/pinned/atoms.pqr"))
+    assert (case.structure, case.geometry, case.charge) == (None, None, None)
+    assert case.numerics.mesh == type(case.numerics.mesh)()
+    with pytest.raises(CaseValidationError):
+        resolve(substitute(case, {"numerics.mesh.size_scale": 4.0}))
+
+
+# VER-132 (h), RUL-0.1127-11
+def test_ver132_the_data_are_computed_only_where_a_person_starts_the_job() -> None:
+    workflows = REPOSITORY / ".github" / "workflows"
+    computing = [
+        path.name
+        for path in sorted(workflows.glob("*.yml"))
+        if re.search(r"explainers\.py (prepare|run|export)", path.read_text(encoding="utf-8"))
+    ]
+    assert computing == ["trial-fixture.yml"]
+    workflow = yaml.safe_load((workflows / computing[0]).read_text(encoding="utf-8"))
+    # YAML 1.1 reads the key `on` as true.
+    triggers = workflow.get("on", workflow.get(True))
+    assert list(triggers) == ["workflow_dispatch"]
+    # Nor does another workflow start this one.
+    for path in workflows.glob("*.yml"):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        code = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+        assert path.name == computing[0] or "trial-fixture" not in code, path.name
+    # And the fixture's own start computes no data: the input must name them.
+    assert triggers["workflow_dispatch"]["inputs"]["what"]["default"] == "trial-fixture"
+    jobs = workflow["jobs"]
+    assert jobs["explainers-prepare"]["if"] == "inputs.what == 'explainers'"
+    assert jobs["explainers"]["needs"] == "explainers-prepare"
+
+
+# VER-132 (i), RUL-0.1127-11
+@pytest.mark.ci
+def test_ver132_no_index_of_a_ready_pull_request_is_a_trials() -> None:
+    for path in sorted(STUDIES.glob("*.json")):
+        assert load_index(path).computed.by == "workflow", path.name
