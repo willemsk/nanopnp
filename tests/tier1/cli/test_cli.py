@@ -36,7 +36,7 @@ from tests.tier1.structure.test_structure_axis import _tilted_ring_pdb, assembly
 __all__ = ["solved"]  # a fixture, shared with this module
 
 IDEALISED_CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: idealised
 geometry:
   pore: {{shape: cylinder, radius_nm: 2}}

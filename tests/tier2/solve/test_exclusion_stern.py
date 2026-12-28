@@ -50,7 +50,7 @@ PLANE_Z_NM = 12.0
 SIMPSON_INTERVALS = 400
 
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: stern-pipeline
 inputs:
   profile: {{path: {profile}}}

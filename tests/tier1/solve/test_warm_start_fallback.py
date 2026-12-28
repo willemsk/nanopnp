@@ -15,7 +15,7 @@ from nanopnp.pipeline.case import loads_case
 from nanopnp.pipeline.run import RunResult, run_document
 
 CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: tube
 geometry:
   pore: {{shape: cylinder, radius_nm: 2}}

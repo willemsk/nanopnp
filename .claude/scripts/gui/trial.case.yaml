@@ -2,7 +2,7 @@
 # the default sizes, about 110,000 triangles, for a trial's field map. Two keys differ from the
 # example's: name and size_scale. fixture.sh solves it, or fetches it solved; editing it moves the
 # archive's key, so the next trial solves it once.
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: 2wcd-trial
 structure:
   source: {path: 2wcd-prepared.pdb}

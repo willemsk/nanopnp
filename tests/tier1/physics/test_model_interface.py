@@ -248,7 +248,7 @@ def case_text(
 ) -> str:
     mapping = f", groups: {groups}" if groups else ""
     return f"""
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: {name}
 inputs:
   mesh: {{path: {mesh}, format: msh41{mapping}}}{inputs}

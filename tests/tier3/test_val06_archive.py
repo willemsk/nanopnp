@@ -46,7 +46,7 @@ ARCHIVED = [
 GEOMETRY = "geometry: {membrane: {centre_z_nm: 0.0}}\n"
 
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: {name}
 inputs:
   pqr: {{path: {bundle}, format: pqr}}

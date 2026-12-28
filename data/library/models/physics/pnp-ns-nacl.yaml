@@ -1,5 +1,5 @@
 # PNP-NS for NaCl at 0.15 M and zero bias: ePNP-NS with no correction and no steric term.
-schema: nanopnp/physics-model/v0.8
+schema: nanopnp/physics-model/v0.10
 name: pnp-ns-nacl
 version: 1
 electrolyte:

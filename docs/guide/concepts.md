@@ -6,7 +6,7 @@ every completed run writes a **manifest** recording exactly how its results were
 
 ## The case file
 
-A case file is a single YAML document (`schema: nanopnp/case/v0.8`) that specifies everything needed
+A case file is a single YAML document (`schema: nanopnp/case/v0.10`) that specifies everything needed
 for a simulation: geometry or mesh inputs, electrolyte composition and corrections, boundary
 conditions, physics model switches, numerical settings, and requested outputs.
 

@@ -94,7 +94,7 @@ ATOMS: tuple[tuple[str, float, float, float, float, float], ...] = (
 )
 
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: wp30-golden
 inputs:
   profile: {{path: {profile}}}

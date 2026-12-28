@@ -33,7 +33,7 @@ from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
 
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: coarse
 inputs:
   profile: {{path: {path}}}

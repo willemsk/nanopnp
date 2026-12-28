@@ -31,7 +31,7 @@ structure:
 """
 
 SOLVE_CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: 2wcd-shell-solve
 {structure}{geometry}electrolyte:
   species: [{{name: Na+, z: +1}}, {{name: Cl-, z: -1}}]

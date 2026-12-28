@@ -17,7 +17,7 @@ from nanopnp.gui.workbench.interface import Look
 from nanopnp.io.store import Store
 
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: {name}
 structure:
   source: {{path: {pdb}}}
