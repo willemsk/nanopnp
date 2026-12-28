@@ -1,0 +1,401 @@
+"""A coupled model's equations with every part and factor that can be switched marked."""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Literal
+
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.io.switches import governing
+from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL
+from nanopnp.materials.models import applied_parts
+from nanopnp.physics.coupled import applies_force
+from nanopnp.physics.coupled_model import CoupledModel
+from nanopnp.physics.kernel import part_names
+from nanopnp.physics.registry import TERMS_PATH, Control, case_model, controls
+from nanopnp.physics.terms import CORRECTED, Term, Written, written
+
+if TYPE_CHECKING:
+    from nanopnp.io.resolved import ResolvedCase
+
+__all__ = ["Mark", "SwitchableEquation", "switchable"]
+
+_CORRECTIONS = "electrolyte.corrections"
+_FACTORS = {"concentration": ("c", "salt"), "wall": ("w", "wall")}
+_FACTORS_NOTE = (
+    "Above, a superscript $c$ marks a property's factor $f^c$ and a superscript $w$ its factor "
+    "$f^w$."
+)
+_UNDER_NOTE = r"$SYMBOL$ is the electrolyte's part of $\varepsilon_r$."
+_LAW = "Corrections"
+_NEW_LINE = r" \\ &\qquad "
+_ROOMY_LINE = r" \\[1.3em] &\qquad "
+"""A new line of an equation, with room for the names below the first and above the second."""
+_HELD = "The model can switch it. Here it stays as it is in the base case."
+_ONE_SETTING = "This model takes it at one setting alone."
+
+Kind = Literal["switch", "factor", "held", "fixed"]
+
+
+@dataclass(frozen=True)
+class Mark:
+    r"""One part or factor of an equation, and what switches it.
+
+    Parameters
+    ----------
+    id
+        The name of the part in the LaTeX: ``\htmlData{part=<id>}`` holds each place where it
+        stands and ``\htmlData{name=<id>}`` each place where its name does.
+    name
+        Its whole name, as a list of the parts writes it.
+    label
+        The name as the equation writes it.
+    kind
+        ``"switch"``, a part that a term's control switches; ``"factor"``, a correction's;
+        ``"held"``, one of either that the model can switch and the caller does not; and
+        ``"fixed"``, one that nothing switches.
+    path
+        The case path that switches it, or None for a fixed one.
+    on, off
+        What the path holds with the part and without it. On the path of the list of terms, on is
+        the term's name, which the list holds, and off is None.
+    needs
+        The paths that must be true for the part to be in force, beside its own.
+    within
+        For a factor, the ids of the parts that hold it: with each of them off, it changes nothing.
+    why
+        Why the part is held or fixed; empty for one that switches.
+    place
+        Where the name stands: above the part, below it, or as the equation's title.
+    """
+
+    id: str
+    name: str
+    label: str
+    kind: Kind
+    path: str | None = None
+    on: bool | str | None = None
+    off: bool | str | None = None
+    needs: tuple[str, ...] = ()
+    within: tuple[str, ...] = ()
+    why: str = ""
+    place: Literal["above", "below", "title"] = "above"
+
+
+@dataclass(frozen=True)
+class SwitchableEquation:
+    """One equation in LaTeX with its parts and factors marked.
+
+    Parameters
+    ----------
+    clause
+        The PHY or NUM clause the equation is written from.
+    equation
+        The equation, with every part that is shown in it.
+    defines
+        Definitions written under it.
+    notes
+        Sentences under it, their mathematics between ``$`` signs.
+    marks
+        The parts and factors of its text, in reading order.
+    """
+
+    title: str
+    clause: str
+    equation: str
+    defines: tuple[str, ...]
+    notes: tuple[str, ...]
+    marks: tuple[Mark, ...]
+
+
+@dataclass
+class _Factors:
+    # The factors of each corrected property that the equations show, and the parts that hold each.
+    marks: dict[str, tuple[Mark, ...]]
+    holders: dict[str, list[str]] = field(default_factory=dict)
+
+    def run(self, name: str, holder: str) -> str:
+        # The property at infinite dilution times its factors, each marked with its name below.
+        symbol = CORRECTED[name].symbol
+        texts = [f"{symbol}^0"]
+        for mark in self.marks[name]:
+            held = self.holders.setdefault(mark.id, [])
+            if holder not in held:
+                held.append(holder)
+            letter = _FACTORS[str(mark.path).rpartition(".")[2]][0]
+            texts.append(rf"\underset{{{_named(mark)}}}{{{_part(mark.id, f'{symbol}^{letter}')}}}")
+        return r"\, ".join(texts)
+
+    def written_in(self, text: str, holder: str) -> str:
+        for name in self.marks:
+            varying = CORRECTED[name].varying
+            if varying and varying in text:
+                text = text.replace(varying, self.run(name, holder))
+        return text
+
+
+def _part(identifier: str, text: str) -> str:
+    return rf"\htmlData{{part={identifier}}}{{{text}}}"
+
+
+def _named(mark: Mark) -> str:
+    # The space on each side keeps two short names that stand together apart.
+    label = re.sub(r"([#$%&_{}])", r"\\\1", mark.label)
+    return rf"\htmlData{{name={mark.id}}}{{\;\text{{{label}}}\;}}"
+
+
+def _identifier(name: str, taken: Collection[str]) -> str:
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"[^a-z0-9]+", "-", plain).strip("-") or "part"
+    found, count = base, 1
+    while found in taken:
+        count += 1
+        found = f"{base}-{count}"
+    return found
+
+
+def _factor_marks(model: CoupledModel, offered: Collection[str] | None) -> _Factors:
+    found: dict[str, tuple[Mark, ...]] = {}
+    for name in CORRECTED:
+        choice = getattr(model.electrolyte.switches, name)
+        fitted = applied_parts(choice.model, name)  # type: ignore[arg-type]
+        marks = []
+        for part, (_, label) in _FACTORS.items():
+            path = f"{_CORRECTIONS}.{name}.{part}"
+            switched = offered is None or path in offered
+            if part not in fitted or not (getattr(choice, part) or switched):
+                continue
+            marks.append(
+                Mark(
+                    id=f"{name}-{part}",
+                    name=f"{name.capitalize()}, {label}",
+                    label=label,
+                    kind="factor" if switched else "held",
+                    path=path,
+                    on=True,
+                    off=False,
+                    why="" if switched else _HELD,
+                    place="below",
+                )
+            )
+        if marks:
+            found[name] = tuple(marks)
+    return _Factors(found)
+
+
+def _term_mark(
+    control: Control,
+    model: CoupledModel,
+    admitted: Mapping[str, tuple[bool, ...]],
+    offered: Collection[str] | None,
+    terms: Collection[str],
+    named: tuple[str, str],
+) -> Mark:
+    name = control.term.name
+    records = governing(name)
+    path, why = control.path, control.why
+    if control.by == "fixed" and control.term.essential and records:
+        # Its equation is solved only while the switch of its field is on.
+        path, why = records[0].path, ""
+    record = next((each for each in records if each.path == path), None)
+    if record is not None and set(admitted.get(record.name, ())) != {True, False}:
+        path, why = None, _ONE_SETTING
+    on: bool | str | None = None
+    off: bool | str | None = None
+    if path == TERMS_PATH:
+        on = name
+    elif control.by == "correction":
+        steric = model.electrolyte.switches.steric
+        on = VALIDATED_STERIC_MODEL if steric == NO_STERIC_MODEL else steric
+        off = NO_STERIC_MODEL
+    elif path is not None:
+        on, off = True, False
+    switched = offered is None or (name in terms if path == TERMS_PATH else path in offered)
+    kind: Kind = "fixed" if path is None else "switch" if switched else "held"
+    display = control.term.display
+    title = display is not None and display.joins is None and not display.own
+    needs = dict.fromkeys((*(each.path for each in records), *control.needs))
+    return Mark(
+        id=named[0],
+        name=named[1],
+        label=named[1],
+        kind=kind,
+        path=path,
+        on=on,
+        off=off,
+        needs=tuple(each for each in needs if each != path),
+        why=_HELD if kind == "held" else why,
+        place="title" if title else "above",
+    )
+
+
+def _shown(
+    control: Control,
+    model: CoupledModel,
+    listed: Collection[str],
+    offered: Collection[str] | None,
+    terms: Collection[str],
+) -> bool:
+    # Whether the term is in the base case's model, or a switch that is offered can bring it in.
+    if not control.fits:
+        return False
+    if offered is None:
+        return True
+    term = control.term
+    values = model.switch_values()
+    if any(
+        not values.get(record.name, record.default) and record.path not in offered
+        for record in governing(term.name)
+    ):
+        return False
+    if control.by == "correction":
+        return model.steric or control.path in offered
+    return term.name in listed or term.name in terms
+
+
+def _marked(term: Term, mark: Mark, factors: _Factors) -> Term:
+    # The record with its factors written out, and what it adds itself marked under its name.
+    def text(given: str) -> str:
+        return factors.written_in(given, mark.id)
+
+    def braced(given: str) -> str:
+        # The sign that joins the part to its neighbour stays outside its brace.
+        lead = given[:2] if given.startswith(("+ ", "- ")) else ""
+        tail = given[-2:] if given.endswith(" +") else ""
+        rest = given[len(lead) : len(given) - len(tail)]
+        body = rf"\overbrace{{{_part(mark.id, text(rest))}}}^{{{_named(mark)}}}"
+        return f"{lead}{body}{tail}"
+
+    defines = tuple(_part(mark.id, text(each)) for each in term.defines)
+    if term.joins is not None:
+        return replace(term, equation=braced(term.equation), defines=defines)
+    if term.own:
+        equation = term.equation.replace(term.own, braced(term.own))
+        return replace(term, equation=equation, defines=defines)
+    return replace(term, equation=text(term.equation), defines=defines)
+
+
+def _lines(item: Written, mark: Mark | None, factors: _Factors) -> SwitchableEquation:
+    equation, defines, notes = item.equation, list(item.defines), list(item.notes)
+    equation = equation.replace(_NEW_LINE, _ROOMY_LINE)
+    if mark is not None and mark.place == "title":
+        equation = _part(mark.id, equation)
+    for name, corrected in CORRECTED.items():
+        if name in factors.marks and corrected.under == item.declared.name and mark is not None:
+            defines.append(f"{corrected.symbol} = {factors.run(name, mark.id)}")
+            notes.append(_UNDER_NOTE.replace("SYMBOL", corrected.symbol))
+    if item.term.name == _LAW and factors.marks:
+        notes.append(_FACTORS_NOTE)
+    return SwitchableEquation(
+        item.term.name, item.term.clause, equation, tuple(defines), tuple(notes), ()
+    )
+
+
+def switchable(
+    resolved: ResolvedCase,
+    *,
+    paths: Collection[str] | None = None,
+    terms: Collection[str] = (),
+) -> tuple[SwitchableEquation, ...]:
+    """Return the equations of a case's coupled model, each part that can be switched marked.
+
+    The text is :func:`written`'s with every shown term in force, whatever the case switches off,
+    so that a part keeps its place while it is off. A term is shown where the case has it in force
+    or a switch that the caller offers brings it in.
+
+    Parameters
+    ----------
+    paths
+        The case paths that the caller switches; None offers every switch, correction and term
+        that the model admits.
+    terms
+        The terms, by name, that the caller takes into the case's list of terms and out of it.
+
+    Raises
+    ------
+    InvalidValueError
+        The case's model is not a coupled one.
+    """
+    model = case_model(resolved)
+    if not isinstance(model, CoupledModel):
+        raise InvalidValueError(
+            f"The model {resolved.model} solves no ion's flux, so none of its equations has a part "
+            "to switch.",
+            case_paths=("physics.model",),
+        )
+    listed = {term.name for term in resolved.declaration.kernel_terms}
+    shown = [
+        control
+        for control in controls(resolved.model)
+        if _shown(control, model, listed, paths, terms)
+    ]
+    factors = _factor_marks(model, paths)
+    constant = [name for name in CORRECTED if name not in factors.marks]
+    marks = _marks_of(shown, model, resolved, paths, terms, factors)
+
+    every = [control.term.display for control in controls(resolved.model) if control.term.display]
+    heads = _heads([term for term in every if term.name in marks])
+    drawn = []
+    for term in every:
+        if term.name in heads:
+            marks[term.name] = replace(marks[term.name], place="title")
+        elif term.name in marks:
+            term = _marked(term, marks[term.name], factors)
+        drawn.append(term)
+    texts = written(
+        drawn,
+        lambda term: term.name in marks,
+        constant=constant,
+        driver="ionic_strength" if model.electrolyte.driver == "ionic_strength" else "average",
+        forces=[control.term.name for control in shown if applies_force(control.term)],
+    )
+    lines = [_lines(item, marks.get(item.declared.name), factors) for item in texts]
+    found = {mark.id: mark for mark in marks.values()}
+    for each in factors.marks.values():
+        found |= {
+            mark.id: replace(mark, within=tuple(factors.holders.get(mark.id, ()))) for mark in each
+        }
+    return tuple(_finished(line, found) for line in lines)
+
+
+def _heads(records: Iterable[Term]) -> set[str]:
+    # The first part of each host that is not shown, which stands for the host in the equation
+    # that the two still write.
+    held = list(records)
+    names = {record.name for record in held}
+    first: dict[str, str] = {}
+    for record in held:
+        if record.joins is not None and record.joins not in names:
+            first.setdefault(record.joins, record.name)
+    return set(first.values())
+
+
+def _marks_of(
+    shown: Collection[Control],
+    model: CoupledModel,
+    resolved: ResolvedCase,
+    offered: Collection[str] | None,
+    terms: Collection[str],
+    factors: _Factors,
+) -> dict[str, Mark]:
+    names = part_names([control.term for control in shown])
+    taken = {mark.id for each in factors.marks.values() for mark in each}
+    marks: dict[str, Mark] = {}
+    for control in shown:
+        name = names[control.term.name]
+        identifier = _identifier(name, taken)
+        taken.add(identifier)
+        marks[control.term.name] = _term_mark(
+            control, model, resolved.declaration.switches, offered, terms, (identifier, name)
+        )
+    return marks
+
+
+def _finished(line: SwitchableEquation, marks: Mapping[str, Mark]) -> SwitchableEquation:
+    # The equation's own marks, in the order in which its text reaches them, and what they need.
+    text = " ".join((line.equation, *line.defines))
+    order = dict.fromkeys(re.findall(r"\\htmlData\{(?:part|name)=([^}]*)\}", text))
+    return replace(line, marks=tuple(marks[each] for each in order))
