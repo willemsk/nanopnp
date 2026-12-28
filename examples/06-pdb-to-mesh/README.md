@@ -12,7 +12,8 @@ rejected, export intermediate artefacts for molecular viewers, and feed an extra
 back in as an input.
 
 Run all commands from this directory (prefix each command with `uv run` if running from a source
-checkout).
+checkout). The commands read the deposited 2WCD entry from the repository's `tests/` folder, which the
+downloadable source archives leave out, so work from a clone of the repository.
 
 ## Why the raw PDB entry is rejected
 

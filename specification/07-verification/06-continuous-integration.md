@@ -132,15 +132,16 @@ moved code path and fails. CI and the gate cap NumPy's dispatch at `X86_V3` with
 `NPY_DISABLE_CPU_FEATURES`, so that every x86-64 Linux leg is that environment. VER-62 is the
 instance, and `nanopnp.validation.stability` the mechanism a later golden reuses.
 
----
-
 NOTE (the source archives; RUL-p1132-1, RUL-p1132-2): a release offers two archives of the source, and
 each stays under 15,000,000 bytes. The source distribution holds what builds the wheel and the sources of
 what it redistributes (CON-09): `src/`, `data/`, `web/` less its tests, the design tokens and the
 top-level files that `pyproject.toml` names. GitHub's "Source code" download, which `git archive` also
 makes, holds the repository less the tests, the plans, the code reviews, the workflow under `.claude/` and
 the folders of `docs/design/`, as the `export-ignore` lines of `.gitattributes` say; so it keeps the
-documentation, the specification, the knowledge base and the examples, and its tests cannot be run from it.
+documentation, the specification, the knowledge base and the examples. Its tests cannot be run from it, nor can
+examples 06 and 07, which read `tests/data/structures/2wcd.pdb.gz`; their pages say so.
 A ready pull request's Tier 1 leg makes both, builds the wheel from the source distribution, and fails
 where either archive is over the limit. A file that the build comes to read from outside the source
 distribution's list is added to that list.
+
+---
