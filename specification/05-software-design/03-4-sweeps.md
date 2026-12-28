@@ -84,7 +84,11 @@ SHALL be absent rather than defaulted, so that a failed member is distinguishabl
 and from one that was never dispatched (FR-24; §3.1's exit codes). Where a gate of the solve (NUM-17) or the agreement
 of the two current routes (NUM-26) refused a member, its record SHALL also hold `refusal`: the gate, the quantity, its
 value, its place in nm where the gate gives one, and the gate's words. The key is absent from every other record, and any
-other failure is known by its exit class and its text alone (QR-12; RUL-0.1127-1; VER-132). A member that is cancelled SHALL leave in place
+other failure is known by its exit class and its text alone (QR-12; RUL-0.1127-1; VER-132). A solve that fails from a
+neighbour's state is begun again from scratch (NUM-18), so what a gate of the solve refused is the solve from scratch's,
+the same whichever neighbour was offered. Where a gate refused the solve from the neighbour's state too, the record SHALL
+hold that as `start_refusal`, in the same form, and otherwise lack the key. A member refused after its solve converged
+SHALL keep its warm-start record. A member that is cancelled SHALL leave in place
 a record with status `ok` that the sweep's folder holds for its point, one of the same identity, since a cancel says
 nothing of the earlier solve: the dataset then carries the point as solved, with that solve's quantities, while the
 call that was cancelled still answers *cancelled*. A cancelled member with no such record writes its own, and a member

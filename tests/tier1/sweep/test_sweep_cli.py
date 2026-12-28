@@ -206,6 +206,11 @@ def test_ver38_a_rows_refusal_is_there_only_where_a_gate_refused_the_member(tmp_
             "text": str(gate),
         }
     )
+    both = replace(_member(2, ok=False), refusal=record, start_refusal={**record, "value": 1.1})
+    again = read_member(both.write(tmp_path))
+    assert again.start_refusal is not None
+    assert again.start_refusal["value"] == 1.1
+    assert "start_refusal" not in member.row()
     # A solve that does not converge met no gate, so nothing says that one refused it.
     assert refusal_by_gate(NewtonDivergenceError("no convergence")) is None
     assert "refusal" not in _member(1, ok=False).row()

@@ -32,6 +32,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from collections.abc import Iterable
 from datetime import UTC, datetime
@@ -246,7 +247,7 @@ def take(number: str) -> int:
         write_index(index, path)
         counts = {
             status: sum(state.status == status for state in index.states)
-            for status in ("solved", "refused", "not computed")
+            for status in ("solved", "refused", "not converged", "not computed")
         }
         print(f"{study.name}: " + ", ".join(f"{held} {name}" for name, held in counts.items()))
         if before is not None:
@@ -290,7 +291,6 @@ def confirm(work: Path, workers: int, *, record: bool) -> int:
     """Solve a few states of each index again, and say whether a new computation is worth it."""
     from nanopnp.validation.explainer_export import Prepared, confirmation
 
-    session = store_in(work)
     files = work / "files"
     files.mkdir(parents=True, exist_ok=True)
     for study, index in indexes():
@@ -298,9 +298,16 @@ def confirm(work: Path, workers: int, *, record: bool) -> int:
         for path in held.files():
             if not path.is_file():
                 path.write_bytes(download(path.name))
-        found = confirmation(
-            index, compiled(study), held, work / "sweeps", session=session, workers=workers
-        )
+        # An empty store each time: one of an earlier check would give its states back unsolved.
+        with tempfile.TemporaryDirectory(dir=work, ignore_cleanup_errors=True) as fresh:
+            found = confirmation(
+                index,
+                compiled(study),
+                held,
+                Path(fresh) / "sweeps",
+                session=store_in(Path(fresh)),
+                workers=workers,
+            )
         print(
             f"{study.name}, computed with {index.computed.version}: {found.states} states solved "
             f"again, {found.seconds:.0f} s of solver time"

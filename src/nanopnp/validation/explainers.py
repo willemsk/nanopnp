@@ -29,9 +29,11 @@ from nanopnp.io.case_paths import substitute, value_at
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.switches import SWITCHES, conflicts, switch, switch_at
 from nanopnp.physics.equations import Mark, SwitchableEquation, switchable
-from nanopnp.physics.registry import TERMS_PATH, with_term
+from nanopnp.physics.registry import TERMS_PATH, case_model, with_term
 from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.pipeline.checks import PROTONATION_KEYS
+from nanopnp.post.export import field_keys
+from nanopnp.post.fields import FIELD_ALIASES
 from nanopnp.sweep.document import Axis, SweepDocument
 from nanopnp.sweep.plan import WARM_START_BARRIERS
 
@@ -222,7 +224,7 @@ class Study(_Strict):
 
     @property
     def digest(self) -> str:
-        """The SHA-256 of the study's file as it was read."""
+        """The SHA-256 of the study's file and of its base case's, as they were read."""
         return self._digest
 
     @property
@@ -298,7 +300,11 @@ def load_study(path: str | Path) -> Study:
         study = Study.model_validate(load_yaml(held.decode("utf-8")))
     except ValidationError as error:
         raise InvalidValueError(render_problems(str(path), error)) from None
-    study._source, study._digest = source, hashlib.sha256(held).hexdigest()
+    study._source = source
+    # Each by its own digest, so that no text can move from one file to the other unseen.
+    parts = (held, study.base_path().read_bytes())
+    digests = "\n".join(hashlib.sha256(each).hexdigest() for each in parts)
+    study._digest = hashlib.sha256(digests.encode("ascii")).hexdigest()
     return study
 
 
@@ -622,7 +628,9 @@ class Compiled:
         """Return a sweep that solves refused states again, each from a solved one beside it.
 
         The start is a state at the same point that differs in one switch, or else the like of the
-        refused one at the next point of an axis. A state without one that is untried is left out.
+        refused one at the next point of an axis. A claim's sample starts from the state that
+        stands for it, to which it converges only where the claim holds. A state without a start
+        that is untried is left out.
         None where no state is left.
 
         Parameters
@@ -637,6 +645,9 @@ class Compiled:
         for state in refused:
             beside = [each for each in solved if self._one_switch_apart(state, each)]
             beside += [each for each in solved if self._one_point_apart(state, each)]
+            if state.sample:
+                off = [key for key, on in state.settings.items() if not on]
+                beside = [each for each in solved if each.id == self.at(state.point, off).id]
             start = next((each for each in beside if (state.id, each.id) not in tried), None)
             if start is not None:
                 starts[start.id] = start
@@ -927,7 +938,8 @@ def compiled(study: Study, base: CaseDocument | None = None) -> Compiled:
     Raises
     ------
     InvalidValueError
-        A switch that no point's model has, or more states at one point than the budget.
+        A switch that no point's model has, more states at one point than the budget, a field that
+        no state has, or a group of states to confirm or check that the axes do not hold.
     """
     beside = study.base_path().parent
     document = load_case(study.base_path()) if base is None else base
@@ -951,7 +963,7 @@ def compiled(study: Study, base: CaseDocument | None = None) -> Compiled:
             )
         states += found
         table.append(numbers)
-    return Compiled(
+    whole = Compiled(
         study=study,
         base=document,
         points=tuple(point.laid for point in points),
@@ -960,6 +972,38 @@ def compiled(study: Study, base: CaseDocument | None = None) -> Compiled:
         combinations=tuple(table),
         _outer=_outer_switches(study, points),
     )
+    # Read here, because the solves are over when an export or a confirmation asks for them.
+    for groups in (study.confirm, study.mesh_check.of):
+        whole.chosen(groups)
+    _check_fields(whole)
+    return whole
+
+
+def _check_fields(found: Compiled) -> None:
+    known: set[str] = set()
+    # The state with the most switches on at each point: the flow brings its fields in.
+    fullest: dict[int, State] = {}
+    for state in sorted(found.states, key=lambda each: -sum(each.settings.values())):
+        if not state.refused:
+            fullest.setdefault(state.point, state)
+    for state in fullest.values():
+        document = substitute(found.base, state.assignments)
+        model = case_model(resolve(document, base=found.study.base_path().parent))
+        keys = field_keys(model)
+        known |= {key for key, parts in keys.items() if parts == 1}
+        known |= {name for name, (key, _) in FIELD_ALIASES.items() if key in keys}
+    for entry in found.study.fields:
+        group = MapField(field=entry) if isinstance(entry, str) else entry
+        if group.field not in {"concentrations", "potential", "velocity", *known}:
+            raise InvalidValueError(
+                f"The study {found.study.name} maps the field {group.field}, which no state has. "
+                f"Name concentrations, potential, velocity or one of {listed(sorted(known))}."
+            )
+        if group.scale == "log" and not group.field.startswith(("concentrations", "c_")):
+            raise InvalidValueError(
+                f"The study {found.study.name} maps {group.field} on a logarithmic scale. Only a "
+                "concentration is above zero everywhere. Take linear or signed."
+            )
 
 
 def _states_at(point: _Point, first: int) -> tuple[list[State], tuple[int, ...]]:

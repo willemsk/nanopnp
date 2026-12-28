@@ -331,6 +331,7 @@ class SolveStage:
                 return run_ladder(prepared, initial=initial, on_rung=on_rung, on_solved=on_solved)
 
         result: LadderResult | None = None
+        refused: GateViolationError | None = None
         if warm is not None:
             try:
                 # The ladder's last rung is the target point; the rest is a path the
@@ -343,11 +344,20 @@ class SolveStage:
                     error,
                 )
                 cold_reason = f"the solve from the neighbour's state failed: {error}"
+                if isinstance(error, GateViolationError):
+                    # Without its frames, which keep the failed solve's matrix alive.
+                    refused = error.with_traceback(None)
         if result is None:
             # After the handler, whose exception keeps the failed solve's matrix alive.
             warm = None
             history.clear()
-            result = climb(path, None)
+            try:
+                result = climb(path, None)
+            except _FAILED_START as error:
+                if refused is None:
+                    raise
+                # What is raised is the cold solve's, the same whichever neighbour was offered.
+                raise error from refused
         report(progress, 1.0, f"converged in {result.iterations} Newton iterations")
 
         payload = self._write(

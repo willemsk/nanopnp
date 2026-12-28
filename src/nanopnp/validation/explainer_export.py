@@ -20,7 +20,7 @@ from pydantic import ValidationError
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import run_plan
-from nanopnp.core.errors import InvalidValueError, listed
+from nanopnp.core.errors import EXIT_CONVERGENCE, InvalidValueError, listed
 from nanopnp.core.public import __version__
 from nanopnp.io.case import CaseDocument, dump_case, render_problems
 from nanopnp.io.case_paths import substitute
@@ -30,7 +30,7 @@ from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.pipeline.case import resolve
 from nanopnp.post.export import attribute_name, fields_of
-from nanopnp.post.fields import field_unit
+from nanopnp.post.fields import FIELD_ALIASES, field_unit
 from nanopnp.post.indicator import axial_indicator, fluid_elements
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE, term_loads
 from nanopnp.post.sections import lumen_currents
@@ -133,6 +133,13 @@ NO_CURRENT_A = 1.0e-18
 _REST = 1.0e-12
 """A speed below this share of the velocity's scale is round-off, so the water is at rest."""
 
+_UNDERSHOOT = 0.1
+"""The share of an ion's least nodal value below which a value between nodes is a dip of its cell's
+quadratic and not the solution's."""
+
+_SOLVER_FAILURES = frozenset({"IterativeSolveError"})
+"""The errors of a solve that found no solution, beside those of the exit class of convergence."""
+
 
 @dataclass(frozen=True)
 class Prepared:
@@ -228,7 +235,10 @@ def prepared(study: Study, base: Case, folder: Path, *, session: Session) -> Pre
 
 
 class Ended(NamedTuple):
-    """How a state's solve ended: its member's record, and the state that it started from, by id."""
+    """How a state's solve ended: its member's record, and the state that it started from, by id.
+
+    ``start`` is None for a solve from scratch, also where a neighbour's state was tried first.
+    """
 
     state: State
     member: MemberResult
@@ -250,9 +260,13 @@ def solved(
 ) -> list[Ended]:
     """Solve sweeps one after another, and return how each state's solve ended.
 
-    A refused state is solved again from up to ``retries`` solved states beside it, because a
-    gate can refuse a step on the way to a solution that another start reaches. Where two starts
-    are refused at the same value, the solution itself is, and no third is tried. Each sweep's files
+    A state that a gate refused, or whose solve did not converge, is solved again from up to
+    ``retries`` solved states beside it, because a solve can fail on the way to a solution that
+    another start reaches. Where two starts are refused at the same value, the solution itself is,
+    and no third is tried. A start is the one really used: a member whose neighbour's state fails
+    is solved from scratch, whichever neighbour that was, and both refusals are read. A state
+    that has a solution, which the two current routes refuse, has no further start: the store
+    would give the same solution back. Each sweep's files
     go to a folder of its own in ``folder``, where :func:`recorded` reads them.
     """
 
@@ -297,35 +311,57 @@ def _outcomes(
     found: dict[str, Ended] = {}
     tried: set[tuple[str, str | None]] = set()
     settled: set[str] = set()
+    # What a gate refused of each state, by the start it was reached from; None is from scratch.
+    refused: dict[str, dict[str | None, Mapping[str, Any]]] = {}
+    solutions: dict[str, str] = {}
+    offers: dict[str, str | None] = {}
 
     def taken(sweep: StudySweep) -> None:
         plan, members = solve(sweep)
         states = [sweep.state(point.assignments) for point in plan.points]
+        held = {member.index: member for member in members}
+        solutions.update(
+            {str(each.solution): states[each.index].id for each in members if each.solution}
+        )
         for member in members:
             state, parent = states[member.index], plan.point(member.index).parent
-            start = None if parent is None else states[parent].id
-            tried.add((state.id, start))
-            before = found.get(state.id)
-            if before is not None and _same_refusal(before.member, member):
-                # Two starts reach the same numbers, so they are the solution's on this mesh.
+            # A neighbour without a solution gives no start.
+            offered = states[parent].id if parent is not None and _solution(held[parent]) else None
+            if offered is not None:
+                tried.add((state.id, offered))
+            start = _start(member, offered, solutions)
+            reached = refused.setdefault(state.id, {})
+            for begun, refusal in ((offered, member.start_refusal), (start, member.refusal)):
+                if refusal is None:
+                    continue
+                if any(
+                    other != begun and _same_refusal(each, refusal)
+                    for other, each in reached.items()
+                ):
+                    settled.add(state.id)
+                reached.setdefault(begun, refusal)
+            if member.status != "ok" and _solution(member):
                 settled.add(state.id)
+            before = found.get(state.id)
             if before is None or (before.member.status != "ok" and member.status == "ok"):
                 found[state.id] = Ended(state, member, start)
+                offers[state.id] = offered
 
     name = ""
     for sweep in sweeps:
         name = sweep.name.rpartition("-")[0]
         taken(sweep)
     for turn in range(retries):
-        # A sample is solved to be compared with the state it equals, from a start of its own.
-        ended = [each for each in found.values() if not each.state.sample]
+        ended = list(found.values())
         again = compiled.retry(
             [
                 each.state
                 for each in ended
-                if each.member.refusal is not None and each.state.id not in settled
+                if (each.member.refusal is not None or _diverged(each.member))
+                and each.state.id not in settled
             ],
-            [each.state for each in ended if each.member.status == "ok"],
+            # No published state starts from a sample, whose own start the index does not hold.
+            [each.state for each in ended if each.member.status == "ok" and not each.state.sample],
             tried,
             f"{name}-retry-{turn}",
             base=base,
@@ -333,16 +369,37 @@ def _outcomes(
         if again is None:
             break
         taken(again)
-    return list(found.values())
+    # A store that held some states already can name a start that a later sweep reads.
+    return [
+        each._replace(start=_start(each.member, offers[key], solutions))
+        for key, each in found.items()
+    ]
 
 
-def _same_refusal(one: MemberResult, other: MemberResult) -> bool:
-    if one.refusal is None or other.refusal is None:
-        return False
-    return (one.refusal["gate"], one.refusal["quantity"]) == (
-        other.refusal["gate"],
-        other.refusal["quantity"],
-    ) and math.isclose(one.refusal["value"], other.refusal["value"], rel_tol=SAME_REFUSAL)
+def _solution(member: MemberResult) -> bool:
+    # A solve that converged is in the store, though its currents may be refused after it.
+    return member.status == "ok" or member.warm_start is not None
+
+
+def _start(member: MemberResult, offered: str | None, solutions: Mapping[str, str]) -> str | None:
+    # The record of a solution read from the store names the start of the solve that made it.
+    record = member.warm_start or {}
+    if record.get("status") != "warm":
+        return None
+    return solutions.get(str(record.get("source")), offered)
+
+
+def _diverged(member: MemberResult) -> bool:
+    return member.status != "ok" and (
+        member.exit_class == EXIT_CONVERGENCE
+        or str(member.error).partition(":")[0] in _SOLVER_FAILURES
+    )
+
+
+def _same_refusal(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    return (one["gate"], one["quantity"]) == (other["gate"], other["quantity"]) and math.isclose(
+        one["value"], other["value"], rel_tol=SAME_REFUSAL
+    )
 
 
 def _grown(plan: SweepPlan, sweep: StudySweep) -> SweepPlan:
@@ -377,6 +434,7 @@ def _grown(plan: SweepPlan, sweep: StudySweep) -> SweepPlan:
 class _Values:
     # One state's quantities on the grid, in the units of the page, with what they span.
     values: dict[str, np.ndarray]
+    codes: dict[str, Codes]
     rest: bool
 
 
@@ -440,16 +498,25 @@ def _values(study: Study, run: ReopenedRun, fields: SolutionFields) -> _Values:
     flows = "u_m_s" in fields.info
     floor = _REST * run.scales.velocity_m_s
     values: dict[str, np.ndarray] = {}
-    rest = True
+    codes: dict[str, Codes] = {}
+    # Whether the water is at rest is the run's, whether or not the study draws the velocity.
+    rest = not flows or all(
+        float(np.nanmax(np.abs(located.read(name)), initial=0.0)) < floor for name in ("u_r", "u_z")
+    )
     for drawn in _quantities(study, fields.species):
-        if drawn.field == _VELOCITY and not flows:
+        if FIELD_ALIASES.get(drawn.name, (drawn.name, None))[0] not in fields.info:
+            # Without the flow a run holds no velocity and no pressure.
             continue
         read = located.read(drawn.name)
+        if drawn.name in fields.species:
+            # Between the nodes that the positivity gate reads, a quadratic can dip below zero.
+            least = float(fields.fluid[2][drawn.name].min())
+            read = np.where(read > _UNDERSHOOT * least, read, np.nan)
         if drawn.field == _VELOCITY:
             read = np.where(np.abs(read) < floor, 0.0, read)
-            rest = rest and not np.any(np.nan_to_num(read))
         values[drawn.name] = read * drawn.factor
-    return _Values(values, rest)
+        codes[drawn.name] = drawn.codes
+    return _Values(values, codes, rest)
 
 
 def _order(run: ReopenedRun) -> int:
@@ -528,16 +595,16 @@ def _profile(run: ReopenedRun, outcome: Outcome) -> Profile:
 
 
 def _failures(outcomes: Sequence[Ended]) -> None:
-    # A failure that no gate explains is no result, and all of them are named at once.
+    # A crash or a full disk is no result of the model, and all of them are named at once.
     unexplained = [
         f"{state.id} ({_off(state)}): {member.error}"
         for state, member, _ in outcomes
-        if member.status != "ok" and member.refusal is None
+        if member.status != "ok" and member.refusal is None and not _diverged(member)
     ]
     if unexplained:
         raise ExplainerDataError(
-            "No gate explains why these states have no solution, so they are not exported:\n  "
-            + "\n  ".join(unexplained)
+            "These states failed for another reason than a gate or a solve that does not converge, "
+            "so they are not exported:\n  " + "\n  ".join(unexplained)
         )
 
 
@@ -546,7 +613,11 @@ def _off(state: State) -> str:
     return f"point {state.point}, " + (f"without {listed(off)}" if off else "every switch on")
 
 
-def _refused(member: MemberResult) -> Outcome:
+def _without_solution(member: MemberResult) -> Outcome:
+    if member.refusal is None:
+        # The solver's own words, without the name of its error.
+        why = str(member.error).partition(": ")[2] or str(member.error)
+        return Outcome(status="not converged", why=why)
     record = dict(member.refusal or {})
     value = record["value"]
     record["value"] = value if value is not None and math.isfinite(value) else None
@@ -578,8 +649,8 @@ def exported(
     Raises
     ------
     ExplainerDataError
-        A failure that no gate explains, a sample that contradicts its claim, or a mesh check
-        solved on the mesh of the states it checks.
+        A failure that is neither a gate's nor a solve without convergence, a sample that
+        contradicts its claim, or a mesh check solved on the mesh of the states it checks.
     """
     # An approach solves states of other jobs too.
     own = {state.id for state in compiled.solved(job)}
@@ -599,7 +670,7 @@ def exported(
     meshes: set[str] = set()
     for state, member, _ in outcomes:
         if member.status != "ok":
-            records[state.id] = _refused(member)
+            records[state.id] = _without_solution(member)
             continue
         run = reopen(Path(str(member.directory)), store=store)
         meshes.add(deployed_mesh(run.resolved, run.mesh, solved=True).content_hash)
@@ -615,7 +686,7 @@ def exported(
         logger.info("exported %s (%s)", state.id, _off(state))
     mesh = _one_mesh(job, meshes, pins)
     folder.mkdir(parents=True, exist_ok=True)
-    files, places = _files(study, [state for state, *_ in outcomes if state.id in values], values)
+    files, places = _files([state for state, *_ in outcomes if state.id in values], values)
     archive = _archived(files, folder) if files else None
     part = Part(
         schema=PART_SCHEMA,
@@ -652,6 +723,9 @@ def exported(
 
 def _one_mesh(job: Job, meshes: Iterable[str], pins: Pins | None) -> str:
     found = sorted(meshes)
+    if not found and pins is not None:
+        # No state has a solution, so none names its mesh: the job solves on the pinned one alone.
+        return (pins.check if job.mesh_check else pins.mesh).content_hash
     if len(found) != 1:
         raise ExplainerDataError(
             f"The states of {job.name} were solved on {len(found)} meshes. They need one."
@@ -679,7 +753,7 @@ class _File:
 
 
 def _files(
-    study: Study, states: Sequence[State], values: Mapping[str, _Values]
+    states: Sequence[State], values: Mapping[str, _Values]
 ) -> tuple[list[_File], dict[str, tuple[str, int]]]:
     groups: dict[tuple[tuple[str, ...], bool], list[str]] = {}
     for state in states:
@@ -689,12 +763,7 @@ def _files(
         groups.setdefault((tuple(read.values), read.rest), []).append(state.id)
     files: list[_File] = []
     places: dict[str, tuple[str, int]] = {}
-    codes = {
-        drawn.name: drawn.codes
-        for drawn in _quantities(
-            study, sorted({name for each in values.values() for name in each.values})
-        )
-    }
+    codes = {name: each for read in values.values() for name, each in read.codes.items()}
     for (names, _), ids in groups.items():
         for chunk in batched(ids, STATES_IN_A_FILE):
             scales = {
@@ -764,19 +833,25 @@ def _samples(
         stands, full = compiled.at(state.point, off), compiled.at(state.point)
         claim = compiled.study.claims[state.claim]
         found, expected = records[state.id], records[stands.id]
-        if found.status != expected.status:
+        if found.status != "solved" and expected.status == "solved":
+            raise ExplainerDataError(
+                f"The sample {state.id} ({_off(state)}) has no solution from any start, so it does "
+                f"not test the study's claim on it. It is {found.status}: "
+                f"{found.why or (found.refusal.text if found.refusal else '')}"
+            )
+        if found.status == "solved" and expected.status != "solved":
             raise _contradicted(
-                claim, state, f"it is {found.status}, and the state it equals is {expected.status}"
+                claim, state, f"it is solved, and the state it equals is {expected.status}"
             )
         departure = 0.0
         if found.status == "solved":
-            scale = max(
-                (abs(each) for each in (records.get(full.id) or expected).currents_A.values()),
-                default=0.0,
-            )
+            # Without a full model, against the state's own currents, which can be round-off.
+            whole = records.get(full.id)
+            against = (whole.currents_A if whole is not None else {}) or expected.currents_A
+            scale = max(NO_CURRENT_A, *(abs(each) for each in against.values()))
             for name, current in found.currents_A.items():
                 gap = abs(current - expected.currents_A[name])
-                departure = max(departure, gap / scale if scale else gap)
+                departure = max(departure, gap / scale)
             reference = values.get(full.id, values[stands.id]).values
             for name in {*values[state.id].values, *values[stands.id].values}:
                 mine, other = (
@@ -785,6 +860,9 @@ def _samples(
                 )
                 wide = np.nan_to_num(reference.get(name, np.zeros(1)))
                 span = float(wide.max() - wide.min())
+                if full.id not in values:
+                    # A state that nothing drives is even, so its own range can be round-off.
+                    span = max(span, float(np.abs(wide).max()))
                 gap = float(np.max(np.abs(mine - other)))
                 departure = max(departure, gap / span if span else gap)
         if not departure <= CLAIM_TOLERANCE:
@@ -824,7 +902,8 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
         raise ExplainerDataError("The parts of an index come from more than one computation.")
     if computed.study != study.digest:
         raise ExplainerDataError(
-            f"{study.source.name} has changed since its data were computed. Compute them again."
+            f"{study.source.name} or its base case has changed since the data were computed. "
+            "Compute them again."
         )
     trial = computed.by == "trial"
     held = {part.job: part for part in parts}
@@ -1041,7 +1120,7 @@ def results_of(outcomes: Sequence[Ended], *, store: Store) -> dict[str, Outcome]
     return {
         state.id: _solved_outcome(reopen(Path(str(member.directory)), store=store))
         if member.status == "ok"
-        else _refused(member)
+        else _without_solution(member)
         for state, member, _ in outcomes
     }
 
@@ -1077,6 +1156,11 @@ def confirmation(
     """Solve the study's ``confirm:`` states again on the pinned files and compare them.
 
     The equations, their controls and the correction parameters are compared too, with no solve.
+
+    Raises
+    ------
+    ExplainerDataError
+        The session's store held a state already. It says nothing of the program as it is now.
     """
     files.verify()
     job = compiled.jobs()[0]
@@ -1086,6 +1170,12 @@ def confirmation(
     outcomes = solved(
         compiled, sweeps, folder, base=case, session=session, workers=workers, retries=0
     )
+    held = [each.state.id for each in outcomes if each.member.cached]
+    if held:
+        raise ExplainerDataError(
+            f"The store {session.store.root} held {listed(held)} already, so nothing was solved "
+            "for them. Confirm with an empty store."
+        )
     results = results_of(
         [each for each in outcomes if each.state.id in chosen], store=session.store
     )

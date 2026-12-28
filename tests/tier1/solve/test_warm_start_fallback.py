@@ -11,6 +11,7 @@ from nanopnp.core.stages import CancelFlag, Cancelled, CancelToken, Progress, So
 from nanopnp.io.artefact import Artefact
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.store import Store
+from nanopnp.numerics.gates import GateViolationError
 from nanopnp.pipeline.case import loads_case
 from nanopnp.pipeline.run import RunResult, run_document
 
@@ -114,6 +115,30 @@ def test_num18_a_point_whose_neighbours_state_fails_is_solved_from_scratch(
     ran = [rung["rung"] for rung in summary["rungs"]]
     assert len(ran) > 1 and hook.names == [ran[-1], *ran]
     assert fractions == sorted(fractions)
+
+
+def test_ver132_a_refusal_says_whether_the_neighbours_state_or_the_solve_from_scratch_gave_it(
+    store: Store, dilute: Artefact, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The solve from scratch refuses alike after any neighbour, so its value alone hides both."""
+    climbs: list[object] = []
+
+    def refused(rungs: object, *, initial: object, **_: object) -> None:
+        climbs.append(initial)
+        raise GateViolationError("concentration positivity", "Cl-", -float(len(climbs)))
+
+    monkeypatch.setattr("nanopnp.solve.stage.run_ladder", refused)
+    with pytest.raises(GateViolationError) as caught:
+        _run(store, 0.2, warm=dilute)
+    assert [each is None for each in climbs] == [False, True]
+    tried = caught.value.__cause__
+    assert isinstance(tried, GateViolationError)
+    assert (tried.value, caught.value.value) == (-1.0, -2.0)
+    # Its frames would keep the failed solve's matrix.
+    assert tried.__traceback__ is None
+    with pytest.raises(GateViolationError) as alone:
+        _run(store, 0.2)
+    assert alone.value.__cause__ is None
 
 
 def test_num18_a_cancel_during_a_warm_start_starts_no_second_solve(

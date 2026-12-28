@@ -93,7 +93,7 @@ class Computed(_Strict):
     solver
         The digest of the solver's files and libraries, see :func:`solver_digest`.
     study
-        The SHA-256 of the study's file.
+        The digest of the study's file and of its base case's, see ``Study.digest``.
     """
 
     by: Literal["workflow", "trial"]
@@ -166,7 +166,8 @@ class Outcome(_Strict):
     Parameters
     ----------
     status
-        ``"refused"`` by a gate of the solve; ``"not computed"`` where no solve was made.
+        ``"refused"`` by a gate of the solve; ``"not converged"`` where the solver found no
+        solution from any start and no gate stopped it; ``"not computed"`` where no solve was made.
     current_A, currents_A
         The total and each species' current.
     terms_A
@@ -176,10 +177,10 @@ class Outcome(_Strict):
     refusal
         The gate's, for a refused state.
     why
-        Why a state was not computed.
+        Why a state was not computed, or the solver's words where it did not converge.
     """
 
-    status: Literal["solved", "refused", "not computed"]
+    status: Literal["solved", "refused", "not converged", "not computed"]
     current_A: float | None = None
     currents_A: dict[str, float] = Field(default_factory=dict)
     terms_A: dict[str, dict[str, float]] = Field(default_factory=dict)
@@ -192,7 +193,7 @@ class Outcome(_Strict):
         if (
             (self.status == "solved") != (self.current_A is not None)
             or (self.status == "refused") != (self.refusal is not None)
-            or (self.status == "not computed") != bool(self.why)
+            or (self.status in ("not converged", "not computed")) != bool(self.why)
         ):
             raise ValueError(f"The record of a state that is {self.status} is not complete.")
         return self
@@ -210,8 +211,8 @@ class StateRecord(Outcome):
     claim
         The claim whose group it stands for, by number.
     start
-        The id of the state whose solution its solve started from; None for a cold start. For a
-        refused state it is the first start tried.
+        The id of the state whose solution its solve started from; None for a solve from scratch,
+        as every solve is that a gate refuses, after the starts beside it have failed.
     rest
         Whether the water is at rest, so that a map of it holds no velocity or only zeros.
     map
@@ -418,6 +419,14 @@ class Index(_Common):
                 raise ValueError("A combination points at a state of another point of the axes.")
             if any(numbers[each] != numbers[self.coupled(each)] for each in range(count)):
                 raise ValueError("A combination points at another state than its couplings give.")
+        starts = {state.id: state.start for state in self.states}
+        for state in self.states:
+            before, passed = state.start, {state.id}
+            while before is not None and before not in passed:
+                passed.add(before)
+                before = starts.get(before)
+            if before is not None:
+                raise ValueError(f"The state {state.id} starts from itself, through others.")
         archives = {each.sha256 for each in self.archives}
         if any(each.archive not in archives for each in self.files):
             raise ValueError("A file of maps names an archive that the index does not hold.")
@@ -634,7 +643,10 @@ def fetched(index: Index, folder: Path, get: Callable[[str], bytes]) -> tuple[Pa
             )
         with tarfile.open(fileobj=io.BytesIO(held)) as archive:
             for name in sorted(wanted.get(pin.sha256, ())):
-                member = archive.extractfile(name)
+                try:
+                    member = archive.extractfile(name)
+                except KeyError:
+                    member = None
                 if member is None:
                     raise ExplainerDataError(f"The archive {pin.sha256[:12]} holds no {name}.")
                 target = folder / name
@@ -695,7 +707,8 @@ def checked(study: Study, index: Path, repository: Path) -> tuple[list[str], lis
     """Return what is wrong with a study's committed index, and what is only worth knowing.
 
     The first list stops a build of the documentation: the index does not read, or its study's
-    file has changed since. The second does not: there is no index yet, or the solver has moved.
+    file or its base case has changed since. The second does not: there is no index yet, or the
+    solver has moved.
     """
     if not index.is_file():
         return [], [f"{study.name}: there is no index yet, so its page has no data."]
@@ -707,8 +720,9 @@ def checked(study: Study, index: Path, repository: Path) -> tuple[list[str], lis
         return [f"{index} is the index of {held.study}, not of {study.name}."], []
     if held.computed.study != study.digest:
         return [
-            f"{study.name}: {study.source.name} has changed since its data were computed, so the "
-            "page would describe other data. Undo the change, or compute the data again."
+            f"{study.name}: {study.source.name} or its base case {study.base.name} has changed "
+            "since the data were computed, so the page would describe other data. Undo the change, "
+            "or compute the data again."
         ], []
     known = held.confirmed or held.computed
     if known.solver != solver_digest(repository):
@@ -771,6 +785,9 @@ def compared(index: Index, results: Mapping[str, Outcome]) -> list[str]:
         )
         if now.status != state.status:
             found.append(f"{what} was {state.status} and is {now.status}.")
+            continue
+        if not state.driven and not now.driven:
+            # Nothing drives an ion, as at no voltage, so each current is round-off.
             continue
         largest = max(
             (
