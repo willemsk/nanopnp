@@ -46,7 +46,13 @@ from nanopnp.sweep.plan import (
     read_plan,
     write_plan,
 )
-from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult, member_from_row, pin_threads
+from nanopnp.sweep.run import (
+    MEMBERS_DIRNAME,
+    MemberResult,
+    member_from_row,
+    pin_threads,
+    refusal_by_gate,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from matplotlib.axes import Axes
@@ -532,6 +538,7 @@ def _failed(
         error=f"{type(error).__name__}: {error}",
         quantities=None,
         seconds=time.perf_counter() - started,
+        refusal=refusal_by_gate(error),
     )
     # A cancel says nothing of an earlier solve of the point; a failure does.
     if not (cancelled and _solved_before(point, directory)):

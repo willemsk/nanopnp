@@ -16,11 +16,25 @@ from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.hashing import decode_floats
 from nanopnp.io.runs import RUN_RECORD_FILENAME, ArtefactRef, RunRecord, StageRecord, write_record
 from nanopnp.io.store import Store
-from nanopnp.sweep.collect import DATASET_CSV, DATASET_FILENAME, collect, read_members
+from nanopnp.numerics.gates import GateViolationError
+from nanopnp.numerics.newton import NewtonDivergenceError
+from nanopnp.sweep.collect import (
+    DATASET_CSV,
+    DATASET_FILENAME,
+    collect,
+    read_member,
+    read_members,
+)
 from nanopnp.sweep.document import load_sweep, loads_sweep
 from nanopnp.sweep.forecast import forecast
 from nanopnp.sweep.plan import PLAN_FILENAME, plan_from_document, read_plan, write_plan
-from nanopnp.sweep.run import MEMBERS_DIRNAME, THREAD_VARIABLES, MemberResult, pin_threads
+from nanopnp.sweep.run import (
+    MEMBERS_DIRNAME,
+    THREAD_VARIABLES,
+    MemberResult,
+    pin_threads,
+    refusal_by_gate,
+)
 from tests.tier1.sweep.test_forecast import _plan as small_plan
 
 BASE = """
@@ -172,6 +186,29 @@ def test_ver38_a_failed_member_keeps_its_quantities_absent(planned: Path) -> Non
     assert rows[1]["exit_class"] == 5
     assert artefact.summary["counts"] == {"failed": 1, "ok": 1}
     assert artefact.summary["exit_classes"] == {"5": 1}
+
+
+# QR-12
+def test_ver38_a_rows_refusal_is_there_only_where_a_gate_refused_the_member(tmp_path: Path) -> None:
+    gate = GateViolationError("packing fraction", "sum", 1.2, (1.5, -0.25))
+    record = refusal_by_gate(gate)
+    member = replace(_member(1, ok=False), refusal=record)
+    held = read_member(member.write(tmp_path))
+    assert (
+        held.refusal
+        == record
+        == {
+            "gate": "packing fraction",
+            "quantity": "sum",
+            "value": 1.2,
+            "r_nm": 1.5,
+            "z_nm": -0.25,
+            "text": str(gate),
+        }
+    )
+    # A solve that does not converge met no gate, so nothing says that one refused it.
+    assert refusal_by_gate(NewtonDivergenceError("no convergence")) is None
+    assert "refusal" not in _member(1, ok=False).row()
 
 
 # QR-06

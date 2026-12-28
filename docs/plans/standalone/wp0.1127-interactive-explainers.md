@@ -186,7 +186,7 @@ RUL-0.1015-1.
 | D5. Index in the repository, maps in a release | `docs/explainers/<name>.json` is committed. The maps travel as one archive for each job, named by its SHA-256, in the release `explainer-data`, and are fetched and checked after `generate.py` and before the site is built. A refresh adds files and removes none, so an earlier version of the site still builds | The split is ruled by the author (RUL-0.1127-5). The archives, because a release holds at most 1,000 files, are decided by the plan |
 | D6. Viewer parts with no build step | Plain ES modules in `docs/javascripts/explainers/`, type-checked and tested with `web/`'s tools, using the KaTeX already kept in `web/vendor/`. Every page of the site loads the host alone; the rest loads where a figure asks for it. No other run-time dependency, and nothing fetched from another host | Read the Docs needs no Node; CON-09. Plotly alone is 4.7 MB. Decided by the plan |
 | D7. Numbers under a label | The viewer writes the label from the index and refuses an index without its fields. Page prose holds no computed number | Ruled by the author (RUL-0.1127-1) |
-| D8. Code placement | Study, compiler and exporter in `src/nanopnp/validation/explainers.py`, beside `ledger.py` and `okf.py`, which the site's build already uses; a thin script in `docs/scripts/`. Not public | Gives strict types and Tier 1 tests, and needs no new import edge; decided by the plan |
+| D8. Code placement | The study and its compiler in `src/nanopnp/validation/explainers.py`, the index with its maps and checks in `explainer_index.py`, and the preparation, the solves and the export in `explainer_export.py`, beside `ledger.py` and `okf.py`, which the site's build already uses; a thin script in `docs/scripts/`. Not public | Gives strict types and Tier 1 tests, and needs no new import edge; decided by the plan |
 | D9. Delivery | A stack: part 1 (items 1 to 6: the split and the trial), part 2 (7 to 10: currents and equations), part 3 (11 to 15: declaration, data, the job), part 4 (16 to 19: the viewer), part 5 (20 to 24: the pages), bottom to top. No part merges early: the job runs from the package's branch (Q2), and the author merges once, at the end | Ruled by the author (RUL-0.1127-4, RUL-0.1127-10; RUL-p986-1) |
 | D10. Lanes | Serial. Estimated 1,495 minutes serial. The best split, items 7 and 8 beside item 9, saves 75, and no other inside one part saves more | *Does it pay* fails: a split must save a quarter of the serial time, 374 minutes, and a stack's lanes stay inside one part. Ruled by the author (RUL-p722-1) and decided by the plan |
 | D11. The split | *Nernst–Planck* keeps the ion equation and its diffusion; its drift becomes a term, *Migration*, that joins it. The switch record `physics.migration` is true by default. False is a deviation in the manifest, and the NUM-18 ladder refuses it. The electrostatic models admit true alone, so that their cases still read | Ruled by the author (RUL-0.1127-8, RUL-0.1127-10). Keeping the name and the essential part keeps a plugin's `joins="Nernst–Planck"` and `equations_of` as they are; the electrostatic models' value is decided by the plan |
@@ -609,6 +609,23 @@ slow water visible beside fast and gives exact rest a code of its own. The index
 shows no more digits than it supports. A state without flow has no velocity, and the index says that the water is at
 rest.
 
+As built (item 12), with what the draft left open:
+
+- **Scales.** Each map file has its own scale for each quantity, the range of its states, because the potential without
+  migration spans about 0.9 V and would blur the others. The page's colours have one range for each field, which the
+  presets span, and `fields:` may set. A speed under 10⁻¹² of the velocity's scale is rest: without migration the solver
+  leaves 10⁻³⁰ m/s, which a scale of its own would draw as a flow.
+- **Shares.** A state's currents by term are taken over the run's own band, so that they add up to the current beside
+  them. The presets' profiles have 41 heights of the lumen.
+- **The grid** is a key of the study, `grid: {step_nm, r_max_nm, z_nm}`, because the pore's extent says nothing of how
+  much of the reservoirs a page should show.
+- **Samples** are compared and not published. A sample may differ by 10⁻⁴ of the full model's current and of its range
+  of each field.
+- **Sizes and times,** on 13 of item 5's states: 8.3 kB of maps a state on the page's 41 × 121 points, so about 10 MB
+  for the first page, twice the draft's estimate; the index is about 1 kB a state. Reading and writing a state takes 1 to
+  3 s, so a voltage's export about 20 minutes. Coding each state as its difference from the one before would save a
+  fifth, and was left out for the viewer's sake.
+
 **The data's life (items 13, 14 and 23).** Each step names what starts it.
 
 1. **A computation, by hand.** `trial-fixture.yml` gains the choice input `what`, `trial-fixture` by default, which
@@ -748,7 +765,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
 - [x] 10. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
 - [x] 11. The study's schema and compiler in `validation/explainers.py`, with the pinned case, the claim and the budget
   (D1, D8, D13); done when `tests/tier1/validation/test_explainers.py` (new) passes. **Executor:** main
-- [ ] 12. The refusal in `sweep/run.py` `MemberResult`, `api/sweep.py` `_failed` and `post/qoi.py`
+- [x] 12. The refusal in `sweep/run.py` `MemberResult`, `api/sweep.py` `_failed` and `post/qoi.py`
   `RouteDisagreementError`, the exporter with its five fields and the index, the amended §5.3.4 and VER-46 (D4, D7,
   D14); done when `tests/tier1/validation/test_explainers.py`, `tests/tier1/sweep/test_sweep_cli.py` and
   `tests/tier1/sweep/test_study.py` pass. **Executor:** main
