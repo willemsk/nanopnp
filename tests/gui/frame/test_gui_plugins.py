@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 import pytest
 import yaml
+from playwright.sync_api import expect
 
 from nanopnp.gui.workbench.app import STATIC
 from tests import REPOSITORY
@@ -323,6 +324,13 @@ def _written(root: Path, key: str, value: object) -> dict[str, Any]:
     return dict(_note_file(root) or {})
 
 
+# Wait until the form read again after a write draws the field's own default, which moves what
+# stands below it: a press aimed before that would be released beside its control.
+def _drawn(page: Page, key: str) -> None:
+    line = page.locator(f"{FIELD.format(key)} .np-Default")
+    expect(line).to_be_visible(timeout=READY_WAIT_MS)
+
+
 def _tabs(page: Page) -> list[str]:
     return [name.strip() for name in page.locator(BOTTOM_TABS).all_inner_texts()]
 
@@ -393,6 +401,7 @@ def noted(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Noted:
         page.locator(f"{FIELD.format('window')} input[type=range]").nth(1).focus()
         page.keyboard.press("ArrowLeft")
         written.append(_written(root, "window", [2, 7]))
+        _drawn(page, "window")
         page.locator(FIELD.format("tags")).get_by_text("Pore", exact=True).click()
         written.append(_written(root, "tags", ["salt", "pore"]))
         page.locator(f"{FIELD.format('text')} textarea").fill("pore: alpha-hemolysin\nsalt: KCl")
@@ -402,6 +411,7 @@ def noted(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Noted:
         colour.fill("#00AA55")
         colour.press("Tab")
         written.append(_written(root, "colour", "#00aa55"))
+        _drawn(page, "colour")
 
         _execute(page, "app:show-queue")
         page.locator("[data-region=properties]").get_by_role("button", name="Count").click()
