@@ -41,4 +41,8 @@ currents get no axis, because each states its value; a label that lacks room is 
 
 **The screen review of the result.** A `gui-reviewer` read the real pages with these marks acted on: 7 major findings,
 14 minor ones and 4 doubts, none blocking. Every one has its outcome in [round 3's findings](../explainers/round-3/findings.md).
-The round itself is still to be built and shown to the author, with the README that was asked for since.
+
+**Round 3.** Ten cards over the real pages, the README and the documentation's front page
+([the round](../explainers/round-3/picks.json)), on the same address. It asks again about the four parts marked `change`,
+and for the first time about the README's figure, moving or still, the section's front page and the layout of six panels.
+The author's marks on it are not collected yet.

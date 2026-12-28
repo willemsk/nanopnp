@@ -23,7 +23,7 @@ same reason, applied the twelve findings of its [review](../../code_reviews/wp0.
 WP8.18's composed models, WP8.24's section currents and the figure style of [figures.md](../../design/figures.md).
 
 This plan has no phase plan above it: the author's request and rulings set its scope
-([RUL-0.1127-1 to RUL-0.1127-24](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
+([RUL-0.1127-1 to RUL-0.1127-25](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
 governs; every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
 ## In brief
@@ -1048,6 +1048,10 @@ As built (items 16 to 18), with what the plan left open:
   `uv run just explainer-confirm`, run once in the session's container, finds nothing worth a refresh. **Executor:**
   main
 - [x] 24. Close part 5, the top of the stack; done when it lands and its pull request is open. **Executor:** main
+- [x] 25. `README.md` and `docs/index.md` brought in line with the pages and the program, and an animated figure on both,
+  drawn from the solved states of *Voltage and salt* (RUL-0.1127-25); done when
+  `tests/tier1/validation/test_explainer_figure.py` and `figures.py --check`, with and without the maps, pass. Added on
+  28 December 2026. **Executor:** session
 
 **The trial's index (item 20).** Item 5's stored states are on the old wall, and those without the flow use logarithmic
 variables, so none of them fits the pinned mesh or the study, and `joined` refuses a part solved on another mesh. The
@@ -1128,6 +1132,28 @@ As built after the screen review of the real pages ([outcomes](../../design/expl
 Decided under the delegation, all clear: a sentence in place of a radial axis; a tick in the lower half of the speed's
 bar; dashed zero lines; the share of the page's speed below which no arrow is drawn, from the data at 0 mV; and one
 sentence in place of the unit in each cell of the static table.
+
+As built (item 25; [figure style](../../design/figures.md)):
+
+- **The figure** is `voltage-sweep` of `docs/scripts/_figures/sweep.py`: 13 solved voltages at 0.15 M, up and down, 1.2 s
+  each. A state's maps, voltage, current and marker are one group of the SVG, and one group is shown at a time. Wide and
+  narrow, light and dark, 426 to 440 kB each, with still drawings of 62 to 66 kB.
+- **Measured.** The pictures in the drawing differ from the canvases of the page in the same state by 1.2 of 255 at most
+  on average, in all 13 states and both themes, against 4 to 39 for the maps of another state. In Chromium, Firefox and
+  WebKit, under the content policy that GitHub sends with a file, the drawing plays inside a picture in the order of the
+  states, and no frame seen in 34 s was other than one of the 13.
+- **Reduced motion** is a rule inside the SVG. Chromium and Firefox apply the system's setting there, and not the one
+  that a test emulates for the page. WebKit was not tried with the system's setting.
+- **A theme chosen on GitHub** makes its script take the first `<source>` that names the theme, so the wide drawing comes
+  first, and such a reader on a phone sees the wide one.
+- **What the README had wrong** is that a single run gives the rectification, which takes a voltage sweep, and that the
+  switches were those of the corrections alone. The heading *Validated physics* went, because validation is scheduled for
+  `v0.13`.
+- **The links** lead to `/en/latest/`, which Read the Docs builds from `main` and which its front address leads to.
+
+Decided under the delegation, all clear: SVG over an animated WebP, which takes 0.93 to 1.34 MB for twice the
+pixels of the page and blurs beyond them; no fade between states; the contour lines left out at this size; one curve alone; and the same picture
+on the documentation's front page.
 
 ### Verification
 

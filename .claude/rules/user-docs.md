@@ -77,7 +77,9 @@ internal shorthand:
   figure may typeset the equations that it reads from the program's registry, each with its clause's
   link. Hand-written prose still follows the three conditions above. A computed number stands only
   inside the figure, between the marks that `uv run docs/scripts/explainers.py pages` writes, under
-  *Illustration, not a prediction*. Never write such a number into the prose around it.
+  *Illustration, not a prediction*. Never write such a number into the prose around it. The one exception is
+  a picture that `uv run docs/scripts/figures.py` draws from an index, such as the README's animated
+  figure: it carries the label in the picture and in its caption (RUL-0.1127-25).
 - **Never copy correction formulas or fitted coefficients** into a user-facing page; link to
   `docs/reference/corrections.md` or the specification instead. The coefficients live only in
   `data/corrections/*.yaml`.

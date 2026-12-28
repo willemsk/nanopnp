@@ -131,6 +131,29 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
 How a page is added stands in [Contributing](../project/contributing.md#adding-an-interactive-page). The design's
 review, with the outcome of each finding, is in `docs/design/explainers/`.
 
+## The README's animated figure
+
+`voltage-sweep` stands in `README.md` and on the documentation's front page (RUL-0.1127-25). It shows the maps of the
+*Voltage and salt* study beside the current–voltage curve, one solved voltage after another, and follows these rules
+besides those above:
+
+- **A frame is one solved state.** The maps, the voltage, the current and the marker of a state are one group of the SVG,
+  and the animation shows one group at a time, for 1.2 s. Nothing fades and nothing is interpolated.
+- **Colours and scales are the pages'.** The ramps are read from `explainers.css` and the ranges from the index, over
+  every state of the page. The bars have regular ticks, as close as their labels leave room for at this smaller size. The
+  arrows stand 1.5 nm apart in place of 0.9 nm, and the contour lines of the potential are left out.
+- **The label stands in the picture**, as *Illustration, not a prediction*, and opens the caption's last sentences, since
+  a picture is copied without its caption.
+- **It holds still for a reader who asks for reduced motion**, by a rule in the SVG itself. Chromium and Firefox apply
+  the system's setting inside a picture. It then shows the first state, as the still drawings `voltage-sweep-still` do.
+- **Two drawings for each theme**, the wide one at 840 px and `-narrow` for a phone at 358 px. In the README the wide
+  drawing of a theme is the first `<source>`: where a reader has chosen a theme on GitHub, its script takes that
+  theme's first one whatever the width.
+- **The maps are not in the repository.** The parts drawn from them stand in groups named after their file, whose name is
+  a digest, and their place in it. `figures.py` draws them where `explainers.py fetch` has put the files, and takes them
+  from the committed drawing otherwise. CI's `--check` therefore compares everything but the pixels, and fails where the
+  index names other maps than the drawing holds. After a new computation, run `fetch` before `figures.py`.
+
 ## Type and size
 
 Lettering is Inter, with `cmsy10` for script capitals in equations. The sizes are 11 pt for panel letters, 9.5 pt
@@ -146,6 +169,7 @@ for text, 8.5 pt for labels and ticks and 8 pt for notes. A figure is 7.8 in wid
 | Shared drawings | `docs/scripts/_figures/common.py` | the whole domain, the pore window, the mesh, charge colours |
 | Figures | `docs/scripts/_figures/{physics,geometry,workflows}.py` | one `draw(palette)` function each |
 | Interactive pages' static figures | `docs/scripts/_figures/explainers.py` | a wide and a narrow drawing for each index in `docs/explainers/` |
+| The README's animated figure | `docs/scripts/_figures/sweep.py` | the moving and the still drawing, wide and narrow |
 | Interactive figures | `docs/javascripts/explainers/` | the viewer: one module for each part, and its styles |
 | Data from a run | `docs/scripts/_figures/data/clya-2wcd.npz` | PDB 2WCD through the pipeline, built by `make_data.py` |
 | Fonts | `docs/scripts/_figures/fonts/` | Inter, subset, under the SIL Open Font Licence (`OFL.txt`) |

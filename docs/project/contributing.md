@@ -114,9 +114,10 @@ pull request that the page needs its data. Until they are there the documentatio
 because the page links to them. The maintainer then takes the results in with:
 
 ```bash
-uv run just explainer-data <run>  # the data and the page's table
-uv run docs/scripts/figures.py    # the figure without JavaScript
-uv run just docs                  # builds and checks the site
+uv run just explainer-data <run>         # the data and the page's table
+uv run docs/scripts/explainers.py fetch  # the maps, for the animated figure of the README
+uv run docs/scripts/figures.py           # that figure and the one without JavaScript
+uv run just docs                         # builds and checks the site
 ```
 
 The maps are too large for the repository. To see them in a local build, run

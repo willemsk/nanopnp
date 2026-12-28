@@ -31,14 +31,36 @@ reproducible, scriptable Python pipeline and browser workbench.
     gated validation is scheduled for `v0.13`. See the
     [release notes](_generated/project/changelog.md) for what each version delivers.
 
+The interactive pages of [Explore the model](explore/index.md) show results of `nanopnp` for a
+real pore, ClyA. [The equations at work](explore/equations.md) shows how the current depends on each
+part of the model, and [Voltage and salt](explore/voltage-and-salt.md) shows how it depends on the
+applied voltage and on the salt concentration. The pages run in the browser and require neither
+Python nor an installation.
+
+<div class="np-sweep">
+  <a href="explore/voltage-and-salt/">
+    <picture>
+      <source media="(max-width: 767.98px)" srcset="assets/figures/voltage-sweep-narrow-light.svg" />
+      <img loading="lazy" src="assets/figures/voltage-sweep-light.svg#only-light" alt="Maps of the Na⁺ and Cl⁻ concentrations, the electric potential and the velocity of the water in a section through a ClyA pore, beside its current–voltage curve, on which a marker moves as the voltage goes from −150 to 150 mV and back" />
+    </picture>
+    <picture>
+      <source media="(max-width: 767.98px)" srcset="assets/figures/voltage-sweep-narrow-dark.svg" />
+      <img loading="lazy" src="assets/figures/voltage-sweep-dark.svg#only-dark" alt="Maps of the Na⁺ and Cl⁻ concentrations, the electric potential and the velocity of the water in a section through a ClyA pore, beside its current–voltage curve, on which a marker moves as the voltage goes from −150 to 150 mV and back" />
+    </picture>
+  </a>
+</div>
+
+The ions, the electric potential and the flow of the water in ClyA, at each voltage of a sweep in 0.15 M NaCl. The voltage is applied to the trans side, below the membrane, and the cis side above it is grounded. A negative current means that positive charge flows towards the trans side. **Illustration, not a prediction.** The equations were solved on a coarse mesh, once for each voltage shown. [Voltage and salt](explore/voltage-and-salt.md) states the size of the mesh and its effect on the current.
+{ .np-caption }
+
 <div class="np-showcase">
   <figure>
-    <img src="guide/img/workbench-continuum.png" alt="Finite-element mesh of a ClyA nanopore in a lipid bilayer, coloured by protein, membrane, and electrolyte, in the nanopnp browser workbench" />
-    <figcaption>2D-axisymmetric finite-element mesh of a ClyA pore embedded in a lipid bilayer.</figcaption>
+    <img src="guide/img/workbench-continuum.png" alt="Finite-element mesh of a ClyA nanopore in a lipid bilayer, coloured by protein, membrane and electrolyte, in the nanopnp browser workbench" />
+    <figcaption>2D-axisymmetric mesh of a ClyA pore embedded in a lipid bilayer</figcaption>
   </figure>
   <figure>
     <img src="guide/img/workbench-analysis.png" alt="Map of the electrostatic potential around an idealised charged pore in a membrane, with its contours, in the nanopnp browser workbench" />
-    <figcaption>Electrostatic potential and contours around a charged pore at +50 mV.</figcaption>
+    <figcaption>Electrostatic potential around an idealised charged pore at 50 mV</figcaption>
   </figure>
 </div>
 
