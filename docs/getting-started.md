@@ -92,7 +92,7 @@ command.
 If you installed `gui` and `structure`, you can also verify all native dependencies with
 `nanopnp gui --selftest`.
 
-## Your first simulation
+## First simulation
 
 Every interface—the browser workbench, the command line, and the Python API—drives the same solver
 core and uses the same case schema, store format, and provenance manifest:
@@ -137,7 +137,7 @@ The workbench, the command line and Python drive the same solver through the sam
 Once your first run completes, read [Concepts](guide/concepts.md) to see how cases, stages, and the
 artefact store fit together.
 
-## Understanding the outputs
+## Outputs
 
 Every run produces two sets of files:
 

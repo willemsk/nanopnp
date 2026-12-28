@@ -32,7 +32,7 @@ pipeline and browser workbench.
     [release notes](_generated/project/changelog.md) for what each version delivers.
 
 The interactive pages of [Explore the model](explore/index.md) show results of `nanopnp` for a
-real pore, ClyA. [The equations at work](explore/equations.md) shows how the current depends on each
+real pore, ClyA. [Equations and current](explore/equations.md) shows how the current depends on each
 part of the model, and [Voltage and salt](explore/voltage-and-salt.md) shows how it depends on the
 applied voltage and on the salt concentration. The pages run in the browser and require neither
 Python nor an installation.

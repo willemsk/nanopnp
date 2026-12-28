@@ -225,7 +225,7 @@ magnitude divided by the sum of all residues' magnitudes, keeping shares in `[0,
 opposite charges nearly cancel). Call `ResidueCharges.probe` in `nanopnp.plot.data` for the same
 breakdown in Python.
 
-## Which physics models accept fixed charge {#which-models-take-a-charge}
+## Physics models that accept fixed charge {#which-models-take-a-charge}
 
 Stage 7 queries each physics model's declaration rather than hard-coding model names. Among the
 built-in models, `epnp-ns`, `pnp-ns`, `pnp`, and `poisson` accept both `fixed_charge` and

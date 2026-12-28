@@ -76,7 +76,7 @@ entries:
     doi_reason: Unpublished archival COMSOL model report.
     verification: primary-source
     verification_note: Archived reference model report governing tie-breaks between source formulations.
-    usage: Authoritative implementation settings for the reference ClyA-AS NaCl COMSOL model.
+    usage: Authoritative implementation settings for the reference ClyA-AS NaCl model.
 
   - key: willems2019
     type: article
@@ -1405,7 +1405,7 @@ entries:
     doi_reason: Crossref DOI not confirmed during metadata audit; archival Elsevier volume 88(1), pp. 1–16.
     verification: metadata-only-paywalled
     verification_note: Bibliographic metadata confirmed from secondary citations; publisher full text is paywalled.
-    usage: Feedback Petrov–Galerkin crosswind-diffusion family referenced by COMSOL's Do Carmo and Galeão setting.
+    usage: Feedback Petrov–Galerkin crosswind-diffusion family behind the reference model's Do Carmo–Galeão setting.
 
   - key: hughes1986
     type: article
@@ -2244,7 +2244,7 @@ entries:
     doi: 10.1016/j.future.2003.07.011
     verification: metadata-only-paywalled
     verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
-    usage: Parallel sparse direct linear solver used inside the reference COMSOL Multiphysics workflow.
+    usage: Parallel sparse direct linear solver used to solve the reference model.
 
   - key: anthropic2026
     type: misc

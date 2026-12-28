@@ -40,7 +40,7 @@ READ = {
     "pnp": set(FITTED) - {"viscosity", "density"},
 }
 
-# The switches of the page *The equations at work* (RUL-0.1127-6, RUL-0.1127-8).
+# The switches of the page *Equations and current* (RUL-0.1127-6, RUL-0.1127-8).
 PAGE = {
     "physics.migration",
     "physics.flow",

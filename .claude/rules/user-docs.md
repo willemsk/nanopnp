@@ -37,6 +37,28 @@ internal shorthand:
 | *A refusal names the key and exits 3.* | *Invalid keys are rejected during validation (exit code `3`).* |
 | *The maintainer's sessions add the plans and rulings.* | *The maintainer handles planning records and specification updates when integrating the PR.* |
 
+### Headings
+
+Give a heading, a card's title, or a page's title the plain name of its content. Never use a call to
+action, a slogan, a figure of speech, a question, or a clause that opens with *How*, *Why*, *Which*
+or *If* (the author's mark of 28 December 2026: "This is not a video game"; RUL-p1142-2). A task may
+be named by its verb, as in *Verify your installation*.
+
+| Avoid | Prefer |
+|---|---|
+| *Choose your path* | *Where to start* |
+| *The equations at work* | *Equations and current* |
+| *Why `reference` mode exists* | *The `reference` mode* |
+| *How long a sweep will take* | *Estimated run time* |
+
+### Naming COMSOL
+
+Name COMSOL only where a reader needs the name to understand something or to do something, and
+"in general as little as possible" (the author's mark of 28 December 2026; RUL-p1142-3). Such places
+are a file in its format, a command that compares with its exports, a feature that `nanopnp` leaves
+out, and the title of a cited work. Everywhere else, write *the reference model*, *the original
+model* or *the model report*.
+
 ### No internal identifiers or process jargon
 
 - Do **not** cite internal specification, requirement, review, ruling, or work-package identifiers

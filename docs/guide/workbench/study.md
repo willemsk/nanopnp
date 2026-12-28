@@ -73,7 +73,7 @@ unreadable linked CSVs disable *Run sweep* with a diagnostic until fixed.
 The *Points* table lists each point's assignments, wave, warm-start parent (or *from scratch*),
 stages to build, and status. *Plan* counts points and waves and estimates runtime from earlier
 solves using your *Solves at once* setting
-([How long a sweep will take](../sweeps.md#how-long-a-sweep-will-take)). For large sweeps (e.g.
+([Estimated run time](../sweeps.md#how-long-a-sweep-will-take)). For large sweeps (e.g.
 5,000 sampled points, ~30 s to plan), rows appear immediately. While `nanopnp` checks them, their
 stages read *not known yet* and *Run sweep* waits; you can keep editing.
 

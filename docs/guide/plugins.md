@@ -18,7 +18,7 @@ For the complete front-end API, declarative forms, suite trees, Python handler c
 built-in shared views, see the [Workbench plugin API](plugins-api.md). For a complete, tested
 starter package you can copy and adapt, see the [example plugin](../_generated/examples/plugin.md).
 
-## Anatomy of a plugin
+## Parts of a plugin
 
 | Component | Location | Role |
 |---|---|---|

@@ -28,7 +28,7 @@ Before changing anything, reproduce the failure locally: run the failing test by
 | Symptom | What it is | What to do |
 |---|---|---|
 | `ruff` | Formatting drift or a real lint violation. | Run `uv run ruff format .` and fix the code. Every `noqa` requires a same-line reason. |
-| `secret_scan.sh` | A token or key in a commit or its message (§7.6), which is public by the time CI reads it, or a harmless value that looks like one. | Stop and tell the author the file, line and commit, never the value: a real secret is revoked first (`SECURITY.md`, *If a secret leaks*). Only a value known to be harmless gets an exception in `.github/betterleaks.toml`. |
+| `secret_scan.sh` | A token or key in a commit or its message (§7.6), which is public by the time CI reads it, or a harmless value that looks like one. | Stop and tell the author the file, line and commit, never the value: a real secret is revoked first (`SECURITY.md`, *Leaked secrets*). Only a value known to be harmless gets an exception in `.github/betterleaks.toml`. |
 | `gh-actions-lock`, or `lockfile missing pin` | An action has no entry in `.github/workflows/actions.lock`, or its locked version's tag moved (§7.6). | Never edit the lockfile or drop the check. Stop and ask the author to run `gh actions-lock` on the branch (`docs/project/updating-a-dependency.md`, *The workflows' actions*); say for a moved tag which one, because the cause comes first. |
 | `docs` | A broken link, anchor, or navigation entry, or a moved generated page. | Fix it. Never drop `--strict` or exclude the page. |
 | `mypy src/` | A strict-mode typing gap. | Annotate the code, extending `core/typing.py`'s aliases rather than using `Any` or a bare `type: ignore`. |

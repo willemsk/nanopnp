@@ -171,7 +171,7 @@ In the browser workbench, configure sweeps in a study's **Sweep** tool
 ([Setting up a sweep](workbench/study.md#setting-up-a-sweep)) and monitor, cancel, or retry them in
 **Runs** ([Sweeps, manifests, and differences in Runs](workbench/study.md#sweeps-manifests-and-differences-in-runs)).
 
-### How long a sweep will take
+### Estimated run time {#how-long-a-sweep-will-take}
 
 `nanopnp sweep plan` prints an estimated wall-clock runtime at the end of its output:
 

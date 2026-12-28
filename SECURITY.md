@@ -32,7 +32,7 @@ store credentials of its own, the security issues we care most about are:
 - **Supply-chain issues:** a dependency on the installed end-user path with a known security
   vulnerability.
 
-## If a secret leaks
+## Leaked secrets
 
 Treat a password, token, or key as compromised as soon as it reaches GitHub, even in a closed pull
 request or for a few minutes. Deleting the commit does not make it safe again.

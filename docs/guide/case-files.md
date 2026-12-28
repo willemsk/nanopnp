@@ -219,7 +219,7 @@ Every case field can be addressed by its dotted path—such as `electrolyte.conc
 from zero (e.g. `electrolyte.species.0.name`). Sweeps, Python edits, and the browser workbench all
 use the exact same schema-derived paths, ensuring consistent naming everywhere.
 
-## How relative file paths resolve
+## Relative file paths
 
 Relative paths inside a case file (`inputs.*.path`, `structure.source.path`,
 `structure.ensemble.trajectory`, and custom correction files) always resolve **relative to the

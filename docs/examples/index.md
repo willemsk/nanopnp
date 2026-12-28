@@ -73,7 +73,7 @@ nightly rather than on every change, and example 05's sweep planning is not run.
 
 </div>
 
-## Runtime expectations
+## Run times
 
 - **Examples 01–04** use coarse idealised cylindrical pores and complete in seconds to under a
   minute.

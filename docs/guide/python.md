@@ -402,7 +402,7 @@ source = project.results.notebook("two-biases")  # marimo notebook
   folder, where the workbench saves it.
 
 Changes made by a script or notebook appear in an open workbench within about a second
-([Changes from outside](workbench/python.md#changes-from-outside)). Because `results.write()`
+([Changes outside the workbench](workbench/python.md#changes-from-outside)). Because `results.write()`
 replaces `results.yaml` as a whole, wrap read-modify-write sequences in `changing()` to prevent
 overwriting concurrent edits:
 

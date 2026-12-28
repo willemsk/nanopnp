@@ -62,7 +62,7 @@ lines.
   run them with `exec(open(path).read())`). The console displays text output only; save figures to
   disk or use *Open in Marimo* for interactive plots.
 
-## Changes from outside
+## Changes outside the workbench {#changes-from-outside}
 
 The workbench polls open project files roughly once per second. When a script, marimo notebook,
 console command, text editor, or `nanopnp project` modifies the project file, models, studies,

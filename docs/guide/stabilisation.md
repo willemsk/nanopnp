@@ -9,7 +9,7 @@ transport and fluid flow equations. Three modes are available:
 | `supg` | Streamline-upwind Petrov–Galerkin (SUPG; [Brooks & Hughes (1982)][brooks1982]) on transport | Exploratory or coarse continuation meshes only—never for final production currents |
 | `reference` | Streamline + crosswind ([Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]) transport stabilisation and flow stabilisation matching the published model | Like-for-like cross-checks against the published results |
 
-## Why unstabilised Galerkin is the default
+## The default: unstabilised Galerkin
 
 Numerical stabilisation adds artificial diffusion terms to the governing equations. Those extra
 terms can bias the predicted ionic current—the main physical observable of a nanopore simulation—and
@@ -18,11 +18,11 @@ Péclet number for electromigration remains small, so plain Galerkin is already 
 without artificial dissipation. Every run logs the maximum cell Péclet number per species so you
 can verify whether your mesh is well resolved.
 
-## Why `reference` mode exists
+## The `reference` mode
 
 The original model of [Willems et al. (2020)][willems2020]
-([Willems (2020)][willems2020comsol]) was solved in COMSOL Multiphysics, with streamline and
-crosswind stabilisation enabled in both transport and fluid flow (see the
+([Willems (2020)][willems2020comsol]) was solved with streamline and crosswind stabilisation
+enabled in both transport and fluid flow (see the
 [reference settings](../_generated/model/knowledge/09-comsol-reference-settings/index.md)).
 Its published currents therefore include a small stabilisation contribution. `reference` mode
 reproduces those exact stabilisation settings—and is the only mode that allows equal-order
@@ -31,7 +31,7 @@ velocity–pressure elements (as the original model did) rather than inf–sup-s
 to prevent spurious pressure oscillations)—making it possible to separate discretisation
 differences from physics differences during validation.
 
-## Transparency in provenance and sweeps
+## Provenance and sweeps
 
 The manifest's `stabilisation` section always records the active mode, its parameters, and the
 stabilisation operator's direct contribution to each species' current. Enabling any mode other than
