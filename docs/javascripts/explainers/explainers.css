@@ -187,19 +187,23 @@
   accent-color: var(--np-x-accent);
 }
 
+/* A label stands on both sides of its tick's place, here and under a colour bar. Moved there by a transform, the
+   tick would fall between two pixels and look wider and paler than its axis. */
 .np-x-stops > span {
   position: absolute;
   top: 32px;
+  display: flex;
+  justify-content: center;
+  width: 0;
   color: var(--np-muted);
   font-size: 12px;
   line-height: 16px;
-  transform: translateX(-50%);
 }
 
 .np-x-stops > span::before {
   position: absolute;
   top: -8px;
-  left: 50%;
+  left: -0.5px;
   height: 4px;
   border-left: 1px solid var(--np-x-edge);
   content: "";
@@ -791,8 +795,10 @@
 .np-x-key > span > span {
   position: absolute;
   top: 8px;
+  display: flex;
+  justify-content: center;
+  width: 0;
   line-height: 14px;
-  transform: translateX(-50%);
   white-space: nowrap;
 }
 
@@ -800,7 +806,7 @@
 .np-x-key > span > span::before {
   position: absolute;
   top: -7px;
-  left: 50%;
+  left: -0.5px;
   height: 6px;
   border-left: 1px solid var(--np-x-edge);
   content: "";

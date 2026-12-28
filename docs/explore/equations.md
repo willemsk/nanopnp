@@ -23,7 +23,7 @@ negative current means that positive charge flows towards the trans side.
 ![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-narrow-light.svg#only-light){ .np-narrow }
 ![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-narrow-dark.svg#only-dark){ .np-narrow }
 
-The current through ClyA with one part of the model switched off at a time, compared with that of the full model. With JavaScript enabled, this figure is interactive.
+The current through ClyA with the parts of the model switched off in turn, compared with that of the full model. The wall factor of the mobility is switched off together with that of the diffusivity, and the classical model leaves out the steric flux and all the corrections that can be switched. With JavaScript enabled, this figure is interactive.
 { .np-caption }
 
 <!-- explainer:start (uv run docs/scripts/explainers.py pages) -->

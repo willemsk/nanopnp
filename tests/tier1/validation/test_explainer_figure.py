@@ -143,8 +143,8 @@ def test_ver132_a_frames_pictures_are_painted_from_its_own_states_bytes(
     assert len(set(seen)) == len(order)
 
 
-def test_ver132_a_figure_of_other_maps_than_the_indexs_stops_the_build(
-    sweep: ModuleType, index: Index, tmp_path: Path
+def test_ver132_a_figure_of_other_maps_or_colours_than_its_bars_stops_the_build(
+    sweep: ModuleType, index: Index, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     committed = (FIGURES / "voltage-sweep-light.svg").read_text(encoding="utf-8")
 
@@ -159,3 +159,12 @@ def test_ver132_a_figure_of_other_maps_than_the_indexs_stops_the_build(
     ]
     with pytest.raises(SystemExit, match=r"explainers\.py fetch"):
         draw(index.model_copy(update={"files": renamed}), committed)
+    # Nor do the bars take new colours or ranges beside pictures drawn in the old ones.
+    first, *others = index.quantities
+    wider = first.model_copy(update={"limits": (first.limits[0] / 2, first.limits[1])})
+    with pytest.raises(SystemExit, match=r"explainers\.py fetch"):
+        draw(index.model_copy(update={"quantities": [wider, *others]}), committed)
+    colours = sweep._colours("light")
+    monkeypatch.setattr(sweep, "_colours", lambda _: colours | {"cation": "#123456"})
+    with pytest.raises(SystemExit, match=r"explainers\.py fetch"):
+        draw(index, committed)

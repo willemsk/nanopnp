@@ -189,6 +189,25 @@ test("a factor of a part that is off says which part it still acts on", async ()
   expect(said()).toBe("The salt factor of the mobility still affects migration, although advection is switched off.");
 });
 
+test("a factor that stands in a part that is always on is not idle because another of its parts is off", async () => {
+  const found = await figure({
+    alter: (held: Json) => {
+      const salt = held.switches.find((each: Json) => each.key.endsWith("viscosity.concentration"));
+      salt.marks = ["diffusivity-concentration"];
+      for (const line of held.equations.flat())
+        for (const mark of line.marks)
+          if (mark.id === "diffusivity-concentration")
+            Object.assign(mark, { kind: "factor", within: ["diffusion", "advection"] });
+    },
+    query: "small.off=migration,permittivity-concentration,advection",
+  });
+  // Diffusion has no switch, so what leaves its factor idle is that no ion moves.
+  expect(text(found, "section[aria-label='Nernst\u2013Planck'] .np-x-idle")).toContain(
+    "The salt factor of the diffusivity has no effect in this state, in which no ion moves.",
+  );
+  expect(text(found, "[role=status]")).not.toContain("diffusivity");
+});
+
 test("an equation that needs one which is off says so in place of what it does", async () => {
   const found = await figure();
   const force = found.querySelector("section[aria-label='Body force']") as HTMLElement;

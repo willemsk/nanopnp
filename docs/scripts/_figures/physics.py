@@ -24,11 +24,7 @@ from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 
 
 def pore_in_membrane(p: Palette) -> Figure:
-    """Draw the pore between its two reservoirs, with the voltage's side and the current's sign.
-
-    The voltage stands on trans and cis is the ground (PHY-09), and a positive current flows from
-    trans to cis (NUM-24).
-    """
+    """Draw the pore between its two reservoirs, with the voltage's side and the current's sign."""
     fig = common.canvas(4.3, 4.6)
     ax = fig.add_axes((0.0, 0.0, 1.0, 1.0))
     r_max, z_low, z_high = 13.5, -8.6, 16.6
@@ -39,10 +35,9 @@ def pore_in_membrane(p: Palette) -> Figure:
     ax.add_patch(Rectangle(*fluid, facecolor=p.fluid, edgecolor="none"))
     outline = list(common.reference_outline())
     half = common.HALF_MEMBRANE_NM
-    heights = np.linspace(-half, half, 57)
     for side in (1, -1):
-        inner = [(side * glyphs.outer_radius(outline, z), z) for z in heights]
-        edge = [*inner, (side * r_max, half), (side * r_max, -half)]
+        inner = [(side * r, z) for r, z in glyphs.seam(outline, half)]
+        edge = [*inner, (side * r_max, -half), (side * r_max, half)]
         bilayer = {"facecolor": p.membrane, "edgecolor": p.wall, "linewidth": 0.9, "zorder": 2}
         ax.add_patch(Polygon(edge, closed=True, **bilayer))
         glyphs.pore(ax, [(side * r, z) for r, z in outline], p)
@@ -134,10 +129,8 @@ def axisymmetric_domain(p: Palette) -> Figure:
     zoom.set_aspect("equal", adjustable="box")
     common.pore_window(zoom, p, outline, z=(-3.6, 14.2), linewidth=1.3)
     # The pore meets the bilayer along an interior seam, which is not a wall.
-    heights = np.linspace(-common.HALF_MEMBRANE_NM, common.HALF_MEMBRANE_NM, 57)
     zoom.plot(
-        [glyphs.outer_radius(outline, z) for z in heights],
-        heights,
+        *zip(*glyphs.seam(outline, common.HALF_MEMBRANE_NM), strict=True),
         color=p.paper,
         lw=1.6,
         ls=(0, (2, 1.5)),

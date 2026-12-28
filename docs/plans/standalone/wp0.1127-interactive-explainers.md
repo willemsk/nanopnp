@@ -1150,6 +1150,14 @@ As built (item 25; [figure style](../../design/figures.md)):
   switches were those of the corrections alone. The heading *Validated physics* went, because validation is scheduled for
   `v0.13`.
 - **The links** lead to `/en/latest/`, which Read the Docs builds from `main` and which its front address leads to.
+- **Mended before round 3 was published.** Four figures of the documentation drew the membrane up to a chord, which left
+  about 0.6 nm² of the model's membrane in the water's colour, in the fold at ClyA's foot. They now follow the outline, and a
+  test holds the area against the region that the solver meshes. The sweep's axis labels have room, and its axes, like the
+  ticks of the viewer's slider and colour bars, fill whole pixels. In the viewer, 42 of the 52 such ticks of
+  the two pages lay between two at 1440 px, and now none does.
+- **Changed in its review** ([report](../../code_reviews/wp0.1127-7.md)). Each drawing also holds a digest of the colours,
+  ranges and arrow spacing that it was drawn with, and one drawn with others is not reused. The viewer's curve measures
+  its labels, so its margins hold in any font.
 
 Decided under the delegation, all clear: SVG over an animated WebP, which takes 0.93 to 1.34 MB for twice the
 pixels of the page and blurs beyond them; no fade between states; the contour lines left out at this size; one curve alone; and the same picture

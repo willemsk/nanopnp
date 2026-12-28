@@ -53,8 +53,8 @@ def _signed(values: list[float]) -> list[str]:
     return [digits(round(each, 9)).replace("-", "\N{MINUS SIGN}") for each in values]
 
 
-# The ticks are lines of the axis itself, in its colour and width (the author, 28 December 2026). A
-# reader takes values off these axes, so they have the contrast of 3 that `scaffold` lacks.
+# The ticks are lines of the axis itself, in its colour and width. A reader takes values off these
+# axes, so they have the contrast of 3 that `scaffold` lacks.
 def _ticked(ax: Axes, p: Palette) -> None:
     width = ax.spines["bottom"].get_linewidth()
     for spine in ax.spines.values():

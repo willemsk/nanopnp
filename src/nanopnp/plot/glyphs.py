@@ -19,6 +19,7 @@ __all__ = [
     "node",
     "outer_radius",
     "pore",
+    "seam",
 ]
 
 Point = tuple[float, float]
@@ -39,6 +40,42 @@ def outer_radius(outline: Sequence[Point], z: float) -> float:
     if not crossings:
         raise InvalidValueError(f"The outline does not reach z = {z:g} nm.")
     return float(max(crossings))
+
+
+def seam(outline: Sequence[Point], half_thickness: float) -> list[Point]:
+    """Return the part of the closed ``outline`` that meets the bilayer, from cis to trans.
+
+    The bilayer of the model's region fills every fold of the pore between its two faces, so no
+    chord stands for this line.
+
+    Raises
+    ------
+    InvalidValueError
+        If the outline does not run from one face of the bilayer to the other inside it.
+    """
+    faces = (half_thickness, -half_thickness)
+    loop: list[Point] = []
+    for (r0, z0), (r1, z1) in zip(outline, [*outline[1:], outline[0]], strict=True):
+        loop.append((r0, z0))
+        crossed = [z for z in faces if min(z0, z1) < z < max(z0, z1)]
+        for z in sorted(crossed, key=lambda each: abs(each - z0)):
+            loop.append((r0 + (r1 - r0) * (z - z0) / (z1 - z0), z))
+    found = []
+    ends = [max((each for each in loop if each[1] == z), default=None) for z in faces]
+    for way in (loop, loop[::-1]):
+        if ends[0] is None or ends[1] is None:
+            break
+        start = way.index(ends[0])
+        turned = way[start:] + way[:start]
+        path = turned[: turned.index(ends[1]) + 1]
+        if all(abs(z) <= half_thickness for _, z in path):
+            found.append(path)
+    if not found:
+        raise InvalidValueError(
+            f"The outline does not cross the bilayer from z = {half_thickness:g} nm to "
+            f"z = {-half_thickness:g} nm."
+        )
+    return max(found, key=min)
 
 
 def pore(
@@ -78,11 +115,9 @@ def membrane(
     """Draw the bilayer from the pore's outer surface to ``r_max``, centred on ``z = 0``."""
     from matplotlib.patches import Polygon
 
-    heights = [-half_thickness + 2 * half_thickness * i / 56 for i in range(57)]
-    inner = [(outer_radius(outline, z), z) for z in heights]
     ax.add_patch(
         Polygon(
-            [*inner, (r_max, half_thickness), (r_max, -half_thickness)],
+            [*seam(outline, half_thickness), (r_max, -half_thickness), (r_max, half_thickness)],
             closed=True,
             facecolor=palette.membrane,
             edgecolor=palette.wall,

@@ -102,7 +102,9 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
   concentration or the present state, may be marked besides a regular tick and never in its place. A logarithmic bar has
   a tick at each power of ten. A square-root bar has one round value more in its lower half, where the regular ticks
   leave none.
-- **A tick is part of its axis,** drawn in the same colour and width, with a contrast of at least 3.
+- **A tick is part of its axis,** drawn in the same colour and width, with a contrast of at least 3. In the viewer
+  and the README's figure both fill whole pixels, because a line that falls between two pixels looks wider and paler than
+  one that does not: a stroke is `crispEdges` and does not scale, and a tick drawn as a border has no transform.
 - **An axis's unit stands in its title,** as in *Voltage, mV* or *Velocity, mm/s*, and no tick's label repeats it.
 - **A current–voltage curve has the lines of zero current and zero voltage.** They are dashed, so that a curve of small
   currents is told apart from the line it nearly lies on.
@@ -146,13 +148,16 @@ besides those above:
   a picture is copied without its caption.
 - **It holds still for a reader who asks for reduced motion**, by a rule in the SVG itself. Chromium and Firefox apply
   the system's setting inside a picture. It then shows the first state, as the still drawings `voltage-sweep-still` do.
+- **No text is cut off.** The generator measures each text by its font, and stops where one runs over the drawing's edge.
 - **Two drawings for each theme**, the wide one at 840 px and `-narrow` for a phone at 358 px. In the README the wide
   drawing of a theme is the first `<source>`: where a reader has chosen a theme on GitHub, its script takes that
   theme's first one whatever the width.
 - **The maps are not in the repository.** The parts drawn from them stand in groups named after their file, whose name is
   a digest, and their place in it. `figures.py` draws them where `explainers.py fetch` has put the files, and takes them
   from the committed drawing otherwise. CI's `--check` therefore compares everything but the pixels, and fails where the
-  index names other maps than the drawing holds. After a new computation, run `fetch` before `figures.py`.
+  index names other maps than the drawing holds, or where the colours, the ranges or the spacing of the arrows are not
+  those that it was drawn with (`data-look`). A change to the code that draws the pictures is not noticed there. After
+  such a change or a new computation, run `fetch` before `figures.py`.
 
 ## Type and size
 

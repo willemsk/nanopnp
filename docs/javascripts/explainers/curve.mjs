@@ -11,6 +11,9 @@ const SAME = 3;
 /** The least room between two values of the current's axis, and the width of page under which the lettering is smaller, in pixels. */
 const APART = 34;
 const SMALL = 480;
+/** How far from the end of a line its name stands, and an axis with its ticks from the ends of its labels, in pixels. */
+const NAME = 12;
+const TICKED = 18;
 
 /** @param {import("./study.mjs").Explainer} explainer */
 export default function curve(explainer) {
@@ -31,6 +34,13 @@ export default function curve(explainer) {
   let width = 640;
   /** Every point of the drawing. @type {{x: number, y: number, at: number[], own: boolean, mark: SVGGElement}[]} */
   let spots = [];
+
+  /** The width of the widest of some texts, in the font that the page has now. @param {string[]} texts @param {string | null} [kind] */
+  const widest = (texts, kind = null) => {
+    const probes = texts.map((each) => svg("text", { class: kind }, each));
+    drawing.replaceChildren(...probes);
+    return Math.max(0, ...probes.map((each) => each.getComputedTextLength()));
+  };
 
   /** The point that a press goes to: the nearest, or the present line's where two lie together. @param {MouseEvent} event */
   const nearest = (event) => {
@@ -69,13 +79,22 @@ export default function curve(explainer) {
       });
       return { line, points };
     });
-    const known = lines.flatMap((each) => each.points.flatMap(({ state }) => state.current_A ?? []));
+    const known = lines.flatMap((each) => each.points.flatMap(({ state }) => net(state) ?? []));
     const [left, right] = [Math.min(...xs), Math.max(...xs)];
     const [low, high] = [Math.min(0, ...known), Math.max(0, ...known)];
-    const x = (/** @type {number} */ value) =>
-      room.left + ((value - left) / (right - left || 1)) * (width - room.left - room.right);
     const y = (/** @type {number} */ value) =>
       room.top + ((high - value) / (high - low || 1)) * (height - room.top - room.bottom);
+    const signed = (/** @type {number} */ value) => String(value).replace("-", "\u2212");
+    const amps = regular(low * 1e12, high * 1e12, (values) => y(values[0] * 1e-12) - y(values[1] * 1e-12) >= APART);
+    /** @param {number} line */
+    const named = (line) => (across < 0 ? "" : valued(explainer.axis(across), explainer.axis(across).values[line]));
+    // A font wider than the page's own takes more room at each side.
+    room.left = Math.max(room.left, Math.ceil(TICKED + widest(amps.map(signed))));
+    const names = lines.map(({ line }) => named(line));
+    room.right = Math.max(room.right, Math.ceil(NAME + widest(names, "np-x-chosen")));
+    if (document.fonts.status === "loading") document.fonts.ready.then(draw);
+    const x = (/** @type {number} */ value) =>
+      room.left + ((value - left) / (right - left || 1)) * (width - room.left - room.right);
     // The names of the lines stand at their ends, moved apart where two ends meet.
     /** @type {Map<number, number>} */
     const labels = new Map();
@@ -88,7 +107,6 @@ export default function curve(explainer) {
     const now = explainer.state();
     spots = [];
     const [floor, side] = [height - room.bottom + 6, room.left - 8];
-    const signed = (/** @type {number} */ value) => String(value).replace("-", "\u2212");
     /** The place of a value as the axis shows it. @param {number} value */
     const along_x = (value) =>
       room.left + ((value - shown[0]) / (shown[shown.length - 1] - shown[0] || 1)) * (width - room.left - room.right);
@@ -102,7 +120,6 @@ export default function curve(explainer) {
         ),
       spacing(shown),
     );
-    const amps = regular(low * 1e12, high * 1e12, (values) => y(values[0] * 1e-12) - y(values[1] * 1e-12) >= APART);
     drawing.replaceChildren(
       // No current and, where the axis passes through it, no voltage: what a curve is read against.
       svg("path", { class: "np-x-zero", d: `M${x(left)} ${y(0)}H${x(right)}` }),
@@ -136,18 +153,18 @@ export default function curve(explainer) {
         .flatMap(({ line, points }) => {
           const solved = points.filter(({ state }) => state.current_A !== null);
           const last = solved.at(-1);
-          const name = across < 0 ? "" : valued(explainer.axis(across), explainer.axis(across).values[line]);
+          const name = named(line);
           return [
             svg("polyline", {
               class: line === chosen ? "np-x-line np-x-chosen" : "np-x-line",
-              points: solved.map(({ place, state }) => `${x(xs[place])},${y(state.current_A ?? 0)}`).join(" "),
+              points: solved.map(({ place, state }) => `${x(xs[place])},${y(net(state) ?? 0)}`).join(" "),
             }),
             last === undefined
               ? null
               : svg(
                   "text",
                   {
-                    x: x(xs[last.place]) + 12,
+                    x: x(xs[last.place]) + NAME,
                     y: labels.get(line),
                     class: line === chosen ? "np-x-chosen" : null,
                   },
@@ -160,14 +177,14 @@ export default function curve(explainer) {
               const present = explainer.pointAt(at) === explainer.point;
               const spot = svg("circle", {
                 cx: x(xs[place]),
-                cy: y(state.current_A ?? 0),
+                cy: y(net(state) ?? 0),
                 r: present ? 6 : 3,
                 class: `${present ? "np-x-present" : "np-x-spot"}${state.current_A === null ? " np-x-none" : ""}`,
               });
               // A wide ring takes the pointer; the axes' own controls take the keyboard.
               const ring = svg("circle", {
                 cx: x(xs[place]),
-                cy: y(state.current_A ?? 0),
+                cy: y(net(state) ?? 0),
                 r: REACH,
                 class: "np-x-ring",
               });
@@ -175,11 +192,11 @@ export default function curve(explainer) {
                 svg(
                   "title",
                   {},
-                  `${valued(axis, xs[place])}${name ? `, ${name}` : ""}: ${state.current_A === null ? "no result" : pA(state.driven ? state.current_A : 0)}`,
+                  `${valued(axis, xs[place])}${name ? `, ${name}` : ""}: ${state.current_A === null ? "no result" : pA(net(state) ?? 0)}`,
                 ),
               );
               const mark = svg("g", {}, spot, ring);
-              spots.push({ x: x(xs[place]), y: y(state.current_A ?? 0), at, own: line === chosen, mark });
+              spots.push({ x: x(xs[place]), y: y(net(state) ?? 0), at, own: line === chosen, mark });
               return mark;
             }),
           ].filter((each) => each !== null);
@@ -193,7 +210,7 @@ export default function curve(explainer) {
         ? ""
         : svg("path", {
             class: "np-x-drop",
-            d: `M${x(xs[places[along]])} ${y(now.current_A) + 8}V${floor}`,
+            d: `M${x(xs[places[along]])} ${y(net(now) ?? 0) + 8}V${floor}`,
           }),
       svg("path", { class: "np-x-tick np-x-here", d: `M${x(xs[places[along]])} ${floor}v7` }),
     );
@@ -209,5 +226,8 @@ export default function curve(explainer) {
   return box;
 }
 
+/** A state's current, which is round-off where nothing drives an ion. @param {import("./study.mjs").State} state */
+const net = (state) => (state.current_A === null || state.driven ? state.current_A : 0);
+
 /** The last current of a line. @param {{state: import("./study.mjs").State}[]} points */
-const end = (points) => points.findLast(({ state }) => state.current_A !== null)?.state.current_A ?? 0;
+const end = (points) => points.map(({ state }) => net(state)).findLast((each) => each !== null) ?? 0;
