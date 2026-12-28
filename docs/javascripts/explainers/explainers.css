@@ -292,6 +292,10 @@
   font-size: 20px;
 }
 
+.np-x-whole {
+  white-space: nowrap;
+}
+
 .np-x-note .katex {
   font-size: 1.05em;
 }
@@ -339,7 +343,7 @@
 /* On, and without effect: framed as its button is, and never struck. */
 .np-x-strikes rect {
   fill: none;
-  stroke: var(--np-flag);
+  stroke: var(--np-ink);
   stroke-width: 1.5;
   stroke-dasharray: 2 3;
 }
@@ -368,7 +372,7 @@
 }
 
 .np-x button.np-x-idles {
-  border: 1.5px dotted var(--np-flag);
+  border: 1.5px dotted var(--np-ink);
   color: var(--np-muted);
   font-weight: 400;
 }
@@ -389,7 +393,7 @@
 
 .np-x-idles small {
   display: block;
-  color: var(--np-flag);
+  color: var(--np-ink);
   font-size: 11px;
   font-weight: 600;
   line-height: 13px;
@@ -408,6 +412,11 @@
 
 .np-x-title span.np-x-still {
   color: var(--np-ink);
+}
+
+/* An equation without effect is grey from its title on, whether or not the title names a part. */
+.np-x-rest .np-x-title h4 {
+  color: var(--np-muted);
 }
 
 .np-x-rest .np-x-math span.np-x-still {
@@ -451,7 +460,7 @@
   max-width: 70ch;
   margin: 0.5rem 0;
   padding: 0.3rem 0.7rem;
-  border-left: 3px solid var(--np-flag);
+  border-left: 3px solid var(--np-ink);
   background: var(--np-x-box);
   font-size: 14px;
 }
@@ -549,7 +558,7 @@
 
 .np-x-row {
   display: grid;
-  grid-template-columns: 86px minmax(0, 1fr) 82px;
+  grid-template-columns: 86px minmax(0, 1fr) 90px;
   gap: 10px;
   align-items: center;
   min-height: 24px;
@@ -616,6 +625,7 @@
 
 .np-x-value {
   text-align: right;
+  white-space: nowrap;
 }
 
 .np-x-row.np-x-off .np-x-term-name,
@@ -625,7 +635,7 @@
 }
 
 .np-x-row.np-x-idle-row:not(.np-x-off) .np-x-value {
-  color: var(--np-flag);
+  color: var(--np-ink);
 }
 
 .np-x-row.np-x-off .np-x-term-name {
@@ -661,6 +671,11 @@
 .np-x-map .np-x-two {
   display: flex;
   justify-content: space-around;
+}
+
+.np-x-unit {
+  color: var(--np-muted);
+  font-weight: 400;
 }
 
 .np-x-picture {
@@ -925,6 +940,11 @@
   stroke-dasharray: 2 3;
 }
 
+/* Dashed, so that a curve of small currents, which lies almost on it, is told apart from it. */
+.np-x-zero {
+  stroke-dasharray: 5 4;
+}
+
 /* The present state on a swept axis. */
 .np-x-tick.np-x-here {
   stroke: var(--np-x-accent);
@@ -933,7 +953,7 @@
 
 .np-x-line {
   fill: none;
-  stroke: var(--np-second);
+  stroke: var(--np-muted);
   stroke-width: 1.5;
 }
 
@@ -952,7 +972,7 @@
 }
 
 .np-x-spot {
-  fill: var(--np-second);
+  fill: var(--np-muted);
 }
 
 .np-x-present {
@@ -1114,6 +1134,16 @@
 
   .np-x-ions {
     gap: 0.8rem;
+  }
+
+  /* All four columns in sight, against the site's own wide cells: the last answers what a switch did. */
+  .md-typeset .np-x-text table:not([class]) :is(th, td) {
+    min-width: 0;
+    padding: 0.4rem 0.3rem;
+  }
+
+  .md-typeset .np-x-text table:not([class]) .np-x-term th {
+    padding-left: 0.7rem;
   }
 
   /* The reason stands right above the maps, so one button leads to both. */

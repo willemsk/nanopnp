@@ -17,20 +17,30 @@ from nanopnp.plot.style import NOTE, SMALL, TEXT, Palette, label, panel_label, r
 from nanopnp.validation.explainer_index import load_index
 
 STUDIES = common.HERE.parents[1] / "explainers"
+NARROW_IN = common.WIDTH_IN / 2
+"""The width of a drawing for a phone, which shows it at about that size."""
+_BESIDE_IN = 0.605
+"""How far left of a panel its lines' names end, clear of the least value's label."""
+_ZERO = (0, (5, 4))
+"""Dashes, so that a curve of small currents is told apart from the line of no current."""
 
 
 def figures() -> dict[str, Callable[[Palette], Figure]]:
-    """Return a drawing for each study that has an index, so a new one needs no line of code."""
+    """Return the drawings for each study that has an index, so a new one needs no line of code.
+
+    Each study has one for a wide page and one for a phone, at the lettering of the first.
+    """
     return {
-        f"explainer-{path.stem}": partial(_drawn, path.stem)
+        f"explainer-{path.stem}{suffix}": partial(_drawn, path.stem, narrow=narrow)
         for path in sorted(STUDIES.glob("*.json"))
+        for suffix, narrow in (("", False), ("-narrow", True))
     }
 
 
-def _drawn(study: str, palette: Palette) -> Figure:
+def _drawn(study: str, palette: Palette, *, narrow: bool) -> Figure:
     index = load_index(STUDIES / f"{study}.json")
     draw = _switched if index.switches else _curves
-    return draw(table(index), palette)
+    return draw(table(index), palette, narrow=narrow)
 
 
 def regular(low: float, high: float, most: int) -> list[float]:
@@ -39,16 +49,17 @@ def regular(low: float, high: float, most: int) -> list[float]:
     return [float(each) for each in values if low <= each <= high]
 
 
-def _signed(values: list[float], unit: str) -> list[str]:
-    """Return a label for each value, the unit on the last."""
-    said = [digits(round(each, 9)).replace("-", "\N{MINUS SIGN}") for each in values]
-    return [*said[:-1], f"{said[-1]} {unit}".rstrip()]
+def _signed(values: list[float]) -> list[str]:
+    return [digits(round(each, 9)).replace("-", "\N{MINUS SIGN}") for each in values]
 
 
-# The ticks are lines of the axis itself, in its colour and width (the author, 28 December 2026).
+# The ticks are lines of the axis itself, in its colour and width (the author, 28 December 2026). A
+# reader takes values off these axes, so they have the contrast of 3 that `scaffold` lacks.
 def _ticked(ax: Axes, p: Palette) -> None:
     width = ax.spines["bottom"].get_linewidth()
-    ax.tick_params(which="both", color=p.scaffold, width=width)
+    for spine in ax.spines.values():
+        spine.set_color(p.second)
+    ax.tick_params(which="both", color=p.second, width=width)
     ax.tick_params(which="major", length=4.5)
     ax.tick_params(which="minor", length=2.5)
 
@@ -61,7 +72,7 @@ def _change(ax: Axes, held: Table, column: int, p: Palette) -> None:
     ax.set_ylim(len(values) - 0.4, -0.6)
     full = values[0]
     if full is not None:
-        ax.plot([full, full], [0.3, len(values) - 0.6], color=p.scaffold, lw=0.8, zorder=1)
+        ax.plot([full, full], [0.3, len(values) - 0.6], color=p.second, lw=0.8, zorder=1)
     for row, value in enumerate(values):
         if value is None:
             label(ax, (low, row), "no result", p.flag, size=NOTE)
@@ -80,48 +91,51 @@ def _change(ax: Axes, held: Table, column: int, p: Palette) -> None:
             size=SMALL if row == 0 else NOTE,
         )
     ticks = regular(low, high, 4)
-    range_axes(ax, ticks, [0, len(values) - 1], x_labels=_signed(ticks, "pA"), y_labels=["", ""])
+    range_axes(ax, ticks, [0, len(values) - 1], x_labels=_signed(ticks), y_labels=["", ""])
     # The axis reaches as far as the points do, and no current has a line of its own.
     ax.spines["bottom"].set_bounds(low, high)
-    ax.plot([0, 0], [-0.3, len(values) - 0.6], color=p.scaffold, lw=0.6, zorder=0)
+    ax.plot([0, 0], [-0.3, len(values) - 0.6], color=p.second, lw=0.6, ls=_ZERO, zorder=0)
+    ax.set_xlabel("Current, pA")
     ax.spines["left"].set_visible(False)
     _ticked(ax, p)
     ax.tick_params(left=False)
 
 
-def _switched(held: Table, p: Palette) -> Figure:
-    """Draw a panel for each point, two to a row, each row under the names of its lines."""
+def _switched(held: Table, p: Palette, *, narrow: bool = False) -> Figure:
+    """Draw a panel for each point, two to a row or one, each row under the names of its lines."""
     count = len(held.columns)
-    across = min(count, 2)
+    across = 1 if narrow else min(count, 2)
     down = math.ceil(count / across)
-    fig = common.canvas((0.95 + 0.27 * len(held.rows)) * down)
+    width = NARROW_IN if narrow else common.WIDTH_IN
+    fig = common.canvas((1.15 + 0.27 * len(held.rows)) * down, width)
     axes = fig.subplots(down, across, squeeze=False)
 
     def ends(at: int) -> list[float]:
         return [each for row in held.cells if (each := picoamperes(row[at])) is not None]
 
     # Two labels meet between a positive current and a negative one to its right, and need the room.
-    meet = any(
+    meet = across > 1 and any(
         max(ends(at), default=0.0) > 0 > min(ends(at + 1), default=0.0)
         for at in range(0, count - 1, 2)
     )
     # The margins are shares of one row, so that a row looks the same however many there are.
     fig.subplots_adjust(
-        left=0.33,
-        right=0.93,
-        bottom=0.12 / down,
+        left=0.54 if narrow else 0.33,
+        right=0.89 if narrow else 0.93,
+        bottom=0.14 / down,
         top=1 - 0.1 / down,
         wspace=0.6 if meet else 0.32,
-        hspace=0.22 / 0.78,
+        hspace=0.24 / 0.76,
     )
     for at, (ax, name) in enumerate(zip(axes.flat, held.columns, strict=False)):
         _change(ax, held, at, p)
         top = 1 - (at // across + 0.05) / down
-        panel_label(fig, ax.get_position().x0, top, ascii_lowercase[at], f"current at {name}")
+        start = 0.02 if narrow else ax.get_position().x0
+        panel_label(fig, start, top, ascii_lowercase[at], f"current at {name}")
     for ax in axes.flat[count:]:
         ax.remove()
     # The names end where the least value's label begins, as far from a wide panel as from another.
-    beside = -0.3 * 0.6 / (2.32 * axes[0, 0].get_position().width)
+    beside = -_BESIDE_IN / (width * axes[0, 0].get_position().width)
     for first in axes[:, 0]:
         for row, name in enumerate(held.rows):
             first.text(
@@ -131,7 +145,7 @@ def _switched(held: Table, p: Palette) -> Figure:
                 transform=first.get_yaxis_transform(),
                 ha="right",
                 va="center",
-                fontsize=SMALL if " and " in name else TEXT,
+                fontsize=SMALL if narrow or " and " in name else TEXT,
                 linespacing=1.1,
                 fontweight="bold" if row == 0 else "normal",
                 color=p.ink,
@@ -139,10 +153,10 @@ def _switched(held: Table, p: Palette) -> Figure:
     return fig
 
 
-def _curves(held: Table, p: Palette) -> Figure:
+def _curves(held: Table, p: Palette, *, narrow: bool = False) -> Figure:
     places = held.places
-    fig = common.canvas(3.6)
-    ax = fig.add_axes((0.2, 0.17, 0.58, 0.76))
+    fig = common.canvas(3.4, NARROW_IN) if narrow else common.canvas(3.6)
+    ax = fig.add_axes((0.18, 0.17, 0.64, 0.7) if narrow else (0.2, 0.17, 0.58, 0.71))
     cells = [[picoamperes(each) for each in row] for row in held.cells]
     known = [each for row in cells for each in row if each is not None]
     low, high = min(0.0, *known), max(0.0, *known)
@@ -150,9 +164,9 @@ def _curves(held: Table, p: Palette) -> Figure:
     ax.set_ylim(low, high)
     inside = places[0] < 0 < places[-1]
     # A current-voltage curve is read against no current and no voltage.
-    ax.axhline(0, color=p.scaffold, lw=0.6, zorder=0)
+    ax.axhline(0, color=p.second, lw=0.6, ls=_ZERO, zorder=0)
     if inside:
-        ax.axvline(0, color=p.scaffold, lw=0.6, zorder=0)
+        ax.axvline(0, color=p.second, lw=0.6, ls=_ZERO, zorder=0)
     ends: list[tuple[float, str]] = []
     for column, name in enumerate(held.columns):
         points = [
@@ -173,13 +187,14 @@ def _curves(held: Table, p: Palette) -> Figure:
             name, (places[-1], below), xytext=(9, 0), textcoords="offset points", va="center",
             fontsize=SMALL, color=p.ink, annotation_clip=False,
         )  # fmt: skip
-    unit = held.rows[-1].partition(" ")[2]
+    unit = held.rows[-1].partition("\N{NO-BREAK SPACE}")[2]
     across, up = regular(places[0], places[-1], 6), regular(low, high, 6)
-    range_axes(ax, across, up, x_labels=_signed(across, unit), y_labels=_signed(up, "pA"))
+    range_axes(ax, across, up, x_labels=_signed(across), y_labels=_signed(up))
     ax.spines["bottom"].set_bounds(places[0], places[-1])
     ax.spines["left"].set_bounds(low, high)
     # A short tick at each value that was solved.
     ax.set_xticks([each for each in places if each not in across], minor=True)
     _ticked(ax, p)
-    ax.set_xlabel(held.corner.lower())
+    ax.set_xlabel(f"{held.corner}, {unit}" if unit else held.corner)
+    fig.text(0.01, 0.93, "Current, pA", color=p.muted, fontsize=SMALL)
     return fig

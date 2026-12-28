@@ -2,7 +2,7 @@
 // where the axis is one that the study sweeps, at each value that was solved. A value of special interest, such as the
 // bulk's concentration or the present state, is marked besides these and never in their place.
 
-const ROUND = [1, 2, 2.5, 5];
+export const ROUND = [1, 2, 2.5, 5];
 /** The least room between two labels of a horizontal axis, in pixels. */
 const APART = 6;
 /** The widths of Inter's glyphs over its size: its figures are tabular, and a letter is no wider. */

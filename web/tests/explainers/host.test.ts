@@ -44,10 +44,10 @@ test("the label says what the numbers are worth, from the index alone", async ()
   const label = text(found, ".np-x-label");
   expect(label).toContain("Illustration, not a prediction.");
   expect(label).toContain(`${index.pins.mesh.elements} triangles`);
-  expect(label).toContain(`${index.pins.check.elements} triangles the current differs by`);
+  expect(label).toContain(`${index.pins.check.elements} triangles`);
   // The check solves few of a page's states, and says which where it leaves a point out.
   // Its bound is never under what the index holds, 0.4615%.
-  expect(label).toContain("up to 0.47% in the 4 states compared.");
+  expect(label).toContain(`in 4 of the ${index.states.length} states, and differs there by up to 0.47%.`);
   // Without the commit, which says nothing to a reader.
   expect(label).toContain(`nanopnp ${index.computed.version.split("+")[0]}.`);
   expect(label).not.toContain("trial");
@@ -57,7 +57,7 @@ test("the label says what the numbers are worth, from the index alone", async ()
       for (const each of held.states) if (each.point !== 0 || each.off.length > 0) delete states[each.id];
     },
   });
-  expect(text(fewer, ".np-x-label")).toContain("in the one state compared, 100 mV.");
+  expect(text(fewer, ".np-x-label")).toContain(`in 1 of the ${index.states.length} states, 100 mV, and differs`);
 });
 
 test("the address holds the state, and a state it names is shown with its own numbers", async () => {
@@ -68,12 +68,12 @@ test("the address holds the state, and a state it names is shown with its own nu
   const current = `${(state.current_A * 1e12).toFixed(1).replace("-", "\u2212")} pA`;
   expect(text(found, "tbody td")).toBe(current);
   expect(text(found, "[role=status]")).toBe(
-    `Without Momentum at a voltage of \u2212100 mV: a current of ${(state.current_A * 1e12)
+    `Without the momentum equation at a voltage of \u2212100 mV: a current of ${(state.current_A * 1e12)
       .toFixed(1)
       .replace(
         "-",
         "minus ",
-      )} picoamperes. Momentum is switched off, so the water is at rest and Advection has no effect.`,
+      )} picoamperes. The momentum equation is switched off, so the water is at rest, and advection has no effect.`,
   );
   expect(button(found, "\u2212100 mV").getAttribute("aria-pressed")).toBe("true");
   button(found, "100 mV").click();
@@ -87,7 +87,7 @@ test("the address holds the state, and a state it names is shown with its own nu
 
 test("a figure's own first state holds where the address says nothing, and the address says what differs", async () => {
   const found = await figure({ state: "off=advection&bias_V=-0.1" });
-  expect(text(found, "[role=status]")).toContain("Without Advection at a voltage of \u2212100 mV");
+  expect(text(found, "[role=status]")).toContain("Without advection at a voltage of \u2212100 mV");
   expect(location.search).toBe("");
   button(found, "Full").click();
   button(found, "100 mV").click();
@@ -101,7 +101,9 @@ test("a link of the page's prose changes the figure in place", async () => {
   document.body.append(link);
   link.click();
   // What the study says goes off with it does.
-  expect(text(found, "[role=status]")).toContain("Without Permittivity (salt) and Viscosity (salt)");
+  expect(text(found, "[role=status]")).toContain(
+    "Without the salt factor of the permittivity and the salt factor of the viscosity",
+  );
   expect(location.search).toBe("?small.off=viscosity-concentration");
   // The next Tab goes on from the figure, and not from the link below it.
   expect(document.activeElement).toBe(found);
@@ -124,9 +126,9 @@ test("a refused state gives its reason and the solved states one press away, and
   expect(text(box, "h4")).toBe("This result was rejected");
   expect(box.textContent).toContain(REFUSED.refusal.said);
   expect(text(box, "details")).toContain(REFUSED.refusal.text);
-  expect(box.textContent).toContain("The rings on the maps mark the position, r = 1.0 nm, z = 0.5 nm.");
+  expect(text(found, ".np-x-refusal")).toContain("The rings on the maps mark the position, r = 1.0 nm, z = 0.5 nm.");
   // The mesh check solved it, and says with what current.
-  expect(box.textContent).toContain(
+  expect(text(found, ".np-x-refusal")).toContain(
     `On a mesh of ${index.pins.check.elements} triangles the same state passes every check, with a current of ${(index.states[0].current_A * 1e12).toFixed(1)} pA.`,
   );
   expect(text(found, "tbody td")).toBe("no result");
@@ -134,7 +136,7 @@ test("a refused state gives its reason and the solved states one press away, and
   const near = Array.from(box.querySelectorAll("button"), (each) => each.textContent);
   // Nothing moves without migration, so that is no way on.
   expect(near.some((each) => each?.includes("Migration"))).toBe(false);
-  expect(near.some((each) => each?.startsWith("Switch Momentum on"))).toBe(true);
+  expect(near.some((each) => each?.startsWith("Switch on the momentum equation"))).toBe(true);
   for (const each of near) expect(each).toMatch(/pA$/);
   (Array.from(box.querySelectorAll("button")).at(-2) as HTMLButtonElement).click();
   expect(box.hidden).toBe(true);

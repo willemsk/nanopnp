@@ -6,42 +6,47 @@ hide:
 
 # The equations at work
 
-This page shows how much each part of the model contributes to the current through a nanopore. Any
-part of the equations can be switched off, alone or together with others, and the figure then shows
-the resulting current, the contribution of each ion to it, and maps of the ion concentrations, the
-electric potential and the flow of the water.
+This page shows how the current through a nanopore depends on each part of the model. Most parts of
+the equations can be switched off, alone or together with others. The figure then shows the
+resulting current, the share of each ion in it, and maps of the ion concentrations, the electric
+potential and the flow of the water. The page [Voltage and salt](voltage-and-salt.md) shows the full
+model at other voltages and salt concentrations.
 
-The pore is ClyA, embedded in a membrane that separates two reservoirs of 0.15 M NaCl. The voltage
-is applied to the trans side, below the membrane, and the cis side above it is grounded. A negative
-current therefore means that positive charge flows towards the trans side.
+The pore is ClyA, embedded in a membrane that separates two reservoirs of 0.15&nbsp;M NaCl. The
+voltage is applied to the trans side, below the membrane, and the cis side above it is grounded. A
+negative current means that positive charge flows towards the trans side.
 
 <figure class="np-explainer" markdown="1">
 
-![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-light.svg#only-light)
-![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-dark.svg#only-dark)
+![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-light.svg#only-light){ .np-wide }
+![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-dark.svg#only-dark){ .np-wide }
+![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-narrow-light.svg#only-light){ .np-narrow }
+![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-narrow-dark.svg#only-dark){ .np-narrow }
 
 The current through ClyA with one part of the model switched off at a time, compared with that of the full model. With JavaScript enabled, this figure is interactive.
 { .np-caption }
 
 <!-- explainer:start (uv run docs/scripts/explainers.py pages) -->
 
-**Illustration, not a prediction.** The equations were solved on a mesh of 7,988 triangles. On a mesh of 44,989 triangles the current differs by less than 0.1% in the 24 states compared. The results were computed with nanopnp 0.9.1.dev57.
+**Illustration, not a prediction.** The equations were solved on a mesh of 7,988 triangles. The current was compared with that on a mesh of 44,989 triangles in 24 of the 868 states, and differs there by less than 0.1%. The results were computed with nanopnp 0.9.1.dev57.
 
-| Model | Current at −150 mV | Current at 150 mV |
+The table gives the current in pA.
+
+| Model | −150 mV | 150 mV |
 |---|---|---|
-| Full model | −274.3 pA | 101.1 pA |
-| Migration off | 0.0 pA | 0.0 pA |
-| Diffusivity (salt) off | −271.5 pA | 103.9 pA |
-| Diffusivity (wall) off | −297.0 pA | 97.4 pA |
-| Mobility (salt) off | −380.6 pA | 109.0 pA |
-| Mobility (wall) and Diffusivity (wall) off | −306.5 pA | 106.2 pA |
-| Permittivity (salt) off | −273.3 pA | 100.8 pA |
-| Viscosity (salt) off | −274.3 pA | 101.1 pA |
-| Viscosity (wall) off | −275.6 pA | 101.0 pA |
-| Steric flux off | −293.5 pA | 103.8 pA |
-| Momentum off | −271.8 pA | 101.4 pA |
-| Advection off | −271.8 pA | 101.4 pA |
-| Classical model | −460.6 pA | 119.5 pA |
+| Full model | −274.3 | 101.1 |
+| Migration off | 0.0 | 0.0 |
+| Diffusivity (salt) off | −271.5 | 103.9 |
+| Diffusivity (wall) off | −297.0 | 97.4 |
+| Mobility (salt) off | −380.6 | 109.0 |
+| Mobility (wall) and Diffusivity (wall) off | −306.5 | 106.2 |
+| Permittivity (salt) off | −273.3 | 100.8 |
+| Viscosity (salt) off | −274.3 | 101.1 |
+| Viscosity (wall) off | −275.6 | 101.0 |
+| Steric flux off | −293.5 | 103.8 |
+| Momentum off | −271.8 | 101.4 |
+| Advection off | −271.8 | 101.4 |
+| Classical model | −460.6 | 119.5 |
 
 <!-- explainer:end -->
 
@@ -70,14 +75,14 @@ whose flux has four contributions:
   regions.
 - **Advection** is the transport of ions by the moving water.
 
-The **Momentum** and **Velocity continuity** equations describe the flow of the water. Wherever one
+The **momentum** and **velocity continuity** equations describe the flow of the water. Wherever one
 ion outnumbers the other, the solution carries a net charge, and the electric field exerts a force
 on it that sets the water in motion. Because the two equations are solved together, they are also
 switched together.
 
 The **salt** and **wall** buttons stand below the correction factors. Such a factor describes how a
-property, for example the mobility of an ion, changes in concentrated salt or close to the wall of
-the pore. *Full* denotes the model with all its parts, which the literature calls ePNP-NS.
+property, for example the mobility of an ion, changes with the salt concentration or close to the
+wall of the pore. *Full* denotes the model with all its parts, which the literature calls ePNP-NS.
 *Classical* leaves out the steric flux and every correction that has a button, and is therefore
 close to the simpler PNP-NS model. The two are not identical, because the correction of the density
 of the water remains switched on throughout this page.
@@ -93,11 +98,12 @@ in the [specification of the model](../model/index.md).
 - **[The water at rest](?equations.off=momentum).** With the momentum equation switched off, the
   water does not flow and advection has no effect. The change in the current shows the total effect
   of the flow, and the arrows of the velocity map disappear.
-- **[The salt factor of the mobility](?equations.off=mobility-concentration).** Comparing this state
-  with *Classical* shows how much of the difference between the two models is due to this single
-  factor.
-- **[The opposite voltage](?equations.bias_V=0.15).** ClyA is wide at one end and narrow at the
-  other, so reversing the voltage changes the magnitude of the current as well as its sign.
+- **[The salt factor of the mobility](?equations.off=mobility-concentration).** The difference from
+  the full model is the effect of this single factor. *Classical* shows the effect of the steric flux
+  and all the corrections together.
+- **[The opposite voltage](?equations.bias_V=0.15).** The wall of ClyA is charged, and the pore is
+  wide at one end and narrow at the other. Reversing the voltage therefore changes the magnitude of
+  the current as well as its sign.
 - **Several parts switched off together.** The individual changes do not necessarily add up, because
   every part acts on the concentrations and the potential that result from the others.
 
@@ -106,7 +112,8 @@ in the [specification of the model](../model/index.md).
 The results illustrate how the model works and are not predictions of a measurement. The note beside
 the current names two meshes. All values on this page were computed on the first, a coarse mesh that
 made it feasible to solve every combination of the switches. The second is the finer mesh that
-`nanopnp` generates by default, and the note states by how much the current differs on it.
+`nanopnp` generates by default. The note states by how much the current differs on it in the states
+that were compared.
 
 Some combinations fail one of the checks that the solver applies to its solutions. The page then
 names the check and shows no current. If the check failed at a particular position in the pore, the

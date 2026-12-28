@@ -7,41 +7,45 @@ hide:
 # Voltage and salt
 
 This page shows how the current through a nanopore depends on the applied voltage and on the salt
-concentration. Selecting a voltage and a concentration, or a point on one of the curves, displays
-the current in that state together with the ion fluxes that produce it and maps of the
-concentrations, the potential and the flow.
+concentration. Select a voltage and a concentration, or a point on a curve, to see the current in
+that state, the contributions to it, and maps of the concentrations, the potential and the flow. The
+page [The equations at work](equations.md) shows how the current depends on each part of the model.
 
 The pore is ClyA, embedded in a membrane with the same concentration of NaCl on both sides. The
 voltage is applied to the trans side, below the membrane, and the cis side above it is grounded. A
-negative current therefore means that positive charge flows towards the trans side.
+negative current means that positive charge flows towards the trans side.
 
 <figure class="np-explainer" markdown="1" data-state="concentration_M=0.15&bias_V=-0.15">
 
-![Current against voltage at four salt concentrations, each a curve through zero that is steeper at a higher concentration](../assets/figures/explainer-voltage-and-salt-light.svg#only-light)
-![Current against voltage at four salt concentrations, each a curve through zero that is steeper at a higher concentration](../assets/figures/explainer-voltage-and-salt-dark.svg#only-dark)
+![Current against voltage at four salt concentrations, each a curve through zero that is steeper at a higher concentration](../assets/figures/explainer-voltage-and-salt-light.svg#only-light){ .np-wide }
+![Current against voltage at four salt concentrations, each a curve through zero that is steeper at a higher concentration](../assets/figures/explainer-voltage-and-salt-dark.svg#only-dark){ .np-wide }
+![Current against voltage at four salt concentrations, each a curve through zero that is steeper at a higher concentration](../assets/figures/explainer-voltage-and-salt-narrow-light.svg#only-light){ .np-narrow }
+![Current against voltage at four salt concentrations, each a curve through zero that is steeper at a higher concentration](../assets/figures/explainer-voltage-and-salt-narrow-dark.svg#only-dark){ .np-narrow }
 
-The current increases with the salt concentration, and it depends on the direction of the voltage because the two ends of the pore differ. With JavaScript enabled, this figure is interactive.
+The magnitude of the current increases with the salt concentration. It also depends on the direction of the voltage, because the wall of the pore is charged and one end of the pore is wider than the other. With JavaScript enabled, this figure is interactive.
 { .np-caption }
 
 <!-- explainer:start (uv run docs/scripts/explainers.py pages) -->
 
-**Illustration, not a prediction.** The equations were solved on a mesh of 7,988 triangles. On a mesh of 44,989 triangles the current differs by less than 0.1% in the 2 states compared, 0.15 M at −150 mV and 0.15 M at 150 mV. The results were computed with nanopnp 0.9.1.dev57.
+**Illustration, not a prediction.** The equations were solved on a mesh of 7,988 triangles. The current was compared with that on a mesh of 44,989 triangles in 2 of the 52 states, 0.15 M at −150 mV and 0.15 M at 150 mV, and differs there by less than 0.1%. The results were computed with nanopnp 0.9.1.dev57.
 
-| Voltage | Current at 0.05 M | Current at 0.15 M | Current at 0.5 M | Current at 1 M |
+The table gives the current in pA.
+
+| Voltage | 0.05 M | 0.15 M | 0.5 M | 1 M |
 |---|---|---|---|---|
-| −150 mV | −116.1 pA | −274.3 pA | −718.9 pA | −1263.8 pA |
-| −125 mV | −86.6 pA | −216.3 pA | −587.9 pA | −1044.9 pA |
-| −100 mV | −60.8 pA | −162.8 pA | −461.1 pA | −829.1 pA |
-| −75 mV | −39.2 pA | −114.0 pA | −338.6 pA | −616.6 pA |
-| −50 mV | −21.9 pA | −70.4 pA | −220.7 pA | −407.5 pA |
-| −25 mV | −9.0 pA | −32.3 pA | −107.8 pA | −201.9 pA |
-| 0 mV | 0.0 pA | 0.0 pA | 0.0 pA | 0.0 pA |
-| 25 mV | 6.0 pA | 26.6 pA | 102.5 pA | 198.3 pA |
-| 50 mV | 10.0 pA | 48.0 pA | 199.3 pA | 392.7 pA |
-| 75 mV | 12.9 pA | 65.0 pA | 290.4 pA | 583.0 pA |
-| 100 mV | 15.2 pA | 78.8 pA | 375.7 pA | 769.3 pA |
-| 125 mV | 17.3 pA | 90.6 pA | 455.4 pA | 951.4 pA |
-| 150 mV | 19.3 pA | 101.1 pA | 529.7 pA | 1129.2 pA |
+| −150 mV | −116.1 | −274.3 | −718.9 | −1263.8 |
+| −125 mV | −86.6 | −216.3 | −587.9 | −1044.9 |
+| −100 mV | −60.8 | −162.8 | −461.1 | −829.1 |
+| −75 mV | −39.2 | −114.0 | −338.6 | −616.6 |
+| −50 mV | −21.9 | −70.4 | −220.7 | −407.5 |
+| −25 mV | −9.0 | −32.3 | −107.8 | −201.9 |
+| 0 mV | 0.0 | 0.0 | 0.0 | 0.0 |
+| 25 mV | 6.0 | 26.6 | 102.5 | 198.3 |
+| 50 mV | 10.0 | 48.0 | 199.3 | 392.7 |
+| 75 mV | 12.9 | 65.0 | 290.4 | 583.0 |
+| 100 mV | 15.2 | 78.8 | 375.7 | 769.3 |
+| 125 mV | 17.3 | 90.6 | 455.4 | 951.4 |
+| 150 mV | 19.3 | 101.1 | 529.7 | 1129.2 |
 
 <!-- explainer:end -->
 
@@ -56,16 +60,17 @@ The bars divide the current of each ion according to the mechanism that moves it
 moves ions from regions of high concentration to regions of low concentration, and **migration** is
 their drift in the electric field. The **steric flux** drives ions out of crowded regions because of
 their finite size, and **advection** is their transport by the moving water. On the page [The
-equations at work](equations.md), each part of the model can be switched off to examine its effect
-on the current.
+equations at work](equations.md), most parts of the model can be switched off to examine their
+effect on the current.
 
 ## Suggested comparisons
 
 - **[Zero voltage](?voltage-and-salt.bias_V=0).** No current flows without an applied voltage, but
-  the concentrations in the pore still differ from those in the reservoirs. The fixed charge of the
-  pore attracts one ion species towards the wall and repels the other.
-- **[The opposite voltage](?voltage-and-salt.bias_V=0.15).** ClyA is wide at one end and narrow at
-  the other, so the currents at 150 mV and −150 mV differ in magnitude as well as in sign.
+  the concentrations in the pore still differ from those in the reservoirs. Negative parts of
+  the wall attract Na⁺ and repel Cl⁻, and positive parts do the opposite.
+- **[The opposite voltage](?voltage-and-salt.bias_V=0.15).** The wall of ClyA is charged, and the
+  pore is wide at one end and narrow at the other. The current therefore depends on the direction of
+  the voltage, most strongly at the lowest salt concentration.
 - **[A low](?voltage-and-salt.concentration_M=0.05&voltage-and-salt.bias_V=-0.15) and
   [a high](?voltage-and-salt.concentration_M=1&voltage-and-salt.bias_V=-0.15) salt concentration.**
   The ions in solution screen the charge of the wall. As the salt concentration increases, the layer
@@ -79,8 +84,8 @@ on the current.
 
 The results illustrate how the model works and are not predictions of a measurement. The note beside
 the current names two meshes. All values on this page were computed on the first, which is coarse.
-The second is the finer mesh that `nanopnp` generates by default, and the note states by how much
-the current differs on it.
+The second is the finer mesh that `nanopnp` generates by default. The note states by how much the
+current differs on it in the states that were compared.
 
 The section **Reproduce this state** below the figure lists the lines of the case file that
 correspond to the state shown. [Example 07](../_generated/examples/07-pdb-to-charged-run.md)

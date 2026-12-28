@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import itertools
 import json
 import re
 import shutil
@@ -497,8 +498,10 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
     index = load_index(RECORDED / "small.json")
     names = [pages.named(index, key) for key in range(len(index.switches))]
     shown = pages.block(index)
+    # The cells hold bare numbers, so the page says once what they are.
+    assert "The table gives the current in pA." in shown
     table = [line.strip("| ").split(" | ") for line in shown.splitlines() if line.startswith("| ")]
-    assert table[0][1:] == ["Current at 100 mV", "Current at \N{MINUS SIGN}100 mV"]
+    assert table[0][1:] == ["100\N{NO-BREAK SPACE}mV", "\N{MINUS SIGN}100\N{NO-BREAK SPACE}mV"]
     rows = {tuple(name.removesuffix(" off").split(" and ")): cells for name, *cells in table[1:]}
     of = {frozenset(names[key] for key in state.off): [] for state in index.states}
     for state in index.states:
@@ -507,7 +510,7 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
     assert len(rows) == len(names) + 1
     for name, cells in rows.items():
         off = frozenset() if name == ("Full model",) else frozenset(name)
-        read = [float(cell.removesuffix(" pA").replace("\N{MINUS SIGN}", "-")) for cell in cells]
+        read = [float(cell.replace("\N{MINUS SIGN}", "-")) for cell in cells]
         assert read == pytest.approx(of[off], abs=0.0501), name
     undriven = index.states[0].model_copy(update={"driven": False, "current_A": 9e-14})
     assert pages.picoamperes(undriven) == 0.0
@@ -518,7 +521,8 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
     assert pages.written("A page with no place for it.\n", index) is None
     # The label says at which points the second mesh was compared, unless it was at every one.
     # Its bound is never under what the index holds, 0.4615%, here and in `host.test.ts` alike.
-    assert "the current differs by up to 0.47% in the 4 states compared." in pages.label(index)
+    of_all = f"of the {len(index.states)} states"
+    assert f"in 4 {of_all}, and differs there by up to 0.47%." in pages.label(index)
     check = index.mesh_check
     one = index.model_copy(
         update={
@@ -527,7 +531,7 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
             )
         }
     )
-    assert "in the one state compared, 100 mV." in pages.label(one)
+    assert f"in 1 {of_all}, 100\N{NO-BREAK SPACE}mV, and differs" in pages.label(one)
     # A link that names no state would open the full model under another's description.
     links = [
         "?small.off=migration",
@@ -572,7 +576,7 @@ def test_ver132_a_study_with_switches_has_a_panel_for_each_of_up_to_six_points(
     with pytest.raises(InvalidValueError, match="6 points of its axes at most"):
         pages.drawable(at(7))
     state = load_index(RECORDED / "small.json").states[0]
-    for count in (1, 2, 5, 6):
+    for count, narrow in itertools.product((1, 2, 5, 6), (False, True)):
         currents = [[(100 * n + row) * 1e-12 for n in range(count)] for row in (1, 2)]
         held = pages.Table(
             "Model",
@@ -583,13 +587,13 @@ def test_ver132_a_study_with_switches_has_a_panel_for_each_of_up_to_six_points(
                 for row in currents
             ),
         )
-        figure = figures._switched(held, LIGHT)
+        figure = figures._switched(held, LIGHT, narrow=narrow)
         assert len(figure.axes) == count
         for n, ax in enumerate(figure.axes):
             said = {text.get_text() for text in ax.texts}
             # The names stand at the left of each row of panels, and in no other place.
             assert said == {f"{100 * n + 1}.0", f"{100 * n + 2}.0"} | (
-                set(held.rows) if n % 2 == 0 else set()
+                set(held.rows) if narrow or n % 2 == 0 else set()
             )
         titles = [text.get_text() for text in figure.texts]
         assert titles[::2] == list("abcdef"[:count])

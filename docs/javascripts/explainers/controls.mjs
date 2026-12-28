@@ -103,10 +103,10 @@ export function placed(explainer) {
   return at.length > 0 ? `at ${listed(at)}` : "";
 }
 
-/** The switches that are off: "without Advection and Mobility, wall". @param {import("./study.mjs").Explainer} explainer */
+/** The switches that are off: "without advection and the wall factor of the mobility". @param {import("./study.mjs").Explainer} explainer */
 export function without(explainer) {
-  const names = explainer.off().map((key) => explainer.named(key));
-  return names.length > 0 ? `without ${listed(names)}` : "";
+  const off = explainer.off();
+  return off.length > 0 ? `without ${explainer.phrase(off).text}` : "";
 }
 
 /** @param {import("./study.mjs").Explainer} explainer */

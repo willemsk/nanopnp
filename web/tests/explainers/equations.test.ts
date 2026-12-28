@@ -79,7 +79,9 @@ test("a switch that takes another with it turns both off and says why, and the o
   button(found, "Viscosity (salt)").click();
   expect([pressed(found, "Viscosity (salt)"), pressed(found, "Permittivity (salt)")]).toEqual(["false", "false"]);
   expect(notes.hidden).toBe(false);
-  expect(notes.textContent).toBe("Switching off Viscosity (salt) also switches off Permittivity (salt). For the test.");
+  expect(notes.textContent).toBe(
+    "Switching off the salt factor of the viscosity also switches off the salt factor of the permittivity. For the test.",
+  );
   button(found, "Permittivity (salt)").click();
   expect([pressed(found, "Viscosity (salt)"), pressed(found, "Permittivity (salt)")]).toEqual(["true", "true"]);
   expect(notes.hidden).toBe(true);
@@ -124,8 +126,9 @@ test("a fixed or held part is no button and gives its reason", async () => {
     "Diffusion It is the main part of its equation, which cannot be solved without it.".replace(" It", "It"),
   );
   expect(text(found, "section[aria-label=Momentum]")).toContain(
-    "Inertia and Viscosity (wall) remain switched on throughout this page.",
+    "Inertia and the wall factor of the viscosity remain switched on throughout this page.",
   );
+  expect(text(found, "section[aria-label=Poisson]")).toContain("The Poisson equation is always solved.");
   const before = location.search;
   (parts(found, "diffusion")[0].querySelector(".mord") as HTMLElement).click();
   expect(location.search).toBe(before);
@@ -137,7 +140,7 @@ test("a part that another leaves idle says so where it stands, beside that switc
   const advection = button(found, "Advection");
   const described = document.getElementById(advection.getAttribute("aria-describedby") ?? "");
   expect(described?.textContent).toBe(
-    "Advection has no effect, because Momentum is switched off and the water is at rest.",
+    "Advection has no effect, because the momentum equation is switched off and the water is at rest.",
   );
   expect(described?.checkVisibility()).toBe(true);
   // The part itself says so in words and in a frame. It is not off, so it is not struck.
@@ -147,13 +150,19 @@ test("a part that another leaves idle says so where it stands, beside that switc
   expect(strikes(found)).toBe(0);
   // Beside the switch that caused it stands what it did, and a screen reader is told.
   const momentum = found.querySelector("section[aria-label=Momentum]") as HTMLElement;
-  const caused = "Momentum is switched off, so the water is at rest and Advection has no effect.";
+  const caused = "The momentum equation is switched off, so the water is at rest, and advection has no effect.";
   expect(momentum.querySelector(".np-x-title")?.nextElementSibling?.textContent).toBe(caused);
   expect(text(found, "[role=status]")).toContain(caused);
   expect(text(found, "section[aria-label='Velocity continuity'] .np-x-idle")).toBe(
-    "Velocity continuity is switched off together with Momentum.",
+    "The velocity continuity equation is switched off together with the momentum equation.",
   );
+  // One switch has a name at each of its equations, and each says its own.
   button(found, "Momentum").click();
+  button(found, "Migration").click();
+  expect(text(found, "section[aria-label='Velocity continuity'] .np-x-idle")).toBe(
+    "The velocity continuity equation has no effect in this state, in which no ion moves.",
+  );
+  button(found, "Migration").click();
   expect(advection.hasAttribute("aria-describedby")).toBe(false);
   expect(advection.querySelector("small")).toBeNull();
   expect(frames(found)).toBe(0);
@@ -163,13 +172,30 @@ test("a part that another leaves idle says so where it stands, beside that switc
   expect([strikes(found), frames(found), text(advection, "small")]).toEqual([1, 0, ""]);
 });
 
+test("a factor of a part that is off says which part it still acts on", async () => {
+  const found = await figure({
+    alter: (held: Json) => {
+      const salt = held.switches.find((each: Json) => each.key.endsWith("permittivity.concentration"));
+      salt.marks = ["mobility-concentration"];
+      for (const line of held.equations.flat())
+        for (const mark of line.marks)
+          if (mark.id === "mobility-concentration")
+            Object.assign(mark, { kind: "factor", within: ["advection", "migration"] });
+    },
+  });
+  const said = () => text(found, "section[aria-label='Nernst\u2013Planck'] .np-x-idle");
+  expect(said()).toBe("");
+  button(found, "Advection").click();
+  expect(said()).toBe("The salt factor of the mobility still affects migration, although advection is switched off.");
+});
+
 test("an equation that needs one which is off says so in place of what it does", async () => {
   const found = await figure();
   const force = found.querySelector("section[aria-label='Body force']") as HTMLElement;
   const shown = () => Array.from(force.querySelectorAll("p"), (each) => (each.hidden ? "" : each.textContent)).join("");
   expect(shown()).toContain("switched on throughout");
   button(found, "Momentum").click();
-  expect(shown()).toContain("Body force has no effect, because Momentum is switched off");
+  expect(shown()).toContain("The body force equation has no effect, because the momentum equation is switched off");
   expect(shown()).not.toContain("switched on throughout");
   const momentum = found.querySelector("section[aria-label=Momentum]") as HTMLElement;
   for (const each of momentum.querySelectorAll("p"))
@@ -194,6 +220,21 @@ test("on a phone every part of the flux is in sight, and a wide page writes them
     expect(each.right).toBeLessThanOrEqual(box.right);
   }
   expect(new Set(seen().map((each) => Math.round(each.top))).size).toBe(3);
+  // The last column of the numbers answers what a switch did, so none may lie past the page's edge, in the cells that
+  // the site's theme gives a table.
+  const theme = document.head.appendChild(document.createElement("style"));
+  theme.textContent = `.md-typeset table:not([class]) th { min-width: 5rem; padding: 0.9375em 1.25em; }
+    .md-typeset table:not([class]) td { padding: 0.9375em 1.25em; }`;
+  document.documentElement.style.fontSize = "20px";
+  document.body.classList.add("md-typeset");
+  onTestFinished(() => {
+    theme.remove();
+    document.documentElement.style.fontSize = "";
+    document.body.classList.remove("md-typeset");
+  });
+  const table = found.querySelector(".np-x-text table") as HTMLElement;
+  (table.parentElement as HTMLDetailsElement).open = true;
+  expect(table.getBoundingClientRect().right).toBeLessThanOrEqual(found.getBoundingClientRect().right);
   await page.viewport(1440, 900);
   await expect.poll(() => new Set(seen().map((each) => Math.round(each.top / 30))).size).toBeLessThan(3);
 });

@@ -58,7 +58,8 @@ function reason(explainer, state) {
 /** Where the check failed. @param {import("./study.mjs").Explainer} explainer @param {import("./study.mjs").Refusal} refusal */
 function place({ index }, { r_nm: r, z_nm: z }) {
   if (r === null || z === null) return [];
-  const at = `r = ${number(r, 1)} nm, z = ${number(z, 1)} nm`;
+  // No line ends within a coordinate.
+  const at = `r = ${number(r, 1)} nm, z = ${number(z, 1)} nm`.replace(/ (?!z)/g, "\u00a0");
   const { step_nm: grid, r_nm: out, z_nm: up } = index.grid;
   const seen = r <= out[0] + grid * (out[1] - 1) && z >= up[0] && z <= up[0] + grid * (up[1] - 1);
   return [
@@ -80,7 +81,7 @@ function near(explainer) {
     const button = el(
       "button",
       { type: "button" },
-      `Switch ${explainer.named(key)} ${explainer.isOn(key) ? "off" : "on"}`,
+      `Switch ${explainer.isOn(key) ? "off" : "on"} ${explainer.phrase([key]).text}`,
       el("span", {}, pA(state.driven ? current : 0)),
     );
     button.onclick = () => explainer.press(key);

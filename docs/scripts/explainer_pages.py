@@ -123,7 +123,8 @@ def valued(path: str, value: object) -> str:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return str(value)
     shown, unit = (digits(value, 3), "mV") if unit == "V" else (digits(value), unit)
-    return shown.replace("-", "\N{MINUS SIGN}") + (f" {unit}" if unit else "")
+    # No line ends between a number and its unit.
+    return shown.replace("-", "\N{MINUS SIGN}") + (f"\N{NO-BREAK SPACE}{unit}" if unit else "")
 
 
 def _at(point: Mapping[str, object]) -> str:
@@ -200,7 +201,7 @@ def table(index: Index) -> Table:
     )
 
 
-# At how many states the second mesh was compared, and where, unless at every point.
+# At how many of the page's states the second mesh was compared, and where, unless at every point.
 def _checked(index: Index) -> str:
     other = index.mesh_check.states
     solved = [
@@ -211,15 +212,15 @@ def _checked(index: Index) -> str:
         and state.id in other
         and other[state.id].current_A is not None
     ]
-    count = "one state" if len(solved) == 1 else f"{len(solved)} states"
+    count = f"in {len(solved)} of the {len(index.states)} states"
     points = list(dict.fromkeys(state.point for state in solved))
     if len(points) == len(index.points):
-        return f"in the {count} compared"
+        return count
     at = [
         " at ".join(valued(path, value) for path, value in index.points[point].at.items())
         for point in points
     ]
-    return f"in the {count} compared, {listed(at)}"
+    return f"{count}, {listed(at)}"
 
 
 def _bound(value: float, digits: int) -> str:
@@ -240,9 +241,10 @@ def label(index: Index) -> str:
             else f"up to {_bound(moved * 100, 2 if moved < 0.01 else 1)}"
         )
         finer = (
-            f"On a mesh of {index.pins.check.elements:,} triangles the current differs by {size}% "
+            "The current was compared with that on a mesh of "
+            f"{index.pins.check.elements:,} triangles {_checked(index)}, and differs there "
+            f"by {size}%."
         )
-        finer += f"{_checked(index)}."
     version = index.computed.version.partition("+")[0]
     when = f"The results were computed with nanopnp {version}"
     if index.confirmed is not None:
@@ -261,18 +263,17 @@ def block(index: Index) -> str:
 
     def cell(state: StateRecord) -> str:
         current = picoamperes(state)
-        return "no result" if current is None else f"{number(current, 1)} pA"
+        return "no result" if current is None else number(current, 1)
 
     lines = [
         START,
         "",
         label(index),
         "",
-        "| "
-        + " | ".join(
-            [held.corner, *(f"Current at {each}" if each else "Current" for each in held.columns)]
-        )
-        + " |",
+        # Said once, so that a narrow page has room for every column.
+        "The table gives the current in pA.",
+        "",
+        "| " + " | ".join([held.corner, *(each or "Current" for each in held.columns)]) + " |",
         "|" + "---|" * (len(held.columns) + 1),
         *(
             f"| {name} | " + " | ".join(cell(state) for state in cells) + " |"

@@ -178,6 +178,37 @@
   text-align: center;
 }
 
+/* On a page without the side navigation the breadcrumb starts where the title does */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary[hidden] ~ .md-content .md-path {
+    margin-inline-start: 0.8rem;
+  }
+}
+
+/* A figure narrower than its column */
+.md-typeset p.np-figure {
+  text-align: center;
+}
+
+/* A figure drawn twice, so that its lettering can be read on a phone too */
+@media screen and (min-width: 45em) {
+  .md-typeset img.np-narrow {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 44.9844em) {
+  .md-typeset img.np-wide {
+    display: none;
+  }
+
+  /* Every column of its table in sight */
+  .md-typeset .np-explainer:not(.np-x-on) table:not([class]) :is(th, td) {
+    min-width: 0;
+    padding: 0.5em 0.6em;
+  }
+}
+
 /* Light-mode workbench screenshots framed cleanly on dark slate pages */
 [data-md-color-scheme="slate"] .md-typeset img[src*="img/workbench-"] {
   border: 1px solid var(--md-default-fg-color--lightest);
