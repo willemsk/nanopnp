@@ -2,6 +2,16 @@
 
 See [00-overview.md](00-overview.md) for settled decisions, v1 prerequisites, and open rulings.
 
+**Scope.** The objective throughout the tier is a pore's ion conductance and selectivity—the 110 to
+430 pS band Berhanu et al. measured, with the electro-osmotic flow, rectification and trapping depth
+$\Delta U(z)$ that decide whether a pore resolves one analyte from another in an artificial bilayer.
+`nanopnp` generates no backbone and no sequence. It exports a continuum blueprint, dispatches through
+the `pore_generator` plugin contract to the published generators cited below, and scores what they
+return for transport physics; `CON-07` and `CON-09` deliberately keep those models outside the
+library. Tier C is a future direction rather than planned work: Stage 1 follows Tiers B and A in the
+ordering settled on 18 December 2026, and Stage 2 sits in Wave 4, past v1.0 and behind production 3D
+(`N4`).
+
 Tier C closes the loop from a continuum electrokinetic target (or target analyte) to **novel,
 foldable transmembrane protein backbones and sequences**—pairing modern generative protein design
 with quantitative ePNP-NS transport physics.[^willems2020]
