@@ -1,5 +1,6 @@
 // The maps of a state in one row: each field in the plane of the pore's axis, the half to the right mirrored. The
 // colours keep one range for every state of the page, one height scale serves all, and one probe reads them all.
+import { clear, regular, width } from "./axes.mjs";
 import { contour, round } from "./contours.mjs";
 import { fields, margin, value } from "./fields.mjs";
 import { capital, held as digits, el, ion, listed, number, svg } from "./words.mjs";
@@ -17,6 +18,11 @@ const FINE = 6;
 const UNIT = 30;
 /** The room of the scale of heights, in units. */
 const MARGIN = 60;
+/** The least room between two heights on it, in units, and the size of a colour bar's lettering, in pixels. */
+const HEIGHTS = 44;
+const LETTERS = 12;
+/** How far a label may stand out past the end of its bar, in pixels: half of the gap between two bars. */
+const HALF_GAP = 8;
 /** Below this width of each map, in CSS pixels, one is shown at a time. */
 const NARROW = 220;
 /** The distance between two arrows, in nm. */
@@ -129,7 +135,9 @@ export default function maps(explainer) {
     return { panel, canvas, over, reading, tab, picture, element, scaled: bar.draw, past: bar.past };
   });
 
-  const ticks = [low, ...(low < 0 && high > 0 ? [0] : []), high];
+  const ticks = regular(low, high, (values) => y(values[0]) - y(values[1]) >= HEIGHTS);
+  /** What stands beside the scale does so between two of its ticks. @param {number} from @param {number} to */
+  const between = (from, to) => y((from + to) / 2) + 5;
   const scale = svg(
     "svg",
     {
@@ -140,17 +148,13 @@ export default function maps(explainer) {
       "aria-hidden": "true",
     },
     svg("path", { class: "np-x-spine", d: `M54 ${y(low)}V${y(high)}` }),
-    ...ticks.map((z) => svg("path", { class: "np-x-spine", d: `M48 ${y(z)}H54` })),
-    ...ticks.map((z) =>
-      svg(
-        "text",
-        { x: 44, y: y(z) + (z === high ? 14 : z === low ? -4 : 5), "text-anchor": "end" },
-        `${number(z, 0)}${z === high ? " nm" : ""}`,
-      ),
-    ),
-    svg("text", { x: 44, y: 36, "text-anchor": "end", class: "np-x-quiet" }, "cis"),
-    svg("text", { x: 44, y: y((Math.max(low, 0) + high) / 2) + 5, "text-anchor": "end", class: "np-x-letter" }, "z"),
-    svg("text", { x: 44, y: size.height - 24, "text-anchor": "end", class: "np-x-quiet" }, "trans"),
+    ...ticks.flatMap((z) => [
+      svg("path", { class: "np-x-tick", "data-z": z, d: `M46 ${y(z)}H54` }),
+      svg("text", { x: 42, y: y(z) + 5, "text-anchor": "end" }, String(z).replace("-", "\u2212")),
+    ]),
+    svg("text", { x: 54, y: -18, "text-anchor": "end" }, svg("tspan", { class: "np-x-letter" }, "z"), ", nm"),
+    svg("text", { x: 42, y: between(ticks[ticks.length - 2], ticks[ticks.length - 1]), "text-anchor": "end" }, "cis"),
+    svg("text", { x: 42, y: between(ticks[0], ticks[1]), "text-anchor": "end" }, "trans"),
   );
   const tabs = el(
     "div",
@@ -175,7 +179,7 @@ export default function maps(explainer) {
   const reads = el(
     "p",
     { class: "np-x-probe" },
-    el("span", {}, "Point at a map to read all of them, or give a place:"),
+    el("span", {}, "Select a position on a map to read every map there, or enter the position:"),
     el("label", {}, "distance from the axis, ", el("var", {}, "r"), " ", r, " nm"),
     el("label", {}, "height, ", el("var", {}, "z"), " ", z, " nm"),
   );
@@ -189,23 +193,27 @@ export default function maps(explainer) {
     });
     const lines = [
       pair
-        ? `The left half of the first map is ${species(pair.halves[0])} and the right half ${species(pair.halves[1])}, in one round pore.`
+        ? `The left half of the first map shows ${species(pair.halves[0])} and the right half ${species(pair.halves[1])}, because the pore is symmetric about its axis.`
         : "",
-      `Grey is what holds no water: the pore\u2019s body and the membrane.${
-        through.length > 0 ? ` The ${listed(through.map(({ title }) => title.toLowerCase()))} goes on through it.` : ""
+      `Grey marks the regions without electrolyte, which are the body of the pore and the membrane.${
+        through.length > 0
+          ? ` The ${listed(through.map(({ title }) => title.toLowerCase()))} extends through them.`
+          : ""
       }`,
       pair
-        ? "An ion\u2019s map is blank where its concentration is the bulk\u2019s, as it is far from the pore. Its bar is logarithmic to each side of that value."
+        ? "The map of an ion takes the colour of the page where the concentration equals the bulk value, as it does far from the pore. Its colour scale is logarithmic on either side of that value."
         : "",
       ...[...levels].map(([name, each]) => {
         const { unit, field } = /** @type {Quantity} */ (index.quantities.find((quantity) => quantity.name === name));
-        return `The lines of the ${field.replaceAll("_", " ")} stand ${each} ${unit} apart.`;
+        return `The contour lines of the ${field.replaceAll("_", " ")} are ${each} ${unit} apart.`;
       }),
       every.some(({ kind }) => kind === "vector")
-        ? "Arrows give the water\u2019s direction, and the colour alone its speed, on a square-root scale."
+        ? "The arrows show the direction of the flow, and the colour alone gives its speed, on a square-root scale."
         : "",
-      `Every state is drawn in the same colours. A colour bar ends in a point where the map goes past it. A reading can be off by one in its last digit${
-        index.switches.length > 0 ? ". It reads \u201cas in the full model\u201d where the maps hold no difference" : ""
+      `The colour scales are the same for every state, and a colour bar ends in a point where the map holds values beyond its range. A reading is uncertain by one in its last digit${
+        index.switches.length > 0
+          ? ", and it says \u201cas in the full model\u201d where the stored maps resolve no difference"
+          : ""
       }.`,
     ];
     note.replaceChildren(...lines.filter(Boolean).map((each) => el("li", {}, each)));
@@ -336,11 +344,13 @@ export default function maps(explainer) {
       }
       if (own !== asked) return;
       if (held.size > 0) explained();
-      told(state.status === "solved" ? "" : "This combination has no maps, because it has no result.");
+      told(state.status === "solved" ? "" : "There are no maps of this state, because it has no accepted solution.");
     } catch (error) {
       if (own !== asked) return;
       held = new Map();
-      told(`The maps are not here, so the numbers stand alone. ${error instanceof Error ? error.message : error}`);
+      told(
+        `The maps could not be loaded, so only the numbers are shown. ${error instanceof Error ? error.message : error}`,
+      );
     } finally {
       clearTimeout(late);
     }
@@ -386,8 +396,11 @@ function heading({ title, halves }) {
  * @param {Panel} panel @param {Explainer} explainer
  */
 function key({ kind, halves }, explainer) {
-  /** @param {string[]} stops */
-  const bar = (stops) => {
+  /**
+   * A bar of colours over its ticks, which are placed again wherever its width changes.
+   * @param {string[]} stops @param {(room: number) => Tick[]} ticks
+   */
+  const bar = (stops, ticks) => {
     const marks = el("span", {});
     const ends = `--np-x-low: var(--np-x-${stops[0]}); --np-x-high: var(--np-x-${stops.at(-1)})`;
     const colours = el("i", { style: `background: linear-gradient(to right, ${gradient(stops)}); ${ends}` });
@@ -396,66 +409,107 @@ function key({ kind, halves }, explainer) {
       colours.classList.toggle("np-x-below", span !== undefined && span[0] < -STEP);
       colours.classList.toggle("np-x-beyond", span !== undefined && span[1] > 1 + STEP);
     };
-    return { marks, past, element: el("div", { class: "np-x-key" }, colours, marks) };
+    const draw = () => {
+      // A map that is out of sight has no width, and its ticks come with it.
+      if (marks.clientWidth === 0) return;
+      marks.replaceChildren(
+        ...ticks(marks.clientWidth).map(({ at, value, text, bulk }) =>
+          el(
+            "span",
+            { class: bulk ? "np-x-bulk" : null, "data-value": value, style: `left: ${(at * 100).toFixed(2)}%` },
+            text,
+          ),
+        ),
+      );
+    };
+    new ResizeObserver(draw).observe(marks);
+    return { draw, past, element: el("div", { class: "np-x-key" }, colours, marks) };
   };
-  /** @param {HTMLElement} marks @param {[number, string][]} values The share of the bar at which each stands. @param {boolean} [three] */
-  const mark = (marks, values, three = false) =>
-    marks.replaceChildren(
-      ...values.map(([at, text], place) => {
-        const lower = three && place === 0 ? "np-x-lower" : null;
-        const end = at < 0.02 ? "np-x-first" : at > 0.98 ? "np-x-last" : lower;
-        return el("span", { class: end, style: `left: ${(at * 100).toFixed(1)}%` }, text);
-      }),
+  /**
+   * Round values along a bar, the unit on the last.
+   * @param {number} room @param {number} from @param {number} to @param {(value: number) => number} place @param {string} unit
+   */
+  const even = (room, from, to, place, unit) => {
+    /** @param {number[]} values */
+    const labelled = (values) =>
+      values.map((value, at) => ({
+        value,
+        at: place(value),
+        text: `${String(value).replace("-", "\u2212")}${at === values.length - 1 ? ` ${unit}` : ""}`,
+      }));
+    return labelled(
+      regular(from, to, (values) =>
+        fitting(
+          labelled(values).map(({ at, text }) => ({ at: at * room, text })),
+          room,
+        ),
+      ),
     );
+  };
   if (kind === "vector") {
     const [, most] = halves[1].limits;
-    const { marks, past, element } = bar(SPEED);
     // The colour grows as the root of the speed.
-    const inner = [1 / 9, 4 / 9].map((share) => round(share * most * 0.7)).filter((each) => each < 0.7 * most);
-    mark(marks, [
-      [0, "0"],
-      .../** @type {[number, string][]} */ ([...new Set(inner)].map((each) => [Math.sqrt(each / most), brief(each)])),
-      [1, `${brief(most)} ${halves[1].unit}`],
-    ]);
-    return { element, draw: () => {}, past: (/** @type {Span[]} */ [span]) => past(span) };
+    const { draw, past, element } = bar(SPEED, (room) =>
+      even(room, 0, most, (value) => Math.sqrt(value / most), halves[1].unit),
+    );
+    return { element, draw, past: (/** @type {Span[]} */ [span]) => past(span) };
   }
-  const bars = halves.map((each) => ({ quantity: each, ...bar(ramp(each)) }));
-  const draw = () => {
-    for (const { quantity, marks } of bars) {
-      const [from, to] = range(quantity);
-      const { unit, over_bulk: over } = quantity;
-      if (over) {
-        const bulk = explainer.index.points[explainer.point].bulk_M[quantity.name] ?? 1;
-        const at = (/** @type {number} */ found) => turned(found / bulk, from, to);
-        const tens = Array.from({ length: 13 }, (_, each) => 10 ** (each - 9));
-        /** The power of ten nearest to a quarter of the bar, clear of the bulk's own value. @param {number} wanted */
-        const near = (wanted) =>
-          tens
-            .filter((each) => Math.abs(at(each) - wanted) < 0.17)
-            .sort((a, b) => Math.abs(at(a) - wanted) - Math.abs(at(b) - wanted))
-            .slice(0, 1);
-        const shown = [...near(0.25), bulk, ...near(0.75)];
-        mark(
-          marks,
-          shown.map((each, place) => [at(each), place === shown.length - 1 ? `${each} ${unit}` : String(each)]),
-          shown.length === 3,
-        );
-      } else {
-        mark(marks, [
-          [0, brief(from)],
-          ...(from < 0 ? /** @type {[number, string][]} */ ([[0.5, "0"]]) : []),
-          [1, `${brief(to)} ${unit}`],
-        ]);
-      }
-    }
-  };
+  const bars = halves.map((quantity) => {
+    const [from, to] = range(quantity);
+    const { unit, over_bulk: over, name } = quantity;
+    return bar(ramp(quantity), (room) => {
+      if (!over) return even(room, from, to, (value) => (value - from) / (to - from), unit);
+      const bulk = explainer.index.points[explainer.point].bulk_M[name] ?? 1;
+      const place = (/** @type {number} */ value) => turned(value / bulk, from, to);
+      return [
+        ...(decades(room, place, unit) ?? even(room, from * bulk, to * bulk, place, unit)),
+        { value: bulk, at: place(bulk), text: `bulk ${bulk} ${unit}`, bulk: true },
+      ];
+    });
+  });
   return {
     element: el("div", { class: "np-x-keys" }, ...bars.map(({ element }) => element)),
-    draw,
+    draw: () => {
+      for (const each of bars) each.draw();
+    },
     past: (/** @type {Span[]} */ spans) => {
       for (const [at, each] of bars.entries()) each.past(spans[at]);
     },
   };
+}
+
+/** @typedef {{at: number, value: number, text: string, bulk?: boolean}} Tick Its share of the bar's length, and its label. */
+
+/** Whether labels leave each other room and stay by their bar. @param {{at: number, text: string}[]} labels @param {number} room */
+function fitting(labels, room) {
+  const inside = labels.every(({ at, text }) => {
+    const half = width(text, LETTERS) / 2;
+    return at - half > -HALF_GAP && at + half < room + HALF_GAP;
+  });
+  return inside && clear(labels, LETTERS);
+}
+
+/**
+ * The ticks of a logarithmic bar: each power of ten, those named whose labels have room; null where the bar reaches
+ * over fewer than two.
+ * @param {number} room @param {(value: number) => number} place @param {string} unit @returns {Tick[] | null}
+ */
+function decades(room, place, unit) {
+  const tens = Array.from({ length: 13 }, (_, each) => Number(`1e${each - 9}`)).filter(
+    (each) => place(each) >= 0 && place(each) <= 1,
+  );
+  if (tens.length < 2) return null;
+  const last = tens.at(-1);
+  /** @type {{at: number, text: string}[]} */
+  const named = [];
+  // From the top down, so that the unit keeps its place.
+  const ticks = tens.toReversed().map((value) => {
+    const label = { at: place(value) * room, text: value === last ? `${value} ${unit}` : String(value) };
+    const has = fitting([...named, label], room);
+    if (has) named.push(label);
+    return { value, at: place(value), text: has ? label.text : "" };
+  });
+  return ticks.toReversed();
 }
 
 /** Where a concentration over its bulk stands in the colours of a range, which turn at the bulk's. @param {number} found @param {number} from @param {number} to */
@@ -469,13 +523,6 @@ function range({ limits: [from, to] }) {
   if (from >= 0) return [from, to];
   const most = Math.max(-from, to);
   return [-most, most];
-}
-
-/** Two figures of a number. @param {number} value */
-function brief(value) {
-  if (value === 0) return "0";
-  const digits = Math.max(0, 1 - Math.floor(Math.log10(Math.abs(value))));
-  return number(Number(value.toPrecision(2)), Math.min(digits, 5));
 }
 
 /** @param {Uint8Array} codes @param {(code: number) => number} read */
@@ -687,7 +734,7 @@ function said({ kind, halves }, held, whole, at, state) {
   if (kind === "vector") {
     const now = speed(halves, held, at);
     if (state.rest || now === null) return [read("", "The water is at rest.")];
-    if (Number.isNaN(now.value)) return [read("", "no water here")];
+    if (Number.isNaN(now.value)) return [read("", "outside the electrolyte")];
     if (now.value === 0) return [read("", "at rest")];
     return [read("", now, halves[0].unit, whole && speed(halves, whole, at), ` ${now.way}`)];
   }
@@ -697,7 +744,7 @@ function said({ kind, halves }, held, whole, at, state) {
     const now = one(held.get(each.name), at);
     if (now === null) return read(name, "");
     if (Number.isNaN(now.value))
-      return read(name, masked(held).some((codes) => codes[at] !== 0) ? "no value here" : "no water here");
+      return read(name, masked(held).some((codes) => codes[at] !== 0) ? "no value here" : "outside the electrolyte");
     return read(name, now, each.unit, whole && one(whole.get(each.name), at));
   });
 }

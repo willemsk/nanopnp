@@ -19,3 +19,16 @@ from another one, so a change of one word would ask for a new computation, three
 *Recommendation:* change it to "Near the wall, one factor slows the ions' drift and another slows their diffusion
 equally." before the next computation starts. A digest that leaves out what only a reader sees (`why:`) would allow the
 change at any time, but the pinned data carry the present one.
+
+**The author's marks of 28 December 2026** ask that the words of these pages read as a scientific text
+([review](../../design/reviews/2026-12-28-explainers.md)). The indexes hold these sentences too, so they wait for the same
+computation:
+
+- `docs/explainers/equations.yaml`, the claim: "Both reservoirs hold the same salt, so without the field's pull nothing
+  moves." Change it to "Both reservoirs contain the same salt concentration, so without migration nothing drives
+  a current."
+- `src/nanopnp/validation/explainer_export.py`, a refusal: "The ions would take up 104.3% of the space at one place, and
+  the limit is 100%." Change *take up* to *occupy* and *at one place* to *at one position*.
+- `src/nanopnp/physics/registry.py`, the corrections: "It adds nothing by itself. It sets how the other terms read their
+  properties." Change it to "The corrections add no term of their own. They modify the properties used in the other
+  terms." The workbench shows this sentence too.

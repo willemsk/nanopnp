@@ -16,6 +16,14 @@ export default function table(explainer) {
     }
   };
   const full = explainer.index.switches.length > 0;
+  /**
+   * A current, or why there is none: a term that a solved state lacks is off or without effect.
+   * @param {import("./study.mjs").State} state @param {number | null | undefined} current @param {string} name
+   */
+  const said = (state, current, name) => {
+    if (typeof current === "number") return pA(current);
+    return state.status === "solved" ? explainer.absent(name) : "no result";
+  };
   explainer.watch(() => {
     const state = explainer.state();
     const base = explainer.state(0);
@@ -25,8 +33,8 @@ export default function table(explainer) {
         "tr",
         { class: kind },
         el("th", { scope: "row" }, name),
-        el("td", {}, said(state, now)),
-        full ? el("td", {}, said(base, then)) : null,
+        el("td", {}, said(state, now, name)),
+        full ? el("td", {}, said(base, then, name)) : null,
         full ? el("td", {}, typeof now === "number" ? change(now, then) : "") : null,
       );
     /** A net current is round-off where nothing drives an ion, though its terms are not. @param {import("./study.mjs").State} held @param {number | null | undefined} current */
@@ -40,7 +48,7 @@ export default function table(explainer) {
         ),
       ]),
     );
-    lines.textContent = changed(explainer) || "# This is the base case as it stands.";
+    lines.textContent = changed(explainer) || "# This state is the base case itself.";
     copy.textContent = "Copy";
   });
   return el(
@@ -49,7 +57,7 @@ export default function table(explainer) {
     el(
       "details",
       {},
-      el("summary", {}, "Numbers"),
+      el("summary", {}, "Numerical values"),
       el(
         "table",
         {},
@@ -59,7 +67,7 @@ export default function table(explainer) {
           el(
             "tr",
             {},
-            ...["", "This state", ...(full ? ["Full model", "Change in size"] : [])].map((each) =>
+            ...["", "This state", ...(full ? ["Full model", "Change in magnitude"] : [])].map((each) =>
               el("th", { scope: "col" }, each),
             ),
           ),
@@ -71,7 +79,7 @@ export default function table(explainer) {
       "details",
       {},
       el("summary", {}, "Reproduce this state"),
-      el("p", {}, "Change these lines of the base case, then run it:"),
+      el("p", {}, "To compute this state yourself, change the following lines of the base case and run it:"),
       el("pre", { tabindex: 0 }, lines),
       copy,
       el(
@@ -82,12 +90,6 @@ export default function table(explainer) {
       ),
     ),
   );
-}
-
-/** A current, or why there is none: a term that is out of a solved state is off. @param {import("./study.mjs").State} state @param {number | null | undefined} current */
-function said(state, current) {
-  if (typeof current === "number") return pA(current);
-  return state.status === "solved" ? "off" : "no result";
 }
 
 /** The lines of the case that differ from the base's. @param {import("./study.mjs").Explainer} explainer */

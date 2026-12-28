@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import json
 import re
@@ -28,6 +29,7 @@ from nanopnp.numerics.gates import GateViolationError
 from nanopnp.numerics.newton import NewtonDivergenceError
 from nanopnp.physics.registry import TERMS
 from nanopnp.pipeline.case import load_case, resolve
+from nanopnp.plot.style import LIGHT
 from nanopnp.post.export import fields_of
 from nanopnp.post.fields import Located, field_at
 from nanopnp.post.qoi import RouteAgreement
@@ -66,6 +68,7 @@ from nanopnp.validation.explainers import (
     STUDY_SCHEMA,
     Compiled,
     State,
+    Study,
     compiled,
     load_study,
     pinned,
@@ -515,7 +518,7 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
     assert pages.written("A page with no place for it.\n", index) is None
     # The label says at which points the second mesh was compared, unless it was at every one.
     # Its bound is never under what the index holds, 0.4615%, here and in `host.test.ts` alike.
-    assert "the current moves by up to 0.47% in the 4 states checked." in pages.label(index)
+    assert "the current differs by up to 0.47% in the 4 states compared." in pages.label(index)
     check = index.mesh_check
     one = index.model_copy(
         update={
@@ -524,7 +527,7 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
             )
         }
     )
-    assert "in the one state checked, 100 mV." in pages.label(one)
+    assert "in the one state compared, 100 mV." in pages.label(one)
     # A link that names no state would open the full model under another's description.
     links = [
         "?small.off=migration",
@@ -537,12 +540,60 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
     # So would the state that the figure itself opens at.
     own = [f'data-state="off=migration&bias_V={bias}"' for bias in ("-0.1", "0.2")]
     assert pages.lost_links(" ".join(f"<figure {each}>" for each in own), index) == own[1:]
-    # A page writes whole millivolts, so half of one would stand under another state's name.
+
+
+# VER-132 (q): a rounded voltage would put one state's numbers under another's name.
+def test_ver132_a_voltage_is_written_with_every_digit_that_it_has() -> None:
+    pages = _script("explainer_pages")
+    # `drawings.test.ts` holds the viewer to the same values.
+    shared = json.loads((RECORDED.parent / "voltages.json").read_text(encoding="utf-8"))
+    path = "boundary_conditions.bias_V"
+    assert [pages.valued(path, value) for value, _ in shared] == [said for _, said in shared]
     study = load_study(STUDIES / "voltage-and-salt.yaml")
-    assert pages.drawable(study) is study
-    half = study.axes[1].model_copy(update={"values": [0.0, 0.0125]})
-    with pytest.raises(InvalidValueError, match="whole millivolts"):
-        pages.drawable(study.model_copy(update={"axes": [study.axes[0], half]}))
+    volts = study.axes[1].model_copy(update={"values": sorted(value for value, _ in shared)})
+    finer = study.model_copy(update={"axes": [study.axes[0], volts]})
+    assert pages.drawable(finer) is finer
+
+
+# VER-132 (q): a point without a panel, or a panel with another point's currents, would mislead.
+def test_ver132_a_study_with_switches_has_a_panel_for_each_of_up_to_six_points(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pages = _script("explainer_pages")
+    monkeypatch.syspath_prepend(str(REPOSITORY / "docs" / "scripts"))
+    figures = importlib.import_module("_figures.explainers")
+    study = load_study(STUDIES / "equations.yaml")
+
+    def at(count: int) -> Study:
+        volts = study.axes[0].model_copy(update={"values": [0.0125 * n for n in range(count)]})
+        return study.model_copy(update={"axes": [volts]})
+
+    assert pages.drawable(at(6)) == at(6)
+    with pytest.raises(InvalidValueError, match="6 points of its axes at most"):
+        pages.drawable(at(7))
+    state = load_index(RECORDED / "small.json").states[0]
+    for count in (1, 2, 5, 6):
+        currents = [[(100 * n + row) * 1e-12 for n in range(count)] for row in (1, 2)]
+        held = pages.Table(
+            "Model",
+            tuple(f"point {n}" for n in range(count)),
+            ("Full model", "Drift off"),
+            tuple(
+                tuple(state.model_copy(update={"current_A": each}) for each in row)
+                for row in currents
+            ),
+        )
+        figure = figures._switched(held, LIGHT)
+        assert len(figure.axes) == count
+        for n, ax in enumerate(figure.axes):
+            said = {text.get_text() for text in ax.texts}
+            # The names stand at the left of each row of panels, and in no other place.
+            assert said == {f"{100 * n + 1}.0", f"{100 * n + 2}.0"} | (
+                set(held.rows) if n % 2 == 0 else set()
+            )
+        titles = [text.get_text() for text in figure.texts]
+        assert titles[::2] == list("abcdef"[:count])
+        assert titles[1::2] == [f"current at point {n}" for n in range(count)]
 
 
 # VER-132 (q)
@@ -557,7 +608,7 @@ def test_ver132_a_page_whose_table_or_label_is_not_its_indexs_stops_the_build(
     assert script.check() == 0
     page = tmp_path / "equations.md"
     right = page.read_text(encoding="utf-8")
-    for was, now in (("| Full model | \N{MINUS SIGN}2", "| Full model | 2"), ("Solved on", "On")):
+    for was, now in (("| Full model | \N{MINUS SIGN}2", "| Full model | 2"), ("solved on", "at")):
         assert right.count(was) == 1
         page.write_text(right.replace(was, now), encoding="utf-8", newline="\n")
         capsys.readouterr()

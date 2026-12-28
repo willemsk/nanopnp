@@ -31,10 +31,7 @@ export default function shares(explainer) {
         value,
       );
       group.append(row);
-      const key = explainer.index.switches.findIndex((held) =>
-        held.marks.some((id) => explainer.marks.get(id)?.name === name),
-      );
-      rows.push({ ion: each, name, key, row, bar, line, zero, value });
+      rows.push({ ion: each, name, key: explainer.keyOf(name), row, bar, line, zero, value });
     });
     box.append(group);
   }
@@ -42,8 +39,10 @@ export default function shares(explainer) {
     el(
       "p",
       { class: "np-x-note" },
-      `Inside the membrane, from z = ${number(low, 1)} to ${number(high, 1)} nm. At other heights the terms differ, and only their sum, the ion\u2019s current, does not.`,
-      compares ? " Once a part is off, short ticks mark the full model." : null,
+      `The bars show averages over the part of the pore inside the membrane, from z = ${number(low, 1)} to ${number(high, 1)} nm. The contribution of each mechanism varies along the pore, whereas their sum, the current of the ion, is the same at every height.`,
+      compares
+        ? " When a part of the model is switched off, short marks show the contributions in the full model."
+        : null,
     ),
   );
   explainer.watch(() => {
@@ -70,7 +69,7 @@ export default function shares(explainer) {
       row.classList.toggle("np-x-off", key >= 0 && !explainer.isOn(key));
       row.classList.toggle("np-x-idle-row", now === undefined);
       // Where nothing drives an ion its net current alone is none: its terms may be large and cancel.
-      value.textContent = box.hidden ? "" : now === undefined ? "off" : pA(now);
+      value.textContent = box.hidden ? "" : now === undefined ? explainer.absent(name) : pA(now);
     }
   });
   return box;

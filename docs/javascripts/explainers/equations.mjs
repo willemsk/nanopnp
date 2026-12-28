@@ -1,7 +1,6 @@
 // The model's equations, as the registry writes them, each part and factor under a name that switches it. The text is
 // typeset once and a switch changes its look alone, so that a part that is off can be read and switched on again.
 import { katex } from "./katex.mjs";
-import { idling } from "./study.mjs";
 import { hue, terms } from "./terms.mjs";
 import { el, listed, plain, svg } from "./words.mjs";
 
@@ -26,14 +25,14 @@ const JOINED = / ([+-]) (\\overbrace\{\\htmlData\{part=)/g;
 /** The equations with a part to switch, under what their buttons mean. @param {Explainer} explainer */
 export default async function equations(explainer) {
   const factors = Object.entries(explainer.index.factors).flatMap(([label, meaning], at) => [
-    at > 0 ? "; " : " ",
+    at > 0 ? ", and one labelled " : " A factor labelled ",
     el("strong", {}, label),
-    `: ${meaning}`,
+    at > 0 ? ` ${meaning}` : ` describes ${meaning}`,
   ]);
   const hint = el(
     "p",
     { class: "np-x-hint" },
-    "Press a name, or its part of the equation, to switch it off or on.",
+    "Select a name, or the corresponding part of an equation, to switch it off or on.",
     ...factors,
     factors.length > 0 ? "." : null,
   );
@@ -128,6 +127,7 @@ function equation(explainer, line, math, colours) {
 
   /** @type {{key: number, button: HTMLButtonElement}[]} */
   const buttons = [];
+  // Why parts have gone idle stands beside the switch that caused it, and under the parts where that is elsewhere.
   const note = el("p", { class: "np-x-idle", id: `np-x-idle-${slug(line.title)}`, hidden: true });
   /** @param {Mark} mark @param {string} shown */
   const named = (mark, shown) => {
@@ -161,6 +161,7 @@ function equation(explainer, line, math, colours) {
     );
     if (over === undefined) continue;
     const name = named(mark, mark.label);
+    name.classList.add(mark.place === "above" ? "np-x-over" : "np-x-under");
     if (reasoned.includes(mark)) {
       name.classList.add("np-x-reasoned");
       name.append(el("small", {}, mark.why));
@@ -176,6 +177,7 @@ function equation(explainer, line, math, colours) {
   });
 
   const title = line.marks.find((mark) => mark.place === "title");
+  const heads = title !== undefined && switchOf(explainer, title) >= 0;
   const clause = explainer.links.get(line.clause);
   const sentences = [...line.notes, ...reasons(line, reasoned)].map((each) => sentence(each, math));
   const block = el(
@@ -187,9 +189,10 @@ function equation(explainer, line, math, colours) {
       el("h4", {}, title ? named(title, title.label) : line.title),
       clause ? el("a", { href: clause }, line.clause) : null,
     ),
+    heads ? note : null,
     body,
+    heads ? null : note,
     ...sentences,
-    note,
     line.symbols.length > 0 ? meanings(line.symbols, math) : null,
   );
 
@@ -225,29 +228,72 @@ function equation(explainer, line, math, colours) {
     strikes.setAttribute("height", String(body.scrollHeight));
     // Aslant, so that no line lies along a fraction's or through a minus. An equation that is off as a whole is struck
     // at its title, and what a part defines on another line is grey.
-    strikes.replaceChildren(
-      ...placed.flatMap(({ mark, part }) => {
-        const box = isOff(mark) ? extent(part) : null;
-        if (box === null) return [];
-        const [y1, y2] = [box.bottom + top + 1, box.top + top - 1];
-        return [svg("line", { x1: box.left + left - 2, x2: box.right + left + 2, y1, y2 })];
-      }),
-    );
+    // A part that is on and without effect has a dotted frame, and is not struck.
+    /** @param {typeof placed[number]} each @returns {SVGElement[]} */
+    const over = ({ mark, name, part }) => {
+      const key = switchOf(explainer, mark);
+      if (key >= 0 && explainer.idle(key) && !name.classList.contains("np-x-inside")) {
+        const frame = explainer.causes(key).length > 0 ? extent(part) : null;
+        if (frame === null) return [];
+        return [
+          svg("rect", {
+            x: frame.left + left - 5,
+            y: frame.top + top - 4,
+            width: frame.width + 10,
+            height: frame.bottom - frame.top + 8,
+            rx: 4,
+          }),
+        ];
+      }
+      const box = isOff(mark) ? extent(part) : null;
+      if (box === null) return [];
+      const [y1, y2] = [box.bottom + top + 1, box.top + top - 1];
+      return [svg("line", { x1: box.left + left - 2, x2: box.right + left + 2, y1, y2 })];
+    };
+    strikes.replaceChildren(...placed.flatMap(over));
   };
   new ResizeObserver(place).observe(body);
   document.fonts.ready.then(place);
 
+  /** Why parts here have no effect, or leave others so, each reason once. */
+  const said = () => {
+    /** @type {string[]} */
+    const found = [];
+    /** @type {Set<number>} */
+    const told = new Set();
+    const keys = [...new Set(line.marks.map((each) => switchOf(explainer, each)))].filter((key) => key >= 0);
+    for (const key of keys) {
+      if (explainer.isOn(key)) continue;
+      // One switch may stand at two equations, and the first says what follows. A narrow page folds a copy of each.
+      const first = explainer.equations().find((each) => each.marks.some((one) => switchOf(explainer, one) === key));
+      if (first?.title !== line.title) {
+        if (heads) found.push(`${line.title} is switched off together with ${explainer.named(key)}.`);
+        continue;
+      }
+      if (explainer.effect(key)) found.push(explainer.effect(key));
+      for (const each of explainer.quiets(key)) told.add(each);
+    }
+    /** @type {Map<string, {names: string[], causes: number[]}>} */
+    const rest = new Map();
+    for (const key of keys) {
+      if (!explainer.idle(key) || told.has(key)) continue;
+      const causes = explainer.causes(key);
+      const held = rest.get(causes.join()) ?? { names: [], causes };
+      held.names.push(explainer.named(key));
+      rest.set(causes.join(), held);
+    }
+    return [...found, ...[...rest.values()].map(({ names, causes }) => explainer.idling(names, causes))].join(" ");
+  };
+
   const mark = () => {
-    /** @type {Map<string, string[]>} */
-    const idle = new Map();
     for (const { key, button } of buttons) {
-      const on = explainer.isOn(key);
-      const why = explainer.idle(key);
-      button.setAttribute("aria-pressed", String(on));
-      button.classList.toggle("np-x-idles", why !== "");
-      if (why) button.setAttribute("aria-describedby", note.id);
+      const idle = explainer.idle(key);
+      button.setAttribute("aria-pressed", String(explainer.isOn(key)));
+      button.classList.toggle("np-x-idles", idle);
+      button.querySelector("small")?.remove();
+      if (idle) button.append(el("small", {}, "no effect"));
+      if (idle) button.setAttribute("aria-describedby", note.id);
       else button.removeAttribute("aria-describedby");
-      if (why) idle.set(why, [...new Set([...(idle.get(why) ?? []), explainer.named(key)])]);
     }
     // An equation that is off, or that needs one which is, stands grey, and what it says of being on is hidden.
     const whole = title ? [title] : line.marks.filter((each) => each.place === "above");
@@ -256,14 +302,12 @@ function equation(explainer, line, math, colours) {
     const rests = moot || (title !== undefined && isOff(title));
     block.classList.toggle("np-x-rest", rests);
     for (const each of sentences) each.hidden = rests;
-    note.hidden = !moot && idle.size === 0;
-    note.textContent = moot
-      ? idling([...new Set(unmet.flat())])
-      : [...idle].map(([why, names]) => `${listed(names)}: ${lower(why)}`).join(" ");
+    note.textContent = moot ? explainer.idling([line.title], [...new Set(unmet.flat())]) : said();
+    note.hidden = note.textContent === "";
     for (const each of line.marks) {
       const key = switchOf(explainer, each);
       for (const part of parts(each.id)) {
-        part.classList.toggle("np-x-off", isOff(each) || (key >= 0 && explainer.idle(key) !== ""));
+        part.classList.toggle("np-x-off", isOff(each) || (key >= 0 && explainer.idle(key)));
         part.classList.toggle("np-x-switches", key >= 0);
       }
     }
@@ -280,12 +324,18 @@ function equation(explainer, line, math, colours) {
 
 /** Why the parts without a switch have none, each reason once. @param {Equation} line @param {Mark[]} reasoned */
 function reasons(line, reasoned) {
-  /** @type {Map<string, string[]>} */
-  const found = new Map();
-  for (const mark of line.marks) {
-    if (mark.why && !reasoned.includes(mark)) found.set(mark.why, [...(found.get(mark.why) ?? []), plain(mark.name)]);
-  }
-  return [...found].map(([why, names]) => `${listed(names)}: ${lower(why)}`);
+  const names = (/** @type {Mark[]} */ marks) => [...new Set(marks.map((mark) => plain(mark.name)))];
+  const told = line.marks.filter((mark) => mark.why && !reasoned.includes(mark));
+  const held = names(told.filter((mark) => mark.kind === "held"));
+  const others = told.filter((mark) => mark.kind !== "held");
+  return [
+    ...[...new Set(others.map((mark) => mark.why))].map(
+      (why) => `${listed(names(others.filter((mark) => mark.why === why)))}: ${lower(why)}`,
+    ),
+    ...(held.length > 0
+      ? [`${listed(held)} ${held.length > 1 ? "remain" : "remains"} switched on throughout this page.`]
+      : []),
+  ];
 }
 
 /** What each symbol stands for. @param {[string, string][]} symbols @param {(text: string, display: boolean) => string} math */

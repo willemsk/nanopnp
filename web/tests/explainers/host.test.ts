@@ -44,10 +44,10 @@ test("the label says what the numbers are worth, from the index alone", async ()
   const label = text(found, ".np-x-label");
   expect(label).toContain("Illustration, not a prediction.");
   expect(label).toContain(`${index.pins.mesh.elements} triangles`);
-  expect(label).toContain(`${index.pins.check.elements} triangles the current moves by`);
+  expect(label).toContain(`${index.pins.check.elements} triangles the current differs by`);
   // The check solves few of a page's states, and says which where it leaves a point out.
   // Its bound is never under what the index holds, 0.4615%.
-  expect(label).toContain("up to 0.47% in the 4 states checked.");
+  expect(label).toContain("up to 0.47% in the 4 states compared.");
   // Without the commit, which says nothing to a reader.
   expect(label).toContain(`nanopnp ${index.computed.version.split("+")[0]}.`);
   expect(label).not.toContain("trial");
@@ -57,7 +57,7 @@ test("the label says what the numbers are worth, from the index alone", async ()
       for (const each of held.states) if (each.point !== 0 || each.off.length > 0) delete states[each.id];
     },
   });
-  expect(text(fewer, ".np-x-label")).toContain("in the one state checked, 100 mV.");
+  expect(text(fewer, ".np-x-label")).toContain("in the one state compared, 100 mV.");
 });
 
 test("the address holds the state, and a state it names is shown with its own numbers", async () => {
@@ -70,7 +70,10 @@ test("the address holds the state, and a state it names is shown with its own nu
   expect(text(found, "[role=status]")).toBe(
     `Without Momentum at a voltage of \u2212100 mV: a current of ${(state.current_A * 1e12)
       .toFixed(1)
-      .replace("-", "minus ")} picoamperes.`,
+      .replace(
+        "-",
+        "minus ",
+      )} picoamperes. Momentum is switched off, so the water is at rest and Advection has no effect.`,
   );
   expect(button(found, "\u2212100 mV").getAttribute("aria-pressed")).toBe("true");
   button(found, "100 mV").click();
@@ -118,20 +121,20 @@ test("a refused state gives its reason and the solved states one press away, and
   });
   const box = found.querySelector(".np-x-refusal") as HTMLElement;
   expect(box.hidden).toBe(false);
-  expect(text(box, "h4")).toBe("Refused result");
+  expect(text(box, "h4")).toBe("This result was rejected");
   expect(box.textContent).toContain(REFUSED.refusal.said);
   expect(text(box, "details")).toContain(REFUSED.refusal.text);
-  expect(box.textContent).toContain("The rings on the maps mark the place: r = 1.0 nm, z = 0.5 nm.");
+  expect(box.textContent).toContain("The rings on the maps mark the position, r = 1.0 nm, z = 0.5 nm.");
   // The mesh check solved it, and says with what current.
   expect(box.textContent).toContain(
-    `A mesh of ${index.pins.check.elements} triangles does solve it: ${(index.states[0].current_A * 1e12).toFixed(1)} pA.`,
+    `On a mesh of ${index.pins.check.elements} triangles the same state passes every check, with a current of ${(index.states[0].current_A * 1e12).toFixed(1)} pA.`,
   );
   expect(text(found, "tbody td")).toBe("no result");
   expect(text(found, "[role=status]")).toContain("no result");
   const near = Array.from(box.querySelectorAll("button"), (each) => each.textContent);
   // Nothing moves without migration, so that is no way on.
   expect(near.some((each) => each?.includes("Migration"))).toBe(false);
-  expect(near.some((each) => each?.startsWith("Turn Momentum on"))).toBe(true);
+  expect(near.some((each) => each?.startsWith("Switch Momentum on"))).toBe(true);
   for (const each of near) expect(each).toMatch(/pA$/);
   (Array.from(box.querySelectorAll("button")).at(-2) as HTMLButtonElement).click();
   expect(box.hidden).toBe(true);
@@ -152,10 +155,10 @@ test("a solve that did not converge is told apart from a refusal, and gives the 
   button(found, "Classical").click();
   const box = found.querySelector(".np-x-refusal") as HTMLElement;
   expect(box.hidden).toBe(false);
-  expect(text(box, "h4")).toBe("Unfinished solve");
+  expect(text(box, "h4")).toBe("The solver did not converge");
   expect(text(box, "details")).toContain(why);
   // No check failed, so neither the page's words on one nor a place may stand here.
-  expect(box.textContent).not.toContain("gives none that fails");
+  expect(box.textContent).not.toContain("discards any");
   expect(found.querySelectorAll(".np-x-place").length).toBe(0);
   expect(text(found, ".np-x-total")).toBe("No result");
   expect(text(found, "tbody td")).toBe("no result");
@@ -172,21 +175,21 @@ test("a state that was not computed says so, in place of a refusal", async () =>
     },
   });
   button(found, "Classical").click();
-  expect(text(found, ".np-x-refusal")).toContain("Not computed");
+  expect(text(found, ".np-x-refusal")).toContain("This state was not computed");
   expect(text(found, ".np-x-refusal")).toContain("The trial left it out.");
 });
 
 test("what a reader copies is the lines of the case file that differ from the base case", async () => {
   let found = await figure();
   const lines = () => (found.querySelector("pre code") as HTMLElement).textContent;
-  expect(lines()).toBe("# This is the base case as it stands.");
+  expect(lines()).toBe("# This state is the base case itself.");
   // A base may be written on fewer lines, as a person would.
   const short = await figure({
     alter: (held) => {
       held.base = held.base.replace("boundary_conditions:\n  bias_V: 0.1\n", "boundary_conditions: {bias_V: 0.10}\n");
     },
   });
-  expect((short.querySelector("pre code") as HTMLElement).textContent).toContain("as it stands");
+  expect((short.querySelector("pre code") as HTMLElement).textContent).toContain("base case itself");
   found = await figure();
   button(found, "\u2212100 mV").click();
   button(found, "Classical").click();

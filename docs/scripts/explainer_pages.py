@@ -11,6 +11,7 @@ import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from html import unescape
 from itertools import pairwise
 from pathlib import Path
@@ -25,8 +26,8 @@ END = "<!-- explainer:end -->"
 _BLOCK = re.compile(re.escape(START) + r"\n.*?" + re.escape(END), re.DOTALL)
 # A key's name and unit, told apart as ``Explainer.axis`` in ``study.mjs`` tells them.
 _KEY = re.compile(r"(.*?)(?:_([A-Z][A-Za-z]*))?")
-MOST_PANELS = 2
-"""The points at which a study with switches is still drawn legibly, one panel beside another."""
+MOST_PANELS = 6
+"""The points of its axes at which a study with switches may stand: three rows of two panels."""
 
 
 @dataclass(frozen=True)
@@ -68,10 +69,6 @@ def drawable(study: Study) -> Study:
         ]
         if len(numbers) < len(axis.values):
             raise refuse(f"A page shows an axis of numbers alone, and {axis.path} has others.")
-        if _named(axis.path)[1] == "V" and any(
-            not math.isclose(each * 1e3, round(each * 1e3), abs_tol=1e-9) for each in numbers
-        ):
-            raise refuse(f"A page shows whole millivolts, and {axis.path} has a part of one.")
     if not study.switches and (
         len(numbers) < 2 or any(low >= high for low, high in pairwise(numbers))
     ):
@@ -110,14 +107,23 @@ def _capital(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+def digits(value: float, power: int = 0) -> str:
+    """Return ``value`` times ten to ``power`` by its own decimal digits.
+
+    The point moves and no digit does, so nothing is rounded away and nothing is round-off:
+    0.0125 V reads 12.5 mV.
+    """
+    held = Decimal(str(value)).scaleb(power)
+    return format(held.normalize(), "f") if held else "0"
+
+
 def valued(path: str, value: object) -> str:
-    """Return the value of an axis with the unit that its path ends in."""
+    """Return the value of an axis with the unit that its path ends in, volts as millivolts."""
     unit = _named(path)[1]
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return str(value)
-    if unit == "V":
-        return f"{number(value * 1e3, 0)} mV"
-    return f"{value:g}".replace("-", "\N{MINUS SIGN}") + (f" {unit}" if unit else "")
+    shown, unit = (digits(value, 3), "mV") if unit == "V" else (digits(value), unit)
+    return shown.replace("-", "\N{MINUS SIGN}") + (f" {unit}" if unit else "")
 
 
 def _at(point: Mapping[str, object]) -> str:
@@ -187,7 +193,7 @@ def table(index: Index) -> Table:
             for row in range(len(along))
         ),
         tuple(
-            float(str(value)) * (1e3 if _named(path)[1] == "V" else 1.0)
+            float(digits(float(str(value)), 3 if _named(path)[1] == "V" else 0))
             for each in along
             for path, value in each.items()
         ),
@@ -208,12 +214,12 @@ def _checked(index: Index) -> str:
     count = "one state" if len(solved) == 1 else f"{len(solved)} states"
     points = list(dict.fromkeys(state.point for state in solved))
     if len(points) == len(index.points):
-        return f"in the {count} checked"
+        return f"in the {count} compared"
     at = [
         " at ".join(valued(path, value) for path, value in index.points[point].at.items())
         for point in points
     ]
-    return f"in the {count} checked, {listed(at)}"
+    return f"in the {count} compared, {listed(at)}"
 
 
 def _bound(value: float, digits: int) -> str:
@@ -226,23 +232,26 @@ def label(index: Index) -> str:
     """Return what the numbers are worth, in the words of ``label.mjs`` beside the figure."""
     moved = index.mesh_check.moved
     if moved is None:
-        finer = "No other mesh has checked it yet."
+        finer = "The current has not yet been compared with that on a second mesh."
     else:
         size = (
             "less than 0.1"
             if moved < 0.001
             else f"up to {_bound(moved * 100, 2 if moved < 0.01 else 1)}"
         )
-        finer = f"On {index.pins.check.elements:,} triangles the current moves by {size}% "
+        finer = (
+            f"On a mesh of {index.pins.check.elements:,} triangles the current differs by {size}% "
+        )
         finer += f"{_checked(index)}."
     version = index.computed.version.partition("+")[0]
-    when = f"Computed with nanopnp {version}"
+    when = f"The results were computed with nanopnp {version}"
     if index.confirmed is not None:
-        when += f", checked against {index.confirmed.version.partition('+')[0]}"
+        when += f" and confirmed with {index.confirmed.version.partition('+')[0]}"
     trial = " These are trial data, to be replaced before publication."
     return (
-        f"**Illustration, not a prediction.** Solved on a mesh of {index.pins.mesh.elements:,} "
-        f"triangles. {finer} {when}.{trial if index.computed.by == 'trial' else ''}"
+        "**Illustration, not a prediction.** The equations were solved on a mesh of "
+        f"{index.pins.mesh.elements:,} triangles. {finer} {when}."
+        f"{trial if index.computed.by == 'trial' else ''}"
     )
 
 
@@ -291,7 +300,7 @@ def lost_links(text: str, index: Index) -> list[str]:
     for axis in index.axes:
         name = next(iter(axis[0])).rpartition(".")[2]
         values = [next(iter(each.values())) for each in axis]
-        known[name] = {f"{each:g}" if isinstance(each, float) else str(each) for each in values}
+        known[name] = {digits(each) if isinstance(each, float) else str(each) for each in values}
 
     def lost(query: str, prefix: str) -> bool:
         return not all(

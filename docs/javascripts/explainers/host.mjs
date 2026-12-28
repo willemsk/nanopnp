@@ -47,7 +47,7 @@ export function mount(figure) {
 async function drawn(figure) {
   const source = /** @type {HTMLAnchorElement | null} */ (figure.querySelector("a[href$='.json']"));
   try {
-    if (source === null) throw new Error("The figure names no data.");
+    if (source === null) throw new Error("It does not say where its data are.");
     const [{ read, Explainer }, { el }] = await Promise.all([import("./study.mjs"), import("./words.mjs")]);
     const answer = await fetch(source.href);
     if (!answer.ok) throw new Error(`The data could not be loaded (${answer.status}).`);
@@ -93,7 +93,7 @@ async function drawn(figure) {
     figure.querySelector(".np-x")?.remove();
     const note = document.createElement("p");
     note.className = "np-x-failed";
-    note.textContent = `This figure cannot be operated. ${error instanceof Error ? error.message : error}`;
+    note.textContent = `The interactive figure could not be loaded. ${error instanceof Error ? error.message : error}`;
     figure.append(note);
   }
 }

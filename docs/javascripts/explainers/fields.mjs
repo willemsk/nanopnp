@@ -26,7 +26,7 @@ function file(name) {
 /** @param {string} name */
 async function load(name) {
   const answer = await fetch(new URL(`maps/${name}`, ASSETS));
-  if (!answer.ok) throw new Error(`The maps could not be loaded (${answer.status}).`);
+  if (!answer.ok) throw new Error(`The server answered ${answer.status}.`);
   const bytes = new Uint8Array(await answer.arrayBuffer());
   // A server that names the compression itself has the browser undo it.
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;

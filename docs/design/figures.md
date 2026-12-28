@@ -95,8 +95,19 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
   with the mesh, the second mesh's effect and the version, and the viewer writes it from the index alone.
 - **Equations come from the registry** (RUL-0.1127-2). A part's name is a button, at least 24 px high, over the place
   that the typeset name reserves. A part that cannot be switched is no button and says why.
-- **Off is more than a colour.** A part that is off stays in place, struck through. One that has no effect because
-  another is off is grey and names that one.
+- **An axis has regular ticks.** On these pages this replaces *Meaningful values* above, by the author's marks of
+  28 December 2026 ([review](reviews/2026-12-28-explainers.md)). The ticks stand at round values, evenly apart, as close
+  as their labels leave room for, on the interactive drawings and the static ones alike. An axis that a study sweeps,
+  the slider's scale included, also has a tick at each value that was solved. A special value, such as the bulk's
+  concentration or the present state, may be marked besides a regular tick and never in its place. A logarithmic bar has
+  a tick at each power of ten.
+- **A tick is part of its axis,** drawn in the same colour and width.
+- **A current–voltage curve has the lines of zero current and zero voltage.**
+- **Off and idle differ by more than colour.** A part that is off stays in place, struck through. A part that is on but
+  has no effect, because another is off, has a dotted frame and the words *no effect* on its button. A sentence beside
+  the switch that caused it says what it left without effect and why, and the status line says so to a screen reader.
+- **The words are those of a scientific text.** The pages and the viewer explain cause and effect in whole sentences and
+  proper terms, without slogans or a teaching voice.
 - **One scale per page.** The colours of the maps and the length of the bars do not move with a switch, so that what
   changes on the screen is the result.
 - **No result is shown as none.** A state that a check refused clears the maps, gives the reason and offers the nearest

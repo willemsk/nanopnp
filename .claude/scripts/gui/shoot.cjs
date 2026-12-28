@@ -32,7 +32,10 @@
 // A shot's `boxes` names where its parts are, `[x, y, w, h]` in the PNG's pixels, so that the
 // digest can crop a part by name (publish.md): each visible `[data-region]` by its value, the open
 // dialog, menu or list box, and the entry's own `boxes`, a name to a CSS selector each, the first
-// visible match. Exits 0, or 2 if a page failed to load.
+// visible match. A shot's `theme` is the one its page paints, light or dark, and null where the page paints
+// no background. A page that states its theme, as the documentation and the workbench do, is waited for until
+// it paints the scheme asked for, and fails where it does not: a dark shot of a light page answers no question.
+// Exits 0, or 2 if a page failed to load or showed the other theme.
 //
 // CommonJS: Playwright is installed globally and found through NODE_PATH, which serves
 // `require` and not `import`. NANOPNP_CHROMIUM names the browser where Playwright has none of its own.
@@ -51,6 +54,7 @@ const SCREEN_SETTLE_MS = 150;
 const CLICK_SETTLE_MS = 400;
 const QUIET_MS = 150;
 const SETTLE_EXTRA_MS = 2000;
+const THEME_LIMIT_MS = 5000;
 const CLIP_FRAME_MS = 100;
 const CLIP_HOLD_MS = 700;
 const CLIP_END_MS = 1200;
@@ -366,6 +370,29 @@ async function settle(page, floor, entry) {
   );
 }
 
+// Run inside the page: the theme that its background shows, and whether it is one that the page states and could
+// therefore be shown wrongly. MkDocs Material states it on the body, the workbench on the root once one is chosen.
+function themeOf() {
+  const stated = document.body?.dataset.mdColorScheme !== undefined || /^(light|dark)$/.test(document.documentElement.dataset.theme || "");
+  for (const element of [document.body, document.documentElement]) {
+    const [r, g, b, a = 1] = (element && getComputedStyle(element).backgroundColor.match(/[\d.]+/g)?.map(Number)) || [];
+    if (r !== undefined && a > 0) return { stated, theme: 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 ? "dark" : "light" };
+  }
+  return { stated, theme: null };
+}
+
+// The theme that the page paints, once it is the one asked for. A page keeps its theme in its storage, so waiting
+// longer cannot mend one that began with another shot's: it is an error.
+async function themed(page, scheme) {
+  const until = Date.now() + THEME_LIMIT_MS;
+  for (;;) {
+    const { stated, theme } = await page.evaluate(themeOf);
+    if (!stated || theme === null || theme === scheme) return theme;
+    if (Date.now() > until) throw new Error(`the page shows its ${theme} theme, and the shot asks for the ${scheme} one`);
+    await page.waitForTimeout(50);
+  }
+}
+
 // One worker's browser context and its page, kept from shot to shot: a page that is navigated again
 // keeps the scripts Chromium has compiled (the workbench loads React, Lumino and React Aria, and its
 // views Mol*, Plotly and vtk.js), where a fresh context compiles them anew, about a second a shot.
@@ -401,6 +428,17 @@ class Seat {
           }
         })
         .catch(() => {});
+      // The page's own clearing may reach the browser after the next page has read the storage, and with it the
+      // theme of the previous shot. So the page is left, and the browser is asked to clear what it keeps.
+      await this.page.goto("about:blank");
+      if (/^https?:/.test(entry.url)) {
+        const devtools = await this.context.newCDPSession(this.page);
+        await devtools.send("Storage.clearDataForOrigin", {
+          origin: new URL(entry.url).origin,
+          storageTypes: "local_storage",
+        });
+        await devtools.detach();
+      }
       await this.page.setViewportSize({ width, height });
       await this.page.emulateMedia({ colorScheme });
     }
@@ -715,6 +753,7 @@ async function shootOne(seat, entry, out) {
     return { records, loaded };
   }
   await settle(page, entry.wait_ms || 0, entry);
+  const theme = await themed(page, entry.scheme || "light");
 
   const screens = entry.expand
     ? await page.$$eval(entry.expand, (elements) =>
@@ -736,7 +775,7 @@ async function shootOne(seat, entry, out) {
     const checks = await page.evaluate(checkPage);
     const viewer = await page.evaluate(viewerState);
     const url = screen ? `${entry.url.split("#")[0]}#${screen}` : entry.url;
-    records.push({ ...record(id, url), viewer, ...checks, boxes });
+    records.push({ ...record(id, url), theme, viewer, ...checks, boxes });
   }
   if (entry.clip) {
     // The checks may have closed the menu or dialog that held the focus.
@@ -884,8 +923,26 @@ const SELF_CHECK_PAGE = `<!DOCTYPE html>
 </html>
 `;
 
+// The self-check's second page, whose theme does not follow the browser's: its dark shot must fail, not come out light.
+const LIGHT_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>A page that stays light</title></head>
+<body data-md-color-scheme="default" style="background: #fff">Light</body>
+</html>
+`;
+
+// Whether a page in the wrong theme is refused, and the same page in its own theme is shot.
+async function themeCheck(out) {
+  const url = pathToFileURL(path.resolve(out, "light.html")).href;
+  fs.writeFileSync(path.resolve(out, "light.html"), LIGHT_PAGE, "utf8");
+  const status = await shoot(["light", "dark"].map((scheme) => ({ id: `theme-${scheme}`, url, scheme })), out);
+  const [light, dark] = JSON.parse(fs.readFileSync(path.join(out, "index.json"), "utf8"));
+  return status === 2 && light.theme === "light" && dark.file === null && /light theme/.test(dark.page_errors.join());
+}
+
 async function selfCheck(out) {
   fs.mkdirSync(out, { recursive: true });
+  const themes = await themeCheck(out);
   const page = path.resolve(out, "triangle.html");
   fs.writeFileSync(page, SELF_CHECK_PAGE, "utf8");
   const status = await shoot(
@@ -894,9 +951,10 @@ async function selfCheck(out) {
   );
   const [record] = JSON.parse(fs.readFileSync(path.join(out, "index.json"), "utf8"));
   const drew = record.viewer !== null && record.viewer.ready;
-  const ready = record.page_errors.length === 0 && status === 0 && drew;
+  const ready = record.page_errors.length === 0 && status === 0 && drew && themes;
   const reasons = [
     ...record.page_errors,
+    ...(themes ? [] : ["a page in the wrong theme was shot as if it were right"]),
     ...(drew ? [] : [`the scene did not draw: ${record.viewer ? record.viewer.error : "no flag"}`]),
   ];
   console.log(ready ? "self-check passed" : `self-check failed: ${reasons.join("; ")}`);

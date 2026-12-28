@@ -11,18 +11,18 @@ export default function label(explainer) {
   const moved = check.moved;
   const finer =
     moved === null || moved === undefined
-      ? "No other mesh has checked it yet."
-      : `On ${count(pins.check.elements)} triangles the current moves by ${
+      ? "The current has not yet been compared with that on a second mesh."
+      : `On a mesh of ${count(pins.check.elements)} triangles the current differs by ${
           moved < 0.001 ? "less than 0.1%" : `up to ${bound(moved * 100, moved < 0.01 ? 2 : 1)}%`
         } ${checked(explainer)}.`;
   const when = confirmed
-    ? `Computed with nanopnp ${version}, checked against ${confirmed.version.split("+")[0]}.`
-    : `Computed with nanopnp ${version}.`;
+    ? `The results were computed with nanopnp ${version} and confirmed with ${confirmed.version.split("+")[0]}.`
+    : `The results were computed with nanopnp ${version}.`;
   return el(
     "p",
     { class: "np-x-label" },
     el("strong", {}, "Illustration, not a prediction."),
-    ` Solved on a mesh of ${count(pins.mesh.elements)} triangles. ${finer} ${when}`,
+    ` The equations were solved on a mesh of ${count(pins.mesh.elements)} triangles. ${finer} ${when}`,
     computed.by === "trial" ? " These are trial data, to be replaced before publication." : null,
   );
 }
@@ -43,7 +43,7 @@ function checked(explainer) {
     (each) => each.current_A !== null && each.driven && typeof index.mesh_check.states[each.id]?.current_A === "number",
   );
   const points = [...new Set(solved.map((each) => each.point))];
-  const said = solved.length === 1 ? "in the one state checked" : `in the ${solved.length} states checked`;
+  const said = solved.length === 1 ? "in the one state compared" : `in the ${solved.length} states compared`;
   if (points.length === index.points.length) return said;
   const at = points.map((point) =>
     explainer

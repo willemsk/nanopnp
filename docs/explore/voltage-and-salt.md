@@ -6,24 +6,26 @@ hide:
 
 # Voltage and salt
 
-Move the voltage, choose a salt concentration, or press a point of a curve, and see how the current
-through the pore, the flows behind it and the maps follow.
+This page shows how the current through a nanopore depends on the applied voltage and on the salt
+concentration. Selecting a voltage and a concentration, or a point on one of the curves, displays
+the current in that state together with the ion fluxes that produce it and maps of the
+concentrations, the potential and the flow.
 
-The pore is ClyA in a membrane, with the same concentration of NaCl on both sides. The voltage is
-that of the trans side, below the membrane, while the cis side above it is grounded. A negative
-current means that positive charge flows towards trans.
+The pore is ClyA, embedded in a membrane with the same concentration of NaCl on both sides. The
+voltage is applied to the trans side, below the membrane, and the cis side above it is grounded. A
+negative current therefore means that positive charge flows towards the trans side.
 
 <figure class="np-explainer" markdown="1" data-state="concentration_M=0.15&bias_V=-0.15">
 
 ![Current against voltage at four salt concentrations, each a curve through zero that is steeper at a higher concentration](../assets/figures/explainer-voltage-and-salt-light.svg#only-light)
 ![Current against voltage at four salt concentrations, each a curve through zero that is steeper at a higher concentration](../assets/figures/explainer-voltage-and-salt-dark.svg#only-dark)
 
-More salt carries more current, and the two directions differ because the pore's two ends do. With JavaScript, you can move along the curves here yourself.
+The current increases with the salt concentration, and it depends on the direction of the voltage because the two ends of the pore differ. With JavaScript enabled, this figure is interactive.
 { .np-caption }
 
 <!-- explainer:start (uv run docs/scripts/explainers.py pages) -->
 
-**Illustration, not a prediction.** Solved on a mesh of 7,988 triangles. On 44,989 triangles the current moves by less than 0.1% in the 2 states checked, 0.15 M at −150 mV and 0.15 M at 150 mV. Computed with nanopnp 0.9.1.dev57.
+**Illustration, not a prediction.** The equations were solved on a mesh of 7,988 triangles. On a mesh of 44,989 triangles the current differs by less than 0.1% in the 2 states compared, 0.15 M at −150 mV and 0.15 M at 150 mV. The results were computed with nanopnp 0.9.1.dev57.
 
 | Voltage | Current at 0.05 M | Current at 0.15 M | Current at 0.5 M | Current at 1 M |
 |---|---|---|---|---|
@@ -48,33 +50,39 @@ file](../explainers/voltage-and-salt.json).
 
 </figure>
 
-## What the parts mean
+## The contributions to the current
 
-The bars split each ion's current by what moves the ion. **Diffusion** carries ions from where they
-are crowded to where they are few, **migration** is their drift in the electric field, the **steric
-flux** pushes them out of crowded places, and **advection** carries them along with the water. [The
-equations at work](equations.md) lets you switch parts of the model off.
+The bars divide the current of each ion according to the mechanism that moves it. **Diffusion**
+moves ions from regions of high concentration to regions of low concentration, and **migration** is
+their drift in the electric field. The **steric flux** drives ions out of crowded regions because of
+their finite size, and **advection** is their transport by the moving water. On the page [The
+equations at work](equations.md), each part of the model can be switched off to examine its effect
+on the current.
 
-## Things to try
+## Suggested comparisons
 
-- **[Set the voltage to zero](?voltage-and-salt.bias_V=0).** No current flows, yet the maps are not
-  empty. The pore's fixed charge still gathers one kind of ion along the wall and pushes the other
-  away.
-- **[Turn the voltage round](?voltage-and-salt.bias_V=0.15).** ClyA is wide at one end and narrow at
-  the other, so the current at 150 mV is not that at −150 mV with its sign changed.
-- **Compare [little salt](?voltage-and-salt.concentration_M=0.05&voltage-and-salt.bias_V=-0.15) with
-  [much salt](?voltage-and-salt.concentration_M=1&voltage-and-salt.bias_V=-0.15).** Salt screens the
-  wall's charge, so the layer in which one ion outnumbers the other grows thinner as you add it.
-  Compare the maps of the ions near the wall and in the middle of the pore.
-- **Watch the two ions.** At which salt do Na⁺ and Cl⁻ share the current most evenly?
+- **[Zero voltage](?voltage-and-salt.bias_V=0).** No current flows without an applied voltage, but
+  the concentrations in the pore still differ from those in the reservoirs. The fixed charge of the
+  pore attracts one ion species towards the wall and repels the other.
+- **[The opposite voltage](?voltage-and-salt.bias_V=0.15).** ClyA is wide at one end and narrow at
+  the other, so the currents at 150 mV and −150 mV differ in magnitude as well as in sign.
+- **[A low](?voltage-and-salt.concentration_M=0.05&voltage-and-salt.bias_V=-0.15) and
+  [a high](?voltage-and-salt.concentration_M=1&voltage-and-salt.bias_V=-0.15) salt concentration.**
+  The ions in solution screen the charge of the wall. As the salt concentration increases, the layer
+  in which one ion outnumbers the other therefore becomes thinner, which is visible in the maps of
+  the ions near the wall and in the middle of the pore.
+- **The shares of the two ions.** The proportions in which Na⁺ and Cl⁻ carry the current change with
+  the salt concentration. The four concentrations can be compared at a fixed voltage to find where
+  the two shares are most nearly equal.
 
-## How far to trust the numbers
+## Accuracy of the results
 
-They illustrate how the model works, and predict no measurement. The note beside the current names
-two meshes. Every number comes from the first, a coarse one. The second is the finer mesh that
-`nanopnp` makes by default, and the note says how far it moves the current.
+The results illustrate how the model works and are not predictions of a measurement. The note beside
+the current names two meshes. All values on this page were computed on the first, which is coarse.
+The second is the finer mesh that `nanopnp` generates by default, and the note states by how much
+the current differs on it.
 
-To run a state yourself, open **Reproduce this state** under the figure. It gives the lines to
-change in the case file. [Example 07](../_generated/examples/07-pdb-to-charged-run.md) shows how to
-prepare the pore's structure and run such a case. To run a whole curve at once, see [Parameter
-sweeps](../guide/sweeps.md).
+The section **Reproduce this state** below the figure lists the lines of the case file that
+correspond to the state shown. [Example 07](../_generated/examples/07-pdb-to-charged-run.md)
+describes how to prepare the structure of the pore and run such a case, and [Parameter
+sweeps](../guide/sweeps.md) describes how to compute a whole curve at once.

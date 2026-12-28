@@ -1,8 +1,13 @@
 // What the reader sets besides the equations: a point on each axis, and the presets.
-import { capital, el, listed, number, valued } from "./words.mjs";
+import { clear, regular, spacing } from "./axes.mjs";
+import { capital, el, listed, measured, number, valued } from "./words.mjs";
 
 /** An axis of up to this many points has a button for each; a longer one has a slider. */
 const BUTTONS = 5;
+/** The width of a slider and of its handle, and the size of its scale's lettering, in pixels, as the style has them. */
+const SLIDER = 280;
+const HANDLE = 16;
+const LETTERS = 12;
 
 /** @param {import("./study.mjs").Explainer} explainer */
 export default function controls(explainer) {
@@ -50,7 +55,43 @@ function axis(explainer, at) {
     slider.setAttribute("aria-valuetext", words[place]);
     shown.textContent = words[place];
   });
-  return el("label", { class: "np-x-choice np-x-slide" }, el("span", {}, name), slider, shown);
+  const range = el("span", { class: "np-x-range" }, slider, scale(explainer.axis(at)));
+  return el("label", { class: "np-x-choice np-x-slide" }, el("span", {}, name), range, shown);
+}
+
+/** The scale under a slider: a tick at each value that it stops at, with a label at every one or, where those lack room, at round ones. @param {{unit: string, values: unknown[]}} axis */
+function scale(axis) {
+  const amounts = axis.values.map((each) => (typeof each === "number" ? measured(axis, each).amount : Number.NaN));
+  /** Where a value stands: the handle's middle stops half its width short of each end. @param {number} place */
+  const along = (place) => HANDLE / 2 + (place / (amounts.length - 1)) * (SLIDER - HANDLE);
+  const signed = (/** @type {number} */ value) => String(value).replace("-", "\u2212");
+  const numbers = amounts.every((each) => !Number.isNaN(each));
+  /** @param {number[]} values */
+  const fits = (values) =>
+    clear(
+      values.map((each) => ({ at: along(amounts.indexOf(each)), text: signed(each) })),
+      LETTERS,
+    );
+  /** @returns {number[]} */
+  const labelled = () => {
+    if (!numbers) return [];
+    if (fits(amounts)) return amounts;
+    // A slider stops at its values alone, so a round value between two of them has no place on it.
+    const stops = (/** @type {number[]} */ values) => values.every((each) => amounts.includes(each)) && fits(values);
+    return regular(Math.min(...amounts), Math.max(...amounts), stops, spacing(amounts));
+  };
+  const named = labelled();
+  return el(
+    "span",
+    { class: "np-x-stops", "aria-hidden": "true" },
+    ...amounts.map((each, place) =>
+      el(
+        "span",
+        { class: named.includes(each) ? "np-x-named" : null, style: `left: ${along(place).toFixed(1)}px` },
+        named.includes(each) ? signed(each) : "",
+      ),
+    ),
+  );
 }
 
 /** Where the present state stands: "at a bias of −150 mV". @param {import("./study.mjs").Explainer} explainer */
@@ -77,5 +118,6 @@ function said(explainer) {
   ];
   const place = capital(which.filter(Boolean).join(" "));
   if (state.status !== "solved" || state.current_A === null) return `${place}: no result.`;
-  return `${place}: ${state.driven ? `a current of ${number(state.current_A * 1e12, 1).replace("\u2212", "minus ")} picoamperes` : "no current"}.`;
+  const quiet = explainer.off().flatMap((key) => explainer.effect(key) || []);
+  return `${place}: ${state.driven ? `a current of ${number(state.current_A * 1e12, 1).replace("\u2212", "minus ")} picoamperes` : "no current"}.${quiet.map((each) => ` ${each}`).join("")}`;
 }

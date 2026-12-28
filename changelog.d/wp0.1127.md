@@ -1,6 +1,6 @@
 WP0.1127: interactive explainers in the documentation, and migration as a term with a switch (FR-23, FR-25, FR-40,
 QR-12, QR-13, QR-15; VER-130 to VER-133, new; PHY-04, PHY-22, NUM-24, NUM-26 and VER-46 amended; RUL-0.1127-1 to
-RUL-0.1127-22). The documentation gains two pages that a reader operates. The
+RUL-0.1127-24). The documentation gains two pages that a reader operates. The
 [plan](../docs/plans/standalone/wp0.1127-interactive-explainers.md) records the work.
 
 - **Added**
