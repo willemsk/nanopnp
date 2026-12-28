@@ -127,9 +127,17 @@ test("a state that was not computed says so, in place of a refusal", async () =>
 });
 
 test("what a reader copies is the lines of the case file that differ from the base case", async () => {
-  const found = await figure();
+  let found = await figure();
   const lines = () => (found.querySelector("pre code") as HTMLElement).textContent;
   expect(lines()).toBe("# This is the base case as it stands.");
+  // A base may be written on fewer lines, as a person would.
+  const short = await figure({
+    alter: (held) => {
+      held.base = held.base.replace("boundary_conditions:\n  bias_V: 0.1\n", "boundary_conditions: {bias_V: 0.10}\n");
+    },
+  });
+  expect((short.querySelector("pre code") as HTMLElement).textContent).toContain("as it stands");
+  found = await figure();
   button(found, "\u2212100 mV").click();
   button(found, "Classical").click();
   expect(lines()).toBe(`boundary_conditions:

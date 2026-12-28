@@ -225,7 +225,11 @@ function sentence(text, math) {
 /** The box of what a part of the mathematics draws: an inline box of its own is as tall as its font. @param {HTMLElement} part */
 function extent(part) {
   const boxes = Array.from(part.querySelectorAll("*"))
-    .filter((each) => each.childElementCount === 0 && each.textContent?.trim() && !each.closest("[data-name]"))
+    .filter(
+      (each) =>
+        // KaTeX props some of its lines up with a blank of no width, which is no sign of the text's.
+        each.childElementCount === 0 && !/^[\s\u200b]*$/.test(each.textContent ?? "") && !each.closest("[data-name]"),
+    )
     .map((each) => each.getBoundingClientRect())
     .filter((each) => each.width > 0);
   if (boxes.length === 0) return null;
