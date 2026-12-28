@@ -28,7 +28,7 @@ analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
   - `.claude/rules/python.md` governs prose in code (§8.4.2).
   - `.claude/rules/user-docs.md` governs every direct user-facing Markdown file (`README.md`,
     `CONTRIBUTING.md`, `SECURITY.md`, `docs/index.md`, `docs/getting-started.md`, `docs/guide/**`,
-    `docs/examples/**`, `docs/reference/**`, `docs/model/**`,
+    `docs/examples/**`, `docs/explore/**`, `docs/reference/**`, `docs/model/**`,
     `docs/project/{index,contributing,citing,licence}.md`, `examples/*/README.md`,
     `notebooks/*/README.md`).
   - `.claude/rules/internal-docs.md` governs internal instructions, workflows, skills, plans, and
