@@ -275,7 +275,8 @@ export type Suite = string;
  * an action in a notice. A write that answers `{select: "<kind>/<name>"}` has the host select that item, as a
  * variant just saved; one that answers `{select, tool: "<plugin>:<noun>"}` has the host run `app:show-tool` with
  * them, which shows that tool's suite and selects its row under the item. The host reads a served form again after
- * its own write and on each of `topics`.
+ * its own write and on each of `topics`, and draws what it read once no pointer is down, so that nothing moves
+ * between a press and its release.
  *
  * Eight of the host's commands serve a plugin's own view: `app:show-tool` with `{item, tool, entry?}` shows the
  * tool's suite and selects its row under the item; `app:reopen-views` with `{item}`, where that node of the shown

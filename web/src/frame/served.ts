@@ -10,6 +10,7 @@ import { toolbox } from "../platform/tools";
 import type { Action, Field, Form, Note, Row, Section, Sending, Table, Tool } from "../workbench-api";
 import { onShownAgain, selectItem, takeEntry } from "./commands";
 import { refusalOf } from "./Form";
+import { onceReleased } from "./pointer";
 import { store } from "./store";
 
 /** The topic a change of the significant figures, the number style or the units names, which every form hears. */
@@ -132,7 +133,9 @@ export interface ToolForm {
 
 /**
  * The form of `tool` for `item`: its pane's at once where it gives one, else read, and read again after the
- * host's own write, on each of the tool's `topics` and on a change of how numbers are shown. A form read again replaces the one shown only once it is in.
+ * host's own write, on each of the tool's `topics` and on a change of how numbers are shown. A form read again
+ * replaces the one shown only once it is in and no pointer is down, so that it moves no control between a press and
+ * its release.
  */
 export function useToolForm(tool: Tool, item: string | null): ToolForm | null {
   const [revision, setRevision] = useState(0);
@@ -172,6 +175,14 @@ export function useToolForm(tool: Tool, item: string | null): ToolForm | null {
   useEffect(() => {
     if (!reads) return;
     let live = true;
+    let drop = (): void => undefined;
+    // The first form of a tool and item is drawn at once: nothing of it stands to be pressed.
+    const show = (read: ToolForm): void => {
+      if (!live) return;
+      const change = (): void => setFound({ of, ...read });
+      if (found?.of === of) drop = onceReleased(change);
+      else change();
+    };
     const again = (): void => setRevision((n) => n + 1);
     const served = tool.served;
     const reading: Promise<Form> = served
@@ -184,11 +195,12 @@ export function useToolForm(tool: Tool, item: string | null): ToolForm | null {
           .then((raw) => servedForm(raw, tool, item, again))
       : Promise.resolve(tool.pane?.(item) ?? { sections: [] });
     reading.then(
-      (form) => live && setFound({ of, form, refusal: null }),
-      (error: unknown) => live && setFound({ of, form: null, refusal: refusalOf(error) }),
+      (form) => show({ form, refusal: null }),
+      (error: unknown) => show({ form: null, refusal: refusalOf(error) }),
     );
     return () => {
       live = false;
+      drop();
     };
   }, [of, revision, reads]);
   if (!reads) return { form: (immediate as Form | undefined) ?? null, refusal: null };

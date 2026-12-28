@@ -2,8 +2,8 @@
 // field and its notes said, and its table's groups, over the fixture plugin `panes`'s recorded forms.
 
 import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
-import { userEvent, page as window_ } from "vitest/browser";
-import { focus, frames, press } from "../browser";
+import { commands, userEvent, page as window_ } from "vitest/browser";
+import { aim, focus, frames, press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { PATIENCE_MS } from "../patience";
 import {
@@ -146,6 +146,36 @@ test("test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming
     .toBe("A count is not negative.");
   expect(values().slice(3)).toEqual([{ ...common, field: "panes.count", value: "-5" }]);
   expect(new Set(page.writes.map((each) => each.name))).toEqual(new Set(["panes/set"]));
+});
+
+test("test_ver102_aa_a_form_read_again_under_a_press_moves_nothing_until_the_release", async () => {
+  // The press saves the field it leaves, whose form comes back a line longer: drawn at once, that line pushed the
+  // button from under the pointer, and the release beside it did nothing.
+  const pick = (): HTMLElement => part("[data-table='rows'] [aria-pressed]");
+  const line = (): Element | null => one("panes.count").querySelector(".np-Default");
+  page.answers["write/panes/set"] = (values: Record<string, unknown>) => {
+    if (values.field !== "panes.count") return null;
+    const field = section(page).fields.find((each) => each.id === "panes.count");
+    Object.assign(field ?? {}, { value: 3, changed: "value", default: 1 });
+    page.changed("panes:form");
+    return null;
+  };
+  await focus(() => one("panes.count", "input"));
+  await userEvent.fill(one("panes.count", "input"), "3");
+  const at = await aim(pick);
+  const before = pick().getBoundingClientRect().top;
+  await commands.mouse([{ do: "move", ...at }, { do: "down" }]);
+  await eventually(() => page.asked.filter((each) => each === FORM).length).toBeGreaterThan(0);
+  await page.quiet();
+  expect(line()).toBeNull();
+  expect(pick().getBoundingClientRect().top).toBe(before);
+  await commands.mouse([{ do: "up" }]);
+  await eventually(() => page.writes.map((each) => each.values.action ?? each.values.field)).toEqual([
+    "panes.count",
+    "pick:one",
+  ]);
+  await eventually(() => line()?.textContent).toBe("Default 1 nm");
+  expect(pick().getBoundingClientRect().top).toBeGreaterThan(before);
 });
 
 test("test_ver125_m_a_number_typed_alone_is_sent_with_the_unit_its_box_reads_it_in", async () => {
