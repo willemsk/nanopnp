@@ -61,7 +61,7 @@ currently pre-alpha and maintained by a single author.
 
     ---
 
-    Specification for optional field-level comparisons against COMSOL exports.
+    Specification for optional field-level comparisons against exports of the reference model.
 
 </div>
 

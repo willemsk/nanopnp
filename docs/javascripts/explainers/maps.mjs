@@ -1,6 +1,6 @@
 // The maps of a state in one row: each field in the plane of the pore's axis, the half to the right mirrored. The
 // colours keep one range for every state of the page, one height scale serves all, and one probe reads them all.
-import { clear, ROUND, regular, width } from "./axes.mjs";
+import { above, abreast, clear, ended, ROUND, regular, width } from "./axes.mjs";
 import { contour, round } from "./contours.mjs";
 import { fields, margin, value } from "./fields.mjs";
 import { capital, held as digits, el, ion, listed, number, svg } from "./words.mjs";
@@ -18,8 +18,12 @@ const FINE = 6;
 const UNIT = 30;
 /** The room of the scale of heights, in units. */
 const MARGIN = 60;
-/** The least room between two heights on it, in units, and the size of a colour bar's lettering, in pixels. */
+/** The least room between two heights on it, or two distances from the axis under a map, in units. */
 const HEIGHTS = 44;
+/** The room under a map for its axis of distances, and the lettering of both axes, in units. */
+const RADII = 34;
+const FIGURES = 15;
+/** The size of a colour bar's lettering, in pixels. */
 const LETTERS = 12;
 /** How far a label may stand out past the end of its bar, in pixels: half of the gap between two bars. */
 const HALF_GAP = 8;
@@ -77,8 +81,10 @@ export default function maps(explainer) {
   const { step_nm: grid, r_nm: along, z_nm: up } = index.grid;
   const columns = along[1];
   const rows = up[1];
-  const reach = along[0] + grid * (columns - 1);
-  const [low, high] = [up[0], up[0] + grid * (rows - 1)];
+  // Without the round-off of the products, which would put a tick of its own beside one at an end.
+  const tidy = (/** @type {number} */ value) => Number(value.toPrecision(12));
+  const reach = tidy(along[0] + grid * (columns - 1));
+  const [low, high] = [up[0], tidy(up[0] + grid * (rows - 1))];
   const every = panels(explainer);
   const levels = new Map(
     every
@@ -108,6 +114,24 @@ export default function maps(explainer) {
   const y = (/** @type {number} */ z) => (high - z) * UNIT;
   const size = { width: 2 * reach * UNIT, height: (high - low) * UNIT };
 
+  /** Under each map, the distances from the pore's axis, to both sides. */
+  const radial = () => {
+    const rounds = regular(-reach, reach, (values) => x(values[1]) - x(values[0]) >= HEIGHTS);
+    const distance = (/** @type {number} */ value) => ({ value, at: x(value), text: String(Math.abs(value)) });
+    const labels = rounds.map(distance);
+    const extremes = [-reach, reach].filter((each) => !rounds.includes(each));
+    const named = [...labels, ...ended(labels, extremes.map(distance), (one, other) => abreast(one, other, FIGURES))];
+    return svg(
+      "svg",
+      { class: "np-x-radius", viewBox: `0 0 ${size.width} ${RADII}`, "aria-hidden": "true" },
+      svg("path", { class: "np-x-spine", d: `M0 6H${size.width}` }),
+      ...[...rounds, ...extremes].map((value) =>
+        svg("path", { class: "np-x-tick", "data-r": value, d: `M${x(value)} 6v8` }),
+      ),
+      ...named.map(({ at, text }) => svg("text", { x: at, y: 30, "text-anchor": "middle" }, text)),
+    );
+  };
+
   const drawn = every.map((panel, at) => {
     const canvas = el("canvas", { width: 2 * (columns - 1) * FINE, height: (rows - 1) * FINE, "aria-hidden": "true" });
     const over = svg("svg", { viewBox: `0 0 ${size.width} ${size.height}`, "aria-hidden": "true" });
@@ -133,6 +157,7 @@ export default function maps(explainer) {
       { class: "np-x-map", "aria-label": panel.title, style: `flex: ${size.width} ${size.width} 0` },
       heading(panel),
       picture,
+      radial(),
       bar.element,
       reading,
     );
@@ -140,6 +165,12 @@ export default function maps(explainer) {
   });
 
   const ticks = regular(low, high, (values) => y(values[0]) - y(values[1]) >= HEIGHTS);
+  const height = (/** @type {number} */ value) => ({ value, at: y(value), text: String(value).replace("-", "\u2212") });
+  const extremes = [low, high].filter((each) => !ticks.includes(each));
+  const heights = [
+    ...ticks.map(height),
+    ...ended(ticks.map(height), extremes.map(height), (one, other) => above(one, other, FIGURES)),
+  ];
   /** What stands beside the scale does so between two of its ticks. @param {number} from @param {number} to */
   const between = (from, to) => y((from + to) / 2) + 5;
   const scale = svg(
@@ -152,13 +183,18 @@ export default function maps(explainer) {
       "aria-hidden": "true",
     },
     svg("path", { class: "np-x-spine", d: `M54 ${y(low)}V${y(high)}` }),
-    ...ticks.flatMap((z) => [
-      svg("path", { class: "np-x-tick", "data-z": z, d: `M46 ${y(z)}H54` }),
-      svg("text", { x: 42, y: y(z) + 5, "text-anchor": "end" }, String(z).replace("-", "\u2212")),
-    ]),
+    ...[...ticks, ...extremes].map((z) => svg("path", { class: "np-x-tick", "data-z": z, d: `M46 ${y(z)}H54` })),
+    ...heights.map(({ at, text }) => svg("text", { x: 42, y: at + 5, "text-anchor": "end" }, text)),
     svg("text", { x: 54, y: -18, "text-anchor": "end" }, svg("tspan", { class: "np-x-letter" }, "z"), ", nm"),
     svg("text", { x: 42, y: between(ticks[ticks.length - 2], ticks[ticks.length - 1]), "text-anchor": "end" }, "cis"),
     svg("text", { x: 42, y: between(ticks[0], ticks[1]), "text-anchor": "end" }, "trans"),
+    // The title of the maps' axes of distances stands on their line of labels, as that of the heights over its axis.
+    svg(
+      "text",
+      { x: 54, y: size.height + 30, "text-anchor": "end" },
+      svg("tspan", { class: "np-x-letter" }, "r"),
+      ", nm",
+    ),
   );
   const tabs = el(
     "div",
@@ -230,7 +266,6 @@ export default function maps(explainer) {
           ? " \u201cNo resolvable difference\u201d means that the stored maps cannot distinguish the value from that of the full model, even where the two readings differ in that digit."
           : ""
       }`,
-      "The distance from the axis and the height have the same scale.",
     ];
     note.replaceChildren(...lines.filter(Boolean).map((each) => el("li", {}, each)));
   };
@@ -414,10 +449,11 @@ function heading({ title, halves }) {
  */
 function key({ kind, halves }, explainer) {
   /**
-   * A bar of colours over its ticks, which are placed again wherever its width changes.
-   * @param {string[]} stops @param {(room: number) => Tick[]} ticks
+   * A bar of colours over its ticks, which are placed again wherever its width changes. It has a tick at each end too,
+   * with that end's value where it has room.
+   * @param {string[]} stops @param {(room: number) => Tick[]} ticks @param {() => number[]} limits
    */
-  const bar = (stops, ticks) => {
+  const bar = (stops, ticks, limits) => {
     const marks = el("span", {});
     const ends = `--np-x-low: var(--np-x-${stops[0]}); --np-x-high: var(--np-x-${stops.at(-1)})`;
     const colours = el("i", { style: `background: linear-gradient(to right, ${gradient(stops)}); ${ends}` });
@@ -429,17 +465,19 @@ function key({ kind, halves }, explainer) {
     const draw = () => {
       // A map that is out of sight has no width, and its ticks come with it.
       if (marks.clientWidth === 0) return;
+      const found = ticks(marks.clientWidth);
       marks.replaceChildren(
-        ...ticks(marks.clientWidth).map(({ at, value, text, bulk, besides }) =>
-          el(
-            "span",
-            {
-              class: bulk ? "np-x-bulk" : null,
-              [besides ? "data-besides" : "data-value"]: value,
-              style: `left: ${(at * 100).toFixed(2)}%`,
-            },
-            text,
-          ),
+        ...[...found, ...capped(marks.clientWidth, found, limits())].map(
+          ({ at, value, text, bulk, besides, end, inward }) =>
+            el(
+              "span",
+              {
+                class: bulk ? "np-x-bulk" : inward ? `np-x-${inward}` : null,
+                [besides ? "data-besides" : end ? "data-end" : "data-value"]: value,
+                style: `left: ${(at * 100).toFixed(2)}%`,
+              },
+              text,
+            ),
         ),
       );
     };
@@ -466,28 +504,38 @@ function key({ kind, halves }, explainer) {
   if (kind === "vector") {
     const [, most] = halves[1].limits;
     // The colour grows as the root of the speed, so half of the bar lies below its first round value.
-    const { draw, past, element } = bar(SPEED, (room) => {
-      const place = (/** @type {number} */ value) => Math.sqrt(value / most);
-      const ticks = even(room, 0, most, place);
-      const value = within(ticks[1].value);
-      const low = { value, at: place(value), text: String(value), besides: true };
-      const labels = [...ticks, low].map(({ at, text }) => ({ at: at * room, text }));
-      return [...ticks, fitting(labels, room) ? low : { ...low, text: "" }];
-    });
+    const { draw, past, element } = bar(
+      SPEED,
+      (room) => {
+        const place = (/** @type {number} */ value) => Math.sqrt(value / most);
+        const ticks = even(room, 0, most, place);
+        const value = within(ticks[1].value);
+        const low = { value, at: place(value), text: String(value), besides: true };
+        const labels = [...ticks, low].map(({ at, text }) => ({ at: at * room, text }));
+        return [...ticks, fitting(labels, room) ? low : { ...low, text: "" }];
+      },
+      () => [0, most],
+    );
     return { element, draw, past: (/** @type {Span[]} */ [span]) => past(span) };
   }
   const bars = halves.map((quantity) => {
     const [from, to] = range(quantity);
     const { unit, over_bulk: over, name } = quantity;
-    return bar(ramp(quantity), (room) => {
-      if (!over) return even(room, from, to, (value) => (value - from) / (to - from));
-      const bulk = explainer.index.points[explainer.point].bulk_M[name] ?? 1;
-      const place = (/** @type {number} */ value) => turned(value / bulk, from, to);
-      return [
-        ...(decades(room, place) ?? even(room, from * bulk, to * bulk, place)),
-        { value: bulk, at: place(bulk), text: `bulk ${bulk} ${unit}`, bulk: true },
-      ];
-    });
+    const bulked = () => explainer.index.points[explainer.point].bulk_M[name] ?? 1;
+    const limits = () => (over ? [from * bulked(), to * bulked()] : [from, to]);
+    return bar(
+      ramp(quantity),
+      (room) => {
+        if (!over) return even(room, from, to, (value) => (value - from) / (to - from));
+        const bulk = bulked();
+        const place = (/** @type {number} */ value) => turned(value / bulk, from, to);
+        return [
+          ...(decades(room, place) ?? even(room, from * bulk, to * bulk, place)),
+          { value: bulk, at: place(bulk), text: `bulk ${bulk} ${unit}`, bulk: true },
+        ];
+      },
+      limits,
+    );
   });
   return {
     element: el("div", { class: "np-x-keys" }, ...bars.map(({ element }) => element)),
@@ -501,9 +549,46 @@ function key({ kind, halves }, explainer) {
 }
 
 /**
- * @typedef {{at: number, value: number, text: string, bulk?: boolean, besides?: boolean}} Tick Its share of the bar's
- *   length, its label, and whether it stands besides the regular ones.
+ * @typedef {{at: number, value: number, text: string, bulk?: boolean, besides?: boolean, end?: boolean,
+ *   inward?: "low" | "high" | null}} Tick Its share of the bar's length and its label, whether it stands besides the
+ *   regular ones or at an end, and which way an end's label runs from it where it cannot stand about it.
  */
+
+/** Whether a value is zero or, of either sign, one that a step is made of times a power of ten. @param {number} value */
+function plain(value) {
+  const size = Number(Math.abs(value).toPrecision(12));
+  if (size === 0) return true;
+  const mantissa = size / 10 ** Math.floor(Math.log10(size));
+  return ROUND.some((each) => Math.abs(mantissa - each) < 1e-9 * each);
+}
+
+/**
+ * The ticks at the ends of a bar that has none there. A round value stands about its tick or, failing that, beside it
+ * towards the middle; any other, and one that has room in neither way, is left out.
+ * @param {number} room @param {Tick[]} ticks @param {number[]} ends The values at the bar's two ends.
+ * @returns {Tick[]}
+ */
+function capped(room, ticks, ends) {
+  const labels = ticks
+    .filter(({ bulk, text }) => !bulk && text !== "")
+    .map(({ at, text }) => ({ at: at * room, text }));
+  return ends.flatMap((value, place) => {
+    if (ticks.some(({ at, bulk }) => !bulk && Math.abs(at - place) * room < 0.5)) return [];
+    const text = String(Number(value.toPrecision(3))).replace("-", "\u2212");
+    const half = width(text, LETTERS) / 2;
+    const tick = { at: place, value, text: "", end: true, inward: /** @type {Tick["inward"]} */ (null) };
+    const stands = /** @type {const} */ ([
+      [place * room, null],
+      [place === 0 ? half : room - half, place === 0 ? "low" : "high"],
+    ]);
+    for (const [middle, inward] of plain(value) ? stands : []) {
+      if (!fitting([...labels, { at: middle, text }], room)) continue;
+      labels.push({ at: middle, text });
+      return [{ ...tick, text, inward }];
+    }
+    return [tick];
+  });
+}
 
 /** The greatest round value up to a quarter of another, which a square-root scale has at half of its place or less. @param {number} value */
 function within(value) {

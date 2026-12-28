@@ -209,7 +209,8 @@
   content: "";
 }
 
-.np-x-stops > .np-x-named::before {
+.np-x-stops > .np-x-named::before,
+.np-x-stops > .np-x-end::before {
   height: 7px;
 }
 
@@ -653,6 +654,12 @@
   align-items: start;
 }
 
+.np-x-radius {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
 .np-x-height {
   align-self: start;
   min-width: 0;
@@ -812,6 +819,15 @@
   content: "";
 }
 
+/* A value at an end of the bar that cannot stand about its tick runs from it towards the middle. */
+.np-x-key > span > .np-x-low {
+  justify-content: flex-start;
+}
+
+.np-x-key > span > .np-x-high {
+  justify-content: flex-end;
+}
+
 /* The bulk's concentration stands above the bar, so that it takes no round value's place. */
 .np-x-key > span > .np-x-bulk {
   top: -29px;
@@ -913,15 +929,18 @@
 
 /* A tick at the end of the scale is drawn whole, and its label stands about it. */
 .np-x-profile svg,
-.np-x svg.np-x-height {
+.np-x svg.np-x-height,
+.np-x svg.np-x-radius {
   overflow: visible;
 }
 
-.np-x svg.np-x-height text {
+/* The maps' axes are lettered in their own units, so that both scales have one size at every width. */
+.np-x svg.np-x-height text,
+.np-x svg.np-x-radius text {
   font-size: 15px;
 }
 
-.np-x svg text.np-x-letter {
+.np-x svg .np-x-letter {
   font-style: italic;
 }
 

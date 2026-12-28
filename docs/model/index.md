@@ -26,7 +26,7 @@ Classical PNP-NS treats ions as points in a uniform solvent; ePNP-NS gives them 
     ---
 
     Verified scientific and technical background: electrokinetics theory, nanopore biology, ClyA
-    geometry and fixed charge, FEM discretisation notes, reference COMSOL settings, and documented
+    geometry and fixed charge, FEM discretisation notes, the settings of the reference model, and documented
     literature errata.
 
     [:octicons-arrow-right-24: Browse knowledge base](../_generated/model/knowledge/index.md)
@@ -41,7 +41,7 @@ original printed sources ([Willems et al. (2020)][willems2020];
 [Willems (2021)][willems2021thesis]) are documented with full arithmetic in the
 [errata note](../_generated/model/knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md)
 and in [§4.6 of the specification](../_generated/model/specification/04-physics.md#46-errata-in-the-source-material).
-Where printed sources and the reference COMSOL model report ([Willems (2020)][willems2020comsol])
+Where printed sources and the reference model report ([Willems (2020)][willems2020comsol])
 disagree, the model report governs. Full citations, DOIs, and BibTeX exports are collected in the
 [Bibliography](../reference/bibliography.md).
 

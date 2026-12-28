@@ -1163,6 +1163,28 @@ Decided under the delegation, all clear: SVG over an animated WebP, which takes 
 pixels of the page and blurs beyond them; no fade between states; the contour lines left out at this size; one curve alone; and the same picture
 on the documentation's front page.
 
+As built after round 3's marks ([review](../../design/reviews/2026-12-28-explainers.md)):
+
+- **The README's figure interpolates** (RUL-0.1127-26, which replaces "no fade between states" above). It rests 1 s at
+  each voltage and 2 s at each end, and moves in 0.6 s, so a loop takes 40.4 s. The next state's maps fade in over the
+  present ones, the marker moves along the drawn line, and the numbers and the values at the axes fade out and in. The
+  test reads the keyframes: it holds each state's numbers at full strength to that state's maps and marker, and each
+  blend to neighbours.
+- **Axes.** Every axis ends on a tick at both ends, and the selected point has its value on both axes of the curve.
+  `opened` of `axes.mjs` widens a range that the figure chooses to the next division of its labelled step; `_opened` of
+  `explainers.py` does it for the static figures, and `sweep.py` imports its parts. `radial` in `maps.mjs` and `_radii` in
+  `sweep.py` draw the maps' distance axis.
+- **Words.** COMSOL is named only where a reader needs it, and the front page's section is *Where to start*.
+- **Measured.** The moving drawings are 453 to 466 kB and the still ones 68 to 71 kB, about 25 kB and 5 kB more than
+  before. Stills at five times of the loop differ from Chromium's by 0.33 of 255 at most on average in Firefox and
+  WebKit, the drawing plays inside a picture in all three, and reduced motion shows the still picture in Chromium and
+  Firefox.
+
+Decided under the delegation, all clear: fading the numbers rather than counting them; easing in and out; the current
+axis's end on a division, unlabelled where it would collide; a colour bar's end value giving way to a regular one; a
+current of 1000 pA or more without a decimal beside the live curve; its voltage labels 28 px apart instead of 34; the
+distance axis labelled every 2 nm.
+
 ### Verification
 
 | Test | Tier | Identifiers | Object and oracle | Tolerance |

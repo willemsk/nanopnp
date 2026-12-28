@@ -22,8 +22,8 @@
 `nanopnp` is a Python package for simulating ion transport and electro-osmotic flow through
 biological nanopores. It implements the extended Poisson–Nernst–Planck / Navier–Stokes
 (**ePNP-NS**) framework of [Willems et al. (2020)][willems2020] (*Nanoscale* **12**, 16775–16795;
-[10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)), replacing a manual COMSOL Multiphysics
-workflow with an automated, reproducible open-source pipeline.
+[10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)), as an automated and reproducible
+open-source pipeline.
 
 Starting from a protein structure (PDB/mmCIF, optionally with an MD trajectory), an idealised pore
 geometry, or an external mesh, `nanopnp` solves the coupled electrostatics, ion transport, and fluid
@@ -51,10 +51,10 @@ browser and require neither Python nor an installation.
 </p>
 
 The ions, the electric potential and the flow of the water in ClyA, at each voltage of a sweep in
-0.15 M NaCl. The voltage is applied to the trans side, below the membrane, and the cis side above it
+0.15 M NaCl. The figure rests at each solved voltage and interpolates between them. The voltage is applied to the trans side, below the membrane, and the cis side above it
 is grounded. A negative current means that positive charge flows towards the trans side.
 **Illustration, not a prediction.** The equations were solved on a coarse mesh, once for each voltage
-shown. [Voltage and salt](https://nanopnp.readthedocs.io/en/latest/explore/voltage-and-salt/)
+at which the figure rests. [Voltage and salt](https://nanopnp.readthedocs.io/en/latest/explore/voltage-and-salt/)
 states the size of the mesh and its effect on the current.
 
 <table>
@@ -83,11 +83,11 @@ states the size of the mesh and its effect on the current.
   PNP-NS, PNP, Poisson, and Poisson–Boltzmann models are built in.
 - **Built-in numerical safeguards.** Two independent routes extract the ionic current and must agree
   before a result is accepted. Mesh quality, fixed-charge conservation, concentration positivity,
-  and steric packing limits are gated automatically so invalid runs fail loudly with a clear
-  diagnostic instead of returning a plausible wrong number.
-- **Reliable convergence at high salt and bias.** A warm-started continuation ladder steps smoothly
-  through salt concentration and applied voltage rather than relying on a fragile cold solve.
-- **Reproducible by design.** Every simulation is defined by a self-contained YAML case file.
+  and steric packing limits are checked automatically, so that an invalid run stops with a
+  diagnostic and returns no number.
+- **Convergence at high salt and voltage.** A warm-started continuation ladder raises the salt
+  concentration and the applied voltage in steps instead of solving from scratch.
+- **Reproducible runs.** Every simulation is defined by a self-contained YAML case file.
   Each pipeline stage caches its output under a content hash, and every run records a full
   provenance manifest (input hashes, library versions, mesh quality, solver settings, and any
   deviations from the validated model). `nanopnp reproduce` re-solves an archived run from scratch

@@ -1,7 +1,7 @@
 // The current over the longest axis, one line for each point of the axis before it, with the present state marked. It is
 // drawn at the width it has, so that its lettering keeps one size on every page.
-import { clear, regular, spacing } from "./axes.mjs";
-import { capital, el, measured, pA, svg, valued } from "./words.mjs";
+import { above, abreast, clear, ended, opened, regular, spacing } from "./axes.mjs";
+import { capital, el, measured, number, pA, svg, valued } from "./words.mjs";
 
 const WIDEST = 720;
 const NARROWEST = 280;
@@ -9,7 +9,7 @@ const NARROWEST = 280;
 const REACH = 12;
 const SAME = 3;
 /** The least room between two values of the current's axis, and the width of page under which the lettering is smaller, in pixels. */
-const APART = 34;
+const APART = 28;
 const SMALL = 480;
 /** How far from the end of a line its name stands, and an axis with its ticks from the ends of its labels, in pixels. */
 const NAME = 12;
@@ -81,15 +81,27 @@ export default function curve(explainer) {
     });
     const known = lines.flatMap((each) => each.points.flatMap(({ state }) => net(state) ?? []));
     const [left, right] = [Math.min(...xs), Math.max(...xs)];
-    const [low, high] = [Math.min(0, ...known), Math.max(0, ...known)];
-    const y = (/** @type {number} */ value) =>
-      room.top + ((high - value) / (high - low || 1)) * (height - room.top - room.bottom);
+    // The current's axis, in pA: its range takes in no current and ends on a tick at both ends.
+    const rise = height - room.top - room.bottom;
+    const amps = opened(
+      Math.min(0, ...known) * 1e12,
+      Math.max(0, ...known) * 1e12,
+      rise,
+      (values, per) => (values[1] - values[0]) * per >= APART,
+    );
+    const [low, high] = [amps.from * 1e-12, amps.to * 1e-12];
+    const y = (/** @type {number} */ value) => room.top + ((high - value) / (high - low)) * rise;
     const signed = (/** @type {number} */ value) => String(value).replace("-", "\u2212");
-    const amps = regular(low * 1e12, high * 1e12, (values) => y(values[0] * 1e-12) - y(values[1] * 1e-12) >= APART);
+    // Past a thousand the last digit would widen the margin of a phone's page for nothing to be read by.
+    const written = (/** @type {number} */ value) => number(value * 1e12, Math.abs(value) >= 1e-9 ? 0 : 1);
     /** @param {number} line */
     const named = (line) => (across < 0 ? "" : valued(explainer.axis(across), explainer.axis(across).values[line]));
     // A font wider than the page's own takes more room at each side.
-    room.left = Math.max(room.left, Math.ceil(TICKED + widest(amps.map(signed))));
+    room.left = Math.max(
+      room.left,
+      Math.ceil(TICKED + widest([amps.from, amps.to, ...amps.ticks].map(signed))),
+      Math.ceil(TICKED + widest(known.map(written), "np-x-chosen")),
+    );
     const names = lines.map(({ line }) => named(line));
     room.right = Math.max(room.right, Math.ceil(NAME + widest(names, "np-x-chosen")));
     if (document.fonts.status === "loading") document.fonts.ready.then(draw);
@@ -98,13 +110,14 @@ export default function curve(explainer) {
     // The names of the lines stand at their ends, moved apart where two ends meet.
     /** @type {Map<number, number>} */
     const labels = new Map();
-    let above = Number.NEGATIVE_INFINITY;
+    let taken = Number.NEGATIVE_INFINITY;
     for (const { line, points } of lines.toSorted((a, b) => end(b.points) - end(a.points))) {
-      above = Math.max(y(end(points)) + 5, above + 17);
-      labels.set(line, above);
+      taken = Math.max(y(end(points)) + 5, taken + 17);
+      labels.set(line, taken);
     }
     const chosen = across < 0 ? 0 : places[across];
     const now = explainer.state();
+    const present = now.current_A === null ? null : (net(now) ?? 0);
     spots = [];
     const [floor, side] = [height - room.bottom + 6, room.left - 8];
     /** The place of a value as the axis shows it. @param {number} value */
@@ -120,32 +133,56 @@ export default function curve(explainer) {
         ),
       spacing(shown),
     );
+    // The ends of an axis have their values where the round ones leave room, and the present state's value on each
+    // axis takes the place of any that it comes too near.
+    const under = (/** @type {number} */ value) => ({ value, at: along_x(value), text: signed(value) });
+    const beside = (/** @type {number} */ value) => ({ value, at: y(value * 1e-12), text: signed(value) });
+    const rounds = [volts.map(under), amps.ticks.map(beside)];
+    const extremes = [
+      [shown[0], shown[shown.length - 1]].filter((each) => !volts.includes(each)),
+      [amps.from, amps.to].filter((each) => !amps.ticks.includes(each)),
+    ];
+    const here = under(shown[places[along]]);
+    const across_x = [
+      ...rounds[0],
+      ...ended(rounds[0], extremes[0].map(under), (one, other) => abreast(one, other, size)),
+    ].filter((each) => abreast(each, here, size));
+    const up = [
+      ...rounds[1],
+      ...ended(rounds[1], extremes[1].map(beside), (one, other) => above(one, other, size)),
+    ].filter((each) => present === null || above(each, { at: y(present), text: "" }, size));
     drawing.replaceChildren(
       // No current and, where the axis passes through it, no voltage: what a curve is read against.
       svg("path", { class: "np-x-zero", d: `M${x(left)} ${y(0)}H${x(right)}` }),
       left < 0 && right > 0 ? svg("path", { class: "np-x-zero", d: `M${x(0)} ${y(low)}V${y(high)}` }) : "",
       svg("path", { class: "np-x-spine", d: `M${x(left)} ${floor}H${x(right)}M${side} ${y(low)}V${y(high)}` }),
-      // Each value of the sweep, and a longer tick with a label at each round one.
+      // Each value of the sweep and each division of the current, with a longer tick at each round one and at each end.
       ...shown.map((each) =>
         svg("path", { class: "np-x-tick", "data-solved": each, d: `M${along_x(each)} ${floor}v4` }),
       ),
-      ...volts.flatMap((each) => [
-        svg("path", { class: "np-x-tick", "data-x": each, d: `M${along_x(each)} ${floor}v7` }),
-        svg(
-          "text",
-          {
-            x: along_x(each),
-            y: floor + 21,
-            "text-anchor": "middle",
-            class: each === shown[places[along]] ? "np-x-chosen" : null,
-          },
-          signed(each),
-        ),
-      ]),
-      ...amps.flatMap((each) => [
+      ...volts.map((each) => svg("path", { class: "np-x-tick", "data-x": each, d: `M${along_x(each)} ${floor}v7` })),
+      ...extremes[0].map((each) =>
+        svg("path", { class: "np-x-tick", "data-end": each, d: `M${along_x(each)} ${floor}v7` }),
+      ),
+      ...amps.minor.map((each) =>
+        svg("path", { class: "np-x-tick", "data-part": each, d: `M${side} ${y(each * 1e-12)}h-4` }),
+      ),
+      ...amps.ticks.map((each) =>
         svg("path", { class: "np-x-tick", "data-y": each, d: `M${side} ${y(each * 1e-12)}h-7` }),
-        svg("text", { x: side - 10, y: y(each * 1e-12) + 5, "text-anchor": "end" }, signed(each)),
-      ]),
+      ),
+      ...extremes[1].map((each) =>
+        svg("path", { class: "np-x-tick", "data-end": each, d: `M${side} ${y(each * 1e-12)}h-7` }),
+      ),
+      ...across_x.map(({ at, text }) => svg("text", { x: at, y: floor + 21, "text-anchor": "middle" }, text)),
+      svg("text", { x: here.at, y: floor + 21, "text-anchor": "middle", class: "np-x-chosen" }, here.text),
+      ...up.map(({ at, text }) => svg("text", { x: side - 10, y: at + 5, "text-anchor": "end" }, text)),
+      present === null
+        ? ""
+        : svg(
+            "text",
+            { x: side - 10, y: y(present) + 5, "text-anchor": "end", class: "np-x-chosen" },
+            written(present),
+          ),
       svg("text", { x: 0, y: 14, class: "np-x-quiet" }, "Current, pA"),
       // The present line last, so that it lies on top.
       ...lines
@@ -206,12 +243,14 @@ export default function curve(explainer) {
         { x: (x(left) + x(right)) / 2, y: height - 4, "text-anchor": "middle", class: "np-x-quiet" },
         `${capital(axis.title)}${unit ? `, ${unit}` : ""}`,
       ),
-      now.current_A === null
+      // Dotted to each axis, where the present state's value stands.
+      present === null
         ? ""
         : svg("path", {
             class: "np-x-drop",
-            d: `M${x(xs[places[along]])} ${y(net(now) ?? 0) + 8}V${floor}`,
+            d: `M${x(xs[places[along]])} ${y(present) + 8}V${floor}M${x(xs[places[along]]) - 8} ${y(present)}H${side}`,
           }),
+      present === null ? "" : svg("path", { class: "np-x-tick np-x-here", d: `M${side} ${y(present)}h-7` }),
       svg("path", { class: "np-x-tick np-x-here", d: `M${x(xs[places[along]])} ${floor}v7` }),
     );
   };

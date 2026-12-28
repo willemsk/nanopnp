@@ -633,10 +633,13 @@ test.each([1440, 390])(
     // The margin that the site leaves at each side of a narrow page, in place of the browser's own.
     found.style.margin = "0 8px";
     const curve = found.querySelector(".np-x-curve") as HTMLElement;
+    // Drawn at its first width until its own is measured.
+    const drawnAt = () => curve.querySelector("svg")?.getAttribute("width");
+    await expect.poll(drawnAt).toBe(String(Math.round(Math.min(Math.max(curve.clientWidth, 280), 720))));
     await expect.poll(() => steps(ticks(curve, "x"))).toEqual([wide > 1000 ? 25 : 50]);
     expect(ticks(curve, "solved")).toEqual(volts.map((each) => Math.round(each * 1e3)));
     expect(ticks(curve, "x")[0]).toBe(-150);
-    expect(ticks(curve, "y")).toEqual([-1000, -500, 0, 500, 1000]);
+    expect(steps(ticks(curve, "y"))).toEqual([500]);
     // No current and no voltage.
     expect(curve.querySelectorAll(".np-x-zero").length).toBe(2);
     const frame = curve.getBoundingClientRect();
@@ -685,12 +688,14 @@ test("the maps' scale and colour bars have regular ticks, drawn as the axis is, 
   expect(bars.length).toBe(index.quantities.length - 1);
   for (const [at, each] of bars.entries()) {
     await expect.poll(() => ticks(each, "value").length).toBeGreaterThan(2);
-    expect(apart(boxes(each, "[data-value]"))).toBe(true);
-    expect(moved(each, "[data-value]")).toEqual([]);
+    expect(apart(boxes(each, "[data-value], [data-end]"))).toBe(true);
+    expect(moved(each, "[data-value], [data-end]")).toEqual([]);
     const bulk = each.querySelector(".np-x-bulk");
     const values = ticks(each, "value").slice(0, bulk ? -1 : undefined);
     if (at === 1) expect(values).toEqual([0.001, 0.01, 0.1, 1]);
     else expect(steps(values).length).toBe(1);
+    // An end that is no round value has its tick alone.
+    if (at === 1) expect(Array.from(each.querySelectorAll("[data-end]"), (end) => end.textContent)).toEqual(["", ""]);
     // The colour grows as the root of the speed, so a value besides the even ones stands in the lower half of its bar.
     const low = each.querySelector<HTMLElement>("[data-besides]");
     expect(low !== null).toBe(at === bars.length - 1);
