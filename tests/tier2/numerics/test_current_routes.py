@@ -16,12 +16,13 @@ import yaml
 from nanopnp import Case, Session
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.geometry.analyte import PoreWithAnalyte, SphereBody
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import CASE_SCHEMA
 from nanopnp.io.store import Store
 from nanopnp.mesh.ingest import deployed_mesh
-from nanopnp.mesh.primitives import mesh_cylinder_pore
+from nanopnp.mesh.primitives import mesh_cylinder_pore, mesh_pore_with_analyte
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics import nernst_planck, registry
 from nanopnp.physics.interface import ModelSolution
@@ -763,3 +764,39 @@ def test_ver130_beside_the_pores_body_the_indicator_is_the_reservoirs_own_value(
         middle = 0.5 * (lower_nm + upper_nm)
         assert psi(mesh(0.5, middle)) == pytest.approx(0.5, abs=0.1)
         assert psi(mesh(outside_r_nm, middle)) == pytest.approx(value, abs=1e-12)
+
+
+def test_ver130_beside_an_analyte_the_indicator_steps_across_the_ring_of_fluid() -> None:
+    # No fluid is on the axis there, though the section lies between the ends of the wall.
+    pore = CylinderPore(pore_radius_nm=3.0, membrane_thickness_nm=6.0, reservoir_radius_nm=9.0)
+    mesh = mesh_pore_with_analyte(PoreWithAnalyte(pore, SphereBody(radius_nm=1.5)), maxh_nm=1.0)
+    ring = {"lower_nm": -0.3, "upper_nm": 0.3}
+    found = lumen_indicator(fluid_elements(mesh), **ring)
+    whole = axial_indicator(mesh, **ring)
+    assert np.max(np.abs(found.vec.FV().NumPy() - whole.vec.FV().NumPy())) < 1e-9
+
+
+def test_ver130_a_terms_current_keeps_its_name_whatever_is_in_force(
+    extended: ModelSolution,
+) -> None:
+    # A package's term that this state lacks has the name of the built-in part, and a page that
+    # offers it names both by the model's whole list.
+    clash = KernelTerm(
+        "Diffusion",
+        "PHY-04",
+        Term("Diffusion", "PHY-04", "+ 0", joins="Nernst\N{EN DASH}Planck"),
+        drift=nernst_planck.migration_drift,
+    )
+    measures = AXISYMMETRIC.at_order(extended.model.order)
+    space = axial_indicator(
+        extended.space.mesh, lower_nm=-0.6, upper_nm=0.6, order=extended.model.order
+    ).space
+    with registry.TERMS.scoped():
+        registry.TERMS.register(clash.name, clash)
+        for terms in qoi.term_loads(extended, measures, space).loads.values():
+            assert set(terms) == {
+                "Nernst\N{EN DASH}Planck",
+                "Migration",
+                "Steric flux",
+                "Advection",
+            }

@@ -115,8 +115,9 @@ class FluidElements:
         Each mesh vertex's height.
     vertices, edges
         Which vertices, and which edges, each fluid element has: one row an element.
-    on_axis, on_cis, on_trans
-        Whether each vertex is on that boundary.
+    inner, on_cis, on_trans
+        Whether each vertex is on the lumen's inner edge, which is the axis and the surface of an
+        analyte on it, on the cis boundary and on the trans one.
     wall_nm
         The lowest and the highest point of the pore's wall.
     """
@@ -127,7 +128,7 @@ class FluidElements:
     z_nm: np.ndarray
     vertices: csr_array
     edges: csr_array
-    on_axis: np.ndarray
+    inner: np.ndarray
     on_cis: np.ndarray
     on_trans: np.ndarray
     wall_nm: tuple[float, float]
@@ -141,13 +142,15 @@ def fluid_elements(
     cis: str = "cis",
     trans: str = "trans",
     wall: str = "wall",
+    analyte: str = "analyte",
 ) -> FluidElements:
     """Read the fluid's elements, which :func:`lumen_indicator` steps an indicator over.
 
     Raises
     ------
     IndicatorError
-        If the mesh has no boundary of one of the four names.
+        If the mesh has no axis, cis, trans or wall boundary of the name given. It may have no
+        analyte.
     """
     import numpy as np
     from scipy.sparse import csr_array
@@ -181,7 +184,7 @@ def fluid_elements(
         z_nm=z_nm,
         vertices=incidence([vertices for _, vertices, _ in held], mesh.nv),
         edges=incidence([edges for _, _, edges in held], mesh.nedge),
-        on_axis=on(axis),
+        inner=on(axis) | on(analyte) if has_boundary(mesh, analyte) else on(axis),
         on_cis=on(cis),
         on_trans=on(trans),
         wall_nm=(float(walled.min()), float(walled.max())),
@@ -206,10 +209,10 @@ def lumen_indicator(
 ) -> GridFunction:
     """Return the indicator psi that steps from 0 to 1 across a band of the pore's lumen alone.
 
-    The fluid that meets the band and joins the axis inside it is the lumen's slice, on which psi
-    is the step of :func:`axial_indicator`. On the rest of the fluid psi is 1 where that joins the
-    cis reservoir and 0 where it joins the trans one, at the band's own height too, so that the
-    band may lie beyond the membrane, beside the pore's body.
+    The fluid that meets the band and joins the axis inside it, or the surface of an analyte on the
+    axis, is the lumen's slice, on which psi is the step of :func:`axial_indicator`. On the rest of
+    the fluid psi is 1 where that joins the cis reservoir and 0 where it joins the trans one, at
+    the band's own height too, so that the band may lie beyond the membrane, beside the pore's body.
 
     Raises
     ------
@@ -234,9 +237,9 @@ def lumen_indicator(
     meets = (heights.min(axis=1) < upper_nm) & (heights.max(axis=1) > lower_nm)
     # Two elements that share a corner alone can have the wall between them, as at a mouth's rim.
     strips = _groups(elements.edges, meets)
-    axial = strips[meets & elements.on_axis[corners].any(axis=1)]
+    axial = strips[meets & elements.inner[corners].any(axis=1)]
     if axial.size == 0:
-        raise refusal("No fluid at that height is on the axis.")
+        raise refusal("No fluid at that height is on the axis or beside an analyte.")
     slice_ = np.isin(strips, axial)
     within_slice = np.unique(corners[slice_])
     if (elements.on_cis | elements.on_trans)[within_slice].any():

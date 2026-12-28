@@ -8,15 +8,16 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
 
-from nanopnp.core.errors import InvalidValueError
-from nanopnp.io.switches import governing
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import listed as in_words
+from nanopnp.io.switches import governing, switch_at
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL
 from nanopnp.materials.models import applied_parts
 from nanopnp.physics.coupled import applies_force
 from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.kernel import part_names
-from nanopnp.physics.registry import TERMS_PATH, Control, case_model, controls
-from nanopnp.physics.terms import CORRECTED, Term, Written, written
+from nanopnp.physics.registry import TERMS_PATH, Control, case_model, controls, every_term
+from nanopnp.physics.terms import CORRECTED, FORCES, Term, Written, written
 
 if TYPE_CHECKING:
     from nanopnp.io.resolved import ResolvedCase
@@ -36,6 +37,8 @@ _ROOMY_LINE = r" \\[1.3em] &\qquad "
 """A new line of an equation, with room for the names below the first and above the second."""
 _HELD = "The model can switch it. Here it stays as it is in the base case."
 _ONE_SETTING = "This model takes it at one setting alone."
+_IN_TEXT = {"\\": r"\textbackslash{}", "^": r"\textasciicircum{}", "~": r"\textasciitilde{}"}
+"""What LaTeX writes in text for a character that a backslash before it does not make plain."""
 
 Kind = Literal["switch", "factor", "held", "fixed"]
 
@@ -143,7 +146,7 @@ def _part(identifier: str, text: str) -> str:
 
 def _named(mark: Mark) -> str:
     # The space on each side keeps two short names that stand together apart.
-    label = re.sub(r"([#$%&_{}])", r"\\\1", mark.label)
+    label = re.sub(r"[#$%&_{}\\^~]", lambda each: _IN_TEXT.get(each[0], rf"\{each[0]}"), mark.label)
     return rf"\htmlData{{name={mark.id}}}{{\;\text{{{label}}}\;}}"
 
 
@@ -248,12 +251,55 @@ def _shown(
     values = model.switch_values()
     if any(
         not values.get(record.name, record.default) and record.path not in offered
-        for record in governing(term.name)
+        for record in (*governing(term.name), *filter(None, map(switch_at, control.needs)))
     ):
         return False
     if control.by == "correction":
         return model.steric or control.path in offered
     return term.name in listed or term.name in terms
+
+
+def _known(control: Control, admitted: Mapping[str, tuple[bool, ...]]) -> tuple[str, ...]:
+    # The paths that switch the term, at both of whose settings the model can be solved.
+    if not control.fits:
+        return ()
+    records = [
+        *governing(control.term.name),
+        *filter(None, map(switch_at, (control.path or "", *control.needs))),
+    ]
+    paths = [each.path for each in records if set(admitted.get(each.name, ())) == {True, False}]
+    own = [control.path] if control.by in ("correction", "list") and control.path else []
+    return (*paths, *own)
+
+
+def _check_offered(
+    resolved: ResolvedCase,
+    model: CoupledModel,
+    every: Collection[Control],
+    offered: Collection[str] | None,
+    terms: Collection[str],
+) -> None:
+    # A name passed over here would leave its part on the page with no button and no reason.
+    def refuse(given: Collection[str], known: Iterable[str], what: str) -> None:
+        choices = tuple(dict.fromkeys(known))
+        unknown = [each for each in given if each not in choices]
+        if unknown:
+            raise UnknownNameError(
+                f"No part of the equations of {resolved.model} is switched by {what} "
+                f"{in_words(unknown)}. The choices are {in_words(choices)}.",
+                case_paths=(TERMS_PATH,) if given is terms else unknown,
+            )
+
+    paths = [path for each in every for path in _known(each, resolved.declaration.switches)]
+    for name in CORRECTED:
+        fitted = applied_parts(
+            getattr(model.electrolyte.switches, name).model,
+            name,  # type: ignore[arg-type]
+        )
+        paths += [f"{_CORRECTIONS}.{name}.{part}" for part in _FACTORS if part in fitted]
+    refuse(offered or (), paths, "the path")
+    named = [each.term.name for each in every if each.fits and each.by == "list"]
+    refuse(terms, named, "listing the term")
 
 
 def _marked(term: Term, mark: Mark, factors: _Factors) -> Term:
@@ -270,7 +316,7 @@ def _marked(term: Term, mark: Mark, factors: _Factors) -> Term:
         return f"{lead}{body}{tail}"
 
     defines = tuple(_part(mark.id, text(each)) for each in term.defines)
-    if term.joins is not None:
+    if term.joins is not None and mark.place != "title":
         return replace(term, equation=braced(term.equation), defines=defines)
     if term.own:
         equation = term.equation.replace(term.own, braced(term.own))
@@ -318,6 +364,8 @@ def switchable(
     ------
     InvalidValueError
         The case's model is not a coupled one.
+    UnknownNameError
+        A path or a term offered switches no part of the model's equations.
     """
     model = case_model(resolved)
     if not isinstance(model, CoupledModel):
@@ -327,22 +375,25 @@ def switchable(
             case_paths=("physics.model",),
         )
     listed = {term.name for term in resolved.declaration.kernel_terms}
-    shown = [
-        control
-        for control in controls(resolved.model)
-        if _shown(control, model, listed, paths, terms)
-    ]
+    known = controls(resolved.model)
+    _check_offered(resolved, model, known, paths, terms)
+    shown = [control for control in known if _shown(control, model, listed, paths, terms)]
     factors = _factor_marks(model, paths)
     constant = [name for name in CORRECTED if name not in factors.marks]
     marks = _marks_of(shown, model, resolved, paths, terms, factors)
 
-    every = [control.term.display for control in controls(resolved.model) if control.term.display]
-    heads = _heads([term for term in every if term.name in marks])
+    every = [control.term.display for control in known if control.term.display]
+    forces = [control.term.name for control in shown if applies_force(control.term)]
+    if any(marks[name].kind == "switch" for name in forces):
+        what = "each of these forces" if len(forces) > 1 else "this force"
+        said = f"The solve applies {what} here while it is switched on: {in_words(forces)}."
+        every = [replace(term, note=term.note.replace(FORCES, said)) for term in every]
+    alone = _alone([term for term in every if term.name in marks])
     drawn = []
     for term in every:
-        if term.name in heads:
+        if term.name in alone:
             marks[term.name] = replace(marks[term.name], place="title")
-        elif term.name in marks:
+        if term.name in marks:
             term = _marked(term, marks[term.name], factors)
         drawn.append(term)
     texts = written(
@@ -350,27 +401,28 @@ def switchable(
         lambda term: term.name in marks,
         constant=constant,
         driver="ionic_strength" if model.electrolyte.driver == "ionic_strength" else "average",
-        forces=[control.term.name for control in shown if applies_force(control.term)],
+        forces=forces,
     )
     lines = [_lines(item, marks.get(item.declared.name), factors) for item in texts]
     found = {mark.id: mark for mark in marks.values()}
+    # A part that adds nothing with a property held constant is in no equation, and holds nothing.
+    standing = {each for line in lines for each in _reached(line)}
     for each in factors.marks.values():
-        found |= {
-            mark.id: replace(mark, within=tuple(factors.holders.get(mark.id, ()))) for mark in each
-        }
+        for mark in each:
+            within = [part for part in factors.holders.get(mark.id, ()) if part in standing]
+            found[mark.id] = replace(mark, within=tuple(within))
     return tuple(_finished(line, found) for line in lines)
 
 
-def _heads(records: Iterable[Term]) -> set[str]:
-    # The first part of each host that is not shown, which stands for the host in the equation
-    # that the two still write.
-    held = list(records)
-    names = {record.name for record in held}
-    first: dict[str, str] = {}
-    for record in held:
+def _alone(records: Collection[Term]) -> set[str]:
+    # Each part that joins a host that is not shown and has no other part: it is the whole of the
+    # equation that the two still write.
+    names = {record.name for record in records}
+    parts: dict[str, list[str]] = {}
+    for record in records:
         if record.joins is not None and record.joins not in names:
-            first.setdefault(record.joins, record.name)
-    return set(first.values())
+            parts.setdefault(record.joins, []).append(record.name)
+    return {each[0] for each in parts.values() if len(each) == 1}
 
 
 def _marks_of(
@@ -381,7 +433,7 @@ def _marks_of(
     terms: Collection[str],
     factors: _Factors,
 ) -> dict[str, Mark]:
-    names = part_names([control.term for control in shown])
+    names = part_names(every_term(resolved.model, [control.term for control in shown]))
     taken = {mark.id for each in factors.marks.values() for mark in each}
     marks: dict[str, Mark] = {}
     for control in shown:
@@ -394,8 +446,11 @@ def _marks_of(
     return marks
 
 
-def _finished(line: SwitchableEquation, marks: Mapping[str, Mark]) -> SwitchableEquation:
-    # The equation's own marks, in the order in which its text reaches them, and what they need.
+def _reached(line: SwitchableEquation) -> tuple[str, ...]:
+    # The ids of the marks of an equation, in the order in which its text reaches them.
     text = " ".join((line.equation, *line.defines))
-    order = dict.fromkeys(re.findall(r"\\htmlData\{(?:part|name)=([^}]*)\}", text))
-    return replace(line, marks=tuple(marks[each] for each in order))
+    return tuple(dict.fromkeys(re.findall(r"\\htmlData\{(?:part|name)=([^}]*)\}", text)))
+
+
+def _finished(line: SwitchableEquation, marks: Mapping[str, Mark]) -> SwitchableEquation:
+    return replace(line, marks=tuple(marks[each] for each in _reached(line)))
