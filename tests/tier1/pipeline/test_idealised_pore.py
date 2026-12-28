@@ -16,7 +16,7 @@ from tests import TESTS
 GOLDEN = TESTS / "tier2" / "data" / "number_stability.json"
 
 CASE: dict[str, object] = {
-    "schema": "nanopnp/case/v0.8",
+    "schema": "nanopnp/case/v0.10",
     "name": "idealised",
     "geometry": {
         "pore": {"shape": "cylinder", "radius_nm": 2.0},

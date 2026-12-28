@@ -25,7 +25,7 @@ from nanopnp.pipeline.case import loads_case, resolve
 from tests import REPOSITORY
 
 MINIMAL = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: minimal
 inputs: {mesh: {path: pore.vol, format: vol}}
 electrolyte:

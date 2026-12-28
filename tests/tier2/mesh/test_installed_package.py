@@ -44,7 +44,7 @@ FACTOR = 1.5
 ADDED_TERM = "Extra migration"
 
 CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: {model}
 inputs:
   mesh: {{path: {mesh}, format: msh41, groups: {{default: interface}}}}
@@ -248,7 +248,7 @@ CIS_RADIUS_NM = 3.0
 
 # VER-94: VER-85's case on a cone the package draws, with no mesh supplied.
 CONE_CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: {shape}
 geometry:
   pore: {{shape: {shape}, trans_radius_nm: {trans}, cis_radius_nm: {cis}}}
@@ -279,7 +279,7 @@ outputs: [current]
 RING_CHARGE_E = -2.0
 
 RING_CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: fixture-ring
 inputs:
   charge:

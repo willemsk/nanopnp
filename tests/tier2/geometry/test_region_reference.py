@@ -40,7 +40,7 @@ EDGE_COUNTS = {
 }
 
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: fixture-{concentration}
 inputs:
   profile: {{path: {path}}}

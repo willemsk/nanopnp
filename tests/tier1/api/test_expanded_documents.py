@@ -28,7 +28,7 @@ NO_SWITCH = "steric: !!bool maybe"
 
 
 def _case(path: Path, text: str) -> object:
-    path.write_text(f"schema: nanopnp/case/v0.8\n{text}\n", "utf-8")
+    path.write_text(f"schema: nanopnp/case/v0.10\n{text}\n", "utf-8")
     return Case.load(path)
 
 

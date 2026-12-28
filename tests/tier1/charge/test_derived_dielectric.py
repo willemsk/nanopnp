@@ -38,7 +38,7 @@ DELTA_NM = 0.15
 TOLERANCE = 4e-3
 
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: chi
 inputs:
   profile: {{path: {path}}}

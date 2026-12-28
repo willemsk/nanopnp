@@ -411,7 +411,7 @@ def test_ver127_one_term_may_come_singly_and_in_a_variant_in_either_order(
 
 
 PNP_CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: interface
 inputs:
   mesh: {path: absent.msh, format: msh41}
@@ -840,7 +840,7 @@ def test_qr08_a_moved_extension_excuses_only_the_hashes_its_record_keys(
 # -- a library counter that moved a key (REV-p1033-1) --------------------------
 
 CHANNEL_CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: channel
 structure:
   source: {{path: '{path}'}}

@@ -54,7 +54,7 @@ ARC_DOMAINS = {"cis": "electrolyte", "trans": "electrolyte", "membrane_outer": "
 
 
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: coarse
 inputs:
   profile: {{path: {path}}}

@@ -161,7 +161,7 @@ To bypass stages 1–4 and start directly from an existing pore profile (such as
 or the reference ClyA outline), use `inputs.profile`:
 
 ```yaml
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: from-profile
 inputs:
   profile: {path: contour.profile.yaml}

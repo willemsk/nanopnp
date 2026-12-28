@@ -23,7 +23,7 @@ specification.
 
     ---
 
-    Structure of `nanopnp/case/v0.8` YAML files, sections, model composition, and dotted paths.
+    Structure of `nanopnp/case/v0.10` YAML files, sections, model composition, and dotted paths.
 
 -   :material-play-box-outline:{ .lg .middle } **[Running and exit codes](running.md)**
 

@@ -1,4 +1,4 @@
-"""VER-43 — the one walk over ``nanopnp/case/v0.8``, and what is built on it."""
+"""VER-43 — the one walk over ``nanopnp/case/v0.10``, and what is built on it."""
 
 from __future__ import annotations
 

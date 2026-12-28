@@ -206,8 +206,6 @@ def test_ver133_an_earlier_documents_list_of_terms_reads_as_naming_migration_too
     listed = _without("epnp-ns", "Advection")
     before = [name for name in listed if name != MIGRATION]
     today = _text("epnp-ns", listed)
-    assert CASE_SCHEMA in today or "nanopnp/case/v0.8" in today
-    today = today.replace("nanopnp/case/v0.8", CASE_SCHEMA)
     earlier = _text("epnp-ns", before).replace(CASE_SCHEMA, "nanopnp/case/v0.8")
     assert loads_case(earlier).model_dump() == loads_case(today).model_dump()
     assert loads_case(earlier).physics.terms == listed

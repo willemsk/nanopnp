@@ -203,7 +203,7 @@ CORRECTED_PORE = CylinderPore(
 )
 
 CORRECTED_CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: corrected-routes
 inputs:
   mesh: {{path: {path}, format: vol, groups: {{default: interface}}}}

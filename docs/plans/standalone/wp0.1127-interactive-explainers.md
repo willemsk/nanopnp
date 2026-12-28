@@ -28,7 +28,7 @@ whether a new one is needed. No new dependency is added.
 against that. The pinned results may lag behind the program; the label and the check show it. About a third of the
 combinations fail a check, and the page says so. Every case file's own identity moves once, and no stored number does.
 
-**Your call.** Nothing is open. You delegated the remaining choices; the plan lists nine with their reasons, and you
+**Your call.** Nothing is open. You delegated the remaining choices; the plan lists ten with their reasons, and you
 can change any before the final merge.
 
 ## The request
@@ -104,11 +104,12 @@ and none is a ruling. The first option is the one chosen.
 | Q2 | Where is the pinned set computed? | **As a second job of `.github/workflows/trial-fixture.yml`, chosen by an input**; in a workflow of its own; on the session's machine | The file is on `main`, starts by hand alone and has its actions locked, so the job runs from the package's branch and nothing merges early. A file of its own needs `gh actions-lock` from the author and part 3 on `main` first; its clearer name would be worth those two touches if a third kind of data came. The session's machine is ruled out by RUL-0.1127-11 |
 | Q3 | What do the pages hold until the author has started that job? | **The trial's states, in an index marked `trial`, which no ready pull request can carry**; nothing, and part 5 waits | The pages, their figures and their checks are then built and reviewed before the computation, and VER-132 (i) keeps a trial out of `main`. It would change if the trial's states could not show a page's layout |
 | Q4 | May a section's current be read in the lumen beyond the membrane, when RUL-8.24-2 offers it between the membrane's faces alone? | **Yes, inside the library for the exporter alone**: `post/sections.py` can do it, and no public function, command or screen offers it; everywhere, the workbench included; no | RUL-8.24-2 kept to the faces because only there was the number exact. An indicator that steps in the lumen alone is exact too, so the reason is met. What the ruling offers a user does not change: `RunResult`, `RunData` and `Project.results.section_currents` still refuse a section at or beyond a face. Offering it there is the author's (*Out of scope*). ClyA's lumen is 14.2 nm long and the membrane spans 2.8 nm of it. It would change if VER-130 (c) failed |
-| Q5 | Which voltages and salts does the second page hold? | **13 voltages, −150 to +150 mV in steps of 25, at 0.05, 0.15, 0.5 and 1 M**; fewer voltages; up to 3 M | They are the draft's 52 states, inside the range of the corrections' fits. One mesh serves every salt, sized at the highest, and 3 M would shrink its wall elements to about 0.6 of those for 1 M (λ_D 0.18 nm against 0.30). A salt whose full model is refused at ±150 mV in item 5 is replaced by the next one inward |
+| Q5 | Which voltages and salts does the second page hold? | **13 voltages, −150 to +150 mV in steps of 25, at 0.05, 0.15, 0.5 and 1 M**; fewer voltages; up to 3 M | They are the draft's 52 states, inside the range of the corrections' fits. One mesh serves every salt, because the wall's element is the smaller of 0.05 nm and λ_D/5, and 0.05 nm is the smaller up to about 1.4 M. 3 M needs 0.035 nm, so a mesh of its own. A salt whose full model is refused at ±150 mV in item 5 is replaced by the next one inward |
 | Q6 | What follows if the default mesh reverses the order of two switches (*Open questions*)? | **The pinned set moves to `size_scale` 2, checked once more by the same rule; if the order still reverses, the page ranks no switch and shows shares without comparing them**; stop until the author has decided | Ruling 1's intent is a number that does not mislead. Either way the report to the author opens with it |
 | Q7 | Who judges the hues and the screens? | **The session, by the contrast and separation checks of `/np-gui` and the `gui-reviewer`, with one digest published for the author**; wait for the author's marks | A mark that the author makes before the final merge is taken in; none is waited for. It would change at the author's first word on a screen |
 | Q8 | What does Read the Docs do when it cannot fetch the maps? | **It fails, and the last good site stays up**; it publishes pages that say the maps are missing | A reader of the published site then never meets a page without its maps. A build on a developer's machine still says that they are missing |
-| Q9 | What does the second page's label say of the default mesh? | **How far it moves the full model at 0.15 M and ±150 mV, and the label names those two points**; the same at each of the four salts; nothing | Ruling 1 asks for the label on every page, and the mesh of the second is its own, so the first page's check does not cover it. Two solves on a mesh that is made anyway give it. At the other salts the default mesh is another mesh each, the finest at 1 M. It would change if a solve at 1 M on that salt's own default mesh moved the current much more |
+| Q9 | What does the second page's label say of the default mesh? | **How far it moves the full model at 0.15 M and ±150 mV, and the label names those two points**; the same at each of the four salts; nothing | Ruling 1 asks for the label on every page, and an index stands alone. Two solves on a mesh that is made anyway give it. The default mesh is the same at all four salts (Q10), but the double layer is thinnest at 1 M. It would change if the default mesh moved the current much more there, which item 5 solves at ±150 mV |
+| Q10 | Does the second page have a base and a mesh of its own? | **No, both studies share `clya.case.yaml` and its mesh**; a second base that sets `numerics.mesh.wall_for_concentration_M` to 1 M | Found in item 5: that key gives the same mesh, file for file, because 0.05 nm bounds the wall's element at both salts (Q5). A second base would then be a second name for one case. It would change with a salt above 1.4 M |
 
 ## Scope
 
@@ -371,6 +372,9 @@ Checked at `7c4298e`. Lines marked ◆ correct or add to the draft.
   - ◆ In `written`, a host whose text holds a constant property loses its note. With the drift gone from the host, `pnp`
     under a constant mobility alone would keep the note it loses today. The three models' equations were written by a
     throwaway version of the split in 48 settings: every equation equals today's, and that note was the one difference.
+- **Q5, Q10, found in item 5:** `mesh/sizing.py` `debye_wall_nm` takes the smaller of 0.05 nm and λ_D/5. At 25 °C the
+  program's λ_D is 1.357, 0.784, 0.429 and 0.303 nm at 0.05, 0.15, 0.5 and 1 M, so the wall's element is 0.05 nm at
+  each, and 0.0496 nm at 1.5 M. The mesh with `wall_for_concentration_M: 1.0` has the content hash of the one without.
 - **D12:** `physics/registry.py` `_control` gives an essential term `fixed` and the reason quoted in D12.
   `physics/stabilisation.py` reads `D_i` from the coefficients and not from the terms in force, which stays right only
   while diffusion is always assembled.
@@ -493,10 +497,8 @@ page: [equations, currents, shares, maps]
 ```
 
 The base, `docs/explainers/clya.case.yaml`, is example 07's `2wcd.case.yaml` with `numerics.continuation: none`, which
-every switch away from its default needs. *Voltage and salt* has no switches, the 13 voltages and four salts of Q5 as
-its axes, and `numerics.mesh.wall_for_concentration_M: 1.0` in its base, `clya-salts.case.yaml`, so that one mesh serves
-every salt. Its `mesh_check` sets that key to null and `size_scale` to 1.0, `of` the two points at 0.15 M and ±150 mV
-(Q9). The compiler drops a switch whose need is off, folds a factor whose every part in `within` is off, applies the
+every switch away from its default needs. *Voltage and salt* has the same base, no switches, and the 13 voltages and four salts of Q5 as
+its axes (Q10). Its `mesh_check` sets `size_scale` to 1.0, `of` the two points at 0.15 M and ±150 mV (Q9). The compiler drops a switch whose need is off, folds a factor whose every part in `within` is off, applies the
 claims, checks each state left with `io/switches.py` `conflicts`, puts all terms controlled by `physics.terms` on one
 axis, since they share one path, and writes one sweep for each setting of the switches that are barriers, that change
 `states:` or that others need, over the product of the rest. A claim's sample is one list of points. A study over its
@@ -509,7 +511,7 @@ it directly. `validation/explainers.py` `pinned(base, mesh, pqr)` returns the ca
 small study has, gives no PQR file and sets no wall charge. Any other key that the program refuses beside the two inputs
 stops `prepare`, which names it. A mesh check is a second mesh, never a key of the pinned case: `prepare` lays
 `mesh_check.set` over the base, makes that mesh and exports it too, and the check's job solves the same pinned case on
-it. Three meshes are pinned, since both studies' checks take the default mesh at 0.15 M. `prepare` refuses a check whose
+it. Two meshes are pinned, the base's and the default one, and both studies use both (Q10). `prepare` refuses a check whose
 mesh has the content hash of the study's own, `export` refuses one whose runs' manifests name the mesh of the states
 they are compared with, and an index holds both hashes and does not read where they are equal. The trial's index holds
 the points of a mesh check that item 5 solved, and says which.
@@ -539,7 +541,7 @@ rest.
 1. **A computation, by hand.** `trial-fixture.yml` gains the choice input `what`, `trial-fixture` by default, which
    leaves today's job as it is, or `explainers`. `workflow_dispatch` stays its only trigger, and its concurrency group
    is the input's value. The job `explainers-prepare` prepares 2WCD as `docs/scripts/_figures/make_data.py` does,
-   exports each base's mesh, each mesh check's mesh and the PQR file, uploads both under their digests, and prints the
+   exports the base's mesh, the mesh checks' mesh and the PQR file, uploads both under their digests, and prints the
    jobs' list, `explainers.py plan --jobs`, as an output. The job `explainers` runs once for each entry of that list (a
    study at one point of its slow axis, or a mesh check), with a limit of 350 minutes and the SIMD cap: it fetches the
    pinned files by digest, writes the pinned case, sweeps with four workers, exports, and uploads its archive of maps
@@ -646,15 +648,15 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   `tests/tier1/gui/{test_gui_physics_side,test_gui_answers}.py`, `tests/gui/suites/test_gui_physics.py` and
   `web/tests/suites/physics.test.ts` pass, the three files that pin a case's hash recorded again once. **Executor:**
   main
-- [ ] 4. The sweep of identifiers over the shipped cases, the guide and the tests, and
+- [x] 4. The sweep of identifiers over the shipped cases, the guide and the tests, and
   `docs/assets/figures/entry-points-*` drawn again by `uv run docs/scripts/figures.py` (D11); done when each edited test
   file and `uv run just docs` pass. **Executor:** `general-purpose` on Sonnet at high effort
-- [ ] 5. The trial, handed back as a `RUN`: 72 solves by ordinary sweeps on the prototype's mesh, under half an hour on
-  four workers, then five on the default mesh at −150 mV (the full model, the classical one, and the full model without
-  the mobility's salt factor, the diffusivity's wall factor and the steric flux in turn), and the full model at the four
-  salts of Q5 at ±150 mV. These last eight use the second page's mesh, the base with
-  `numerics.mesh.wall_for_concentration_M: 1.0`, at every salt, never the prototype's, which is sized for 0.15 M: a salt
-  is dropped only if it is refused on the mesh that the page would use. Record the times, and settle the switches, the
+- [ ] 5. The trial, handed back as a `RUN`: 97 solves by ordinary sweeps on the prototype's mesh, which are the 72 of
+  *Open questions*, the 16 refused states again without log variables, since the prototype's record of them is not in
+  the repository, the full model without the diffusivity's wall factor, and the full model at the four salts of Q5 at
+  ±150 mV. Then nine on the default mesh: five at −150 mV (the full model, the classical one, and the full model without
+  the mobility's salt factor, the diffusivity's wall factor and the steric flux in turn), and the full model at 0.15 and
+  1 M at ±150 mV (Q9). A point that two sweeps share is solved once. Record the times, and settle the switches, the
   claim and the `states:` block by the rules under *Open questions*. Its sweeps and store stay in
   `$(git rev-parse --git-common-dir)/wp0.1127/`, for item 20; done when its numbers stand in this plan. **Executor:**
   main
@@ -681,7 +683,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   `.gitattributes`, the step in `ci.yml`'s `docs` job and the amended NOTE of §2.6 (D5, D6, D15); done when
   `tests/tier1/validation/test_explainers.py` and `uv run just docs` pass. **Executor:** main
 - [ ] 14. The input and the two jobs in `.github/workflows/trial-fixture.yml`, naming no action beyond the two that its
-  entry in `actions.lock` holds, the two studies and their two bases in `docs/explainers/`, and the amended §8.4.1 (D1,
+  entry in `actions.lock` holds, the two studies and their base in `docs/explainers/`, and the amended §8.4.1 (D1,
   D5, D15, Q2, Q5); done when `tests/tier1/validation/test_explainers.py` passes over the workflow's triggers and both
   studies' plans, and the code and review say so for the rest. **Executor:** main
 - [ ] 15. Close part 3 (D9); done when it lands and its pull request is open, and the hand-back asks the main session to

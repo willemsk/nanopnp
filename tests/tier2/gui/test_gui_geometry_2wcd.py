@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 # VER-53, VER-55
 CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: 2wcd-geometry
 structure:
   source: {{path: {pdb}}}

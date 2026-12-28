@@ -12,7 +12,7 @@ the implementation and cited literature.
 
     ---
 
-    Complete `nanopnp/case/v0.8` schema: every field, type, default, accepted values, and validated
+    Complete `nanopnp/case/v0.10` schema: every field, type, default, accepted values, and validated
     default.
 
 -   :material-grid-large:{ .lg .middle } **[Field document](../_generated/reference/field-document.md)**

@@ -24,7 +24,7 @@ from nanopnp.sweep.run import MEMBERS_DIRNAME, THREAD_VARIABLES, MemberResult, p
 from tests.tier1.sweep.test_forecast import _plan as small_plan
 
 BASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: base
 inputs:
   mesh: {{path: {mesh}, format: vol, groups: {{default: interface}}}}

@@ -76,7 +76,7 @@ def case_text(
     numerics: str = "{continuation: none}",
 ) -> str:
     return f"""
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: ingest-probe
 inputs:
   mesh: {{path: {mesh_path}, format: gmsh, groups: {groups}}}

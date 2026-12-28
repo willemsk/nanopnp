@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 def _case(tmp_path: Path, pdb: Path) -> Path:
     path = tmp_path / "2wcd.case.yaml"
     path.write_text(
-        "schema: nanopnp/case/v0.8\n"
+        "schema: nanopnp/case/v0.10\n"
         "name: 2wcd-density\n"
         "structure:\n"
         f"  source: {{path: {pdb}}}\n"
@@ -121,7 +121,7 @@ print(json.dumps({
 
 
 _CONTOUR_CASE = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: 2wcd-polar-{atoms}-{tag}
 structure:
   source: {{path: {pdb}}}

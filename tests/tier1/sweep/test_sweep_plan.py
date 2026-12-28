@@ -30,7 +30,7 @@ from tests import REPOSITORY
 REFERENCE_SWEEP = Path("docs/sweeps/phase1-reference.sweep.yaml")
 
 BASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: base
 inputs:
   mesh: {{path: {mesh}, format: vol, groups: {{default: interface}}}}
@@ -297,7 +297,7 @@ def test_ver36_a_symmetric_bias_axis_supplies_the_pairs(tmp_path: Path) -> None:
 
 
 VARIABLE_BIAS = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: base
 variables:
   v: {{value: 0.05, unit: V}}
@@ -533,7 +533,7 @@ def test_ver36_an_axis_over_the_mesh_warns_and_does_not_refuse(base: Path) -> No
 
 
 PROTEIN = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: protein
 structure:
   source: {{path: fragment.pdb}}
