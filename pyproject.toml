@@ -258,6 +258,21 @@ addopts = "-m '(tier1 or tier2 or gui)' --strict-markers --strict-config"
 # gives a `nightly`, `slow`, Tier 3 or Tier 4 test LONG_TEST_TIMEOUT_S instead. A hang fails
 # naming its test.
 timeout = 600
+# A warning that no entry below names fails the test that shows it (SPECIFICATION.md section 7.6). Each
+# other entry is one library's own warning, with the reason it is let through.
+filterwarnings = [
+    "error",
+    # tests/conftest.py's own notice that a named file's slow tests were left out, which stays a warning.
+    'default:\d+ slow test\(s\) of the named files deselected:pytest.PytestWarning',
+    # MDAnalysis: a placeholder CRYST1 record of a file with no unit cell.
+    'ignore:1 A\^3 CRYST1 record:UserWarning:MDAnalysis\.coordinates\.PDB',
+    # mrcfile 1.5.4 sets an array's dtype, which NumPy 2.5 deprecates (REV-0.1151-1).
+    'ignore:Setting the dtype on a NumPy array:DeprecationWarning:numpy\._core\.records',
+    # MDAnalysis: a reader deleted after its file was refused.
+    'ignore:Exception ignored while calling deallocator <function ReaderBase:pytest.PytestUnraisableExceptionWarning',
+    # pytest-playwright's own base_url fixture.
+    'ignore:Session-scoped fixtures defined as instance methods:pytest.PytestRemovedIn10Warning',
+]
 markers = [
     "tier1: unit and property tests, seconds, every push (SPECIFICATION.md section 7.2)",
     "tier2: analytic benchmarks, minutes, every push (section 7.3)",

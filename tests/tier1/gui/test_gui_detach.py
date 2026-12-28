@@ -131,7 +131,8 @@ def _health(url: str, host: str) -> int:
         with opener.open(request, timeout=10) as answer:
             return int(answer.status)
     except urllib.error.HTTPError as error:
-        return int(error.code)
+        with error:
+            return int(error.code)
 
 
 @pytest.fixture(scope="module")
@@ -200,6 +201,8 @@ def _children(pid: int) -> set[int] | None:
     return {int(child) for child, parent in pairs if int(parent) == pid}
 
 
+# A detached server outlives the call that started it, which keeps no handle to reap it by.
+@pytest.mark.filterwarnings("ignore:subprocess .* is still running:ResourceWarning")
 def test_stop_ends_the_detached_server_and_its_runs_children_and_removes_its_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -296,6 +299,8 @@ def test_a_silent_background_server_is_refused_not_doubled_and_stop_still_ends_i
     finally:
         silent.kill()
         silent.wait()
+        assert silent.stdout is not None
+        silent.stdout.close()
 
 
 def test_a_record_whose_process_id_another_process_took_is_dropped_and_that_process_spared(

@@ -70,6 +70,11 @@ fails and names its test instead of spending the leg's limit. Where the bound en
 the test is reported once and not run again, and the other tests still run. A leg cancelled at its limit opens the
 nightly issue as a failed one does. A bound is never raised to make a test pass (§8.2.49 AY4).
 
+NOTE (warnings; WP0.1151; RUL-0.1151-2): a warning that no entry of `filterwarnings` in `pyproject.toml` names fails the
+test that shows it. A warning whose cause is this repository's is fixed. An entry names one library's own warning by its
+text, category and, where it can, module, with the reason that it is let through; `tests/conftest.py`'s notice that a named
+file's `slow` tests were left out is the one warning of this repository's own that stays one.
+
 NOTE (the front end's build; ADR-004's packaging NOTE; RUL-P8.3-3; from WP8.03): `uv run just web` builds the
 rebuilt workbench's front end, the example plugin and Comment Mode (ADR-004's NOTE on the front end rebuilt) with
 Node, 22.12 or later, from their locks; from WP8.04 it first runs Biome, pinned in `web/`, as `biome ci` over
