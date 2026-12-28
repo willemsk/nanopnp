@@ -1,6 +1,6 @@
 ---
 name: np-docs-audit
-description: Audit or rewrite direct user-facing Markdown documentation against .claude/rules/user-docs.md and live code. Use when reviewing, updating, or rewriting README.md, CONTRIBUTING.md, SECURITY.md, docs/index.md, docs/getting-started.md, docs/guide/**, docs/examples/**, docs/reference/**, docs/model/**, docs/project/{index,contributing,citing,licence}.md, or example/notebook READMEs.
+description: Audit or rewrite direct user-facing Markdown documentation against .claude/rules/user-docs.md and live code. Use when reviewing, updating, or rewriting README.md, CONTRIBUTING.md, SECURITY.md, docs/index.md, docs/getting-started.md, docs/guide/**, docs/examples/**, docs/explore/**, docs/reference/**, docs/model/**, docs/project/{index,contributing,citing,licence}.md, or example/notebook READMEs.
 ---
 
 # User-facing documentation audit
@@ -17,7 +17,7 @@ editing any user-facing Markdown file.
    - Rewrite terse, inverted specification phrasing into natural, active scientific English.
    - Remove leaked internal IDs (`FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`, `WB-`,
      `RUL-`, `REV-`, `WPn`, `§8.x`, or `P1`/`P2` user-persona labels) outside the allowlisted pages
-     (`docs/model/index.md`, `CONTRIBUTING.md`).
+     (`docs/model/index.md`, `CONTRIBUTING.md`) and the clause links of `docs/explore/`.
    - Enforce British spelling in prose and Unicode superscripts (`10⁻⁸`) instead of `$...$` math on
      MkDocs pages.
    - Check that every model equation matches its specification clause in symbols, signs, and

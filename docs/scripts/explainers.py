@@ -15,6 +15,7 @@ By the job that a person starts (``.github/workflows/trial-fixture.yml``)::
 By hand, and by each phase's close::
 
     uv run docs/scripts/explainers.py take RUN              # just explainer-data RUN
+    uv run docs/scripts/explainers.py pages                 # the pages' tables, as take writes them
     uv run docs/scripts/explainers.py confirm               # just explainer-confirm
 
 By a build of the documentation, after ``generate.py``::
@@ -38,6 +39,8 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from explainer_pages import lost_links, page_of, written
+
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.public import __version__
 from nanopnp.validation.explainer_index import (
@@ -56,6 +59,7 @@ from nanopnp.validation.explainers import Study, compiled, load_study
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDIES = ROOT / "docs" / "explainers"
+PAGES = ROOT / "docs" / "explore"
 MAPS = ROOT / "docs" / "_generated" / "explainers" / "maps"
 RELEASE = "explainer-data"
 DOWNLOADS = f"https://github.com/willemsk/nanopnp/releases/download/{RELEASE}"
@@ -253,7 +257,8 @@ def take(number: str) -> int:
         if before is not None:
             moved = compared(before, {state.id: state for state in index.states})
             print("\n".join(f"  {line}" for line in moved) or "  no state moved by more than 1%")
-    return 0
+    print("Draw the pages' figures again: uv run docs/scripts/figures.py")
+    return pages()
 
 
 def indexes() -> Iterable[tuple[Study, Index]]:
@@ -261,6 +266,32 @@ def indexes() -> Iterable[tuple[Study, Index]]:
     for study in studies():
         if index_of(study).is_file():
             yield study, load_index(index_of(study))
+
+
+def stale() -> Iterable[tuple[Path, str | None]]:
+    """Yield each page whose table is not its index's, with its text put right.
+
+    The text is None where the page is missing, or has no place for the table.
+    """
+    for study, index in indexes():
+        path = page_of(PAGES, study.name)
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        right = written(text, index)
+        if right != text:
+            yield path, right
+
+
+def pages() -> int:
+    """Write the label and the table of each page that shows an index."""
+    missing = 0
+    for path, text in stale():
+        if text is None:
+            print(f"error: {path.relative_to(ROOT)} has no place for its table", file=sys.stderr)
+            missing = 1
+        else:
+            path.write_text(text, encoding="utf-8", newline="\n")
+            print(f"wrote the table of {path.relative_to(ROOT)}")
+    return missing
 
 
 def fetch() -> int:
@@ -282,6 +313,19 @@ def check() -> int:
         problems += wrong
         for line in notices:
             print(f"notice: {line}")
+    # An index that does not read is among the problems already.
+    if not problems:
+        problems += [
+            f"{path.relative_to(ROOT)}: its label and table are not those of its index. Run "
+            "uv run docs/scripts/explainers.py pages."
+            for path, _ in stale()
+        ]
+        problems += [
+            f"{path.relative_to(ROOT)}: the link {link} names no state of {study.name}."
+            for study, index in indexes()
+            if (path := page_of(PAGES, study.name)).is_file()
+            for link in lost_links(path.read_text(encoding="utf-8"), index)
+        ]
     for line in problems:
         print(f"error: {line}", file=sys.stderr)
     return 1 if problems else 0
@@ -320,7 +364,8 @@ def confirm(work: Path, workers: int, *, record: bool) -> int:
         if record:
             now = Confirmed(version=__version__, date=today(), solver=solver_digest(ROOT))
             write_index(index.model_copy(update={"confirmed": now}), index_of(study))
-    return 0
+    # The pages' labels name the version that the data were checked against.
+    return pages() if record else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -348,6 +393,7 @@ def main(argv: list[str] | None = None) -> int:
             each.add_argument("--run", dest="number", required=True, help="the workflow's run")
     each = commands.add_parser("take", help="take a run's results into docs/explainers/")
     each.add_argument("number")
+    commands.add_parser("pages", help="write the pages' labels and tables")
     commands.add_parser("fetch", help="download the maps")
     commands.add_parser("check", help="check the indexes")
     each = commands.add_parser("confirm", help="solve a few states again and compare them")
@@ -370,6 +416,8 @@ def main(argv: list[str] | None = None) -> int:
                 return export(given.job, given.files.resolve(), given.out.resolve(), given.number)
             case "take":
                 return take(given.number)
+            case "pages":
+                return pages()
             case "fetch":
                 return fetch()
             case "check":

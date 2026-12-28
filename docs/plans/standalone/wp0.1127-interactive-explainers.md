@@ -1,6 +1,6 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: part 4 built, 28 December 2026; part 5 is next.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+**Status: part 4 built, 28 December 2026; part 5 is being built.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
 decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
 same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
@@ -8,7 +8,7 @@ WP8.18's composed models, WP8.24's section currents and the figure style of [fig
 `/np-implement wp 0.1127` builds on at the first item without a tick.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
-([RUL-0.1127-1 to RUL-0.1127-21](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
+([RUL-0.1127-1 to RUL-0.1127-22](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
 governs; every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
 ## In brief
@@ -18,7 +18,7 @@ term or a correction factor to switch it off or on, and the current, each flux's
 and water follow from real solves of ClyA. The second moves the voltage and the salt. A new term or model needs no new
 page code. Electric drift becomes a switch in the program, on by default. Diffusion is shown as fixed, with the reason.
 
-**Cost.** About four sessions, 17 to 32 agent hours, and two touches: your answers below and the merge. The main session
+**Cost.** About four sessions, 17 to 32 agent hours, and one touch, the merge. The main session
 starts the computation, by your leave: three to seven hours of free machine time, giving about 15 MB under the version
 that computed it. A check at each phase's end says whether a new one is needed.
 
@@ -26,9 +26,8 @@ that computed it. A check at each phase's end says whether a new one is needed.
 against that. The pinned results may lag behind the program; the label shows it. A few combinations fail a check, and the
 page says so; no single click does. Every case file's own identity moves once, and no stored number does.
 
-**Your call.** One choice: does a second click on the mobility's wall factor also bring back diffusion's, which the first
-click took? *Recommendation:* yes, as built, so that two clicks lead back to the start. Your answers of 28 December are
-built, and you can change the plan's other choices before the merge.
+**Your call.** None beyond the merge. Your answers of 28 December are built, and you can change the plan's other choices
+until then.
 
 ## The request
 
@@ -58,7 +57,7 @@ house style and data rebuilt at each release, which RUL-0.1127-11 has since repl
 
 ## Rulings
 
-Given on 27 December 2026, and 17 to 21 on 28 December; 15 and 16 are the two leaves quoted under the next heading. All
+Given on 27 December 2026, and 17 to 22 on 28 December; 15 and 16 are the two leaves quoted under the next heading. All
 follow the recommendation but the eighth, the ninth, the nineteenth, and the eleventh and the seventeenth, which are in
 the author's own words. The check against the code found none that cannot be carried out as ruled.
 
@@ -83,6 +82,7 @@ the author's own words. The check against the code found none that cannot be car
 | 19 | Which method solves the states without the flow? | "Same method everywhere", *against the recommendation*, log variables with a note | Q12. No state uses log variables, and the page needs no note |
 | 20 | How hard does the run try before it calls a state refused? | "Nearest start, then retry" | Q14, as built |
 | 21 | How strict is the check on the currents along the pore? | "0.1% of the largest cause" | Q16, as built: 10⁻³ of the largest term's current |
+| 22 | Should a second click bring both factors back? | "yes, a second click should bring both factors back" | Q17, as built |
 
 ```
 Jᵢ = −[ Dᵢ⁰ Dᵢᶜ Dᵢʷ ∇cᵢ  +  zᵢ μᵢ⁰ μᵢᶜ μᵢʷ cᵢ ∇φ  +  Dᵢ⁰ Dᵢᶜ Dᵢʷ βᵢ cᵢ  −  u cᵢ ]
@@ -107,8 +107,7 @@ and is no ruling, except where its number is followed by one. The first option i
 On 28 December 2026 the author also wrote: "Run all close calls past me know." (sic; RUL-0.1127-17). A close call is one
 whose measured options lie near each other, or near the limit of the rule that decides between them. From then on such a
 call goes to the author, and a clear one stays delegated. Q11, Q12, Q14 and Q16 were close, and the author has ruled
-them. Q17 changes what Q11's ruling left to this plan and **is with the author**; its first option is what is built until
-the answer comes.
+them, and Q17, which changes what Q11's ruling had left to this plan.
 
 | | Question | Options | Why, and what would change it |
 |---|---|---|---|
@@ -129,7 +128,7 @@ the answer comes.
 | Q15 | On which mesh are the pages computed? | **`size_scale` 4 with `wall_h_nm: 0.025`, 7,988 triangles, whose elements at the wall are 0.1 nm**; `size_scale` 4 as it was, 6,059 triangles and 0.2 nm; `size_scale` 2, 14,011 triangles; a finer wall still | The author accepts a coarse mesh and wants every click to show (Q11). A wall half as long solves the mobility's salt factor off alone at both voltages, for 10% more solver time over 40 sampled states, of which 29 solve in place of 26. `size_scale` 2 solves it too at two to four times the time. It was not close. Halving the wall again moves no current by more than 0.05% and takes 1.6 times as long. The mesh check sets `wall_h_nm` to `auto` beside `size_scale` 1.0, because the base's own value would give a wall that is not the default's |
 | Q16 (RUL-0.1127-21) | Against what is a section's current in the lumen held to the run's? | **10⁻³ of the largest term's current, and each profile states its departure**; 10⁻³ of the largest species current, as the two routes are; 10⁻⁴ of the largest term's | The second was the first choice and failed in item 13, and the first replaced it, so the author was asked. On the wall of Q15 the departure is four to eight times smaller and still fails the second option in 12 of the second page's 52 states (*Measured after the author's answers*): at 0 mV, where the current itself is round-off, it cannot hold, and those 12 include 0.15 M at +25 mV, 1.1 × 10⁻³. Such a state would stop its salt's export. Against the largest term the departure is at most 4.7 × 10⁻⁵, so the third option would hold too, by a factor of two |
 
-| Q17 (*with the author*) | What does a second press on the mobility's wall factor do? | **It gives back what the first press took, so two presses lead back to the start; a switch that the reader set by hand in between stays as they set it**; it turns on that factor alone and the diffusivity's stays off, as this plan first had it; the same, with a sentence that says so | Judged on the rendered page in item 17. A reader who presses one name twice expects the page they began with. As first planned they got the diffusivity's factor struck out in two places and a current 8.3% off the full model's, while the box with the reason had gone. The page now remembers what a press took. The address does not hold that, so after a reload, or from a shared link, a press on the mobility's name turns on that one alone. Undoing it is the page's two lines in `study.mjs` and one test |
+| Q17 (RUL-0.1127-22) | What does a second press on the mobility's wall factor do? | **It gives back what the first press took, so two presses lead back to the start; a switch that the reader set by hand in between stays as they set it**; it turns on that factor alone and the diffusivity's stays off, as this plan first had it; the same, with a sentence that says so | Judged on the rendered page in item 17. A reader who presses one name twice expects the page they began with. As first planned they got the diffusivity's factor struck out in two places and a current 8.3% off the full model's, while the box with the reason had gone. The page now remembers what a press took. The address does not hold that, so after a reload, or from a shared link, a press on the mobility's name turns on that one alone. |
 
 ## Scope
 
@@ -825,7 +824,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
 - **A switch that takes another with it (Q11).** A press changes the switch pressed and what `couplings` in the index
   asks beside it, and nothing else. Turning the mobility's wall factor off turns the diffusivity's off, and the entry's
   `why` stands beside the current while both are off. Turning the diffusivity's back on turns the mobility's back on.
-  Turning the mobility's back on gives back what its press took (Q17). The page names no switch in its own code.
+  Turning the mobility's back on gives back what its press took (Q17; RUL-0.1127-22). The page names no switch in its own code.
 - **The maps** stand in one row: Na⁺ and Cl⁻ mirrored about the axis, the potential with contour lines, and the water's
   speed as colour with arrows from both components, whose radial one changes sign on the mirrored half. They share one
   height scale, and one probe reads all of them. The page hides the site's side columns, as `docs/index.md` does, to
@@ -964,14 +963,14 @@ As built (items 16 to 18), with what the plan left open:
   `web/tests/explainers/drawings.test.ts` (new) passes. **Executor:** main
 - [x] 19. Close part 4 with its design digest (`/np-gui`; Q7); done when it lands, its pull request is open, the digest
   is published and the `gui-reviewer`'s findings are fixed. **Executor:** main
-- [ ] 20. The two pages, the section's front page and its place in `mkdocs.yml`, on indexes exported from the trial (Q3; *The trial's index* below; their maps stay in the session's `docs/_generated/explainers/`),
+- [x] 20. The two pages, the section's front page and its place in `mkdocs.yml`, on indexes exported from the trial (Q3; *The trial's index* below; their maps stay in the session's `docs/_generated/explainers/`),
   their static figures, a prose that says on which side the voltage is applied, what *cis* and *trans* are, that the salt is
   NaCl and which way a negative current flows, `docs/explore/**` in `.claude/scripts/user_docs_lint.py` and `.claude/rules/user-docs.md`, and
   the amended §8.1 (D1, D7); done when `uv run just docs` passes. **Executor:** main
 - [ ] 21. British spelling, links and alt texts across `docs/explore/`, by the workflow of
   `.claude/skills/np-docs-audit/SKILL.md`; done when `.claude/scripts/user_docs_lint.py` and
   `uv run .claude/scripts/links.py --anchors` pass. **Executor:** `general-purpose` on Haiku
-- [ ] 22. `docs/project/contributing.md` on adding an explainer, `docs/design/figures.md` on the interactive parts, the
+- [x] 22. `docs/project/contributing.md` on adding an explainer, `docs/design/figures.md` on the interactive parts, the
   step in `phase.md` that every phase's close takes, the ruling record's sidecar, whose `open: WP0.1127` lines name the
   clause that holds each ruling by then, the knowledge notes on currents by term, on why diffusion is fixed and on the
   data's life, and the changelog note, which names the list of terms that changed, the identifiers and the line that a
@@ -993,6 +992,28 @@ full. On the first, nearly every combination of two or more switches reads as *n
 mesh checks are absent, 28 solves on the default mesh in about an hour. Item 20 either solves them, or states in the
 trial's label that no mesh check stands behind it. If the folder is gone, all but the mesh checks take ten minutes again.
 
+As built (item 20), with what the plan left open:
+
+- **The section** is *Explore*, between *Getting started* and the user guide, and the home page has a button to it. Its
+  front page says what both pages share: the pore, the salt, the sides, the sign of a current and what the numbers are
+  worth.
+- **Without a script** a page shows its figure, the label, and a table: every single switch and the presets on the
+  first page, every voltage and salt on the second. `docs/scripts/explainer_pages.py` reads label and table from the
+  index. `explainers.py pages` writes them between two marks of the page, as `take` and `confirm --record` do too, and
+  `explainers.py check` fails where they are not the index's. So no computed number is typed by hand.
+- **The figures** are `explainer-equations` and `explainer-voltage-and-salt` of `docs/scripts/figures.py`. After a new
+  index they are drawn again by hand, and CI's `figures.py --check` fails until they are.
+- **A clause's identifier** may be the text of a link to it on these pages, which `user_docs_lint.py` allows there
+  alone.
+- **A link of the prose to a state** leads the reader to the top of the figure. It led to its foot, where nothing seen
+  had changed, because the links stand below a figure of 2,400 px.
+- **The mesh checks** are left out of the trial, and its label says that no other mesh has checked it yet.
+
+As built (item 22): the static figures are drawn for each index that is there, so a further page needs no line of code,
+only the study's file, the page and the data. A phase's close confirms the data in step 3 of `phase.md`, and `--record`
+writes the version into the indexes and the pages. `docs/design/kernel.md` gains the row of `density_continuity`, which
+its table of switches had missed since WP7.09.
+
 ### Verification
 
 | Test | Tier | Identifiers | Object and oracle | Tolerance |
@@ -1005,7 +1026,7 @@ trial's label that no mesh check stands behind it. If the folder is gone, all bu
 | `tests/tier2/numerics/test_current_routes.py` | 2 | VER-130 (a), (b), NUM-23, NUM-24 | Two pores. The module's solved charged one, which has diffusion and migration alone, its ladder ending at rung 5; and a charged `epnp-ns` one at the validated defaults, flow, corrections and steric flux on, solved by a module fixture as `test_composed_models.py`'s `solved` does. On the second, *Diffusion*, *Migration*, *Steric flux* and *Advection* are each present for each ion and above 10⁻⁶ of the largest. On both: at each section and for each species, the terms and the stabilisation add up to `indicator_currents`, with stabilisation on and off; a registered test drift comes back under its own name | 10⁻¹⁰ of the largest term: round-off, taken against the largest because diffusion and migration nearly cancel |
 | Same file | 2 | VER-130 (c), NUM-26 | One small pore from a supplied profile that reaches beyond the membrane, solved in a module fixture: every lumen section gives the run's current; a section above the mouth is refused, naming the wall's span; between the faces `lumen_currents` gives `section_currents`' numbers, and `RunData.section_currents` still refuses a section beyond a face | §5.3.1's nonlinear tolerance, as VER-114 (d) |
 | `tests/tier1/physics/test_switchable_equations.py` | 1 | VER-131, PHY-10, FR-40 | For each coupled model: each control that is not `fixed` has a mark; each mark has a control or a factor; `willems2020_nacl` marks no wall factor on permittivity or density; with marks removed and factors folded the text is `written`'s; a term registered by the test appears by name; each mark of kind `held` or `fixed` has its reason | exact |
-| `tests/tier1/validation/test_explainers.py` | 1 | VER-132 (a) to (i) | A small study of an idealised pore, solved in a module fixture on its pinned mesh, as the job solves: the pinned case resolves with no key of the mesher left in it, and so does the pinned case of `clya.case.yaml`; a mesh check on a mesh of the study's own hash is refused by `prepare`, by `export` and by the index's reader; the planned states, and the state each combination points at, are the expected sets, with one switch that takes another with it, and a sweep starts those states from a neighbour; an index whose table disagrees with its coupled switches is refused; an axis is solved from the value that it starts at, and a refused state without a switch is tried from the next points; no invalid state is planned; a study over its budget is refused; a sample that contradicts its claim stops the export, and so does a failure that is neither a gate's nor a divergence; each of the five maps read back matches `field_at`, and rest reads as exactly zero; a forced gate failure comes back with its gate, value and place, a forced route disagreement with its value, and a forced divergence as not converged; a solve from scratch made twice counts as one start; a job without a solved state gives its refusals; a sample is held to its claim where the full model is refused; a map leaves out what its run does not hold; a wrong digest is refused; an index without each of its label fields in turn is refused; an edited study file fails `check`, and an edited solver file, an edited exporter and another locked version of `ngsolve` each give the notice alone; `confirm` solves its states with no notice standing; `confirm` reports nothing on the same tree, and a moved current, a changed status and a changed parameter each by name; `trial-fixture.yml` has no trigger but the manual one, and no other workflow names the computation; a registered term is exported with no change of code. Marked `ci`: both committed indexes were computed by the workflow, so a ready pull request cannot carry a trial | One step of each byte scale; exact elsewhere |
+| `tests/tier1/validation/test_explainers.py` | 1 | VER-132 (a) to (i) | A small study of an idealised pore, solved in a module fixture on its pinned mesh, as the job solves: the pinned case resolves with no key of the mesher left in it, and so does the pinned case of `clya.case.yaml`; a mesh check on a mesh of the study's own hash is refused by `prepare`, by `export` and by the index's reader; the planned states, and the state each combination points at, are the expected sets, with one switch that takes another with it, and a sweep starts those states from a neighbour; an index whose table disagrees with its coupled switches is refused; an axis is solved from the value that it starts at, and a refused state without a switch is tried from the next points; no invalid state is planned; a study over its budget is refused; a sample that contradicts its claim stops the export, and so does a failure that is neither a gate's nor a divergence; each of the five maps read back matches `field_at`, and rest reads as exactly zero; a forced gate failure comes back with its gate, value and place, a forced route disagreement with its value, and a forced divergence as not converged; a solve from scratch made twice counts as one start; a job without a solved state gives its refusals; a sample is held to its claim where the full model is refused; a map leaves out what its run does not hold; a wrong digest is refused; an index without each of its label fields in turn is refused; an edited study file fails `check`, and an edited solver file, an edited exporter and another locked version of `ngsolve` each give the notice alone; `confirm` solves its states with no notice standing; `confirm` reports nothing on the same tree, and a moved current, a changed status and a changed parameter each by name; `trial-fixture.yml` has no trigger but the manual one, and no other workflow names the computation; a registered term is exported with no change of code; a page's table without its script gives each state's own current. Marked `ci`: both committed indexes were computed by the workflow, so a ready pull request cannot carry a trial | One step of each byte scale; exact elsewhere |
 | `web/tests/explainers/*.test.ts` | component | VER-132 (j) to (n) | The same small index, recorded: Tab reaches every name and Space switches it; a part that is off stays and is struck through; the coupled switch turns both off with its reason, and the other turns both on; a fixed part is no button and shows its reason; a state without a solution shows its words and empty maps, never the last ones, from a solved and from a refused state alike; an arrow's radial part is mirrored; an index with an unknown extra term draws it; missing maps say so; a refused state that the mesh check solved says so, with its current | exact |
 | `uv run just docs` | — | VER-45 | The strict build without the maps; the index's links and clauses resolve | — |
 
@@ -1026,8 +1047,8 @@ state's numbers under another's name.
 
 ### Open questions
 
-**The author's:** Q17, what a second press on a switch that takes another does. Q11, Q12, Q14 and Q16 were asked on 28 December 2026 because each was close, and are ruled
-(RUL-0.1127-18 to RUL-0.1127-21). All fourteen questions of the draft are ruled, and the rest of what was left is decided
+**The author's:** none. Q11, Q12, Q14 and Q16 were asked on 28 December 2026 because each was close, and Q17 after
+them, and all are ruled (RUL-0.1127-18 to RUL-0.1127-22). All fourteen questions of the draft are ruled, and the rest of what was left is decided
 under the delegation.
 
 **Settled in item 5, by rules fixed before the trial.** All at −150 mV unless said, on `size_scale` 4. The numbers stand

@@ -83,6 +83,34 @@ The six colours of the terms were chosen by search: each has a contrast of at le
 name can be written in it, and the first four stay apart, and apart from `cation` and `anion`, for a reader with
 red-green colour blindness. Each term is also labelled where it stands. A seventh is drawn in `ink` with a pattern.
 
+## Interactive figures
+
+The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131, VER-132). Their viewer is
+`docs/javascripts/explainers/`, plain modules with no build step. The rules above hold there too, with these additions.
+
+- **One declaration.** A study file, `docs/explainers/<name>.yaml`, names what switches and what varies. No module
+  names a term, a correction, a species or a switch; each reads them from the study's index. What is new in the model
+  therefore appears by itself, and only a new kind of drawing needs code.
+- **Computed numbers carry their label** (RUL-0.1127-1). *Illustration, not a prediction* stands beside the current
+  with the mesh, the second mesh's effect and the version, and the viewer writes it from the index alone.
+- **Equations come from the registry** (RUL-0.1127-2). A part's name is a button, at least 24 px high, over the place
+  that the typeset name reserves. A part that cannot be switched is no button and says why.
+- **Off is more than a colour.** A part that is off stays in place, struck through. One that has no effect because
+  another is off is grey and names that one.
+- **One scale per page.** The colours of the maps and the length of the bars do not move with a switch, so that what
+  changes on the screen is the result.
+- **No result is shown as none.** A state that a check refused clears the maps, gives the reason and offers the nearest
+  states that have a result. It never keeps the last state's picture.
+- **A reading holds no more digits than its byte.** A difference that the maps' encoding cannot hold is not shown as
+  one.
+- **Nothing moves by itself,** and a reader who asks for reduced motion sees each change at once.
+- **Without a script** the page shows a drawing of the same data, the label, a table and the links. The drawing comes
+  from `docs/scripts/_figures/explainers.py` and the table from `docs/scripts/explainer_pages.py`. Neither names a
+  study.
+
+How a page is added stands in [Contributing](../project/contributing.md#adding-an-interactive-page). The design's
+review, with the outcome of each finding, is in `docs/design/explainers/`.
+
 ## Type and size
 
 Lettering is Inter, with `cmsy10` for script capitals in equations. The sizes are 11 pt for panel letters, 9.5 pt
@@ -97,6 +125,8 @@ for text, 8.5 pt for labels and ticks and 8 pt for notes. A figure is 7.8 in wid
 | Drawn parts | `src/nanopnp/plot/glyphs.py` | pore, membrane, axis, ions, arrows and flow nodes |
 | Shared drawings | `docs/scripts/_figures/common.py` | the whole domain, the pore window, the mesh, charge colours |
 | Figures | `docs/scripts/_figures/{physics,geometry,workflows}.py` | one `draw(palette)` function each |
+| Interactive pages' static figures | `docs/scripts/_figures/explainers.py` | one drawing for each index in `docs/explainers/` |
+| Interactive figures | `docs/javascripts/explainers/` | the viewer: one module for each part, and its styles |
 | Data from a run | `docs/scripts/_figures/data/clya-2wcd.npz` | PDB 2WCD through the pipeline, built by `make_data.py` |
 | Fonts | `docs/scripts/_figures/fonts/` | Inter, subset, under the SIL Open Font Licence (`OFL.txt`) |
 

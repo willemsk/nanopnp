@@ -49,7 +49,11 @@ other user-facing page, such as a user guide, a README or a reference page, may 
 the model where it helps the reader use `nanopnp`. Each such equation comes from a clause of §4 or
 §6, or one they cite, with the same symbols, signs and conventions; has a link next to it to that
 clause in the rendered specification; and is written in Unicode or a code span. Correction formulas
-and fitted coefficients are not copied (RUL-p925-1, RUL-p925-2):
+and fitted coefficients are not copied (RUL-p925-1, RUL-p925-2). The pages of `docs/explore/` are
+the exception for what a program writes: an explainer's figure typesets the equations that it reads from the
+registry, each with its clause's link (RUL-0.1127-2), and shows computed numbers under the label of
+VER-46 (RUL-0.1127-1). The prose around the figure keeps to the rules above and holds no computed
+number. The explainers belong to this track and to no phase:
 
 | Phase | Documentation increment |
 |---|---|

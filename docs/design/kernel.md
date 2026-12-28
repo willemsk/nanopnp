@@ -135,6 +135,7 @@ validated default.
 | `migration` | `physics.migration` | true | Migration | | |
 | `variable_density` | `physics.variable_density` | true | Variable density | | |
 | `inertia` | `physics.inertia` | true | Inertia | | |
+| `density_continuity` | `physics.density_continuity` | false | Density continuity | `flow`, `variable_density` | |
 | `dielectric_gradient_forces` | `physics.dielectric_gradient_forces` | false | Dielectric decrement, Dielectric-gradient force | `flow` | |
 | `log_variables` | `numerics.log_variables` | false | | | `dielectric_gradient_forces` |
 

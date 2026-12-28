@@ -19,6 +19,7 @@ reproducible, scriptable Python pipeline and browser workbench.
 
 <div class="np-hero-actions" markdown>
 [Get started](getting-started.md){ .md-button .md-button--primary }
+[Explore the model](explore/index.md){ .md-button }
 [Browse worked examples](examples/index.md){ .md-button }
 </div>
 

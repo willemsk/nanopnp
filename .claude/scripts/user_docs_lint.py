@@ -19,6 +19,7 @@ USER_DOC_GLOBS = (
     "docs/getting-started.md",
     "docs/guide/*.md",
     "docs/examples/*.md",
+    "docs/explore/*.md",
     "docs/reference/*.md",
     "docs/model/*.md",
     "docs/project/index.md",
@@ -32,6 +33,10 @@ USER_DOC_GLOBS = (
 # Files where specification identifiers are intentionally explained or mapped.
 ALLOW_INTERNAL_IDS = frozenset({"docs/model/index.md", "CONTRIBUTING.md"})
 # Only the published citation line directly under each bibliography entry heading stays verbatim.
+# The explainers' figures read each equation's link by its clause, so there an identifier may be the
+# whole text of a link into the rendered specification.
+CLAUSE_LINK_PAGES = "docs/explore/"
+CLAUSE_LINK = re.compile(r"\[(?:PHY|NUM)-\d+\](?=\s*\(\.\./_generated/model/specification/)")
 BIB_CITATION_PATH = "docs/reference/bibliography.md"
 BIB_CITATION_LINE = re.compile(r"^(### `[^`\n]+`\n\n)([^\n]+)$", re.MULTILINE)
 
@@ -168,6 +173,8 @@ def user_doc_files() -> list[str]:
 
 def check_file(relpath: str) -> list[str]:
     text = (ROOT / relpath).read_text(encoding="utf-8")
+    if relpath.startswith(CLAUSE_LINK_PAGES):
+        text = CLAUSE_LINK.sub(_preserve_newlines, text)
     masked = _mask_non_prose(text)
     exempt_spelling_lines = (
         _bibliography_citation_lines(text) if relpath == BIB_CITATION_PATH else frozenset()

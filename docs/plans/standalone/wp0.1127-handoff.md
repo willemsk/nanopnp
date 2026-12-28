@@ -1,54 +1,51 @@
 # WP0.1127 hand-off
 
-**Step.** Implement, part 4 of 5, closed. Items 16 to 19 are ticked. The digest's second round is built and committed,
-and the main session publishes it.
+**Step.** Implement, part 5 of 5, the top of the stack. Items 20 and 22 are ticked, and Q17 is ruled. Item 21 is handed
+back as a `WORKER`. Items 23 and 24 are left.
 
-**Done,** on part 3's reviewed head `cca9f39`:
+**Done,** on part 4's landed head `c044844`:
 
-- items 16 to 18 and the digest's first round, `93482ff` to `df8d366`;
-- `7797c91` test: the late maps are awaited by their own file, not by a timer (the failed land);
-- `7608b4a` fix: the explainers read right for a first-time reader (the screen review, 38 findings);
-- `docs: WP0.1127 hand-off, part 4 closed`, with the digest's second round.
+- `0e15c1d` docs: the explainers' two pages and their section (item 20);
+- `ddc587c` docs: how an explainer is added, kept true and confirmed (item 22);
+- docs: the author's ruling on a second press (RUL-0.1127-22).
 
-**Measured.** 39 component tests, none over 1.6 s. 17 screens: no page error, and no fault of the figures' own in contrast,
-focus or target size.
+**Measured.** The strict build of the documentation passes. The pages were looked at with their maps in light and dark at
+1440 px, at 390 px, and without a script: no page error, no failed request and no sideways scroll, and each of the eight
+links of the prose opens the state that it names. `test_explainers.py`: 49 pass, and its `ci` test
+`test_ver132_no_index_of_a_ready_pull_request_is_a_trials` fails by design, because both committed indexes are the
+trial's. Item 23 ends that, and until then this part's pull request must stay a draft.
 
-**Decided.** The plan holds it under *As built (items 16 to 18)*, and `docs/design/explainers/round-2/findings.md` each
-finding's outcome. Nothing in them asks to change a ruling. Q17 is with the author.
+**Decided.** The plan holds it under *As built (item 20)* and after it. In part 4's files, for item 20 alone:
+`docs/javascripts/explainers/study.mjs` leads a link of the prose to the top of the figure in place of its foot, and
+`explainers.css` keeps that clear of the site's bar. Nothing in `src/nanopnp/validation/` changed.
 
-**The data run.** The main session dispatched run 52245171592 on `cca9f39bc958535094c702737f1329b77ddadeac` on 28
-December 2026. Item 23 takes it in. Until then `docs/explainers/*.yaml` must not change: `take` compares their digest,
-`Computed.study`, with the run's. If the job has to start again for any reason, change the wording of REV-0.1127-2 first.
-A solve that does not converge no longer stops the export: it is a state `not converged`, with `why` and no `refusal`, and
-the page has its own title and words for it.
+**Not done, for the main session.** `CLAUDE.md`, *Rules by path*, lists the pages that `user-docs.md` governs and lacks
+`docs/explore/**`. The rule file and its checker have it.
 
-**Changed in part 3's files.** `explainer_index.py` and `explainer_export.py` gain what the page says, all made in `joined`:
-`SwitchRecord.without`, `Refusal.said`, `Index.band_nm`, `factors` and `titles`; `physics/equations.py` gives each
-equation its `symbols`. A job's own part is as it was, so the run joins here. The solver's digest covers these files, so
-the data give the notice until `uv run just explainer-confirm --record` has run (item 23). An index written before is
-refused, and a trial's is made again.
+**For item 23:**
 
-**For item 20:**
+1. `uv run just explainer-data 52245171592` writes both indexes and the label and table of both pages.
+2. `uv run docs/scripts/figures.py` draws the two static figures from them. Look at both: a refused state reads
+   "no result", which the trial never showed.
+3. `uv run docs/scripts/explainers.py check` also reads the links of the prose against the study.
+4. For the maps in a local site: `generate.py`, then `explainers.py fetch`, then `mkdocs build`.
+5. Read the pages' prose once more against the numbers. The sentences that rest on them: the current at +150 mV is not
+   that at −150 mV with its sign changed; more salt carries more current; it vanishes without migration and at 0 mV. The
+   label then names the second mesh, which the prose explains.
+6. `uv run just explainer-confirm` takes about ten minutes, so hand it back as a `RUN`.
+7. Until then `docs/explainers/*.yaml` must not change: `take` compares their digest with the run's.
 
-- `mkdocs.yml` needs the host: `extra_javascript` takes `path: javascripts/explainers/host.mjs` with `type: module`.
-- A page's figure is `<figure class="np-explainer" markdown="1" data-state="...">` with a link to
-  `../explainers/<name>.json` and a link for each clause whose text is its identifier. All that stands in the figure is
-  hidden once the viewer is drawn. The page's front matter hides `navigation` and `toc`.
-- A link to a state is the query alone: `?equations.off=mobility-wall&equations.bias_V=0.15`.
-- *Voltage and salt* opens at 0.05 M unless `data-state="concentration_M=0.15&bias_V=-0.15"` says otherwise.
-- The page's prose says what the viewer cannot know: the label's second mesh is the program's default one, the salt is
-  NaCl, what cis and trans are, on which side the voltage is applied, and that a negative current flows towards trans.
-- `/home/user/nanopnp/.git/wp0.1127/trial-index/round-2/` holds both trial indexes as today's code makes them, their maps,
-  the screens' manifest and the scripts of the throwaway site; `build.py` beside it makes the indexes again.
+**For item 24:** the plan's status and summary, the pull request's text with the chain, and *Finishing* in
+`np-implement/SKILL.md`. The changelog note and the knowledge log are written.
 
-**Kept outside the repository,** under `/home/user/nanopnp/.git/wp0.1127/`: `wall/`, `trial/`, `followup/`, `voltage/`,
-`screens/` and `digest/explainers/`. Copy a store before reading runs from it.
+**Kept outside the repository,** under `/home/user/nanopnp/.git/wp0.1127/`: the trial's stores, indexes, maps and
+screens. The trial's maps for a local site are in `trial-index/round-2/maps/`, and go into
+`site/_generated/explainers/maps/`.
 
 **Environment.** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`; `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
-`MKL_NUM_THREADS` at 1 in every test call. After a change to the exporter: `uv run just web-answers explainers`.
+`MKL_NUM_THREADS` at 1 in every test call.
 
-**Open.** With the author: Q17, "What does a second press on the mobility's wall factor do?" Built: it gives back what the
-first press took.
+**Open.** Nothing for the author.
 
-**Next.** The main session lands part 4, opens its pull request and publishes round 2. Then part 5, from part 4's landed
-head, starts item 20 with `docs/explore/`.
+**Next.** The main session lands these commits and starts item 21's worker. When run 52245171592 has finished and item 21
+is ticked, a fresh builder starts item 23 with step 1 above.
