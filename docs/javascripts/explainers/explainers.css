@@ -62,7 +62,7 @@
 
 .np-x {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 20rem;
+  grid-template-columns: minmax(0, 1fr) 22rem;
   gap: 1.25rem 2.5rem;
   color: var(--np-ink);
   font-family: "Inter Figures", Inter, system-ui, sans-serif;
@@ -73,6 +73,7 @@
 
 .np-x > .np-x-head,
 .np-x > .np-x-wide,
+.np-x > .np-x-late,
 .np-x > .np-x-foot {
   grid-column: 1 / -1;
 }
@@ -199,12 +200,44 @@
   min-height: 28px;
 }
 
+.np-x .np-x-hint {
+  max-width: 76ch;
+  margin-bottom: 1.25rem;
+}
+
+.np-x-hint > strong {
+  font-weight: 600;
+}
+
+/* What no part of the page switches: columns of one width, since nothing there is wide. */
+.np-x .np-x-late .np-x-late-title {
+  margin-bottom: 0.5rem;
+  font-size: 17px;
+}
+
+.np-x-late .np-x-equations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+}
+
+/* Many symbols take the whole width, in fewer lines. */
+.np-x-equation.np-x-many {
+  flex-basis: 100%;
+}
+
+.np-x-symbols > span {
+  display: inline-block;
+  margin-right: 0.9rem;
+}
+
 .np-x-title a {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
   color: var(--np-muted);
   font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .np-x-title a:hover {
@@ -248,7 +281,9 @@
   cursor: pointer;
 }
 
-.np-x-math .np-x-off {
+.np-x-math .np-x-off,
+.np-x-rest .np-x-math,
+.np-x-rest .np-x-title .np-x-still {
   color: var(--np-muted);
 }
 
@@ -260,8 +295,8 @@
 }
 
 .np-x-strikes line {
-  stroke: var(--np-muted);
-  stroke-width: 1.5;
+  stroke: var(--np-ink);
+  stroke-width: 1.25;
 }
 
 .np-x .np-x-math .np-x-name {
@@ -292,12 +327,21 @@
   color: var(--np-muted);
 }
 
+.np-x .np-x-math button.np-x-inside[aria-pressed="true"] {
+  color: var(--np-muted);
+  font-weight: 400;
+}
+
 .np-x span.np-x-still {
   color: var(--np-x-hue, var(--np-muted));
 }
 
 .np-x-title span.np-x-still {
   color: var(--np-ink);
+}
+
+.np-x-rest .np-x-math span.np-x-still {
+  color: var(--np-muted);
 }
 
 .np-x .np-x-math .np-x-reasoned {
@@ -318,7 +362,8 @@
 }
 
 /* A note is as wide as its equation, which it does not widen, so that short equations stand side by side. */
-.np-x-equation > p {
+.np-x .np-x-equation > p {
+  margin-top: 0.35rem;
   width: 0;
   min-width: max(100%, min(16.5rem, 100vw - 3rem));
 }
@@ -340,6 +385,20 @@
   font-size: 34px;
   font-weight: 600;
   line-height: 1.2;
+}
+
+.np-x-total small {
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.np-x-go {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.np-x .np-x-current .np-x-go {
+  margin-top: 0.5rem;
 }
 
 .np-x-change {
@@ -422,18 +481,44 @@
 
 .np-x-track {
   position: relative;
-  height: 14px;
-  background: linear-gradient(var(--np-scaffold), var(--np-scaffold)) center / 1px 100% no-repeat;
+  height: 18px;
+}
+
+.np-x-none-line {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 18px;
+  background: var(--np-x-edge);
 }
 
 .np-x-bar {
   position: absolute;
-  top: 2px;
+  top: 4px;
   height: 10px;
   background: var(--np-x-hue);
   transition:
     left 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    width 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    right 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The colour and the side of a current too small for a length. */
+.np-x-bar.np-x-some {
+  min-width: 2px;
+  margin-left: 1px;
+}
+
+.np-x-bar.np-x-some.np-x-down {
+  margin-left: -1px;
+}
+
+/* A bar that ends in a point goes on past the scale. */
+.np-x-bar.np-x-past {
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 0 100%);
+}
+
+.np-x-bar.np-x-past.np-x-down {
+  clip-path: polygon(7px 0, 100% 0, 100% 100%, 7px 100%, 0 50%);
 }
 
 .np-x-pattern {
@@ -444,9 +529,9 @@
   position: absolute;
   top: 0;
   width: 1.5px;
-  height: 14px;
+  height: 18px;
   margin-left: -0.75px;
-  background: var(--np-ink);
+  background: linear-gradient(var(--np-ink) 0 4px, transparent 4px 14px, var(--np-ink) 14px);
 }
 
 .np-x-value {
@@ -454,7 +539,8 @@
 }
 
 .np-x-row.np-x-off .np-x-term-name,
-.np-x-row.np-x-off .np-x-value {
+.np-x-row.np-x-idle-row .np-x-term-name,
+.np-x-row.np-x-idle-row .np-x-value {
   color: var(--np-muted);
 }
 
@@ -482,6 +568,10 @@
 .np-x-map :where(h4) {
   height: 30px;
   text-align: center;
+}
+
+.np-x-maps {
+  scroll-margin-top: 6rem;
 }
 
 .np-x-map .np-x-two {
@@ -528,11 +618,15 @@
   opacity: 0.4;
 }
 
+/* Ink over paper reads on the lightest and the darkest colour of a map. */
 .np-x-picture .np-x-cross {
+  stroke-width: 1.8;
+}
+
+.np-x-picture .np-x-cross.np-x-halo {
   stroke: var(--np-x-paper);
-  stroke-width: 1.6;
-  paint-order: stroke;
-  filter: drop-shadow(0 0 0.8px var(--np-ink)) drop-shadow(0 0 0.8px var(--np-ink));
+  stroke-width: 5;
+  stroke-linecap: square;
 }
 
 .np-x-place {
@@ -559,22 +653,80 @@
 .np-x-key i {
   display: block;
   height: 8px;
-  outline: 1px solid var(--np-scaffold);
+  outline: 1px solid var(--np-x-edge);
 }
 
 .np-x-key > span {
-  display: flex;
-  justify-content: space-between;
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  height: 1.9em;
+}
+
+.np-x-key > span > span {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* On a short bar the lower value would run into the middle one. */
+@container (max-width: 150px) {
+  .np-x-key .np-x-lower {
+    display: none;
+  }
+}
+
+/* The tick under the bar, at the value's own place. */
+.np-x-key > span > span::before {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  height: 4px;
+  border-left: 1px solid var(--np-x-edge);
+  content: "";
+}
+
+.np-x-key > span > .np-x-first {
+  transform: none;
+}
+
+.np-x-key > span > .np-x-first::before {
+  left: 0;
+}
+
+.np-x-key > span > .np-x-last {
+  transform: translateX(-100%);
+}
+
+.np-x-key > span > .np-x-last::before {
+  left: 100%;
 }
 
 .np-x .np-x-maps .np-x-reading {
   display: flex;
-  flex-wrap: wrap;
   gap: 0 1rem;
-  justify-content: space-around;
   min-height: 1.5em;
   margin-top: 0.35rem;
   font-size: 14px;
+  text-align: center;
+}
+
+.np-x-reading > div {
+  flex: 1 1 0;
+}
+
+/* The second line keeps its room, so that nothing moves where a switch brings it. */
+.np-x-reading > div:not(:has(.np-x-then))::after {
+  display: block;
+  height: 1.45em;
+  font-size: 13px;
+  content: "";
+}
+
+.np-x-then {
+  color: var(--np-muted);
+  font-size: 13px;
 }
 
 .np-x .np-x-maps .np-x-probe {
@@ -594,6 +746,25 @@
   background: var(--np-x-paper);
   color: inherit;
   font: inherit;
+}
+
+.md-typeset .np-x .np-x-map-notes {
+  max-width: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 2.5rem;
+  list-style: none;
+}
+
+.md-typeset .np-x .np-x-map-notes li {
+  margin: 0 0 0.35rem;
+  break-inside: avoid;
+}
+
+/* Without a picture there is nothing to point at, and no colour to explain. */
+.np-x-maps.np-x-empty :is(.np-x-probe, .np-x-map-notes, .np-x-key, .np-x-reading) {
+  display: none;
 }
 
 .np-x .np-x-maps .np-x-status {
@@ -623,17 +794,20 @@
   font-size: 15px;
 }
 
+.np-x svg text.np-x-letter {
+  font-style: italic;
+}
+
 .np-x-curve svg {
   display: block;
-  width: 100%;
-  max-height: 60vh;
+  max-width: 100%;
 }
 
 .np-x-spine,
 .np-x-zero,
 .np-x-drop {
   fill: none;
-  stroke: var(--np-scaffold);
+  stroke: var(--np-x-edge);
 }
 
 .np-x-zero,
@@ -705,7 +879,7 @@
 }
 
 /* The numbers as text. */
-.np-x-text details {
+.np-x :is(.np-x-text, .np-x-refusal) details {
   margin: 0 0 0.5rem;
   padding: 0;
   border: 0;
@@ -715,7 +889,7 @@
   font-size: inherit;
 }
 
-.md-typeset .np-x-text summary {
+.md-typeset :is(.np-x-text, .np-x-refusal) summary {
   min-height: 28px;
   margin: 0;
   padding: 0.2rem 0 0.2rem 1.4rem;
@@ -723,13 +897,18 @@
   font-weight: 600;
 }
 
-.md-typeset .np-x-text summary::before {
+.md-typeset :is(.np-x-text, .np-x-refusal) summary::before {
   display: none;
 }
 
-.md-typeset .np-x-text summary::after {
+.md-typeset :is(.np-x-text, .np-x-refusal) summary::after {
   right: auto;
   left: 0;
+}
+
+.np-x .np-x-refusal details {
+  margin: 0;
+  color: var(--np-muted);
 }
 
 .np-x-text table {
@@ -798,8 +977,31 @@
     font-size: 22px;
   }
 
+  .np-x .np-x-current .np-x-go {
+    margin: 0 0 0 auto;
+  }
+
   .np-x-why:not([hidden]) {
     display: inline-block;
+  }
+}
+
+@media (max-width: 700px) {
+  .np-x-ions {
+    gap: 0.8rem;
+  }
+
+  /* The reason stands right above the maps, so one button leads to both. */
+  .np-x-why:not([hidden]) + .np-x-below {
+    display: none;
+  }
+
+  .np-x-math .katex {
+    font-size: 18px;
+  }
+
+  .md-typeset .np-x .np-x-map-notes {
+    columns: 1;
   }
 }
 

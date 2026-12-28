@@ -1,6 +1,6 @@
 // The same numbers as text, and the lines of the case file that give the state.
 import { species } from "./terms.mjs";
-import { compared, el, ion, pA } from "./words.mjs";
+import { change, el, ion, listed, pA } from "./words.mjs";
 
 /** @param {import("./study.mjs").Explainer} explainer */
 export default function table(explainer) {
@@ -25,9 +25,9 @@ export default function table(explainer) {
         "tr",
         { class: kind },
         el("th", { scope: "row" }, name),
-        el("td", {}, typeof now === "number" ? pA(now) : "none"),
-        full ? el("td", {}, typeof then === "number" ? pA(then) : "none") : null,
-        full ? el("td", {}, typeof now === "number" ? capitalised(compared(now, then)) : "") : null,
+        el("td", {}, said(state, now)),
+        full ? el("td", {}, said(base, then)) : null,
+        full ? el("td", {}, typeof now === "number" ? change(now, then) : "") : null,
       );
     body.replaceChildren(
       row("Current", state.current_A, base.current_A),
@@ -47,7 +47,7 @@ export default function table(explainer) {
     el(
       "details",
       {},
-      el("summary", {}, "The numbers as a table"),
+      el("summary", {}, "Numbers"),
       el(
         "table",
         {},
@@ -57,7 +57,7 @@ export default function table(explainer) {
           el(
             "tr",
             {},
-            ...["", "This state", ...(full ? ["Full model", "Compared"] : [])].map((each) =>
+            ...["", "This state", ...(full ? ["Full model", "Change in size"] : [])].map((each) =>
               el("th", { scope: "col" }, each),
             ),
           ),
@@ -75,21 +75,26 @@ export default function table(explainer) {
       el(
         "details",
         {},
-        el("summary", {}, "The base case"),
+        el("summary", {}, "Base case"),
         el("pre", { tabindex: 0 }, el("code", {}, explainer.index.base)),
       ),
     ),
   );
 }
 
-/** @param {string} text */
-const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+/** A current, or why there is none: a term that is out of a solved state is off. @param {import("./study.mjs").State} state @param {number | null | undefined} current */
+function said(state, current) {
+  if (typeof current === "number") return pA(state.driven ? current : 0);
+  return state.status === "solved" ? "off" : "no result";
+}
 
 /** The lines of the case that differ from the base's. @param {import("./study.mjs").Explainer} explainer */
 export function changed(explainer) {
   const { index } = explainer;
   /** @type {Map<string, import("./study.mjs").Value>} */
   const found = new Map();
+  /** The switches that a path's value leaves out of a list, by the path. @type {Map<string, string[]>} */
+  const gone = new Map();
   for (const [path, value] of Object.entries(index.points[explainer.point].at)) {
     // The base is a person's own file, so its value may stand anywhere on a line.
     const written = new RegExp(`(?:^|[{,\\s])${path.split(".").at(-1)}:\\s*([^,}\\s]+)`, "m").exec(index.base)?.[1];
@@ -98,6 +103,7 @@ export function changed(explainer) {
   for (const key of explainer.off()) {
     for (const [path, value] of Object.entries(index.switches[key].without)) {
       const held = found.get(path);
+      if (Array.isArray(value)) gone.set(path, [...(gone.get(path) ?? []), explainer.named(key)]);
       // Two terms off leave what both their lists hold.
       found.set(
         path,
@@ -113,15 +119,22 @@ export function changed(explainer) {
     for (const key of keys.slice(0, -1)) into = into[key] ??= {};
     into[keys[keys.length - 1]] = value;
   }
-  return yaml(tree, "");
+  return yaml(tree, "", "", gone);
 }
 
-/** @param {{[key: string]: any}} held @param {string} indent @returns {string} */
-function yaml(held, indent) {
+/**
+ * A list says what it lacks, since a reader cannot see that in it.
+ * @param {{[key: string]: any}} held @param {string} indent @param {string} above @param {Map<string, string[]>} gone
+ * @returns {string}
+ */
+function yaml(held, indent, above, gone) {
   return Object.entries(held)
     .map(([key, value]) => {
-      if (Array.isArray(value)) return `${indent}${key}:\n${value.map((each) => `${indent}  - ${each}`).join("\n")}`;
-      if (typeof value === "object" && value !== null) return `${indent}${key}:\n${yaml(value, `${indent}  `)}`;
+      const lacks = gone.get(above + key);
+      if (Array.isArray(value))
+        return `${indent}${key}:${lacks ? `  # without ${listed(lacks)}` : ""}\n${value.map((each) => `${indent}  - ${each}`).join("\n")}`;
+      if (typeof value === "object" && value !== null)
+        return `${indent}${key}:\n${yaml(value, `${indent}  `, `${above}${key}.`, gone)}`;
       return `${indent}${key}: ${value}`;
     })
     .join("\n");

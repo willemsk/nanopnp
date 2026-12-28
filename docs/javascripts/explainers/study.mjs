@@ -1,11 +1,11 @@
 // A study's index as the figures read it, and the one state that they share. Nothing here knows a term, a correction
 // or a model by name: the index says which state each combination of switches has, and which switches go off together.
-import { plain } from "./words.mjs";
+import { listed, plain } from "./words.mjs";
 
 /**
  * @typedef {{gate: string, quantity: string, value: number | null, r_nm: number | null, z_nm: number | null,
- *   text: string}} Refusal
- * @typedef {{status: "solved" | "refused" | "not computed", current_A: number | null,
+ *   text: string, said: string}} Refusal
+ * @typedef {{status: "solved" | "refused" | "not converged" | "not computed", current_A: number | null,
  *   currents_A: Record<string, number>, terms_A: Record<string, Record<string, number>>, driven: boolean,
  *   refusal: Refusal | null, why: string}} Outcome
  * @typedef {Outcome & {id: string, point: number, off: number[], claim: number | null, rest: boolean,
@@ -13,7 +13,7 @@ import { plain } from "./words.mjs";
  * @typedef {{id: string, name: string, label: string, kind: "switch" | "factor" | "held" | "fixed",
  *   path: string | null, needs: string[], within: string[], why: string, place: "above" | "below" | "title"}} Mark
  * @typedef {{title: string, clause: string, equation: string, defines: string[], notes: string[],
- *   marks: Mark[]}} Equation
+ *   marks: Mark[], symbols: [string, string][]}} Equation
  * @typedef {{codes: "linear" | "log" | "signed", lo: number, hi: number}} Scale
  * @typedef {{name: string, field: string, unit: string, codes: string, over_bulk: boolean,
  *   limits: [number, number]}} Quantity
@@ -27,7 +27,7 @@ import { plain } from "./words.mjs";
  *   band_nm: [number, number], mesh_check: {states: Record<string, Outcome>, moved: number | null},
  *   grid: {step_nm: number, r_nm: [number, number], z_nm: [number, number]}, quantities: Quantity[],
  *   switches: {key: string, marks: string[], without: Record<string, Value>}[], equations: Equation[][],
- *   axes: Record<string, Value>[][],
+ *   factors: Record<string, string>, axes: Record<string, Value>[][], titles: Record<string, string>,
  *   points: {at: Record<string, Value>, bulk_M: Record<string, number>, equations: number}[],
  *   presets: Record<string, number>, couplings: {switch: number, takes: number[], why: string}[],
  *   claims: {when: Record<string, boolean>, depends_on: string[], why: string}[],
@@ -54,7 +54,9 @@ const NEEDED = [
   "quantities",
   "switches",
   "equations",
+  "factors",
   "axes",
+  "titles",
   "points",
   "presets",
   "couplings",
@@ -287,12 +289,29 @@ export class Explainer {
     const paths = Object.keys(this.index.axes[axis][0]);
     const [, name, unit] = /^(.*?)(?:_([A-Z][A-Za-z]*))?$/.exec(paths[0].split(".").at(-1) ?? "") ?? [];
     const values = this.index.axes[axis].map((each) => (paths.length === 1 ? each[paths[0]] : JSON.stringify(each)));
-    return { name: unit ? `${name}_${unit}` : name, title: name.replaceAll("_", " "), unit: unit ?? "", values };
+    const title = this.index.titles[paths[0]] ?? name.replaceAll("_", " ");
+    return { name: unit ? `${name}_${unit}` : name, title, unit: unit ?? "", values };
+  }
+
+  /** The states of the present combination at every point of the longest axis, the others as they are. @returns {State[]} */
+  along() {
+    const { axes } = this.index;
+    const longest = axes.reduce((best, axis, at) => (axis.length > axes[best].length ? at : best), 0);
+    if (axes.length === 0) return [this.state()];
+    return axes[longest].map((_, place) =>
+      this.state(this.combination, this.pointAt(this.places().with(longest, place))),
+    );
   }
 
   /** The equations of the present point. */
   equations() {
     return this.index.equations[this.index.points[this.point].equations];
+  }
+
+  /** The names of the switches that a part needs and that are off. @param {Mark} mark */
+  unmet(mark) {
+    const off = this.off().filter((key) => mark.needs.includes(this.index.switches[key].key));
+    return off.map((key) => this.named(key));
   }
 
   /**
@@ -314,6 +333,11 @@ export class Explainer {
       return [...needed, ...within].filter((at) => !this.isOn(at));
     });
     const names = [...new Set(holders.map((at) => this.named(at)))];
-    return names.length > 0 ? `It changes nothing while ${names.join(" and ")} is off.` : "It changes nothing here.";
+    return names.length > 0 ? idling(names) : "No effect here.";
   }
+}
+
+/** Why a part has no effect, from the names of what is off. @param {string[]} names */
+export function idling(names) {
+  return `No effect while ${listed(names)} ${names.length > 1 ? "are" : "is"} off.`;
 }

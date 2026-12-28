@@ -16,7 +16,7 @@ from nanopnp.physics.coupled import applies_force
 from nanopnp.physics.equations import Mark, SwitchableEquation, switchable
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.registry import TERMS, controls, declaration
-from nanopnp.physics.terms import CORRECTED, EPNP_NS_TERMS, WITHOUT_FLOW, Term, written
+from nanopnp.physics.terms import CORRECTED, EPNP_NS_TERMS, WITHOUT_FLOW, Term, symbols_in, written
 from nanopnp.pipeline.case import loads_case, resolve
 from tests.tier1.pipeline.test_extensions import _added
 
@@ -312,6 +312,22 @@ def test_ver131_a_part_that_the_page_does_not_switch_says_why() -> None:
         "It is the main part of its equation, which cannot be solved without it."
     )
     assert marks["advection"].needs == ("physics.flow",)
+
+
+@pytest.mark.parametrize("model", COUPLED)
+def test_ver131_each_symbol_is_explained_once_and_where_it_is_first_written(model: str) -> None:
+    lines = switchable(_case(model))
+    texts = [_without_marks(" ".join((line.equation, *line.defines))) for line in lines]
+    given = [tex for line in lines for tex, _ in line.symbols]
+    assert len(given) == len(set(given))
+    for symbol in symbols_in(texts):
+        first = next(at for at, text in enumerate(texts) if symbol in symbols_in([text]))
+        explained = dict(lines[first].symbols)
+        noted = f"${symbol.tex}$ is " in " ".join(lines[first].notes)
+        # The superscript 0 stands on some property before the law of the corrections writes it.
+        assert symbol.tex == "X^0" or noted or explained[symbol.tex] == symbol.meaning
+    first = next(at for at, text in enumerate(texts) if "^0" in text)
+    assert "infinite dilution" in dict(lines[first].symbols)["X^0"]
 
 
 def test_ver131_each_shipped_record_holds_the_part_that_it_names_once() -> None:

@@ -10,7 +10,15 @@ const REFUSED = {
   currents_A: {},
   terms_A: {},
   map: null,
-  refusal: { gate: "NUM-21", quantity: "Na+", value: -0.1, r_nm: 1, z_nm: 0.5, text: "Na+ is negative at one place." },
+  refusal: {
+    gate: "NUM-21",
+    quantity: "Na+",
+    value: -0.1,
+    r_nm: 1,
+    z_nm: 0.5,
+    text: "Na+ is negative at one place.",
+    said: "The concentration of Na\u207a would fall below zero.",
+  },
 };
 
 test.each(["computed.version", "pins.mesh", "mesh_check", "deviations"])(
@@ -37,7 +45,8 @@ test("the label says what the numbers are worth, from the index alone", async ()
   expect(label).toContain("Illustration, not a prediction.");
   expect(label).toContain(`${index.pins.mesh.elements} triangles`);
   expect(label).toContain(`${index.pins.check.elements} triangles the current moves by`);
-  expect(label).toContain(index.computed.version);
+  // Without the commit, which says nothing to a reader.
+  expect(label).toContain(`nanopnp ${index.computed.version.split("+")[0]}.`);
   expect(label).not.toContain("trial");
 });
 
@@ -49,7 +58,7 @@ test("the address holds the state, and a state it names is shown with its own nu
   const current = `${(state.current_A * 1e12).toFixed(1).replace("-", "\u2212")} pA`;
   expect(text(found, "tbody td")).toBe(current);
   expect(text(found, "[role=status]")).toBe(
-    `Without Momentum at a bias of \u2212100 mV: a current of ${(state.current_A * 1e12)
+    `Without Momentum at a voltage of \u2212100 mV: a current of ${(state.current_A * 1e12)
       .toFixed(1)
       .replace("-", "minus ")} picoamperes.`,
   );
@@ -65,7 +74,7 @@ test("the address holds the state, and a state it names is shown with its own nu
 
 test("a figure's own first state holds where the address says nothing, and the address says what differs", async () => {
   const found = await figure({ state: "off=advection&bias_V=-0.1" });
-  expect(text(found, "[role=status]")).toContain("Without Advection at a bias of \u2212100 mV");
+  expect(text(found, "[role=status]")).toContain("Without Advection at a voltage of \u2212100 mV");
   expect(location.search).toBe("");
   button(found, "Full").click();
   button(found, "100 mV").click();
@@ -83,7 +92,7 @@ test("a link of the page's prose changes the figure in place", async () => {
   expect(location.search).toBe("?small.off=viscosity-concentration");
 });
 
-test("a refused state gives the check's words and the solved states one press away, and no number", async () => {
+test("a refused state gives its reason and the solved states one press away, and no number", async () => {
   const index = await recorded();
   const flow = index.switches.findIndex((each: { key: string }) => each.key === "physics.flow");
   const number = index.combinations[0][1 << flow];
@@ -97,20 +106,49 @@ test("a refused state gives the check's words and the solved states one press aw
   });
   const box = found.querySelector(".np-x-refusal") as HTMLElement;
   expect(box.hidden).toBe(false);
-  expect(box.textContent).toContain(REFUSED.refusal.text);
+  expect(text(box, "h4")).toBe("Refused result");
+  expect(box.textContent).toContain(REFUSED.refusal.said);
+  expect(text(box, "details")).toContain(REFUSED.refusal.text);
+  expect(box.textContent).toContain("The rings on the maps mark the place: r = 1.0 nm, z = 0.5 nm.");
   // The mesh check solved it, and says with what current.
   expect(box.textContent).toContain(
     `A mesh of ${index.pins.check.elements} triangles does solve it: ${(index.states[0].current_A * 1e12).toFixed(1)} pA.`,
   );
-  expect(text(found, "tbody td")).toBe("none");
+  expect(text(found, "tbody td")).toBe("no result");
   expect(text(found, "[role=status]")).toContain("no result");
   const near = Array.from(box.querySelectorAll("button"), (each) => each.textContent);
-  expect(near[0]).toContain("Turn Migration off");
+  // Nothing moves without migration, so that is no way on.
+  expect(near.some((each) => each?.includes("Migration"))).toBe(false);
   expect(near.some((each) => each?.startsWith("Turn Momentum on"))).toBe(true);
   for (const each of near) expect(each).toMatch(/pA$/);
   (Array.from(box.querySelectorAll("button")).at(-2) as HTMLButtonElement).click();
   expect(box.hidden).toBe(true);
   expect(text(found, "tbody td")).toMatch(/pA$/);
+});
+
+test("a solve that did not converge is told apart from a refusal, and gives the solver's words and no number", async () => {
+  const index = await recorded();
+  const classical = index.combinations[0][index.presets.classical];
+  const why = "Newton stopped after 100 iterations.";
+  const found = await figure({
+    alter: (held) => {
+      const state = held.states[classical];
+      Object.assign(state, REFUSED, { status: "not converged", refusal: null, why });
+      delete held.mesh_check.states[state.id];
+    },
+  });
+  button(found, "Classical").click();
+  const box = found.querySelector(".np-x-refusal") as HTMLElement;
+  expect(box.hidden).toBe(false);
+  expect(text(box, "h4")).toBe("Unfinished solve");
+  expect(text(box, "details")).toContain(why);
+  // No check failed, so neither the page's words on one nor a place may stand here.
+  expect(box.textContent).not.toContain("gives none that fails");
+  expect(found.querySelectorAll(".np-x-place").length).toBe(0);
+  expect(text(found, ".np-x-total")).toBe("No result");
+  expect(text(found, "tbody td")).toBe("no result");
+  await expect.poll(() => text(found, ".np-x-status")).toContain("no maps");
+  expect(box.querySelectorAll(".np-x-near button").length).toBeGreaterThan(0);
 });
 
 test("a state that was not computed says so, in place of a refusal", async () => {
@@ -122,7 +160,7 @@ test("a state that was not computed says so, in place of a refusal", async () =>
     },
   });
   button(found, "Classical").click();
-  expect(text(found, ".np-x-refusal")).toContain("It was not computed");
+  expect(text(found, ".np-x-refusal")).toContain("Not computed");
   expect(text(found, ".np-x-refusal")).toContain("The trial left it out.");
 });
 
@@ -153,6 +191,6 @@ electrolyte:
   expect(terms).not.toContain("Advection");
   const other = await figure({ query: "small.off=advection,momentum" });
   expect((other.querySelector("pre code") as HTMLElement).textContent).toBe(
-    `physics:\n  flow: false\n  terms:\n${terms.map((each: string) => `    - ${each}`).join("\n")}`,
+    `physics:\n  flow: false\n  terms:  # without Advection\n${terms.map((each: string) => `    - ${each}`).join("\n")}`,
   );
 });

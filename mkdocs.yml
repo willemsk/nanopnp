@@ -46,6 +46,7 @@ exclude_docs: |
   design/trial/
   design/frame/
   design/library/
+  design/explainers/
   design/audit/
   design/workbench.md
   sweeps/README.md

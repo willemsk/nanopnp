@@ -8,6 +8,7 @@ import io
 import json
 import logging
 import math
+import re
 import tarfile
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
@@ -27,13 +28,15 @@ from nanopnp.io.case_paths import substitute
 from nanopnp.io.defaults import deviations
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.mesh.ingest import deployed_mesh
+from nanopnp.numerics.gates import PACKING_LIMIT, PackingFractionGate, PositivityGate
 from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.physics.equations import FACTOR_MEANINGS
 from nanopnp.physics.registry import TERMS_PATH
 from nanopnp.pipeline.case import resolve
 from nanopnp.post.export import attribute_name, fields_of
 from nanopnp.post.fields import FIELD_ALIASES, field_unit
 from nanopnp.post.indicator import axial_indicator, fluid_elements
-from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE, term_loads
+from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE, RouteDisagreementError, term_loads
 from nanopnp.post.sections import lumen_currents
 from nanopnp.post.stage import BAND_FRACTION
 from nanopnp.sweep.collect import read_members
@@ -1002,7 +1005,18 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
                 for key in study.keys
             ],
             equations=texts,
+            factors={
+                label: meaning
+                for label, meaning in FACTOR_MEANINGS.items()
+                if any(mark.label == label for mark in marks.values())
+            },
             axes=[[dict(point) for point in axis.points()] for axis in study.axes],
+            titles={
+                path: _TITLES[path]
+                for axis in study.axes
+                for path in axis.points()[0]
+                if path in _TITLES
+            },
             points=points,
             presets={
                 name: sum(1 << study.keys.index(key) for key in off)
@@ -1040,6 +1054,36 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
 
 
 _NOT_SOLVED = "The trial did not solve this state."
+
+_TITLES = {
+    "boundary_conditions.bias_V": "voltage",
+    "electrolyte.concentration_M": "salt concentration",
+}
+"""What a reader calls a path that an axis varies; another is called by the path's last key."""
+
+
+def _in_words(refusal: Refusal) -> str:
+    # What a gate refused as a page says it. Any other gate's own text stands alone.
+    value = refusal.value
+    if refusal.gate == PositivityGate.name:
+        return f"The concentration of {_charged(refusal.quantity)} would fall below zero."
+    if value is not None and refusal.gate == PackingFractionGate.name:
+        return (
+            f"The ions would take up {value:.1%} of the space at one place, and the limit is "
+            f"{PACKING_LIMIT:.0%}."
+        )
+    if value is not None and refusal.gate == RouteDisagreementError.criterion:
+        return (
+            f"Two ways to compute the current differ by {value:.2%}, and the limit is "
+            f"{ROUTE_AGREEMENT_TOLERANCE:.1%}."
+        )
+    return ""
+
+
+def _charged(species: str) -> str:
+    # Na+ with its charge raised.
+    raised = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
+    return re.sub(r"\d*[+-]+$", lambda found: found[0].translate(raised), species)
 
 
 def _band_nm(base: CaseDocument) -> tuple[float, float]:
@@ -1080,6 +1124,11 @@ def _record(
     outcome = outcomes.get(state.id) or Outcome(
         status="not computed", why=state.refused or _NOT_SOLVED
     )
+    if outcome.refusal is not None:
+        said = _in_words(outcome.refusal)
+        outcome = outcome.model_copy(
+            update={"refusal": outcome.refusal.model_copy(update={"said": said})}
+        )
     keys = compiled.study.keys
     place = places.get(state.id)
     return StateRecord(

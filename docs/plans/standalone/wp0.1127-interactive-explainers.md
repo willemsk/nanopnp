@@ -1,6 +1,6 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: part 4 built but for its screen review and its digest's marks, 28 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+**Status: part 4 built, 28 December 2026; part 5 is next.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
 decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
 same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
@@ -125,7 +125,7 @@ the answer comes.
 | Q11 (RUL-0.1127-18) | What does the page do about a switch that is refused alone, as the mobility's wall factor is? | **The mobility's wall factor takes the diffusivity's with it, and the page says why**; one switch for both; an independent switch whose refusal the page explains | Found in item 5 for two clicks, the mobility's salt factor and its wall factor. The author wants every click to show a result, and asked whether a lower voltage would help. It does not: both were refused at ±100, ±125 and ±150 mV (*Measured after the author's answers*). A finer wall cures the salt factor (Q15) and not the wall factor, which is refused on every wall tried. Turning both wall factors off solves, and so does turning off the diffusivity's alone. The mesh check still covers each switch turned off alone |
 | Q12 (RUL-0.1127-19) | Which method solves a state without the flow? | **The same as every other state**; log variables, with a note beside the current | Found in item 5: with log variables 45 of those 64 states solved and without them 44, and they moved the current by up to 0.27%, so part of what a click on the flow showed would have been the method's. The state that they gained, the mobility's salt factor off beside the flow, solves without them on the wall of Q15 |
 | Q13 | Does the page write a term that its base case has off and no switch of the study brings in, such as the dielectric force? | **No: it writes the terms in force in the base and those that a switch can bring in**; every term that the model could have | Found in item 9. The page would otherwise show the dielectric terms and the density's part of the continuity as crossed out for good, though no state on it ever has them. With every switch offered, the function writes them all, which VER-131 (a) holds. It would change if a study should also teach what a model leaves out |
-| Q14 (RUL-0.1127-20) | From where is a state solved, when its refusal can depend on the start? | **From the nearest solved state, the first of each group being reached along the study's first axis from the point where the axis starts; a refused state is solved again from up to two other states beside it, one switch or one point of an axis away, and once more only where the refused value differs**; each state once, from its neighbour in the sweep; every state from a cold start | Found in item 13, by a rehearsal of the jobs' commands. From a cold start the full model at +150 mV is refused on both meshes, and from −150 mV both solve it, so a job of one voltage would have given a page without its full model. A rehearsal of 32 states refused 13. From one or two other starts 11 of them are refused again, one solves, and one has no solved state beside it. **Corrected in part 3's review:** the 11 were said to be refused "at the same value, so it is the solution on that mesh that fails". That does not follow. A solve that fails from a neighbour's state begins again from scratch, and the recorded value was the solve from scratch's each time, equal to the last bit. The values from the neighbours themselves were not kept; the two that a log holds differ from the solve from scratch's and lie at another place. Each start's value is kept now, and the rehearsal is to be measured again. The index names each state's start, and the confirmation takes the same one. In that rehearsal the retries added 57% to the solver time. Three states in ten were refused there, so they add less now (*The job's time*). It would change if they took a job past its limit |
+| Q14 (RUL-0.1127-20) | From where is a state solved, when its refusal can depend on the start? | **From the nearest solved state, the first of each group being reached along the study's first axis from the point where the axis starts; a refused state is solved again from up to two other states beside it, one switch or one point of an axis away, and once more only where the refused value differs**; each state once, from its neighbour in the sweep; every state from a cold start | Found in item 13, by a rehearsal of the jobs' commands. From a cold start the full model at +150 mV is refused on both meshes, and from −150 mV both solve it, so a job of one voltage would have given a page without its full model. A rehearsal of 32 states refused 13. From one or two other starts 11 of them are refused again, one solves, and one has no solved state beside it. **Corrected in part 3's review:** the 11 were said to be refused "at the same value, so it is the solution on that mesh that fails". That does not follow. A solve that fails from a neighbour's state begins again from scratch, and the recorded value was the solve from scratch's each time, equal to the last bit. The values from the neighbours themselves were not kept; the two that a log holds differ from the solve from scratch's and lie at another place. Each start's value is kept now, and the rehearsal was measured again (*Measured after the author's answers*): 21 of the 32 solve, each at its first try, and the eight retries at −150 mV and five at +150 mV rescued none. The index names each state's start, and the confirmation takes the same one. In the first rehearsal the retries added 57% to the solver time, and in the second 82% and 29%. A third of the states were refused in each, so they add less in the run (*The job's time*). It would change if they took a job past its limit |
 | Q15 | On which mesh are the pages computed? | **`size_scale` 4 with `wall_h_nm: 0.025`, 7,988 triangles, whose elements at the wall are 0.1 nm**; `size_scale` 4 as it was, 6,059 triangles and 0.2 nm; `size_scale` 2, 14,011 triangles; a finer wall still | The author accepts a coarse mesh and wants every click to show (Q11). A wall half as long solves the mobility's salt factor off alone at both voltages, for 10% more solver time over 40 sampled states, of which 29 solve in place of 26. `size_scale` 2 solves it too at two to four times the time. It was not close. Halving the wall again moves no current by more than 0.05% and takes 1.6 times as long. The mesh check sets `wall_h_nm` to `auto` beside `size_scale` 1.0, because the base's own value would give a wall that is not the default's |
 | Q16 (RUL-0.1127-21) | Against what is a section's current in the lumen held to the run's? | **10⁻³ of the largest term's current, and each profile states its departure**; 10⁻³ of the largest species current, as the two routes are; 10⁻⁴ of the largest term's | The second was the first choice and failed in item 13, and the first replaced it, so the author was asked. On the wall of Q15 the departure is four to eight times smaller and still fails the second option in 12 of the second page's 52 states (*Measured after the author's answers*): at 0 mV, where the current itself is round-off, it cannot hold, and those 12 include 0.15 M at +25 mV, 1.1 × 10⁻³. Such a state would stop its salt's export. Against the largest term the departure is at most 4.7 × 10⁻⁵, so the third option would hold too, by a factor of two |
 
@@ -324,6 +324,29 @@ and at the same places (r = 4.92 and z = 8.06 nm; r = 2.107 and z = 0.39 nm). So
 refusal, and the page's reason says only what is measured or in §4.3: both ions' wall factors are one function of the
 distance, 0.06 at the wall, so the drift is left about 17 times too strong for the diffusion there. Logarithmic variables
 solve it once in four trials, at −150 mV on 0.0125.
+
+**The starts, measured again (Q14),** at `13cdbce` on the mesh of Q15, 7,988 triangles, unstabilised: the 16 settings of
+both wall factors, the mobility's salt factor and the steric flux at ±150 mV, the wall factors not coupled, so that the
+sample holds the states that fail. Four workers, one thread a solve.
+
+| | −150 mV | +150 mV |
+|---|---|---|
+| Solved, of 16 | 10 | 11 |
+| Refused with the mobility's wall factor off and the diffusivity's on | 4 | 4 |
+| Refused otherwise, all without the steric flux and the mobility's salt factor | 2 | 1 |
+| Rescued by a further start; tries | 0; 8 | 0; 5 |
+| Wall time; solver time | 240 s; 486 s | 226 s; 458 s |
+
+- **Every state that solves does so at its first try,** so what the earlier rehearsal's retry rescued needs none now. Of
+  the eleven refused, eight are the pair that the page no longer reaches (RUL-0.1127-18).
+- **Each start fails with a value of its own.** Without the steric flux and the mobility's salt factor, −150 mV stops at a
+  packing fraction of 1.0482, 1.0584 and 1.0608 from three neighbours and at 1.0431 from scratch, each time at r = 2.107
+  and z = 0.393 nm; the same with both wall factors off too gives 1.1165, 1.1110, 1.1132 and 1.0907 there. So near one
+  value and at one place, the solution itself probably passes the limit. Where positivity fails, a neighbour's start
+  always stops at another value and place than the solve from scratch, and often at another ion, as Na⁺ = −0.27 at r = 2.49 nm against
+  Cl⁻ = −2.34 at r = 4.92 nm: those fail along their paths.
+- One refused state had no solved state beside it, and one at +150 mV has a solution whose two current routes differ by
+  0.32%, which no further start changes.
 
 **A sample of the whole space.** 40 of the 512 states with the flow, at −150 mV: 26 solve on the old wall in 606 s of
 solver time, and 29 on 0.025 in 665 s. The nine that the coupling removes are refused on both. Of the other 31, 26 and 29
@@ -773,10 +796,11 @@ fonts into `katex/` and `fonts/` beside it; `fetch` puts the maps into `maps/`. 
 **How the first pinned set is computed**, by the author's leave of 28 December 2026 (RUL-0.1127-16). The leave is for this
 set and for the main session: no helper, reviewer or test starts the job, and a later refresh needs the author's word.
 
-1. Once part 3's review has closed and its fixes are on the branch, the main
-   session runs
-   `gh workflow run trial-fixture.yml --ref <part 3's branch> -f what=explainers` once, and tells the author the run's
-   number.
+1. Once part 3's review had closed and its fixes were on the branch, the main session ran
+   `gh workflow run trial-fixture.yml --ref <part 3's branch> -f what=explainers` once.
+   > **Outcome — started.** Run 52245171592, dispatched on 28 December 2026 on
+   > `cca9f39bc958535094c702737f1329b77ddadeac`. Item 23 takes it in. Until then no file that the study's digest covers
+   > (`docs/explainers/*.yaml`) may change, because `take` would refuse the run.
 2. Parts 4 and 5 are built meanwhile on the trial's index (Q3), and nothing waits before item 23.
 3. The main session sees that the run has finished, with every job green. Item 23 takes it in. If a later fix changed what the solver's tree covers,
    the exporter included, `explainer-confirm` says whether the data still stand, and only if not is
@@ -807,7 +831,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   height scale, and one probe reads all of them. The page hides the site's side columns, as `docs/index.md` does, to
   give them width. Below the width where each map would be under 220 px they become one, with a button for each.
 - **A state without a solution** clears the maps and offers each solved state one press away. It marks the place where the
-  check failed and says it in the gate's words. No single press from the full model leads to one, so the page meets them
+  check failed and says why in plain words, with the solver's own behind them. No single press from the full model leads to one, so the page meets them
   only beyond the first. Where the mesh check solved such a state, the page says that the default mesh does, and gives
   that current. Where a claim stands for a state, its `why` is shown beside the current.
 - **Reduced motion** draws every change at once. Nothing starts by itself.
@@ -827,16 +851,31 @@ As built (items 16 to 18), with what the plan left open:
   with.
 - **What a page gives the figure:** a link to the index, and a link for each clause whose text is the clause's
   identifier, which the viewer puts beside that equation. So the strict build proves both.
-- **The index** gained two entries, both made when its parts are joined, so a job's own output is as it was:
-  `band_nm`, the heights between which each term's current is a mean, which NUM-24 asks a report to state; and
-  `without`, what a case holds with a switch off, from which the page writes the lines that reproduce a state.
+- **The index** gained entries that are all made when its parts are joined, so a job's own output is as it was:
+  `band_nm`, the heights between which each term's current is a mean, which NUM-24 asks a report to state; `without`,
+  what a case holds with a switch off, from which the page writes the lines that reproduce a state; each equation's
+  `symbols`, from `physics/terms.py` `SYMBOLS`; `factors`, what *salt* and *wall* stand for; `titles`, what a reader calls
+  an axis; and a refusal's `said`, its reason in plain words with the limit read from the gate.
 - **The label** names the second mesh by its size, "On 44,989 triangles the current moves by up to 0.09%", because the
   index does not say that a check's mesh is the default one. The page's prose says it.
 - **The maps' colours** turn at the bulk's concentration, blank there, with a scale of its own to each side: over the
   page's range, 0.4 mM to 7.7 M, one ramp from end to end drew the lumen and the reservoirs nearly alike. A state
   without a result keeps the pore's outline, which every state shares, with the place where the check failed.
 - **On a narrow page** the current stays at the foot of the screen while the reader is at the equations, with a button
-  that leads to the reason where two switches went off together.
+  that leads to the reason where two switches went off together, or to the maps. Each part of a flux has a line there.
+- **A reading** keeps the digits that its byte holds: half a step to the next byte is at most one of the last digit. At
+  the 3,444 points of water of the state that both pages have, their readings are the same or one apart in the last
+  digit but for 3, 8, 19 and 2 points of Na⁺, Cl⁻ and the velocity's two parts, which are two apart. Under each reading
+  stands the full model's, or *as in the full model* where the two bytes' margins meet.
+- **No map of the change** (the review's M2 offered one). At −150 mV, for seven of
+  the eleven clicks, at least 92% of the points of each ion and nearly all of the potential's move by one step of their
+  byte or less, so such a map would mostly show the steps of the encoding. Finer maps need another computation.
+- **The bars** span the full model and each state one press from it, −847 to 399 pA at −150 mV, and do not move with a
+  switch. A bar that goes past ends in a point. On the second page they span every voltage of the salt.
+- **The order.** The equations without a switch stand after the maps, as *Supporting equations*, which brings the maps
+  336 px nearer. An equation that needs one which is off is grey and says so in place of its notes.
+- **The reason of the coupled pair** stays as the study's file has it, though it reads heavily, because the file's digest
+  guards the running computation (REV-0.1127-2).
 - **The colours of the terms** are six new ones of `nanopnp.plot.style`, found by a search for contrast (4.6 or more on
   the page and on a box) and for their distance to a reader with red-green colour blindness. The first four differ by at
   least 0.10 in Oklab in each theme there, and 0.17 for other readers.
@@ -920,10 +959,11 @@ As built (items 16 to 18), with what the plan left open:
   `web/tests/explainers/equations.test.ts` (new) passes. **Executor:** main
 - [x] 18. The maps, profile, shares, currents and curve parts (D3, D14); done when
   `web/tests/explainers/drawings.test.ts` (new) passes. **Executor:** main
-- [ ] 19. Close part 4 with its design digest (`/np-gui`; Q7); done when it lands, its pull request is open, the digest
+- [x] 19. Close part 4 with its design digest (`/np-gui`; Q7); done when it lands, its pull request is open, the digest
   is published and the `gui-reviewer`'s findings are fixed. **Executor:** main
 - [ ] 20. The two pages, the section's front page and its place in `mkdocs.yml`, on indexes exported from the trial (Q3; *The trial's index* below; their maps stay in the session's `docs/_generated/explainers/`),
-  their static figures, `docs/explore/**` in `.claude/scripts/user_docs_lint.py` and `.claude/rules/user-docs.md`, and
+  their static figures, a prose that says on which side the voltage is applied, what *cis* and *trans* are, that the salt is
+  NaCl and which way a negative current flows, `docs/explore/**` in `.claude/scripts/user_docs_lint.py` and `.claude/rules/user-docs.md`, and
   the amended §8.1 (D1, D7); done when `uv run just docs` passes. **Executor:** main
 - [ ] 21. British spelling, links and alt texts across `docs/explore/`, by the workflow of
   `.claude/skills/np-docs-audit/SKILL.md`; done when `.claude/scripts/user_docs_lint.py` and

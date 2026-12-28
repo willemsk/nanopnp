@@ -1,6 +1,7 @@
 // The model's equations, as the registry writes them, each part and factor under a name that switches it. The text is
 // typeset once and a switch changes its look alone, so that a part that is off can be read and switched on again.
 import { katex } from "./katex.mjs";
+import { idling } from "./study.mjs";
 import { hue, terms } from "./terms.mjs";
 import { el, listed, plain, svg } from "./words.mjs";
 
@@ -14,8 +15,48 @@ import { el, listed, plain, svg } from "./words.mjs";
 const ROOM = "\\rule[-0.75em]{0pt}{2.1em}\\kern0.8em";
 const REASON = "\\rule{0pt}{4.1em}\\kern2.4em";
 
-/** @param {Explainer} explainer */
+/** A page this narrow has a line for each term of a flux. */
+const NARROW = "(max-width: 700px)";
+/** An equation that explains more symbols than this stands in a row of its own. */
+const MANY = 6;
+/** How `nanopnp.physics.equations` writes a new line of an equation, and the start of a named part that joins one. */
+const NEW_LINE = "\\\\[1.3em] &\\qquad ";
+const JOINED = / ([+-]) (\\overbrace\{\\htmlData\{part=)/g;
+
+/** The equations with a part to switch, under what their buttons mean. @param {Explainer} explainer */
 export default async function equations(explainer) {
+  const factors = Object.entries(explainer.index.factors).flatMap(([label, meaning], at) => [
+    at > 0 ? "; " : " ",
+    el("strong", {}, label),
+    `: ${meaning}`,
+  ]);
+  const hint = el(
+    "p",
+    { class: "np-x-hint" },
+    "Press a name, or its part of the equation, to switch it off or on.",
+    ...factors,
+    factors.length > 0 ? "." : null,
+  );
+  return el("div", {}, hint, await written(explainer, true));
+}
+
+/** The equations that nothing here switches, for a place after the maps. @param {Explainer} explainer */
+export async function others(explainer) {
+  const title = el("h4", { class: "np-x-late-title" }, "Supporting equations");
+  const box = el("div", {}, title, await written(explainer, false));
+  explainer.watch(() => {
+    box.hidden = explainer.equations().every((line) => switches(explainer, line));
+  });
+  return box;
+}
+
+/** Whether an equation has a part with a switch. @param {Explainer} explainer @param {Equation} line */
+function switches(explainer, line) {
+  return line.marks.some((mark) => switchOf(explainer, mark) >= 0);
+}
+
+/** @param {Explainer} explainer @param {boolean} switching Whether to write the equations with a switch, or the rest. */
+async function written(explainer, switching) {
   const { renderToString } = await katex();
   /** @param {string} text @param {boolean} displayMode */
   const math = (text, displayMode) =>
@@ -28,20 +69,33 @@ export default async function equations(explainer) {
     });
   const colours = new Map(terms(explainer).map((name, at) => [name, hue(at)]));
   const box = el("div", { class: "np-x-equations" });
+  const narrow = matchMedia(NARROW);
   /** @type {Equation[] | undefined} */
   let drawn;
+  let folded = false;
   /** @type {(() => void)[]} */
   let marked = [];
-  explainer.watch(() => {
-    if (drawn !== explainer.equations()) {
+  const draw = () => {
+    if (drawn !== explainer.equations() || folded !== narrow.matches) {
       drawn = explainer.equations();
-      const lines = drawn.map((line) => equation(explainer, line, math, colours));
+      folded = narrow.matches;
+      const lines = drawn
+        .filter((line) => switches(explainer, line) === switching)
+        .map((line) => equation(explainer, folded ? { ...line, equation: fold(line.equation) } : line, math, colours));
       box.replaceChildren(...lines.map((each) => each.block));
       marked = lines.map((each) => each.mark);
     }
     for (const mark of marked) mark();
-  });
+  };
+  explainer.watch(draw);
+  narrow.addEventListener("change", draw);
   return box;
+}
+
+/** An equation of several lines, with each named part that joins it on a line of its own. @param {string} text */
+function fold(text) {
+  if (!text.includes("\\begin{aligned}")) return text;
+  return text.replaceAll(NEW_LINE, "").replace(JOINED, (_, sign, part) => ` \\\\[1.3em] &\\; ${sign} ${part}`);
 }
 
 /** The switch that a mark stands for, or -1 for one that the study does not vary. @param {Explainer} explainer @param {Mark} mark */
@@ -81,7 +135,12 @@ function equation(explainer, line, math, colours) {
     const colour = colours.get(mark.name);
     const style = colour ? `--np-x-hue: ${colour}` : null;
     if (key < 0) return el("span", { class: "np-x-name np-x-still", style }, shown);
-    const button = el("button", { type: "button", class: "np-x-name", style, "aria-label": plain(mark.name) }, shown);
+    const name = plain(mark.name);
+    const button = el(
+      "button",
+      { type: "button", class: "np-x-name", style, "aria-label": name, title: name === shown ? null : name },
+      shown,
+    );
     button.onclick = () => explainer.press(key);
     buttons.push({ key, button });
     return button;
@@ -90,7 +149,7 @@ function equation(explainer, line, math, colours) {
   // Each place where a part stands, in reading order, with the place that the text reserves for its name there.
   /** @type {Map<string, number>} */
   const met = new Map();
-  /** @type {{name: HTMLElement, over: HTMLElement, part: HTMLElement}[]} */
+  /** @type {{mark: Mark, name: HTMLElement, over: HTMLElement, part: HTMLElement}[]} */
   const placed = [];
   for (const part of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll(".katex-html [data-part]"))) {
     const mark = marks.get(part.dataset.part ?? "");
@@ -107,7 +166,7 @@ function equation(explainer, line, math, colours) {
       name.append(el("small", {}, mark.why));
     }
     body.append(name);
-    placed.push({ name, over, part });
+    placed.push({ mark, name, over, part });
   }
   body.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target.closest("[data-part]") : null;
@@ -118,9 +177,10 @@ function equation(explainer, line, math, colours) {
 
   const title = line.marks.find((mark) => mark.place === "title");
   const clause = explainer.links.get(line.clause);
+  const sentences = [...line.notes, ...reasons(line, reasoned)].map((each) => sentence(each, math));
   const block = el(
     "section",
-    { class: "np-x-equation", "aria-label": line.title },
+    { class: line.symbols.length > MANY ? "np-x-equation np-x-many" : "np-x-equation", "aria-label": line.title },
     el(
       "div",
       { class: "np-x-title" },
@@ -128,8 +188,9 @@ function equation(explainer, line, math, colours) {
       clause ? el("a", { href: clause }, line.clause) : null,
     ),
     body,
-    ...[...line.notes, ...reasons(line, reasoned)].map((each) => sentence(each, math)),
+    ...sentences,
     note,
+    line.symbols.length > 0 ? meanings(line.symbols, math) : null,
   );
 
   /** @param {string} id */
@@ -162,15 +223,15 @@ function equation(explainer, line, math, colours) {
     more();
     strikes.setAttribute("width", String(body.scrollWidth));
     strikes.setAttribute("height", String(body.scrollHeight));
+    // Aslant, so that no line lies along a fraction's or through a minus. An equation that is off as a whole is struck
+    // at its title, and what a part defines on another line is grey.
     strikes.replaceChildren(
-      ...line.marks.filter(isOff).flatMap((mark) =>
-        Array.from(parts(mark.id)).flatMap((part) => {
-          const box = extent(part);
-          if (box === null) return [];
-          const middle = (box.top + box.bottom) / 2 + top;
-          return [svg("line", { x1: box.left + left - 2, x2: box.right + left + 2, y1: middle, y2: middle })];
-        }),
-      ),
+      ...placed.flatMap(({ mark, part }) => {
+        const box = isOff(mark) ? extent(part) : null;
+        if (box === null) return [];
+        const [y1, y2] = [box.bottom + top + 1, box.top + top - 1];
+        return [svg("line", { x1: box.left + left - 2, x2: box.right + left + 2, y1, y2 })];
+      }),
     );
   };
   new ResizeObserver(place).observe(body);
@@ -188,14 +249,29 @@ function equation(explainer, line, math, colours) {
       else button.removeAttribute("aria-describedby");
       if (why) idle.set(why, [...new Set([...(idle.get(why) ?? []), explainer.named(key)])]);
     }
-    note.hidden = idle.size === 0;
-    note.textContent = [...idle].map(([why, names]) => `${listed(names)}: ${lower(why)}`).join(" ");
+    // An equation that is off, or that needs one which is, stands grey, and what it says of being on is hidden.
+    const whole = title ? [title] : line.marks.filter((each) => each.place === "above");
+    const unmet = whole.map((each) => (switchOf(explainer, each) < 0 ? explainer.unmet(each) : []));
+    const moot = unmet.length > 0 && unmet.every((each) => each.length > 0);
+    const rests = moot || (title !== undefined && isOff(title));
+    block.classList.toggle("np-x-rest", rests);
+    for (const each of sentences) each.hidden = rests;
+    note.hidden = !moot && idle.size === 0;
+    note.textContent = moot
+      ? idling([...new Set(unmet.flat())])
+      : [...idle].map(([why, names]) => `${listed(names)}: ${lower(why)}`).join(" ");
     for (const each of line.marks) {
       const key = switchOf(explainer, each);
       for (const part of parts(each.id)) {
         part.classList.toggle("np-x-off", isOff(each) || (key >= 0 && explainer.idle(key) !== ""));
         part.classList.toggle("np-x-switches", key >= 0);
       }
+    }
+    // A factor may stand in a part that is off and in another that is on: the first of its names is quiet.
+    for (const { name, part } of placed) {
+      const holder = /** @type {HTMLElement | null | undefined} */ (part.parentElement?.closest("[data-part]"));
+      const held = marks.get(holder?.dataset.part ?? "");
+      name.classList.toggle("np-x-inside", held !== undefined && isOff(held));
     }
     place();
   };
@@ -210,6 +286,15 @@ function reasons(line, reasoned) {
     if (mark.why && !reasoned.includes(mark)) found.set(mark.why, [...(found.get(mark.why) ?? []), plain(mark.name)]);
   }
   return [...found].map(([why, names]) => `${listed(names)}: ${lower(why)}`);
+}
+
+/** What each symbol stands for. @param {[string, string][]} symbols @param {(text: string, display: boolean) => string} math */
+function meanings(symbols, math) {
+  const line = el("p", { class: "np-x-note np-x-symbols" });
+  for (const [tex, meaning] of symbols) {
+    line.append(el("span", {}, ...sentence(`$${tex}$ ${meaning}`, math).childNodes), " ");
+  }
+  return line;
 }
 
 /** A sentence with its mathematics between $ signs. @param {string} text @param {(text: string, display: boolean) => string} math */

@@ -1,9 +1,9 @@
-// The current over the longest axis, one line for each point of the axis before it, with the present state marked.
-import { capital, el, pA, svg, valued } from "./words.mjs";
+// The current over the longest axis, one line for each point of the axis before it, with the present state marked. It is
+// drawn at the width it has, so that its lettering keeps one size on every page.
+import { capital, el, number, svg, valued } from "./words.mjs";
 
-const WIDTH = 640;
-const HEIGHT = 360;
-const ROOM = { left: 100, right: 86, top: 18, bottom: 46 };
+const WIDEST = 720;
+const NARROWEST = 280;
 
 /** @param {import("./study.mjs").Explainer} explainer */
 export default function curve(explainer) {
@@ -12,12 +12,19 @@ export default function curve(explainer) {
   const across = index.axes.findIndex((_, at) => at !== along);
   const axis = explainer.axis(along);
   const xs = axis.values.map(Number);
-  const drawing = svg("svg", {
-    viewBox: `0 0 ${WIDTH} ${HEIGHT}`,
-    role: "group",
-    "aria-label": `Current over the ${axis.title}`,
-  });
-  explainer.watch(() => {
+  const drawing = svg("svg", { role: "group", "aria-label": `Current over the ${axis.title}` });
+  const box = el(
+    "div",
+    { class: "np-x-curve" },
+    drawing,
+    el("p", { class: "np-x-note" }, "Press a point to go to it."),
+  );
+  let width = 640;
+
+  const draw = () => {
+    const height = Math.round(Math.min(Math.max(width * 0.58, 250), 370));
+    const room = { left: 78, right: 60, top: 36, bottom: 46 };
+    for (const [name, size] of Object.entries({ width, height })) drawing.setAttribute(name, String(size));
     const places = explainer.places();
     const lines = (across < 0 ? [0] : index.axes[across].map((_, at) => at)).map((line) => {
       const points = xs.map((_, place) => {
@@ -33,9 +40,9 @@ export default function curve(explainer) {
     const [left, right] = [Math.min(...xs), Math.max(...xs)];
     const [low, high] = [Math.min(0, ...known), Math.max(0, ...known)];
     const x = (/** @type {number} */ value) =>
-      ROOM.left + ((value - left) / (right - left || 1)) * (WIDTH - ROOM.left - ROOM.right);
+      room.left + ((value - left) / (right - left || 1)) * (width - room.left - room.right);
     const y = (/** @type {number} */ value) =>
-      ROOM.top + ((high - value) / (high - low || 1)) * (HEIGHT - ROOM.top - ROOM.bottom);
+      room.top + ((high - value) / (high - low || 1)) * (height - room.top - room.bottom);
     // The names of the lines stand at their ends, moved apart where two ends meet.
     /** @type {Map<number, number>} */
     const labels = new Map();
@@ -46,19 +53,26 @@ export default function curve(explainer) {
     }
     const chosen = across < 0 ? 0 : places[across];
     const now = explainer.state();
-    /** @param {number} value */
-    const tick = (value) =>
-      svg("text", { x: x(value), y: HEIGHT - ROOM.bottom + 24, "text-anchor": "middle" }, valued(axis, value));
     const ends = [...new Set([left, ...(left < 0 && right > 0 ? [0] : []), right])];
+    /** The unit stands on an axis' last tick alone. @param {number} value */
+    const tick = (value) => {
+      const text = valued(axis, value);
+      return svg(
+        "text",
+        { x: x(value), y: height - room.bottom + 24, "text-anchor": "middle" },
+        value === right ? text : text.replace(/ .*$/, ""),
+      );
+    };
     drawing.replaceChildren(
       svg("path", {
         class: "np-x-spine",
-        d: `M${x(left)} ${HEIGHT - ROOM.bottom + 6}H${x(right)}M${ROOM.left - 8} ${y(low)}V${y(high)}`,
+        d: `M${x(left)} ${height - room.bottom + 6}H${x(right)}M${room.left - 8} ${y(low)}V${y(high)}`,
       }),
       svg("path", { class: "np-x-zero", d: `M${x(left)} ${y(0)}H${x(right)}` }),
       ...ends.map(tick),
+      svg("text", { x: 0, y: 14, class: "np-x-quiet" }, "Current, pA"),
       ...[...new Set([low, 0, high])].map((value) =>
-        svg("text", { x: ROOM.left - 14, y: y(value) + 5, "text-anchor": "end" }, value === 0 ? "0" : pA(value)),
+        svg("text", { x: room.left - 14, y: y(value) + 5, "text-anchor": "end" }, number(value * 1e12, 0)),
       ),
       ...lines.flatMap(({ line, points }) => {
         const solved = points.filter(({ state }) => state.current_A !== null);
@@ -97,7 +111,7 @@ export default function curve(explainer) {
               svg(
                 "title",
                 {},
-                `${valued(axis, xs[place])}${name ? `, ${name}` : ""}: ${state.current_A === null ? "no result" : pA(state.current_A)}`,
+                `${valued(axis, xs[place])}${name ? `, ${name}` : ""}: ${state.current_A === null ? "no result" : `${number(state.current_A * 1e12, 1)} pA`}`,
               ),
             );
             ring.addEventListener("click", () => explainer.go(at));
@@ -107,18 +121,25 @@ export default function curve(explainer) {
       }),
       svg(
         "text",
-        { x: (x(left) + x(right)) / 2, y: HEIGHT - 4, "text-anchor": "middle", class: "np-x-quiet" },
+        { x: (x(left) + x(right)) / 2, y: height - 4, "text-anchor": "middle", class: "np-x-quiet" },
         capital(axis.title),
       ),
       now.current_A === null
         ? ""
         : svg("path", {
             class: "np-x-drop",
-            d: `M${x(xs[places[along]])} ${y(now.current_A) + 8}V${HEIGHT - ROOM.bottom + 6}`,
+            d: `M${x(xs[places[along]])} ${y(now.current_A) + 8}V${height - room.bottom + 6}`,
           }),
     );
-  });
-  return el("div", { class: "np-x-curve" }, drawing);
+  };
+  explainer.watch(draw);
+  new ResizeObserver(() => {
+    const found = Math.round(Math.min(Math.max(box.clientWidth, NARROWEST), WIDEST));
+    if (box.clientWidth === 0 || found === width) return;
+    width = found;
+    draw();
+  }).observe(box);
+  return box;
 }
 
 /** The last current of a line. @param {{state: import("./study.mjs").State}[]} points */

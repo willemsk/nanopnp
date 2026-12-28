@@ -64,6 +64,21 @@ Positive charge is blue and negative charge red, as WB-39 has it in the workbenc
 blindness cannot tell `wall` from `anion` or `trans` by colour, so each of those marks also carries a label or a
 sign.
 
+The interactive figures' maps have a few colours of their own, set in `docs/javascripts/explainers/explainers.css`:
+
+| Name | Meaning | Light | Dark |
+|---|---|---|---|
+| `paper` | An ion at its bulk concentration, no potential, or water at rest | `#ffffff` | `#14171c` |
+| `cation`, `cation-deep` | More Na⁺ than in the bulk; a positive potential | `#4c93cf`, `#0a2c4d` | `#3d83bf`, `#d4e8fb` |
+| `anion`, `anion-deep` | More Cl⁻ than in the bulk; a negative potential | `#e0685f`, `#570f0b` | `#cf5a52`, `#ffdcd8` |
+| `less`, `less-deep` | Less of either ion than in the bulk | `#b9a36a`, `#4d3f16` | `#8a7741`, `#f3e6bd` |
+| `water`, `water-deep` | The water's speed | `#5b9fa8`, `#0f3940` | `#4a8f99`, `#d3f2f5` |
+| `solid` | The pore's body and the membrane | `#c6c8cc` | `#4b505b` |
+| `edge` | The outline of a control or a colour bar, an axis and a zero line | `#7a808c` | `#858c9b` |
+
+`edge` stands there in place of `scaffold`, because an outline that a reader operates or reads a value against needs a
+contrast of 3.
+
 The six colours of the terms were chosen by search: each has a contrast of at least 4.5 on the page and on a box, so a
 name can be written in it, and the first four stay apart, and apart from `cation` and `anion`, for a reader with
 red-green colour blindness. Each term is also labelled where it stands. A seventh is drawn in `ink` with a pattern.

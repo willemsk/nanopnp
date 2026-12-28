@@ -150,7 +150,16 @@ class Pins(_Strict):
 
 
 class Refusal(_Strict):
-    """What a gate refused, and where."""
+    """What a gate refused, and where.
+
+    Parameters
+    ----------
+    text
+        The solver's own words.
+    said
+        The same for a reader of the page, without the place, written when the parts are joined;
+        empty for a gate that has no such words.
+    """
 
     gate: str
     quantity: str
@@ -158,6 +167,7 @@ class Refusal(_Strict):
     r_nm: float | None
     z_nm: float | None
     text: str
+    said: str = ""
 
 
 class Outcome(_Strict):
@@ -387,6 +397,8 @@ class Index(_Common):
     switch is off. A combination that ``couplings`` does not admit points at the state of the one
     that they turn it into. ``band_nm`` holds the heights between which a state's current by term is
     a mean: a term's own current changes from height to height, and only their sum does not.
+    ``factors`` says what each kind of factor in the equations stands for, by its label there, and
+    ``titles`` what a reader calls the path of an axis.
     """
 
     schema_: Literal["nanopnp/explainer-index/v0.1"] = Field(alias="schema")
@@ -402,7 +414,9 @@ class Index(_Common):
     quantities: list[Quantity]
     switches: list[SwitchRecord]
     equations: list[list[dict[str, Any]]]
+    factors: dict[str, str]
     axes: list[list[dict[str, FieldValue]]]
+    titles: dict[str, str]
     points: list[PointRecord]
     presets: dict[str, int]
     couplings: list[CouplingRecord]

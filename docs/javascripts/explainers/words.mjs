@@ -54,8 +54,28 @@ export function compared(now, full) {
   if (full === null || full === undefined || Math.abs(full) < NONE_A) return "";
   const share = now / full - 1;
   if (Math.abs(share) < 0.0005) return "within 0.1% of the full model\u2019s";
-  if (now / full < 0) return "in the other direction than the full model\u2019s";
-  return `${number(Math.abs(share) * 100, 1)}% ${share > 0 ? "larger" : "smaller"} than the full model\u2019s`;
+  if (now / full < 0) return "against the full model\u2019s direction";
+  // Of a negative current "larger" could mean either way.
+  return `${number(Math.abs(share) * 100, 1)}% ${share > 0 ? "stronger" : "weaker"} than the full model\u2019s`;
+}
+
+/** The same as a table's entry: the change of its size, in per cent. @param {number} now @param {number | null | undefined} full */
+export function change(now, full) {
+  if (full === null || full === undefined || Math.abs(full) < NONE_A) return "";
+  if (now / full < 0) return "reversed";
+  const percent = number((now / full - 1) * 100, 1);
+  return `${percent.startsWith("\u2212") || Number(percent) === 0 ? "" : "+"}${percent}%`;
+}
+
+/**
+ * A number to the last digit that it holds, where it may be wrong by `margin`: that digit is then wrong by one at most.
+ * @param {number} value @param {number} margin
+ */
+export function held(value, margin) {
+  if (!(margin > 0)) return number(value, 0);
+  const digits = Math.min(6, Math.floor(-Math.log10(margin)));
+  // A digit before the point is rounded away as one behind it is.
+  return digits >= 0 ? number(value, digits) : number(Math.round(value * 10 ** digits) / 10 ** digits, 0);
 }
 
 /** Words as a sentence joins them. @param {string[]} words */

@@ -52,6 +52,17 @@ function readings(found: Element): Record<string, number[]> {
   );
 }
 
+/** The first number of a reading as it is written, with the digits that it shows after its point. */
+function written(found: Element, map: string, at = 0): { value: number; least: number; unit: number } {
+  const said = found.querySelectorAll(`.np-x-map[aria-label="${map}"] .np-x-reading strong`)[at]?.textContent ?? "";
+  const [number] = said.replace("\u2212", "-").split(" ");
+  const point = number.split(".")[1]?.length ?? 0;
+  if (point > 0) return { value: Number(number), least: 10 ** -point, unit: 10 ** -point };
+  // A whole number that ends in zeros may be rounded there or not, so its last digit has two readings.
+  const zeros = /[1-9](0+)$/.exec(number)?.[1].length ?? 0;
+  return { value: Number(number), least: 1, unit: 10 ** zeros };
+}
+
 /** How many pixels each map has drawn. */
 function drawn(found: Element): number[] {
   return Array.from(found.querySelectorAll("canvas"), (each) => {
@@ -70,18 +81,74 @@ test("the probe reads each map's own state at its place, in the index's units", 
   const full = index.states[index.combinations[0][0]];
   probe(found, 0.5, 1);
   const compare = async (state: Json) => {
-    const read = readings(found);
+    const { scales } = index.files[state.map[0]];
     const at = (quantity: string) => stored(index, state, quantity, 0.5, 1);
-    expect(read.Concentrations[0]).toBeCloseTo(await at("c_Na+_mol_m3"), 3);
-    expect(read.Concentrations[1]).toBeCloseTo(await at("c_Cl-_mol_m3"), 3);
-    expect(read.Potential[0]).toBeCloseTo(await at("phi_V"), 0);
-    expect(read.Velocity[0]).toBeCloseTo(Math.hypot(await at("u_r"), await at("u_z")), 1);
+    /** The byte's own value, to the digits that it holds: half a step to the next byte is one of the last digit at most. */
+    const agrees = (map: string, place: number, value: number, half: number) => {
+      const read = written(found, map, place);
+      expect(Math.abs(read.value - value), map).toBeLessThanOrEqual(read.unit * 0.501);
+      expect(read.unit, map).toBeGreaterThanOrEqual(half * 0.999);
+      expect(read.least, `${map} says less than its bytes`).toBeLessThan(half * 10.01);
+    };
+    for (const [place, name] of ["c_Na+_mol_m3", "c_Cl-_mol_m3"].entries()) {
+      const value = await at(name);
+      agrees("Concentrations", place, value, value * ((scales[name].hi / scales[name].lo) ** (0.5 / 254) - 1));
+    }
+    agrees("Potential", 0, await at("phi_V"), (scales.phi_V.hi - scales.phi_V.lo) / 508);
+    const parts = [await at("u_r"), await at("u_z")];
+    const halves = parts.map((each, part) => {
+      const { hi } = scales[["u_r", "u_z"][part]];
+      return ((Math.sqrt(Math.abs(each) / hi) + 0.5 / 127) ** 2 - Math.abs(each) / hi) * hi;
+    });
+    agrees("Velocity", 0, Math.hypot(...parts), Math.hypot(...halves));
   };
   await compare(full);
   const before = readings(found).Potential[0];
   button(found, "\u2212100 mV").click();
   await expect.poll(() => readings(found).Potential[0]).not.toBe(before);
   await compare(index.states[index.combinations[1][0]]);
+});
+
+test("a reading stands over the full model's, and a difference that the bytes do not hold is not given", async () => {
+  const index = await recorded();
+  const found = await figure({
+    alter: (held) => {
+      // Advection off reads the maps of 100 mV the other way round, and the viscosity's its own full model's.
+      const away = held.states[held.combinations[1][0]].map;
+      const same = held.states[held.combinations[0][0]].map;
+      for (const [key, map] of [
+        ["Advection", away],
+        [FLOW, same],
+      ])
+        Object.assign(
+          held.states.find((each: Json) => each.id === without(index, key as string).id),
+          { map, rest: false },
+        );
+    },
+  });
+  await settled(found);
+  expect(found.querySelectorAll(".np-x-then").length).toBe(0);
+  const potential = () => text(found, '.np-x-map[aria-label="Potential"] .np-x-then');
+  const full = text(found, '.np-x-map[aria-label="Potential"] strong');
+  button(found, "Momentum").click();
+  await expect.poll(potential).toBe("as in the full model");
+  button(found, "Momentum").click();
+  button(found, "Advection").click();
+  await expect.poll(potential).toBe(`full model ${full}`);
+  expect(text(found, '.np-x-map[aria-label="Potential"] strong')).not.toBe(full);
+});
+
+test("the probe goes to the place that it reads, and its boxes say so once left", async () => {
+  const index = await recorded();
+  const found = await figure();
+  await settled(found);
+  const [r, z] = found.querySelectorAll<HTMLInputElement>(".np-x-probe input");
+  const { step_nm: grid, r_nm: along, z_nm: up } = index.grid;
+  probe(found, 99, 0.49 * grid);
+  z.dispatchEvent(new Event("change"));
+  expect(r.valueAsNumber).toBeCloseTo(along[0] + grid * (along[1] - 1), 2);
+  const rows = (z.valueAsNumber - up[0]) / grid;
+  expect(rows).toBeCloseTo(Math.round(rows), 1);
 });
 
 test("a place in the wall holds no water, and the potential goes on through it", async () => {
@@ -157,7 +224,8 @@ test.each(["solved", "refused"])(
     expect(found.querySelectorAll(".np-x-arrow, .np-x-level").length).toBe(0);
     expect(readings(found)).toEqual({ Concentrations: [], Potential: [], Velocity: [] });
     expect(text(found, ".np-x-total")).toBe("No result");
-    expect(found.querySelectorAll(".np-x-shares .np-x-value")[0].textContent).toBe("\u2013");
+    expect((found.querySelector(".np-x-shares") as HTMLElement).hidden).toBe(true);
+    expect(text(found, ".np-x-shares .np-x-value")).toBe("");
     // The place where the check failed, on both halves of each map.
     expect(found.querySelectorAll(".np-x-place").length).toBe(6);
     button(found, "Advection").click();
@@ -210,14 +278,14 @@ test("missing maps say so, and the numbers stand", async () => {
   });
   await expect.poll(() => text(found, ".np-x-status")).toContain("The maps are not here");
   expect(drawn(found)).toEqual([0, 0, 0]);
-  expect(text(found, ".np-x-total")).toMatch(/pA$/);
+  expect(text(found, ".np-x-total")).toMatch(/pA towards cis$/);
 });
 
 test("each term's current stands by its name, and a term switched off reads so", async () => {
   const index = await recorded();
   const found = await figure();
   const value = (ion: string, term: string) => {
-    const group = found.querySelector(`[aria-label="What carries ${ion}"]`) as HTMLElement;
+    const group = found.querySelector(`[aria-label="${ion} current"]`) as HTMLElement;
     const row = Array.from(group.querySelectorAll(".np-x-row")).find((each) => text(each, ".np-x-term-name") === term);
     return row ? text(row, ".np-x-value") : "";
   };
@@ -234,6 +302,32 @@ test("each term's current stands by its name, and a term switched off reads so",
   button(found, "Migration").click();
   expect(text(found, ".np-x-total")).toBe("0.0 pA");
   expect(text(found, ".np-x-notes")).toBe("Nothing pulls an ion.");
+});
+
+test("the bars keep one scale whatever is off, and one that goes past it ends in a point", async () => {
+  const index = await recorded();
+  const found = await figure({
+    alter: (held) => {
+      // Two parts off, which no single press from the full model gives.
+      const flow = held.switches.findIndex((each: Json) => each.key === FLOW);
+      const salt = held.switches.findIndex((each: Json) => each.key.endsWith("permittivity.concentration"));
+      const state = held.states[held.combinations[0][(1 << flow) | (1 << salt)]];
+      state.terms_A["Cl-"].Diffusion = -1e-6;
+    },
+  });
+  const zero = () => (found.querySelector(".np-x-none-line") as HTMLElement).style.left;
+  const bar = (ion: string, at: number) =>
+    found.querySelectorAll<HTMLElement>(`[aria-label="${ion} current"] .np-x-bar`)[at];
+  const before = zero();
+  expect(index.states[index.combinations[0][0]].terms_A["Cl-"].Diffusion).toBeGreaterThan(0);
+  expect(bar("Cl\u207b", 0).classList.contains("np-x-past")).toBe(false);
+  button(found, "Permittivity (salt)").click();
+  button(found, "Momentum").click();
+  expect(zero()).toBe(before);
+  const past = bar("Cl\u207b", 0);
+  expect(past.classList.contains("np-x-past")).toBe(true);
+  expect(past.classList.contains("np-x-down")).toBe(true);
+  expect(past.style.left).toBe("0%");
 });
 
 test("a term that the viewer has never met has a bar, and one past the palette a pattern", async () => {
@@ -267,7 +361,9 @@ test("a curve marks the present state and goes to the one pressed", async () => 
   expect(rings.length).toBe(index.points.length);
   rings[1].dispatchEvent(new MouseEvent("click", { bubbles: true }));
   const state = index.states[index.combinations[1][0]];
-  expect(text(found, ".np-x-total")).toBe(`${(state.current_A * 1e12).toFixed(1).replace("-", "\u2212")} pA`);
+  const amount = (state.current_A * 1e12).toFixed(1).replace("-", "\u2212");
+  // A positive current flows from trans to cis (NUM-24).
+  expect(text(found, ".np-x-total")).toBe(`${amount} pA towards ${state.current_A > 0 ? "cis" : "trans"}`);
   expect(found.querySelectorAll(".np-x-present").length).toBe(1);
 });
 

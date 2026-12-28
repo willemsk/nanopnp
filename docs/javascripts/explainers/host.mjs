@@ -17,7 +17,7 @@ const PARTS = {
   profile: { place: "wide", load: () => import("./profile.mjs") },
   table: { place: "foot", load: () => import("./table.mjs") },
 };
-const PLACES = ["head", "main", "side", "wide", "foot"];
+const PLACES = ["head", "main", "side", "wide", "late", "foot"];
 
 /** @param {string} href */
 function style(href) {
@@ -68,14 +68,17 @@ async function drawn(figure) {
     const beside = [await import("./refusal.mjs"), await import("./notes.mjs")];
     const label = await import("./label.mjs");
     const loaded = await Promise.all(named.map((name) => PARTS[/** @type {keyof typeof PARTS} */ (name)]?.load()));
-    if (!named.includes("currents")) for (const each of beside) await add("side", each);
+    if (!named.includes("currents")) await add("side", beside[0]);
     for (const [at, name] of named.entries()) {
       const part = PARTS[/** @type {keyof typeof PARTS} */ (name)];
       if (part === undefined) places.foot.append(el("p", {}, `This page cannot draw the part ${name}.`));
       else await add(part.place, loaded[at]);
-      if (name === "currents") for (const each of beside) await add("side", each);
+      // Why there is no result stands in the current's place. The label comes before the reasons, which come and go.
+      if (name === "currents") await add("side", beside[0]);
+      if (name === "equations") await add("late", { default: (await import("./equations.mjs")).others });
     }
     await add("side", label);
+    await add("side", beside[1]);
     const root = el(
       "div",
       { class: "np-x" },
