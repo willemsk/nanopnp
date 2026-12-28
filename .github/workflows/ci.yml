@@ -460,6 +460,8 @@ jobs:
       # archives): GitHub's download, which .gitattributes trims, and the sdist, which
       # pyproject.toml trims and which carries the front end built above. The wheel is built from
       # the sdist, so an sdist without a file that the build needs fails here before a release.
+      # A wheel is built from the download too, whose version is the checkout's up to the
+      # commit's abbreviation (section 2.7): with no version to read it would be 0.0.0.
       - if: env.CODE == 'true' && matrix.shard == 'tier1'
         shell: bash
         run: |
@@ -467,8 +469,14 @@ jobs:
           git archive --format=zip HEAD > "$RUNNER_TEMP/source.zip"
           uv build --out-dir "$RUNNER_TEMP/dist"
           status=0
-          if ! grep -q '^describe-name: v[0-9]' <<<"$(unzip -p "$RUNNER_TEMP/source.zip" .git_archival.txt)"; then
-            echo "::error::GitHub's download carries no version in .git_archival.txt"
+          unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/source"
+          uv build --wheel --out-dir "$RUNNER_TEMP/download" "$RUNNER_TEMP/source"
+          version() { basename "$1"/*.whl | cut -d- -f2 | cut -d+ -f1; }
+          expected=$(version "$RUNNER_TEMP/dist")
+          built=$(version "$RUNNER_TEMP/download")
+          echo "version: $expected from the checkout, $built from GitHub's download"
+          if [[ $built != "$expected" ]]; then
+            echo "::error::GitHub's download builds as $built, not $expected (.git_archival.txt)"
             status=1
           fi
           for archive in "$RUNNER_TEMP/source.zip" "$RUNNER_TEMP"/dist/*.tar.gz; do
