@@ -885,15 +885,17 @@ def test_ver132_two_routes_that_disagree_come_back_with_their_difference(
 
 
 # VER-132 (d), PHY-06
+@pytest.mark.parametrize(("fraction", "said"), [(1.04305, "104.3%"), (1.0004, "100.04%")])
 def test_ver132_a_packing_refusal_reads_as_the_share_of_the_space_that_the_ions_take(
-    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fraction: float, said: str
 ) -> None:
-    gate = GateViolationError("packing fraction", "packing fraction Phi", 1.04305, (2.1, 0.39))
+    # A value just over the limit is told from it, or the page gives a refusal without a reason.
+    gate = GateViolationError("packing fraction", "packing fraction Phi", fraction, (2.1, 0.39))
     part = read_part(made.export(tmp_path, _forced(made, gate, monkeypatch)))
     index = joined(made.compiled, [part, *made.parts[1:]], made.prepared.pins)
     (held,) = [each.refusal for each in index.states if each.refusal is not None]
     assert held.said == (
-        "The ions would take up 104.3% of the space at one place, and the limit is 100%."
+        f"The ions would take up {said} of the space at one place, and the limit is 100%."
     )
 
 

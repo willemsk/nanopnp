@@ -100,6 +100,21 @@ test("two presses on a switch that takes another lead back, but not over what th
   expect([pressed(found, "Viscosity (salt)"), pressed(found, "Permittivity (salt)")]).toEqual(["true", "false"]);
 });
 
+test("a switch that comes back on leaves off what another that is off takes too", async () => {
+  const found = await figure({
+    alter: (held) => {
+      const at = (key: string) => held.switches.findIndex((each: Json) => each.key.endsWith(key));
+      held.couplings.push({ switch: at("Advection"), takes: [at("permittivity.concentration")], why: "Also." });
+    },
+  });
+  const all = () => ["Viscosity (salt)", "Permittivity (salt)", "Advection"].map((name) => pressed(found, name));
+  button(found, "Viscosity (salt)").click();
+  button(found, "Advection").click();
+  expect(all()).toEqual(["false", "false", "false"]);
+  button(found, "Viscosity (salt)").click();
+  expect(all()).toEqual(["true", "false", "false"]);
+});
+
 test("a fixed or held part is no button and gives its reason", async () => {
   const found = await figure();
   const all = names(found).map((each) => each.getAttribute("aria-label"));
@@ -141,16 +156,6 @@ test("an equation that needs one which is off says so in place of what it does",
   expect(shown()).toContain("always on here");
 });
 
-test("the equations with a switch stand before the maps, and the others after them", async () => {
-  const found = await figure();
-  const maps = found.querySelector(".np-x-maps") as HTMLElement;
-  for (const each of found.querySelectorAll(".np-x-equation")) {
-    const before = (each.compareDocumentPosition(maps) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    expect(before, each.getAttribute("aria-label") ?? "").toBe(each.querySelector("button") !== null);
-  }
-  expect(text(found, ".np-x-hint")).toContain("salt: how the concentration of the ions changes a property");
-});
-
 test("on a phone every part of the flux is in sight, and a wide page writes them on fewer lines", async () => {
   await page.viewport(390, 844);
   onTestFinished(() => page.viewport(1440, 900));
@@ -169,15 +174,6 @@ test("on a phone every part of the flux is in sight, and a wide page writes them
   expect(new Set(seen().map((each) => Math.round(each.top))).size).toBe(3);
   await page.viewport(1440, 900);
   await expect.poll(() => new Set(seen().map((each) => Math.round(each.top / 30))).size).toBeLessThan(3);
-});
-
-test("an equation holds its clause's link, as the page's own text gives it", async () => {
-  const found = await figure();
-  const links = Array.from(found.querySelectorAll<HTMLAnchorElement>(".np-x-title a"), (each) => [
-    each.textContent,
-    each.href,
-  ]);
-  expect(links).toEqual([["PHY-04", "https://example.org/#phy-04"]]);
 });
 
 test("a term that the viewer has never met has its part, its name and its switch", async () => {

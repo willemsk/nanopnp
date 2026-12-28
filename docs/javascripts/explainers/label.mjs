@@ -1,8 +1,9 @@
 // What the numbers are worth: always beside them, and written from the index alone.
-import { el, number } from "./words.mjs";
+import { el, listed, number, valued } from "./words.mjs";
 
 /** @param {import("./study.mjs").Explainer} explainer */
-export default function label({ index }) {
+export default function label(explainer) {
+  const { index } = explainer;
   const { computed, confirmed, pins, mesh_check: check } = index;
   // The commit behind a version between two releases is the data's to keep.
   const [version] = computed.version.split("+");
@@ -13,7 +14,7 @@ export default function label({ index }) {
       ? "No other mesh has checked it yet."
       : `On ${count(pins.check.elements)} triangles the current moves by ${
           moved < 0.0005 ? "less than 0.1%" : `up to ${number(moved * 100, moved < 0.01 ? 2 : 1)}%`
-        }.`;
+        } ${checked(explainer)}.`;
   const when = confirmed
     ? `Computed with nanopnp ${version}, checked against ${confirmed.version.split("+")[0]}.`
     : `Computed with nanopnp ${version}.`;
@@ -24,4 +25,25 @@ export default function label({ index }) {
     ` Solved on a mesh of ${count(pins.mesh.elements)} triangles. ${finer} ${when}`,
     computed.by === "trial" ? " These are trial data, to be replaced before publication." : null,
   );
+}
+
+/**
+ * The states whose currents the other mesh was compared at, with their points where they do not stand at every one.
+ * @param {import("./study.mjs").Explainer} explainer
+ */
+function checked(explainer) {
+  const { index } = explainer;
+  const solved = index.states.filter(
+    (each) => each.current_A !== null && each.driven && typeof index.mesh_check.states[each.id]?.current_A === "number",
+  );
+  const points = [...new Set(solved.map((each) => each.point))];
+  const said = solved.length === 1 ? "in the one state checked" : `in the ${solved.length} states checked`;
+  if (points.length === index.points.length) return said;
+  const at = points.map((point) =>
+    explainer
+      .places(point)
+      .map((place, number) => valued(explainer.axis(number), explainer.axis(number).values[place]))
+      .join(" at "),
+  );
+  return `${said}, ${listed(at)}`;
 }

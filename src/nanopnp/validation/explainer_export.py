@@ -1069,15 +1069,26 @@ def _in_words(refusal: Refusal) -> str:
         return f"The concentration of {_charged(refusal.quantity)} would fall below zero."
     if value is not None and refusal.gate == PackingFractionGate.name:
         return (
-            f"The ions would take up {value:.1%} of the space at one place, and the limit is "
-            f"{PACKING_LIMIT:.0%}."
+            f"The ions would take up {_over(value, PACKING_LIMIT, 1)} of the space at one place, "
+            f"and the limit is {PACKING_LIMIT:.0%}."
         )
     if value is not None and refusal.gate == RouteDisagreementError.criterion:
         return (
-            f"Two ways to compute the current differ by {value:.2%}, and the limit is "
+            "Two ways to compute the current differ by "
+            f"{_over(value, ROUTE_AGREEMENT_TOLERANCE, 2)}, and the limit is "
             f"{ROUTE_AGREEMENT_TOLERANCE:.1%}."
         )
     return ""
+
+
+_MOST_DIGITS = 9
+
+
+def _over(value: float, limit: float, digits: int) -> str:
+    # Per cent, to as many digits as tell the value from the limit that it passes.
+    while digits < _MOST_DIGITS and round(100 * value, digits) == round(100 * limit, digits):
+        digits += 1
+    return f"{value:.{digits}%}"
 
 
 def _charged(species: str) -> str:

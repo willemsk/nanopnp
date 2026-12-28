@@ -72,6 +72,20 @@ function drawn(found: Element): number[] {
   });
 }
 
+/** The middle of an element, in the window's pixels. */
+function centre(of: Element): { x: number; y: number } {
+  const { left, right, top, bottom } = of.getBoundingClientRect();
+  return { x: (left + right) / 2, y: (top + bottom) / 2 };
+}
+
+/** Press on whatever lies on top at a mark of the curve, or `along` pixels to its right. */
+function press(mark: Element, along = 0): void {
+  mark.scrollIntoView({ block: "center" });
+  const { x, y } = centre(mark);
+  const at = { clientX: x + along, clientY: y, bubbles: true };
+  document.elementFromPoint(at.clientX, y)?.dispatchEvent(new MouseEvent("click", at));
+}
+
 const settled = (found: Element) => expect.poll(() => Math.min(...drawn(found))).toBeGreaterThan(0);
 
 test("the probe reads each map's own state at its place, in the index's units", async () => {
@@ -149,6 +163,17 @@ test("the probe goes to the place that it reads, and its boxes say so once left"
   expect(r.valueAsNumber).toBeCloseTo(along[0] + grid * (along[1] - 1), 2);
   const rows = (z.valueAsNumber - up[0]) / grid;
   expect(rows).toBeCloseTo(Math.round(rows), 1);
+  // On the left half the cross stays there while a height is typed.
+  const picture = found.querySelector(".np-x-picture") as HTMLElement;
+  const box = picture.getBoundingClientRect();
+  const at = { clientX: box.left + box.width / 4, clientY: box.top + box.height / 2, bubbles: true };
+  picture.dispatchEvent(new PointerEvent("pointerdown", at));
+  const cross = () => Number(/h18M([\d.]+)/.exec(found.querySelector(".np-x-cross")?.getAttribute("d") ?? "")?.[1]);
+  const [left, before] = [cross(), z.value];
+  expect(left).toBeLessThan((picture.querySelector("svg") as SVGSVGElement).viewBox.baseVal.width / 2);
+  z.value = String(Number(before) + grid);
+  z.dispatchEvent(new Event("input", { bubbles: true }));
+  expect(cross()).toBe(left);
 });
 
 test("a place in the wall holds no water, and the potential goes on through it", async () => {
@@ -159,6 +184,55 @@ test("a place in the wall holds no water, and the potential goes on through it",
   expect(said[0]).toContain("no water here");
   expect(said[1]).toMatch(/mV$/);
   expect(said[2]).toContain("no water here");
+});
+
+test("a place in the water where one ion has no value is no part of the wall", async () => {
+  const index = await recorded();
+  const file = index.files[index.states[index.combinations[0][0]].map[0]];
+  const [columns, rows] = [index.grid.r_nm[1], index.grid.z_nm[1]];
+  const plain = ((await fetch(MAPS + file.name)).body as ReadableStream).pipeThrough(new DecompressionStream("gzip"));
+  const bytes = new Uint8Array(await new Response(plain).arrayBuffer());
+  const start = Object.keys(file.scales).indexOf("c_Na+_mol_m3") * file.states.length * columns * rows;
+  // Between its nodes a cell's quadratic can dip, and the exporter then gives the points there no value.
+  const dipped = bytes.slice();
+  const row = Math.round((1 - index.grid.z_nm[0]) / index.grid.step_nm);
+  for (let place = 0; place < file.states.length; place += 1)
+    for (const up of [-1, 0, 1])
+      dipped.fill(0, start + (place * rows + row + up) * columns, start + (place * rows + row + up) * columns + 2);
+  const outline = (found: Element) => found.querySelector(".np-x-outline")?.getAttribute("d");
+  const drawnFrom = async (name: string, held: Uint8Array) => {
+    answered(MAPS + name, () => new Response(held.slice()));
+    const found = await figure({
+      alter: (each) => {
+        each.files[index.files.indexOf(file)].name = name;
+      },
+    });
+    await settled(found);
+    return found;
+  };
+  const whole = outline(await drawnFrom("whole.maps", bytes));
+  const found = await drawnFrom("dipped.maps", dipped);
+  expect(outline(found)).toBe(whole);
+  probe(found, 0, 1);
+  const [ions] = Array.from(found.querySelectorAll(".np-x-reading"), (each) => each.textContent);
+  expect(ions).toContain("no value here");
+  expect(ions).not.toContain("no water here");
+});
+
+test("a colour bar ends in a point where the map goes past it, and only there", async () => {
+  const past = async (limits?: [number, number]) => {
+    const found = await figure({
+      alter: (held) => {
+        if (limits) held.quantities.find((each: Json) => each.name === "phi_V").limits = limits;
+      },
+    });
+    await settled(found);
+    const bar = found.querySelector('.np-x-map[aria-label="Potential"] .np-x-key i') as HTMLElement;
+    return ["np-x-below", "np-x-beyond"].map((each) => bar.classList.contains(each));
+  };
+  expect(await past()).toEqual([false, false]);
+  // The potential of 100 mV reaches 97 mV, and is above zero everywhere.
+  expect(await past([-50, 50])).toEqual([false, true]);
 });
 
 test("water at rest is said to be, and has no arrows", async () => {
@@ -304,6 +378,44 @@ test("each term's current stands by its name, and a term switched off reads so",
   expect(text(found, ".np-x-notes")).toBe("Nothing pulls an ion.");
 });
 
+test("where nothing drives an ion its net current is none, and its terms, which cancel, keep their own", async () => {
+  const found = await figure({
+    alter: (held) => {
+      // As at 0 mV in a charged pore: the net currents are the solver's round-off, and more than a tenth of a pA.
+      Object.assign(held.states[held.combinations[0][0]], {
+        driven: false,
+        current_A: 1.3e-13,
+        currents_A: { "Na+": 1.2e-13, "Cl-": 1e-14 },
+      });
+      Object.assign(held.states[held.combinations[0][0]].terms_A["Na+"], { Diffusion: 9.8e-11, Migration: -1.76e-10 });
+    },
+  });
+  expect(text(found, ".np-x-total")).toBe("0.0 pA");
+  const rows = Array.from(found.querySelectorAll('[aria-label="Na\u207a current"] .np-x-row'), (each) => [
+    text(each, ".np-x-term-name"),
+    text(each, ".np-x-value"),
+  ]);
+  expect(rows).toContainEqual(["Diffusion", "98.0 pA"]);
+  expect(rows).toContainEqual(["Migration", "\u2212176.0 pA"]);
+  const said = Array.from(found.querySelectorAll("tbody tr"), (each) => [text(each, "th"), text(each, "td")]);
+  expect(said.slice(0, 2)).toEqual([
+    ["Current", "0.0 pA"],
+    ["Na\u207a", "0.0 pA"],
+  ]);
+  expect(said).toContainEqual(["Migration", "\u2212176.0 pA"]);
+});
+
+test("a current that is round-off is gone and not reversed, whichever its sign", async () => {
+  const index = await recorded();
+  const { currents_A: left } = without(index, "physics.migration");
+  const { currents_A: full } = index.states[index.combinations[0][0]];
+  // The case that this is about: the round-off of one ion's points the other way.
+  expect(Math.sign(left["Na+"])).not.toBe(Math.sign(full["Na+"]));
+  const found = await figure({ query: "small.off=migration" });
+  const rows = Array.from(found.querySelectorAll("tbody tr:not(.np-x-term)"), (each) => text(each, "td:last-child"));
+  expect(rows).toEqual(["\u2212100.0%", "\u2212100.0%", "\u2212100.0%"]);
+});
+
 test("the bars keep one scale whatever is off, and one that goes past it ends in a point", async () => {
   const index = await recorded();
   const found = await figure({
@@ -359,12 +471,52 @@ test("a curve marks the present state and goes to the one pressed", async () => 
   });
   const rings = Array.from(found.querySelectorAll(".np-x-ring"));
   expect(rings.length).toBe(index.points.length);
-  rings[1].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  press(rings[1]);
   const state = index.states[index.combinations[1][0]];
   const amount = (state.current_A * 1e12).toFixed(1).replace("-", "\u2212");
   // A positive current flows from trans to cis (NUM-24).
   expect(text(found, ".np-x-total")).toBe(`${amount} pA towards ${state.current_A > 0 ? "cis" : "trans"}`);
   expect(found.querySelectorAll(".np-x-present").length).toBe(1);
+});
+
+test("a press on the curve goes to the nearest point, and to the present line's where two lines meet", async () => {
+  const salts = [0.05, 0.15, 0.5];
+  const found = await figure({
+    state: "concentration_M=0.15&bias_V=-0.1",
+    alter: (held) => {
+      // Three salts over eleven voltages: no current at 0 mV, and rings that overlap.
+      const volts = Array.from({ length: 11 }, (_, at) => (at - 5) / 50);
+      const [point] = held.points;
+      const [base] = held.states;
+      held.page = ["curve", "currents"];
+      held.axes = [
+        salts.map((each) => ({ "electrolyte.concentration_M": each })),
+        volts.map((each) => ({ "boundary_conditions.bias_V": each })),
+      ];
+      const places = salts.flatMap((salt) => volts.map((volt) => ({ salt, volt })));
+      held.points = places.map(({ volt }) => ({ ...point, at: { "boundary_conditions.bias_V": volt } }));
+      held.states = places.map(({ salt, volt }, at) => ({
+        ...base,
+        id: `s${at}`,
+        point: at,
+        current_A: salt * volt * 1e-8,
+      }));
+      held.combinations = places.map((_, at) => Array(2 ** held.switches.length).fill(at));
+    },
+  });
+  const said = () => text(found, "[role=status]");
+  const rings = () => Array.from(found.querySelectorAll(".np-x-ring"));
+  const ringAt = (salt: string, volt: string) =>
+    rings().find((each) => each.textContent?.startsWith(`${volt} mV, ${salt} M`)) as Element;
+  press(ringAt("0.15", "0"));
+  expect(said()).toContain("0.15 M and a voltage of 0 mV");
+  press(ringAt("0.5", "100"));
+  expect(said()).toContain("0.5 M and a voltage of 100 mV");
+  // Nearer to one voltage than to the next, though the next one's ring lies there too.
+  const step = Math.abs(centre(ringAt("0.5", "20")).x - centre(ringAt("0.5", "0")).x);
+  expect(step).toBeLessThan(120);
+  press(ringAt("0.5", "0"), Math.min(step * 0.4, 11));
+  expect(said()).toContain("0.5 M and a voltage of 0 mV");
 });
 
 test("a profile is drawn for the states whose profile the index holds, and no other's stands in for the rest", async () => {

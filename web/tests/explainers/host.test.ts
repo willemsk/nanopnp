@@ -45,9 +45,18 @@ test("the label says what the numbers are worth, from the index alone", async ()
   expect(label).toContain("Illustration, not a prediction.");
   expect(label).toContain(`${index.pins.mesh.elements} triangles`);
   expect(label).toContain(`${index.pins.check.elements} triangles the current moves by`);
+  // The check solves few of a page's states, and says which where it leaves a point out.
+  expect(label).toMatch(/% in the 4 states checked\./);
   // Without the commit, which says nothing to a reader.
   expect(label).toContain(`nanopnp ${index.computed.version.split("+")[0]}.`);
   expect(label).not.toContain("trial");
+  const fewer = await figure({
+    alter: (held) => {
+      const { states } = held.mesh_check;
+      for (const each of held.states) if (each.point !== 0 || each.off.length > 0) delete states[each.id];
+    },
+  });
+  expect(text(fewer, ".np-x-label")).toContain("in the one state checked, 100 mV.");
 });
 
 test("the address holds the state, and a state it names is shown with its own numbers", async () => {

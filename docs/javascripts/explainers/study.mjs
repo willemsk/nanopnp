@@ -117,6 +117,8 @@ export class Explainer {
       this._take(new URLSearchParams(location.search), `${this.index.study}.`);
       this._draw();
     };
+    // First, so that a figure that cannot be drawn leaves the page's links as they are.
+    read();
     window.addEventListener("popstate", read);
     // A link of the page's own prose to one of its states changes the figure in place.
     document.addEventListener("click", (event) => {
@@ -130,7 +132,6 @@ export class Explainer {
       window.dispatchEvent(new PopStateEvent("popstate"));
       this.figure.scrollIntoView({ block: "nearest" });
     });
-    read();
   }
 
   /** @param {URLSearchParams} from @param {string} prefix */
@@ -217,18 +218,18 @@ export class Explainer {
 
   /**
    * The combination that a press on a switch gives: that switch, what the couplings ask beside it, and, where it comes
-   * back on, what it had taken off itself.
+   * back on, what it had taken off itself and no other that is off takes too.
    * @param {number} key
    */
   pressed(key) {
     if (this.isOn(key)) return this.closed(this.combination | (1 << key));
-    let found = this.combination & ~(1 << key) & ~(this.taken.get(key) ?? 0);
+    let found = this.combination & ~(1 << key);
     for (;;) {
       // A switch that takes off one that is on again cannot stay off itself.
       const back = this.index.couplings.filter(
         (each) => (found >> each.switch) & 1 && each.takes.some((taken) => !((found >> taken) & 1)),
       );
-      if (back.length === 0) return found;
+      if (back.length === 0) return this.closed(found & ~(this.taken.get(key) ?? 0));
       for (const each of back) found &= ~(1 << each.switch);
     }
   }
@@ -267,11 +268,11 @@ export class Explainer {
     return this.index.states[this.index.combinations[point][combination]];
   }
 
-  /** The place on each axis of the present point; the last axis runs fastest. */
-  places() {
+  /** The place on each axis of a point, the present one if none is given; the last axis runs fastest. */
+  places(point = this.point) {
     /** @type {number[]} */
     const found = [];
-    let left = this.point;
+    let left = point;
     for (const axis of this.index.axes.toReversed()) {
       found.unshift(left % axis.length);
       left = Math.floor(left / axis.length);

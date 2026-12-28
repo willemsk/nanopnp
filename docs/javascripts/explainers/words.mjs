@@ -46,15 +46,19 @@ export function pA(amperes) {
 /** The smallest current that the pages tell from none, in A: half of the last digit that `pA` writes. */
 export const NONE_A = 0.05e-12;
 
+/** A current over the full model's: one that reads as none is none, whatever the sign of its round-off. @param {number} now @param {number} full */
+const proportion = (now, full) => (Math.abs(now) < NONE_A ? 0 : now / full);
+
 /**
  * How a current compares with the full model's, or nothing where that one is none.
  * @param {number} now @param {number | null | undefined} full
  */
 export function compared(now, full) {
   if (full === null || full === undefined || Math.abs(full) < NONE_A) return "";
-  const share = now / full - 1;
+  const ratio = proportion(now, full);
+  const share = ratio - 1;
   if (Math.abs(share) < 0.0005) return "within 0.1% of the full model\u2019s";
-  if (now / full < 0) return "against the full model\u2019s direction";
+  if (ratio < 0) return "against the full model\u2019s direction";
   // Of a negative current "larger" could mean either way.
   return `${number(Math.abs(share) * 100, 1)}% ${share > 0 ? "stronger" : "weaker"} than the full model\u2019s`;
 }
@@ -62,8 +66,9 @@ export function compared(now, full) {
 /** The same as a table's entry: the change of its size, in per cent. @param {number} now @param {number | null | undefined} full */
 export function change(now, full) {
   if (full === null || full === undefined || Math.abs(full) < NONE_A) return "";
-  if (now / full < 0) return "reversed";
-  const percent = number((now / full - 1) * 100, 1);
+  const ratio = proportion(now, full);
+  if (ratio < 0) return "reversed";
+  const percent = number((ratio - 1) * 100, 1);
   return `${percent.startsWith("\u2212") || Number(percent) === 0 ? "" : "+"}${percent}%`;
 }
 

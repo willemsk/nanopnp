@@ -1,9 +1,12 @@
 // The current over the longest axis, one line for each point of the axis before it, with the present state marked. It is
 // drawn at the width it has, so that its lettering keeps one size on every page.
-import { capital, el, number, svg, valued } from "./words.mjs";
+import { capital, el, number, pA, svg, valued } from "./words.mjs";
 
 const WIDEST = 720;
 const NARROWEST = 280;
+/** How near a press must be to a point, and how near two points' marks lie that a press cannot tell apart, in pixels. */
+const REACH = 12;
+const SAME = 3;
 
 /** @param {import("./study.mjs").Explainer} explainer */
 export default function curve(explainer) {
@@ -20,6 +23,27 @@ export default function curve(explainer) {
     el("p", { class: "np-x-note" }, "Press a point to go to it."),
   );
   let width = 640;
+  /** Every point of the drawing. @type {{x: number, y: number, at: number[], own: boolean, mark: SVGGElement}[]} */
+  let spots = [];
+
+  /** The point that a press goes to: the nearest, or the present line's where two lie together. @param {MouseEvent} event */
+  const nearest = (event) => {
+    const from = drawing.getBoundingClientRect();
+    const away = (/** @type {{x: number, y: number}} */ each) =>
+      Math.hypot(event.clientX - from.left - each.x, event.clientY - from.top - each.y);
+    const [best] = spots.toSorted((a, b) => away(a) - away(b));
+    if (best === undefined || away(best) > REACH) return undefined;
+    return spots.find((each) => each.own && Math.hypot(each.x - best.x, each.y - best.y) <= SAME) ?? best;
+  };
+  drawing.addEventListener("click", (event) => {
+    const found = nearest(event);
+    if (found) explainer.go(found.at);
+  });
+  // The rings of near points overlap, so the one that a press would take is laid on top with its words.
+  drawing.addEventListener("pointermove", (event) => {
+    const mark = nearest(event)?.mark;
+    if (mark?.nextSibling) drawing.append(mark);
+  });
 
   const draw = () => {
     const height = Math.round(Math.min(Math.max(width * 0.58, 250), 370));
@@ -53,6 +77,7 @@ export default function curve(explainer) {
     }
     const chosen = across < 0 ? 0 : places[across];
     const now = explainer.state();
+    spots = [];
     const ends = [...new Set([left, ...(left < 0 && right > 0 ? [0] : []), right])];
     /** The unit stands on an axis' last tick alone. @param {number} value */
     const tick = (value) => {
@@ -74,51 +99,60 @@ export default function curve(explainer) {
       ...[...new Set([low, 0, high])].map((value) =>
         svg("text", { x: room.left - 14, y: y(value) + 5, "text-anchor": "end" }, number(value * 1e12, 0)),
       ),
-      ...lines.flatMap(({ line, points }) => {
-        const solved = points.filter(({ state }) => state.current_A !== null);
-        const last = solved.at(-1);
-        const name = across < 0 ? "" : valued(explainer.axis(across), explainer.axis(across).values[line]);
-        return [
-          svg("polyline", {
-            class: line === chosen ? "np-x-line np-x-chosen" : "np-x-line",
-            points: solved.map(({ place, state }) => `${x(xs[place])},${y(state.current_A ?? 0)}`).join(" "),
-          }),
-          last === undefined
-            ? null
-            : svg(
-                "text",
-                {
-                  x: x(xs[last.place]) + 12,
-                  y: labels.get(line),
-                  class: line === chosen ? "np-x-chosen" : null,
-                },
-                name,
-              ),
-          ...points.map(({ place, state }) => {
-            const at = places.slice();
-            at[along] = place;
-            if (across >= 0) at[across] = line;
-            const present = explainer.pointAt(at) === explainer.point;
-            const spot = svg("circle", {
-              cx: x(xs[place]),
-              cy: y(state.current_A ?? 0),
-              r: present ? 6 : 3,
-              class: `${present ? "np-x-present" : "np-x-spot"}${state.current_A === null ? " np-x-none" : ""}`,
-            });
-            // A wide ring takes the pointer; the axes' own controls take the keyboard.
-            const ring = svg("circle", { cx: x(xs[place]), cy: y(state.current_A ?? 0), r: 12, class: "np-x-ring" });
-            ring.append(
-              svg(
-                "title",
-                {},
-                `${valued(axis, xs[place])}${name ? `, ${name}` : ""}: ${state.current_A === null ? "no result" : `${number(state.current_A * 1e12, 1)} pA`}`,
-              ),
-            );
-            ring.addEventListener("click", () => explainer.go(at));
-            return svg("g", {}, spot, ring);
-          }),
-        ].filter((each) => each !== null);
-      }),
+      // The present line last, so that it lies on top.
+      ...lines
+        .toSorted((a, b) => Number(a.line === chosen) - Number(b.line === chosen))
+        .flatMap(({ line, points }) => {
+          const solved = points.filter(({ state }) => state.current_A !== null);
+          const last = solved.at(-1);
+          const name = across < 0 ? "" : valued(explainer.axis(across), explainer.axis(across).values[line]);
+          return [
+            svg("polyline", {
+              class: line === chosen ? "np-x-line np-x-chosen" : "np-x-line",
+              points: solved.map(({ place, state }) => `${x(xs[place])},${y(state.current_A ?? 0)}`).join(" "),
+            }),
+            last === undefined
+              ? null
+              : svg(
+                  "text",
+                  {
+                    x: x(xs[last.place]) + 12,
+                    y: labels.get(line),
+                    class: line === chosen ? "np-x-chosen" : null,
+                  },
+                  name,
+                ),
+            ...points.map(({ place, state }) => {
+              const at = places.slice();
+              at[along] = place;
+              if (across >= 0) at[across] = line;
+              const present = explainer.pointAt(at) === explainer.point;
+              const spot = svg("circle", {
+                cx: x(xs[place]),
+                cy: y(state.current_A ?? 0),
+                r: present ? 6 : 3,
+                class: `${present ? "np-x-present" : "np-x-spot"}${state.current_A === null ? " np-x-none" : ""}`,
+              });
+              // A wide ring takes the pointer; the axes' own controls take the keyboard.
+              const ring = svg("circle", {
+                cx: x(xs[place]),
+                cy: y(state.current_A ?? 0),
+                r: REACH,
+                class: "np-x-ring",
+              });
+              ring.append(
+                svg(
+                  "title",
+                  {},
+                  `${valued(axis, xs[place])}${name ? `, ${name}` : ""}: ${state.current_A === null ? "no result" : pA(state.driven ? state.current_A : 0)}`,
+                ),
+              );
+              const mark = svg("g", {}, spot, ring);
+              spots.push({ x: x(xs[place]), y: y(state.current_A ?? 0), at, own: line === chosen, mark });
+              return mark;
+            }),
+          ].filter((each) => each !== null);
+        }),
       svg(
         "text",
         { x: (x(left) + x(right)) / 2, y: height - 4, "text-anchor": "middle", class: "np-x-quiet" },

@@ -856,11 +856,14 @@ As built (items 16 to 18), with what the plan left open:
   what a case holds with a switch off, from which the page writes the lines that reproduce a state; each equation's
   `symbols`, from `physics/terms.py` `SYMBOLS`; `factors`, what *salt* and *wall* stand for; `titles`, what a reader calls
   an axis; and a refusal's `said`, its reason in plain words with the limit read from the gate.
-- **The label** names the second mesh by its size, "On 44,989 triangles the current moves by up to 0.09%", because the
-  index does not say that a check's mesh is the default one. The page's prose says it.
+- **The label** names the second mesh by its size, "On 44,989 triangles the current moves by up to 0.09% in the 2 states
+  checked, 0.15 M at −150 mV and 0.15 M at 150 mV", because the index does not say that a check's mesh is the default
+  one. The page's prose says it. The points are named where the check leaves one of the page's out (Q9).
 - **The maps' colours** turn at the bulk's concentration, blank there, with a scale of its own to each side: over the
   page's range, 0.4 mM to 7.7 M, one ramp from end to end drew the lumen and the reservoirs nearly alike. A state
   without a result keeps the pore's outline, which every state shares, with the place where the check failed.
+  The presets alone set each range, and a single press can go past it: on the trial's data the water's speed reaches 126
+  mm/s without the viscosity's wall factor, on a bar to 98. The bar then ends in a point, as those of the shares do.
 - **On a narrow page** the current stays at the foot of the screen while the reader is at the equations, with a button
   that leads to the reason where two switches went off together, or to the maps. Each part of a flux has a line there.
 - **A reading** keeps the digits that its byte holds: half a step to the next byte is at most one of the last digit. At
