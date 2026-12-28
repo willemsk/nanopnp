@@ -72,8 +72,8 @@ along wherever one ion outnumbers the other. They go off and on together.
 A **salt** or **wall** button stands under a correction factor. It accounts for a property, such as
 an ion's mobility, that changes in concentrated salt or close to the pore's wall. *Full* is the
 model with every part on, called ePNP-NS in the literature. *Classical* leaves out the steric flux
-and every correction with a button, which gives the simpler PNP-NS model. One correction stays on in
-both, that of the water's density.
+and every correction with a button, which comes close to the simpler PNP-NS model. It is
+not quite that model, because this page keeps the correction of the water's density on throughout.
 
 The code beside an equation's name, such as the one beside *Poisson*, leads to its definition in the
 [model's specification](../model/index.md).

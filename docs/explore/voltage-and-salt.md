@@ -70,9 +70,7 @@ equations at work](equations.md) lets you switch each part of the model off.
 ## How far to trust the numbers
 
 They illustrate how the model works, and predict no measurement. They were solved on a coarse mesh.
-The second mesh that the note beside the current names is the one `nanopnp` makes by default. The
-note gives how far that mesh moves the current at 0.15 M and ±150 mV, the two points where both
-meshes were solved.
+The second mesh that the note beside the current names is the one `nanopnp` makes by default.
 
 To run a state yourself, open **Reproduce this state** under the figure. It gives the lines to
 change in the case file. [Example 07](../_generated/examples/07-pdb-to-charged-run.md) shows how to
