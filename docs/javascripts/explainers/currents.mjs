@@ -41,7 +41,7 @@ export default function currents(explainer) {
       solved && state.current_A !== null && off > 0
         ? state.driven
           ? capital(compared(state.current_A, explainer.state(0).current_A))
-          : "Nothing drives an ion."
+          : "Neither ion carries a net current."
         : "";
     ions.hidden = !solved;
     ions.replaceChildren(

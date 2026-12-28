@@ -1,11 +1,38 @@
 // VER-132 (k) to (n): the maps of a state are its own, empty where it has no result, their arrows mirrored about the
 // axis, and a term that the viewer has never met is drawn; missing maps say so and leave the numbers.
 
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
+import { page } from "vitest/browser";
 import { answered, button, figure, type Json, recorded, text } from "./figure";
+import voltages from "./voltages.json";
 
 const MAPS = "/_generated/explainers/maps/";
 const FLOW = "physics.flow";
+
+/** Give a study two axes, salts in M and voltages in V, with a current in pA at each of their points. */
+function swept(
+  held: Json,
+  salts: number[],
+  volts: number[],
+  current = (salt: number, volt: number) => salt * volt * 1e4,
+) {
+  const [point] = held.points;
+  const [base] = held.states;
+  held.page = ["curve", "currents"];
+  held.axes = [
+    salts.map((each) => ({ "electrolyte.concentration_M": each })),
+    volts.map((each) => ({ "boundary_conditions.bias_V": each })),
+  ];
+  const places = salts.flatMap((salt) => volts.map((volt) => ({ salt, volt })));
+  held.points = places.map(({ volt }) => ({ ...point, at: { "boundary_conditions.bias_V": volt } }));
+  held.states = places.map(({ salt, volt }, at) => ({
+    ...base,
+    id: `s${at}`,
+    point: at,
+    current_A: current(salt, volt) * 1e-12,
+  }));
+  held.combinations = places.map((_, at) => Array(2 ** held.switches.length).fill(at));
+}
 
 /** The state of a study with one switch off, at the first point of its axes. */
 function without(index: Json, key: string): Json {
@@ -181,9 +208,9 @@ test("a place in the wall holds no water, and the potential goes on through it",
   await settled(found);
   probe(found, 2.5, 0);
   const said = Array.from(found.querySelectorAll(".np-x-reading"), (each) => each.textContent);
-  expect(said[0]).toContain("no water here");
+  expect(said[0]).toContain("outside the electrolyte");
   expect(said[1]).toMatch(/mV$/);
-  expect(said[2]).toContain("no water here");
+  expect(said[2]).toContain("outside the electrolyte");
 });
 
 test("a place in the water where one ion has no value is no part of the wall", async () => {
@@ -216,7 +243,7 @@ test("a place in the water where one ion has no value is no part of the wall", a
   probe(found, 0, 1);
   const [ions] = Array.from(found.querySelectorAll(".np-x-reading"), (each) => each.textContent);
   expect(ions).toContain("no value here");
-  expect(ions).not.toContain("no water here");
+  expect(ions).not.toContain("outside the electrolyte");
 });
 
 test("a colour bar ends in a point where the map goes past it, and only there", async () => {
@@ -350,7 +377,7 @@ test("missing maps say so, and the numbers stand", async () => {
       for (const file of held.files) file.name = `gone-${file.name}`;
     },
   });
-  await expect.poll(() => text(found, ".np-x-status")).toContain("The maps are not here");
+  await expect.poll(() => text(found, ".np-x-status")).toContain("The maps could not be loaded");
   expect(drawn(found)).toEqual([0, 0, 0]);
   expect(text(found, ".np-x-total")).toMatch(/pA towards cis$/);
 });
@@ -480,29 +507,11 @@ test("a curve marks the present state and goes to the one pressed", async () => 
 });
 
 test("a press on the curve goes to the nearest point, and to the present line's where two lines meet", async () => {
-  const salts = [0.05, 0.15, 0.5];
+  const volts = Array.from({ length: 11 }, (_, at) => (at - 5) / 50);
   const found = await figure({
     state: "concentration_M=0.15&bias_V=-0.1",
-    alter: (held) => {
-      // Three salts over eleven voltages: no current at 0 mV, and rings that overlap.
-      const volts = Array.from({ length: 11 }, (_, at) => (at - 5) / 50);
-      const [point] = held.points;
-      const [base] = held.states;
-      held.page = ["curve", "currents"];
-      held.axes = [
-        salts.map((each) => ({ "electrolyte.concentration_M": each })),
-        volts.map((each) => ({ "boundary_conditions.bias_V": each })),
-      ];
-      const places = salts.flatMap((salt) => volts.map((volt) => ({ salt, volt })));
-      held.points = places.map(({ volt }) => ({ ...point, at: { "boundary_conditions.bias_V": volt } }));
-      held.states = places.map(({ salt, volt }, at) => ({
-        ...base,
-        id: `s${at}`,
-        point: at,
-        current_A: salt * volt * 1e-8,
-      }));
-      held.combinations = places.map((_, at) => Array(2 ** held.switches.length).fill(at));
-    },
+    // Three salts over eleven voltages: no current at 0 mV, and rings that overlap.
+    alter: (held) => swept(held, [0.05, 0.15, 0.5], volts),
   });
   const said = () => text(found, "[role=status]");
   const rings = () => Array.from(found.querySelectorAll(".np-x-ring"));
@@ -517,6 +526,126 @@ test("a press on the curve goes to the nearest point, and to the present line's 
   expect(step).toBeLessThan(120);
   press(ringAt("0.5", "0"), Math.min(step * 0.4, 11));
   expect(said()).toContain("0.5 M and a voltage of 0 mV");
+});
+
+/** The boxes of the labels that an axis shows. */
+const boxes = (within: Element, selector: string) =>
+  Array.from(within.querySelectorAll(selector))
+    .filter((each) => each.textContent !== "")
+    .map((each) => {
+      const range = document.createRange();
+      range.selectNodeContents(each);
+      return range.getBoundingClientRect();
+    });
+/** Whether no label runs into its neighbour on the same line. */
+const apart = (found: DOMRect[]) =>
+  found.every((each) =>
+    found.every(
+      (other) =>
+        other === each ||
+        other.left > each.right ||
+        other.right < each.left ||
+        other.top >= each.bottom - 2 ||
+        other.bottom - 2 <= each.top,
+    ),
+  );
+/** The values at which an axis has a tick, by the attribute that holds them. */
+const ticks = (within: Element, name: string) =>
+  Array.from(within.querySelectorAll(`[data-${name}]`), (each) => Number(each.getAttribute(`data-${name}`)));
+/** How far apart ticks stand, each distance once. */
+const steps = (values: number[]) => [
+  ...new Set(values.slice(1).map((each, at) => Number((each - values[at]).toPrecision(9)))),
+];
+const line = (each: Element) => {
+  const { stroke, strokeWidth, opacity } = getComputedStyle(each);
+  return [stroke, strokeWidth, opacity];
+};
+
+test.each([1440, 390])(
+  "on a page %i px wide each axis has regular ticks, and a swept one its set points",
+  async (wide) => {
+    await page.viewport(wide, 900);
+    onTestFinished(() => page.viewport(1440, 900));
+    const volts = Array.from({ length: 13 }, (_, at) => (at - 6) / 40);
+    const found = await figure({
+      state: "concentration_M=0.15&bias_V=-0.025",
+      // The least and the greatest current are no round number, and neither may stand in a round one's place.
+      alter: (held) => swept(held, [0.15, 1], volts, (salt, volt) => salt * volt * (volt < 0 ? 8425 : 7528)),
+    });
+    // The margin that the site leaves at each side of a narrow page, in place of the browser's own.
+    found.style.margin = "0 8px";
+    const curve = found.querySelector(".np-x-curve") as HTMLElement;
+    await expect.poll(() => steps(ticks(curve, "x"))).toEqual([wide > 1000 ? 25 : 50]);
+    expect(ticks(curve, "solved")).toEqual(volts.map((each) => Math.round(each * 1e3)));
+    expect(ticks(curve, "x")[0]).toBe(-150);
+    expect(ticks(curve, "y")).toEqual([-1000, -500, 0, 500, 1000]);
+    // No current and no voltage.
+    expect(curve.querySelectorAll(".np-x-zero").length).toBe(2);
+    const frame = curve.getBoundingClientRect();
+    for (const each of boxes(curve, "svg text")) {
+      expect(each.left).toBeGreaterThanOrEqual(frame.left - 1);
+      expect(each.right).toBeLessThanOrEqual(frame.right + 1);
+    }
+    expect(apart(boxes(curve, "svg text"))).toBe(true);
+    const own = line(curve.querySelector(".np-x-spine") as Element);
+    for (const each of curve.querySelectorAll(".np-x-tick:not(.np-x-here)")) expect(line(each)).toEqual(own);
+    // The slider stops at the same values, and names the round ones that have room.
+    const stops = Array.from(found.querySelectorAll(".np-x-stops > span"), (each) => each.textContent ?? "");
+    expect(stops.length).toBe(13);
+    const named = stops.filter(Boolean).map((each) => Number(each.replace("\u2212", "-")));
+    expect(steps(named)).toEqual([50]);
+    expect(apart(boxes(found, ".np-x-stops > span"))).toBe(true);
+  },
+);
+
+test("the maps' scale and colour bars have regular ticks, drawn as the axis is, with the bulk's value besides", async () => {
+  const index = await recorded();
+  const found = await figure({
+    alter: (held) => {
+      // One ion's bar over more than four powers of ten, as in a charged pore, and the other's over a fifth.
+      held.quantities[1].limits = [0.002734, 51.28];
+    },
+  });
+  await settled(found);
+  const scale = found.querySelector(".np-x-height") as SVGElement;
+  expect(steps(ticks(scale, "z")).length).toBe(1);
+  expect(ticks(scale, "z").length).toBeGreaterThan(2);
+  const own = line(scale.querySelector(".np-x-spine") as Element);
+  for (const each of scale.querySelectorAll(".np-x-tick")) expect(line(each)).toEqual(own);
+  const bars = Array.from(found.querySelectorAll(".np-x-key"));
+  // The two parts of the velocity share one.
+  expect(bars.length).toBe(index.quantities.length - 1);
+  for (const [at, each] of bars.entries()) {
+    await expect.poll(() => ticks(each, "value").length).toBeGreaterThan(2);
+    expect(apart(boxes(each, "[data-value]"))).toBe(true);
+    const bulk = each.querySelector(".np-x-bulk");
+    const values = ticks(each, "value").slice(0, bulk ? -1 : undefined);
+    if (at === 1) expect(values).toEqual([0.001, 0.01, 0.1, 1]);
+    else expect(steps(values).length).toBe(1);
+    if (bulk) expect(bulk.textContent).toBe(`bulk ${Object.values(index.points[0].bulk_M)[0]} M`);
+  }
+});
+
+test("a voltage reads with every digit that it has, wherever the figure names it", async () => {
+  const every = (voltages as [number, string][]).toSorted(([a], [b]) => a - b);
+  const found = await figure({
+    alter: (held) =>
+      swept(
+        held,
+        [0.15],
+        every.map(([volt]) => volt),
+      ),
+  });
+  const slider = found.querySelector("input[type=range]") as HTMLInputElement;
+  const rings = Array.from(found.querySelectorAll(".np-x-ring"), (each) => each.textContent?.split(",")[0]);
+  expect(rings).toEqual(every.map(([, said]) => said));
+  for (const [at, [, said]] of every.entries()) {
+    slider.value = String(at);
+    slider.dispatchEvent(new Event("input"));
+    expect(slider.getAttribute("aria-valuetext")).toBe(said);
+    expect(text(found, "output")).toBe(said);
+    expect(text(found, "[role=status]")).toContain(`a voltage of ${said}:`);
+  }
 });
 
 test("a profile is drawn for the states whose profile the index holds, and no other's stands in for the rest", async () => {

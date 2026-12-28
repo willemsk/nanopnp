@@ -10,6 +10,7 @@ const names = (found: Element) =>
   Array.from(found.querySelectorAll<HTMLButtonElement>(".np-x-equations button"), (each) => each);
 const pressed = (found: Element, name: string) => button(found, name).getAttribute("aria-pressed");
 const strikes = (found: Element) => found.querySelectorAll(".np-x-strikes line").length;
+const frames = (found: Element) => found.querySelectorAll(".np-x-strikes rect").length;
 /** What the reader sees of the typeset parts of one mark. */
 const parts = (found: Element, id: string) =>
   Array.from(found.querySelectorAll<HTMLElement>(`.katex-html [data-part="${id}"]`));
@@ -78,7 +79,7 @@ test("a switch that takes another with it turns both off and says why, and the o
   button(found, "Viscosity (salt)").click();
   expect([pressed(found, "Viscosity (salt)"), pressed(found, "Permittivity (salt)")]).toEqual(["false", "false"]);
   expect(notes.hidden).toBe(false);
-  expect(notes.textContent).toBe("Viscosity (salt) takes Permittivity (salt) off with it. For the test.");
+  expect(notes.textContent).toBe("Switching off Viscosity (salt) also switches off Permittivity (salt). For the test.");
   button(found, "Permittivity (salt)").click();
   expect([pressed(found, "Viscosity (salt)"), pressed(found, "Permittivity (salt)")]).toEqual(["true", "true"]);
   expect(notes.hidden).toBe(true);
@@ -122,38 +123,59 @@ test("a fixed or held part is no button and gives its reason", async () => {
   expect(text(found, ".np-x-reasoned")).toBe(
     "Diffusion It is the main part of its equation, which cannot be solved without it.".replace(" It", "It"),
   );
-  expect(text(found, "section[aria-label=Momentum]")).toContain("Inertia and Viscosity (wall): always on here.");
+  expect(text(found, "section[aria-label=Momentum]")).toContain(
+    "Inertia and Viscosity (wall) remain switched on throughout this page.",
+  );
   const before = location.search;
   (parts(found, "diffusion")[0].querySelector(".mord") as HTMLElement).click();
   expect(location.search).toBe(before);
 });
 
-test("a part whose need is off names the need", async () => {
+test("a part that another leaves idle says so where it stands, beside that switch, and to a screen reader", async () => {
   const found = await figure();
   button(found, "Momentum").click();
   const advection = button(found, "Advection");
   const described = document.getElementById(advection.getAttribute("aria-describedby") ?? "");
-  expect(described?.textContent).toBe("Advection: no effect while Momentum is off.");
-  // It is not off itself, so it is not struck.
+  expect(described?.textContent).toBe(
+    "Advection has no effect, because Momentum is switched off and the water is at rest.",
+  );
+  expect(described?.checkVisibility()).toBe(true);
+  // The part itself says so in words and in a frame. It is not off, so it is not struck.
+  expect(text(advection, "small")).toBe("no effect");
+  expect(frames(found)).toBe(1);
   expect(advection.getAttribute("aria-pressed")).toBe("true");
   expect(strikes(found)).toBe(0);
+  // Beside the switch that caused it stands what it did, and a screen reader is told.
+  const momentum = found.querySelector("section[aria-label=Momentum]") as HTMLElement;
+  const caused = "Momentum is switched off, so the water is at rest and Advection has no effect.";
+  expect(momentum.querySelector(".np-x-title")?.nextElementSibling?.textContent).toBe(caused);
+  expect(text(found, "[role=status]")).toContain(caused);
+  expect(text(found, "section[aria-label='Velocity continuity'] .np-x-idle")).toBe(
+    "Velocity continuity is switched off together with Momentum.",
+  );
   button(found, "Momentum").click();
   expect(advection.hasAttribute("aria-describedby")).toBe(false);
+  expect(advection.querySelector("small")).toBeNull();
+  expect(frames(found)).toBe(0);
+  expect(Array.from(found.querySelectorAll<HTMLElement>(".np-x-idle")).every((each) => each.hidden)).toBe(true);
+  // A part that is off itself is struck, and has neither the words nor the frame.
+  advection.click();
+  expect([strikes(found), frames(found), text(advection, "small")]).toEqual([1, 0, ""]);
 });
 
 test("an equation that needs one which is off says so in place of what it does", async () => {
   const found = await figure();
   const force = found.querySelector("section[aria-label='Body force']") as HTMLElement;
   const shown = () => Array.from(force.querySelectorAll("p"), (each) => (each.hidden ? "" : each.textContent)).join("");
-  expect(shown()).toContain("always on here");
+  expect(shown()).toContain("switched on throughout");
   button(found, "Momentum").click();
-  expect(shown()).toContain("No effect while Momentum is off.");
-  expect(shown()).not.toContain("always on here");
+  expect(shown()).toContain("Body force has no effect, because Momentum is switched off");
+  expect(shown()).not.toContain("switched on throughout");
   const momentum = found.querySelector("section[aria-label=Momentum]") as HTMLElement;
   for (const each of momentum.querySelectorAll("p"))
     if (each.textContent?.includes("applies this force")) expect(each.hidden).toBe(true);
   button(found, "Momentum").click();
-  expect(shown()).toContain("always on here");
+  expect(shown()).toContain("switched on throughout");
 });
 
 test("on a phone every part of the flux is in sight, and a wide page writes them on fewer lines", async () => {

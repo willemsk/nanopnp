@@ -80,9 +80,9 @@ uv run docs/scripts/explainers.py plan
 
 The same command rejects a study that a page cannot show, before anything is solved:
 
-- Each axis gives `path` and `values`, and the values are numbers. A voltage is a whole number of
-  millivolts.
-- A study with `switches` has at most two combinations of its axes' values, because the figure
+- Each axis gives `path` and `values`, and the values are numbers. The page writes each voltage in
+  millivolts, with every digit that it has.
+- A study with `switches` has at most six combinations of its axes' values, because the figure
   shown without JavaScript draws one panel for each.
 - A study without `switches` has at least one axis. The figure draws the current over the last one,
   whose values must increase.

@@ -1,7 +1,11 @@
 // A state without a solution: why, in plain words with the solver's own behind them, and the solved states one press away.
 import { el, number, pA } from "./words.mjs";
 
-const TITLES = { refused: "Refused result", "not converged": "Unfinished solve", "not computed": "Not computed" };
+const TITLES = {
+  refused: "This result was rejected",
+  "not converged": "The solver did not converge",
+  "not computed": "This state was not computed",
+};
 
 /** @param {import("./study.mjs").Explainer} explainer */
 export default function refusal(explainer) {
@@ -14,11 +18,13 @@ export default function refusal(explainer) {
     const elements = explainer.index.pins.check.elements.toLocaleString("en-GB");
     const { said, message } = reason(explainer, state);
     if (checked?.status === "solved" && checked.current_A !== null)
-      said.push(`A mesh of ${elements} triangles does solve it: ${pA(checked.current_A)}.`);
+      said.push(
+        `On a mesh of ${elements} triangles the same state passes every check, with a current of ${pA(checked.current_A)}.`,
+      );
     box.replaceChildren(
       el("h4", {}, TITLES[state.status]),
       ...said.map((each) => el("p", {}, each)),
-      ...(message ? [el("details", {}, el("summary", {}, "Solver\u2019s message"), el("p", {}, message))] : []),
+      ...(message ? [el("details", {}, el("summary", {}, "Message from the solver"), el("p", {}, message))] : []),
       ...near(explainer),
     );
   });
@@ -32,7 +38,9 @@ export default function refusal(explainer) {
 function reason(explainer, state) {
   if (state.status === "not converged")
     return {
-      said: ["The solver came to no solution from any start that it tried. No check refused one."],
+      said: [
+        "The iteration did not converge from any of the initial states that were tried, so there is no solution to check.",
+      ],
       message: state.why,
     };
   if (state.refusal === null) return { said: [state.why], message: "" };
@@ -41,7 +49,7 @@ function reason(explainer, state) {
     said: [
       said || text,
       ...place(explainer, state.refusal),
-      "The solver checks every result and gives none that fails.",
+      "The solver tests every solution against such limits and discards any that does not meet them.",
     ],
     message: said ? text : "",
   };
@@ -55,8 +63,8 @@ function place({ index }, { r_nm: r, z_nm: z }) {
   const seen = r <= out[0] + grid * (out[1] - 1) && z >= up[0] && z <= up[0] + grid * (up[1] - 1);
   return [
     index.page.includes("maps") && seen
-      ? `The rings on the maps mark the place: ${at}.`
-      : `The place is at ${at}${index.page.includes("maps") ? ", outside the maps" : ""}.`,
+      ? `The rings on the maps mark the position, ${at}.`
+      : `The position is ${at}${index.page.includes("maps") ? ", outside the region of the maps" : ""}.`,
   ];
 }
 
@@ -72,12 +80,15 @@ function near(explainer) {
     const button = el(
       "button",
       { type: "button" },
-      `Turn ${explainer.named(key)} ${explainer.isOn(key) ? "off" : "on"}`,
+      `Switch ${explainer.named(key)} ${explainer.isOn(key) ? "off" : "on"}`,
       el("span", {}, pA(state.driven ? current : 0)),
     );
     button.onclick = () => explainer.press(key);
     return button;
   });
   if (buttons.length === 0) return [];
-  return [el("p", {}, "One change gives a result:"), el("div", { class: "np-x-near" }, ...buttons)];
+  return [
+    el("p", {}, "Each of these changes leads to a state with a result:"),
+    el("div", { class: "np-x-near" }, ...buttons),
+  ];
 }

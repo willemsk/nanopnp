@@ -57,10 +57,10 @@ export function compared(now, full) {
   if (full === null || full === undefined || Math.abs(full) < NONE_A) return "";
   const ratio = proportion(now, full);
   const share = ratio - 1;
-  if (Math.abs(share) < 0.0005) return "within 0.1% of the full model\u2019s";
-  if (ratio < 0) return "against the full model\u2019s direction";
+  if (Math.abs(share) < 0.0005) return "within 0.1% of the full model";
+  if (ratio < 0) return "opposite in direction to the full model";
   // Of a negative current "larger" could mean either way.
-  return `${number(Math.abs(share) * 100, 1)}% ${share > 0 ? "stronger" : "weaker"} than the full model\u2019s`;
+  return `${number(Math.abs(share) * 100, 1)}% ${share > 0 ? "stronger" : "weaker"} than in the full model`;
 }
 
 /** The same as a table's entry: the change of its size, in per cent. @param {number} now @param {number | null | undefined} full */
@@ -89,11 +89,22 @@ export function listed(words) {
   return `${words.slice(0, -1).join(", ")}${words.length > 2 ? "," : ""} and ${words.at(-1)}`;
 }
 
-/** A value of an axis with its unit: volts below one read as millivolts. @param {{unit: string}} axis @param {unknown} value */
-export function valued({ unit }, value) {
+/**
+ * A value of an axis in the unit that a reader sees, volts as millivolts. The point moves and no digit does, so nothing
+ * is rounded away and nothing is round-off: 0.0125 V is 12.5 mV.
+ * @param {{unit: string}} axis @param {number} value
+ */
+export function measured({ unit }, value) {
+  if (unit !== "V") return { amount: value, unit };
+  const [digits, power = "0"] = String(value).split("e");
+  return { amount: Number(`${digits}e${Number(power) + 3}`), unit: "mV" };
+}
+
+/** A value of an axis with its unit, in the digits that it has. @param {{unit: string}} axis @param {unknown} value */
+export function valued(axis, value) {
   if (typeof value !== "number") return String(value);
-  if (unit === "V") return `${number(value * 1e3, 0)} mV`;
-  return `${String(value).replace("-", "\u2212")}${unit ? ` ${unit}` : ""}`;
+  const { amount, unit } = measured(axis, value);
+  return `${String(amount).replace(/^-/, "\u2212")}${unit ? ` ${unit}` : ""}`;
 }
 
 /** A mark's name as a sentence takes it: "Mobility, wall" holds a comma of its own. @param {string} name */

@@ -1,12 +1,16 @@
 // The current over the longest axis, one line for each point of the axis before it, with the present state marked. It is
 // drawn at the width it has, so that its lettering keeps one size on every page.
-import { capital, el, number, pA, svg, valued } from "./words.mjs";
+import { clear, regular, spacing } from "./axes.mjs";
+import { capital, el, measured, pA, svg, valued } from "./words.mjs";
 
 const WIDEST = 720;
 const NARROWEST = 280;
 /** How near a press must be to a point, and how near two points' marks lie that a press cannot tell apart, in pixels. */
 const REACH = 12;
 const SAME = 3;
+/** The least room between two values of the current's axis, and the width of page under which the lettering is smaller, in pixels. */
+const APART = 34;
+const SMALL = 480;
 
 /** @param {import("./study.mjs").Explainer} explainer */
 export default function curve(explainer) {
@@ -15,12 +19,14 @@ export default function curve(explainer) {
   const across = index.axes.findIndex((_, at) => at !== along);
   const axis = explainer.axis(along);
   const xs = axis.values.map(Number);
+  const shown = xs.map((each) => measured(axis, each).amount);
+  const { unit } = measured(axis, xs[0]);
   const drawing = svg("svg", { role: "group", "aria-label": `Current over the ${axis.title}` });
   const box = el(
     "div",
     { class: "np-x-curve" },
     drawing,
-    el("p", { class: "np-x-note" }, "Press a point to go to it."),
+    el("p", { class: "np-x-note" }, "Select a point on a curve to show the corresponding state."),
   );
   let width = 640;
   /** Every point of the drawing. @type {{x: number, y: number, at: number[], own: boolean, mark: SVGGElement}[]} */
@@ -47,7 +53,10 @@ export default function curve(explainer) {
 
   const draw = () => {
     const height = Math.round(Math.min(Math.max(width * 0.58, 250), 370));
-    const room = { left: 78, right: 60, top: 36, bottom: 46 };
+    const size = width < SMALL ? 13 : 14;
+    const room =
+      width < SMALL ? { left: 61, right: 60, top: 36, bottom: 50 } : { left: 70, right: 60, top: 36, bottom: 50 };
+    drawing.style.setProperty("--np-x-letters", `${size}px`);
     for (const [name, size] of Object.entries({ width, height })) drawing.setAttribute(name, String(size));
     const places = explainer.places();
     const lines = (across < 0 ? [0] : index.axes[across].map((_, at) => at)).map((line) => {
@@ -78,27 +87,49 @@ export default function curve(explainer) {
     const chosen = across < 0 ? 0 : places[across];
     const now = explainer.state();
     spots = [];
-    const ends = [...new Set([left, ...(left < 0 && right > 0 ? [0] : []), right])];
-    /** The unit stands on an axis' last tick alone. @param {number} value */
-    const tick = (value) => {
-      const text = valued(axis, value);
-      return svg(
-        "text",
-        { x: x(value), y: height - room.bottom + 24, "text-anchor": "middle" },
-        value === right ? text : text.replace(/ .*$/, ""),
-      );
-    };
+    const [floor, side] = [height - room.bottom + 6, room.left - 8];
+    const signed = (/** @type {number} */ value) => String(value).replace("-", "\u2212");
+    /** The place of a value as the axis shows it. @param {number} value */
+    const along_x = (value) =>
+      room.left + ((value - shown[0]) / (shown[shown.length - 1] - shown[0] || 1)) * (width - room.left - room.right);
+    const volts = regular(
+      Math.min(...shown),
+      Math.max(...shown),
+      (values) =>
+        clear(
+          values.map((each) => ({ at: along_x(each), text: signed(each) })),
+          size,
+        ),
+      spacing(shown),
+    );
+    const amps = regular(low * 1e12, high * 1e12, (values) => y(values[0] * 1e-12) - y(values[1] * 1e-12) >= APART);
     drawing.replaceChildren(
-      svg("path", {
-        class: "np-x-spine",
-        d: `M${x(left)} ${height - room.bottom + 6}H${x(right)}M${room.left - 8} ${y(low)}V${y(high)}`,
-      }),
+      // No current and, where the axis passes through it, no voltage: what a curve is read against.
       svg("path", { class: "np-x-zero", d: `M${x(left)} ${y(0)}H${x(right)}` }),
-      ...ends.map(tick),
-      svg("text", { x: 0, y: 14, class: "np-x-quiet" }, "Current, pA"),
-      ...[...new Set([low, 0, high])].map((value) =>
-        svg("text", { x: room.left - 14, y: y(value) + 5, "text-anchor": "end" }, number(value * 1e12, 0)),
+      left < 0 && right > 0 ? svg("path", { class: "np-x-zero", d: `M${x(0)} ${y(low)}V${y(high)}` }) : "",
+      svg("path", { class: "np-x-spine", d: `M${x(left)} ${floor}H${x(right)}M${side} ${y(low)}V${y(high)}` }),
+      // Each value of the sweep, and a longer tick with a label at each round one.
+      ...shown.map((each) =>
+        svg("path", { class: "np-x-tick", "data-solved": each, d: `M${along_x(each)} ${floor}v4` }),
       ),
+      ...volts.flatMap((each) => [
+        svg("path", { class: "np-x-tick", "data-x": each, d: `M${along_x(each)} ${floor}v7` }),
+        svg(
+          "text",
+          {
+            x: along_x(each),
+            y: floor + 21,
+            "text-anchor": "middle",
+            class: each === shown[places[along]] ? "np-x-chosen" : null,
+          },
+          signed(each),
+        ),
+      ]),
+      ...amps.flatMap((each) => [
+        svg("path", { class: "np-x-tick", "data-y": each, d: `M${side} ${y(each * 1e-12)}h-7` }),
+        svg("text", { x: side - 10, y: y(each * 1e-12) + 5, "text-anchor": "end" }, signed(each)),
+      ]),
+      svg("text", { x: 0, y: 14, class: "np-x-quiet" }, "Current, pA"),
       // The present line last, so that it lies on top.
       ...lines
         .toSorted((a, b) => Number(a.line === chosen) - Number(b.line === chosen))
@@ -156,14 +187,15 @@ export default function curve(explainer) {
       svg(
         "text",
         { x: (x(left) + x(right)) / 2, y: height - 4, "text-anchor": "middle", class: "np-x-quiet" },
-        capital(axis.title),
+        `${capital(axis.title)}${unit ? `, ${unit}` : ""}`,
       ),
       now.current_A === null
         ? ""
         : svg("path", {
             class: "np-x-drop",
-            d: `M${x(xs[places[along]])} ${y(now.current_A) + 8}V${height - room.bottom + 6}`,
+            d: `M${x(xs[places[along]])} ${y(now.current_A) + 8}V${floor}`,
           }),
+      svg("path", { class: "np-x-tick np-x-here", d: `M${x(xs[places[along]])} ${floor}v7` }),
     );
   };
   explainer.watch(draw);
@@ -171,7 +203,8 @@ export default function curve(explainer) {
     const found = Math.round(Math.min(Math.max(box.clientWidth, NARROWEST), WIDEST));
     if (box.clientWidth === 0 || found === width) return;
     width = found;
-    draw();
+    // Drawn in the next frame, since the drawing's own height changes what is observed.
+    requestAnimationFrame(draw);
   }).observe(box);
   return box;
 }

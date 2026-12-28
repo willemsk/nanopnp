@@ -6,25 +6,26 @@ hide:
 
 # The equations at work
 
-How much does each part of the model matter? Switch off one part of its equations, or several, and
-see what is left of the current through a pore, of each ion's share in it, and of the maps of ions,
-potential and water.
+This page shows how much each part of the model contributes to the current through a nanopore. Any
+part of the equations can be switched off, alone or together with others, and the figure then shows
+the resulting current, the contribution of each ion to it, and maps of the ion concentrations, the
+electric potential and the flow of the water.
 
-The pore is ClyA in a membrane, with 0.15 M NaCl on both sides. The voltage is that of the trans
-side, below the membrane, while the cis side above it is grounded. A negative current means that
-positive charge flows towards trans.
+The pore is ClyA, embedded in a membrane that separates two reservoirs of 0.15 M NaCl. The voltage
+is applied to the trans side, below the membrane, and the cis side above it is grounded. A negative
+current therefore means that positive charge flows towards the trans side.
 
 <figure class="np-explainer" markdown="1">
 
 ![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-light.svg#only-light)
 ![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-dark.svg#only-dark)
 
-What each part of the model is worth: the current through ClyA with that part switched off, beside the full model's. With JavaScript, you can switch the parts here yourself.
+The current through ClyA with one part of the model switched off at a time, compared with that of the full model. With JavaScript enabled, this figure is interactive.
 { .np-caption }
 
 <!-- explainer:start (uv run docs/scripts/explainers.py pages) -->
 
-**Illustration, not a prediction.** Solved on a mesh of 7,988 triangles. On 44,989 triangles the current moves by less than 0.1% in the 24 states checked. Computed with nanopnp 0.9.1.dev57.
+**Illustration, not a prediction.** The equations were solved on a mesh of 7,988 triangles. On a mesh of 44,989 triangles the current differs by less than 0.1% in the 24 states compared. The results were computed with nanopnp 0.9.1.dev57.
 
 | Model | Current at −150 mV | Current at 150 mV |
 |---|---|---|
@@ -57,51 +58,60 @@ file](../explainers/equations.json).
 
 </figure>
 
-## What the parts mean
+## The parts of the model
 
-The **Poisson** equation gives the electric potential of the pore's fixed charge and the ions. The
-**Nernst–Planck** equation keeps count of each ion, and has four ways to move it:
+The **Poisson** equation relates the electric potential to the fixed charge of the pore and the
+charge of the ions. The **Nernst–Planck** equation expresses the conservation of each ion species,
+whose flux has four contributions:
 
-- **Diffusion** carries ions from where they are crowded to where they are few.
-- **Migration** is the drift of a charged ion in the electric field.
-- **Steric flux** pushes ions out of crowded places, because each takes up room.
-- **Advection** carries ions along with the moving water.
+- **Diffusion** moves ions from regions of high concentration to regions of low concentration.
+- **Migration** is the drift of the charged ions in the electric field.
+- The **steric flux** accounts for the finite size of the ions, which drives them out of crowded
+  regions.
+- **Advection** is the transport of ions by the moving water.
 
-The **Momentum** and **Velocity continuity** equations describe the water, which the field drags
-along wherever one ion outnumbers the other. They go off and on together.
+The **Momentum** and **Velocity continuity** equations describe the flow of the water. Wherever one
+ion outnumbers the other, the solution carries a net charge, and the electric field exerts a force
+on it that sets the water in motion. Because the two equations are solved together, they are also
+switched together.
 
-A **salt** or **wall** button stands under a correction factor. It accounts for a property, such as
-an ion's mobility, that changes in concentrated salt or close to the pore's wall. *Full* is the
-model with every part on, called ePNP-NS in the literature. *Classical* leaves out the steric flux
-and every correction with a button, which comes close to the simpler PNP-NS model. It is
-not quite that model, because this page keeps the correction of the water's density on throughout.
+The **salt** and **wall** buttons stand below the correction factors. Such a factor describes how a
+property, for example the mobility of an ion, changes in concentrated salt or close to the wall of
+the pore. *Full* denotes the model with all its parts, which the literature calls ePNP-NS.
+*Classical* leaves out the steric flux and every correction that has a button, and is therefore
+close to the simpler PNP-NS model. The two are not identical, because the correction of the density
+of the water remains switched on throughout this page.
 
-The code beside an equation's name, such as the one beside *Poisson*, leads to its definition in the
-[model's specification](../model/index.md).
+The code beside the name of an equation, such as the one beside *Poisson*, links to its definition
+in the [specification of the model](../model/index.md).
 
-## Things to try
+## Suggested comparisons
 
-- **[Switch off migration](?equations.off=migration).** Without the field's pull the current
-  vanishes. Both reservoirs hold the same salt, so diffusion alone has nowhere to carry the ions.
-- **[Stop the water](?equations.off=momentum).** How much of the current did the moving water carry?
-  Look at the arrows of the velocity map before and after.
-- **[Switch off the mobility's salt factor](?equations.off=mobility-concentration)**, and then
-  compare with *Classical*. How much of the difference between the two models is this one factor?
-- **[Turn the voltage round](?equations.bias_V=0.15).** ClyA is wide at one end and narrow at the
-  other, so the current does not simply change its sign.
-- **Switch off two or three parts together.** The changes do not have to add up, because each part
-  acts on the ions and the potential that the others leave.
+- **[Migration switched off](?equations.off=migration).** Without migration, the electric field no
+  longer moves the ions. Both reservoirs contain the same salt concentration, so no difference in
+  concentration can drive a current by diffusion either, and the current vanishes.
+- **[The water at rest](?equations.off=momentum).** With the momentum equation switched off, the
+  water does not flow and advection has no effect. The change in the current shows the total effect
+  of the flow, and the arrows of the velocity map disappear.
+- **[The salt factor of the mobility](?equations.off=mobility-concentration).** Comparing this state
+  with *Classical* shows how much of the difference between the two models is due to this single
+  factor.
+- **[The opposite voltage](?equations.bias_V=0.15).** ClyA is wide at one end and narrow at the
+  other, so reversing the voltage changes the magnitude of the current as well as its sign.
+- **Several parts switched off together.** The individual changes do not necessarily add up, because
+  every part acts on the concentrations and the potential that result from the others.
 
-## How far to trust the numbers
+## Accuracy of the results
 
-They illustrate how the model works, and predict no measurement. The note beside the current names
-two meshes. Every number comes from the first, a coarse one, so that each combination of the switches
-could be tried. The second is the finer mesh that `nanopnp` makes by default, and the note says how
-far it moves the current.
+The results illustrate how the model works and are not predictions of a measurement. The note beside
+the current names two meshes. All values on this page were computed on the first, a coarse mesh that
+made it feasible to solve every combination of the switches. The second is the finer mesh that
+`nanopnp` generates by default, and the note states by how much the current differs on it.
 
-Where a combination fails one of the solver's checks, the page says which check and shows no number.
-If the check failed at one place in the pore, the maps mark it.
+Some combinations fail one of the checks that the solver applies to its solutions. The page then
+names the check and shows no current. If the check failed at a particular position in the pore, the
+maps mark it.
 
-To run a state yourself, open **Reproduce this state** under the figure. It gives the lines to
-change in the case file. [Example 07](../_generated/examples/07-pdb-to-charged-run.md) shows how to
-prepare the pore's structure and run such a case.
+The section **Reproduce this state** below the figure lists the lines of the case file that
+correspond to the state shown. [Example 07](../_generated/examples/07-pdb-to-charged-run.md)
+describes how to prepare the structure of the pore and run such a case.

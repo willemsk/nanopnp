@@ -23,7 +23,7 @@ same reason, applied the twelve findings of its [review](../../code_reviews/wp0.
 WP8.18's composed models, WP8.24's section currents and the figure style of [figures.md](../../design/figures.md).
 
 This plan has no phase plan above it: the author's request and rulings set its scope
-([RUL-0.1127-1 to RUL-0.1127-22](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
+([RUL-0.1127-1 to RUL-0.1127-24](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
 governs; every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
 ## In brief
@@ -73,9 +73,9 @@ house style and data rebuilt at each release, which RUL-0.1127-11 has since repl
 
 ## Rulings
 
-Given on 27 December 2026, and 17 to 22 on 28 December; 15 and 16 are the two leaves quoted under the next heading. All
-follow the recommendation but the eighth, the ninth, the nineteenth, and the eleventh and the seventeenth, which are in
-the author's own words. The check against the code found none that cannot be carried out as ruled.
+Given on 27 December 2026, and 17 to 24 on 28 December; 15 and 16 are the two leaves quoted under the next heading. All
+follow the recommendation but the eighth, the ninth, the nineteenth and the twenty-third, and the eleventh and the
+seventeenth, which are in the author's own words. The check against the code found none that cannot be carried out as ruled.
 
 | RUL-0.1127- | Question | The author chose | What follows |
 |---|---|---|---|
@@ -99,6 +99,8 @@ the author's own words. The check against the code found none that cannot be car
 | 20 | How hard does the run try before it calls a state refused? | "Nearest start, then retry" | Q14, as built |
 | 21 | How strict is the check on the currents along the pore? | "0.1% of the largest cause" | Q16, as built: 10⁻³ of the largest term's current |
 | 22 | Should a second click bring both factors back? | "yes, a second click should bring both factors back" | Q17, as built |
+| 23 | May a study use a voltage such as 12.5 mV? | "2.B is the better option.", *against the recommendation*, to refuse it | A page writes each voltage with every digit that it has |
+| 24 | Shall a study with switches have up to six points of its axes, or two? | "Six" | The static figure stacks its panels, two to a row |
 
 ```
 Jᵢ = −[ Dᵢ⁰ Dᵢᶜ Dᵢʷ ∇cᵢ  +  zᵢ μᵢ⁰ μᵢᶜ μᵢʷ cᵢ ∇φ  +  Dᵢ⁰ Dᵢᶜ Dᵢʷ βᵢ cᵢ  −  u cᵢ ]
@@ -1075,8 +1077,8 @@ As built (item 20), with what the plan left open:
 - **The mesh checks** are left out of the trial, and its label says that no other mesh has checked it yet.
 
 As built (item 22): the static figures are drawn for each index that is there, so a further page needs no line of code,
-only the study's file, the page and the data. A study that a page cannot show, such as one with an axis of words, a part
-of a millivolt, or switches at more than two points, is refused by every command of `explainers.py`, before anything is
+only the study's file, the page and the data. A study that a page cannot show, such as one with an axis of words or with
+switches at more than six points, is refused by every command of `explainers.py`, before anything is
 solved. A phase's close confirms the data in step 3 of `phase.md`, and `--record`
 writes the version into the indexes and the pages. `docs/design/kernel.md` gains the row of `density_continuity`, which
 its table of switches had missed since WP7.09.
@@ -1091,6 +1093,24 @@ As built (item 23), with what the data showed:
 - **The static figures** did not change, because the trial's numbers are the run's.
 - **The version against which the data were confirmed** is not written into the indexes. A phase's close does that with
   `--record`, and until then each build prints the notice.
+
+As built after part 5's review, on the author's marks on round 2 of the digest
+([review](../../design/reviews/2026-12-28-explainers.md)):
+
+- **Axes.** `docs/javascripts/explainers/axes.mjs` places the ticks of the curve, the slider, the maps' scale and colour
+  bars and the profile, and `regular` in `docs/scripts/_figures/explainers.py` those of the static figures. The bars of
+  the ions' currents have no axis, because each states its value beside it.
+- **Idle parts.** `study.mjs` tells which switch leaves which without effect (`causes`, `quiets`, `effect`), from the
+  index alone. The reason names the water only where that switch is what brings it to rest.
+- **Words.** The three pages and the viewer's own sentences are rewritten. The sentences that the index holds wait for
+  the next computation ([REV-0.1127-2](../../project/review/REV-0.1127-2.md)).
+- **The dark screens.** Two dark shots of round 2 showed the light theme, because a page could read the previous shot's
+  theme from the storage. `shoot.cjs` now has the browser clear it, and fails a shot whose page paints the other theme.
+- **Limits of a study.** Any voltage is written with the digits that it has, and a study with switches may have six
+  points of its axes (RUL-0.1127-23, RUL-0.1127-24).
+
+Decided under the author's delegation, all clear: the bulk's value stands above its bar, the unit of a swept axis stands
+in its title because its labels fill the axis, and an idle part's frame has the colour of what is not used.
 
 ### Verification
 
@@ -1126,7 +1146,7 @@ state's numbers under another's name.
 ### Open questions
 
 **The author's:** none. Q11, Q12, Q14 and Q16 were asked on 28 December 2026 because each was close, and Q17 after
-them, and all are ruled (RUL-0.1127-18 to RUL-0.1127-22). All fourteen questions of the draft are ruled, and the rest of what was left is decided
+them, and all are ruled (RUL-0.1127-18 to RUL-0.1127-22), as are two limits of a study (RUL-0.1127-23, RUL-0.1127-24). All fourteen questions of the draft are ruled, and the rest of what was left is decided
 under the delegation.
 
 **Settled in item 5, by rules fixed before the trial.** All at −150 mV unless said, on `size_scale` 4. The numbers stand

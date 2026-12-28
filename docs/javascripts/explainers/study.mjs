@@ -68,7 +68,7 @@ const NEEDED = [
 
 /** The index, refused where a field that its label or its figures need is missing. @param {any} body @returns {Index} */
 export function read(body) {
-  if (body?.schema !== SCHEMA) throw new Error("Its data are of another version than this page.");
+  if (body?.schema !== SCHEMA) throw new Error("Its data belong to a different version of this page.");
   for (const path of NEEDED) {
     let held = body;
     for (const key of path.split(".")) held = held?.[key];
@@ -313,19 +313,33 @@ export class Explainer {
     return this.index.equations[this.index.points[this.point].equations];
   }
 
-  /** The names of the switches that a part needs and that are off. @param {Mark} mark */
+  /** The switches that a part needs and that are off. @param {Mark} mark */
   unmet(mark) {
-    const off = this.off().filter((key) => mark.needs.includes(this.index.switches[key].key));
-    return off.map((key) => this.named(key));
+    return this.off().filter((key) => mark.needs.includes(this.index.switches[key].key));
+  }
+
+  /** The switch of the term that a flux's part is named for, or -1. @param {string} name */
+  keyOf(name) {
+    return this.index.switches.findIndex((each) => each.marks.some((id) => this.marks.get(id)?.name === name));
+  }
+
+  /** What stands in place of a term's current that a solved state lacks. @param {string} name */
+  absent(name) {
+    const key = this.keyOf(name);
+    return key >= 0 && this.isOn(key) ? "no effect" : "off";
+  }
+
+  /** Whether a switch that is on changes nothing in the present state. @param {number} key */
+  idle(key) {
+    return this.isOn(key) && this.state(this.pressed(key)) === this.state();
   }
 
   /**
-   * Why a switch changes nothing in the present state, or nothing where it does: a part that needs another which is
-   * off, a factor whose every part is off, or a claim of the study.
+   * The switches whose being off leaves another without effect: one that its part needs, or those of every part that
+   * holds a factor. None where the state as a whole is the reason, as where no ion moves.
    * @param {number} key
    */
-  idle(key) {
-    if (this.state(this.pressed(key)) !== this.state()) return "";
+  causes(key) {
     const holders = this.index.switches[key].marks.flatMap((id) => {
       const mark = this.marks.get(id);
       if (mark === undefined) return [];
@@ -337,12 +351,33 @@ export class Explainer {
       );
       return [...needed, ...within].filter((at) => !this.isOn(at));
     });
-    const names = [...new Set(holders.map((at) => this.named(at)))];
-    return names.length > 0 ? idling(names) : "No effect here.";
+    return [...new Set(holders)];
   }
-}
 
-/** Why a part has no effect, from the names of what is off. @param {string[]} names */
-export function idling(names) {
-  return `No effect while ${listed(names)} ${names.length > 1 ? "are" : "is"} off.`;
+  /** The switches that a switch leaves without effect by being off. @param {number} key */
+  quiets(key) {
+    if (this.isOn(key)) return [];
+    return this.index.switches.flatMap((_, at) => (this.idle(at) && this.causes(at).includes(key) ? [at] : []));
+  }
+
+  /** Whether the water rests because a switch is off. @param {number} key */
+  stills(key) {
+    return this.state().rest && !this.state(this.pressed(key)).rest;
+  }
+
+  /** What a switch that is off leaves without effect, in a sentence, or nothing. @param {number} key */
+  effect(key) {
+    const names = this.quiets(key).map((each) => this.named(each));
+    if (names.length === 0) return "";
+    const so = this.stills(key) ? "so the water is at rest and " : "so ";
+    return `${this.named(key)} is switched off, ${so}${listed(names)} ${names.length > 1 ? "have" : "has"} no effect.`;
+  }
+
+  /** Why something has no effect, in a sentence. @param {string[]} names @param {number[]} causes */
+  idling(names, causes) {
+    const said = `${listed(names)} ${names.length > 1 ? "have" : "has"} no effect`;
+    if (causes.length === 0) return `${said} in this state${this.state().driven ? "" : ", in which no ion moves"}.`;
+    const off = `${listed(causes.map((key) => this.named(key)))} ${causes.length > 1 ? "are" : "is"} switched off`;
+    return `${said}, because ${off}${causes.some((key) => this.stills(key)) ? " and the water is at rest" : ""}.`;
+  }
 }
