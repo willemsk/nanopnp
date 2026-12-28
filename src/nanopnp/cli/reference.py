@@ -393,7 +393,7 @@ def render_exit_codes() -> str:
         "local multi-worker sweep exits `0` once every member has reached a terminal state and",
         "the dataset is written; the per-member codes are in the dataset.",
         "",
-        "## Which failure exits with which code",
+        "## Exceptions by exit code",
         "",
         "Every error of the package descends from `NanopnpError`, and each class declares its",
         "code or takes its ancestor's. Any other error exits `1`.",
