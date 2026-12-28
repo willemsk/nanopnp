@@ -8,7 +8,7 @@ Each open stream keeps its own page (§8.4.4).
 
 - Phases 1 to 8 **closed**, `v0.2.0` to `v0.9.0` ([Phase 8's report](phase-8/phase-8-the-workbench-rebuilt.md#end-of-phase-report); its merge takes the tag).
 - **Re-planned 28 December 2026** ([rulings](../../specification/history/pr1144-the-project-rescoped-to-v1-0.md)): v1.0 postponed, Phases 13 to 16 before it.
-- **No stream is open.** Next: `/np-plan phase 9` (core), `/np-plan phase 13` (auxiliary), `/np-plan new the review items with no owning phase` (RUL-p1144-6, RUL-p1144-11).
+- **No stream is open.** Next: `/np-plan project review`, then `/np-plan phase 9`, `/np-plan phase 13` beside it, and `/np-plan new the review items with no owning phase` (RUL-p1144-6, RUL-p1144-11).
 
 ## Not to be re-decided
 
@@ -43,8 +43,8 @@ Each open stream keeps its own page (§8.4.4).
 
 ## Somebody else's
 
-- **The paper's figure data** (D6; BC8); **verdicts at each design round and digest** (AJ8; RUL-P8.3-5);
-  **whether shapes replace the sketcher** (BC14).
+- **The paper's figure data** (D6; BC8); **verdicts at each design round** (AJ8; RUL-P8.3-5); **whether shapes
+  replace the sketcher** (BC14).
 - E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; rulings on a cycle (H6) or drift (I4).
 - **OPN-04**, the mutation list; the customised PDB2PQR (BA9); the PlyAB files
   (OPN-03); a second pore's data (BC19); QR-10's observer (AW2). **From the re-plan:** the measured ClyA currents and
