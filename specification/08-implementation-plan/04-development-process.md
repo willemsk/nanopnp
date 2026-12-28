@@ -38,6 +38,15 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
   `CHANGELOG.md`. A phase's close package folds the notes with `.github/scripts/fold_notes.py`, each
   into the section of the first tag that holds it or of the release the close cuts, and sets
   `CITATION.cff`'s version and `date-released`. (§8.2.36 AL14 in part; §8.2.67 BQ9, BQ11)
+* One public release, `explainer-data`, is no version of nanopnp. It holds the maps, meshes and atoms of the
+  documentation's explainers, too large for the repository, whose indexes (`docs/explainers/<name>.json`) name each file
+  by its SHA-256. Its tag has no digit, so the package's version is never read from it, and it SHALL NOT stand as the
+  latest release. A computation adds files to it and removes none, so an earlier version of the site still builds. One
+  job computes the data, in `.github/workflows/trial-fixture.yml`, and only a person starts it: at a phase's final
+  release, or whenever the author wants it. No push, tag, schedule or other workflow SHALL start it. The pages show one
+  set of data, and each index names the version that computed it. Every phase's close SHALL solve about 30 of its
+  states again (`uv run just explainer-confirm`) and report what moved; the author decides whether to compute anew, and
+  age alone fails no build. (RUL-0.1127-5, RUL-0.1127-11, RUL-0.1127-14; VER-132)
 
 #### 8.4.2 The loop
 

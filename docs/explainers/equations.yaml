@@ -1,0 +1,34 @@
+# The page "The equations at work": each part of the model that can be switched, at two voltages.
+schema: nanopnp/explainer/v0.1
+name: equations
+base: clya.case.yaml
+switches:
+  - physics.migration
+  - electrolyte.corrections.diffusivity.concentration
+  - electrolyte.corrections.diffusivity.wall
+  - electrolyte.corrections.mobility.concentration
+  - electrolyte.corrections.mobility.wall
+  - electrolyte.corrections.permittivity.concentration
+  - electrolyte.corrections.viscosity.concentration
+  - electrolyte.corrections.viscosity.wall
+  - electrolyte.corrections.steric.model
+  - physics.flow
+  - {term: Advection}
+axes:
+  - {path: boundary_conditions.bias_V, values: [-0.15, 0.15]}
+states:
+  - when: {physics.flow: false}
+    set: {numerics.log_variables: true}
+    why: Solved for the logarithm of each concentration, which by itself moves the current slightly on a coarse mesh.
+claims:
+  - when: {physics.migration: false}
+    depends_on: [electrolyte.corrections.permittivity.concentration]
+    sample: 8
+    why: Both reservoirs hold the same salt, so without the field's pull nothing moves.
+budget: 600
+confirm: [presets, each switch off]
+presets: {full: all, classical: {corrections: none}}
+mesh_check: {set: {numerics.mesh.size_scale: 1.0}, of: [presets, each switch off]}
+fields: [concentrations, potential, velocity]
+grid: {step_nm: 0.15, r_max_nm: 6.0, z_nm: [-4.0, 14.0]}
+page: [equations, currents, shares, maps]

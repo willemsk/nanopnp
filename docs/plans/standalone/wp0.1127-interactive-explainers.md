@@ -786,7 +786,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   `generate.py` copies, the recipes `explainer-data` and `explainer-confirm`, `just docs-build`, `.readthedocs.yaml`,
   `.gitattributes`, the step in `ci.yml`'s `docs` job and the amended NOTE of §2.6 (D5, D6, D15); done when
   `tests/tier1/validation/test_explainers.py` and `uv run just docs` pass. **Executor:** main
-- [ ] 14. The input and the two jobs in `.github/workflows/trial-fixture.yml`, naming no action beyond the two that its
+- [x] 14. The input and the two jobs in `.github/workflows/trial-fixture.yml`, naming no action beyond the two that its
   entry in `actions.lock` holds, the two studies and their base in `docs/explainers/`, and the amended §8.4.1 (D1,
   D5, D15, Q2, Q5); done when `tests/tier1/validation/test_explainers.py` passes over the workflow's triggers and both
   studies' plans, and the code and review say so for the rest. **Executor:** main

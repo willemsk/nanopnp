@@ -6,20 +6,37 @@
 # from the Actions tab, after the trial's case changes or the program moves a
 # stage's key. A draft release makes no tag (SPECIFICATION.md section 8.4.1;
 # RUL-p762-1, RUL-p762-2).
+#
+# With the input `explainers` it computes the data of the documentation's
+# explainers instead (docs/explainers/), into the public release
+# "explainer-data", in two to seven hours. Only a person starts that, at a
+# phase's final release or whenever the author wants it, and no push, tag,
+# schedule or other workflow does (section 8.4.1; RUL-0.1127-11). It runs from
+# any branch, as that branch has it. `uv run just explainer-data <run>` then
+# takes the results into the repository.
 name: Trial fixture
 
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: What to compute
+        type: choice
+        options:
+          - trial-fixture
+          - explainers
+        default: trial-fixture
 
 permissions:
   contents: read
 
 concurrency:
-  group: trial-fixture
+  group: ${{ inputs.what }}
   cancel-in-progress: false
 
 jobs:
   fixture:
+    if: inputs.what == 'trial-fixture'
     runs-on: ubuntu-latest
     # The solve took 36 minutes on four cores in a cloud session.
     timeout-minutes: 180
@@ -50,3 +67,82 @@ jobs:
           # would publish different meshes.
           NPY_DISABLE_CPU_FEATURES: "X86_V4 AVX512_ICL AVX512_SPR"
         run: bash .claude/scripts/gui/fixture.sh --solve --publish
+
+  # The meshes and the atoms of the pore, made once, so that every state is
+  # solved on the same files whichever machine solves it.
+  explainers-prepare:
+    if: inputs.what == 'explainers'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Writes the release and its assets.
+    permissions:
+      contents: write
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      date: ${{ steps.plan.outputs.date }}
+    env:
+      # As above: the mesh moves with the machine's SIMD.
+      NPY_DISABLE_CPU_FEATURES: "X86_V4 AVX512_ICL AVX512_SPR"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.14"
+      - run: uv sync --all-extras
+      - name: Make the meshes and the atoms
+        run: uv run --no-sync docs/scripts/explainers.py prepare --files files
+      - name: List the jobs
+        id: plan
+        run: |
+          jobs="$(uv run --no-sync docs/scripts/explainers.py plan --jobs)"
+          printf 'jobs=%s\ndate=%s\n' "$jobs" "$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Publish the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mv files/pins.json "files/pins-$GITHUB_RUN_ID.json"
+          bash .github/scripts/explainer-upload.sh files/*
+
+  # One job for each study at each value of its first axis, and one for its
+  # mesh check: a hosted job ends after six hours, and one voltage of the
+  # larger study takes about two.
+  explainers:
+    needs: explainers-prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.explainers-prepare.outputs.jobs) }}
+    env:
+      JOB: ${{ matrix.job }}
+      EXPLAINERS_DATE: ${{ needs.explainers-prepare.outputs.date }}
+      NPY_DISABLE_CPU_FEATURES: "X86_V4 AVX512_ICL AVX512_SPR"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.14"
+      - run: uv sync --all-extras
+      - name: Fetch the meshes and the atoms
+        run: uv run --no-sync docs/scripts/explainers.py get "$GITHUB_RUN_ID" --files files
+      - name: Solve
+        run: uv run --no-sync docs/scripts/explainers.py run "$JOB" --files files --out out
+      - name: Export
+        run: uv run --no-sync docs/scripts/explainers.py export "$JOB" --files files --out out --run "$GITHUB_RUN_ID"
+      - name: Publish the results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/scripts/explainer-upload.sh out/release/*
