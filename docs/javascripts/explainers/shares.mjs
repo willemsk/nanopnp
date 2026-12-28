@@ -61,7 +61,7 @@ export default function shares(explainer) {
       bar.style.left = `${Math.min(at, place(0))}%`;
       bar.style.right = `${100 - Math.max(at, place(0))}%`;
       // The least that shows a colour beside the zero, on the side of its sign.
-      bar.classList.toggle("np-x-some", state.driven && Math.abs(now ?? 0) >= NONE_A);
+      bar.classList.toggle("np-x-some", Math.abs(now ?? 0) >= NONE_A);
       bar.classList.toggle("np-x-down", (now ?? 0) < 0);
       bar.classList.toggle("np-x-past", (now ?? 0) < from || (now ?? 0) > to);
       line.hidden = !compares || explainer.combination === 0 || then === undefined;
@@ -69,7 +69,8 @@ export default function shares(explainer) {
       // A term that is off itself is struck, and one that lacks what it needs is grey.
       row.classList.toggle("np-x-off", key >= 0 && !explainer.isOn(key));
       row.classList.toggle("np-x-idle-row", now === undefined);
-      value.textContent = box.hidden ? "" : now === undefined ? "off" : pA(state.driven ? now : 0);
+      // Where nothing drives an ion its net current alone is none: its terms may be large and cancel.
+      value.textContent = box.hidden ? "" : now === undefined ? "off" : pA(now);
     }
   });
   return box;

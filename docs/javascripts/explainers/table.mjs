@@ -29,10 +29,12 @@ export default function table(explainer) {
         full ? el("td", {}, said(base, then)) : null,
         full ? el("td", {}, typeof now === "number" ? change(now, then) : "") : null,
       );
+    /** A net current is round-off where nothing drives an ion, though its terms are not. @param {import("./study.mjs").State} held @param {number | null | undefined} current */
+    const net = (held, current) => (typeof current === "number" && !held.driven ? 0 : current);
     body.replaceChildren(
-      row("Current", state.current_A, base.current_A),
+      row("Current", net(state, state.current_A), net(base, base.current_A)),
       ...species(explainer).flatMap((name) => [
-        row(ion(name), state.currents_A[name], base.currents_A[name]),
+        row(ion(name), net(state, state.currents_A[name]), net(base, base.currents_A[name])),
         ...Object.keys({ ...base.terms_A[name], ...state.terms_A[name] }).map((term) =>
           row(term, state.terms_A[name]?.[term], base.terms_A[name]?.[term], "np-x-term"),
         ),
@@ -84,7 +86,7 @@ export default function table(explainer) {
 
 /** A current, or why there is none: a term that is out of a solved state is off. @param {import("./study.mjs").State} state @param {number | null | undefined} current */
 function said(state, current) {
-  if (typeof current === "number") return pA(state.driven ? current : 0);
+  if (typeof current === "number") return pA(current);
   return state.status === "solved" ? "off" : "no result";
 }
 

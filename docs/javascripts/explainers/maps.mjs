@@ -9,6 +9,7 @@ import { capital, held as digits, el, ion, listed, number, svg } from "./words.m
  * @typedef {import("./study.mjs").Quantity} Quantity
  * @typedef {Map<string, import("./fields.mjs").Held>} Fields
  * @typedef {{title: string, kind: "scalar" | "vector", halves: Quantity[]}} Panel
+ * @typedef {[number, number]} Span The least and the greatest share of its colour bar that a map reaches.
  */
 
 /** Pixels of a picture for each step of the grid, and units of a drawing for each nm. */
@@ -22,6 +23,8 @@ const NARROW = 220;
 const ARROWS = 0.9;
 /** The share of the page's fastest flow below which an arrow has no direction worth a mark. */
 const SLOW = 0.002;
+/** One of the colours of a bar, as a share of it. */
+const STEP = 1 / 255;
 
 /**
  * The maps that the study's quantities make: a vector from two components, two ions beside each other, or one field.
@@ -123,7 +126,7 @@ export default function maps(explainer) {
       bar.element,
       reading,
     );
-    return { panel, canvas, over, reading, tab, picture, element, scaled: bar.draw };
+    return { panel, canvas, over, reading, tab, picture, element, scaled: bar.draw, past: bar.past };
   });
 
   const ticks = [low, ...(low < 0 && high > 0 ? [0] : []), high];
@@ -201,7 +204,7 @@ export default function maps(explainer) {
       every.some(({ kind }) => kind === "vector")
         ? "Arrows give the water\u2019s direction, and the colour alone its speed, on a square-root scale."
         : "",
-      `Every state is drawn in the same colours. A reading can be off by one in its last digit${
+      `Every state is drawn in the same colours. A colour bar ends in a point where the map goes past it. A reading can be off by one in its last digit${
         index.switches.length > 0 ? ". It reads \u201cas in the full model\u201d where the maps hold no difference" : ""
       }.`,
     ];
@@ -235,7 +238,7 @@ export default function maps(explainer) {
     if (all || document.activeElement !== z) z.value = String(Number(probe.z.toFixed(2)));
   }
 
-  /** @param {number} at @param {number} height */
+  /** @param {number} at The distance from the axis, below zero on the left half. @param {number} height */
   function point(at, height) {
     Object.assign(probe, nearby(at, height));
     boxes(false);
@@ -243,7 +246,10 @@ export default function maps(explainer) {
   }
   for (const input of [r, z])
     input.oninput = () => {
-      if (input.value !== "" && Number.isFinite(input.valueAsNumber)) point(r.valueAsNumber || 0, z.valueAsNumber || 0);
+      if (input.value === "" || !Number.isFinite(input.valueAsNumber)) return;
+      // The box holds the distance alone, so the cross stays on its half, also through a 0 typed on the way.
+      const side = probe.r < 0 || Object.is(probe.r, -0) ? -1 : 1;
+      point(side * Math.abs(r.valueAsNumber || 0), z.valueAsNumber || 0);
     };
   for (const input of [r, z]) input.onchange = () => boxes(true);
   for (const { picture } of drawn) {
@@ -260,11 +266,11 @@ export default function maps(explainer) {
 
   function paint() {
     const { refusal } = explainer.state();
-    for (const { panel, canvas, over, scaled } of drawn) {
+    for (const { panel, canvas, over, scaled, past } of drawn) {
       scaled();
       const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
       context.clearRect(0, 0, canvas.width, canvas.height);
-      if (held.size > 0) picture(panel, context, held, water, explainer);
+      past(held.size > 0 ? picture(panel, context, held, water, explainer) : []);
       const [quantity] = panel.halves;
       const lines = levels.get(quantity.name);
       const map = held.get(quantity.name);
@@ -383,8 +389,14 @@ function key({ kind, halves }, explainer) {
   /** @param {string[]} stops */
   const bar = (stops) => {
     const marks = el("span", {});
-    const colours = el("i", { style: `background: linear-gradient(to right, ${gradient(stops)})` });
-    return { marks, element: el("div", { class: "np-x-key" }, colours, marks) };
+    const ends = `--np-x-low: var(--np-x-${stops[0]}); --np-x-high: var(--np-x-${stops.at(-1)})`;
+    const colours = el("i", { style: `background: linear-gradient(to right, ${gradient(stops)}); ${ends}` });
+    /** Mark each end that the map's values go past. @param {Span | undefined} span */
+    const past = (span) => {
+      colours.classList.toggle("np-x-below", span !== undefined && span[0] < -STEP);
+      colours.classList.toggle("np-x-beyond", span !== undefined && span[1] > 1 + STEP);
+    };
+    return { marks, past, element: el("div", { class: "np-x-key" }, colours, marks) };
   };
   /** @param {HTMLElement} marks @param {[number, string][]} values The share of the bar at which each stands. @param {boolean} [three] */
   const mark = (marks, values, three = false) =>
@@ -397,7 +409,7 @@ function key({ kind, halves }, explainer) {
     );
   if (kind === "vector") {
     const [, most] = halves[1].limits;
-    const { marks, element } = bar(SPEED);
+    const { marks, past, element } = bar(SPEED);
     // The colour grows as the root of the speed.
     const inner = [1 / 9, 4 / 9].map((share) => round(share * most * 0.7)).filter((each) => each < 0.7 * most);
     mark(marks, [
@@ -405,7 +417,7 @@ function key({ kind, halves }, explainer) {
       .../** @type {[number, string][]} */ ([...new Set(inner)].map((each) => [Math.sqrt(each / most), brief(each)])),
       [1, `${brief(most)} ${halves[1].unit}`],
     ]);
-    return { element, draw: () => {} };
+    return { element, draw: () => {}, past: (/** @type {Span[]} */ [span]) => past(span) };
   }
   const bars = halves.map((each) => ({ quantity: each, ...bar(ramp(each)) }));
   const draw = () => {
@@ -437,13 +449,19 @@ function key({ kind, halves }, explainer) {
       }
     }
   };
-  return { element: el("div", { class: "np-x-keys" }, ...bars.map(({ element }) => element)), draw };
+  return {
+    element: el("div", { class: "np-x-keys" }, ...bars.map(({ element }) => element)),
+    draw,
+    past: (/** @type {Span[]} */ spans) => {
+      for (const [at, each] of bars.entries()) each.past(spans[at]);
+    },
+  };
 }
 
 /** Where a concentration over its bulk stands in the colours of a range, which turn at the bulk's. @param {number} found @param {number} from @param {number} to */
 function turned(found, from, to) {
   const decades = Math.log(found);
-  return 0.5 + (0.5 * decades) / (decades < 0 ? -Math.log(from) : Math.log(to));
+  return 0.5 + (0.5 * decades) / ((decades < 0 ? -Math.log(from) : Math.log(to)) || 1);
 }
 
 /** The range of a quantity's colours: one with values of both signs is even about zero. @param {Quantity} quantity @returns {[number, number]} */
@@ -466,17 +484,19 @@ const mapped = (codes, read) => {
   return Float64Array.from(codes, (code) => table[code]);
 };
 
+/** The bytes of the quantities that the water alone holds. @param {Fields} held */
+const masked = (held) => [...held.values()].flatMap(({ codes }) => (codes.includes(0) ? [codes] : []));
+
 /**
  * How much of the water stands about each point of the grid, 0 to 1, so that its edge at a half is a smooth line; null
- * where the maps tell no water from the rest.
+ * where the maps tell no water from the rest. A point in the water may lack one ion's value.
  * @param {Fields} held @param {number} columns
  */
 function wet(held, columns) {
-  const some = [...held.values()].find(({ codes }) => codes.includes(0));
-  if (some === undefined) return null;
-  const { codes } = some;
-  const rows = codes.length / columns;
-  return Float64Array.from(codes, (_, at) => {
+  const some = masked(held);
+  if (some.length === 0) return null;
+  const rows = some[0].length / columns;
+  return Float64Array.from(some[0], (_, at) => {
     const [row, column] = [Math.floor(at / columns), at % columns];
     let sum = 0;
     for (let dy = -1; dy <= 1; dy += 1) {
@@ -484,7 +504,7 @@ function wet(held, columns) {
         // The axis mirrors the grid, and its other edges go on as they are.
         const y = Math.min(Math.max(row + dy, 0), rows - 1);
         const x = Math.min(Math.abs(column + dx), columns - 1);
-        if (codes[y * columns + x] !== 0) sum += (dx === 0 ? 2 : 1) * (dy === 0 ? 2 : 1);
+        if (some.some((codes) => codes[y * columns + x] !== 0)) sum += (dx === 0 ? 2 : 1) * (dy === 0 ? 2 : 1);
       }
     }
     return sum / 16;
@@ -521,6 +541,7 @@ function shares(quantity, held, bulk) {
  * Draw a panel's colours: each pixel from the four points of the grid about it, those that hold no value left out.
  * @param {Panel} panel @param {CanvasRenderingContext2D} context @param {Fields} held
  * @param {Float64Array | null} water @param {Explainer} explainer
+ * @returns {Span[]} What each half reaches of its bar, a whole one at least.
  */
 function picture({ kind, halves }, context, held, water, { index, point }) {
   const { width, height } = context.canvas;
@@ -591,6 +612,15 @@ function picture({ kind, halves }, context, held, water, { index, point }) {
     }
   }
   context.putImageData(image, 0, 0);
+  return sides.map((each) => {
+    /** @type {Span} */
+    const span = [0, 1];
+    for (const one of each ?? []) {
+      if (one < span[0]) span[0] = one;
+      if (one > span[1]) span[1] = one;
+    }
+    return span;
+  });
 }
 
 /** 256 colours along some of the style's, as the browser mixes them. @param {string[]} stops @param {Element} within */
@@ -666,7 +696,8 @@ function said({ kind, halves }, held, whole, at, state) {
     const name = each.over_bulk ? el("span", { class: colour }, species(each)) : "";
     const now = one(held.get(each.name), at);
     if (now === null) return read(name, "");
-    if (Number.isNaN(now.value)) return read(name, "no water here");
+    if (Number.isNaN(now.value))
+      return read(name, masked(held).some((codes) => codes[at] !== 0) ? "no value here" : "no water here");
     return read(name, now, each.unit, whole && one(whole.get(each.name), at));
   });
 }

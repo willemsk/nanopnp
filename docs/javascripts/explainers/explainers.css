@@ -644,8 +644,9 @@
   flex: 1 1 0;
 }
 
+/* The room at each side is that of a point on the end of the bar. */
 .np-x-key {
-  margin-top: 0.5rem;
+  margin: 0.5rem 7px 0;
   color: var(--np-muted);
   font-size: 12px;
 }
@@ -654,6 +655,32 @@
   display: block;
   height: 8px;
   outline: 1px solid var(--np-x-edge);
+}
+
+/* The map goes past this end of its bar. */
+.np-x-key i:is(.np-x-below, .np-x-beyond) {
+  position: relative;
+}
+
+.np-x-key i.np-x-below::before,
+.np-x-key i.np-x-beyond::after {
+  position: absolute;
+  top: 0;
+  width: 7px;
+  height: 100%;
+  content: "";
+}
+
+.np-x-key i.np-x-below::before {
+  right: 100%;
+  background: var(--np-x-low);
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.np-x-key i.np-x-beyond::after {
+  left: 100%;
+  background: var(--np-x-high);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 .np-x-key > span {

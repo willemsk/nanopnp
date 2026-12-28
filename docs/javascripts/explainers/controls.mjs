@@ -1,5 +1,5 @@
 // What the reader sets besides the equations: a point on each axis, and the presets.
-import { capital, el, listed, valued } from "./words.mjs";
+import { capital, el, listed, number, valued } from "./words.mjs";
 
 /** An axis of up to this many points has a button for each; a longer one has a slider. */
 const BUTTONS = 5;
@@ -77,5 +77,5 @@ function said(explainer) {
   ];
   const place = capital(which.filter(Boolean).join(" "));
   if (state.status !== "solved" || state.current_A === null) return `${place}: no result.`;
-  return `${place}: ${state.driven ? `a current of ${(state.current_A * 1e12).toFixed(1).replace("-", "minus ")} picoamperes` : "no current"}.`;
+  return `${place}: ${state.driven ? `a current of ${number(state.current_A * 1e12, 1).replace("\u2212", "minus ")} picoamperes` : "no current"}.`;
 }
