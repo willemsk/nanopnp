@@ -1,9 +1,10 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: planned, not started, 28 December 2026.** Next: the main session's review of the plan's pull request, then
-the author's merge, then `/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice against
-the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it. It
-inherits WP38's split of `io/`, WP7.07's registries, Phase 8's workbench and WP0.1127's explainers.
+**Status: planned and reviewed, not started, 28 December 2026.** Next: the pull request's merge, which the author gave to
+the main session, then `/np-carry wp 0.1151` from item 1. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
+against the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it;
+a fresh helper on the same model applied [the review's findings](../../code_reviews/wp0.1151.md). It inherits WP38's split
+of `io/`, WP7.07's registries, Phase 8's workbench and WP0.1127's explainers.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
 ([RUL-0.1151-1 to RUL-0.1151-6](../../../specification/history/wp0.1151-tidy-codebase.md)). `SPECIFICATION.md` governs;
@@ -11,22 +12,24 @@ every identifier here is a pointer into it, and where they disagree the plan is 
 
 ## In brief
 
-**What changes.** Your screens and results stay as they are. The library's 31 Python files over 1,000 lines are split into
-smaller parts. New checks stop a change that adds a warning, unused front-end code or an oversized file. The tools that only
-this repository uses are no longer installed with the program. Cases, models and projects made with version 0.9.0 or earlier
-no longer open, as you decided: the program refuses each and says what to do. That includes your own.
+**What changes.** Your screens and results stay as they are. The library's 31 Python files over 1,000 lines are split. New
+checks stop a change that adds a warning, unused front-end code or an oversized file. The tools that only this repository
+uses are no longer installed. As you decided, cases, models and projects made with version 0.9.0 or earlier no longer
+open: the program refuses each, leaves it unchanged and names the lines to edit. That includes your own, and your saved
+model library. Runs already solved in them open only in the version that solved them.
 
 **Cost.** About 4 sessions, 21 to 31 agent hours and 25 of your touches, in eight linked pull requests. The last package built
-this way took 12.7 agent hours for five. Users pay nothing, and one free development tool is added.
+this way took 12.7 agent hours for five. One free development tool is added.
 
 **What could go wrong.** A moved line could change a number. Each moved function is compared with its original, and the stored
-reference runs are solved again; you would see a failed check, not a silent change. The code behind your results moves just
-before validation starts, so that phase builds only after the fifth pull request. A library update may bring a new warning
-that stops a change until it is fixed.
+reference runs are solved again, so a failed check would show it. The code behind your results moves just
+before validation starts, so that phase builds only after the fifth pull request. A library update may bring a warning that
+stops a change.
 
-**Your call.** I told you that no file anywhere would stay over the limit. That was wrong: I had counted Python only. Seven
-files of the workbench's front end are over it too. Should they be split as well? *Recommendation:* not now. The check lists
-them and stops them growing, and splitting them would add about three agent hours to a package that is already large.
+**Your call.** I told you that no file would stay over the limit. I was wrong: I had counted the library's Python only.
+Seven front-end files, three development tools and 14 test files are over it too. You were away, so the session took the
+cautious option: they stay whole. The check stops the first ten growing. Splitting the seven would add about three agent
+hours; say so if you want it.
 
 ## Scope
 
@@ -92,11 +95,11 @@ with its entry in Appendix A, and adds the package to §8.1's NOTE on the order 
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. Scope and how far the split goes | The *Scope* above: all 31 Python modules over the limit are split, 15 of the workbench and 16 of the library | The author's answer, against the recommendation, which held the library's 16 at their size; ruled by the author (RUL-0.1151-1) |
-| D2. No visible change | A split changes no statement but imports, `self` references, the methods that hand a call on (D8) and a merged duplicate. `.claude/scripts/same_tree.py` gains `--moved`, which compares each moved definition with its original and lists every other difference, and the pull request gives that list | VER-122 (c) compares an answer's outline and not its values, so the recorded answers alone would miss a changed number. The script already compares syntax trees; decided by the plan |
-| D3. The size limit | 1,000 lines a file, for `src/nanopnp/**/*.py` and the `.ts` and `.tsx` files of `web/src/` and `web/plugins/`. A test names each file over it with its count: the file may shrink, which its count follows, and may not grow, and one now within the limit leaves the list. Each split shortens the list, and part 8 leaves the seven TypeScript files alone on it | 1,000 is pylint's default (`max-module-lines`), the practice the author asked for; ruled by the author (RUL-0.1151-2, RUL-0.1151-6) |
+| D2. No visible change | A split changes no statement but imports, `self` references, the methods that hand a call on (D8) and a merged duplicate, and a log line names the module it named before (*How each split is made*, step 7). `.claude/scripts/same_tree.py` gains `--moved`, which compares each moved definition, and every other statement of the module, with its original and lists every difference, and the pull request gives that list | VER-122 (c) compares an answer's outline and not its values, so the recorded answers alone would miss a changed number. The script already compares syntax trees; decided by the plan |
+| D3. The size limit | 1,000 lines a file, for the `.py` files of `src/nanopnp/` and `src/nanopnp_dev/` and the `.ts` and `.tsx` files of `web/src/` and `web/plugins/`. A test names each file over it with its count: the file may shrink, which its count follows, and may not grow, and one now within the limit leaves the list. A file that moves is listed at its new path with the count that the move leaves. Each split shortens the list, and part 8 leaves ten files on it: the seven TypeScript files and `modularity.py`, `apbs.py` and `errors.py` of `src/nanopnp_dev/`. The tests' files are outside the limit | 1,000 is pylint's default (`max-module-lines`), the practice the author asked for; ruled by the author (RUL-0.1151-2, RUL-0.1151-6) |
 | D4. The checks that join | A warning that no filter names fails a test; `knip`, a development dependency, fails on unused front-end code; ruff gains `C4`, `DTZ`, `FLY`, `FURB`, `G`, `LOG`, `PERF`, `PGH`, `PIE`, `PLE`, `PLW`, `PTH`, `RSE` and `SLOT`; mypy gains `redundant-expr`, `truthy-bool`, `ignore-without-code` and `deprecated`; and D3's limit | "Stop on new problems". Left out, because they report noise here: `TRY`, `TC`, `FBT`, `ARG`, `SLF`, `PT018`, `S`, `ERA`, `PLC0415` (VER-72 holds it) and mypy's `possibly-undefined`; ruled by the author (RUL-0.1151-2) |
-| D5. Old formats | Remove what converts, moves or looks for a file of an earlier release. A case or a physics model under an earlier identifier is refused with the lines to change, as `nanopnp/case/v0.5` is today, and a project with the release that opens it, 0.9.0. Tracked files under an old identifier are rewritten to the present one. The project file loses its `comparisons` key and becomes `nanopnp/project/v0.10` | "No", to whether such files must still open. A removed key moves an identifier (§5.3.1's NOTE on the case schema), and an old project is then refused once, at its opening, with what to do, as `v0.5`'s refusal has; ruled by the author (RUL-0.1151-5) |
-| D6. The development tools | 17 modules of `validation/` and `cli/reference.py`, 10,320 lines, move to `src/nanopnp_dev/`, which no wheel or source archive carries; the explainers' three stay until Phase 16 | No installed command, public name or screen reaches them, but for `dx_text`, which stays; ruled by the author (RUL-0.1151-3) |
+| D5. Old formats | Remove what converts, moves or looks for a file of an earlier release. The project file loses its `comparisons` key and becomes `nanopnp/project/v0.10`. A case, a physics model or a project under an earlier identifier is refused with the lines to change (*The refusals*), as `nanopnp/case/v0.5` is today, and no byte of it changes. The user's own library is such a project, and is refused in the same words, not converted. A run solved under an earlier identifier is refused for the case it records, and no longer stands for its study. A last project that the workbench would reopen at its start, and that is refused, is said in the log, and the workbench starts with none. Tracked files under an old identifier, the shipped models' project file among them, are rewritten to the present one | "No", to whether such files must still open. A removed key moves an identifier (§5.3.1's NOTE on the case schema). The identifier `v0.9` was also written by builds after 0.9.0, so no one release opens every such file, and the refusal says what to edit; ruled by the author (RUL-0.1151-5), the refusals' words and the library's decided by the session (the ruling record's NOTE) |
+| D6. The development tools | 17 modules of `validation/` and `cli/reference.py`, 10,320 lines, move to `src/nanopnp_dev/`, which no wheel or source archive carries; the explainers' three stay until Phase 16. The checks of a source file read the new folder too: the size limit, the import guard, the error base, the NaN gates, the run record's guard and the search for import cycles. The layering record and the backend's list describe the installed library alone | No installed command, public name or screen reaches them, but for `dx_text`, which stays. A move must not take 10,320 lines out of the checks they pass today, while a folder that nothing installed may import (VER-134 (c)) needs no place in the layer order; ruled by the author (RUL-0.1151-3), the checks decided by the plan |
 | D7. The workbench's layers | `server.py`, `background.py`, `selftest.py` and `states.py` move to `gui/workbench/`; `forms.py` and `jobs.py` move to `gui/web/`, and `Look` to `gui/web/look.py`, while `gui/workbench/{forms,interface}.py` still export every name that a plugin imports; `to_field` and `to_study` move to `gui/web/blocked.py`. `gui/web/` keeps its name | §5.1's row already puts the server in `gui/workbench/`. A rename would touch 172 files for no gain; decided by the plan |
 | D8. How a module is split | It becomes a package of the same name, and every name that another module, test, guide or registry imports stays importable from it. A class over the limit keeps its name, its state and each method that other code calls, and hands its work to parts, each a class given one shared reader. No mixins | No importer, `PUBLIC` entry, registry string or installed plugin changes, and two lanes can move files side by side. Composition keeps each part testable alone, where a mixin would leave one class of 94 methods in more files; decided by the plan |
 | D9. Delivery | A stack: part 1 (items 1 to 7: the checks and the dead code), part 2 (items 8 to 11: the old formats), part 3 (items 12 to 14: the development tools), part 4 (items 15 to 20: the library's formats, pipeline and project), part 5 (items 21 to 27: its charge, geometry, figures and explainers), part 6 (items 28 to 31: the workbench's layers), part 7 (items 32 to 37: Analysis and Study), part 8 (items 38 to 44: the other screens and the records), bottom to top | Each part passes the gate alone and is reviewed alone. The library comes before the workbench, so that Phase 12 can start building sooner; ruled by the author (RUL-p986-1, RUL-0.1151-4) |
@@ -149,6 +152,13 @@ Read and measured at `2bc7764`, and again for the wider scope at `66ac68d`, whic
   `writes()`, so a method's class and module are free to change. `web/tests/writes.json` holds each write's name and arguments.
 - `AnalysisSide` holds five attributes: `opened`, `lock`, `unfolded`, `scrubbed` and `columns`. Its methods meet in a small core of
   reads and in `_write`. The module's other 91 definitions are 1,250 lines of wording and geometry that take no side.
+- `cli/common.py:_configure_logging` prints `%(name)s`, and nine of the 31 modules log under `__name__`: `pipeline/run.py`,
+  `sweep/plan.py`, `api/project/{runs,results}.py`, `charge/{protonation,stage}.py`, `geometry/{region,contour}.py` and
+  `validation/explainer_export.py`. In a part, `__package__` is that same name. D7 moves three more: `server.py`, `states.py` and
+  `jobs.py`.
+- Statements that define nothing by name: `charge/fields.py` registers its three forms at module scope, and `api/project/{runs,
+  models}.py`, `plot/data.py` and `suites/analysis.py` hold `type` aliases. `io/case.py`, `api/project/models.py` and
+  `suites/library.py` assign two names at once.
 - Tests of one suite call another's side: `test_gui_follow.py` and `test_gui_notebooks.py` call `AnalysisSide`,
   `test_gui_{history,molecular_side}.py` and `test_meso_charge.py` `MesoSide`, `test_gui_library_side.py` `MolecularSide`, and
   `test_gui_{continuum,physics,study}_side.py` `FrameSide`. The methods they call stay on the class, so no lane edits the
@@ -206,9 +216,29 @@ Read and measured at `2bc7764`, and again for the wider scope at `66ac68d`, whic
 - `io/models.py`: `EARLIER_MODEL_SCHEMAS` and `upgraded_model` do the same for `nanopnp/physics-model/v0.6` and `v0.8`.
 - `io/project.py`: `UPGRADED_SCHEMAS` reads `nanopnp/project/v0.6`, and `RETIRED_KEYS` drops `layout`, as
   `gui/workbench/history.py:_keys` does. v0.9.0 writes `nanopnp/project/v0.9`, so every project it made is refused under
-  `v0.10`, and none that opens can hold what an earlier release left behind.
+  `v0.10`, and none that opens can hold what an earlier release left behind. Builds after v0.9.0 also write
+  `nanopnp/project/v0.9`, over cases and physics models under `v0.10`, which 0.9.0 refuses. Every file written under `v0.9` holds
+  `library.comparisons`, an empty list as a rule, and none holds `layout`.
+- The importers of what goes: `upgraded` in `api/project/{studies,transfer}.py`, `upgraded_model` in
+  `api/project/{library,models}.py`, `EARLIER_SCHEMAS` in `api/project/runs.py`, `current` in `io/models.py` and
+  `RETIRED_KEYS` in `gui/workbench/history.py`.
+- `data/library/nanopnp-project.yaml`, the shipped models' project file and the only one tracked, declares
+  `nanopnp/project/v0.9`. `api/project/first.py` and `library.py:_opened` read it through `open_folder`, so a refusal of it would
+  stop every first study and every model taken from the presets.
+- The user's own library is a project folder under the configuration folder (`core/paths.py:library_root`), which `write_project`
+  writes. `_opened` refuses it before a save writes anything, and the Library suite then shows the project's models and the
+  presets, with the refusal (`test_gui_library_side.py:test_ver120_e_a_refused_library_leaves_the_project_and_the_shipped_models`).
+- `pipeline/run.py:read_run` validates the case that a run's manifest embeds, so a run solved under `v0.6` or `v0.8` is refused
+  once those do not read. Its `case.yaml` cannot be edited, because `check_run` compares it with the manifest's.
+- `cli/workbench.py:_project_to_open` gives the last project where none is named, by a setting that is on, and
+  `gui/web/server.py:_boot` opens it unguarded. After an upgrade that project is refused, and the workbench would not start.
 - `api/project/results.py`: `_move_comparisons` and `_move_waiting` read `comparisons/*.yaml` into the results file on every
-  read. `io/project.py:ComparisonFile`, the `comparison` item kind and `problems.py:_comparison_problems` serve them alone.
+  read. `io/project.py:ComparisonFile`, the `comparison` item kind and `problems.py:_comparison_problems` serve them alone. The
+  kind is also read in `api/project/folder.py` (`free_name`, `create_folder`), `api/project/transfer.py:_export_plan`,
+  `gui/workbench/history.py:_words` and `gui/workbench/follow.py` (`TOPICS_OF`, `_read_own` and `reading`).
+- Other uses of the word stay: the data node `comparison` of a results file (`io/results.py:ComparisonNode`), which
+  `suites/analysis.py` makes and draws, and `cli/reading.py:comparison`, which compares two runs. `results.py:_reserve_shown` stays
+  too: it renames an entry of a results file of the present schema, which any caller of `Project.results.write` can still make.
 - `api/project/runs.py`: `adopt`, `strays`, `AdoptedRuns` and their helpers, about 270 lines, move what a parallel sweep of an
   earlier release left in `store/runs/`. `nanopnp project adopt-runs` (`cli/workbench.py`), `Project.open`'s warning,
   `Project.problems` and `storage.py:kept` use them. `_hash_as_read_now` compares a run recorded under an earlier identifier.
@@ -236,6 +266,11 @@ Read and measured at `2bc7764`, and again for the wider scope at `66ac68d`, whic
 - Paths taken from the file's own place change by one level: `modularity.py:PACKAGE`, `REPOSITORY` in `findings.py` and `okf.py`,
   and the `parents[3]` of `costs.py`, `paper.py` and `speedup.py`. `.github/scripts/mirror_items.py` loads `findings.py` by its
   path, and `mirror-items.yml` watches it.
+- What reads `src/nanopnp` as a folder and would lose the moved files: `modularity.py:parse_package`, by which VER-61, VER-65,
+  VER-72, VER-88 and the run record's guard (`record_uses`) work, and `nan_permissive_gates` (VER-70), which lists the files
+  itself. `BUILTIN_RAISES` names ten raises of the moved files and `RECORD_USE_EXEMPT` one. The layering record loses the static
+  row `validation` to `materials` and the six string rows from `cli` to `api`, `core`, `io`, `physics`, `pipeline` and `structure`.
+  The backend's list keeps `validation`, through `probe.py`.
 - 50 test files import the modules, and VER-61, VER-64, VER-65, VER-88, VER-89, §3's NOTE on QR-07, §7.6 and Appendix A name them.
 - `solver_digest` reads every folder of the package but `gui`, `cli`, `plot` and `validation`, and the explainers' own files.
   Parts 2 to 5 therefore show the notice that the explainers' data are not confirmed since their version. It fails nothing, and
@@ -283,19 +318,39 @@ filterwarnings = [
 after Biome. A test or CI leg that shows a warning not listed here gets a fix where the cause is this repository's, and otherwise
 a further entry with its reason and library. An export that only its own file uses loses its `export`; one that nothing uses goes.
 
-**The comparison (item 6).** `same_tree.py <ref> --moved <old file> <new folder>` parses the old file at `<ref>` and every `.py`
-file of the folder. It pairs each function, class, method and module constant by name and compares their trees as the script
-does today, after it has read `self.<part>.<name>` and `<Part>.<name>` as `self.<name>`. It prints each definition that is
-missing, new, held twice or different, with the difference as a unified diff of `ast.unparse`, then a count, and exits 1 on any.
-Where a class is cut up, its methods are looked for in the parts' classes.
+**The refusals (items 8 and 9).** Each names the file, the identifier that it declares and the present one, then what to
+edit, and says that the file is unchanged:
+
+| File | What to edit |
+|---|---|
+| A case | Declare the present identifier. Where `physics.terms` names Nernst–Planck and not Migration, add Migration after it. A `v0.5` case keeps the words of its refusal today |
+| A physics model | The same, and the same in `origin.values.physics.terms` where the file holds that list |
+| A project, the user's library among them | Copy the folder first. Declare `nanopnp/project/v0.10`, and delete each of `library.comparisons` and `layout` that the file holds. The message also says that a case or model in it under an earlier identifier is refused with its own edits, and that a run solved under one opens only in the version that solved it |
+| A project whose `library.comparisons` names any | The same, after one more sentence: to keep those comparisons, first open the project's results once in the version that wrote it. The files in `comparisons/` stay where they are, unread |
+
+**The tools under the checks (item 12).** `parse_package` takes `tools`, false by default, by which it also parses
+`src/nanopnp_dev/`: each module is named `nanopnp_dev.<module>`, its path is `nanopnp_dev/<file>`, imports of either package are
+followed, and a finding is printed at `src/nanopnp_dev/<file>`. `import_edges`, `record_uses` and the functions of `errors.py`
+pass it on. The tests of VER-72, VER-88, the run record's guard and VER-61's search for cycles set it. `nan_permissive_gates` is
+run on each folder, with the gates' names from both. `BUILTIN_RAISES` and `RECORD_USE_EXEMPT` take the new paths. The relation
+between subpackages, the layer order, the backend's list and the architecture page are read without it.
+
+**The comparison (item 6).** `same_tree.py <ref> --moved <old file> <new folder>` parses the old file at `<ref>` and every
+`.py` file of the folder. It pairs each function, class, method, module constant and `type` alias by name, an assignment
+of several names by all of them, and every other top-level statement but an import, a `TYPE_CHECKING` block, a docstring
+and `__all__` by its text, so that a lost registration is found. It compares their trees as the script does today, after
+it has read `self.<part>.<name>` and `<Part>.<name>` as `self.<name>`, and a part's `__package__` as the old module's
+`__name__`. It prints each statement that is missing, new, held twice or different, with the difference as a unified diff
+of `ast.unparse`, then a count, and exits 1 on any. Where a class is cut up, its methods are looked for in the parts'
+classes.
 
 **How each split is made (items 15 to 18, 21 to 24, 29, 32 to 35 and 38 to 41).**
 
 1. `<module>.py` becomes the folder `<module>/`, moved with `git mv` to its largest part so that the history follows. A part's
    name is that of no definition the package exports.
 2. `__init__.py` holds the module's docstring and exports with `__all__`, by explicit imports from the parts, every name that
-   a file outside the package takes from it. A private name is exported as `_name as _name` and keeps its name. A constant
-   goes to the lowest part that uses it.
+   a file outside the package takes from it. A private name is exported as `_name as _name` and keeps its name. A constant or
+   a `type` alias goes to the lowest part that uses it, and any other statement to the part that the table names.
 3. A part imports its siblings as `nanopnp.<package>.<part>` and never the package itself.
 4. A test's `monkeypatch` names the part that reads the name. No test replaces a name on a split package.
 5. A class that is cut up keeps `__init__`, its attributes, `reads()` and `writes()`, whose handlers name the parts' methods.
@@ -303,6 +358,8 @@ Where a class is cut up, its methods are looked for in the parts' classes.
    calls, and holds no dictionary, set or list of its own. A method that another module, or another suite's test, calls stays
    on the class as one line that hands the call on. The suite's own test file calls the part.
 6. `same_tree.py --moved` runs before the commit, and the commit's body gives its differences.
+7. A part that logs uses `logging.getLogger(__package__)`, which is the module's old name, so that no log line changes and the
+   tests that name a logger stand.
 
 **The parts,** lowest first; each imports only those before it. `a..b` is the definitions from `a` to `b` in the file's present
 order, less any that another part names.
@@ -318,7 +375,7 @@ order, less any that another part names.
 | `api/project/results.py` | **records** `ResultsProblem, DatasetResiduals`; **helpers** `_extended.._closure`; **results** `ProjectResults` |
 | `charge/protonation.py` | **base** `ProtonationError..frame_pdb`; **registration** `_describe_atom.._unapplied`; **driver** `_quiet_libraries.._pka_row`; **assembly** `_table_radius..export_pqr`; **stage** `_resolved.._registration_record` |
 | `charge/stage.py` | **resolved** `smoothed_dielectric_deviations..produced_gates`; **written** `_field_document.._derived_entries`; **stage** `_missing_stage..fixed_charge_density, FieldStage` |
-| `charge/fields.py` | **document** `FieldDocumentError..FieldDocument, _sign`; **forms** `load_document..create_form, _uniform..case_field`; **balance** `_relative..check_conservation` |
+| `charge/fields.py` | **document** `FieldDocumentError..FieldDocument, FormBuilder, Form, CHARGE_FORMS, _sign`; **forms** `load_document..create_form, _uniform..case_field`, with the three `CHARGE_FORMS.register` calls after `_slab`; **balance** `_relative..check_conservation` |
 | `geometry/region.py` | **record** `_Strict..to_model_frame`; **faces** `lumen_interval..build_region`; **graph** `measure..check_junction`; **stage** `derive_region..RegionStage` |
 | `geometry/contour.py` | **outline** `ContourGateError..innermost_crossings`; **measured** `ConditionedContour..lumen_change`; **stage** `_specs..ContourStage` |
 | `plot/data.py` | **domain** `axis_label..mesh_of, lumen_window_nm`; **residues** `ProtonationCharges..DensityAtoms`; **scales** `ColourScale..grid_contours`; **charge** `ChargeVolumes..charge_grids`; **curves** `CorrectionCurves..qoi_rows`; **fields** `field_menu..pore_window`; **difference** `DifferenceGrid..in_window`; **sweeps** `SweepCurves..sweep_rows` |
@@ -371,6 +428,10 @@ and 8 a lane runs `uv run just web` once first, without which that file skips. T
 
 ### Work items
 
+From item 5 on, an item that moves, removes or shortens a file on the size test's list changes the list in the same commit, and
+`tests/tier1/architecture/test_file_sizes.py` passes. In a part with lanes, the joining item does it for both. An edit that would
+lengthen a listed file is made to fit.
+
 Part 1, the checks and what they find:
 
 - [ ] 1. `pyproject.toml`'s `filterwarnings` as *Implementation details* gives it; `structure/fetch.py` closes the `HTTPError` of a refused download, and `tests/tier1/api/test_store.py` its file; REV-0.1151-1, that mrcfile's next release or a bound on NumPy must settle the deprecated setting; §7.6 (D4). Done when `tests/tier1/structure/test_structure_fetch.py`, `tests/tier1/api/test_store.py`, `tests/tier1/density/test_density.py`, `tests/tier1/gui/test_gui_{molecular,frame}_side.py` and the land's push gate pass. **Executor:** main
@@ -383,15 +444,15 @@ Part 1, the checks and what they find:
 
 Part 2, the old formats:
 
-- [ ] 8. `io/case.py` and `io/models.py` without the earlier schemas: `RETIRED_SCHEMAS` also words the refusals of the earlier cases and physics models, which name the identifier to declare and, where `physics.terms` names Nernst–Planck, Migration to add after it; the 14 tracked cases rewritten to `nanopnp/case/v0.10`, each hash compared before and after; §5.3.1's NOTEs on the schema, on model files and on `physics.migration`, VER-47, VER-93 (e), VER-133 (d) and the holds line of RUL-7.18-1 (D5). Done when `tests/tier1/mesh/test_case_schema.py`, `tests/tier1/api/test_models.py`, `tests/tier1/physics/test_migration_term.py`, `tests/tier1/post/test_names.py`, `tests/tier1/pipeline/test_case_schema_v05.py`, `tests/tier1/validation/test_attribution.py`, `tests/tier1/cli/test_cli.py` and the land's push gate pass. **Executor:** main
-- [ ] 9. `io/project.py`, `api/project/{__init__,runs,results,problems,storage}.py`, `cli/workbench.py`, `core/paths.py`, `gui/workbench/history.py` and `gui/web/states.py` without what *Grounding* lists, the project file at `nanopnp/project/v0.10`, an earlier one refused with "nanopnp 0.9.0 opens it"; §5.3.5, VER-109 and the holds line of RUL-p957-5 (D5). Done when `tests/tier1/api/test_project{,_copies,_deleted,_first,_library,_results,_stale}.py`, `tests/tier1/core/test_paths.py`, `tests/tier1/gui/test_gui_{answers,history,library_side,settings,server}.py`, `tests/tier1/cli/test_cli.py` and the land's push gate pass, and no recorded answer but a project file's identifier changes. **Executor:** main
-- [ ] 10. `docs/guide/{case-files,python,sweeps,running}.md`: what is refused and what to do, `adopt-runs` gone (D5). Done when `uv run just docs` passes and the code and review say so. **Executor:** main
+- [ ] 8. `io/case.py` and `io/models.py` without the earlier schemas, and their importers `api/project/{library,models,runs,studies,transfer}.py` without the conversions, `runs.py:_hash_as_read_now` among them; the refusals of a case and a physics model as *The refusals* gives them; the 14 tracked cases rewritten to `nanopnp/case/v0.10`, each hash compared before and after; §5.3.1's NOTEs on the schema, on model files and on `physics.migration`, VER-47, VER-93 (e), VER-133 (d) and the holds line of RUL-7.18-1 (D5). Done when `tests/tier1/mesh/test_case_schema.py`, `tests/tier1/api/test_models.py`, `tests/tier1/api/test_project{,_library,_stale}.py`, `tests/tier1/architecture/test_file_sizes.py`, `tests/tier1/physics/test_migration_term.py`, `tests/tier1/post/test_names.py`, `tests/tier1/pipeline/test_case_schema_v05.py`, `tests/tier1/validation/test_attribution.py`, `tests/tier1/cli/test_cli.py` and the land's push gate pass. **Executor:** main
+- [ ] 9. `io/project.py`, `api/project/{__init__,folder,runs,results,problems,storage,transfer}.py`, `cli/workbench.py`, `core/paths.py`, `gui/workbench/{follow,history}.py` and `gui/web/states.py` without what *Grounding* lists, the item kind `comparison` among it, and with what it says stays; the project file at `nanopnp/project/v0.10`, `data/library/nanopnp-project.yaml` rewritten to it, and an earlier one refused as *The refusals* gives it; `cli/workbench.py:_project_to_open` passing over a last project that is refused, with a warning that gives the refusal; §5.3.5, VER-109, VER-112 (a) and (b), VER-115 (d) and the holds lines of RUL-p957-5, RUL-8.11-1 and RUL-8.12-13 (D5). Done when `tests/tier1/api/test_project{,_copies,_deleted,_exports,_first,_library,_results,_stale}.py`, `tests/tier1/core/test_paths.py`, `tests/tier1/gui/test_gui_{answers,follow,history,library_side,settings,server}.py`, `tests/tier1/cli/test_cli.py`, `tests/tier1/architecture/test_file_sizes.py` and the land's push gate pass, and no recorded answer but a project file's identifier changes. **Executor:** main
+- [ ] 10. `docs/guide/{case-files,python,sweeps,running}.md` and `docs/guide/workbench/library.md`: what is refused and what to do, for a case, a model, a project, the reader's own library and a finished run, and `adopt-runs` gone (D5). Done when `uv run just docs` passes and the code and review say so. **Executor:** main
 - [ ] 11. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 3, the development tools:
 
-- [ ] 12. The 17 modules and `cli/reference.py` moved with `git mv` to `src/nanopnp_dev/` (`reference.py` for the last), `dx_text` to `density/grid.py`; every importer that `git grep -E "nanopnp[./]validation|cli[./]reference"` finds in `src/`, `tests/`, `.claude/`, `.github/`, `docs/scripts/` and `justfile`; the paths taken from a file's place; `pyproject.toml`'s source-archive `exclude` and docstring rule (`!src/{nanopnp,nanopnp_dev}/**`); `modularity-layering.yaml`; VER-134 (c) in `tests/tier1/architecture/test_layering.py`; a NOTE under §5.1's table (D6). Done when `tests/tier1/architecture/`, `tests/tier1/validation/`, `tests/tier1/pipeline/test_stage_conformance.py`, `tests/tier1/gui/test_meso_charge.py`, `uv run just docs` and the land's push gate pass, and `uv build`, run once into a scratch folder, puts no file of `nanopnp_dev` in the wheel or the archive. **Executor:** main
-- [ ] 13. The new names in §3's NOTE on QR-07, VER-61, VER-64, VER-65, VER-88, VER-89, §7.6, Appendix A, `.claude/skills/np-ship/phase.md`, `docs/javascripts/import-graph.js` and the knowledge notes that the same search finds, a dated record left as it is (D6). Done when `tests/tier1/architecture/test_written_architecture.py`, `uv run .claude/scripts/links.py` and `uv run just docs` pass. **Executor:** general-purpose on Sonnet at high
+- [ ] 12. The 17 modules and `cli/reference.py` moved with `git mv` to `src/nanopnp_dev/` (`reference.py` for the last), `dx_text` to `density/grid.py`; every importer that `git grep -E "nanopnp[./]validation|cli[./]reference"` finds in `src/`, `tests/`, `.claude/`, `.github/`, `docs/scripts/` and `justfile`; the paths taken from a file's place; `pyproject.toml`'s source-archive `exclude` and docstring rule (`!src/{nanopnp,nanopnp_dev}/**`); `modularity-layering.yaml`; *The tools under the checks*, with VER-61, VER-70, VER-72 and VER-88 saying that they read both folders; VER-134 (c) in `tests/tier1/architecture/test_layering.py`; the size test's three entries at their new paths; a NOTE under §5.1's table (D3, D6). Done when `tests/tier1/architecture/`, `tests/tier1/validation/`, `tests/tier1/pipeline/test_stage_conformance.py`, `tests/tier1/gui/test_meso_charge.py`, `uv run just docs` and the land's push gate pass, and `uv build`, run once into a scratch folder, puts no file of `nanopnp_dev` in the wheel or the archive. **Executor:** main
+- [ ] 13. The new names in §3's NOTE on QR-07, VER-61, VER-64, VER-65, VER-88, VER-89, §7.6, Appendix A, `.claude/skills/np-ship/phase.md`, `docs/javascripts/import-graph.js` and the knowledge notes that the same search finds, a dated record left as it is; `src/nanopnp_dev/**` in the paths of `.claude/rules/physics-numerics.md`, and `write_dx`'s address in `.claude/rules/python.md` (D6). Done when `tests/tier1/architecture/test_written_architecture.py`, `uv run .claude/scripts/links.py` and `uv run just docs` pass. **Executor:** general-purpose on Sonnet at high
 - [ ] 14. Close part 3 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 4, the formats, the pipeline and the project folder:
@@ -400,24 +461,24 @@ Part 4, the formats, the pipeline and the project folder:
 - [ ] 16. `pipeline/run/` and `pipeline/checks/`, with `modularity.py`'s two defaults and the tests' patches (D2, D8). Done when `tests/tier1/pipeline/test_{run,run_record,run_inputs,run_corrections,extensions,stage_conformance,case_leaves}.py`, `tests/tier1/physics/test_model_interface.py` and `tests/tier1/api/test_store.py` pass. **Executor:** np-builder, lane A
 - [ ] 17. `sweep/plan/` and `api/project/models/` (D2, D8). Done when `tests/tier1/sweep/`, `tests/tier1/api/test_project_{forks,first,library}.py` and `tests/tier1/api/test_models.py` pass. **Executor:** np-builder, lane B
 - [ ] 18. `api/project/runs/` and `api/project/results/`, with the tests' patches (D2, D8). Done when `tests/tier1/api/test_project{,_copies,_deleted,_exports,_results,_stale,_sweep_points}.py` and `tests/tier1/gui/test_gui_study_side.py` pass. **Executor:** np-builder, lane B
-- [ ] 19. Join lanes A and B (D10), the size test's list eight files shorter, the live specification and knowledge notes that name a split file by path brought up to date; done when both lanes' commits are on the branch, `uv run just docs` passes and it lands. **Executor:** main
+- [ ] 19. Join lanes A and B (D10), the size test's list eight files shorter, the live specification and knowledge notes that name a split file by path brought up to date; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `uv run just docs` passes and it lands. **Executor:** main
 - [ ] 20. Close part 4 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 5, the charge, the geometry, the figures and the explainers:
 
-- [ ] 21. `charge/protonation/`, `charge/stage/` and `charge/fields/`, with `errors.py`'s entry, `modularity.py`'s registry point and the tests' patches (D2, D8). Done when `tests/tier1/charge/`, `tests/tier1/pipeline/test_stage_conformance.py`, `tests/tier1/gui/test_gui_selftest.py`, `tests/tier1/validation/test_validation_identity.py` and `tests/tier2/charge/test_charge_conservation.py` pass. **Executor:** np-builder, lane A
+- [ ] 21. `charge/protonation/`, `charge/stage/` and `charge/fields/`, with `errors.py`'s entry, `modularity.py`'s registry point at the part **forms**, which holds the registrations, and the tests' patches (D2, D8). Done when `tests/tier1/charge/`, `tests/tier1/pipeline/test_stage_conformance.py`, `tests/tier1/gui/test_gui_selftest.py`, `tests/tier1/validation/test_validation_identity.py` and `tests/tier2/charge/test_charge_conservation.py` pass. **Executor:** np-builder, lane A
 - [ ] 22. `validation/explainers/` and `validation/explainer_export/`, `solver_digest` reading the parts, and a case in `test_explainers.py` that changes a part and sees the digest change (D2, D8). Done when `tests/tier1/validation/test_explainers.py` and `tests/tier1/validation/test_explainer_figure.py` pass. **Executor:** np-builder, lane A
 - [ ] 23. `geometry/region/` and `geometry/contour/`, with `speedup.py:REV171` and the tests' patches (D2, D8). Done when `tests/tier1/geometry/`, `tests/tier1/mesh/test_exclusion_shell.py`, `tests/tier1/pipeline/test_extensions.py`, `tests/tier1/validation/test_speedup.py` and `tests/tier2/geometry/test_region_reference.py` pass. **Executor:** np-builder, lane B
 - [ ] 24. `plot/data/`, with the test's patch (D2, D8). Done when `tests/tier1/plot/test_figures.py`, `tests/tier1/structure/test_meso.py`, `tests/tier1/post/test_sections.py`, `tests/tier1/physics/test_analysis.py` and `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** np-builder, lane B
-- [ ] 25. Join lanes A and B (D10), with the list eight files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `uv run just docs` passes and it lands. **Executor:** main
+- [ ] 25. Join lanes A and B (D10), with the list eight files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `uv run just docs` passes and it lands. **Executor:** main
 - [ ] 26. The stored walks solved again, handed back as a `RUN`: `uv run pytest --nightly tests/tier2/solve/test_guard_numbers.py tests/tier2/examples` (VER-62, VER-80). A number outside its tolerance is this package's defect: find the moved line, and record no number again (D2). Done when `tests/tier2/solve/test_guard_numbers.py` and `tests/tier2/examples/` pass. **Executor:** main
 - [ ] 27. Close part 5 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 6, the workbench's layers:
 
-- [ ] 28. The moves of D7, `gui/workbench/{forms,interface}.py` exporting what moved; the strings, `errors.py`'s entries, §7.2's rows, `CONTRIBUTING.md` and the scripts that *Grounding* lists; VER-134 (b) in `tests/tier1/architecture/test_layering.py` (D7). Done when `tests/tier1/architecture/test_layering.py`, `tests/tier1/gui/test_gui_{answers,server,selftest,detach,route,viewmodels,plugin_side,qa_agent_side}.py`, `tests/tier1/validation/test_error_base.py`, `tests/gui/frame/test_gui_{plugins,frame_robust}.py`, `uv run just docs` and the land's push gate pass. **Executor:** main
-- [ ] 29. `gui/workbench/scenes/`, with the test's patch and its entry gone from the size test's list; `tests/gui/gui_named.py:Named` also refuses a dictionary or set in `vars()` of each value of a side whose class lies in the side's own package (D2, D8). Done when `tests/tier1/gui/test_gui_{scenes,analysis_side,history,follow}.py`, `tests/tier1/gui/test_meso_charge.py`, `tests/tier1/gui/test_gui_answers.py` and `tests/gui/views/test_gui_views_map.py` pass. **Executor:** main
-- [ ] 30. The six repeated blocks merged: the five of the suites into functions of `gui/workbench/suites/served.py`, and that of `gui/{assess,render}.py` into one class of `gui/processes.py`, which `AssessProcess` and `RenderProcess` extend (D2). Done when `tests/tier1/gui/test_gui_{continuum,molecular,study,meso}_side.py`, `tests/tier1/gui/test_gui_{assess,solver_process}.py` and the land's push gate pass. **Executor:** main
+- [ ] 28. The moves of D7, `gui/workbench/{forms,interface}.py` exporting what moved; the strings, `errors.py`'s entries, §7.2's rows, `CONTRIBUTING.md` and the scripts that *Grounding* lists; the loggers of `server.py`, `states.py` and `jobs.py` given their old names in words; VER-134 (b) in `tests/tier1/architecture/test_layering.py` (D2, D7). Done when `tests/tier1/architecture/test_{layering,file_sizes}.py`, `tests/tier1/gui/test_gui_{answers,server,selftest,detach,route,viewmodels,plugin_side,qa_agent_side}.py`, `tests/tier1/validation/test_error_base.py`, `tests/gui/frame/test_gui_{plugins,frame_robust}.py`, `uv run just docs` and the land's push gate pass. **Executor:** main
+- [ ] 29. `gui/workbench/scenes/`, with the test's patch and its entry gone from the size test's list; `tests/gui/gui_named.py:Named` also refuses a dictionary or set in `vars()` of each value of a side whose class lies in the side's own package (D2, D8). Done when `tests/tier1/gui/test_gui_{scenes,analysis_side,history,follow}.py`, `tests/tier1/gui/test_meso_charge.py`, `tests/tier1/gui/test_gui_answers.py`, `tests/tier1/architecture/test_file_sizes.py` and `tests/gui/views/test_gui_views_map.py` pass. **Executor:** main
+- [ ] 30. The six repeated blocks merged: the five of the suites into functions of `gui/workbench/suites/served.py`, and that of `gui/{assess,render}.py` into one class of `gui/processes.py`, which `AssessProcess` and `RenderProcess` extend (D2). Done when `tests/tier1/architecture/test_file_sizes.py`, `tests/tier1/gui/test_gui_{continuum,molecular,study,meso}_side.py`, `tests/tier1/gui/test_gui_{assess,solver_process}.py` and the land's push gate pass. **Executor:** main
 - [ ] 31. Close part 6 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 7, Analysis and Study:
@@ -426,7 +487,7 @@ Part 7, Analysis and Study:
 - [ ] 33. `AnalysisSide` cut into its parts, with its own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{analysis_side,notebooks,follow,answers}.py` pass. **Executor:** np-builder, lane A
 - [ ] 34. `gui/web/study/`, with `errors.py`'s entry and the tests' patches (D2, D8). Done when `tests/tier1/gui/test_gui_{study_side,follow,expanded}.py`, `tests/tier1/gui/test_study_runs.py` and `tests/tier1/validation/test_error_base.py` pass. **Executor:** np-builder, lane B
 - [ ] 35. `suites/study/`, with its own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{study_side,follow,history,answers}.py` pass. **Executor:** np-builder, lane B
-- [ ] 36. Join lanes A and B (D10), with the list four files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `tests/gui/suites/test_gui_{analysis,study}.py` pass and it lands. **Executor:** main
+- [ ] 36. Join lanes A and B (D10), with the list four files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `tests/gui/suites/test_gui_{analysis,study}.py` pass and it lands. **Executor:** main
 - [ ] 37. Close part 7 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 8, the other screens and the records:
@@ -435,7 +496,7 @@ Part 8, the other screens and the records:
 - [ ] 39. `suites/continuum/`, `gui/web/meso/` and `suites/meso/`, with their own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{continuum_side,meso_side,history,answers}.py` and `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** np-builder, lane A
 - [ ] 40. `gui/web/physics/`, `suites/physics/` and `gui/web/plane/`, with the test's patch (D2, D8). Done when `tests/tier1/gui/test_gui_{physics_side,expanded,answers}.py` and `tests/tier1/physics/test_physics_model.py` pass. **Executor:** np-builder, lane B
 - [ ] 41. `suites/library/` and `gui/workbench/frame/`, with their own tests' calls and patches (D2, D8). Done when `tests/tier1/gui/test_gui_{library_side,frame_side,route,answers}.py` pass. **Executor:** np-builder, lane B
-- [ ] 42. Join lanes A and B (D10), with no Python file left on the list and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py`, `tests/gui/suites/test_gui_{molecular,meso,continuum,physics,library}.py` and `tests/gui/frame/test_gui_{frame,frame_undo,tree,first_study}.py` pass and it lands. **Executor:** main
+- [ ] 42. Join lanes A and B (D10), with no file of `src/nanopnp/` left on the list, an assertion of that in `tests/tier1/architecture/test_file_sizes.py`, and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py`, `tests/gui/suites/test_gui_{molecular,meso,continuum,physics,library}.py` and `tests/gui/frame/test_gui_{frame,frame_undo,tree,first_study}.py` pass and it lands. **Executor:** main
 - [ ] 43. REV-263, REV-267, REV-272 and REV-273, whose named packages have all merged: each read against the code, and closed or its remainder named with an owner. Done when the code and review say so. **Executor:** main
 - [ ] 44. `changelog.d/wp0.1151.md`, `CONTRIBUTING.md` on the new checks and `src/nanopnp_dev/`, `.claude/rules/python.md` on the size limit and how a module is split, the holds lines of RUL-0.1151-1 to RUL-0.1151-6, and this plan's Outcome (D9). Done when `uv run just docs` and the land's push gate pass. **Executor:** main
 
@@ -443,10 +504,15 @@ Part 8, the other screens and the records:
 
 | Tests | Tier | Identifiers | Oracle and tolerance |
 |---|---|---|---|
-| `tests/tier1/architecture/test_file_sizes.py`, new | 1 | VER-134 (a); RUL-0.1151-1, RUL-0.1151-2 | Each file's lines against 1,000 or its listed count, exactly. Over a copy in `tmp_path`: a listed file grown, shrunk, back within the limit or gone, and an unlisted one over it, each fail naming the file |
-| `tests/tier1/architecture/test_layering.py` | 1 | VER-134 (b), (c); VER-61 | `modularity.py:import_edges` of the tree, which reads each file's syntax. A module's source with an import of `gui/workbench/` of each of the three kinds added is found. For (c), a walk of each file's syntax tree, because `import_edges` keeps to `nanopnp`'s own modules: an import and a string naming `nanopnp_dev`, added to a source, are each found. `pyproject.toml`, read as TOML, lists `src/nanopnp` alone for the wheel and excludes `src/nanopnp_dev` from the source archive |
-| `tests/tier1/mesh/test_case_schema.py`, `tests/tier1/post/test_names.py`, `tests/tier1/physics/test_migration_term.py` | 1 | VER-47, VER-93 (e), VER-133 (d); IF-03 | A case and a physics model under each earlier identifier are refused before any structural check, naming that identifier, the present one and what to change; the 14 rewritten cases keep their hashes, compared at the commit that rewrites them |
-| `tests/tier1/api/test_project_results.py`, `test_project.py`, `test_project_library.py` | 1 | VER-109; FR-32 | A project file under `v0.6` and under `v0.9` is refused at its opening, naming both identifiers and the release that opens it; one under `v0.10` with a `comparisons` key is refused at that key; nothing on disk changes in either case |
+| `tests/tier1/architecture/test_file_sizes.py`, new | 1 | VER-134 (a); RUL-0.1151-1, RUL-0.1151-2 | Each file's lines against 1,000 or its listed count, exactly. Over a copy in `tmp_path`: a listed file grown, shrunk, back within the limit or gone, and an unlisted one over it, each fail naming the file. From item 42 on, the list holds no path under `src/nanopnp/` |
+| `tests/tier1/architecture/test_layering.py` | 1 | VER-134 (b), (c); VER-61 | `modularity.py:import_edges` of the tree, which reads each file's syntax. A module's source with an import of `gui/workbench/` of each of the three kinds added is found. For (c), a walk of each file's syntax tree, because `import_edges` keeps to `nanopnp`'s own modules: an import and a string naming `nanopnp_dev`, added to a source, are each found. `pyproject.toml`, read as TOML, lists `src/nanopnp` alone for the wheel and excludes `src/nanopnp_dev` from the source archive. The search for cycles reads both folders, and finds one written between two sources of `nanopnp_dev` |
+| `tests/tier1/validation/test_source_conventions.py`, `test_error_base.py`, `test_nan_gates.py` | 1 | VER-70, VER-72, VER-88 | Their present rules, over both folders. For each, a violation written into a source under `nanopnp_dev/` is found and named at `src/nanopnp_dev/`; a row of `BUILTIN_RAISES` or `RECORD_USE_EXEMPT` that names no code fails, as today |
+| `tests/tier1/mesh/test_case_schema.py`, `tests/tier1/post/test_names.py`, `tests/tier1/physics/test_migration_term.py` | 1 | VER-47, VER-93 (e), VER-133 (d); IF-03 | A case and a physics model under each earlier identifier are refused before any structural check, naming that identifier, the present one and what to change; the 14 rewritten cases keep their hashes, compared at the commit that rewrites them. A physics model that holds an origin has both lists named |
+| `tests/tier1/api/test_project_stale.py` | 1 | VER-133 (d) | A solved run whose manifest and `case.yaml` are given an earlier identifier: it is refused when read, naming the identifier, and does not stand for its study |
+| `tests/tier1/api/test_project_results.py`, `test_project.py`, `test_project_library.py` | 1 | VER-109; FR-32 | A project file under `v0.6` with a `layout`, one under `v0.9`, and one under `v0.9` that names a comparison are each refused at the opening, naming both identifiers and each key to delete that the file holds, and the last the comparisons' files. Each opens once edited as its message says. One under `v0.10` with a `comparisons` key is refused at that key. A user's library under `v0.9` is refused by a listing, a taking and a saving, and the shipped models still list and are taken. After each refusal every file on disk has the bytes it had |
+| `tests/tier1/api/test_project_results.py` | 1 | VER-112 (a), (b) | A `comparisons/` folder beside a `v0.10` project is neither read nor changed. A results file's entry `shown` that is no run is still renamed, with its groups |
+| `tests/tier1/gui/test_gui_follow.py` | 1 | VER-115 (d) | A read that writes the tree's defaults and a run's fields file, with no comparison file, is named by no catch-up |
+| `tests/tier1/cli/test_cli.py` | 1 | FR-32; IF-02 | With a last project under `v0.9` recorded, the workbench's launch is given no project and the log holds the refusal; the same folder named on the command line is refused |
 | `tests/tier1/gui/test_gui_answers.py` | 1 | VER-122 | The recorded answers, which parts 3 to 8 do not record again, against a live server's |
 | Each split module's own tests, as its item names them | 1, 2 | D2; QR-13 | Their present oracles and tolerances, none of them edited: a test changes an import, a patch's address or the object a method is called on, and no expected value |
 | `tests/tier1/validation/test_explainers.py` | 1 | VER-132 | A changed part of `explainer_export/` changes the solver's digest, over the small tree the file already builds |
@@ -460,7 +526,9 @@ Part 8, the other screens and the records:
 
 | Deferred | Owner |
 |---|---|
-| The seven TypeScript files over the limit, which the list holds at their size | The author, in *Your call*. If split, one more part of about three agent hours that shares no file with parts 2 to 8 |
+| The seven TypeScript files over the limit, which the list holds at their size | The author, who may add a part (*Your call*): about three agent hours, sharing no file with parts 2 to 8 |
+| `modularity.py`, `apbs.py` and `errors.py` of `src/nanopnp_dev/`, which the list holds at their size | Not planned: they are not installed, and the list stops them growing |
+| The 14 test files over the limit, and any limit on tests | Not planned: RUL-0.1151-1 and RUL-0.1151-2 are about the library and the front end |
 | The explainers' three modules leaving the installed library | Phase 16 (RUL-0.1151-3) |
 | mrcfile's deprecated setting, and a bound on NumPy | REV-0.1151-1, to the next update of a dependency |
 | One zone for the times that Study and Analysis show | REV-0.1151-2, to the package for the screen items (RUL-p1150-18) |
@@ -470,4 +538,5 @@ Part 8, the other screens and the records:
 
 ### Open questions
 
-None blocks the build. The question in *Your call* is about work beyond the ruled scope, and the answer adds a part or nothing.
+None blocks the build. *Your call* reports a choice that the session made while the author was away, and the author may still
+add a part.
