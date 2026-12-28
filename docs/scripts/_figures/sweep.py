@@ -34,7 +34,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 
 from _figures import common
-from _figures.explainers import ROUND, divisions, is_round, multiples
+from _figures.axes import ROUND, is_round, opened, regular
 from nanopnp.plot.style import Palette
 from nanopnp.validation.explainer_index import Index, Quantity, StateRecord, load_index, map_of
 
@@ -290,8 +290,8 @@ class _Plot:
         self.left, self.top, self.right, self.bottom = layout.curve
         self.volts = [each[0] for each in states]
         known = [each[1] for each in states]
-        self.low, self.high, self.amps, self.parts = _opened(
-            min(0.0, *known), max(0.0, *known), self.bottom - self.top, 24
+        (self.low, self.high), self.amps, self.parts = opened(
+            min(0.0, *known), max(0.0, *known), self.bottom - self.top, apart=24, divided=_DIVIDED
         )
         self.floor, self.side = _on_grid(self.bottom + 6), _on_grid(self.left - 8)
 
@@ -634,44 +634,6 @@ def _signed(value: float) -> str:
     return digits(value).replace("-", "\N{MINUS SIGN}")
 
 
-def _regular(low: float, high: float, fits: Callable[[list[float]], bool]) -> list[float]:
-    """Return the round values from ``low`` to ``high`` at the least step that ``fits``."""
-    for step in _steps(high - low):
-        values = multiples(low, high, step)
-        if len(values) > 1 and fits(values):
-            return values
-    return [low, high]
-
-
-def _steps(span: float) -> list[float]:
-    """Return the round steps that an axis over ``span`` may take, the finest first."""
-    least = math.floor(math.log10(span)) - 2
-    return [each * 10.0 ** (least + power) for power in range(4) for each in ROUND]
-
-
-def _opened(
-    low: float, high: float, length: float, apart: float
-) -> tuple[float, float, list[float], list[float]]:
-    """Return the ends of an axis whose range is the figure's to choose, its round values and parts.
-
-    The round values stand at least ``apart`` pixels from each other over ``length``, and the ends
-    at those multiples of a round division of their step that leave the least room empty. ``opened``
-    in ``axes.mjs`` places the axes of the pages in the same way.
-    """
-    for step in _steps(high - low):
-        for part in [*divisions(step), step]:
-            start = float(f"{math.floor(low / part + 1e-9) * part:.12g}") + 0.0
-            end = float(f"{math.ceil(high / part - 1e-9) * part:.12g}") + 0.0
-            per = length / (end - start)
-            if part * per < _DIVIDED:
-                continue
-            values = multiples(start, end, step)
-            if len(values) > 1 and step * per >= apart:
-                return start, end, values, multiples(start, end, part)
-            break
-    return low, high, [low, high], []
-
-
 _Tick = tuple[float, str]
 
 
@@ -738,7 +700,7 @@ def _ticks_of(quantity: Quantity, bulk: float, room: float, size: float) -> list
     def fits(found: list[float]) -> bool:
         return _clear([(at * room, text) for at, text in labelled(found) if text], size, room)
 
-    return labelled(_regular(-most, most, fits))
+    return labelled(regular(-most, most, fits))
 
 
 def _speeds(most: float, room: float, size: float) -> list[_Tick]:
@@ -750,7 +712,7 @@ def _speeds(most: float, room: float, size: float) -> list[_Tick]:
     def fits(values: list[float]) -> bool:
         return _clear([(tick(each)[0] * room, tick(each)[1]) for each in values], size, room)
 
-    values = _regular(0.0, most, fits)
+    values = regular(0.0, most, fits)
     # One round value more in the lower half, where the regular ticks leave none.
     quarter = values[1] / 4
     power = 10.0 ** math.floor(math.log10(quarter))
@@ -779,7 +741,7 @@ def _heights(index: Index, palette: Palette, layout: _Layout, pen: _Pen) -> tupl
 
     spine = _on_grid(left - 7)
     lines = f"M{spine:g} {_on_grid(bottom) + 0.5:g}V{_on_grid(top) - 0.5:g}"
-    heights = _regular(low, high, lambda found: y(found[0]) - y(found[1]) >= _apart(layout))
+    heights = regular(low, high, lambda found: y(found[0]) - y(found[1]) >= _apart(layout))
     named = list(heights)
     for z in (low, high):
         if z in heights:
@@ -825,7 +787,7 @@ def _radii(index: Index, palette: Palette, layout: _Layout, pen: _Pen) -> tuple[
     below = ry + 4 + size
     # Its labels are one digit each, and stand closer than the heights' do on a phone.
     close = _apart(layout) if layout.bulk else 16
-    radii = _regular(-reach, reach, lambda found: (found[1] - found[0]) * layout.unit >= close)
+    radii = regular(-reach, reach, lambda found: (found[1] - found[0]) * layout.unit >= close)
     across = sorted({-reach, *radii, reach})
     # Between maps that stand close, a value at an end runs inwards from its tick.
     inward = layout.gap < 14
@@ -996,7 +958,7 @@ def _curve(
             [(x(each) - left, _signed(each)) for each in found], size, right - left
         )
 
-    rounds = _regular(volts[0], volts[-1], volts_clear)
+    rounds = regular(volts[0], volts[-1], volts_clear)
     under = [(x(each), _signed(each)) for each in rounds]
     for value in (volts[0], volts[-1]):
         text = _signed(value)

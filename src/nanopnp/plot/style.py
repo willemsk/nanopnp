@@ -166,14 +166,15 @@ def _rc(palette: Palette) -> dict[Any, Any]:
         "svg.fonttype": "path",
         "svg.hashsalt": "nanopnp",
         "text.color": palette.ink,
-        "axes.edgecolor": palette.scaffold,
+        # A tick is part of its axis: the same colour, which has a contrast of 3, and width.
+        "axes.edgecolor": palette.second,
         "axes.labelcolor": palette.muted,
         "axes.facecolor": "none",
         "figure.facecolor": "none",
         "savefig.facecolor": "none",
         "savefig.edgecolor": "none",
-        "xtick.color": palette.scaffold,
-        "ytick.color": palette.scaffold,
+        "xtick.color": palette.second,
+        "ytick.color": palette.second,
         "xtick.labelcolor": palette.muted,
         "ytick.labelcolor": palette.muted,
         "xtick.labelsize": SMALL,
@@ -182,8 +183,12 @@ def _rc(palette: Palette) -> dict[Any, Any]:
         "axes.linewidth": 0.8,
         "xtick.major.width": 0.8,
         "ytick.major.width": 0.8,
-        "xtick.major.size": 3.0,
-        "ytick.major.size": 3.0,
+        "xtick.minor.width": 0.8,
+        "ytick.minor.width": 0.8,
+        "xtick.major.size": 4.5,
+        "ytick.major.size": 4.5,
+        "xtick.minor.size": 2.5,
+        "ytick.minor.size": 2.5,
         "lines.linewidth": 1.6,
         "lines.solid_capstyle": "round",
         "figure.dpi": 100,
@@ -206,12 +211,14 @@ def range_axes(
     *,
     x_labels: Sequence[str] | None = None,
     y_labels: Sequence[str] | None = None,
+    x_parts: Sequence[float] = (),
+    y_parts: Sequence[float] = (),
     offset_pt: float = 7.0,
 ) -> None:
     """Draw ``ax`` as a range frame: two detached spines that span the ticked values only.
 
-    Ticks belong at values a reader needs (ends, limits, references), so the frame itself states
-    the range of the data.
+    Ticks belong at round values, evenly apart, and at both ends of the axis; ``x_parts`` and
+    ``y_parts`` get a short tick without a label, as a division of the step or a solved value.
     """
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
@@ -219,6 +226,8 @@ def range_axes(
         ax.spines[side].set_position(("outward", offset_pt))
     ax.set_xticks(list(x_ticks), labels=None if x_labels is None else list(x_labels))
     ax.set_yticks(list(y_ticks), labels=None if y_labels is None else list(y_labels))
+    ax.set_xticks(list(x_parts), minor=True)
+    ax.set_yticks(list(y_parts), minor=True)
     ax.spines["bottom"].set_bounds(min(x_ticks), max(x_ticks))
     ax.spines["left"].set_bounds(min(y_ticks), max(y_ticks))
 

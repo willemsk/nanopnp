@@ -10,7 +10,8 @@ information on the drawing, and nothing that does not carry information competes
 
 ## The author's choices
 
-The author chose these on 27 December 2026, from a set of proposals.
+The author chose these on 27 December 2026, from a set of proposals, and the axis ticks anew on 28 December
+(RUL-p1142-1).
 
 | Question | Choice | What it means |
 |---|---|---|
@@ -19,15 +20,13 @@ The author chose these on 27 December 2026, from a set of proposals.
 | Pore shape | "Real where it matters" | Geometry, mesh and charge figures use a real ClyA outline; concept sketches use a simple wall. |
 | Direction | "A's colours, B's restraint" | The thesis's colour meanings on grey scaffolding, with one emphasis per figure. |
 | Lettering | "Inter" | One open-licensed typeface, kept in the repository. |
-| Axis ticks | "Meaningful values" | Ticks stand at ends, limits and reference values only. |
+| Axis ticks | "Round ticks everywhere", in place of "Meaningful values" | Ticks stand at round values, evenly apart, and at both ends of every axis (*Axes* below). |
 
 ## Rules
 
 - A figure has no title, subtitle, legend or bullet panel. Each curve and part is labelled where it is, in its
   own colour.
 - Panels carry a bold letter and, where it helps, a quiet title of a few words (`panel_label`).
-- Axes are range frames: two detached spines that span the ticked values (`range_axes`). The ticks are the values
-  a reader needs, written in full, with the unit on the last one.
 - Grey is for everything that is not data: spines, leaders, zoom guides and notes. Data and the drawn model use
   ink or a colour that means something.
 - A colour keeps its meaning in every figure. A second colour is never added only to tell two neighbours apart;
@@ -40,6 +39,31 @@ The author chose these on 27 December 2026, from a set of proposals.
 - The alt text describes what is drawn.
 - A drawing that is not to scale says so.
 
+## Axes
+
+These rules hold for every figure of the documentation (RUL-p1142-1). They began as the author's marks on the
+interactive pages ([review](reviews/2026-12-28-explainers.md)).
+
+- **An axis has regular ticks, and ends on a tick at both ends.** The ticks stand at round values, evenly apart, as
+  close as their labels leave room for, and an end's value stands there where it has room beside them. The code
+  computes them from the data (`docs/scripts/_figures/axes.py`), and no figure types them.
+  - Where the drawing chooses a range, as for a current or a factor, it ends at the multiples of a round division of the
+    step between its labels that leave the least room empty, with a short tick at each division.
+  - Where the data fix a range, as for a colour bar, a map's height or the salt that a correction covers, the ticks at
+    its ends carry their values where they collide with no regular label. A colour bar's end carries its value only where
+    that is round, which is 0 or 1, 2, 2.5 or 5 times a power of ten, and may run it from its tick towards the middle. An
+    end that is not round keeps its tick alone.
+  - An axis of a sweep also has a short tick at each value that was solved.
+  - A special value, such as the bulk's concentration or a limit, may be marked besides a regular tick and never in its
+    place.
+  - A logarithmic bar has a tick at each power of ten, and a square-root bar one round value more in its lower half,
+    where the regular ticks leave none.
+- **An axis is two detached spines** that span the ticked values (`range_axes`). A tick is part of its axis, drawn in the
+  same colour and width, with a contrast of at least 3: both are in `second`.
+- **An axis's unit stands in its title,** as in *Voltage, mV* or *Velocity, mm/s*, and no tick's label repeats it.
+- **A current–voltage curve has the lines of zero current and zero voltage.** They are dashed, so that a curve of small
+  currents is told apart from the line it nearly lies on.
+
 ## Palette
 
 Each figure is drawn twice, for the light and the dark page. The values are those of `nanopnp.plot.style`.
@@ -48,7 +72,8 @@ Each figure is drawn twice, for the light and the dark page. The values are thos
 |---|---|---|---|
 | `ink` | Data, text, the drawn model | `#16181d` | `#e8eaef` |
 | `muted` | Notes and axis text | `#646a76` | `#a9afbd` |
-| `scaffold` | Spines, guides and boxes | `#b3b7bf` | `#5a606c` |
+| `second` | Axes with their ticks, zero lines and a second curve | `#8b909b` | `#858b98` |
+| `scaffold` | Guides and boxes | `#b3b7bf` | `#5a606c` |
 | `cis` | The cis side and its boundary | `#2f7ed8` | `#6db1ff` |
 | `trans` | The trans side and its boundary | `#d62728` | `#ff7b72` |
 | `wall` | No-slip walls and the membrane's outline | `#2e8b45` | `#5cc47a` |
@@ -95,29 +120,12 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
   with the mesh, the second mesh's effect and the version, and the viewer writes it from the index alone.
 - **Equations come from the registry** (RUL-0.1127-2). A part's name is a button, at least 24 px high, over the place
   that the typeset name reserves. A part that cannot be switched is no button and says why.
-- **An axis has regular ticks, and ends on a tick at both ends.** On these pages this replaces *Meaningful values*
-  above, by the author's marks of 28 December 2026 ([review](reviews/2026-12-28-explainers.md)). The ticks stand at round
-  values, evenly apart, as close as their labels leave room for, on the interactive drawings and the static ones alike,
-  and an end's value stands there where it has room beside them.
-  - Where the drawing chooses a range, as for a current, it ends at the multiples of a round division of the step between
-    its labels that leave the least room empty, with a short tick at each division.
-  - Where the data fix a range, as for a colour bar or a map's height, the ticks at its ends carry their values where
-    they collide with no regular label. A colour bar's end carries its value only where that is round, which is 0 or 1,
-    2, 2.5 or 5 times a power of ten, and may run it from its tick towards the middle. An end that is not round keeps
-    its tick alone.
-  - An axis that a study sweeps, the slider's scale included, also has a tick at each value that was solved.
-  - A special value, such as the bulk's concentration or the present state, may be marked besides a regular tick and
-    never in its place. The present state of a curve has a dotted line to each axis and its value there, and a regular
-    label that it comes too near gives way.
-  - A logarithmic bar has a tick at each power of ten, and a square-root bar one round value more in its lower half,
-    where the regular ticks leave none.
-  - A map has an axis of the distance from the pore's axis, to both sides, titled as the axis of heights is.
-- **A tick is part of its axis,** drawn in the same colour and width, with a contrast of at least 3. In the viewer
-  and the README's figure both fill whole pixels, because a line that falls between two pixels looks wider and paler than
-  one that does not: a stroke is `crispEdges` and does not scale, and a tick drawn as a border has no transform.
-- **An axis's unit stands in its title,** as in *Voltage, mV* or *Velocity, mm/s*, and no tick's label repeats it.
-- **A current–voltage curve has the lines of zero current and zero voltage.** They are dashed, so that a curve of small
-  currents is told apart from the line it nearly lies on.
+- **The axes follow the rules above,** with what a live drawing adds. An axis that a study sweeps, the slider's scale
+  included, has a tick at each value that was solved. The present state of a curve has a dotted line to each axis and its
+  value there, and a regular label that it comes too near gives way. A map has an axis of the distance from the pore's
+  axis, to both sides, titled as the axis of heights is. In the viewer and the README's figure an axis and its ticks fill
+  whole pixels, because a line that falls between two pixels looks wider and paler than one that does not: a stroke is
+  `crispEdges` and does not scale, and a tick drawn as a border has no transform.
 - **Off and idle differ by more than colour.** A part that is off stays in place, struck through. A part that is on but
   has no effect, because another is off, has a dotted frame and the words *no effect* on its button, both in ink, since
   `flag` is close to the colour of a term. A sentence beside the switch that caused it says what it left without effect
@@ -137,8 +145,7 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
 - **Nothing moves by itself,** and a reader who asks for reduced motion sees each change at once.
 - **Without a script** the page shows a drawing of the same data, the label, a table and the links. The drawing comes
   from `docs/scripts/_figures/explainers.py`, once for a wide page and once for a phone (`-narrow`), and the table from
-  `docs/scripts/explainer_pages.py`. Neither names a study. Their axes are drawn in `second`, the grey of a second
-  line, `#8b909b` in light and `#858b98` in dark.
+  `docs/scripts/explainer_pages.py`. Neither names a study.
 
 How a page is added stands in [Contributing](../project/contributing.md#adding-an-interactive-page). The design's
 review, with the outcome of each finding, is in `docs/design/explainers/`.
@@ -187,6 +194,7 @@ for text, 8.5 pt for labels and ticks and 8 pt for notes. A figure is 7.8 in wid
 |---|---|---|
 | Palettes, lettering, axes, labels, saving | `src/nanopnp/plot/style.py` | `house_style`, `range_axes`, `label`, `leader`, `dimension`, `panel_label`, `save_svg` |
 | Drawn parts | `src/nanopnp/plot/glyphs.py` | pore, membrane, axis, ions, arrows and flow nodes |
+| Places of the ticks | `docs/scripts/_figures/axes.py` | the round steps, the ends of an axis and their labels, for every figure |
 | Shared drawings | `docs/scripts/_figures/common.py` | the whole domain, the pore window, the mesh, charge colours |
 | Figures | `docs/scripts/_figures/{physics,geometry,workflows}.py` | one `draw(palette)` function each |
 | Interactive pages' static figures | `docs/scripts/_figures/explainers.py` | a wide and a narrow drawing for each index in `docs/explainers/` |

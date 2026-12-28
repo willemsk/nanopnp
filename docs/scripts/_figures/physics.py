@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 import numpy as np
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.patches import ConnectionPatch, Polygon, Rectangle
 
 from _figures import common
+from _figures.axes import DIVIDED_PT, capped, minor, opened, regular, signed
 from nanopnp.materials.models import FittedCorrection, create
 from nanopnp.plot import glyphs
 from nanopnp.plot.style import (
@@ -21,6 +25,75 @@ from nanopnp.plot.style import (
     range_axes,
 )
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
+
+_GAP_PT = 10.0
+"""The least room between two labels along an axis, in points."""
+
+
+class _Scale(NamedTuple):
+    """The ticks of one axis, their labels and its short ticks."""
+
+    ticks: list[float]
+    labels: list[str]
+    parts: list[float]
+
+
+def _per_pt(ax: Axes, *, across: bool) -> float:
+    """Return the points that a unit of an axis takes, from the panel's limits."""
+    low, high = ax.get_xlim() if across else ax.get_ylim()
+    box, figure = ax.get_position(), ax.figure
+    inches = box.width * figure.get_figwidth() if across else box.height * figure.get_figheight()
+    return float(inches * 72 / (high - low))
+
+
+def _held(low: float, high: float, per_pt: float) -> _Scale:
+    """Return an axis along the page whose range the data fix."""
+
+    def fits(found: list[float]) -> bool:
+        widest = max(len(each) for each in signed(found)) * 0.6 * SMALL
+        return (found[1] - found[0]) * per_pt >= widest + _GAP_PT
+
+    values = regular(low, high, fits)
+    return _Scale(*capped(values, [low, high], per_pt, SMALL, across=True), [])
+
+
+def _chosen(
+    low: float, high: float, per_pt: float, apart_pt: float, *, across: bool = False
+) -> _Scale:
+    """Return an axis whose range is the figure's, so that it ends at round values."""
+    length = (high - low) * per_pt
+    ends, values, parts = opened(low, high, length, apart=apart_pt, divided=DIVIDED_PT)
+    ticks, labels = capped(values, ends, per_pt, SMALL, across=across)
+    return _Scale(ticks, labels, minor(parts, ticks))
+
+
+def _framed(ax: Axes, x: _Scale, y: _Scale, *, offset_pt: float = 7.0) -> None:
+    range_axes(
+        ax,
+        x.ticks,
+        y.ticks,
+        x_labels=x.labels,
+        y_labels=y.labels,
+        x_parts=x.parts,
+        y_parts=y.parts,
+        offset_pt=offset_pt,
+    )
+
+
+def _spanned(
+    ax: Axes,
+    x: tuple[float, float],
+    y: tuple[float, float],
+    *,
+    apart_pt: float = 28.0,
+    offset_pt: float = 7.0,
+) -> None:
+    """Frame a panel of curves: ``x`` is what they cover, and ``y`` their least and greatest."""
+    ax.set_xlim(*x)
+    ax.set_ylim(*y)
+    up = _chosen(*y, _per_pt(ax, across=False), apart_pt)
+    ax.set_ylim(up.ticks[0], up.ticks[-1])
+    _framed(ax, _held(*x, _per_pt(ax, across=True)), up, offset_pt=offset_pt)
 
 
 def pore_in_membrane(p: Palette) -> Figure:
@@ -81,7 +154,7 @@ def axisymmetric_domain(p: Palette) -> Figure:
     common.boundary_note(
         dom,
         (float(np.cos(0.73)), float(np.sin(0.73))),
-        (0.98, 0.9),
+        (0.98, 1.02),
         "cis",
         r"$\varphi = 0$"
         + "\n"
@@ -137,16 +210,17 @@ def axisymmetric_domain(p: Palette) -> Figure:
         zorder=3.5,
     )
     radii = [r for r, _ in outline]
-    range_axes(
+    heights = [z for _, z in outline]
+    zoom.apply_aspect()
+    per_pt = _per_pt(zoom, across=True)
+    _framed(
         zoom,
-        [0.0, min(radii), max(radii)],
-        [-1.85, 0.0, 12.25],
-        x_labels=["0", f"{min(radii):.2f}", f"{max(radii):.2f}"],
-        y_labels=["\N{MINUS SIGN}1.85", "0", "12.25"],
+        _chosen(0.0, max(radii), per_pt, 20.0, across=True),
+        _chosen(min(heights), max(heights), per_pt, 28.0),
         offset_pt=5,
     )
-    zoom.text(-0.16, 1.012, r"$z$ (nm)", transform=zoom.transAxes, fontsize=SMALL, color=p.muted)
-    zoom.set_xlabel(r"$r$ (nm)")
+    zoom.text(-0.16, 1.012, r"$z$, nm", transform=zoom.transAxes, fontsize=SMALL, color=p.muted)
+    zoom.set_xlabel(r"$r$, nm")
     zoom.text(
         0.22,
         5.6,
@@ -182,7 +256,7 @@ def axisymmetric_domain(p: Palette) -> Figure:
     glyphs.arrow(zoom, (0.45, -3.3), (0.45, -1.8), p.ink, linewidth=0.9, head=7)
     zoom.text(0.7, -2.6, r"$I > 0$", fontsize=SMALL, va="center")
 
-    for y_dom, y_zoom in (((12.25 - 3.0) * scale, 14.2), ((-1.85 - 3.0) * scale, -3.6)):
+    for y_dom, y_zoom in ((14.2 * scale, 14.2), (-3.6 * scale, -3.6)):
         fig.add_artist(
             ConnectionPatch(
                 (7.4 * scale, y_dom),
@@ -201,6 +275,10 @@ def axisymmetric_domain(p: Palette) -> Figure:
     return fig
 
 
+IONS = (("diffusivity", "Na+"), ("diffusivity", "Cl-"), ("mobility", "Na+"), ("mobility", "Cl-"))
+SOLVENT = (("viscosity", None), ("density", None), ("permittivity", None))
+
+
 def _factor(prop: str, species: str | None, *, wall: bool) -> FittedCorrection:
     model = create("willems2020_nacl", prop, species=species, concentration=not wall, wall=wall)
     assert isinstance(model, FittedCorrection)
@@ -214,15 +292,7 @@ def correction_curves(p: Palette) -> Figure:
     d = np.linspace(0.0, 2.0, 240)
     conc = {
         (prop, species): np.asarray(_factor(prop, species, wall=False).evaluate(c, 10.0), float)
-        for prop, species in (
-            ("diffusivity", "Na+"),
-            ("diffusivity", "Cl-"),
-            ("mobility", "Na+"),
-            ("mobility", "Cl-"),
-            ("viscosity", None),
-            ("density", None),
-            ("permittivity", None),
-        )
+        for prop, species in (*IONS, *SOLVENT)
     }
     ion = np.asarray(_factor("diffusivity", "Na+", wall=True).evaluate(0.0, d), float)
     thick = np.asarray(_factor("viscosity", None, wall=True).evaluate(0.0, d), float)
@@ -231,35 +301,12 @@ def correction_curves(p: Palette) -> Figure:
     axes = fig.subplots(1, 3)
     fig.subplots_adjust(left=0.06, right=0.93, bottom=0.21, top=0.83, wspace=0.68)
     a, b, w = axes
-    low = float(conc["mobility", "Na+"][-1])
-    high = float(conc["viscosity", None][-1])
-    high_d = float(conc["diffusivity", "Na+"][-1])
-    low_b = float(conc["permittivity", None][-1])
-    frames = (
-        (a, (0.25, 1.06), [low, high_d, 1.0]),
-        (b, (0.4, 2.05), [low_b, 1.0, high]),
-    )
-    for ax, limits, ticks in frames:
-        ax.set_xlim(0, top)
-        ax.set_ylim(*limits)
-        range_axes(
-            ax,
-            [0, 1, 3, top],
-            ticks,
-            x_labels=["0", "1", "3", f"{top:g} M"],
-            y_labels=["1" if value == 1.0 else f"{value:.2f}" for value in ticks],
-        )
-        ax.set_xlabel(r"salt concentration $c$")
-    w.set_xlim(0, 2)
-    w.set_ylim(0, 2.75)
-    range_axes(
-        w,
-        [0, 0.5, 2],
-        [float(ion[0]), 1.0, float(thick[0])],
-        x_labels=["0", "0.5", "2"],
-        y_labels=[f"{ion[0]:.2f}", "1", f"{thick[0]:.2f}"],
-    )
-    w.set_xlabel(r"distance from pore wall $d$ (nm)")
+    for ax, drawn in ((a, IONS), (b, SOLVENT)):
+        values = [conc[key] for key in drawn]
+        _spanned(ax, (0.0, top), (float(np.min(values)), float(np.max(values))))
+        ax.set_xlabel(r"salt concentration $c$, M")
+    _spanned(w, (0.0, 2.0), (float(ion.min()), float(thick.max())))
+    w.set_xlabel(r"distance from pore wall $d$, nm")
     for ax in axes:
         ax.axhline(1.0, color=p.scaffold, lw=0.6, ls=(0, (1, 3)), zorder=0)
 
@@ -276,7 +323,7 @@ def correction_curves(p: Palette) -> Figure:
         a.plot(c, conc[prop, species], color=color, ls="-" if prop == "diffusivity" else dashed)
         symbol = r"\mathcal{D}" if prop == "diffusivity" else r"\mu"
         label(a, (top, conc[prop, species][-1]), f"${symbol}_{{{name}}}$", color, offset_pt=(4, dy))
-    label(a, (0.2, 0.29), r"solid $\mathcal{D}$  ·  dashed $\mu$", p.muted, offset_pt=(0, 0))
+    label(a, (0.2, 0.36), r"solid $\mathcal{D}$  ·  dashed $\mu$", p.muted, offset_pt=(0, 0))
 
     for key, color, text in (
         (("viscosity", None), p.ink, r"viscosity $\eta$"),
@@ -354,16 +401,10 @@ def epnpns_vs_pnp(p: Palette) -> Figure:
         top.text(0.0, 3.1, note, fontsize=SMALL, va="bottom", color=p.ink)
 
         low = fig.add_axes((x0 + 0.055, 0.12, 0.33, 0.2))
-        low.set_xlim(0, 2)
-        low.set_ylim(0, 2.75)
-        range_axes(
-            low,
-            [0, 2],
-            [float(ion[0]), 1.0, float(thick[0])],
-            x_labels=["wall", "2 nm"],
-            y_labels=[f"{ion[0]:.2f}", "1", f"{thick[0]:.2f}"],
-            offset_pt=5,
+        _spanned(
+            low, (0.0, 2.0), (float(ion.min()), float(thick.max())), apart_pt=20.0, offset_pt=5
         )
+        low.set_xlabel(r"distance from pore wall $d$, nm")
         if extended:
             low.plot(d, thick, color=p.ink)
             low.plot(d, ion, color=p.cation)
