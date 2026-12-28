@@ -53,7 +53,12 @@ class MemberResult:
         The diagnostic, verbatim, or None.
     refusal
         What a gate refused, where one did: the gate, the quantity, its value, its place in nm
-        and the gate's words; see :func:`refusal_by_gate`.
+        and the gate's words; see :func:`refusal_by_gate`. A solve that a gate stops on its way
+        from a neighbour's state begins again from scratch, so this is the solve from scratch's.
+    start_refusal
+        What a gate refused of the solve from the neighbour's state before that, in the same form.
+    warm_start
+        The solve's start, of a member that has a solution, whether or not it is ``ok``.
     """
 
     index: int
@@ -75,6 +80,7 @@ class MemberResult:
     route_agreement: float | None = None
     elements: int | None = None
     refusal: Mapping[str, Canonicalisable] | None = None
+    start_refusal: Mapping[str, Canonicalisable] | None = None
 
     def row(self) -> dict[str, Canonicalisable]:
         """Return this member's dataset row."""
@@ -102,6 +108,8 @@ class MemberResult:
             row["elements"] = self.elements
         if self.refusal is not None:
             row["refusal"] = dict(self.refusal)
+        if self.start_refusal is not None:
+            row["start_refusal"] = dict(self.start_refusal)
         return row
 
     def write(self, directory: Path) -> Path:
@@ -112,7 +120,7 @@ class MemberResult:
         return path
 
 
-def refusal_by_gate(error: BaseException) -> dict[str, Canonicalisable] | None:
+def refusal_by_gate(error: BaseException | None) -> dict[str, Canonicalisable] | None:
     """Return what a gate of the solve or of the currents refused, or None for another failure.
 
     A gate that checks a whole solution, as the agreement of the two current routes, gives no
@@ -164,4 +172,5 @@ def member_from_row(row: Mapping[str, Canonicalisable]) -> MemberResult:
         route_agreement=(None if row["route_agreement"] is None else float(row["route_agreement"])),
         elements=None if row.get("elements") is None else int(row["elements"]),
         refusal=None if row.get("refusal") is None else dict(row["refusal"]),
+        start_refusal=None if row.get("start_refusal") is None else dict(row["start_refusal"]),
     )

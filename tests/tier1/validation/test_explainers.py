@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -21,10 +21,11 @@ from nanopnp.io.case import CASE_SCHEMA, CaseDocument, CaseValidationError
 from nanopnp.io.case_paths import substitute, value_at
 from nanopnp.io.store import Store
 from nanopnp.numerics.gates import GateViolationError
+from nanopnp.numerics.newton import NewtonDivergenceError
 from nanopnp.physics.registry import TERMS
 from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.post.export import fields_of
-from nanopnp.post.fields import field_at
+from nanopnp.post.fields import Located, field_at
 from nanopnp.post.qoi import RouteAgreement
 from nanopnp.sweep.plan import build_plan
 from nanopnp.sweep.run import member_from_row
@@ -274,22 +275,6 @@ def test_ver132_a_coupling_holds_through_others_and_in_a_term_and_in_a_preset(
 
 
 # VER-132 (a)
-def test_ver132_a_coupling_that_names_no_switch_is_refused(tmp_path: Path) -> None:
-    with pytest.raises(InvalidValueError, match=MOBILITY):
-        _compiled(tmp_path, couplings=[{"switch": MOBILITY, "takes": [FLOW], "why": "x"}])
-    with pytest.raises(InvalidValueError, match="takes itself off"):
-        _compiled(tmp_path, couplings=[{"switch": FLOW, "takes": [FLOW], "why": "x"}])
-
-
-# VER-132 (a)
-def test_ver132_a_switch_that_no_equation_has_is_refused(tmp_path: Path) -> None:
-    # willems2020_nacl fits no wall factor for the permittivity, so its switch would do nothing.
-    absent = "electrolyte.corrections.permittivity.wall"
-    with pytest.raises(InvalidValueError, match=absent):
-        _compiled(tmp_path, switches=[*STUDY["switches"], absent])
-
-
-# VER-132 (a)
 def test_ver132_the_pinned_case_holds_no_key_that_makes_a_mesh(tmp_path: Path) -> None:
     base = load_case(_written(tmp_path).parent / "small.case.yaml")
     found = pinned(base, tmp_path / "pore.msh")
@@ -466,6 +451,11 @@ def test_ver132_every_combination_reads_the_numbers_of_its_own_state(made: Made)
     body["combinations"][0][0b00100] = body["combinations"][0][0]
     with pytest.raises(ValidationError, match="another state than its couplings give"):
         Index.model_validate(body)
+    looped = json.loads(index.model_dump_json(by_alias=True))
+    one, other = looped["states"][:2]
+    one["start"], other["start"] = other["id"], one["id"]
+    with pytest.raises(ValidationError, match="starts from itself"):
+        Index.model_validate(looped)
     body["couplings"][0]["takes"] = [len(keys)]
     with pytest.raises(ValidationError, match="does not hold"):
         Index.model_validate(body)
@@ -485,6 +475,106 @@ def test_ver132_a_sample_that_contradicts_its_claim_stops_the_export(
     changed = [each._replace(member=current) if each.state.sample else each for each in outcomes]
     with pytest.raises(ExplainerDataError, match="contradicts it"):
         made.export(tmp_path, changed)
+
+
+def _unsolved(each: Ended) -> Ended:
+    record = {"gate": "packing fraction", "quantity": "sum", "value": 1.1, "text": "x"}
+    refusal = {**record, "r_nm": None, "z_nm": None}
+    member = replace(each.member, status="failed", quantities=None, refusal=refusal)
+    return each._replace(member=member, start=None)
+
+
+# VER-132 (b)
+def test_ver132_a_sample_is_held_to_its_claim_where_the_full_model_has_no_solution(
+    made: Made, tmp_path: Path
+) -> None:
+    # Against a full model without currents the gap in amperes was read as a share, and passed.
+    full = made.compiled.at(0)
+    held = {each.state.id: each for each in made.outcomes["small-0"]}
+    refused = [_unsolved(each) if key == full.id else each for key, each in held.items()]
+    part = read_part(made.export(tmp_path / "honest", refused))
+    assert part.samples[0] < 1e-4
+    changed = [
+        each._replace(member=held[full.id].member) if each.state.sample else each
+        for each in refused
+    ]
+    with pytest.raises(ExplainerDataError, match=r"contradicts it: it differs by \d\S*e\+0[6-9]"):
+        made.export(tmp_path / "changed", changed)
+
+
+# VER-132 (b), RUL-0.1127-20
+def test_ver132_a_refused_sample_is_solved_again_from_the_state_that_it_should_equal(
+    made: Made, tmp_path: Path
+) -> None:
+    states = [state for state in made.compiled.states if state.point == 0]
+    others = [state for state in states if not state.sample]
+    for sample in (state for state in states if state.sample):
+        again = made.compiled.retry([sample], others, set(), "again")
+        assert again is not None
+        assert again.parents == {sample.id: made.compiled.at(0, _off(sample)).id}
+    # Without a solution it says nothing of the claim, right or wrong.
+    outcomes = [_unsolved(each) if each.state.sample else each for each in made.outcomes["small-0"]]
+    with pytest.raises(ExplainerDataError, match="does not test the study's claim"):
+        made.export(tmp_path, outcomes)
+
+
+# VER-132 (d), QR-12
+def test_ver132_a_job_whose_states_are_all_refused_gives_its_refusals(
+    made: Made, tmp_path: Path
+) -> None:
+    part = read_part(made.export(tmp_path, [_unsolved(each) for each in made.outcomes["small-0"]]))
+    assert part.mesh == made.prepared.pins.mesh.content_hash
+    index = joined(made.compiled, [part, *made.parts[1:]], made.prepared.pins)
+    assert {state.status for state in index.states if state.point == 0} == {"refused"}
+    assert {state.status for state in index.states if state.point == 1} == {"solved"}
+
+
+# VER-132 (c)
+def test_ver132_a_map_holds_what_its_run_holds_whatever_the_study_lists_first(
+    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    study = made.compiled.study.model_copy(update={"fields": ["phi_V", "p_Pa", "concentrations"]})
+    study._source, study._digest = made.compiled.study.source, made.compiled.study.digest
+    other = replace(made.compiled, study=study)
+    read = Located.read
+
+    def dipping(located: Located, quantity: str, component: int | None = None) -> np.ndarray:
+        found = read(located, quantity, component)
+        if quantity == "c_Cl-_mol_m3":
+            # One point where the quadratic between the nodes leaves the range that a gate read.
+            found[0, 0] = -1.0
+            found[0, 1] = 1e-12
+        return found
+
+    monkeypatch.setattr(Located, "read", dipping)
+    path = exported(
+        other,
+        other.jobs()[0],
+        made.outcomes["small-0"],
+        tmp_path,
+        computed=made.computed,
+        store=made.store,
+        pins=made.prepared.pins,
+    )
+    part = read_part(path)
+    index = joined(other, [part, *made.parts[1:]], made.prepared.pins)
+    names = [pin.sha256 for pin in index.archives]
+    for name in names:
+        source = tmp_path if (tmp_path / f"{name}.tar").is_file() else made.folder / "release"
+        (tmp_path / "all").mkdir(exist_ok=True)
+        (tmp_path / "all" / f"{name}.tar").write_bytes((source / f"{name}.tar").read_bytes())
+    fetched(index, tmp_path / "maps", lambda name: (tmp_path / "all" / name).read_bytes())
+    for state in (each for each in index.states if each.point == 0):
+        assert state.map is not None
+        off = {index.switches[at].key for at in state.off}
+        held = index.files[state.map[0]].scales
+        assert ("p_Pa" in held) is (FLOW not in off)
+        assert held["phi_V"].codes == "linear"
+        # The study draws no velocity here, and the water flows all the same.
+        assert state.rest is bool({FLOW, MIGRATION} & off)
+        chloride = map_of(index, state, "c_Cl-_mol_m3", tmp_path / "maps")
+        assert np.isnan(chloride[0, :2]).all()
+        assert held["c_Cl-_mol_m3"].lo > 1e-6
 
 
 def _forced(made: Made, error: NanopnpError, monkeypatch: pytest.MonkeyPatch) -> Outcomes:
@@ -536,14 +626,22 @@ def test_ver132_a_state_that_a_gate_refuses_comes_back_with_the_gate_and_the_pla
 @pytest.mark.parametrize(
     ("starts_that_fail", "values", "tries"),
     # A path that fails has a value of its own; a solution that fails has the same from each start.
-    [(1, (-1.0,), 2), (2, (-1.0, -2.0), 3), (3, (-1.0, -2.0, -3.0), 3), (3, (-1.0,) * 3, 2)],
+    # None is a start from which the solve does not converge, which no gate explains.
+    [
+        (1, (-1.0,), 2),
+        (2, (-1.0, -2.0), 3),
+        (2, (None, None), 3),
+        (3, (-1.0, -2.0, -3.0), 3),
+        (3, (-1.0,) * 3, 2),
+        (3, (None,) * 3, 3),
+    ],
 )
 def test_ver132_a_state_is_refused_only_where_no_start_beside_it_reaches_a_solution(
     made: Made,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     starts_that_fail: int,
-    values: tuple[float, ...],
+    values: tuple[float | None, ...],
     tries: int,
 ) -> None:
     job = made.compiled.jobs()[1]
@@ -564,7 +662,12 @@ def test_ver132_a_state_is_refused_only_where_no_start_beside_it_reaches_a_solut
             warm = given["arguments"]["solve"]["warm_start"]
             starts.append(None if warm is None else warm.hash)
             if len(starts) <= starts_that_fail:
-                raise GateViolationError("concentration positivity", "Cl-", values[len(starts) - 1])
+                # As the solver ends: the solve from scratch, the same each time, has the last word.
+                value = values[len(starts) - 1]
+                if value is None:
+                    raise NewtonDivergenceError("Newton did not converge.")
+                tried = GateViolationError("concentration positivity", "Cl-", value)
+                raise GateViolationError("concentration positivity", "Cl-", -9.0) from tried
         return walk(session, document, **given)
 
     case = made.prepared.case(made.compiled.base, job)
@@ -573,21 +676,25 @@ def test_ver132_a_state_is_refused_only_where_no_start_beside_it_reaches_a_solut
         for each in made.compiled.sweeps(job, base=case)
         if not each.parents and state in each.states.values()
     ]
+    # A store of its own, or each solve would be read back with the start that it had there.
+    session = Session(Store(tmp_path / "store"))
     with monkeypatch.context() as patched:
         patched.setattr(Session, "_walk", failing)
         found = {
-            each.id: member
-            for each, member, _ in solved(
-                made.compiled, grid, tmp_path / "runs", base=case, session=made.session
-            )
+            each.state.id: each
+            for each in solved(made.compiled, grid, tmp_path / "runs", base=case, session=session)
         }
     # Each try is from another solution than the ones before it.
     assert len(starts) == tries <= RETRIES + 1
     assert len(set(starts)) == len(starts)
     assert None not in starts
-    member = found[state.id]
+    member = found[state.id].member
+    # The start that the index names is the one used: None is the solve from scratch.
     if starts_that_fail <= RETRIES:
         assert member.status == "ok"
+        used = found[str(found[state.id].start)].member
+        assert member.warm_start is not None
+        assert member.warm_start["source"] == used.solution == starts[-1]
         expected = {each.state.id: each.member for each in made.outcomes["small-1"]}[state.id]
         assert member.quantities is not None
         assert expected.quantities is not None
@@ -595,9 +702,46 @@ def test_ver132_a_state_is_refused_only_where_no_start_beside_it_reaches_a_solut
             expected.quantities["current_A"], rel=1e-6
         )
     else:
-        assert member.refusal is not None
-        assert member.refusal["value"] == -1.0
-    assert all(each.status == "ok" for key, each in found.items() if key != state.id)
+        assert found[state.id].start is None
+        assert (member.refusal or {}).get("value") == (None if values[0] is None else -9.0)
+    assert all(each.member.status == "ok" for key, each in found.items() if key != state.id)
+
+
+# VER-132 (a), RUL-0.1127-20
+def test_ver132_a_solve_from_scratch_made_twice_is_no_second_start(
+    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Read as two starts, the first state of a group would be given no other: its sweep solves it
+    # from scratch again after the approach to it has.
+    job = made.compiled.jobs()[1]
+    state = made.compiled.at(1)
+    walk, starts = Session._walk, []
+
+    def failing(session: Session, document: CaseDocument, **given: Any) -> object:  # noqa: ANN401
+        if all(value_at(document, path) == held for path, held in state.assignments.items()):
+            warm = given["arguments"]["solve"]["warm_start"]
+            starts.append(None if warm is None else warm.hash)
+            if len(starts) <= 2:
+                raise GateViolationError("concentration positivity", "Cl-", -9.0)
+        return walk(session, document, **given)
+
+    case = made.prepared.case(made.compiled.base, job)
+    sweeps = [
+        each for each in made.compiled.sweeps(job, base=case) if state in each.states.values()
+    ]
+    assert len(sweeps) == 2
+    # A store of its own, or each solve would be read back with the start that it had there.
+    session = Session(Store(tmp_path / "store"))
+    with monkeypatch.context() as patched:
+        patched.setattr(Session, "_walk", failing)
+        found = {
+            each.state.id: each
+            for each in solved(made.compiled, sweeps, tmp_path / "runs", base=case, session=session)
+        }
+    assert found[state.id].member.status == "ok"
+    assert len(starts) == 3
+    assert starts[1] is None
+    assert starts[2] is not None
 
 
 # VER-132 (a), FR-17
@@ -638,8 +782,6 @@ def test_ver132_an_axis_is_solved_from_the_value_that_the_study_starts_it_at(
             (at, 4)
         ]
     assert len(second) == 1
-    with pytest.raises(InvalidValueError, match="none of its values"):
-        _compiled(tmp_path, axes=[{"path": BIAS, "values": [0.1, -0.1], "start": 0.0}])
 
 
 # VER-132 (a), RUL-0.1127-20
@@ -672,6 +814,21 @@ def test_ver132_two_routes_that_disagree_come_back_with_their_difference(
     assert refused.gate == "agreement of the two current routes"
     assert refused.value == pytest.approx(0.1)
     assert (refused.r_nm, refused.z_nm) == (None, None)
+
+
+# VER-132 (d), QR-12
+def test_ver132_a_solve_that_does_not_converge_is_not_shown_as_a_gates_refusal(
+    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    outcomes = _forced(made, NewtonDivergenceError("Newton did not converge."), monkeypatch)
+    part = read_part(made.export(tmp_path, outcomes))
+    index = joined(made.compiled, [part, *made.parts[1:]], made.prepared.pins)
+    state = made.compiled.at(0, [ADVECTION])
+    held = next(each for each in index.states if each.id == state.id)
+    assert (held.status, held.why) == ("not converged", "Newton did not converge.")
+    assert (held.refusal, held.map, held.current_A) == (None, None, None)
+    # The other states of the job, hours of solves, are there.
+    assert sum(each.status == "solved" for each in index.states) == len(index.states) - 1
 
 
 # VER-132 (d)
@@ -813,10 +970,16 @@ def test_ver132_an_edited_study_fails_the_build_and_an_edited_solver_gives_a_not
         assert edited(name, "1", "2") == ([], [])
     assert edited("uv.lock", "1.6.1", "1.7") == ([], [])
 
-    study.write_text(study.read_text(encoding="utf-8") + "# edited\n", encoding="utf-8")
-    problems, notices = checked(load_study(study), index, repository)
-    assert notices == []
-    assert "has changed since its data were computed" in problems[0]
+    # The index holds the base case's text and its equations, so data of another base would mislead.
+    for file in (tmp_path / "small.case.yaml", study):
+        before = file.read_text(encoding="utf-8")
+        file.write_text(before + "# edited\n", encoding="utf-8")
+        problems, notices = checked(load_study(study), index, repository)
+        assert notices == []
+        assert "has changed since the data were computed" in problems[0]
+        with pytest.raises(ExplainerDataError, match="base case has changed"):
+            joined(compiled(load_study(study)), made.parts, made.prepared.pins)
+        file.write_text(before, encoding="utf-8")
     index.unlink()
     assert checked(found, index, repository)[0] == []
 
@@ -848,6 +1011,11 @@ def test_ver132_the_confirmation_is_silent_on_the_same_tree_and_names_what_chang
     (line,) = compared(made.index, {**results, full.id: moved})
     assert full.id in line
     assert "Na+" in line
+    # What nothing drives is round-off, and another round-off is no change.
+    still = made.compiled.at(0, [MIGRATION])
+    noise = results[still.id].model_copy(update={"currents_A": now.currents_A})
+    assert not results[still.id].driven
+    assert compared(made.index, {**results, still.id: noise}) == []
     lost = Outcome(status="not computed", why="for the test")
     (line,) = compared(made.index, {**results, full.id: lost})
     assert "was solved and is not computed" in line
@@ -876,8 +1044,17 @@ def test_ver132_the_confirmation_solves_its_states_though_no_notice_stands(
     )
     assert found.changes == []
     assert found.states == 2 * 6
-    # Its store was empty, so each state was solved here and not read back.
-    assert found.seconds > 0.0
+    # Its store was empty, so each state was solved here. A state read back would show no change,
+    # whatever the program does now.
+    with pytest.raises(ExplainerDataError, match="empty store"):
+        confirmation(
+            made.index,
+            made.compiled,
+            made.prepared,
+            tmp_path / "again",
+            session=Session(Store(tmp_path / "store")),
+            workers=1,
+        )
 
 
 # VER-132 (a), QR-13

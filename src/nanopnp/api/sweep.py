@@ -447,6 +447,12 @@ def _run_point(
         point.wave,
         "warm from " + warm.short_hash if warm is not None else "cold",
     )
+    solutions: list[str] = []
+
+    def kept(name: str, schema: str, hash: str, cached: bool) -> None:
+        if schema == SOLUTION_SCHEMA:
+            solutions.append(hash)
+
     try:
         result = session._member()._walk(
             document,
@@ -459,11 +465,14 @@ def _run_point(
             cancel=cancel,
             on_stage=on_stage,
             on_solve=on_solve,
+            on_artefact=kept,
         )
     except Cancelled as error:
         return _failed(point, error, started, directory, cancelled=True)
     except Exception as error:
-        return _failed(point, error, started, directory)
+        # A failure after the solve, as of the two current routes, leaves a solution in the store.
+        solution = session.store.get(SOLUTION_SCHEMA, solutions[-1]) if solutions else None
+        return _failed(point, error, started, directory, solution=solution)
 
     solve = result.artefacts.get("solve")
     solved = dict(solve.summary) if solve is not None else {}
@@ -524,6 +533,7 @@ def _failed(
     directory: Path,
     *,
     cancelled: bool = False,
+    solution: Artefact | None = None,
 ) -> MemberResult:
     logger.warning(
         "Point %d (%s) raised %s: %s", point.index, point.point_id, type(error).__name__, error
@@ -538,7 +548,9 @@ def _failed(
         error=f"{type(error).__name__}: {error}",
         quantities=None,
         seconds=time.perf_counter() - started,
+        warm_start=None if solution is None else _mapping(solution.summary.get("warm_start")),
         refusal=refusal_by_gate(error),
+        start_refusal=refusal_by_gate(error.__cause__),
     )
     # A cancel says nothing of an earlier solve of the point; a failure does.
     if not (cancelled and _solved_before(point, directory)):
