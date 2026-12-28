@@ -86,10 +86,11 @@ explainer-confirm *args:
 
 # Build the workbench's front end into src/nanopnp/gui/workbench/static/ with Node 22.12 or later, then
 # the example plugin and its wheel, which VER-101 loads, and Comment Mode, the development plugin, and its
-# wheel (tools/comment-mode/); Biome first checks the three folders' format and lint,
+# wheel (tools/comment-mode/); Biome first checks the format and lint of the three folders and of the
+# documentation's explainers, whose types the build checks too,
 # and npm installs a folder's packages again only where its lock moved (ADR-004's packaging NOTE)
 web: web-install
-    cd web && npx biome ci --colors=off . ../examples/plugin ../tools/comment-mode && npm run build
+    cd web && npx biome ci --colors=off . ../examples/plugin ../tools/comment-mode ../docs/javascripts/explainers && npm run build
     cd examples/plugin && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
     uv build --wheel examples/plugin --out-dir examples/plugin/dist --quiet
     cd tools/comment-mode && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
@@ -112,9 +113,12 @@ web-install:
 # <folder> is <suite>/<state> under web/tests/answers/, whose index.json, written by hand, names the reads,
 # or `all`, or `writes` for web/tests/writes.json, the arguments each write takes, which `all` records too;
 # the test that compares each answer with the server's then runs on what was recorded
+# `explainers` solves the small study whose index and maps web/tests/explainers/ draws the viewer from
 # Record the answers the component tests draw from, on Linux, as the workbench's server gives them now
 web-answers folder:
-    NANOPNP_REQUIRE_BROWSER=1 uv run pytest -q tests/tier1/gui/test_gui_answers.py --record-answers "$1"
+    NANOPNP_REQUIRE_BROWSER=1 uv run pytest -q \
+        {{ if folder == "explainers" { "tests/tier1/validation/test_explainers.py -k component_tests" } else { "tests/tier1/gui/test_gui_answers.py" } }} \
+        --record-answers "$1"
 
 # The workbench under --dev with Comment Mode, which `just web` builds: Accel Shift K freezes the window. Run
 # beside the environment, never installed into it: an installed extension makes every process load the

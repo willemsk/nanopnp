@@ -10,7 +10,7 @@
   },
   "scripts": {
     "postinstall": "patch-package --error-on-fail",
-    "build": "patch-package --error-on-fail && tsc --noEmit -p . && node build.mjs"
+    "build": "patch-package --error-on-fail && tsc --noEmit -p . && tsc -p tsconfig.explainers.json && node build.mjs"
   },
   "dependencies": {
     "@kitware/vtk.js": "38.2.13",

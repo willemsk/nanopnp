@@ -114,7 +114,8 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         metavar="FOLDER",
         help="record a folder of the component tests' answers, <suite>/<state>, `writes` for the "
         "arguments of each write, or `all`, before "
-        "tests/tier1/gui/test_gui_answers.py compares it; `just web-answers` runs it",
+        "tests/tier1/gui/test_gui_answers.py compares it; `just web-answers` runs it. "
+        "`explainers`, given to tests/tier1/validation/test_explainers.py, records its small study",
     )
 
 

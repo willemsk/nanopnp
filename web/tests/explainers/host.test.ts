@@ -1,0 +1,150 @@
+// VER-132 (k) and what every figure needs: the state in the address, the label, the numbers as text, and why a state
+// has no result.
+
+import { expect, test } from "vitest";
+import { button, figure, recorded, text } from "./figure";
+
+const REFUSED = {
+  status: "refused",
+  current_A: null,
+  currents_A: {},
+  terms_A: {},
+  map: null,
+  refusal: { gate: "NUM-21", quantity: "Na+", value: -0.1, r_nm: 1, z_nm: 0.5, text: "Na+ is negative at one place." },
+};
+
+test.each(["computed.version", "pins.mesh", "mesh_check", "deviations"])(
+  "a figure keeps what it shows without a script where its data lack %s",
+  async (path) => {
+    const found = await figure({
+      alter: (index) => {
+        const keys = path.split(".");
+        const last = keys.pop() as string;
+        delete keys.reduce((held, key) => held[key], index)[last];
+      },
+    });
+    expect(found.querySelector(".np-x")).toBeNull();
+    expect(text(found, ".np-x-failed")).toContain(path);
+    expect(found.classList.contains("np-x-on")).toBe(false);
+    expect(found.querySelector(".np-x-static")).not.toBeNull();
+  },
+);
+
+test("the label says what the numbers are worth, from the index alone", async () => {
+  const found = await figure();
+  const index = await recorded();
+  const label = text(found, ".np-x-label");
+  expect(label).toContain("Illustration, not a prediction.");
+  expect(label).toContain(`${index.pins.mesh.elements} triangles`);
+  expect(label).toContain(`${index.pins.check.elements} triangles the current moves by`);
+  expect(label).toContain(index.computed.version);
+  expect(label).not.toContain("trial");
+});
+
+test("the address holds the state, and a state it names is shown with its own numbers", async () => {
+  const index = await recorded();
+  const flow = index.switches.findIndex((each: { key: string }) => each.key === "physics.flow");
+  const found = await figure({ query: "other=1&small.off=momentum&small.bias_V=-0.1" });
+  const state = index.states[index.combinations[1][1 << flow]];
+  const current = `${(state.current_A * 1e12).toFixed(1).replace("-", "\u2212")} pA`;
+  expect(text(found, "tbody td")).toBe(current);
+  expect(text(found, "[role=status]")).toBe(
+    `Without Momentum at a bias of \u2212100 mV: a current of ${(state.current_A * 1e12)
+      .toFixed(1)
+      .replace("-", "minus ")} picoamperes.`,
+  );
+  expect(button(found, "\u2212100 mV").getAttribute("aria-pressed")).toBe("true");
+  button(found, "100 mV").click();
+  expect(location.search).toBe("?other=1&small.off=momentum");
+  button(found, "Classical").click();
+  const classical = index.states[index.combinations[0][index.presets.classical]];
+  expect(text(found, "tbody td")).toBe(`${(classical.current_A * 1e12).toFixed(1)} pA`);
+  button(found, "Full").click();
+  expect(location.search).toBe("?other=1");
+});
+
+test("a figure's own first state holds where the address says nothing, and the address says what differs", async () => {
+  const found = await figure({ state: "off=advection&bias_V=-0.1" });
+  expect(text(found, "[role=status]")).toContain("Without Advection at a bias of \u2212100 mV");
+  expect(location.search).toBe("");
+  button(found, "Full").click();
+  button(found, "100 mV").click();
+  expect(location.search).toBe("?small.off=&small.bias_V=0.1");
+});
+
+test("a link of the page's prose changes the figure in place", async () => {
+  const found = await figure();
+  const link = document.createElement("a");
+  link.href = "?small.off=viscosity-concentration";
+  document.body.append(link);
+  link.click();
+  // What the study says goes off with it does.
+  expect(text(found, "[role=status]")).toContain("Without Permittivity (salt) and Viscosity (salt)");
+  expect(location.search).toBe("?small.off=viscosity-concentration");
+});
+
+test("a refused state gives the check's words and the solved states one press away, and no number", async () => {
+  const index = await recorded();
+  const flow = index.switches.findIndex((each: { key: string }) => each.key === "physics.flow");
+  const number = index.combinations[0][1 << flow];
+  const { id } = index.states[number];
+  const found = await figure({
+    query: "small.off=momentum",
+    alter: (held) => {
+      Object.assign(held.states[number], REFUSED);
+      held.mesh_check.states[id] = { ...held.states[0] };
+    },
+  });
+  const box = found.querySelector(".np-x-refusal") as HTMLElement;
+  expect(box.hidden).toBe(false);
+  expect(box.textContent).toContain(REFUSED.refusal.text);
+  // The mesh check solved it, and says with what current.
+  expect(box.textContent).toContain(
+    `A mesh of ${index.pins.check.elements} triangles does solve it: ${(index.states[0].current_A * 1e12).toFixed(1)} pA.`,
+  );
+  expect(text(found, "tbody td")).toBe("none");
+  expect(text(found, "[role=status]")).toContain("no result");
+  const near = Array.from(box.querySelectorAll("button"), (each) => each.textContent);
+  expect(near[0]).toContain("Turn Migration off");
+  expect(near.some((each) => each?.startsWith("Turn Momentum on"))).toBe(true);
+  for (const each of near) expect(each).toMatch(/pA$/);
+  (Array.from(box.querySelectorAll("button")).at(-2) as HTMLButtonElement).click();
+  expect(box.hidden).toBe(true);
+  expect(text(found, "tbody td")).toMatch(/pA$/);
+});
+
+test("a state that was not computed says so, in place of a refusal", async () => {
+  const index = await recorded();
+  const found = await figure({
+    alter: (held) => {
+      const state = held.states[index.combinations[0][index.presets.classical]];
+      Object.assign(state, { status: "not computed", current_A: null, map: null, why: "The trial left it out." });
+    },
+  });
+  button(found, "Classical").click();
+  expect(text(found, ".np-x-refusal")).toContain("This combination was not computed");
+  expect(text(found, ".np-x-refusal")).toContain("The trial left it out.");
+});
+
+test("what a reader copies is the lines of the case file that differ from the base case", async () => {
+  const found = await figure();
+  const lines = () => (found.querySelector("pre code") as HTMLElement).textContent;
+  expect(lines()).toBe("# This is the base case as it stands.");
+  button(found, "\u2212100 mV").click();
+  button(found, "Classical").click();
+  expect(lines()).toBe(`boundary_conditions:
+  bias_V: -0.1
+electrolyte:
+  corrections:
+    permittivity:
+      concentration: false
+    viscosity:
+      concentration: false`);
+  const index = await recorded();
+  const terms = index.switches.at(-1).without["physics.terms"];
+  expect(terms).not.toContain("Advection");
+  const other = await figure({ query: "small.off=advection,momentum" });
+  expect((other.querySelector("pre code") as HTMLElement).textContent).toBe(
+    `physics:\n  flow: false\n  terms:\n${terms.map((each: string) => `    - ${each}`).join("\n")}`,
+  );
+});

@@ -22,12 +22,13 @@ from nanopnp.api.session import Session
 from nanopnp.api.sweep import run_plan
 from nanopnp.core.errors import EXIT_CONVERGENCE, InvalidValueError, listed
 from nanopnp.core.public import __version__
-from nanopnp.io.case import CaseDocument, dump_case, render_problems
+from nanopnp.io.case import CaseDocument, FieldValue, dump_case, render_problems
 from nanopnp.io.case_paths import substitute
 from nanopnp.io.defaults import deviations
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.physics.registry import TERMS_PATH
 from nanopnp.pipeline.case import resolve
 from nanopnp.post.export import attribute_name, fields_of
 from nanopnp.post.fields import FIELD_ALIASES, field_unit
@@ -88,6 +89,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
     from nanopnp.io.store import Store
+    from nanopnp.physics.equations import Mark
     from nanopnp.post.fields import SolutionFields
     from nanopnp.validation.runs import ReopenedRun
 
@@ -993,6 +995,7 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
                         for mark in marks.values()
                         if key in (mark.path, mark.on) and mark.kind in ("switch", "factor")
                     ],
+                    without=_without(compiled, key, marks.values()),
                 )
                 for key in study.keys
             ],
@@ -1035,6 +1038,13 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
 
 
 _NOT_SOLVED = "The trial did not solve this state."
+
+
+def _without(compiled: Compiled, key: str, marks: Iterable[Mark]) -> dict[str, FieldValue]:
+    # What a reader writes into a case to have the switch off: a term's name goes from the list.
+    if key in compiled.study.terms:
+        return {TERMS_PATH: compiled.at(0, [key]).assignments[TERMS_PATH]}
+    return {key: next((mark.off for mark in marks if mark.path == key), False)}
 
 
 def _shown(compiled: Compiled) -> list[State]:

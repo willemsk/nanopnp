@@ -7,10 +7,12 @@
       "**",
       "../examples/plugin/**",
       "../tools/comment-mode/**",
+      "../docs/javascripts/explainers/**",
       "!**/node_modules",
       "!**/vendor",
       "!tests/answers",
       "!tests/writes.json",
+      "!tests/explainers/data",
       "!**/package-lock.json",
       "!**/*.md"
     ]
