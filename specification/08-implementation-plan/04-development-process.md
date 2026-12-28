@@ -20,7 +20,8 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
   `CONTRIBUTING.md`, *Versions and releases*. (§2.7; §8.2.4 D1)
 * A version counts releases in the order they merge. A phase is a planning label: a release `vX.Y.0`
   is cut when a stream closes a phase, and it takes the next minor version, whichever stream closes.
-  Up to v0.7 one minor version was one phase (§2.7). An alpha `vX.Y.Z-alpha.N` counts the merged
+  Up to v0.7 one minor version was one phase (§2.7). One release is no phase's close: a release package after
+  Phase 17's close takes `v1.0.0` (§2.7's Versioning NOTE; RUL-p1150-21). An alpha `vX.Y.Z-alpha.N` counts the merged
   packages of the open series `vX.Y.Z` in the order they merge, a standalone package included, not a
   package's number within its phase. (§8.2.4 D1 and §8.2.7 G11 in part; §8.2.67 BQ4; RUL-p1000-3)
 * The repository tags a merge. `.github/workflows/tag.yml` runs on each push to `main`, one run at a

@@ -8,7 +8,7 @@ Each open stream keeps its own page (§8.4.4).
 
 - Phases 1 to 8 **closed**, `v0.2.0` to `v0.9.0` ([Phase 8's report](phase-8/phase-8-the-workbench-rebuilt.md#end-of-phase-report)).
 - **Re-planned 28 December 2026** ([rulings](../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md)), beside pull request 1144: the author merges one (RUL-p1150-1).
-- **No stream is open.** Next: `/np-plan project review`; then `/np-plan phase 12`, `/np-plan phase 15` beside it, and four spikes before Phase 13 (RUL-p1150-14).
+- **No stream is open.** Next: `/np-plan phase 12`, `/np-plan phase 15` beside it, and four spikes before Phase 13 (RUL-p1150-14).
 
 ## Not to be re-decided
 
@@ -31,9 +31,8 @@ Each open stream keeps its own page (§8.4.4).
 - **The front end is the project's own thin platform of run-time plugins, its maps vtk.js's, its layout the
   design document's** (RUL-P8.2-10; RUL-8.02-3; RUL-P8.3-1, RUL-P8.3-3; BC16).
 - **The order** (§8.1's NOTE): **validation first; then the electrolyte, the forces, sensing, the mutator, the
-  sketcher, the last validation** (RUL-p1150-3,
-  RUL-p1150-7); **the agent interface, then figures and explainers, in a side lane** (RUL-p1150-4, RUL-p1150-8,
-  RUL-p1150-9). **v1.0 follows all of it, on a release package, and waits for no data** (RUL-p1150-2, RUL-p1150-6,
+  sketcher, the last validation** (RUL-p1150-3, RUL-p1150-7); **the agent interface, then figures and explainers, in
+  a side lane** (RUL-p1150-4, RUL-p1150-8, RUL-p1150-9). **v1.0 follows all of it, on a release package, and waits for no data** (RUL-p1150-2, RUL-p1150-6,
   RUL-p1150-21). **Reverse design and the companion packages are an unnumbered backlog after it** (RUL-p1150-10).
 - **Reactions are general, fixed sites among their species; the regulated charge is a switch off the default**
   (RUL-p1150-11, RUL-p1150-12). **The paper gets one recorded comparison and schedules nothing** (RUL-p1150-15).

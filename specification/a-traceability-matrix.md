@@ -113,8 +113,8 @@ needed.
 | CON-14 | None yet |
 | CON-15 | None yet; Phase 15: with nothing enabled, no request leaves the machine (RUL-p1150-16) |
 
-Coverage: 68 of the 98 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
-(§8.2.53 BC11); 30 are recorded as "none yet", eleven of them FR-51 to FR-60 and CON-15, which the project
+Coverage: 76 of the 99 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
+(§8.2.53 BC11); 23 are recorded as "none yet", eleven of them FR-51 to FR-60 and CON-15, which the project
 re-plan of 28 December 2026 added and whose phases name their tests (RUL-p1150-23); the others are
 predominantly interface, portability, licensing and documentation requirements whose demonstration
 is by inspection rather than by test. QR-07 is demonstrated by a measurement, the speed-up harness's whole solve,
