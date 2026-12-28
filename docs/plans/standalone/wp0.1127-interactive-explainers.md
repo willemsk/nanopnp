@@ -1,6 +1,6 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: part 3 built, and reopened for the author's answers, 28 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+**Status: part 4 built but for its screen review and its digest's marks, 28 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
 decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
 same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
@@ -27,9 +27,8 @@ against that. The pinned results may lag behind the program; the label shows it.
 page says so; no single click does. Every case file's own identity moves once, and no stored number does.
 
 **Your call.** One choice: does a second click on the mobility's wall factor also bring back diffusion's, which the first
-click took? *Recommendation:* yes, as built, so that two clicks lead back to the start. Your answers of 28 December are built, the last being how far a section of the pore's
-current may stray from the run's before the export stops: a thousandth of the largest term's current. You can change the
-plan's other choices before the merge.
+click took? *Recommendation:* yes, as built, so that two clicks lead back to the start. Your answers of 28 December are
+built, and you can change the plan's other choices before the merge.
 
 ## The request
 
@@ -820,6 +819,28 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   through `FILES`, with `.mjs` among its `TYPES`, and a test imports it from there. `gate.sh`'s pattern gains
   `docs/javascripts/explainers/`. No subfolder is named `lib`, `build`, `dist` or `var`.
 
+As built (items 16 to 18), with what the plan left open:
+
+- **The address** holds the state in its query, such as `?equations.off=mobility-wall&equations.bias_V=0.15`, each name
+  the study's own. A link of a page's prose is written as that query alone. It is not a fragment, because the strict
+  build looks each fragment up among the page's headings. `data-state` on the figure gives the state that a page opens
+  with.
+- **What a page gives the figure:** a link to the index, and a link for each clause whose text is the clause's
+  identifier, which the viewer puts beside that equation. So the strict build proves both.
+- **The index** gained two entries, both made when its parts are joined, so a job's own output is as it was:
+  `band_nm`, the heights between which each term's current is a mean, which NUM-24 asks a report to state; and
+  `without`, what a case holds with a switch off, from which the page writes the lines that reproduce a state.
+- **The label** names the second mesh by its size, "On 44,989 triangles the current moves by up to 0.09%", because the
+  index does not say that a check's mesh is the default one. The page's prose says it.
+- **The maps' colours** turn at the bulk's concentration, blank there, with a scale of its own to each side: over the
+  page's range, 0.4 mM to 7.7 M, one ramp from end to end drew the lumen and the reservoirs nearly alike. A state
+  without a result keeps the pore's outline, which every state shares, with the place where the check failed.
+- **On a narrow page** the current stays at the foot of the screen while the reader is at the equations, with a button
+  that leads to the reason where two switches went off together.
+- **The colours of the terms** are six new ones of `nanopnp.plot.style`, found by a search for contrast (4.6 or more on
+  the page and on a box) and for their distance to a reader with red-green colour blindness. The first four differ by at
+  least 0.10 in Oklab in each theme there, and 0.17 for other readers.
+
 ### Work items
 
 - [x] 1. The split and its switch, with no drift in force handled:
@@ -897,7 +918,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   recorded in `web/tests/explainers/data/`. **Executor:** main
 - [x] 17. The equations part, with the coupled switches read from the index (D2, D12, Q11); done when
   `web/tests/explainers/equations.test.ts` (new) passes. **Executor:** main
-- [ ] 18. The maps, profile, shares, currents and curve parts (D3, D14); done when
+- [x] 18. The maps, profile, shares, currents and curve parts (D3, D14); done when
   `web/tests/explainers/drawings.test.ts` (new) passes. **Executor:** main
 - [ ] 19. Close part 4 with its design digest (`/np-gui`; Q7); done when it lands, its pull request is open, the digest
   is published and the `gui-reviewer`'s findings are fixed. **Executor:** main

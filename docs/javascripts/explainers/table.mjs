@@ -91,8 +91,9 @@ export function changed(explainer) {
   /** @type {Map<string, import("./study.mjs").Value>} */
   const found = new Map();
   for (const [path, value] of Object.entries(index.points[explainer.point].at)) {
-    const leaf = path.split(".").at(-1);
-    if (!index.base.split("\n").some((line) => line.trim() === `${leaf}: ${value}`)) found.set(path, value);
+    // The base is a person's own file, so its value may stand anywhere on a line.
+    const written = new RegExp(`(?:^|[{,\\s])${path.split(".").at(-1)}:\\s*([^,}\\s]+)`, "m").exec(index.base)?.[1];
+    if (written !== String(value) && Number(written) !== value) found.set(path, value);
   }
   for (const key of explainer.off()) {
     for (const [path, value] of Object.entries(index.switches[key].without)) {

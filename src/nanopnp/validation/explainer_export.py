@@ -1046,7 +1046,11 @@ def _band_nm(base: CaseDocument) -> tuple[float, float]:
     # The band that every run on the base's mesh takes, about the middle of the membrane.
     geometry = base.geometry
     if geometry is None or geometry.membrane is None:
-        raise ExplainerDataError("The base case gives no geometry.membrane, so no band is known.")
+        raise InvalidValueError(
+            "The base case gives no geometry.membrane, so the heights of a term's current are "
+            "not known.",
+            case_paths=("geometry.membrane",),
+        )
     half = BAND_FRACTION * geometry.membrane.thickness_nm / 2.0
     centre = geometry.membrane.centre_z_nm
     return rounded(centre - half), rounded(centre + half)

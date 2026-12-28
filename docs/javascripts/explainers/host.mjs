@@ -10,6 +10,11 @@ import { ASSETS } from "./assets.mjs";
 /** The parts by the name that a study's `page:` gives them, and the place of each in the figure. */
 const PARTS = {
   equations: { place: "main", load: () => import("./equations.mjs") },
+  curve: { place: "main", load: () => import("./curve.mjs") },
+  currents: { place: "side", load: () => import("./currents.mjs") },
+  shares: { place: "side", load: () => import("./shares.mjs") },
+  maps: { place: "wide", load: () => import("./maps.mjs") },
+  profile: { place: "wide", load: () => import("./profile.mjs") },
   table: { place: "foot", load: () => import("./table.mjs") },
 };
 const PLACES = ["head", "main", "side", "wide", "foot"];

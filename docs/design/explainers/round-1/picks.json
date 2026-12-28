@@ -1,0 +1,171 @@
+{
+  "title": "The interactive explainers: two pages",
+  "lede": "Two pages of the documentation that a reader can operate, drawn over trial results for ClyA. The words around the figures are stand-ins, and so is the version in the small print. Judge how the figures read and how they answer a click. Your marks before the final merge are taken in; nothing waits for them.",
+  "round": 1,
+  "label": "Round 1, the viewer",
+  "unjudged": {
+    "patterns": [
+      "equations-first-light",
+      "phone-full-light",
+      "tablet-voltage-light"
+    ],
+    "why": "The same screens at another size, checked and with no question of their own."
+  },
+  "picks": [
+    {
+      "id": "equations-full-light",
+      "kind": "feel",
+      "title": "The equations at work",
+      "question": "Does the page read well from top to bottom: equations, current beside them, maps below?",
+      "hint": "The current at the right stays in sight while you scroll through the equations.",
+      "record": "RUL-0.1127-2, RUL-0.1127-12, D2, D14"
+    },
+    {
+      "id": "voltage-full-light",
+      "kind": "feel",
+      "title": "Voltage and salt",
+      "question": "Does this page look like the first one's sibling, and is it clear how to move the voltage?",
+      "record": "RUL-0.1127-4, D1"
+    },
+    {
+      "id": "equations-full-dark",
+      "kind": "feel",
+      "title": "The first page on the dark site",
+      "question": "Do the maps and the coloured names still read well on dark?",
+      "record": "D14",
+      "stands_for": [
+        "voltage-full-dark",
+        "equations-wall-dark"
+      ]
+    },
+    {
+      "id": "phone-wall-light",
+      "kind": "feel",
+      "title": "On a phone",
+      "question": "Is it clear that the current at the foot of the screen answers the click above it?",
+      "hint": "The long equation scrolls sideways; its right edge fades to show it.",
+      "record": "RUL-0.1127-12"
+    },
+    {
+      "id": "names",
+      "kind": "detail",
+      "shot": "equations-full-light",
+      "region": [
+        126,
+        690,
+        620,
+        470
+      ],
+      "title": "The names are the buttons",
+      "question": "Can you tell at a glance which parts can be clicked, and that diffusion cannot?",
+      "record": "RUL-0.1127-3, RUL-0.1127-9, D12"
+    },
+    {
+      "id": "wall",
+      "kind": "detail",
+      "shot": "equations-wall-light",
+      "region": [
+        126,
+        420,
+        1190,
+        740
+      ],
+      "title": "One click that switches two factors off",
+      "question": "After one click on the mobility's wall factor, is it clear why diffusion's went off too?",
+      "hint": "A second click on the same name brings both back.",
+      "record": "RUL-0.1127-18, Q11, Q17"
+    },
+    {
+      "id": "shares",
+      "kind": "detail",
+      "shot": "equations-wall-light",
+      "region": "side",
+      "title": "What carries each ion",
+      "question": "Do the bars tell you what the switch changed, with the fine line for the full model?",
+      "record": "D3, Q7"
+    },
+    {
+      "id": "maps",
+      "kind": "detail",
+      "shot": "equations-full-light",
+      "region": "maps",
+      "title": "The maps",
+      "question": "Are the colours of the ions, the potential and the water right for you?",
+      "hint": "An ion is blue or red where there is more of it than far from the pore, and gold where there is less.",
+      "record": "RUL-0.1127-12, D14"
+    },
+    {
+      "id": "flow",
+      "kind": "detail",
+      "shot": "equations-flow-light",
+      "region": [
+        126,
+        952,
+        740,
+        552
+      ],
+      "title": "Parts that a switched-off part leaves idle",
+      "question": "With the water's equation off, is it clear why advection and the viscosity's factors go quiet?",
+      "record": "D4",
+      "stands_for": [
+        "equations-flow-light"
+      ]
+    },
+    {
+      "id": "refused",
+      "kind": "detail",
+      "shot": "equations-refused-light",
+      "region": "side",
+      "title": "A combination without a result",
+      "question": "Does this say well enough that there is no number, why, and where to go next?",
+      "hint": "No single click leads here. This one was filled in by hand from a solve that was refused.",
+      "record": "D4, RUL-0.1127-20",
+      "stands_for": [
+        "equations-refused-light"
+      ]
+    },
+    {
+      "id": "curve",
+      "kind": "detail",
+      "shot": "voltage-full-light",
+      "region": "curve",
+      "title": "The current against the voltage",
+      "question": "Are the lines, their names and the marked point easy to read?",
+      "record": "D14"
+    },
+    {
+      "id": "text",
+      "kind": "detail",
+      "shot": "equations-text-light",
+      "region": [
+        126,
+        2740,
+        1190,
+        960
+      ],
+      "title": "The numbers as text, and the case file's lines",
+      "question": "Is this what you would want to copy to run the same state yourself?",
+      "record": "D7",
+      "stands_for": [
+        "equations-text-light"
+      ]
+    },
+    {
+      "id": "composer",
+      "kind": "detail",
+      "shot": "frame-composer-migration-off-light",
+      "region": [
+        490,
+        120,
+        945,
+        310
+      ],
+      "title": "Migration as a switch in the workbench",
+      "question": "Does the new switch sit where you would look for it among the equations?",
+      "record": "RUL-0.1127-8, D11",
+      "stands_for": [
+        "frame-composer-*"
+      ]
+    }
+  ]
+}

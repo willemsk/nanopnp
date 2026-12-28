@@ -1,49 +1,48 @@
 # WP0.1127 hand-off
 
-**Step.** Implement, part 3 of 5 closed again. Items 1 to 15 are ticked. Items 11 to 14 were reopened for the author's
-answers. Part 3 needs its land and its pull request, whose title, body and base are in the common git directory, then its
-review. Part 4 (items 16 to 19) is next.
+**Step.** Implement, part 4 of 5. Items 16 to 18 are ticked. Item 19 is built up to its publication: the digest is made
+and committed, and the page is not published, nor has the `gui-reviewer` read the screens. Item 19 is ticked once both
+are done.
 
-**Done,** on part 3's landed head `7c62f51`:
+**Done,** on part 3's head `1de2bcf`:
 
-- `85fbb43` feat: a coupled switch, one method and a finer wall for the explainers
-- `docs: WP0.1127 hand-off, the author's answers built`, which holds this note.
+- `158b73d` docs: the author's ruling on the currents along the pore (RUL-0.1127-21)
+- `85d7bca` feat: the explainers' host, state, label, table and refusal (item 16)
+- `c6e1c40` feat: the explainers' equations with every part under its name (item 17)
+- `444d0b5` feat: the explainers' maps, shares, currents, curves and profiles (item 18)
+- `bb30d77` fix: the explainers' refusal names its case path (item 18)
+- `docs: WP0.1127 hand-off, part 4's digest`, which holds the digest's round and this note.
 
-**Measured.** The plan holds it under *Measured after the author's answers* and *The job's time*.
+**Measured.** 32 component tests of the explainers in 4 s, none over 1.1 s. The digest's 13 screens: no page error, and no
+part of the figures under 4.5 for text, 3 for edges, or 24 px for a target.
 
-**Decided.** RUL-0.1127-17 to RUL-0.1127-21 record the author's answers, and Q15 the pages' mesh. A press changes the
-switch pressed and what its coupling asks, and nothing else, so turning the mobility's wall factor off and on again
-leaves the diffusivity's off (the plan, *The viewer*).
+**Decided.** The plan holds it under *As built (items 16 to 18)*. Q17 is with the author.
 
-**The computation.** The main session starts it, once, after part 3's review has closed and its fixes have landed
-(RUL-0.1127-16). No helper, reviewer or test does.
+**Changed in part 3's files,** where items 16 to 18 needed it: `explainer_index.py` and `explainer_export.py` gain
+`SwitchRecord.without` and `Index.band_nm`, both made in `joined`. A job's own part is as it was, so a run started from
+part 3 still joins here. The solver's digest covers both files, so such data give the notice until
+`uv run just explainer-confirm --record` has run (item 23). `test_explainers.py` gains one test and an import.
 
-`gh workflow run trial-fixture.yml --ref claude/admiring-brown-mpzsds-part3 -f what=explainers`
+**For item 20:**
 
-A failed job can be run again alone, in the same run. A state that ends in anything but a solution or a gate's refusal
-stops its job's export, which names every such state.
+- `mkdocs.yml` needs the host: `extra_javascript` takes `path: javascripts/explainers/host.mjs` with `type: module`.
+- A page's figure is `<figure class="np-explainer" markdown="1" data-state="...">` with a link to
+  `../explainers/<name>.json` and a link for each clause whose text is its identifier. All that stands in the figure is
+  hidden once the viewer is drawn. The page's front matter hides `navigation` and `toc`.
+- A link to a state is the query alone: `?equations.off=mobility-wall&equations.bias_V=0.15`.
+- *Voltage and salt* opens at 0.05 M unless `data-state="concentration_M=0.15&bias_V=-0.15"` says otherwise.
+- The page's prose says that the label's second mesh is the program's default one.
+- `/home/user/nanopnp/.git/wp0.1127/trial-index/` holds `build.py`, which makes both trial indexes from a copy of `wall/`
+  in some three minutes, what it made, and `site.sh`, a throwaway site with both pages.
 
-**What later items take from this:**
+**Kept outside the repository,** under `/home/user/nanopnp/.git/wp0.1127/`: `wall/`, `trial/`, `followup/`, `voltage/`,
+`screens/part1` to `part4` and `digest/explainers/`. Copy a store before reading runs from it.
 
-- Items 16 to 18: the index is `Index` in `validation/explainer_index.py`. `map_of` and `decoded` say how a map's byte
-  becomes a value: 0 is no value, and 128 of a `signed` scale is exact rest. `combinations` points each combination at its
-  state, bit *k* set where switch *k* is off. `couplings` names the switches that go off together, with the reason. A state's `start` is for the confirmation, not for the page.
-- Item 16's small study is the fixture `made` of `tests/tier1/validation/test_explainers.py`; record its index and maps
-  from there.
-- Item 17: `docs/scripts/generate.py` puts KaTeX, the fonts and `palette.css` into `docs/_generated/explainers/`.
-- Item 20: `explainers.py check` lets an index marked `trial` pass, and a `ci` test keeps it out of a ready pull request.
+**Environment.** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`; `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
+`MKL_NUM_THREADS` at 1 in every test call. After a change to the exporter: `uv run just web-answers explainers`.
 
-**Kept outside the repository,** under `/home/user/nanopnp/.git/wp0.1127/`: `wall/`, the states for item 20's trial
-index; `trial/`, `followup/` and `voltage/`, which the plan's other numbers come from; and `screens/part1/shots/` and
-`screens/part2/shots/` for item 19's digest. The plans in `followup/` name a scratch folder that is gone, so plan a sweep
-again from its `.sweep.yaml`. Copy a store before reading runs from it.
+**Open.** With the author: Q17, "What does a second press on the mobility's wall factor do?" Built: it gives back what the
+first press took.
 
-**Environment.** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`. Set `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
-`MKL_NUM_THREADS` to 1 in every test call. A fresh worktree needs `uv run just web`, and
-`npm ci --prefix .claude/scripts/gui` for the renders.
-
-**Open.** Nothing.
-
-**Next.** On part 4's branch, made from part 3's landed head, start item 16: create `docs/javascripts/explainers/host.mjs`
-as *The viewer* in the plan says, and `web/tests/explainers/host.test.ts`. Read VER-132 first with
-`uv run .claude/scripts/clause.py`.
+**Next.** Fix what the `gui-reviewer` finds on `screens/part4/` in `docs/javascripts/explainers/`, then tick item 19.
+After that part 5, from part 4's landed head, starts item 20 with `docs/explore/`.

@@ -200,6 +200,9 @@
 }
 
 .np-x-title a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--np-muted);
   font-size: 13px;
 }
@@ -285,7 +288,7 @@
 }
 
 .np-x button.np-x-idles {
-  border-color: transparent;
+  border: 1px dotted var(--np-x-edge);
   color: var(--np-muted);
 }
 
