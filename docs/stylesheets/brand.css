@@ -15,6 +15,13 @@
   --np-badge-fg: #4a31b8;
   --np-surface: #f6f7f9;
   --np-border: #d9dce3;
+  --np-muted: #646a76;
+  /* The theme's own grey for these has a contrast of just under 4.5 on a code block */
+  --md-code-hl-operator-color: var(--np-muted);
+  --md-code-hl-punctuation-color: var(--np-muted);
+  --md-code-hl-comment-color: var(--np-muted);
+  --md-code-hl-generic-color: var(--np-muted);
+  --md-code-hl-variable-color: var(--np-muted);
 }
 
 [data-md-color-scheme="slate"] {
@@ -35,6 +42,7 @@
   --np-badge-fg: #d5ccff;
   --np-surface: #1c2027;
   --np-border: #2f3440;
+  --np-muted: #a9afbd;
 }
 
 /* The accent is the link colour too, so a plain link marks its hover with an underline */
@@ -225,4 +233,41 @@
   border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: 6px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* The keyboard's focus. The theme draws its ring in the accent, which cannot be seen on the header and the footer,
+   so each ring there takes the text colour of its place. The search shows its focus by opening. */
+.md-header :focus-visible:not(.md-search *),
+.md-header .md-option:focus-visible + label,
+.md-tabs :focus-visible,
+.md-footer :focus-visible,
+.md-footer .md-typeset a:focus-visible,
+.md-nav--primary .md-nav__title[for="__drawer"] :focus-visible,
+.md-nav--primary .md-nav__source :focus-visible {
+  outline: 2px solid var(--md-primary-bg-color);
+  outline-offset: 2px;
+}
+
+/* A tab's and a breadcrumb's link are 24 px high at the least, the height that a pointer needs */
+.md-tabs__link {
+  align-items: center;
+  margin-top: 0.65rem;
+  min-height: 24px;
+}
+
+.md-path__link {
+  align-items: center;
+  display: inline-flex;
+  min-height: 24px;
+}
+
+/* The title of a level of the navigation, at a contrast of 4.5 on its own ground too */
+.md-nav__title,
+.md-nav--primary .md-nav__title:not([for="__drawer"]) {
+  color: var(--np-muted);
+}
+
+/* The dark footer is as dark as the page, so a line marks where it starts */
+[data-md-color-scheme="slate"] .md-footer {
+  border-top: 1px solid var(--np-border);
 }
