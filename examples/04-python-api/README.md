@@ -1,4 +1,4 @@
-# 04 · Driving nanopnp from Python
+# 04 · Using nanopnp from Python
 
 **Audience:** Method developers and researchers scripting simulations in Python.  
 **Runtime:** Well under a minute.  

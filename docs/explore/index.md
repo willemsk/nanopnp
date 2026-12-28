@@ -7,7 +7,7 @@ the pore. The pages run in the browser and require neither Python nor an install
 
 <div class="grid cards" markdown>
 
--   :material-function-variant:{ .lg .middle } **[The equations at work](equations.md)**
+-   :material-function-variant:{ .lg .middle } **[Equations and current](equations.md)**
 
     ---
 

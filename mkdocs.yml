@@ -143,7 +143,7 @@ nav:
   - Getting started: getting-started.md
   - Explore:
       - explore/index.md
-      - The equations at work: explore/equations.md
+      - Equations and current: explore/equations.md
       - Voltage and salt: explore/voltage-and-salt.md
   - User guide:
       - guide/index.md

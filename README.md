@@ -32,7 +32,7 @@ obtain ionic current and conductance, ion selectivity (transport numbers), elect
 rate, and the underlying 2D spatial fields. A voltage sweep adds current rectification.
 
 The interactive pages of [Explore the model](https://nanopnp.readthedocs.io/en/latest/explore/) show results of `nanopnp` for a real
-pore, ClyA. [The equations at work](https://nanopnp.readthedocs.io/en/latest/explore/equations/)
+pore, ClyA. [Equations and current](https://nanopnp.readthedocs.io/en/latest/explore/equations/)
 shows how the current depends on each part of the model, and
 [Voltage and salt](https://nanopnp.readthedocs.io/en/latest/explore/voltage-and-salt/)
 shows how it depends on the applied voltage and on the salt concentration. The pages run in the

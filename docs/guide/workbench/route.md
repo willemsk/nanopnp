@@ -52,7 +52,7 @@ Reloading the browser tab automatically reopens the route at the first incomplet
 Steps whose outputs already exist are marked complete automatically—for instance, a molecular model
 created from a PQR file skips preparation and protonation.
 
-## Where to go next
+## Next steps
 
 - Visualise electrostatic potential, ion concentrations, and electro-osmotic flow in
   [Analysis](analysis.md).

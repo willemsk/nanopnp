@@ -4,7 +4,7 @@ RUL-0.1127-26). The documentation gains two pages that a reader operates. The
 [plan](../docs/plans/standalone/wp0.1127-interactive-explainers.md) records the work.
 
 - **Added**
-  - *Explore*, a section of the documentation with two interactive pages on a ClyA pore. *The equations at work* switches
+  - *Explore*, a section of the documentation with two interactive pages on a ClyA pore. *Equations and current* switches
     parts of the model off, and *Voltage and salt* moves the conditions. Each shows the current, what carries it, and the
     maps of ions, potential and water, from solves made in advance. The numbers are an illustration and not a prediction,
     and each page names its mesh and the version that computed it. A guide says how to add a page.

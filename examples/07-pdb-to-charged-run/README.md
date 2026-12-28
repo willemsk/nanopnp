@@ -58,7 +58,7 @@ $ nanopnp inspect run-switches
 coarser than the default preset. This is a discretisation choice suitable for testing and
 exploration rather than a mesh-converged prediction; full resolution takes tens of minutes.)*
 
-## Why re-supplying the exported charge lattice is rejected
+## Rejection of the exported charge lattice
 
 <!-- example: refused -->
 ```console

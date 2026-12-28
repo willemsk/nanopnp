@@ -4,7 +4,7 @@ hide:
   - toc
 ---
 
-# The equations at work
+# Equations and current
 
 This page shows how the current through a nanopore depends on each part of the model. Most parts of
 the equations can be switched off, alone or together with others. The figure then shows the

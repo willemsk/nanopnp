@@ -34,7 +34,7 @@ Kherim Willems (2021). *Computational modeling of biological nanopores*. PhD the
 Kherim Willems (2020). *COMSOL Multiphysics reference model report: npgrid_clya_v8_NaCl_report.mph*. COMSOL Multiphysics 5.4 (build 388) model report, 22 May 2020 (162 pp.).
 
 - **Verification:** Primary source — Archived reference model report governing tie-breaks between source formulations.
-- **Used for:** Authoritative implementation settings for the reference ClyA-AS NaCl COMSOL model.
+- **Used for:** Authoritative implementation settings for the reference ClyA-AS NaCl model.
 
 ### `willems2019`
 
@@ -679,7 +679,7 @@ Augusto C. Galeão, Eduardo G. Dutra do Carmo (1988). *A consistent approximate 
 Eduardo G. Dutra do Carmo, Augusto C. Galeão (1991). *Feedback Petrov-Galerkin methods for convection-dominated problems*. *Computer Methods in Applied Mechanics and Engineering* **88**(1), 1–16.
 
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata confirmed from secondary citations; publisher full text is paywalled.
-- **Used for:** Feedback Petrov–Galerkin crosswind-diffusion family referenced by COMSOL's Do Carmo and Galeão setting.
+- **Used for:** Feedback Petrov–Galerkin crosswind-diffusion family behind the reference model's Do Carmo–Galeão setting.
 
 ### `hughes1986`
 
@@ -742,7 +742,7 @@ Gabriel Taubin (1995). *A Signal Processing Approach to Fair Surface Design*. In
 Olaf Schenk, Klaus Gärtner (2004). *Solving unsymmetric sparse systems of linear equations with PARDISO*. *Future Generation Computer Systems* **20**(3), 475–487. DOI: [`10.1016/j.future.2003.07.011`](https://doi.org/10.1016/j.future.2003.07.011)
 
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
-- **Used for:** Parallel sparse direct linear solver used inside the reference COMSOL Multiphysics workflow.
+- **Used for:** Parallel sparse direct linear solver used to solve the reference model.
 
 ## Software
 

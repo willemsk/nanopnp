@@ -9,7 +9,7 @@ hide:
 This page shows how the current through a nanopore depends on the applied voltage and on the salt
 concentration. Select a voltage and a concentration, or a point on a curve, to see the current in
 that state, the contributions to it, and maps of the concentrations, the potential and the flow. The
-page [The equations at work](equations.md) shows how the current depends on each part of the model.
+page [Equations and current](equations.md) shows how the current depends on each part of the model.
 
 The pore is ClyA, embedded in a membrane with the same concentration of NaCl on both sides. The
 voltage is applied to the trans side, below the membrane, and the cis side above it is grounded. A
@@ -59,8 +59,8 @@ file](../explainers/voltage-and-salt.json).
 The bars divide the current of each ion according to the mechanism that moves it. **Diffusion**
 moves ions from regions of high concentration to regions of low concentration, and **migration** is
 their drift in the electric field. The **steric flux** drives ions out of crowded regions because of
-their finite size, and **advection** is their transport by the moving water. On the page [The
-equations at work](equations.md), most parts of the model can be switched off to examine their
+their finite size, and **advection** is their transport by the moving water. On the page
+[Equations and current](equations.md), most parts of the model can be switched off to examine their
 effect on the current.
 
 ## Suggested comparisons

@@ -9,7 +9,7 @@ that promise, whether you are fixing a one-line bug or adding a new solver featu
 By submitting a contribution, you agree that it is licensed under the BSD-3-Clause terms in
 [`LICENSE`](LICENSE).
 
-## How contributions are handled
+## Contribution paths
 
 To keep the project's planning records, specification, and release metadata consistent while
 welcoming outside contributions, the repository uses two contribution paths (**two doors**):
@@ -38,7 +38,7 @@ welcoming outside contributions, the repository uses two contribution paths (**t
 Rebase your branch onto `main` (or use GitHub's *Update branch* button) rather than merging `main`
 into your branch.
 
-## Before you write code
+## Issues and design discussions
 
 - **Open an issue first** for any change that affects physics, numerical methods, the specification,
   or the public API. Design decisions are settled before implementation, so discussing first saves
@@ -109,7 +109,7 @@ git config core.hooksPath .githooks
 
 CI scans every commit for secrets again, but by then the commit is public. If the scan stops you on a
 value that is not a secret, say so in your pull request, and the maintainer will add an exception. If a
-real secret was pushed, follow [*If a secret leaks*](SECURITY.md#if-a-secret-leaks).
+real secret was pushed, follow [*Leaked secrets*](SECURITY.md#leaked-secrets).
 
 Before pushing a branch, you can run the full local push gate (`.claude/hooks/gate.sh run`, or
 `uv run just gate`):
@@ -265,7 +265,7 @@ model report governs.
 All fitted electrolyte parameters belong in data files under `data/corrections/*.yaml`, never
 hard-coded in Python.
 
-## Hard constraints
+## Constraints
 
 Pull requests will be rejected if they introduce any of the following:
 
