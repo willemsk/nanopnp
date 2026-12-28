@@ -35,11 +35,14 @@ renderer, so a checkout keeps the committed bytes (LF for the YAML, CRLF for the
 line.
 
 The same rewrite refuses a whole tree in a format check that wants LF. Biome's formatter writes LF
-by default, and `just web` runs `biome ci` on `web/` and `examples/plugin/` on each OS of the tier
-1-2 matrix; a checkout with `core.autocrlf=true` failed 91 of its 92 files on `windows-latest`, and
-the same 91 fail in a Linux clone made with `core.autocrlf=true` **[verified]**[^crlf-biome]. A tree a
-format checker reads therefore needs `text=auto eol=lf` in `.gitattributes`, and a verbatim file
-within it (`web/licences/*.txt`) keeps `-text`.
+by default, and `just web` runs `biome ci` on `web/`, `examples/plugin/`, `tools/comment-mode/` and
+`docs/javascripts/explainers/` on each OS of the tier 1-2 matrix. When it read the first two alone, a
+checkout with `core.autocrlf=true` failed 91 of their 92 files on `windows-latest`, and the same 91 fail
+in a Linux clone made with `core.autocrlf=true` **[verified]**[^crlf-biome]. A tree a format checker
+reads therefore needs `text=auto eol=lf` in `.gitattributes`, and a verbatim file within it
+(`web/licences/*.txt`) keeps `-text`. A folder added to the check needs its line in the same change: the
+explainers' folder came without one, a pull request's CI runs on Linux alone, and its 21 files failed
+only on the Windows legs of the next release run **[verified]**[^crlf-explainers].
 
 A shell script is such a file too: bash on Linux refuses `.github/scripts/prose-only.sh` with CRLF at its
 first `case`, so `.gitattributes` gives `*.sh` and `.githooks/*` `text eol=lf`. Git for Windows patches its
@@ -67,6 +70,9 @@ counted nothing again there until its test moved the time by a whole second.
 
 [^crlf-biome]: CI run 49960452393, job `tier 1-2 (windows-latest, py3.14)`, on `main` at 6a546f3,
     and a local clone with `core.autocrlf=true`, 17 December 2026 (chore PR #893).
+[^crlf-explainers]: CI run 52310936404, the release run of `v0.10.0-alpha.1`, its three `windows-latest` jobs, and a
+    local clone with `core.autocrlf=true`: 21 files with CRLF without the line and none with it, 28 December 2026
+    (chore PR #1142).
 [^windows-bash]: Microsoft, *CreateProcessW*, `lpCommandLine`,
     `learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw`; the
     stub's output in CI run 51020909043, jobs `nightly tier 1 (windows-latest, py3.12)` and `py3.13`; the
