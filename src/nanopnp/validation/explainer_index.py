@@ -211,6 +211,9 @@ class StateRecord(Outcome):
         The entries of the study's ``states:`` laid over it, by number.
     claim
         The claim whose group it stands for, by number.
+    start
+        The id of the state whose solution its solve started from; None for a cold start. For a
+        refused state it is the first start tried.
     rest
         Whether the water is at rest, so that a map of it holds no velocity or only zeros.
     map
@@ -222,6 +225,7 @@ class StateRecord(Outcome):
     off: list[int]
     overlays: list[int] = Field(default_factory=list)
     claim: int | None = None
+    start: str | None = None
     rest: bool = False
     map: tuple[int, int] | None = None
 
@@ -269,10 +273,18 @@ class MapFile(_Strict):
 
 
 class Profile(_Strict):
-    """The currents through the lumen at some heights, each term's a mean over its band."""
+    """The currents through the lumen at some heights, each term's a mean over its band.
+
+    Parameters
+    ----------
+    departure_A
+        The most by which a species' current through a section departs from the run's own, which
+        is the mesh's error: the exact one is the same at every height.
+    """
 
     z_nm: list[float]
     half_nm: list[float]
+    departure_A: float
     currents_A: dict[str, list[float]]
     terms_A: dict[str, dict[str, list[float]]]
 
@@ -348,6 +360,7 @@ class Part(_Common):
     job: str
     mesh: str
     states: dict[str, Outcome]
+    starts: dict[str, str] = Field(default_factory=dict)
     places: dict[str, tuple[str, int]] = Field(default_factory=dict)
     rest: list[str] = Field(default_factory=list)
     files: list[MapFile] = Field(default_factory=list)

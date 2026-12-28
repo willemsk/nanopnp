@@ -247,3 +247,6 @@ test-results/
 # Comment Mode's bundles (tools/comment-mode/), beside the checkout the workbench was started from;
 # $NANOPNP_FEEDBACK names another folder (RUL-p941-4).
 .nanopnp/feedback/
+
+# What docs/scripts/explainers.py solves by default
+explainers-work/

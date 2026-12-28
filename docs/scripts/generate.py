@@ -35,6 +35,9 @@ Eight kinds of file, all derived:
 - **The records' pages.** The two decisions pages, by ``.claude/scripts/decisions.py``, and the
   review register and the indexes of the plans, code reviews and design reviews, by
   ``.claude/scripts/index_records.py``, each rendered from the tree and never committed.
+- **What the explainers' figures are drawn with.** KaTeX as ``web/vendor/`` keeps it, the figures'
+  Inter with its licence, and the palettes of :mod:`nanopnp.plot.style` as CSS variables, all in
+  ``explainers/``. ``docs/scripts/explainers.py fetch`` adds the maps after this script has run.
 
 Only links are touched in the copies. A relative link to another copied page is
 pointed at its copy, and one to any other repository file is pointed at the file on
@@ -51,6 +54,7 @@ import logging
 import re
 import shutil
 import sys
+from dataclasses import fields
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -68,6 +72,7 @@ from nanopnp.cli.reference import (
 from nanopnp.gui.web.glossary import MARKER, markdown_table
 from nanopnp.io.case_paths import case_json_schema
 from nanopnp.physics.steric import STERIC_MODELS
+from nanopnp.plot.style import PALETTES
 from nanopnp.post.outputs import OUTPUTS
 from nanopnp.validation.ledger import read_ledger
 from nanopnp.validation.modularity import render_measurements
@@ -313,6 +318,37 @@ def _schema_with_registered_names() -> dict[str, Any]:
     return schema
 
 
+def _palettes_css() -> str:
+    """Return the figures' colours as CSS variables, for the site's light and dark pages."""
+    schemes = {"light": "default", "dark": "slate"}
+    blocks = []
+    for palette in PALETTES:
+        held = {each.name: str(getattr(palette, each.name)) for each in fields(palette)}
+        # The names of the theme and of its Matplotlib colour maps are no colours.
+        lines = [
+            f"  --np-{name.replace('_', '-')}: {value};"
+            for name, value in held.items()
+            if value.startswith("#")
+        ]
+        blocks.append(
+            "\n".join([f'[data-md-color-scheme="{schemes[palette.name]}"] {{', *lines, "}"])
+        )
+    return "/* Written by docs/scripts/generate.py from nanopnp.plot.style. */\n" + "\n".join(
+        blocks
+    )
+
+
+def _explainer_assets(folder: Path) -> None:
+    """Copy what the explainers' figures need and MkDocs, which serves ``docs/`` alone, lacks."""
+    shutil.copytree(
+        ROOT / "web" / "vendor" / "katex",
+        folder / "katex",
+        ignore=shutil.ignore_patterns("*.md"),
+    )
+    shutil.copytree(ROOT / "docs" / "scripts" / "_figures" / "fonts", folder / "fonts")
+    (folder / "palette.css").write_text(_palettes_css() + "\n", encoding="utf-8")
+
+
 def main() -> int:
     """Regenerate ``docs/_generated/`` from scratch."""
     logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
@@ -357,6 +393,7 @@ def main() -> int:
     )
     bibtex = OUTPUT / "reference" / "references.bib"
     shutil.copyfile(ROOT / "bibliography" / "references.bib", bibtex)
+    _explainer_assets(OUTPUT / "explainers")
     config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     generated = ROOT / "mkdocs.generated.yml"
     generated.write_text(site_navigation(config, ROOT), encoding="utf-8")

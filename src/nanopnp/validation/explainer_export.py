@@ -9,11 +9,11 @@ import json
 import logging
 import math
 import tarfile
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass, field, replace
 from itertools import batched
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 from pydantic import ValidationError
 
@@ -34,7 +34,8 @@ from nanopnp.post.fields import field_unit
 from nanopnp.post.indicator import axial_indicator, fluid_elements
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE, term_loads
 from nanopnp.post.sections import lumen_currents
-from nanopnp.sweep.plan import build_plan, write_plan
+from nanopnp.sweep.collect import read_members
+from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, read_plan, write_plan
 from nanopnp.sweep.run import MemberResult
 from nanopnp.validation.explainer_index import (
     INDEX_SCHEMA,
@@ -60,10 +61,12 @@ from nanopnp.validation.explainer_index import (
     Scale,
     StateRecord,
     SwitchRecord,
+    compared,
     correction_parameters,
     encoded,
     file_pin,
     outwards,
+    program_changes,
     rounded,
     scale_of,
     solver_digest,
@@ -89,11 +92,15 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.validation.runs import ReopenedRun
 
 __all__ = [
+    "Confirmation",
+    "Ended",
     "Prepared",
     "computed_now",
+    "confirmation",
     "exported",
     "joined",
     "prepared",
+    "recorded",
     "results_of",
     "solved",
 ]
@@ -112,7 +119,16 @@ SUM_TOLERANCE: Final = 1.0e-8
 
 STATES_IN_A_FILE = 12
 
+RETRIES = 2
+"""How many other starts a refused state is given."""
+
+SAME_REFUSAL: Final = 1.0e-3
+"""How close the refused values of two starts are, relative, where both belong to the solution."""
+
 PROFILE_HEIGHTS = 41
+
+NO_CURRENT_A = 1.0e-18
+"""A current that no page shows a digit of; without migration every term is far below it."""
 
 _REST = 1.0e-12
 """A speed below this share of the velocity's scale is round-off, so the water is at rest."""
@@ -211,22 +227,150 @@ def prepared(study: Study, base: Case, folder: Path, *, session: Session) -> Pre
     return found
 
 
+class Ended(NamedTuple):
+    """How a state's solve ended: its member's record, and the state that it started from, by id."""
+
+    state: State
+    member: MemberResult
+    start: str | None = None
+
+
+Solve = Callable[[StudySweep], tuple[SweepPlan, Sequence[MemberResult]]]
+
+
 def solved(
-    sweeps: Iterable[StudySweep], folder: Path, *, session: Session, workers: int = 1
-) -> list[tuple[State, MemberResult]]:
-    """Solve sweeps one after another, and return each state with its member's record."""
-    found: list[tuple[State, MemberResult]] = []
-    for sweep in sweeps:
+    compiled: Compiled,
+    sweeps: Iterable[StudySweep],
+    folder: Path,
+    *,
+    base: CaseDocument,
+    session: Session,
+    workers: int = 1,
+    retries: int = RETRIES,
+) -> list[Ended]:
+    """Solve sweeps one after another, and return how each state's solve ended.
+
+    A refused state is solved again from up to ``retries`` solved states beside it, because a
+    gate can refuse a step on the way to a solution that another start reaches. Where two starts
+    are refused at the same value, the solution itself is, and no third is tried. Each sweep's files
+    go to a folder of its own in ``folder``, where :func:`recorded` reads them.
+    """
+
+    def solve(sweep: StudySweep) -> tuple[SweepPlan, Sequence[MemberResult]]:
         directory = folder / sweep.name
         directory.mkdir(parents=True, exist_ok=True)
-        base = dump_case(sweep.base, directory / "base.case.yaml")
-        document = sweep.document(base.resolve(), workers)
+        case = dump_case(sweep.base, directory / "base.case.yaml")
+        document = sweep.document(case.resolve(), workers)
         (directory / "sweep.yaml").write_text(dumped(document), encoding="utf-8")
-        plan = build_plan(document)
+        plan = _grown(build_plan(document), sweep)
         write_plan(plan, directory)
-        members = run_plan(plan, directory, session=session, workers=workers)
-        found += [(sweep.state(plan.point(each.index).assignments), each) for each in members]
-    return found
+        return plan, run_plan(plan, directory, session=session, workers=workers)
+
+    return _outcomes(compiled, sweeps, base, solve, retries)
+
+
+def recorded(
+    compiled: Compiled, sweeps: Iterable[StudySweep], folder: Path, *, base: CaseDocument
+) -> list[Ended]:
+    """Return what :func:`solved` returned, from the files it left in ``folder``."""
+
+    def read(sweep: StudySweep) -> tuple[SweepPlan, Sequence[MemberResult]]:
+        directory = folder / sweep.name
+        plan, members = read_plan(directory / PLAN_FILENAME), read_members(directory)
+        if len(members) != len(sweep.states):
+            raise ExplainerDataError(
+                f"The sweep {sweep.name} has {len(members)} of its {len(sweep.states)} states "
+                "solved. Run its job again."
+            )
+        return plan, members
+
+    return _outcomes(compiled, sweeps, base, read, RETRIES)
+
+
+def _outcomes(
+    compiled: Compiled,
+    sweeps: Iterable[StudySweep],
+    base: CaseDocument,
+    solve: Solve,
+    retries: int,
+) -> list[Ended]:
+    found: dict[str, Ended] = {}
+    tried: set[tuple[str, str | None]] = set()
+    settled: set[str] = set()
+
+    def taken(sweep: StudySweep) -> None:
+        plan, members = solve(sweep)
+        states = [sweep.state(point.assignments) for point in plan.points]
+        for member in members:
+            state, parent = states[member.index], plan.point(member.index).parent
+            start = None if parent is None else states[parent].id
+            tried.add((state.id, start))
+            before = found.get(state.id)
+            if before is not None and _same_refusal(before.member, member):
+                # Two starts reach the same numbers, so they are the solution's on this mesh.
+                settled.add(state.id)
+            if before is None or (before.member.status != "ok" and member.status == "ok"):
+                found[state.id] = Ended(state, member, start)
+
+    name = ""
+    for sweep in sweeps:
+        name = sweep.name.rpartition("-")[0]
+        taken(sweep)
+    for turn in range(retries):
+        # A sample is solved to be compared with the state it equals, from a start of its own.
+        ended = [each for each in found.values() if not each.state.sample]
+        again = compiled.retry(
+            [
+                each.state
+                for each in ended
+                if each.member.refusal is not None and each.state.id not in settled
+            ],
+            [each.state for each in ended if each.member.status == "ok"],
+            tried,
+            f"{name}-retry-{turn}",
+            base=base,
+        )
+        if again is None:
+            break
+        taken(again)
+    return list(found.values())
+
+
+def _same_refusal(one: MemberResult, other: MemberResult) -> bool:
+    if one.refusal is None or other.refusal is None:
+        return False
+    return (one.refusal["gate"], one.refusal["quantity"]) == (
+        other.refusal["gate"],
+        other.refusal["quantity"],
+    ) and math.isclose(one.refusal["value"], other.refusal["value"], rel_tol=SAME_REFUSAL)
+
+
+def _grown(plan: SweepPlan, sweep: StudySweep) -> SweepPlan:
+    # The plan of a list of states with each one's start as the sweep names it, in waves.
+    if not sweep.parents:
+        return plan
+    states = [sweep.state(point.assignments) for point in plan.points]
+    waves: dict[str, int] = {}
+
+    def wave(identity: str) -> int:
+        if identity not in waves:
+            start = sweep.parents.get(identity)
+            waves[identity] = 0 if start is None else 1 + wave(start)
+        return waves[identity]
+
+    order = sorted(range(len(states)), key=lambda at: wave(states[at].id))
+    index = {states[at].id: new for new, at in enumerate(order)}
+    points = tuple(
+        replace(
+            plan.points[at],
+            index=new,
+            wave=waves[states[at].id],
+            parent=index.get(sweep.parents.get(states[at].id, "")),
+        )
+        for new, at in enumerate(order)
+    )
+    # The members that the plan holds resolved are in the order it had.
+    return replace(plan, points=points, _resolved_members=None)
 
 
 @dataclass(frozen=True)
@@ -341,7 +485,7 @@ def _solved_outcome(run: ReopenedRun) -> Outcome:
     )
 
 
-def _profile(run: ReopenedRun, driven: bool) -> Profile:
+def _profile(run: ReopenedRun, outcome: Outcome) -> Profile:
     import numpy as np
 
     data = deployed_mesh(run.resolved, run.mesh, solved=True).data
@@ -351,12 +495,21 @@ def _profile(run: ReopenedRun, driven: bool) -> Profile:
     found = lumen_currents(
         run.solution, AXISYMMETRIC.at_order(order), data, heights, order=order, by_term=True
     )
-    departure = found.departure(run.quantities) if driven else None
-    if departure is not None and departure > ROUTE_AGREEMENT_TOLERANCE:
+    terms = found.terms_A or {}
+    gap = max(
+        float(np.max(np.abs(values - outcome.currents_A[name])))
+        for name, values in found.currents_A.items()
+    )
+    # A species' current is what is left of terms that nearly cancel, and the quadrature errs by a
+    # share of the terms, at a low bias as at a high one.
+    largest = max(
+        float(np.max(np.abs(each))) for parts in terms.values() for each in parts.values()
+    )
+    if not gap <= ROUTE_AGREEMENT_TOLERANCE * max(largest, NO_CURRENT_A):
         raise ExplainerDataError(
             f"The current through a section of the lumen departs from that of the run "
-            f"{run.directory} by {departure:.2g} of the largest species current. The "
-            f"limit is {ROUTE_AGREEMENT_TOLERANCE:.0e}."
+            f"{run.directory} by {gap:.3g} A, {gap / max(largest, NO_CURRENT_A):.2g} of the "
+            f"largest term's current. The limit is {ROUTE_AGREEMENT_TOLERANCE:.0e}."
         )
 
     def row(values: np.ndarray) -> list[float]:
@@ -365,19 +518,20 @@ def _profile(run: ReopenedRun, driven: bool) -> Profile:
     return Profile(
         z_nm=row(found.z_nm),
         half_nm=row(found.half_nm),
+        departure_A=rounded(gap),
         currents_A={name: row(values) for name, values in found.currents_A.items()},
         terms_A={
             name: {part: row(values) for part, values in parts.items()}
-            for name, parts in (found.terms_A or {}).items()
+            for name, parts in terms.items()
         },
     )
 
 
-def _failures(outcomes: Sequence[tuple[State, MemberResult]]) -> None:
+def _failures(outcomes: Sequence[Ended]) -> None:
     # A failure that no gate explains is no result, and all of them are named at once.
     unexplained = [
         f"{state.id} ({_off(state)}): {member.error}"
-        for state, member in outcomes
+        for state, member, _ in outcomes
         if member.status != "ok" and member.refusal is None
     ]
     if unexplained:
@@ -402,7 +556,7 @@ def _refused(member: MemberResult) -> Outcome:
 def exported(
     compiled: Compiled,
     job: Job,
-    outcomes: Sequence[tuple[State, MemberResult]],
+    outcomes: Sequence[Ended],
     folder: Path,
     *,
     computed: Computed,
@@ -427,6 +581,9 @@ def exported(
         A failure that no gate explains, a sample that contradicts its claim, or a mesh check
         solved on the mesh of the states it checks.
     """
+    # An approach solves states of other jobs too.
+    own = {state.id for state in compiled.solved(job)}
+    outcomes = [each for each in outcomes if each.state.id in own]
     _failures(outcomes)
     study = compiled.study
     presets = {
@@ -440,7 +597,7 @@ def exported(
     profiles: dict[str, Profile] = {}
     bulks: dict[str, dict[str, float]] = {}
     meshes: set[str] = set()
-    for state, member in outcomes:
+    for state, member, _ in outcomes:
         if member.status != "ok":
             records[state.id] = _refused(member)
             continue
@@ -454,11 +611,11 @@ def exported(
         (kept if state.sample else values)[state.id] = read
         if state.id in presets:
             bulks[state.id] = fields.bulk_mol_m3
-            profiles[state.id] = _profile(run, outcome.driven)
+            profiles[state.id] = _profile(run, outcome)
         logger.info("exported %s (%s)", state.id, _off(state))
     mesh = _one_mesh(job, meshes, pins)
     folder.mkdir(parents=True, exist_ok=True)
-    files, places = _files(study, [state for state, _ in outcomes if state.id in values], values)
+    files, places = _files(study, [state for state, *_ in outcomes if state.id in values], values)
     archive = _archived(files, folder) if files else None
     part = Part(
         schema=PART_SCHEMA,
@@ -466,7 +623,12 @@ def exported(
         computed=computed,
         job=job.name,
         mesh=mesh,
-        states={state.id: records[state.id] for state, _ in outcomes if not state.sample},
+        states={state.id: records[state.id] for state, *_ in outcomes if not state.sample},
+        starts={
+            each.state.id: each.start
+            for each in outcomes
+            if each.start is not None and not each.state.sample
+        },
         places=places,
         rest=[each for each, read in values.items() if read.rest],
         files=[
@@ -587,7 +749,7 @@ def _extents(
 
 def _samples(
     compiled: Compiled,
-    outcomes: Sequence[tuple[State, MemberResult]],
+    outcomes: Sequence[Ended],
     records: Mapping[str, Outcome],
     values: Mapping[str, _Values],
 ) -> dict[int, float]:
@@ -595,7 +757,7 @@ def _samples(
     import numpy as np
 
     largest: dict[int, float] = {}
-    for state, _ in outcomes:
+    for state, *_ in outcomes:
         if not state.sample or state.claim is None:
             continue
         off = [key for key, on in state.settings.items() if not on]
@@ -682,9 +844,18 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
     outcomes = {key: each for part in main for key, each in part.states.items()}
     places = {key: each for part in main for key, each in part.places.items()}
     rest = {each for part in main for each in part.rest}
+    starts = {key: each for part in main for key, each in part.starts.items()}
     order = {state.id: at for at, state in enumerate(_shown(compiled))}
     states = [
-        _record(compiled, state, outcomes, places, numbers, resting=state.id in rest)
+        _record(
+            compiled,
+            state,
+            outcomes,
+            places,
+            numbers,
+            start=starts.get(state.id),
+            resting=state.id in rest,
+        )
         for state in _shown(compiled)
     ]
     if not trial:
@@ -791,6 +962,7 @@ def _record(
     places: Mapping[str, tuple[str, int]],
     numbers: Mapping[str, int],
     *,
+    start: str | None,
     resting: bool,
 ) -> StateRecord:
     outcome = outcomes.get(state.id) or Outcome(
@@ -805,6 +977,7 @@ def _record(
         off=[at for at, key in enumerate(keys) if not state.settings[key]],
         overlays=list(state.overlays),
         claim=state.claim,
+        start=start,
         rest=resting,
         map=None if place is None else (numbers[place[0]], place[1]),
     )
@@ -856,17 +1029,88 @@ def _mesh_check(
     )
 
 
-def results_of(
-    outcomes: Sequence[tuple[State, MemberResult]], *, store: Store
-) -> dict[str, Outcome]:
+def results_of(outcomes: Sequence[Ended], *, store: Store) -> dict[str, Outcome]:
     """Return what each state gave, without its maps, to compare with an index."""
     _failures(outcomes)
     return {
         state.id: _solved_outcome(reopen(Path(str(member.directory)), store=store))
         if member.status == "ok"
         else _refused(member)
-        for state, member in outcomes
+        for state, member, _ in outcomes
     }
+
+
+@dataclass(frozen=True)
+class Confirmation:
+    """What solving a few of an index's states again showed.
+
+    Parameters
+    ----------
+    states
+        How many were solved.
+    seconds
+        The solver's time in all.
+    changes
+        Each change that makes a new computation worth it; empty where the data still stand.
+    """
+
+    states: int
+    seconds: float
+    changes: list[str]
+
+
+def confirmation(
+    index: Index,
+    compiled: Compiled,
+    files: Prepared,
+    folder: Path,
+    *,
+    session: Session,
+    workers: int,
+) -> Confirmation:
+    """Solve the study's ``confirm:`` states again on the pinned files and compare them.
+
+    The equations, their controls and the correction parameters are compared too, with no solve.
+    """
+    files.verify()
+    job = compiled.jobs()[0]
+    case = files.case(compiled.base, job)
+    chosen = {state.id for state in compiled.chosen(compiled.study.confirm)}
+    sweeps = _as_solved(index, compiled, chosen, f"{index.study}-confirm", case)
+    outcomes = solved(
+        compiled, sweeps, folder, base=case, session=session, workers=workers, retries=0
+    )
+    results = results_of(
+        [each for each in outcomes if each.state.id in chosen], store=session.store
+    )
+    return Confirmation(
+        states=len(results),
+        seconds=math.fsum(each.member.seconds for each in outcomes),
+        changes=[*program_changes(index, compiled), *compared(index, results)],
+    )
+
+
+def _as_solved(
+    index: Index, compiled: Compiled, chosen: Iterable[str], name: str, base: CaseDocument
+) -> tuple[StudySweep, ...]:
+    # The chosen states and those on the way to them, each from the start that the index names, so
+    # that a difference is the program's and not another path's.
+    records = {state.id: state for state in index.states}
+    states = {state.id: state for state in compiled.states}
+    wanted: dict[str, State] = {}
+    left = [each for each in chosen if each in states]
+    while left:
+        each = left.pop()
+        if each not in wanted:
+            wanted[each] = states[each]
+            start = records[each].start if each in records else None
+            left += [start] if start in states else []
+    parents = {
+        each: start
+        for each in wanted
+        if each in records and (start := records[each].start) is not None and start in wanted
+    }
+    return (compiled.listed_sweep(list(wanted.values()), name, base=base, parents=parents),)
 
 
 def computed_now(study: Study, repository: Path, *, date: str, run: str | None = None) -> Computed:
