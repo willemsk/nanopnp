@@ -7,7 +7,8 @@ back as a `WORKER`. Items 23 and 24 are left.
 
 - `0e15c1d` docs: the explainers' two pages and their section (item 20);
 - `ddc587c` docs: how an explainer is added, kept true and confirmed (item 22);
-- docs: the author's ruling on a second press (RUL-0.1127-22).
+- `8d25480` docs: the author's ruling on a second press (RUL-0.1127-22);
+- docs: the pages agree with part 4's review (what *Classical* keeps, the label's words).
 
 **Measured.** The strict build of the documentation passes. The pages were looked at with their maps in light and dark at
 1440 px, at 390 px, and without a script: no page error, no failed request and no sideways scroll, and each of the eight
@@ -17,7 +18,9 @@ trial's. Item 23 ends that, and until then this part's pull request must stay a 
 
 **Decided.** The plan holds it under *As built (item 20)* and after it. In part 4's files, for item 20 alone:
 `docs/javascripts/explainers/study.mjs` leads a link of the prose to the top of the figure in place of its foot, and
-`explainers.css` keeps that clear of the site's bar. Nothing in `src/nanopnp/validation/` changed.
+`explainers.css` keeps that clear of the site's bar. Part 4's fix `c1a55df` moves `read();` a line below that one, so
+keep both changes where a rebase asks. The label stands in two languages, `label.mjs` and `label` of
+`explainer_pages.py`: change both or neither. Nothing in `src/nanopnp/validation/` changed.
 
 **Not done, for the main session.** `CLAUDE.md`, *Rules by path*, lists the pages that `user-docs.md` governs and lacks
 `docs/explore/**`. The rule file and its checker have it.

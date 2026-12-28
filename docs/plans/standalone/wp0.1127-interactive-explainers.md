@@ -967,7 +967,7 @@ As built (items 16 to 18), with what the plan left open:
   their static figures, a prose that says on which side the voltage is applied, what *cis* and *trans* are, that the salt is
   NaCl and which way a negative current flows, `docs/explore/**` in `.claude/scripts/user_docs_lint.py` and `.claude/rules/user-docs.md`, and
   the amended §8.1 (D1, D7); done when `uv run just docs` passes. **Executor:** main
-- [ ] 21. British spelling, links and alt texts across `docs/explore/`, by the workflow of
+- [x] 21. British spelling, links and alt texts across `docs/explore/`, by the workflow of
   `.claude/skills/np-docs-audit/SKILL.md`; done when `.claude/scripts/user_docs_lint.py` and
   `uv run .claude/scripts/links.py --anchors` pass. **Executor:** `general-purpose` on Haiku
 - [x] 22. `docs/project/contributing.md` on adding an explainer, `docs/design/figures.md` on the interactive parts, the

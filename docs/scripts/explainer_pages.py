@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import parse_qsl
 
+from nanopnp.core.errors import listed
 from nanopnp.validation.explainer_index import Index, StateRecord
 
 START = "<!-- explainer:start (uv run docs/scripts/explainers.py pages) -->"
@@ -126,6 +127,28 @@ def table(index: Index) -> Table:
     )
 
 
+def _checked(index: Index) -> str:
+    """Return at how many states the second mesh was compared, and where, unless at every point."""
+    other = index.mesh_check.states
+    solved = [
+        state
+        for state in index.states
+        if state.current_A is not None
+        and state.driven
+        and state.id in other
+        and other[state.id].current_A is not None
+    ]
+    count = "one state" if len(solved) == 1 else f"{len(solved)} states"
+    points = list(dict.fromkeys(state.point for state in solved))
+    if len(points) == len(index.points):
+        return f"in the {count} checked"
+    at = [
+        " at ".join(valued(path, value) for path, value in index.points[point].at.items())
+        for point in points
+    ]
+    return f"in the {count} checked, {listed(at)}"
+
+
 def label(index: Index) -> str:
     """Return what the numbers are worth, in the words of ``label.mjs`` beside the figure."""
     moved = index.mesh_check.moved
@@ -137,7 +160,8 @@ def label(index: Index) -> str:
             if moved < 0.0005
             else f"up to {number(moved * 100, 2 if moved < 0.01 else 1)}"
         )
-        finer = f"On {index.pins.check.elements:,} triangles the current moves by {size}%."
+        finer = f"On {index.pins.check.elements:,} triangles the current moves by {size}% "
+        finer += f"{_checked(index)}."
     version = index.computed.version.partition("+")[0]
     when = f"Computed with nanopnp {version}"
     if index.confirmed is not None:

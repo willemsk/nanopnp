@@ -508,6 +508,17 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
     page = f"Before.\n\n{pages.START}\nan earlier table\n{pages.END}\n\nAfter.\n"
     assert pages.written(page, index) == f"Before.\n\n{shown}\n\nAfter.\n"
     assert pages.written("A page with no place for it.\n", index) is None
+    # The label says at which points the second mesh was compared, unless it was at every one.
+    assert pages.label(index).count("% in the 4 states checked.") == 1
+    check = index.mesh_check
+    one = index.model_copy(
+        update={
+            "mesh_check": check.model_copy(
+                update={"states": {key: check.states[key] for key in (index.full(0).id,)}}
+            )
+        }
+    )
+    assert "in the one state checked, 100 mV." in pages.label(one)
     # A link that names no state would open the full model under another's description.
     links = [
         "?small.off=migration",
