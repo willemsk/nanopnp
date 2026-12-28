@@ -27,5 +27,5 @@ boundary_conditions: {bias_V: -0.15, ground: cis}
 physics: {model: epnp-ns, solid_permittivities: {protein: 20.0, membrane: 3.2}}
 numerics:
   continuation: none
-  mesh: {size_scale: 4.0}
+  mesh: {size_scale: 4.0, wall_h_nm: 0.025}
 outputs: [current, transport_numbers]

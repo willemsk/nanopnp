@@ -16,10 +16,13 @@ switches:
   - {term: Advection}
 axes:
   - {path: boundary_conditions.bias_V, values: [-0.15, 0.15]}
-states:
-  - when: {physics.flow: false}
-    set: {numerics.log_variables: true}
-    why: Solved for the logarithm of each concentration, which by itself moves the current slightly on a coarse mesh.
+couplings:
+  - switch: electrolyte.corrections.mobility.wall
+    takes: [electrolyte.corrections.diffusivity.wall]
+    why: >-
+      Near the wall this factor slows the ions' drift by the share that its like slows their diffusion.
+      With the drift at full strength and the diffusion still slowed, the solver finds no result that
+      passes its checks, so the two go off together.
 claims:
   - when: {physics.migration: false}
     depends_on: [electrolyte.corrections.permittivity.concentration]
@@ -28,7 +31,7 @@ claims:
 budget: 600
 confirm: [presets, each switch off]
 presets: {full: all, classical: {corrections: none}}
-mesh_check: {set: {numerics.mesh.size_scale: 1.0}, of: [presets, each switch off]}
+mesh_check: {set: {numerics.mesh.size_scale: 1.0, numerics.mesh.wall_h_nm: auto}, of: [presets, each switch off]}
 fields: [concentrations, potential, velocity]
 grid: {step_nm: 0.15, r_max_nm: 6.0, z_nm: [-4.0, 14.0]}
 page: [equations, currents, shares, maps]

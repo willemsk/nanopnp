@@ -207,8 +207,6 @@ class StateRecord(Outcome):
         The index of its point of the axes.
     off
         The switches that are off, by their number.
-    overlays
-        The entries of the study's ``states:`` laid over it, by number.
     claim
         The claim whose group it stands for, by number.
     start
@@ -223,7 +221,6 @@ class StateRecord(Outcome):
     id: str
     point: int
     off: list[int]
-    overlays: list[int] = Field(default_factory=list)
     claim: int | None = None
     start: str | None = None
     rest: bool = False
@@ -299,11 +296,14 @@ class ClaimRecord(_Strict):
     largest: float
 
 
-class OverlayRecord(_Strict):
-    """What the study lays over some states, and why."""
+class CouplingRecord(_Strict):
+    """A switch that takes those of ``takes`` off with it, all by their number, and why.
 
-    when: dict[str, bool]
-    set: dict[str, FieldValue]
+    Turning one of ``takes`` back on turns ``switch`` back on.
+    """
+
+    switch: int
+    takes: list[int]
     why: str
 
 
@@ -375,7 +375,8 @@ class Index(_Common):
 
     ``combinations`` gives, for each point of the axes, the number of the state of each
     combination of the switches; bit ``k`` of a combination's number is set where the ``k``-th
-    switch is off.
+    switch is off. A combination that ``couplings`` does not admit points at the state of the one
+    that they turn it into.
     """
 
     schema_: Literal["nanopnp/explainer-index/v0.1"] = Field(alias="schema")
@@ -393,7 +394,7 @@ class Index(_Common):
     axes: list[list[dict[str, FieldValue]]]
     points: list[PointRecord]
     presets: dict[str, int]
-    overlays: list[OverlayRecord]
+    couplings: list[CouplingRecord]
     claims: list[ClaimRecord]
     archives: list[FilePin]
     files: list[MapFile]
@@ -409,9 +410,14 @@ class Index(_Common):
             for numbers in self.combinations
         ):
             raise ValueError("The table of combinations does not match the states.")
+        named = {key for each in self.couplings for key in (each.switch, *each.takes)}
+        if not named <= set(range(len(self.switches))):
+            raise ValueError("A coupling names a switch that the index does not hold.")
         for point, numbers in enumerate(self.combinations):
             if any(self.states[each].point != point for each in numbers):
                 raise ValueError("A combination points at a state of another point of the axes.")
+            if any(numbers[each] != numbers[self.coupled(each)] for each in range(count)):
+                raise ValueError("A combination points at another state than its couplings give.")
         archives = {each.sha256 for each in self.archives}
         if any(each.archive not in archives for each in self.files):
             raise ValueError("A file of maps names an archive that the index does not hold.")
@@ -423,6 +429,18 @@ class Index(_Common):
                 if not 0 <= file < len(self.files) or self.files[file].states[place] != state.id:
                     raise ValueError(f"The maps named for the state {state.id} are another's.")
         return self
+
+    def coupled(self, combination: int) -> int:
+        """Return a combination's number with every switch off that its couplings turn off."""
+        found = combination
+        while True:
+            more = found
+            for each in self.couplings:
+                if found >> each.switch & 1:
+                    more |= sum(1 << key for key in set(each.takes))
+            if more == found:
+                return found
+            found = more
 
     def full(self, point: int) -> StateRecord:
         """Return the state of a point with every switch on."""

@@ -70,10 +70,18 @@ class TermSwitch(_Strict):
 
 
 class StudyAxis(_Strict):
-    """One axis of the study: the values of one case path, or a list of assignments."""
+    """One axis of the study: the values of one case path, or a list of assignments.
+
+    Parameters
+    ----------
+    start
+        The value that is solved first and from which the others are reached; None takes the
+        value of least magnitude, such as a bias of zero.
+    """
 
     path: str | None = None
     values: list[FieldValue] | None = Field(default=None, min_length=1)
+    start: FieldValue = None
     assignments: list[dict[str, FieldValue]] | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
@@ -82,6 +90,8 @@ class StudyAxis(_Strict):
             (self.values is None) == (self.assignments is None)
         ):
             raise ValueError("An axis gives path: with values:, or assignments: alone.")
+        if self.start is not None and self.start not in (self.values or ()):
+            raise ValueError(f"The axis starts at {self.start}, which is none of its values.")
         return self
 
     def points(self) -> tuple[Mapping[str, FieldValue], ...]:
@@ -90,12 +100,22 @@ class StudyAxis(_Strict):
             return tuple(self.assignments)
         return tuple({str(self.path): value} for value in self.values or ())
 
+    def first(self) -> int:
+        """Return the index of the point that is solved first."""
+        if self.start is not None and self.values is not None:
+            return self.values.index(self.start)
+        return _nearest(self.points())
 
-class Overlay(_Strict):
-    """What is laid over the case for the states that have the switches of ``when`` so."""
 
-    when: dict[str, bool] = Field(min_length=1)
-    set: dict[str, FieldValue] = Field(min_length=1)
+class Coupling(_Strict):
+    """A switch that takes others off with it, and why.
+
+    Turning ``switch`` off turns each of ``takes`` off, and turning one of those back on turns
+    ``switch`` back on, so no state has ``switch`` off and one of ``takes`` on.
+    """
+
+    switch: str
+    takes: list[str] = Field(min_length=1)
     why: str = Field(min_length=1)
 
 
@@ -112,7 +132,7 @@ class Preset(_Strict):
     """A named setting of the switches: every one on, except those it names."""
 
     corrections: Literal["none"] | None = None
-    off: list[str] = Field(default_factory=list)
+    without: list[str] = Field(default_factory=list)
 
 
 class MeshCheck(_Strict):
@@ -183,7 +203,7 @@ class Study(_Strict):
     base: Path
     switches: list[str | TermSwitch] = Field(default_factory=list, max_length=14)
     axes: list[StudyAxis] = Field(default_factory=list)
-    states: list[Overlay] = Field(default_factory=list)
+    couplings: list[Coupling] = Field(default_factory=list)
     claims: list[Claim] = Field(default_factory=list)
     budget: int = Field(ge=1)
     confirm: list[Group | dict[str, FieldValue]] = Field(min_length=1)
@@ -220,6 +240,16 @@ class Study(_Strict):
         """The case paths the study switches."""
         return tuple(each for each in self.switches if isinstance(each, str))
 
+    def closed(self, off: Collection[str]) -> frozenset[str]:
+        """Return the switches that are off where those of ``off`` are, by the couplings."""
+        found = set(off)
+        while (
+            more := {key for each in self.couplings if each.switch in found for key in each.takes}
+            - found
+        ):
+            found |= more
+        return frozenset(found)
+
     def base_path(self) -> Path:
         """Return the base case's file."""
         return (self._source.parent / self.base).resolve()
@@ -231,22 +261,24 @@ class Study(_Strict):
         if twice:
             raise ValueError(f"The study names the switch {listed(twice)} more than once.")
         named = {
-            "states": [key for each in self.states for key in each.when],
+            "couplings": [key for each in self.couplings for key in (each.switch, *each.takes)],
             "claims": [key for each in self.claims for key in (*each.when, *each.depends_on)],
             "presets": [
                 key
                 for each in self.presets.values()
                 if isinstance(each, Preset)
-                for key in each.off
+                for key in each.without
             ],
         }
         for where, used in named.items():
             unknown = sorted(set(used) - set(keys))
             if unknown:
                 raise ValueError(f"{where} names {listed(unknown)}, which is no switch of it.")
+        itself = sorted(each.switch for each in self.couplings if each.switch in each.takes)
+        if itself:
+            raise ValueError(f"The switch {listed(itself)} takes itself off in couplings.")
         varied = {path for axis in self.axes for point in axis.points() for path in point}
-        laid = {path for each in self.states for path in each.set}
-        both = sorted((varied & {*keys, TERMS_PATH}) | (laid & {*varied, *keys, TERMS_PATH}))
+        both = sorted(varied & {*keys, TERMS_PATH})
         if both:
             raise ValueError(f"The study sets {listed(both)} in two places.")
         return self
@@ -319,8 +351,6 @@ class State:
         Each switch on or off. One that changes nothing here is as the base case has it.
     assignments
         What is laid over the base case, by path.
-    overlays
-        The indices of the entries of ``states:`` that are laid over it.
     claim
         The index of the claim whose group it stands for or samples.
     sample
@@ -333,7 +363,6 @@ class State:
     point: int
     settings: Settings
     assignments: Mapping[str, FieldValue]
-    overlays: tuple[int, ...] = ()
     claim: int | None = None
     sample: bool = False
     refused: str = ""
@@ -409,7 +438,8 @@ class Compiled:
         Every distinct state, in the order of the points.
     combinations
         For each point, the index in ``states`` of each combination of the switches. Bit ``k`` of
-        a combination's number is set where the ``k``-th switch is off.
+        a combination's number is set where the ``k``-th switch is off. A combination that the
+        couplings do not admit has the state of the one that they turn it into.
     """
 
     study: Study
@@ -436,10 +466,11 @@ class Compiled:
         for name, preset in self.study.presets.items():
             off: set[str] = set()
             if isinstance(preset, Preset):
-                off |= set(preset.off)
+                off |= set(preset.without)
                 if preset.corrections == "none":
                     off |= {key for key in self.study.keys if key.startswith(_CORRECTIONS)}
-            found[name] = tuple(key for key in self.study.keys if key in off)
+            closed = self.study.closed(off)
+            found[name] = tuple(key for key in self.study.keys if key in closed)
         return found
 
     def jobs(self) -> tuple[Job, ...]:
@@ -503,7 +534,7 @@ class Compiled:
         """Return the sweeps that solve a job's states, in the order in which they run.
 
         Whether a solve converges depends on where it starts. A group's first state is therefore
-        reached along the study's first axis from its easiest point, in a sweep that solves
+        reached along the study's first axis from the point where it starts, in a sweep that solves
         states of other jobs on its way.
 
         Parameters
@@ -535,18 +566,18 @@ class Compiled:
         return tuple(made)
 
     def _approach(self, held: Sequence[State], at: int) -> list[State]:
-        # The group's first state at each point of the first axis from the easiest to this one.
+        # The group's first state at each point of the first axis from where it starts to this one.
         if not self.study.axes:
             return []
         inner = 0
         for axis in self.study.axes[1:]:
-            inner = inner * len(axis.points()) + _nearest(axis.points())
+            inner = inner * len(axis.points()) + axis.first()
         first = min(held, key=lambda state: sum(not on for on in state.settings.values()))
         off = [key for key, on in first.settings.items() if not on]
-        easiest = _nearest(self.study.axes[0].points())
-        step = 1 if at >= easiest else -1
+        begin = self.study.axes[0].first()
+        step = 1 if at >= begin else -1
         found = [
-            self.at(place * self._slow + inner, off) for place in range(easiest, at + step, step)
+            self.at(place * self._slow + inner, off) for place in range(begin, at + step, step)
         ]
         return [] if any(state.refused for state in found) else found
 
@@ -590,8 +621,9 @@ class Compiled:
     ) -> StudySweep | None:
         """Return a sweep that solves refused states again, each from a solved one beside it.
 
-        The start is a state at the same point that differs in one switch; a state without one
-        that is untried is left out. None where no state is left.
+        The start is a state at the same point that differs in one switch, or else the like of the
+        refused one at the next point of an axis. A state without one that is untried is left out.
+        None where no state is left.
 
         Parameters
         ----------
@@ -603,25 +635,53 @@ class Compiled:
         parents: dict[str, str] = {}
         again: list[State] = []
         for state in refused:
-            for start in solved:
-                if (
-                    start.point == state.point
-                    and self._outer_of(start) == self._outer_of(state)
-                    and sum(start.settings[key] != on for key, on in state.settings.items()) == 1
-                    and (state.id, start.id) not in tried
-                ):
-                    starts[start.id] = start
-                    parents[state.id] = start.id
-                    again.append(state)
-                    break
+            beside = [each for each in solved if self._one_switch_apart(state, each)]
+            beside += [each for each in solved if self._one_point_apart(state, each)]
+            start = next((each for each in beside if (state.id, each.id) not in tried), None)
+            if start is not None:
+                starts[start.id] = start
+                parents[state.id] = start.id
+                again.append(state)
         if not again:
             return None
         document = self.base if base is None else base
         return self.listed_sweep([*starts.values(), *again], name, base=document, parents=parents)
 
+    def _one_switch_apart(self, one: State, other: State) -> bool:
+        return (
+            one.point == other.point
+            and self._outer_of(one) == self._outer_of(other)
+            and sum(other.settings[key] != on for key, on in one.settings.items()) == 1
+        )
+
+    def _one_point_apart(self, one: State, other: State) -> bool:
+        if one.settings != other.settings:
+            return False
+        apart, here, there = 0, one.point, other.point
+        for axis in reversed(self.study.axes):
+            here, at = divmod(here, len(axis.points()))
+            there, to = divmod(there, len(axis.points()))
+            apart += abs(at - to)
+        return apart == 1
+
     def _outer_of(self, state: State) -> Hashable:
-        live = tuple((key, state.settings[key]) for key in self.study.keys if key in self._outer)
-        return live, state.overlays
+        return tuple((key, state.settings[key]) for key in self.study.keys if key in self._outer)
+
+    def _together(self) -> list[tuple[str, ...]]:
+        # The paths that each axis of the switches sets. The terms share one path, and coupled
+        # switches one axis, because a product of theirs would hold the states that none reaches.
+        groups = [{path} for path in (*self.study.paths, TERMS_PATH)]
+        for each in self.study.couplings:
+            tied = {
+                TERMS_PATH if key in self.study.terms else key for key in (each.switch, *each.takes)
+            }
+            joined = tied.union(*(group for group in groups if group & tied))
+            groups = [group for group in groups if not group & tied] + [joined]
+        order = (*self.study.paths, TERMS_PATH)
+        return sorted(
+            (tuple(sorted(group, key=order.index)) for group in groups),
+            key=lambda paths: order.index(paths[0]),
+        )
 
     def _made(
         self, held: Sequence[State], name: str, base: CaseDocument, axes: Sequence[Axis]
@@ -656,26 +716,19 @@ class Compiled:
                 Axis(
                     name=axis.path or f"axis-{number}",
                     assignments=[dict(each) for each in points],
-                    origin=_nearest(points),
+                    origin=axis.first(),
                 )
             )
-        terms: dict[Hashable, dict[str, FieldValue]] = {}
-        free: dict[str, dict[Hashable, dict[str, FieldValue]]] = {}
-        for state in held:
-            for key in self.study.paths:
-                if key in state.assignments:
-                    entry = {key: state.assignments[key]}
-                    free.setdefault(key, {}).setdefault(_key(entry), entry)
-            if TERMS_PATH in state.assignments:
-                entry = {TERMS_PATH: state.assignments[TERMS_PATH]}
-                terms.setdefault(_key(entry), entry)
-        if terms:
-            free[TERMS_PATH] = terms
-        axes += [
-            Axis(name=path, assignments=list(entries.values()))
-            for path, entries in free.items()
-            if len(entries) > 1
-        ]
+        for paths in self._together():
+            entries: dict[Hashable, dict[str, FieldValue]] = {}
+            for state in held:
+                entry = {
+                    path: state.assignments[path] for path in paths if path in state.assignments
+                }
+                if entry:
+                    entries.setdefault(_key(entry), entry)
+            if len(entries) > 1:
+                axes.append(Axis(name=paths[0], assignments=list(entries.values())))
         if math.prod(len(axis.points()) for axis in axes) != len(held):
             # A state of the product is refused before a solve, so the rest are listed.
             return self.listed_sweep(held, name, base=base)
@@ -840,14 +893,13 @@ def _matches(when: Settings, settings: Settings) -> bool:
 
 def _outer_switches(study: Study, points: Iterable[_Point]) -> frozenset[str]:
     # The switches that a sweep holds at one setting: those no warm start crosses, those that
-    # change what is laid over a state or claimed of it, and those that another one depends on.
+    # change what is claimed of a state, and those that another one depends on.
     keys = set(study.keys)
     outer = {
         key
         for key in keys
         if any(key == entry or key.startswith(f"{entry}.") for entry in WARM_START_BARRIERS)
     }
-    outer |= {key for overlay in study.states for key in overlay.when}
     outer |= {key for claim in study.claims for key in claim.when}
     for point in points:
         for mark in point.marks.values():
@@ -928,7 +980,7 @@ def _states_at(point: _Point, first: int) -> tuple[list[State], tuple[int, ...]]
 
     numbers: list[int] = []
     for number in range(1 << len(study.keys)):
-        off = [key for bit, key in enumerate(study.keys) if number >> bit & 1]
+        off = study.closed([key for bit, key in enumerate(study.keys) if number >> bit & 1])
         settings, live = point.folded(off)
         claim = next(
             (at for at, each in enumerate(study.claims) if _matches(each.when, settings)), None
@@ -956,18 +1008,12 @@ def _states_at(point: _Point, first: int) -> tuple[list[State], tuple[int, ...]]
 def _state(
     point: _Point, settings: dict[str, bool], live: Collection[str], claim: int | None
 ) -> State:
-    overlays = tuple(
-        at for at, each in enumerate(point.study.states) if _matches(each.when, settings)
-    )
     assignments = point.assignments(settings, live)
-    for at in overlays:
-        assignments |= point.study.states[at].set
     return State(
         id=short(str(_key(assignments))),
         point=point.index,
         settings=settings,
         assignments=assignments,
-        overlays=overlays,
         claim=claim,
         refused=point.refusal(assignments),
     )
