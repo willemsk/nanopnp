@@ -1,11 +1,26 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: part 4 built, 28 December 2026; part 5 is being built.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+**Status: delivered, 28 December 2026.**
+
+The documentation gains *Explore*: *The equations at work*, whose reader switches eleven parts of the model at two
+voltages, and *Voltage and salt*, with 52 states. Both read one pinned set of real solves of ClyA. It discharges VER-130
+to VER-133, and FR-23 to FR-25, FR-40, QR-04, QR-12, QR-13 and QR-15 in part.
+
+Live constraints for later packages: `physics.migration` is a switch and *Migration* a term of its own, under
+`nanopnp/case/v0.10`. No equation, term or switch is named in the viewer or the exporter; a page is a study file, a
+Markdown page and data. An edit of `docs/explainers/*.yaml` needs a new computation, which only a person starts. Every
+phase's close runs `uv run just explainer-confirm`. A computed number stands only between a page's two marks.
+
+Evidence: *Measured in the computation* below, the [reviews](../../code_reviews/wp0.1127-5.md) of each part, and the
+[note on the data's life](../../../knowledge/07-software-stack/the-life-of-the-explainers-data.md). Open:
+[REV-0.1127-1](../../project/review/REV-0.1127-1.md) and [REV-0.1127-2](../../project/review/REV-0.1127-2.md). Next:
+`/np-ship wp 0.1127`, and the author's merge.
+
+**How it was planned.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
 decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
 same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
-WP8.18's composed models, WP8.24's section currents and the figure style of [figures.md](../../design/figures.md). Next:
-`/np-implement wp 0.1127` builds on at the first item without a tick.
+WP8.18's composed models, WP8.24's section currents and the figure style of [figures.md](../../design/figures.md).
 
 This plan has no phase plan above it: the author's request and rulings set its scope
 ([RUL-0.1127-1 to RUL-0.1127-22](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
@@ -18,13 +33,14 @@ term or a correction factor to switch it off or on, and the current, each flux's
 and water follow from real solves of ClyA. The second moves the voltage and the salt. A new term or model needs no new
 page code. Electric drift becomes a switch in the program, on by default. Diffusion is shown as fixed, with the reason.
 
-**Cost.** About four sessions, 17 to 32 agent hours, and one touch, the merge. The main session
-starts the computation, by your leave: three to seven hours of free machine time, giving about 15 MB under the version
-that computed it. A check at each phase's end says whether a new one is needed.
+**Cost.** Two sessions and 8.3 agent hours before the last stretch and its review, against the 17 to 32 planned. The
+computation took 68 minutes on free machines, 2.9 hours of machine time, and gave 6.5 MB of maps. A check at each phase's
+end, of some eight minutes, says whether a new one is needed.
 
 **What could go wrong.** Readers may take coarse-mesh numbers as predictions; a fixed label and a mesh check guard
-against that. The pinned results may lag behind the program; the label shows it. A few combinations fail a check, and the
-page says so; no single click does. Every case file's own identity moves once, and no stored number does.
+against that, and the finer mesh moves no checked current by as much as 0.1%. The pinned results may lag behind the
+program; the label shows it. About one combination in fifty fails a check, and the page says so; no single click does.
+Every case file's own identity moves once, and no stored number does.
 
 **Your call.** None beyond the merge. Your answers of 28 December are built, and you can change the plan's other choices
 until then.
@@ -368,6 +384,52 @@ solve. The two still refused have both the steric flux and the mobility's salt f
   term it is at most 4.7 × 10⁻⁵. Relative to the largest species current it is at most 2.6 × 10⁻⁴ at ±150 mV and 0.15 M or
   more, and 9.0 × 10⁻⁴ at 0.05 M; but 1.1 × 10⁻³ at 0.15 M and +25 mV, up to 3.3 × 10⁻³ at 0.05 M in seven of the voltages
   from −50 to +125 mV, and of the order of one at 0 mV.
+
+### Measured in the computation
+
+Run 52245171592 on `cca9f39`, 28 December 2026: the pinned mesh of 7,988 triangles, `epnp-ns` with `willems2020_nacl`,
+unstabilised, `continuation: none`. The default mesh has 44,989 triangles.
+
+| | −150 mV | +150 mV |
+|---|---|---|
+| *The equations at work*: distinct states, solved, refused, not converged | 434, 416, 18, 0 | 434, 416, 18, 0 |
+| Full model; *Classical* | −274.267; −460.611 pA | 101.135; 119.523 pA |
+| Combinations that a reader can reach, and those without a result | 1,536, 32 | 1,536, 32 |
+
+| Turned off alone | −150 mV | Change; on the default mesh | +150 mV | Change; on the default mesh |
+|---|---|---|---|---|
+| Migration | 0 | −100%; −100% | 0 | −100%; −100% |
+| Diffusivity, salt | −271.472 pA | −1.02%; −1.02% | 103.941 pA | +2.77%; +2.78% |
+| Diffusivity, wall | −297.033 pA | +8.30%; +8.28% | 97.410 pA | −3.68%; −3.67% |
+| Mobility, salt | −380.579 pA | +38.76%; +38.78% | 108.969 pA | +7.75%; +7.74% |
+| Mobility, wall, with the diffusivity's | −306.537 pA | +11.77%; +11.76% | 106.165 pA | +4.97%; +4.96% |
+| Permittivity, salt | −273.263 pA | −0.37%; −0.37% | 100.818 pA | −0.31%; −0.31% |
+| Viscosity, salt | −274.350 pA | +0.03%; +0.03% | 101.133 pA | under 0.01%, both |
+| Viscosity, wall | −275.625 pA | +0.50%; +0.50% | 101.044 pA | −0.09%; −0.09% |
+| Steric flux | −293.454 pA | +7.00%; +6.99% | 103.756 pA | +2.59%; +2.59% |
+| Momentum, and advection alike | −271.814 pA | −0.89%; −0.90% | 101.425 pA | +0.29%; +0.29% |
+
+- **Every single click solves** at both voltages, and so do all 52 states of *Voltage and salt*. At each salt the current
+  rises with every step of the voltage. At 0 mV it is 0.007 to 0.094 pA, where the page shows 0.0.
+- **The mesh check (Q6).** The default mesh solves all 26 states of the first page and both of the second. It moves a
+  state's own current by at most 0.054% (*Classical* at +150 mV) and a single click's by 0.045%, and keeps the order of
+  the switches at both voltages. So Q6 is not called on.
+- **What is refused.** Each refused state lacks the steric flux and the mobility's salt factor, but most states without
+  both solve: 90 of 108 at each voltage. At −150 mV the 18 are those that keep the salt factors of the diffusivity and
+  the permittivity, and have the two wall factors both on or both off. They fail the packing gate at one place, r = 2.107
+  and z = 0.393 nm, at 1.043 to 1.091. At +150 mV the 18 have both wall factors off and keep the diffusivity's salt
+  factor. Their two current routes differ by 0.12% without the permittivity's salt factor and by 0.32% with it, against
+  the limit of 0.1%. That gate names no place.
+- **The claim** holds in all 16 samples, to 3.5 × 10⁻¹⁵.
+- **The two pages agree** on the full model at 0.15 M and ±150 mV in all six digits that an index keeps, for the
+  current and each of its terms.
+- **Another machine moves nothing.** The trial's 80 states that this run repeats, solved in the session's container, have
+  the same six digits. `uv run just explainer-confirm`, whose notice stood because the exporter and the marked equations had
+  changed since `cca9f39`, solved 30 states again there: the same digits, nothing worth a refresh, in under 8 minutes
+  (1,113 s of solver time with the 36 states on the way).
+- **Time on the hosted runner:** 33 and 26 minutes to solve a voltage and 10 to export it, 65 for the first page's mesh
+  check, 13 for the second's, and 3 to 4 for each salt. The jobs come to 2.9 hours together.
+- **Size:** 6.5 MB of maps in six archives, 6.9 MB of pinned files, and 0.84 MB for the two indexes.
 
 ### Eleven switches
 
@@ -800,6 +862,9 @@ set and for the main session: no helper, reviewer or test starts the job, and a 
    > **Outcome — started.** Run 52245171592, dispatched on 28 December 2026 on
    > `cca9f39bc958535094c702737f1329b77ddadeac`. Item 23 takes it in. Until then no file that the study's digest covers
    > (`docs/explainers/*.yaml`) may change, because `take` would refuse the run.
+   >
+   > **Outcome — taken in.** All eight jobs ended green after 68 minutes, and item 23 committed both indexes
+   > (*Measured in the computation*). A change of a word in `docs/explainers/*.yaml` still needs a new computation.
 2. Parts 4 and 5 are built meanwhile on the trial's index (Q3), and nothing waits before item 23.
 3. The main session sees that the run has finished, with every job green. Item 23 takes it in. If a later fix changed what the solver's tree covers,
    the exporter included, `explainer-confirm` says whether the data still stand, and only if not is
@@ -975,12 +1040,12 @@ As built (items 16 to 18), with what the plan left open:
   clause that holds each ruling by then, the knowledge notes on currents by term, on why diffusion is fixed and on the
   data's life, and the changelog note, which names the list of terms that changed, the identifiers and the line that a
   package's own model adds; done when `uv run just docs` passes. **Executor:** main
-- [ ] 23. Take in the computation with `uv run just explainer-data <run>`, commit both indexes and draw the
+- [x] 23. Take in the computation with `uv run just explainer-data <run>`, commit both indexes and draw the
   static figures again (D5, D15); done when `explainers.py check` passes, `tests/tier1/validation/test_explainers.py`
   passes with its `ci` test, a site built after `fetch` shows both pages with their maps, and
   `uv run just explainer-confirm`, run once in the session's container, finds nothing worth a refresh. **Executor:**
   main
-- [ ] 24. Close part 5, the top of the stack; done when it lands and its pull request is open. **Executor:** main
+- [x] 24. Close part 5, the top of the stack; done when it lands and its pull request is open. **Executor:** main
 
 **The trial's index (item 20).** Item 5's stored states are on the old wall, and those without the flow use logarithmic
 variables, so none of them fits the pinned mesh or the study, and `joined` refuses a part solved on another mesh. The
@@ -1013,6 +1078,17 @@ As built (item 22): the static figures are drawn for each index that is there, s
 only the study's file, the page and the data. A phase's close confirms the data in step 3 of `phase.md`, and `--record`
 writes the version into the indexes and the pages. `docs/design/kernel.md` gains the row of `density_continuity`, which
 its table of switches had missed since WP7.09.
+
+As built (item 23), with what the data showed:
+
+- **The label's bound** is rounded up, and says "less than 0.1%" wherever the largest change is under that. Rounded to the
+  nearest it read "up to 0.05%" for 0.054%, and used "less than 0.1%" on the second page for 0.033%.
+- **The prose** says that the label names two meshes, the first a coarse one that every number comes from. It no longer
+  promises a place in the pore for each failed check, because half of the refusals have none, and its example of a check
+  is the packing limit, which is met here, in place of a negative concentration, which is not.
+- **The static figures** did not change, because the trial's numbers are the run's.
+- **The version against which the data were confirmed** is not written into the indexes. A phase's close does that with
+  `--record`, and until then each build prints the notice.
 
 ### Verification
 
@@ -1136,7 +1212,5 @@ The longest job takes one to one and three quarter hours, so a runner three time
 jobs come to about three to five hours, and `prepare` to a minute. Before the coupling and with the old wall, a voltage's
 586 states were estimated at 3.9 h of solver time, with 41% of a hard sample refused; now some 6% are.
 
-**Not known yet:** the job's time on a hosted
-runner, and how much a change of machine alone moves a current on the pinned mesh, which item 23 measures before
-`confirm`'s 1% is relied on. The In brief's three to seven hours are that table's sum and a runner that may be slower than this
-machine.
+**Measured since,** in item 23: the job's time on a hosted runner, and that a change of machine alone moves no current in
+the digits that an index keeps, so `confirm`'s 1% can be relied on (*Measured in the computation*).

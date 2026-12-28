@@ -23,7 +23,7 @@ More salt carries more current, and the two directions differ because the pore's
 
 <!-- explainer:start (uv run docs/scripts/explainers.py pages) -->
 
-**Illustration, not a prediction.** Solved on a mesh of 7,988 triangles. No other mesh has checked it yet. Computed with nanopnp 0.9.1.dev65. These are trial data, to be replaced before publication.
+**Illustration, not a prediction.** Solved on a mesh of 7,988 triangles. On 44,989 triangles the current moves by less than 0.1% in the 2 states checked, 0.15 M at −150 mV and 0.15 M at 150 mV. Computed with nanopnp 0.9.1.dev57.
 
 | Voltage | Current at 0.05 M | Current at 0.15 M | Current at 0.5 M | Current at 1 M |
 |---|---|---|---|---|
@@ -69,8 +69,9 @@ equations at work](equations.md) lets you switch each part of the model off.
 
 ## How far to trust the numbers
 
-They illustrate how the model works, and predict no measurement. They were solved on a coarse mesh.
-The second mesh that the note beside the current names is the one `nanopnp` makes by default.
+They illustrate how the model works, and predict no measurement. The note beside the current names
+two meshes. Every number comes from the first, a coarse one. The second is the finer mesh that
+`nanopnp` makes by default, and the note says how far it moves the current.
 
 To run a state yourself, open **Reproduce this state** under the figure. It gives the lines to
 change in the case file. [Example 07](../_generated/examples/07-pdb-to-charged-run.md) shows how to

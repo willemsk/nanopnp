@@ -1,54 +1,44 @@
 # WP0.1127 hand-off
 
-**Step.** Implement, part 5 of 5, the top of the stack. Items 20 and 22 are ticked, and Q17 is ruled. Item 21 is handed
-back as a `WORKER`. Items 23 and 24 are left.
+**Step.** Implement, part 5 of 5, the top of the stack: built. Items 23 and 24 are ticked. The ship is next.
 
-**Done,** on part 4's landed head `c044844`:
+**Done,** on `85cb304`:
 
-- `0e15c1d` docs: the explainers' two pages and their section (item 20);
-- `ddc587c` docs: how an explainer is added, kept true and confirmed (item 22);
-- `8d25480` docs: the author's ruling on a second press (RUL-0.1127-22);
-- docs: the pages agree with part 4's review (what *Classical* keeps, the label's words).
+- docs: the explainers' computed data, from the workflow's run (item 23);
+- docs: close part 5 (item 24): the plan's status and summary, its In brief, and this note.
 
-**Measured.** The strict build of the documentation passes. The pages were looked at with their maps in light and dark at
-1440 px, at 390 px, and without a script: no page error, no failed request and no sideways scroll, and each of the eight
-links of the prose opens the state that it names. `test_explainers.py`: 49 pass, and its `ci` test
-`test_ver132_no_index_of_a_ready_pull_request_is_a_trials` fails by design, because both committed indexes are the
-trial's. Item 23 ends that, and until then this part's pull request must stay a draft.
+**Measured.** The plan holds the numbers under *Measured in the computation*. Checks run on the last tree:
+`tests/tier1/validation/test_explainers.py` 51 passed with its `ci` test, `web/tests/explainers/` 43 passed, the static
+Tier 1 checks 38 passed, and `just docs-build` passed. 26 renders with the real maps, light and dark at 1440 and 390 px:
+no error of the pages' own and no sideways scroll; without a script both pages show their figure, label and table.
 
-**Decided.** The plan holds it under *As built (item 20)* and after it. In part 4's files, for item 20 alone:
-`docs/javascripts/explainers/study.mjs` leads a link of the prose to the top of the figure in place of its foot, and
-`explainers.css` keeps that clear of the site's bar. Part 4's fix `c1a55df` moves `read();` a line below that one, so
-keep both changes where a rebase asks. The label stands in two languages, `label.mjs` and `label` of
-`explainer_pages.py`: change both or neither. Nothing in `src/nanopnp/validation/` changed.
+**Decided,** under the delegation, all in the plan (*As built (item 23)*):
 
-**Not done, for the main session.** `CLAUDE.md`, *Rules by path*, lists the pages that `user-docs.md` governs and lacks
-`docs/explore/**`. The rule file and its checker have it.
+- The label's bound is rounded up, in `label.mjs` and `explainer_pages.py` alike.
+- The confirmed version is not written into the indexes; a phase's close does that. So each build prints the notice
+  "not confirmed since", which fails nothing.
 
-**For item 23:**
+**Left to the author,** in the pull request's text: `CLAUDE.md`, *Rules by path*, lists the pages that `user-docs.md`
+governs and lacks `docs/explore/**`. The rule file and its checker have it.
 
-1. `uv run just explainer-data 52245171592` writes both indexes and the label and table of both pages.
-2. `uv run docs/scripts/figures.py` draws the two static figures from them. Look at both: a refused state reads
-   "no result", which the trial never showed.
-3. `uv run docs/scripts/explainers.py check` also reads the links of the prose against the study.
-4. For the maps in a local site: `generate.py`, then `explainers.py fetch`, then `mkdocs build`.
-5. Read the pages' prose once more against the numbers. The sentences that rest on them: the current at +150 mV is not
-   that at −150 mV with its sign changed; more salt carries more current; it vanishes without migration and at 0 mV. The
-   label then names the second mesh, which the prose explains.
-6. `uv run just explainer-confirm` takes about ten minutes, so hand it back as a `RUN`.
-7. Until then `docs/explainers/*.yaml` must not change: `take` compares their digest with the run's.
+**For the ship:**
 
-**For item 24:** the plan's status and summary, the pull request's text with the chain, and *Finishing* in
-`np-implement/SKILL.md`. The changelog note and the knowledge log are written.
+- `main` is six commits ahead of the stack's base (the limit on source archives, #1132). A trial merge has no conflict,
+  and the merged tree's zip is 11.8 MB against the limit of 15.
+- After the rebase the solver's digest may move again. The notice only informs, and nothing on `main` since the base
+  touches the solver.
+- `docs/explainers/*.yaml` must not change (REV-0.1127-2).
+- The titles of #1129, #1130, #1136 and #1137 end in a line break. Remove it when their texts are next updated.
+- The chain in those four descriptions still says that part 5 is being built.
+- Expected tag at the merge of the top part: `v0.10.0-alpha.1`, unless another package merges first.
 
 **Kept outside the repository,** under `/home/user/nanopnp/.git/wp0.1127/`: the trial's stores, indexes, maps and
-screens. The trial's maps for a local site are in `trial-index/round-2/maps/`, and go into
-`site/_generated/explainers/maps/`.
+screens. Nothing reads them any more.
 
 **Environment.** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`; `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
 `MKL_NUM_THREADS` at 1 in every test call.
 
-**Open.** Nothing for the author.
+**Open.** Nothing for the author but the merge.
 
-**Next.** The main session lands these commits and starts item 21's worker. When run 52245171592 has finished and item 21
-is ticked, a fresh builder starts item 23 with step 1 above.
+**Next.** The main session lands these commits, opens the pull request from `np-pr-title`, `np-pr.md` and `np-pr-base`
+in the common git directory, links it to the stack, updates the chains, and starts `/np-ship wp 0.1127` on part 5.

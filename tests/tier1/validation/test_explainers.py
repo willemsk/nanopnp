@@ -509,7 +509,8 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
     assert pages.written(page, index) == f"Before.\n\n{shown}\n\nAfter.\n"
     assert pages.written("A page with no place for it.\n", index) is None
     # The label says at which points the second mesh was compared, unless it was at every one.
-    assert pages.label(index).count("% in the 4 states checked.") == 1
+    # Its bound is never under what the index holds, 0.4615%, here and in `host.test.ts` alike.
+    assert "the current moves by up to 0.47% in the 4 states checked." in pages.label(index)
     check = index.mesh_check
     one = index.model_copy(
         update={
