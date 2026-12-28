@@ -20,8 +20,9 @@ from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.project import runs as project_runs
 from nanopnp.api.session import Session
 from nanopnp.core.threads import PINNING_VARIABLES
-from nanopnp.io.artefact import SWEEP_SCHEMA, CaseArtefact
+from nanopnp.io.artefact import CASE_SCHEMA, SWEEP_SCHEMA, CaseArtefact
 from nanopnp.io.case import CaseValidationError
+from nanopnp.io.models import PHYSICS_SCHEMA
 from nanopnp.io.project import (
     PROJECT_FILENAME,
     PROJECT_SCHEMA,
@@ -39,6 +40,7 @@ from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, RunNode
 from nanopnp.io.runs import read_record
 from nanopnp.io.store import Store
 from nanopnp.io.variables import Variable
+from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, read_run, selected_stages
 from nanopnp.sweep.collect import read_members
@@ -213,6 +215,34 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     assert all(cached for name, (_, cached) in again.items() if name != "case")
 
 
+def test_ver133_an_earlier_list_of_terms_gains_migration_where_its_file_is_edited(
+    tmp_path: Path,
+) -> None:
+    # Moved to today's identifier with its list unchanged, the file would be refused.
+    project = Project.create(tmp_path / "project")
+    project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+    listed = [term.name for term in declaration("pnp-ns").terms if term.name != "Advection"]
+    before = [name for name in listed if name != "Migration"]
+    model = project.path("physics", "charged-tube")
+    study = project.path("study", "charged-tube")
+
+    def earlier(path: Path, schema: str) -> None:
+        body = yaml.safe_load(path.read_text(encoding="utf-8"))
+        body.setdefault("physics", {})["terms"] = before
+        body["schema"] = schema
+        path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+
+    project.studies.set_value("charged-tube", "numerics.continuation", "none")
+    earlier(model, "nanopnp/physics-model/v0.8")
+    earlier(study, "nanopnp/case/v0.8")
+    project.models.set_value("physics", "charged-tube", "boundary_conditions.bias_V", 0.04)
+    project.studies.set_value("charged-tube", "numerics.nonlinear.max_iter", 120)
+    for path, schema in ((model, PHYSICS_SCHEMA), (study, CASE_SCHEMA)):
+        written = yaml.safe_load(path.read_text(encoding="utf-8"))
+        assert (written["schema"], written["physics"]["terms"]) == (schema, listed)
+    resolve(Case.load(study))
+
+
 def test_fr32_a_run_an_earlier_version_recorded_is_absent_to_the_list_the_clean_up_and_export(
     tmp_path: Path,
 ) -> None:
@@ -317,7 +347,7 @@ numerics: {mesh: {size_scale: 2}}
 """
 
 PHYSICS = """\
-schema: nanopnp/physics-model/v0.8
+schema: nanopnp/physics-model/v0.10
 name: tube
 electrolyte:
   species: [{name: Na+, z: 1}, {name: Cl-, z: -1}]
@@ -335,7 +365,7 @@ physics: {model: epnp-ns, flow: false, inertia: true, solid_permittivities: {mem
 """
 
 STUDY = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: tube-study
 models: {continuum: ../models/continuum/tube.yaml, physics: ../models/physics/tube.yaml}
 boundary_conditions: {bias_V: 0.3}
@@ -666,7 +696,7 @@ def test_ver110_b_a_model_in_use_is_refused_deletion_and_an_unused_one_leaves_no
 GEOMETRY = ("structure", "density", "symmetry", "contour", "region", "mesh")
 
 CASE_2WCD = """\
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: 2wcd
 structure:
   source: {{path: {pdb}}}

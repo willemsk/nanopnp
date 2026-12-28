@@ -1700,7 +1700,11 @@ def test_ver129_a_a_list_of_parts_alone_still_draws_a_chip_for_each_term(bench: 
     assert {*placed, *out} == set(every)
     assert not any(block["latex"] for block in scene["blocks"])
     (flux,) = [each for each in scene["blocks"] if each["title"] == "Nernst\N{EN DASH}Planck"]
-    assert [chip["name"] for chip in flux["terms"]] == ["Nernst\N{EN DASH}Planck", "Advection"]
+    assert [chip["name"] for chip in flux["terms"]] == [
+        "Nernst\N{EN DASH}Planck",
+        "Advection",
+        "Migration",
+    ]
     for name in every:
         if name != "Advection":
             _press(bench, name)

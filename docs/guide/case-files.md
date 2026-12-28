@@ -1,6 +1,6 @@
 # Case files
 
-A case file is a YAML document starting with `schema: nanopnp/case/v0.8` and a `name`. Every
+A case file is a YAML document starting with `schema: nanopnp/case/v0.10` and a `name`. Every
 available field—along with its type, schema default, valid values, and validated ePNP-NS default—is
 documented in the auto-generated [case-file reference](../_generated/reference/case-file.md). This
 page explains how the sections fit together in practice.
@@ -8,7 +8,7 @@ page explains how the sections fit together in practice.
 ## A minimal example
 
 ```yaml
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: my-pore
 
 geometry:
@@ -45,7 +45,7 @@ ePNP-NS model, include the `electrolyte.corrections` block as shown in
 | `inputs` | External inputs supplied by `path` and `format`: a `mesh`, a pore `profile` (meshed by stages 5–6), an optional `charge` field (from a file or an analytic `form`), a dielectric field `eps_r`, or a pre-computed `pqr` file replacing PDB2PQR/PROPKA (see [Supplying a PQR](charge.md#supplying-a-pqr)) |
 | `electrolyte` | Ion species and valences, bulk concentration, temperature, parameter file, and individual correction switches |
 | `boundary_conditions` | Applied bias, grounded electrode (`cis` or `trans`), and wall boundary conditions |
-| `physics` | Governing model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), flow switches (such as opt-in `density_continuity`, which is off by default and unsupported by the continuation ladder), solid permittivities, an optional list of the model's `terms`, and optional custom field `names` |
+| `physics` | Governing model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), switches for the flow and for ion `migration` (see [Switching off migration](#switching-off-migration)), the opt-in `density_continuity` (off by default and unsupported by the continuation ladder), solid permittivities, an optional list of the model's `terms`, and optional custom field `names` |
 | `numerics` | Finite-element orders, nonlinear and linear solver settings, continuation ladder, stabilisation mode, wall-distance options, and generated mesh sizes (`numerics.mesh`) |
 | `outputs` | Requested outputs: `current`, `transport_numbers`, `eof_rate`, `rectification`, `reversal_potential`, `reversal_crossing`, `slope_conductance`, `mesh_error`, `analyte_force`, and `fields` |
 | `structure`, `geometry` | Protein structure/trajectory inputs and symmetry, density smearing, contour extraction, membrane and reservoir dimensions, or an idealised `geometry.pore` shape (see [Structures and trajectories](structures.md) and [From a structure to a mesh](geometry.md)) |
@@ -66,6 +66,7 @@ physics:
   terms:
     - Poisson
     - Nernst–Planck
+    - Migration
     - Momentum
     - Inertia
     - Velocity continuity
@@ -86,6 +87,27 @@ numerics:
   `nanopnp` aborts with a diagnostic.
 - **Provenance:** The manifest records all omitted and added terms under `deviations`. No benchmark
   verifies an arbitrary composed model as a whole.
+
+Case files written for `nanopnp/case/v0.8` or earlier still load. In those versions the drift of the
+ions in the electric field was part of *Nernst–Planck*, so `nanopnp` reads their lists as naming
+*Migration* too. When you change the `schema` line of such a file yourself, add *Migration* to its
+list.
+
+### Switching off migration {#switching-off-migration}
+
+Set `physics.migration: false` to remove the drift of the ions in the electric field from their flux.
+This setting is for teaching: the solution compares with no published result, and the manifest
+records it as a deviation.
+
+- **Continuation:** The continuation ladder does not support it, so set `numerics.continuation:
+  none`.
+- **Convergence:** Without migration no ion screens the fixed charge, and the potential can become
+  very high. If the solve stops at its iteration limit, raise `numerics.nonlinear.max_iter`.
+- **Currents:** Between equal reservoirs nothing then drives an ion, so every current is numerical
+  noise at any bias. `nanopnp` reports no conductance, transport number, or rectification ratio for
+  such a run.
+- **Models:** `epnp-ns`, `pnp-ns`, and `pnp` accept this setting. The electrostatic models (`pb`,
+  `pb-linear`, and `poisson`) solve no ion flux and reject it.
 
 ### Customising solved field names {#the-names-of-the-solved-fields}
 

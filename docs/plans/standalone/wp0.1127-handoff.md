@@ -1,38 +1,51 @@
 # WP0.1127 hand-off
 
-**Step.** Plan, review fixed: the twelve findings of the fresh-context review on `a5df064` are applied, and the report is
-[`wp0.1127.md`](../../code_reviews/wp0.1127.md). The plan is ready to merge.
+**Step.** Implement, part 1 of 5. Items 1 to 3 are built, ticked and committed, and nothing has landed: items 1 to 4 land
+together. Item 4 is with a worker.
 
-**Done.** `docs: WP0.1127 implementation plan, review fixes` (the plan, VER-130, VER-132 and VER-133, Appendix A, the
-ruling record's sidecar, the report), and this note.
+**Done.**
 
-**Measured.** In throwaway scripts at `7c4298e`, none committed:
+- `411d8b5` feat: migration as a term of its own with a switch (WP0.1127 item 1)
+- `20bb9e9` feat: no route check, ratio or slope of currents nothing drives (WP0.1127 item 2)
+- `cc98697` feat: case and physics-model schemas v0.10, with Migration in earlier lists (WP0.1127 item 3)
 
-- `epnp-ns` with its drift taken out, on a charged cylinder pore at 0.15 M and 150 mV, with the flow and without:
-  concentrations at their bulk to 3 × 10⁻¹⁵ in L², the velocity zero, the two routes 0.999 apart on round-off, so today's
-  `extract` refuses it.
-- The same with no flow and no steric flux: `cell_peclet` raises, because no term states a drift.
-- The split's display records in 48 settings of the three models: every equation equals today's; one note differs, which
-  the plan's `varies` change removes.
-- The distinct states of the eleven switches: 576 with migration, 2 without.
-- A two-point sweep over `numerics.log_variables`: the refused warm start falls back to a cold solve.
+**Measured.**
 
-At `a5df064`: example 07's case beside a supplied mesh and PQR file resolves once `structure:`, `geometry:` and
-`numerics.mesh` are dropped, and `numerics.mesh.size_scale: 1.0` passes there unread, being the default.
+- The equations, definitions and notes of the three coupled models in 2,688 settings, before and after the split: no
+  difference.
+- The stored walks of VER-62 and VER-80 on item 1's tree, under
+  `NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"`: `test_guard_numbers.py` 7 passed in 37 s, examples 01, 02
+  (both) and 03 in 9 to 17 s each, example 07 10 passed in 198 s; no number recorded again. Without that cap the guard
+  numbers skip here.
+- Without migration on VER-133 (f)'s pore (−0.05 C/m², 0.15 M, 150 mV): 127 Newton iterations, 22 at −0.01 C/m²; the
+  currents 10⁻²⁹ A, against 2 × 10⁻¹⁰ A with migration.
+- At `cc98697`'s tree: 1,609 Tier 1 tests of twelve folders, all 495 component tests, and
+  `tests/gui/suites/test_gui_physics.py` pass.
 
-**Decided.** Under the author's delegation (RUL-0.1127-15), Q1 to Q9 in the plan. New with the review: Q9 (the second
-page's label rests on two points, 0.15 M at ±150 mV), and Q4 narrowed, so that no public function offers a current beyond
-the membrane's faces. No ruling was changed. Three choices of the plan's changed what a builder does:
+**Decided.**
 
-- No solve key moves, that of a case that lists its terms included, and a state stored before the split still opens.
-- A registered term counts as driving a current, so its routes are always checked.
-- Every phase's close runs the confirmation; the notice of the solver's tree only informs.
+- The solve's key leaves *Migration* out in `io/resolved.py`, not in `_model_options`, because the model is built from the
+  options (the plan's Grounding, D11).
+- A study's states without migration raise `numerics.nonlinear.max_iter`, since no ion screens the fixed charge there and
+  NUM-17 caps each step (the same place; item 5 settles the number for ClyA).
+- `physics.states.json` gained the state `composer-migration-off`, which item 6 renders for the digest with
+  `render_workbench.py --kit <out> --states .claude/scripts/gui/physics.states.json --state-ids
+  composer-shipped,composer-migration-off --only k1,cut --shots <out>/shots`. Both were read here in light: no finding.
 
-Opus 5.6, the plan at `xhigh` and these fixes at high, to save Fable's quota. Lanes: where they pay, and none does (D10).
-Delivery: a stack of five parts (RUL-0.1127-10).
+**Environment.** Playwright's own browser is absent, so name one: `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`. Set
+`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` to 1 in every test call: without them two tests of
+`test_model_interface.py` that compare two runs bit for bit fail on the last digit, and pass with them. A fresh worktree
+needs `uv run just web` first, and `npm ci --prefix .claude/scripts/gui` for the renders.
 
 **Open.** Nothing for the author.
 
-**Next.** The main session lands these commits, ticks the pull request's *Fresh-context review* box, makes it ready and
-merges it under the delegation (`np-plan/review.md`, step 5). The first builder then starts at item 1 of the plan, in
-`src/nanopnp/physics/coupled.py`; items 1 to 4 land together.
+**Next.** Read the worker's reply on item 4 and run its checks again without reading its files: the edited Tier 1 test
+files, `uv run just docs`, and
+
+`git grep -n 'nanopnp/case/v0.8\|nanopnp/physics-model/v0.8' -- src tests examples data docs/guide .claude CLAUDE.md`,
+
+which may show the upgrades in `src/nanopnp/io/{case,models}.py`, one sentence of `docs/guide/case-files.md` and test
+lines that assert an upgrade, and nothing else. Tick item 4 in a commit of its own. Then prepare item 5: write its sweeps
+under `$(git rev-parse --git-common-dir)/wp0.1127/` and hand back `RUN` for them, with the `nightly`, `slow` and Tier 3
+files that the worker edited and did not run, and `land: yes`, or the lease of the branch's first land where the main
+session has not used it yet.

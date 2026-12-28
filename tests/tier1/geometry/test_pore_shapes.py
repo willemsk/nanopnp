@@ -50,13 +50,13 @@ from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.registrar import Registrar
 from nanopnp.plot.data import RegionDrawing
 
-CYLINDER_CASE_HASH = "951c358f1d8fa7382a41e35de775f12181dd15d6e2f64454841d0ed0bdcfd382"
+CYLINDER_CASE_HASH = "69fed077552ed1df54d7b430373d2c90671a028f4f766f615792bc60577dba83"
 CYLINDER_REGION_KEY = "15ad2649299a8699a04f49024c899003c26213280a98275c772480da78096f5e"
 
 CONE = ("trans_radius_nm", "cis_radius_nm")
 
 CASE: dict[str, Any] = {
-    "schema": "nanopnp/case/v0.8",
+    "schema": "nanopnp/case/v0.10",
     "name": "cone",
     "geometry": {
         "pore": {"shape": "cone", "trans_radius_nm": 2.0, "cis_radius_nm": 3.0},

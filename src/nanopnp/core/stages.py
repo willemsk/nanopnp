@@ -477,7 +477,7 @@ def _register_builtins() -> None:
                 title="Case assembly",
                 inputs=("case_path",),
                 outputs=("resolved case document",),
-                artefact_schema="nanopnp/case/v0.8",
+                artefact_schema="nanopnp/case/v0.10",
                 takes_workspace=False,
                 takes_store=False,
                 key_is_artefact=True,

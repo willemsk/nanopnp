@@ -11,7 +11,7 @@ description: "The case file: an annotated example, the schema identifier and com
 One declarative YAML document is the unit of reproducibility (IF-03). Everything else is derived.
 
 ```yaml
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: clya-wt-1M-100mV
 
 # models:                           # optional; a study, WP5.05 (the NOTE on `models:`)
@@ -68,13 +68,14 @@ boundary_conditions:
 physics:                            # the named model of PHY-21
   model: epnp-ns
   flow: true
+  migration: true                    # PHY-22; the drift of the ions in the field
   variable_density: true
   inertia: true                      # PHY-22; the reference model retained it
   dielectric_gradient_forces: false  # PHY-23; off in the validated model
   density_continuity: false         # PHY-07's NOTE; a deviation when true
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
   # names: {phi: V, c_Na: sodium}  # optional; the model's names of its fields (the NOTE on `physics.names`)
-  # terms: [Poisson, Nernst–Planck, ...]  # optional; the terms of a composed model (the NOTE on `physics.terms`)
+  # terms: [Poisson, Nernst–Planck, Migration, ...]  # optional; the terms of a composed model (the NOTE on `physics.terms`)
 
 numerics:
   elements: {phi: P2, c: P2, u: P2, p: P1}
@@ -94,7 +95,7 @@ A case that takes a supplied mesh names it, with the fields that mesh carries, u
 carries no `structure:` or `geometry:` (the NOTE on `inputs:`):
 
 ```yaml
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: clya-mesh-1M-100mV
 
 inputs:                             # supplied artefacts, §5.3.2
@@ -147,13 +148,15 @@ outputs: [current, transport_numbers, rectification, eof_rate, fields]
 ```
 
 NOTE (the case schema: its identifier and the compatibility rule; §8.2.7 G6): every case document
-declares schema `nanopnp/case/v0.8`. A document declaring `nanopnp/case/v0.6` reads as its v0.8 upgrade,
-unchanged, since v0.8 only adds optional keys, `physics.names` (RUL-7.18-1), a pore shape's numbers beside
-`geometry.pore.shape` (RUL-7.08-2) and `inputs.charge.form` (RUL-7.08-3), and widens `geometry.pore.shape` to the
-registered shapes, `radius_nm` the cylinder's; any other schema identifier is
+declares schema `nanopnp/case/v0.10`. A document declaring `nanopnp/case/v0.6` or `nanopnp/case/v0.8` reads as its
+v0.10 upgrade. v0.8 only added optional keys, `physics.names` (RUL-7.18-1), a pore shape's numbers beside
+`geometry.pore.shape` (RUL-7.08-2) and `inputs.charge.form` (RUL-7.08-3), and widened `geometry.pore.shape` to the
+registered shapes, `radius_nm` the cylinder's; v0.10 adds the optional key `physics.migration` (RUL-0.1127-8). One value
+changes in the upgrade: an earlier document's `physics.terms` that names Nernst–Planck names Migration after it, since
+that term held the drift then (the NOTE on `physics.migration`). Any other schema identifier is
 refused naming the expected schema and the declared identifier before any structural validation. The earlier
 pre-release identifiers `nanopnp/case/v1`, `nanopnp/case/v2` and `nanopnp/case/v0.5` are retired.
-The refusal of `v0.5` names the migration: declare `nanopnp/case/v0.8`, and a case with `structure:`
+The refusal of `v0.5` names what to change: declare `nanopnp/case/v0.10`, and a case with `structure:`
 that keeps v0.5's density adds `geometry.density.atoms: as_loaded`, since v0.6's default moves the
 density (the NOTE on `geometry.density`). **Widening the accepted
 value set of an existing key is compatible and SHALL NOT move the schema version, because every
@@ -327,8 +330,8 @@ also in a case carrying neither `structure:` nor `inputs.pqr`, which has nothing
 NOTE (`models:`, FR-39, FR-32, IF-03; WP5.05, WP5.09; §8.2.31 AG12, AG13; §8.2.34 AJ2, AJ3, AJ5; §8.2.35 AK1 to
 AK3): the optional top-level `models:` block, `{molecular: <path>, continuum: <path>, physics: <path>}` with at least
 one of the three, names a case's **molecular model**, **continuum model** and **physics model**, each a YAML file of
-its own schema, `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` or `nanopnp/physics-model/v0.8`, a physics model
-under `nanopnp/physics-model/v0.6` read as its upgrade. A case
+its own schema, `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` or `nanopnp/physics-model/v0.10`, a physics model
+under `nanopnp/physics-model/v0.6` or `nanopnp/physics-model/v0.8` read as its upgrade, its list of terms as a case's. A case
 that names a model is a **study**. A model file holds `schema`, `name`, an optional `exposes:` list and only the keys
 its kind owns; it names no model; a file with another `schema`, no `name`, a `models:` key or a key of another kind
 SHALL be refused, naming the file, the key and the kind that owns it. Ownership is one table, and the longest dotted
@@ -869,6 +872,18 @@ requires `physics.flow` and `physics.variable_density`, and a case that sets it 
 naming it and the key it lacks. The NUM-18 ladder refuses it, so a case sets it beside
 `numerics.continuation: none`. Off, it is left out of the case's hash and of the model's options, so no stored
 case or result key moves.
+
+NOTE (`physics.migration`, PHY-04, PHY-22; RUL-0.1127-8, RUL-0.1127-13; VER-133): `false` takes each ion's drift in the
+field, the term *Migration*, out of its flux; it is a deviation in the FR-25 manifest. The electrostatic models admit
+`true` alone, and the NUM-18 ladder refuses `false`, so a case sets it beside `numerics.continuation: none`. Without
+the drift no ion screens a fixed charge, so the potential may stand many thermal voltages high, and NUM-17's cap on a
+step may need `numerics.nonlinear.max_iter` above its default. `true`, the default, is left out of the case's hash and
+of the solve's key, and the solve's key of a composed model then names its terms without *Migration*, so no key of a
+stage moves and a state solved before the switch existed still opens. The case's own hash covers the schema's
+identifier, so it moved once, with v0.10. A document under an earlier identifier whose `physics.terms` names
+Nernst–Planck and not Migration reads as naming Migration after it, and an edit writes it so under the present
+identifier. A sweep's axis over `physics.terms` is not a document under an identifier, so its lists are read as
+written, and one that lacks Migration is refused naming the switch.
 
 NOTE (`physics.terms`, FR-40, FR-25; RUL-8.18-1; VER-127): `physics.terms` is a list of the names of the terms that the
 case's model assembles, as *Equations* shows them. Unset or null, the model is the registered one of `physics.model`.

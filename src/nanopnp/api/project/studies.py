@@ -26,7 +26,7 @@ from nanopnp.api.project.runs import DeletedStudy, ProjectRuns
 from nanopnp.api.project.window import ProjectWindow
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
-from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, current
+from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, upgraded
 from nanopnp.io.case_paths import (
     SEQUENCE_INDEX,
     UnknownCasePathError,
@@ -474,9 +474,8 @@ class ProjectStudies:
         # admits.
         location = self._folder.path("study", name)
         location.parent.mkdir(parents=True, exist_ok=True)
-        if "schema" in body:
-            # Written under the identifier whose keys it may now hold.
-            body = {**body, "schema": current(body["schema"])}
+        # Written under the identifier whose keys it may now hold.
+        body = upgraded(body)
         if new_physics and _needs_none(body, location):
             switched = copy.deepcopy(dict(body))
             _put(switched, _CONTINUATION, "none")

@@ -21,7 +21,7 @@ from nanopnp.pipeline.case import (
 )
 
 REFERENCE_CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: clya-wt-1M-100mV
 
 inputs:
@@ -93,7 +93,7 @@ REFORMATTED_CASE = """
 # reference uses block, `1` for `1.0`, quoted scalars, and a comment on every line
 # that carries a decision. None of it changes the run.
 name: clya-wt-1M-100mV
-schema: 'nanopnp/case/v0.8'
+schema: 'nanopnp/case/v0.10'
 
 outputs:
   - current
@@ -438,14 +438,15 @@ def test_phy21_the_resolved_declaration_and_boundaries_are_the_registry_s() -> N
     )
 
 
-def test_ver47_v08_validates_v06_reads_as_its_upgrade_and_another_identifier_is_refused() -> None:
+def test_ver47_v010_validates_v06_and_v08_read_as_upgrades_and_another_is_refused() -> None:
     current = loads_case(REFERENCE_CASE)
-    assert current.schema_id == "nanopnp/case/v0.8"
-    earlier = loads_case(REFERENCE_CASE.replace("nanopnp/case/v0.8", "nanopnp/case/v0.6"))
-    assert earlier.schema_id == "nanopnp/case/v0.8"
-    assert earlier.model_dump() == current.model_dump()
-    for other in ("nanopnp/case/v0.7", "nanopnp/case/v1"):
+    assert current.schema_id == "nanopnp/case/v0.10"
+    for before in ("nanopnp/case/v0.6", "nanopnp/case/v0.8"):
+        earlier = loads_case(REFERENCE_CASE.replace("nanopnp/case/v0.10", before))
+        assert earlier.schema_id == "nanopnp/case/v0.10"
+        assert earlier.model_dump() == current.model_dump()
+    for other in ("nanopnp/case/v0.7", "nanopnp/case/v0.9", "nanopnp/case/v1"):
         with pytest.raises(CaseValidationError) as refused:
-            loads_case(REFERENCE_CASE.replace("nanopnp/case/v0.8", other))
-        assert "nanopnp/case/v0.8" in str(refused.value)
+            loads_case(REFERENCE_CASE.replace("nanopnp/case/v0.10", other))
+        assert "nanopnp/case/v0.10" in str(refused.value)
         assert other in str(refused.value)

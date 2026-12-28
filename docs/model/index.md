@@ -59,6 +59,7 @@ specification clause that defines its physics or numerics:
 | `electrolyte.corrections.steric.model` | PHY-04, PHY-05 (size-modified steric flux and sign), PHY-06 (packing limit gate) |
 | `electrolyte.driver` | PHY-01 (mean ion concentration driver rather than ionic strength) |
 | `electrolyte.parameters` | PHY-12, §11 (fitted coefficients and provenance) |
+| `physics.migration` | PHY-04 (the drift in the ion flux), PHY-22 (opt-out deviation; on in the validated model) |
 | `physics.flow`, `physics.variable_density`, `physics.inertia` | PHY-07, PHY-08 (fluid flow and body force), PHY-22 |
 | `physics.dielectric_gradient_forces` | PHY-23 (opt-in deviation; off in the validated model) |
 | `physics.solid_permittivities` | PHY-03, PHY-20 (permittivity by material domain) |
