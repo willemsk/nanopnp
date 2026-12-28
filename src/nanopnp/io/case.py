@@ -1,10 +1,10 @@
-"""The ``nanopnp/case/v0.8`` case schema: its shape, its diagnostics, validating and writing."""
+"""The ``nanopnp/case/v0.10`` case schema: its shape, its diagnostics, validating and writing."""
 
 from __future__ import annotations
 
 import difflib
 import itertools
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Collection, Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, TypeAlias, get_args
 
@@ -38,13 +38,38 @@ SCHEMA: str = CASE_SCHEMA
 RETIRED_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.5",)
 """Schema identifiers a refusal names the migration for, not just the mismatch."""
 
-EARLIER_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.6",)
-"""Schema identifiers a document reads under as its upgrade to ``SCHEMA``, unchanged."""
+EARLIER_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.6", "nanopnp/case/v0.8")
+"""Schema identifiers a document reads under as its upgrade to ``SCHEMA``, by :func:`upgraded`."""
+
+# Under an earlier identifier the first term held the drift that the second holds now.
+_NERNST_PLANCK, _MIGRATION = "Nernst\N{EN DASH}Planck", "Migration"
 
 
 def current(declared: object) -> object:
     """Return ``SCHEMA`` for an earlier identifier that reads as its upgrade, else ``declared``."""
     return SCHEMA if declared in EARLIER_SCHEMAS else declared
+
+
+def upgraded(
+    body: Mapping[str, Any], *, earlier: Collection[str] = EARLIER_SCHEMAS, schema: str = SCHEMA
+) -> dict[str, Any]:
+    """Return a document under an ``earlier`` identifier as its upgrade to ``schema``.
+
+    A list of terms that names the ion equation's term names its migration after it; any other
+    document is returned as it is.
+    """
+    found = dict(body)
+    if found.get("schema") not in earlier:
+        return found
+    found["schema"] = schema
+    physics = found.get("physics")
+    if not isinstance(physics, Mapping):
+        return found
+    terms = physics.get("terms")
+    if isinstance(terms, list) and _NERNST_PLANCK in terms and _MIGRATION not in terms:
+        at = terms.index(_NERNST_PLANCK) + 1
+        found["physics"] = {**physics, "terms": [*terms[:at], _MIGRATION, *terms[at:]]}
+    return found
 
 
 FieldType: TypeAlias = Any
@@ -905,7 +930,7 @@ class Models(_Strict):
     physics: Path | None = Field(
         default=None,
         description=(
-            "A physics-model file (schema nanopnp/physics-model/v0.8): the equations and their "
+            "A physics-model file (schema nanopnp/physics-model/v0.10): the equations and their "
             "switches, the electrolyte, the boundary conditions, the element orders, the "
             "stabilisation and the wall distance, read beside the file that names it"
         ),
@@ -922,7 +947,7 @@ class Models(_Strict):
 
 
 class CaseDocument(_Strict):
-    """A validated case file (schema ``nanopnp/case/v0.8``)."""
+    """A validated case file (schema ``nanopnp/case/v0.10``)."""
 
     schema_id: str = Field(alias="schema")
     name: str
@@ -1162,7 +1187,8 @@ def validate_mapping(
         raise CaseValidationError(
             f"A case file must be a YAML mapping. It is a {type(raw).__name__}.", file=source
         )
-    declared = current(raw.get("schema"))
+    document = upgraded(raw)
+    declared = document.get("schema")
     if declared in RETIRED_SCHEMAS:
         raise CaseValidationError(
             f"The schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
@@ -1177,7 +1203,7 @@ def validate_mapping(
             file=source,
         )
     try:
-        return model.model_validate({**raw, "schema": declared})
+        return model.model_validate(document)
     except ValidationError as error:
         raise case_refusal(source, error) from error
 

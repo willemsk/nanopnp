@@ -287,13 +287,13 @@ def write_cases(directory: Path, repository: Path | None = None) -> list[Path]:
     common = {key: frozen[key] for key in _CASE_KEYS}
     pqr = {"path": str(bundle.resolve()), "format": "pqr"}
     reference_case = {
-        "schema": "nanopnp/case/v0.8",
+        "schema": "nanopnp/case/v0.10",
         "name": "clya-as",
         "inputs": {"pqr": pqr, "profile": {"path": str(profile_file("clya_reference_profile"))}},
         **common,
     }
     generated_case = {
-        "schema": "nanopnp/case/v0.8",
+        "schema": "nanopnp/case/v0.10",
         "name": "clya-as-generated",
         "structure": {
             "source": {"path": str(_reference(STRUCTURE_FILE)), "variant": "ClyA-AS"},

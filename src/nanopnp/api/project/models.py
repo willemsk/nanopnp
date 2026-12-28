@@ -34,7 +34,6 @@ from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
 from nanopnp.io.case_paths import UnknownCasePathError, field_at, rebase_inputs, schema_default
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.models import (
-    EARLIER_MODEL_SCHEMAS,
     EXPOSED,
     HEADER_KEYS,
     MODEL_KINDS,
@@ -51,6 +50,7 @@ from nanopnp.io.models import (
     merge_layers,
     owner_of,
     read_model_file,
+    upgraded_model,
 )
 from nanopnp.io.project import MAX_LAYERS, Layer, item_reference
 from nanopnp.io.runs import RunRecord, held_record
@@ -1478,9 +1478,8 @@ class ProjectModels:
         # put right one refused value of several. Returns it and its place.
         location = self._folder.path(kind, name)
         location.parent.mkdir(parents=True, exist_ok=True)
-        if body.get("schema") in EARLIER_MODEL_SCHEMAS.get(kind, ()):
-            # Written under the identifier whose keys it may now hold.
-            body = {**body, "schema": SCHEMAS[kind]}
+        # Written under the identifier whose keys it may now hold.
+        body = upgraded_model(kind, body)
         staged = location.with_name(f".{location.name}.staged")
         staged.write_bytes(_text(body).encode("utf-8"))
         try:

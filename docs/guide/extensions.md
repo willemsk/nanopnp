@@ -126,6 +126,7 @@ physics:
   terms:
     - Poisson
     - Nernst–Planck
+    - Migration
     - Steric flux
     - Corrections
     - Extra migration
@@ -139,6 +140,8 @@ numerics:
 - **Compatibility:** `nanopnp` infers where your term applies from the equation hooks it populates.
   Flux terms work in every coupled model; body-force terms require fluid flow (rejected on `pnp`
   and inactive when `physics.flow: false`—build force-adding variants from `pnp-ns` or `epnp-ns`).
+- **Whole models:** A package that declares a model of its own with a `ModelDeclaration` states the
+  accepted values of every switch, `migration` included.
 - **Displaying custom forces:** For a body-force term, set `joins="Body force"` on its `Term` and
   write the additive expression (e.g. `r"+ \varrho\, \mathbf{g}"`). The workbench's **Equations**
   screen renders your term into the force equation (even if *Body force* is omitted) and lists all

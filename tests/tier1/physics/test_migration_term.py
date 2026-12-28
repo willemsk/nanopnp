@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 import ngsolve as ngs
 import numpy as np
 import pytest
+import yaml
 
 from nanopnp.core.hashing import content_hash
 from nanopnp.geometry.pore import CylinderPore
-from nanopnp.io.artefact import SOLUTION_SCHEMA, CaseArtefact
+from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, CaseArtefact
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.defaults import deviations
+from nanopnp.io.models import PHYSICS_SCHEMA, read_model_file
 from nanopnp.io.switches import in_force
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import mesh_cylinder_pore
@@ -195,6 +198,33 @@ def test_ver133_migration_off_is_one_deviation_and_the_ladder_refuses_it() -> No
     resolve(loads_case(_case(True, continuation="default_ladder")))
     with pytest.raises(CaseValidationError, match=r"ladder ignores physics\.migration"):
         resolve(loads_case(_case(False, continuation="default_ladder")))
+
+
+def test_ver133_an_earlier_documents_list_of_terms_reads_as_naming_migration_too(
+    tmp_path: Path,
+) -> None:
+    listed = _without("epnp-ns", "Advection")
+    before = [name for name in listed if name != MIGRATION]
+    today = _text("epnp-ns", listed)
+    assert CASE_SCHEMA in today or "nanopnp/case/v0.8" in today
+    today = today.replace("nanopnp/case/v0.8", CASE_SCHEMA)
+    earlier = _text("epnp-ns", before).replace(CASE_SCHEMA, "nanopnp/case/v0.8")
+    assert loads_case(earlier).model_dump() == loads_case(today).model_dump()
+    assert loads_case(earlier).physics.terms == listed
+    # Under today's identifier the list says what it lacks, and the refusal says what to do.
+    with pytest.raises(CaseValidationError, match=r"set physics\.migration to bring it in"):
+        resolve(loads_case(earlier.replace("nanopnp/case/v0.8", CASE_SCHEMA)))
+
+    found = []
+    for name, schema, terms in (
+        ("today", PHYSICS_SCHEMA, listed),
+        ("earlier", "nanopnp/physics-model/v0.8", before),
+    ):
+        body = {"schema": schema, "name": "listed", "physics": {"model": "epnp-ns", "terms": terms}}
+        path = tmp_path / f"{name}.yaml"
+        path.write_text(yaml.safe_dump(body), encoding="utf-8")
+        found.append(read_model_file("physics", path).body)
+    assert found[0] == found[1]
 
 
 @pytest.mark.parametrize("model", ["pb", "pb-linear", "poisson"])

@@ -18,6 +18,9 @@ representing its terms and switches:
 - **Checked chip:** active in the solve; click to disable the switch or omit the term.
 - **Locked chip:** required by the selected model; hover or focus with the keyboard to see why
   (for example, *Poisson* is mandatory in every coupled model).
+- **Migration chip:** switches the drift of the ions in the electric field, under the ion equation.
+  Switching it off is for teaching, and studies that use the continuation ladder are blocked until
+  you switch it on again or set *Continuation* to `none`.
 - **Arrow chip:** controlled by another switch; click to jump there (for example, when *Flow* is
   off, *Inertia* links to *Flow*).
 

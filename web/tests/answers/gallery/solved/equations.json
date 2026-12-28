@@ -20,15 +20,25 @@
    "defines": [],
    "notes": [],
    "unverified": [],
-   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi \\htmlData{term=0}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
+   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i \\htmlData{term=0}{+ z_i\\, \\mu_i^0\\, c_i \\nabla \\phi} \\htmlData{term=1}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
    "terms": [
     {"name": "Nernst–Planck", "state": "fixed", "why": "The gallery keeps each equation's own term.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
+    {
+     "name": "Migration",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": {"field": "out", "value": ["Migration"]},
+     "leads": null,
+     "switch": null
+    },
     {
      "name": "Advection",
      "state": "on",
      "why": null,
      "verified": true,
-     "mark": 0,
+     "mark": 1,
      "write": {"field": "out", "value": ["Advection"]},
      "leads": null,
      "switch": null

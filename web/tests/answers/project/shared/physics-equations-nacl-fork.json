@@ -20,18 +20,28 @@
    "defines": [],
    "notes": [],
    "unverified": [],
-   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi \\htmlData{term=0}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
+   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i \\htmlData{term=0}{+ z_i\\, \\mu_i^0\\, c_i \\nabla \\phi} \\htmlData{term=1}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
    "terms": [
     {"name": "Nernst–Planck", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
+    {
+     "name": "Migration",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": {"field": "physics.migration", "value": false},
+     "leads": null,
+     "switch": {"field": "physics.migration", "on": true, "changed": null, "resets": false, "help": null, "notes": [], "tone": null}
+    },
     {
      "name": "Advection",
      "state": "on",
      "why": null,
      "verified": true,
-     "mark": 0,
+     "mark": 1,
      "write": {
       "field": "physics.terms",
-      "value": ["Poisson", "Nernst–Planck", "Momentum", "Inertia", "Velocity continuity", "Body force", "No corrections"]
+      "value": ["Poisson", "Nernst–Planck", "Migration", "Momentum", "Inertia", "Velocity continuity", "Body force", "No corrections"]
      },
      "leads": null,
      "switch": null
@@ -158,7 +168,7 @@
      "mark": null,
      "write": {
       "field": "physics.terms",
-      "value": ["Poisson", "Nernst–Planck", "Advection", "Momentum", "Inertia", "Velocity continuity", "No corrections"]
+      "value": ["Poisson", "Nernst–Planck", "Migration", "Advection", "Momentum", "Inertia", "Velocity continuity", "No corrections"]
      },
      "leads": null,
      "switch": null

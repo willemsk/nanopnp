@@ -42,7 +42,7 @@ form:
 """
 
 CASE = """
-schema: nanopnp/case/v0.8
+schema: nanopnp/case/v0.10
 name: form-probe
 geometry:
   pore: {{shape: cylinder, radius_nm: 2}}
@@ -61,16 +61,17 @@ numerics: {{mesh: {{maxh_nm: 4, wall_h_nm: 0.35}}}}
 
 EXAMPLE_CASE_HASHES = {
     "02-charged-pore/classical.case.yaml": (
-        "d7677d06e6f4c6c02ace60b838607d3315aa551ae40b5d4e2b89f5a245243b0b"
+        "565cb5638e0e502f04483dcb1396e566ebfc073bae3898f3cad34c4bebb2c28a"
     ),
     "02-charged-pore/epnpns.case.yaml": (
-        "c685301f7c9e8afef1a9a937983631856cbb2bfe111a727100594a12b8126144"
+        "b4de113463cefdb734c5008574d1b20c4dbcca1804fc4e0b168380c67c7ba27a"
     ),
     "03-iv-sweep/charged.case.yaml": (
-        "db6d96bee959b14c68ca7dbd1d6bb3ff96c4c103a8c6d424ffbc82446fcfb19a"
+        "e06d0fba0c122fab1c31287469d7aadc7fe4061e510d61e24dbdc6ada445c864"
     ),
 }
-"""Each example's case hash as recorded before a form could be written in the case."""
+"""Each example's case hash as recorded before a form could be written in the case, and again
+where the schema's identifier moved, which alone moved it (WP0.1127)."""
 
 
 def _ring(r_nm: object, z_nm: object, parameters: object) -> object:

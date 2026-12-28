@@ -322,6 +322,7 @@
       {"value": "physics.model", "label": "Equations solved", "held": null},
       {"value": "physics.terms", "label": "Terms", "held": null},
       {"value": "physics.flow", "label": "Flow", "held": null},
+      {"value": "physics.migration", "label": "Migration", "held": null},
       {"value": "physics.variable_density", "label": "Variable density", "held": null},
       {"value": "physics.inertia", "label": "Inertia", "held": null},
       {"value": "physics.density_continuity", "label": "Density continuity", "held": null},

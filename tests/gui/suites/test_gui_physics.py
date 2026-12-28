@@ -198,7 +198,8 @@ def test_ver129_g_a_term_left_out_is_followed_to_the_file_through_a_reload_and_u
     flux = page.locator("[data-block='Nernst\N{EN DASH}Planck'] > .np-views-equation-math")
     expect(chip).to_have_attribute("aria-pressed", "true")
     whole = flux.text_content()
-    expect(flux.locator("[data-term='0']")).to_have_count(1)
+    # Migration and the advection, each marked.
+    expect(flux.locator("[data-term]")).to_have_count(2)
     chip.click()
     until(
         lambda: (
@@ -208,7 +209,7 @@ def test_ver129_g_a_term_left_out_is_followed_to_the_file_through_a_reload_and_u
     )
     offered = page.locator("[data-offer='Advection'] [data-chip='Advection']")
     expect(offered).to_be_visible(timeout=WRITTEN_WAIT_MS)
-    expect(flux.locator("[data-term]")).to_have_count(0)
+    expect(flux.locator("[data-term]")).to_have_count(1)
     assert flux.text_content() != whole
     quiet(page)
     page.reload()

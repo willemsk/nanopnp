@@ -172,8 +172,9 @@ def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
         assert sorted(declaration(model).switches) == sorted(names), model
 
 
-# Recorded on the tree before the key existed (WP6.11's plan, item 2).
-DEFAULT_CASE_HASH = "d3fff55de5382704bbadd3ee4938711297cb328438dc2506ce696f48fd8d926f"
+# Recorded on the tree before the key existed (WP6.11's plan, item 2), and again where the
+# schema's identifier, which the hash covers, moved (WP0.1127): under the old one it is as it was.
+DEFAULT_CASE_HASH = "28623c439ebeabf45a561a9e9835f7fe20e3eadb3acca51f5735556932112173"
 
 
 @pytest.mark.parametrize(

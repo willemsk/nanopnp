@@ -635,7 +635,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   `post/{qoi,reversal}.py`, `pipeline/run.py`, `sweep/collect.py` and `gui/web/analysis.py` (D11), with the amended
   NUM-26 and NUM-27; done when `tests/tier2/physics/test_without_migration.py` (new), `tests/tier1/physics/test_qoi.py`,
   `tests/tier1/sweep/test_sweep_cli.py` and `tests/tier1/gui/test_gui_analysis_side.py` pass. **Executor:** main
-- [ ] 3. The schema's identifiers and the reading and writing of an earlier list (`io/{artefact,case,models}.py`,
+- [x] 3. The schema's identifiers and the reading and writing of an earlier list (`io/{artefact,case,models}.py`,
   `core/stages.py`, `validation/paper.py`, `cli/reference.py`, `api/project/{studies,models}.py`), the *Equations*
   screen with its answers recorded again folder by folder by `uv run just web-answers <suite>/<state>` (19 folders name
   the switches, and `gallery/solved` the terms), `docs/guide/case-files.md`, `extensions.md` and `workbench/physics.md`

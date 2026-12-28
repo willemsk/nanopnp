@@ -22,6 +22,7 @@ from nanopnp.io.case import (
     CaseValidationError,
     FieldValue,
     current,
+    upgraded,
     validate_mapping,
 )
 from nanopnp.io.case_paths import (
@@ -51,10 +52,12 @@ MOLECULAR_SCHEMA = "nanopnp/molecular-model/v0.6"
 
 CONTINUUM_SCHEMA = "nanopnp/continuum-model/v0.6"
 
-PHYSICS_SCHEMA = "nanopnp/physics-model/v0.8"
+PHYSICS_SCHEMA = "nanopnp/physics-model/v0.10"
 
-# A model file under an earlier identifier reads as its upgrade, unchanged.
-EARLIER_MODEL_SCHEMAS: dict[str, tuple[str, ...]] = {"physics": ("nanopnp/physics-model/v0.6",)}
+# A model file under an earlier identifier reads as its upgrade.
+EARLIER_MODEL_SCHEMAS: dict[str, tuple[str, ...]] = {
+    "physics": ("nanopnp/physics-model/v0.6", "nanopnp/physics-model/v0.8")
+}
 
 ModelKind = Literal["molecular", "continuum", "physics"]
 
@@ -121,6 +124,11 @@ METADATA_KEYS = frozenset({*HEADER_KEYS, "models"})
 
 
 Override = tuple[FieldValue, FieldValue]
+
+
+def upgraded_model(kind: ModelKind, body: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a model file's mapping as its upgrade to its kind's present identifier."""
+    return upgraded(body, earlier=EARLIER_MODEL_SCHEMAS.get(kind, ()), schema=SCHEMAS[kind])
 
 
 def owner_of(path: str) -> Kind:
@@ -899,14 +907,13 @@ def _model_mapping(kind: ModelKind, location: Path, source: str | None) -> Mappi
         ) from None
     if not isinstance(raw, Mapping):
         raise CaseValidationError(f"The {kind} model must be a YAML mapping.", file=str(location))
-    if raw.get("schema") != SCHEMAS[kind] and raw.get("schema") not in EARLIER_MODEL_SCHEMAS.get(
-        kind, ()
-    ):
+    found = upgraded_model(kind, raw)
+    if found.get("schema") != SCHEMAS[kind]:
         raise CaseValidationError(
             f"The schema must be {SCHEMAS[kind]!r}. It is {raw.get('schema')!r}.",
             file=str(location),
         )
-    return raw
+    return found
 
 
 def _read_model_file(

@@ -20,15 +20,25 @@
    "defines": ["\\beta_i = \\frac{a_i^3}{a_0^3}\\, \\frac{\\sum_j N_A a_j^3\\, \\nabla c_j}{1 - \\sum_j N_A a_j^3\\, c_j}"],
    "notes": [],
    "unverified": [],
-   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i(\\langle c \\rangle, d)\\, \\nabla c_i + z_i\\, \\mu_i(\\langle c \\rangle, d)\\, c_i \\nabla \\phi \\\\ &\\qquad \\htmlData{term=0}{+ D_i(\\langle c \\rangle, d)\\, \\beta_i\\, c_i} \\htmlData{term=1}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
+   "marked": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i(\\langle c \\rangle, d)\\, \\nabla c_i \\htmlData{term=0}{+ z_i\\, \\mu_i(\\langle c \\rangle, d)\\, c_i \\nabla \\phi} \\\\ &\\qquad \\htmlData{term=1}{+ D_i(\\langle c \\rangle, d)\\, \\beta_i\\, c_i} \\htmlData{term=2}{- \\mathbf{u}\\, c_i}\\bigr] \\end{aligned}",
    "terms": [
     {"name": "Nernst–Planck", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
+    {
+     "name": "Migration",
+     "state": "on",
+     "why": null,
+     "verified": true,
+     "mark": 0,
+     "write": {"field": "physics.migration", "value": false},
+     "leads": null,
+     "switch": {"field": "physics.migration", "on": true, "changed": null, "resets": false, "help": null, "notes": [], "tone": null}
+    },
     {
      "name": "Steric flux",
      "state": "on",
      "why": null,
      "verified": true,
-     "mark": 0,
+     "mark": 1,
      "write": null,
      "leads": {"item": "physics/spare", "field": "electrolyte.corrections.steric.model", "label": "Steric flux"},
      "switch": null
@@ -38,10 +48,10 @@
      "state": "on",
      "why": null,
      "verified": true,
-     "mark": 1,
+     "mark": 2,
      "write": {
       "field": "physics.terms",
-      "value": ["Poisson", "Nernst–Planck", "Steric flux", "Dielectric decrement", "Momentum", "Inertia", "Velocity continuity", "Variable density", "Density continuity", "Body force", "Dielectric-gradient force", "Corrections"]
+      "value": ["Poisson", "Nernst–Planck", "Migration", "Steric flux", "Dielectric decrement", "Momentum", "Inertia", "Velocity continuity", "Variable density", "Density continuity", "Body force", "Dielectric-gradient force", "Corrections"]
      },
      "leads": null,
      "switch": null
@@ -189,7 +199,7 @@
      "mark": null,
      "write": {
       "field": "physics.terms",
-      "value": ["Poisson", "Nernst–Planck", "Steric flux", "Advection", "Dielectric decrement", "Momentum", "Inertia", "Velocity continuity", "Variable density", "Density continuity", "Dielectric-gradient force", "Corrections"]
+      "value": ["Poisson", "Nernst–Planck", "Migration", "Steric flux", "Advection", "Dielectric decrement", "Momentum", "Inertia", "Velocity continuity", "Variable density", "Density continuity", "Dielectric-gradient force", "Corrections"]
      },
      "leads": null,
      "switch": null

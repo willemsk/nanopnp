@@ -23,7 +23,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; io must not import at 
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
 
-CASE_SCHEMA = "nanopnp/case/v0.8"
+CASE_SCHEMA = "nanopnp/case/v0.10"
 
 
 STRUCTURE_SCHEMA = "nanopnp/structure/v0.5"

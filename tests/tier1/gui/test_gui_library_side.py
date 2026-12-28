@@ -338,7 +338,7 @@ LINES: Mapping[tuple[str, str], tuple[dict[str, Any], str]] = {
 }
 """A model's own values, and the line the Library writes of it, by its kind and name."""
 
-VERSIONS = {"molecular": "v0.6", "continuum": "v0.6", "physics": "v0.8"}
+VERSIONS = {"molecular": "v0.6", "continuum": "v0.6", "physics": "v0.10"}
 
 
 def _add(root: Path, kind: str, name: str, body: Mapping[str, Any]) -> None:
