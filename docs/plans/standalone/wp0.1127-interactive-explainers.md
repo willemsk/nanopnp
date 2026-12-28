@@ -8,7 +8,7 @@ WP8.18's composed models, WP8.24's section currents and the figure style of [fig
 `/np-implement wp 0.1127` builds on at the first item without a tick.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
-([RUL-0.1127-1 to RUL-0.1127-20](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
+([RUL-0.1127-1 to RUL-0.1127-21](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
 governs; every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
 ## In brief
@@ -26,9 +26,9 @@ that computed it. A check at each phase's end says whether a new one is needed.
 against that. The pinned results may lag behind the program; the label shows it. A few combinations fail a check, and the
 page says so; no single click does. Every case file's own identity moves once, and no stored number does.
 
-**Your call.** One close call: how far may a section of the pore's current stray from the run's before the export stops?
-*Recommendation:* a thousandth of the largest term's current, as built; a stricter limit would stop the second page at
-low voltages. Your answers of 28 December are built, and you can change the plan's other choices before the merge.
+**Your call.** Nothing is open. Your answers of 28 December are built, the last being how far a section of the pore's
+current may stray from the run's before the export stops: a thousandth of the largest term's current. You can change the
+plan's other choices before the merge.
 
 ## The request
 
@@ -58,7 +58,7 @@ house style and data rebuilt at each release, which RUL-0.1127-11 has since repl
 
 ## Rulings
 
-Given on 27 December 2026, and 17 to 20 on 28 December; 15 and 16 are the two leaves quoted under the next heading. All
+Given on 27 December 2026, and 17 to 21 on 28 December; 15 and 16 are the two leaves quoted under the next heading. All
 follow the recommendation but the eighth, the ninth, the nineteenth, and the eleventh and the seventeenth, which are in
 the author's own words. The check against the code found none that cannot be carried out as ruled.
 
@@ -82,6 +82,7 @@ the author's own words. The check against the code found none that cannot be car
 | 18 | What happens when a reader turns off the mobility's wall factor? | "It takes diffusion's with it" | Q11. Turning diffusion's back on turns the mobility's back on; diffusion's can be switched alone. The study file declares the pair |
 | 19 | Which method solves the states without the flow? | "Same method everywhere", *against the recommendation*, log variables with a note | Q12. No state uses log variables, and the page needs no note |
 | 20 | How hard does the run try before it calls a state refused? | "Nearest start, then retry" | Q14, as built |
+| 21 | How strict is the check on the currents along the pore? | "0.1% of the largest cause" | Q16, as built: 10⁻³ of the largest term's current |
 
 ```
 Jᵢ = −[ Dᵢ⁰ Dᵢᶜ Dᵢʷ ∇cᵢ  +  zᵢ μᵢ⁰ μᵢᶜ μᵢʷ cᵢ ∇φ  +  Dᵢ⁰ Dᵢᶜ Dᵢʷ βᵢ cᵢ  −  u cᵢ ]
@@ -105,8 +106,8 @@ and is no ruling, except where its number is followed by one. The first option i
 
 On 28 December 2026 the author also wrote: "Run all close calls past me know." (sic; RUL-0.1127-17). A close call is one
 whose measured options lie near each other, or near the limit of the rule that decides between them. From then on such a
-call goes to the author, and a clear one stays delegated. Q11, Q12 and Q14 were close, and the author has ruled them.
-Q16 is close and **is with the author**; its first option is what is built until the answer comes.
+call goes to the author, and a clear one stays delegated. Q11, Q12, Q14 and Q16 were close, and the author has ruled
+them.
 
 | | Question | Options | Why, and what would change it |
 |---|---|---|---|
@@ -125,7 +126,7 @@ Q16 is close and **is with the author**; its first option is what is built until
 | Q13 | Does the page write a term that its base case has off and no switch of the study brings in, such as the dielectric force? | **No: it writes the terms in force in the base and those that a switch can bring in**; every term that the model could have | Found in item 9. The page would otherwise show the dielectric terms and the density's part of the continuity as crossed out for good, though no state on it ever has them. With every switch offered, the function writes them all, which VER-131 (a) holds. It would change if a study should also teach what a model leaves out |
 | Q14 (RUL-0.1127-20) | From where is a state solved, when its refusal can depend on the start? | **From the nearest solved state, the first of each group being reached along the study's first axis from the point where the axis starts; a refused state is solved again from up to two other states beside it, one switch or one point of an axis away, and once more only where the refused value differs**; each state once, from its neighbour in the sweep; every state from a cold start | Found in item 13, by a rehearsal of the jobs' commands. From a cold start the full model at +150 mV is refused on both meshes, and from −150 mV both solve it, so a job of one voltage would have given a page without its full model. A rehearsal of 32 states refused 13. From one or two other starts 11 of them are refused again, one solves, and one has no solved state beside it. **Corrected in part 3's review:** the 11 were said to be refused "at the same value, so it is the solution on that mesh that fails". That does not follow. A solve that fails from a neighbour's state begins again from scratch, and the recorded value was the solve from scratch's each time, equal to the last bit. The values from the neighbours themselves were not kept; the two that a log holds differ from the solve from scratch's and lie at another place. Each start's value is kept now, and the rehearsal is to be measured again. The index names each state's start, and the confirmation takes the same one. In that rehearsal the retries added 57% to the solver time. Three states in ten were refused there, so they add less now (*The job's time*). It would change if they took a job past its limit |
 | Q15 | On which mesh are the pages computed? | **`size_scale` 4 with `wall_h_nm: 0.025`, 7,988 triangles, whose elements at the wall are 0.1 nm**; `size_scale` 4 as it was, 6,059 triangles and 0.2 nm; `size_scale` 2, 14,011 triangles; a finer wall still | The author accepts a coarse mesh and wants every click to show (Q11). A wall half as long solves the mobility's salt factor off alone at both voltages, for 10% more solver time over 40 sampled states, of which 29 solve in place of 26. `size_scale` 2 solves it too at two to four times the time. It was not close. Halving the wall again moves no current by more than 0.05% and takes 1.6 times as long. The mesh check sets `wall_h_nm` to `auto` beside `size_scale` 1.0, because the base's own value would give a wall that is not the default's |
-| Q16 (*with the author*) | Against what is a section's current in the lumen held to the run's? | **10⁻³ of the largest term's current, and each profile states its departure**; 10⁻³ of the largest species current, as the two routes are; 10⁻⁴ of the largest term's | The second was the first choice and failed in item 13, and the first replaced it, so the author should know. On the wall of Q15 the departure is four to eight times smaller and still fails the second option in 12 of the second page's 52 states (*Measured after the author's answers*): at 0 mV, where the current itself is round-off, it cannot hold, and those 12 include 0.15 M at +25 mV, 1.1 × 10⁻³. Such a state would stop its salt's export. Against the largest term the departure is at most 4.7 × 10⁻⁵, so the third option would hold too, by a factor of two |
+| Q16 (RUL-0.1127-21) | Against what is a section's current in the lumen held to the run's? | **10⁻³ of the largest term's current, and each profile states its departure**; 10⁻³ of the largest species current, as the two routes are; 10⁻⁴ of the largest term's | The second was the first choice and failed in item 13, and the first replaced it, so the author was asked. On the wall of Q15 the departure is four to eight times smaller and still fails the second option in 12 of the second page's 52 states (*Measured after the author's answers*): at 0 mV, where the current itself is round-off, it cannot hold, and those 12 include 0.15 M at +25 mV, 1.1 × 10⁻³. Such a state would stop its salt's export. Against the largest term the departure is at most 4.7 × 10⁻⁵, so the third option would hold too, by a factor of two |
 
 ## Scope
 
@@ -958,8 +959,8 @@ state's numbers under another's name.
 
 ### Open questions
 
-**The author's:** Q16, the measure that the lumen's sections are held to. Q11, Q12 and Q14 were asked on 28 December 2026 because each was close, and are ruled
-(RUL-0.1127-18 to RUL-0.1127-20). All fourteen questions of the draft are ruled, and the rest of what was left is decided
+**The author's:** none. Q11, Q12, Q14 and Q16 were asked on 28 December 2026 because each was close, and are ruled
+(RUL-0.1127-18 to RUL-0.1127-21). All fourteen questions of the draft are ruled, and the rest of what was left is decided
 under the delegation.
 
 **Settled in item 5, by rules fixed before the trial.** All at −150 mV unless said, on `size_scale` 4. The numbers stand
