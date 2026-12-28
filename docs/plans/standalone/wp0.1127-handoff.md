@@ -11,12 +11,12 @@ review. Part 4 (items 16 to 19) is next.
 
 **Measured.** The plan holds it under *Measured after the author's answers* and *The job's time*.
 
-**Decided.** RUL-0.1127-17 to RUL-0.1127-20 record the author's answers, and Q15 the pages' mesh. A press changes the
+**Decided.** RUL-0.1127-17 to RUL-0.1127-21 record the author's answers, and Q15 the pages' mesh. A press changes the
 switch pressed and what its coupling asks, and nothing else, so turning the mobility's wall factor off and on again
 leaves the diffusivity's off (the plan, *The viewer*).
 
 **The computation.** The main session starts it, once, after part 3's review has closed and its fixes have landed
-(RUL-0.1127-16). No helper, reviewer or test does. It does not wait for Q16.
+(RUL-0.1127-16). No helper, reviewer or test does.
 
 `gh workflow run trial-fixture.yml --ref claude/admiring-brown-mpzsds-part3 -f what=explainers`
 
@@ -42,8 +42,7 @@ again from its `.sweep.yaml`. Copy a store before reading runs from it.
 `MKL_NUM_THREADS` to 1 in every test call. A fresh worktree needs `uv run just web`, and
 `npm ci --prefix .claude/scripts/gui` for the renders.
 
-**Open.** With the author: Q16, "Against what is a section's current in the lumen held to the run's?" Built: 10⁻³ of the
-largest term's current. The first choice, 10⁻³ of the largest species current, fails in 12 of the second page's 52 states.
+**Open.** Nothing.
 
 **Next.** On part 4's branch, made from part 3's landed head, start item 16: create `docs/javascripts/explainers/host.mjs`
 as *The viewer* in the plan says, and `web/tests/explainers/host.test.ts`. Read VER-132 first with
