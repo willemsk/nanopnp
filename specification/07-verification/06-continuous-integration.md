@@ -141,7 +141,8 @@ the folders of `docs/design/`, as the `export-ignore` lines of `.gitattributes` 
 documentation, the specification, the knowledge base and the examples. Its tests cannot be run from it, nor can
 examples 06 and 07, which read `tests/data/structures/2wcd.pdb.gz`; their pages say so.
 A ready pull request's Tier 1 leg makes both, builds the wheel from the source distribution, and fails
-where either archive is over the limit or the download carries no version (§2.7). A file that the build comes to read from outside the source
+where either archive is over the limit or a wheel built from the download has another version than the
+checkout's (§2.7). A file that the build comes to read from outside the source
 distribution's list is added to that list.
 
 ---
