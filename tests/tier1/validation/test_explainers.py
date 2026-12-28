@@ -454,6 +454,10 @@ def test_ver132_the_component_tests_draw_an_index_of_todays_exporter(
     for key in ("switches", "equations", "couplings", "combinations", "presets", "points", "grid"):
         assert then[key] == now[key], key
     assert _outline(then) == _outline(now)
+    # The heights that a page names beside each term's current are those of the runs.
+    for _, member, _ in made.outcomes[made.compiled.jobs()[0].name]:
+        band = member.quantities["indicator_band_nm"]
+        assert band == pytest.approx(made.index.band_nm, rel=1e-6)
     # What a page copies to reproduce a state: the case's own values with each switch off.
     for at, switch in enumerate(made.index.switches):
         key = switch.key

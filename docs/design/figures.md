@@ -58,10 +58,15 @@ Each figure is drawn twice, for the light and the dark page. The values are thos
 | `membrane` | The bilayer | `#cfe8da` | `#24402f` |
 | `fluid` | Electrolyte | `#f1f7f7` | `#232a31` |
 | `flag` | What fails, stops or is not used | `#a85c00` | `#e0a040` |
+| `term_1` to `term_6` | The terms of an ion's flux, in the order in which the equation writes them | `#0b7f68`, `#8759c2`, `#996103`, `#71385e`, `#085209`, `#1b3283` | `#52c599`, `#a082f5`, `#bb7b07`, `#f3adee`, `#e3d467`, `#299aa0` |
 
 Positive charge is blue and negative charge red, as WB-39 has it in the workbench. A reader with red-green colour
 blindness cannot tell `wall` from `anion` or `trans` by colour, so each of those marks also carries a label or a
 sign.
+
+The six colours of the terms were chosen by search: each has a contrast of at least 4.5 on the page and on a box, so a
+name can be written in it, and the first four stay apart, and apart from `cation` and `anion`, for a reader with
+red-green colour blindness. Each term is also labelled where it stands. A seventh is drawn in `ink` with a pattern.
 
 ## Type and size
 

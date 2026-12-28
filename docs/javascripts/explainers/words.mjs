@@ -71,6 +71,11 @@ export function valued({ unit }, value) {
   return `${String(value).replace("-", "\u2212")}${unit ? ` ${unit}` : ""}`;
 }
 
+/** A mark's name as a sentence takes it: "Mobility, wall" holds a comma of its own. @param {string} name */
+export function plain(name) {
+  return name.replace(/, ([^,]+)$/, " ($1)");
+}
+
 /** @param {string} text */
 export function capital(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);

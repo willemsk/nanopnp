@@ -122,7 +122,7 @@ test("a state that was not computed says so, in place of a refusal", async () =>
     },
   });
   button(found, "Classical").click();
-  expect(text(found, ".np-x-refusal")).toContain("This combination was not computed");
+  expect(text(found, ".np-x-refusal")).toContain("It was not computed");
   expect(text(found, ".np-x-refusal")).toContain("The trial left it out.");
 });
 

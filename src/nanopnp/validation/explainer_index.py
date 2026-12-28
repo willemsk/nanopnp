@@ -385,7 +385,8 @@ class Index(_Common):
     ``combinations`` gives, for each point of the axes, the number of the state of each
     combination of the switches; bit ``k`` of a combination's number is set where the ``k``-th
     switch is off. A combination that ``couplings`` does not admit points at the state of the one
-    that they turn it into.
+    that they turn it into. ``band_nm`` holds the heights between which a state's current by term is
+    a mean: a term's own current changes from height to height, and only their sum does not.
     """
 
     schema_: Literal["nanopnp/explainer-index/v0.1"] = Field(alias="schema")
@@ -395,6 +396,7 @@ class Index(_Common):
     deviations: list[str]
     parameters: dict[str, dict[str, float | str]]
     mesh_check: MeshCheckRecord
+    band_nm: tuple[float, float]
     page: list[str]
     grid: GridRecord
     quantities: list[Quantity]

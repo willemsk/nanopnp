@@ -54,6 +54,8 @@ class Palette:
 
     ``cis``, ``trans``, ``wall``, ``cation`` and ``anion`` keep one meaning in every figure.
     Everything that carries no such meaning is drawn in ``ink``, ``muted`` or ``scaffold``.
+    ``term_1`` to ``term_6`` tell the terms of an ion's flux apart, in the order in which the
+    equation writes them, and each is also labelled where it stands.
     """
 
     name: str
@@ -74,6 +76,12 @@ class Palette:
     flag: str
     density_map: str
     charge_map: str
+    term_1: str
+    term_2: str
+    term_3: str
+    term_4: str
+    term_5: str
+    term_6: str
 
 
 LIGHT = Palette(
@@ -95,6 +103,12 @@ LIGHT = Palette(
     flag="#a85c00",
     density_map="Greys",
     charge_map="RdBu",
+    term_1="#0b7f68",
+    term_2="#8759c2",
+    term_3="#996103",
+    term_4="#71385e",
+    term_5="#085209",
+    term_6="#1b3283",
 )
 """The light theme, for a page with a white ground."""
 
@@ -117,6 +131,12 @@ DARK = Palette(
     flag="#e0a040",
     density_map="Greys_r",
     charge_map="RdBu",
+    term_1="#52c599",
+    term_2="#a082f5",
+    term_3="#bb7b07",
+    term_4="#f3adee",
+    term_5="#e3d467",
+    term_6="#299aa0",
 )
 """The dark theme, for a page with a dark ground."""
 
