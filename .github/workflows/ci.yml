@@ -467,6 +467,10 @@ jobs:
           git archive --format=zip HEAD > "$RUNNER_TEMP/source.zip"
           uv build --out-dir "$RUNNER_TEMP/dist"
           status=0
+          if ! grep -q '^describe-name: v[0-9]' <<<"$(unzip -p "$RUNNER_TEMP/source.zip" .git_archival.txt)"; then
+            echo "::error::GitHub's download carries no version in .git_archival.txt"
+            status=1
+          fi
           for archive in "$RUNNER_TEMP/source.zip" "$RUNNER_TEMP"/dist/*.tar.gz; do
             size=$(stat -c %s "$archive")
             echo "$(basename "$archive"): $size bytes"
