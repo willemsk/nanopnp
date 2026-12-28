@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.physics.registry import transport_model
 from nanopnp.post.fields import field_at, field_values
-from nanopnp.post.indicator import axial_indicator
-from nanopnp.post.qoi import indicator_currents
+from nanopnp.post.indicator import axial_indicator, fluid_elements, lumen_indicator
+from nanopnp.post.qoi import indicator_currents, term_loads
 from nanopnp.post.stage import membrane_band
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.core.typing import GridFunction
     from nanopnp.mesh.adapter import MeshData
     from nanopnp.numerics.measures import Measures
     from nanopnp.physics.interface import ModelSolution
@@ -130,28 +132,37 @@ def _stretches(starts: np.ndarray, ends: np.ndarray, height: float) -> np.ndarra
 
 @dataclass(frozen=True)
 class SectionCurrents:
-    """The current through sections between the membrane's faces, by the indicator form.
+    """The current through sections of the pore, by the indicator form.
 
     Parameters
     ----------
     z_nm
         Each section's height.
     span_nm
-        The membrane's two faces, ``(lower, upper)``.
+        The heights that a section lies between, ``(lower, upper)``: the membrane's two faces.
     currents_A
         Each species' current through each section, by its name.
     total_A
         The total through each section.
+    half_nm
+        How far each section's band reaches to each side of it.
     equilibrium
         Whether nothing drives a current between equal reservoirs, at zero bias or for want of a
-        term that would, so that every current is round-off.
+        term that would, so that every species' current is round-off.
+    terms_A
+        What each term of a species' flux carries through each section, by the species' name and
+        the term's, the stabilisation's among them; None where it was not asked for. They add up
+        to the species' current, and each is a mean over the section's band: unlike their sum, a
+        term's current changes with the height.
     """
 
     z_nm: np.ndarray
     span_nm: tuple[float, float]
     currents_A: dict[str, np.ndarray]
     total_A: np.ndarray
+    half_nm: np.ndarray
     equilibrium: bool = False
+    terms_A: dict[str, dict[str, np.ndarray]] | None = None
 
     def departure(self, recorded: Mapping[str, object]) -> float | None:
         """Return the largest difference from a run's recorded currents, over its largest species'.
@@ -189,12 +200,18 @@ def section_currents(
     z_nm: Sequence[float] | np.ndarray,
     *,
     order: int,
+    by_term: bool = False,
 ) -> SectionCurrents:
     """Return the current through each section z = z₀ between the membrane's faces.
 
     Each section's current is the indicator form's with the indicator's band at the section,
     each side the lesser of a tenth of the membrane's span and the distance to the nearer face:
     only there does a section separate the two electrodes.
+
+    Parameters
+    ----------
+    by_term
+        Whether to give the current of each term of each species' flux too.
 
     Raises
     ------
@@ -215,15 +232,119 @@ def section_currents(
             "separate the two electrodes.",
             rule=("NUM-24", "NUM-26"),
         )
+    half = _half_bands(heights, (lower, upper), upper - lower)
     mesh = solution.space.mesh
-    found: dict[str, list[float]] = {}
-    for height in heights:
-        half = min(_BAND_SHARE * (upper - lower), height - lower, upper - height)
-        indicator = axial_indicator(
-            mesh, lower_nm=float(height - half), upper_nm=float(height + half), order=order
+    indicators = (
+        axial_indicator(mesh, lower_nm=float(z - each), upper_nm=float(z + each), order=order)
+        for z, each in zip(heights, half, strict=True)
+    )
+    return _through(solution, measures, indicators, heights, half, (lower, upper), by_term=by_term)
+
+
+def lumen_currents(
+    solution: ModelSolution,
+    measures: Measures,
+    data: MeshData,
+    z_nm: Sequence[float] | np.ndarray,
+    *,
+    order: int,
+    by_term: bool = False,
+) -> SectionCurrents:
+    """Return the current through each section of the lumen, beyond the membrane's faces too.
+
+    As :func:`section_currents`, with an indicator that steps in the lumen alone, so that a
+    section lies anywhere between the ends of the pore's wall. Each band reaches a tenth of the
+    membrane's span to each side, or to the nearer end of the wall. ``span_nm`` is the wall's.
+
+    Raises
+    ------
+    InvalidValueError
+        A section at or beyond an end of the pore's wall.
+    IndicatorError
+        A section that does not separate the two reservoirs.
+    SelectionError
+        The mesh carries no membrane.
+    """
+    import numpy as np
+
+    lower, upper = membrane_band(data, fraction=1.0)
+    elements = fluid_elements(solution.space.mesh)
+    low, high = elements.wall_nm
+    heights = np.atleast_1d(np.asarray(z_nm, dtype=np.float64))
+    outside = [float(z) for z in heights if not low < z < high]
+    if outside:
+        raise InvalidValueError(
+            f"A section of the pore's lumen lies between the ends of the pore's wall, {low:.4g} nm "
+            f"< z < {high:.4g} nm. The section at z = {outside[0]:.4g} nm does not.",
+            rule=("NUM-24", "NUM-26"),
         )
-        for name, value in indicator_currents(solution, measures, indicator).items():
-            found.setdefault(name, []).append(value)
-    currents = {name: np.asarray(values) for name, values in found.items()}
+    half = _half_bands(heights, (low, high), upper - lower)
+    indicators = (
+        lumen_indicator(elements, lower_nm=float(z - each), upper_nm=float(z + each), order=order)
+        for z, each in zip(heights, half, strict=True)
+    )
+    return _through(solution, measures, indicators, heights, half, (low, high), by_term=by_term)
+
+
+def _half_bands(
+    heights: np.ndarray, between: tuple[float, float], membrane_nm: float
+) -> np.ndarray:
+    import numpy as np
+
+    nearer = np.minimum(heights - between[0], between[1] - heights)
+    return np.asarray(np.minimum(_BAND_SHARE * membrane_nm, nearer), dtype=np.float64)
+
+
+def _through(
+    solution: ModelSolution,
+    measures: Measures,
+    indicators: Iterable[GridFunction],
+    heights: np.ndarray,
+    half_nm: np.ndarray,
+    span_nm: tuple[float, float],
+    *,
+    by_term: bool,
+) -> SectionCurrents:
+    import numpy as np
+
+    if by_term:
+        # One vector a term serves every height, and the terms' sum is the whole flux's integral
+        # to round-off, so that no height is integrated again.
+        terms = _by_term(solution, measures, indicators)
+        currents = {name: np.sum(list(parts.values()), axis=0) for name, parts in terms.items()}
+    else:
+        terms = None
+        found: dict[str, list[float]] = {name: [] for name in transport_model(solution).species}
+        for indicator in indicators:
+            for name, value in indicator_currents(solution, measures, indicator).items():
+                found[name].append(value)
+        currents = {name: np.asarray(values) for name, values in found.items()}
     total = np.sum(list(currents.values()), axis=0) if currents else np.zeros(len(heights))
-    return SectionCurrents(heights, (lower, upper), currents, np.asarray(total, dtype=np.float64))
+    return SectionCurrents(
+        heights,
+        span_nm,
+        currents,
+        np.asarray(total, dtype=np.float64),
+        half_nm,
+        terms_A=terms,
+    )
+
+
+def _by_term(
+    solution: ModelSolution, measures: Measures, indicators: Iterable[GridFunction]
+) -> dict[str, dict[str, np.ndarray]]:
+    import numpy as np
+
+    found: dict[str, dict[str, list[float]]] = {}
+    loads = None
+    for indicator in indicators:
+        if loads is None:
+            loads = term_loads(solution, measures, indicator.space)
+        for name, parts in loads.currents(indicator).items():
+            of_species = found.setdefault(name, {})
+            for part, value in parts.items():
+                of_species.setdefault(part, []).append(value)
+    return {
+        name: {part: np.asarray(values) for part, values in parts.items()}
+        for name, parts in found.items()
+    }

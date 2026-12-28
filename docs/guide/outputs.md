@@ -78,6 +78,12 @@ section plot in **Analysis** ([Analysis](workbench/analysis.md#sections-sweeps-a
 Because section currents reload the solved state from the artefact store, re-solve the run first
 if its solve artefact has been pruned.
 
+Pass `by_term=True` to see what carries that current. `found.terms_A["Na+"]["Migration"]` then holds
+the part that electric migration carries through each section, beside `Diffusion`, `Steric flux`,
+`Advection` and `Stabilisation` where the model has them. The parts add up to the ion's current, and
+only their sum stays the same from section to section. Read a single part as a mean over the section's
+band, which reaches `found.half_nm` to each side.
+
 ## Unequal reservoirs
 
 When `electrolyte.trans_concentration_M` is set ([Case files](case-files.md#unequal-reservoirs)),

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.typing import Expression, GridFunction, Mesh
@@ -10,11 +12,18 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
 from nanopnp.numerics.measures import has_boundary, require_boundary
 
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import numpy as np
+    from scipy.sparse import csr_array
+
 __all__ = [
+    "FluidElements",
     "IndicatorError",
     "axial_indicator",
     "check_indicator",
+    "fluid_elements",
     "lumen_band",
+    "lumen_indicator",
     "smoothstep",
 ]
 
@@ -91,6 +100,181 @@ def axial_indicator(
     if check and has_boundary(mesh, cis) and has_boundary(mesh, trans):
         # Matched by the boundary mask: a regular-expression pattern is not itself a boundary name.
         check_indicator(indicator, mesh, cis=cis, trans=trans)
+    return indicator
+
+
+@dataclass(frozen=True)
+class FluidElements:
+    """The fluid's elements of a mesh in the (r, z) half-plane, and how they join.
+
+    Parameters
+    ----------
+    numbers
+        Each fluid element's number in the mesh.
+    z_nm
+        Each mesh vertex's height.
+    vertices, edges
+        Which vertices, and which edges, each fluid element has: one row an element.
+    on_axis, on_cis, on_trans
+        Whether each vertex is on that boundary.
+    wall_nm
+        The lowest and the highest point of the pore's wall.
+    """
+
+    mesh: Mesh
+    fluid: str
+    numbers: np.ndarray
+    z_nm: np.ndarray
+    vertices: csr_array
+    edges: csr_array
+    on_axis: np.ndarray
+    on_cis: np.ndarray
+    on_trans: np.ndarray
+    wall_nm: tuple[float, float]
+
+
+def fluid_elements(
+    mesh: Mesh,
+    *,
+    fluid: str = ELECTROLYTE_DOMAINS,
+    axis: str = "axis",
+    cis: str = "cis",
+    trans: str = "trans",
+    wall: str = "wall",
+) -> FluidElements:
+    """Read the fluid's elements, which :func:`lumen_indicator` steps an indicator over.
+
+    Raises
+    ------
+    IndicatorError
+        If the mesh has no boundary of one of the four names.
+    """
+    import numpy as np
+    from scipy.sparse import csr_array
+
+    def incidence(rows: list[list[int]], columns: int) -> csr_array:
+        starts = np.cumsum([0, *map(len, rows)])
+        found = np.concatenate([np.asarray(row, dtype=np.int64) for row in rows])
+        return csr_array((np.ones(len(found)), found, starts), shape=(len(rows), columns))
+
+    def on(name: str) -> np.ndarray:
+        require_boundary(mesh, name, error=IndicatorError)
+        marked = np.zeros(mesh.nv, dtype=bool)
+        for element in mesh.Boundaries(name).Elements():
+            marked[[vertex.nr for vertex in element.vertices]] = True
+        return marked
+
+    held = [
+        (
+            element.nr,
+            [vertex.nr for vertex in element.vertices],
+            [edge.nr for edge in element.edges],
+        )
+        for element in mesh.Materials(fluid).Elements()
+    ]
+    z_nm = np.asarray([vertex.point[1] for vertex in mesh.vertices])
+    walled = z_nm[on(wall)]
+    return FluidElements(
+        mesh=mesh,
+        fluid=fluid,
+        numbers=np.asarray([number for number, _, _ in held], dtype=np.int64),
+        z_nm=z_nm,
+        vertices=incidence([vertices for _, vertices, _ in held], mesh.nv),
+        edges=incidence([edges for _, _, edges in held], mesh.nedge),
+        on_axis=on(axis),
+        on_cis=on(cis),
+        on_trans=on(trans),
+        wall_nm=(float(walled.min()), float(walled.max())),
+    )
+
+
+def _groups(shared: csr_array, among: np.ndarray) -> np.ndarray:
+    # The group of each element, 0 upwards, joined where two share a column of ``shared``; -1 for
+    # an element not ``among`` those joined.
+    import numpy as np
+    from scipy.sparse.csgraph import connected_components
+
+    chosen = shared[among]
+    _, labels = connected_components(chosen @ chosen.T, directed=False)
+    groups = np.full(len(among), -1)
+    groups[among] = labels
+    return groups
+
+
+def lumen_indicator(
+    elements: FluidElements, *, lower_nm: float, upper_nm: float, order: int = 2
+) -> GridFunction:
+    """Return the indicator psi that steps from 0 to 1 across a band of the pore's lumen alone.
+
+    The fluid that meets the band and joins the axis inside it is the lumen's slice, on which psi
+    is the step of :func:`axial_indicator`. On the rest of the fluid psi is 1 where that joins the
+    cis reservoir and 0 where it joins the trans one, at the band's own height too, so that the
+    band may lie beyond the membrane, beside the pore's body.
+
+    Raises
+    ------
+    IndicatorError
+        If the slice does not separate the two reservoirs, as above the pore's mouth.
+    """
+    import ngsolve as ngs
+    import numpy as np
+
+    mesh = elements.mesh
+    low, high = elements.wall_nm
+
+    def refusal(why: str) -> IndicatorError:
+        return IndicatorError(
+            f"The band {lower_nm:.4g} nm < z < {upper_nm:.4g} nm does not separate the "
+            f"two reservoirs. {why} A section of the pore's lumen lies between the ends of the "
+            f"pore's wall, {low:.4g} nm < z < {high:.4g} nm, and clear of its mouths."
+        )
+
+    corners = elements.vertices.indices.reshape(len(elements.numbers), -1)
+    heights = elements.z_nm[corners]
+    meets = (heights.min(axis=1) < upper_nm) & (heights.max(axis=1) > lower_nm)
+    # Two elements that share a corner alone can have the wall between them, as at a mouth's rim.
+    strips = _groups(elements.edges, meets)
+    axial = strips[meets & elements.on_axis[corners].any(axis=1)]
+    if axial.size == 0:
+        raise refusal("No fluid at that height is on the axis.")
+    slice_ = np.isin(strips, axial)
+    within_slice = np.unique(corners[slice_])
+    if (elements.on_cis | elements.on_trans)[within_slice].any():
+        raise refusal("The band runs from the axis to an electrode.")
+    sides = _groups(elements.vertices, ~slice_)
+
+    step = np.clip((elements.z_nm - lower_nm) / (upper_nm - lower_nm), 0.0, 1.0)
+    in_slice = np.zeros(len(step), dtype=bool)
+    in_slice[within_slice] = True
+    held = np.zeros(len(elements.numbers))
+    for side in range(int(sides.max(initial=-1)) + 1):
+        inside = sides == side
+        touched = np.unique(corners[inside])
+        # What the slice's step is where the side meets it, which psi has to go on from.
+        met = np.unique(step[touched[in_slice[touched]]])
+        reaches = [
+            value
+            for value, electrode in ((1.0, elements.on_cis), (0.0, elements.on_trans))
+            if electrode[touched].any()
+        ]
+        if len(reaches) > 1:
+            raise refusal("The fluid beside it still joins them.")
+        # A pocket of the wall that the slice cuts off reaches neither, and takes the slice's end.
+        value = reaches[0] if reaches else float(met.max(initial=0.0))
+        if np.any(met != value):
+            raise refusal("The fluid beside it joins both of its faces.")
+        held[inside] = value
+
+    space = ngs.H1(mesh, order=order, definedon=mesh.Materials(elements.fluid))
+    of_element = ngs.L2(mesh, order=0)
+    within, beyond = ngs.GridFunction(of_element), ngs.GridFunction(of_element)
+    within.vec[:] = 0.0
+    beyond.vec[:] = 0.0
+    within.vec.FV().NumPy()[elements.numbers[slice_]] = 1.0
+    beyond.vec.FV().NumPy()[elements.numbers] = held
+    indicator = ngs.GridFunction(space, name="psi")
+    indicator.Set(within * smoothstep(ngs.y, lower_nm=lower_nm, upper_nm=upper_nm) + beyond)
+    check_indicator(indicator, mesh)
     return indicator
 
 

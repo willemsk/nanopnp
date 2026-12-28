@@ -141,7 +141,11 @@ class RunData:
         return write_fields(self.directory, store=store)
 
     def section_currents(
-        self, z_nm: Sequence[float] | None = None, *, store: Store | None = None
+        self,
+        z_nm: Sequence[float] | None = None,
+        *,
+        by_term: bool = False,
+        store: Store | None = None,
     ) -> SectionCurrents:
         """Return the current through sections between the membrane's faces.
 
@@ -150,6 +154,8 @@ class RunData:
         z_nm
             The sections' heights, each strictly between the faces; None takes nine evenly
             inside them.
+        by_term
+            Whether to give the current of each term of each species' flux too.
         store
             Artefact store overriding the one the run record names.
 
@@ -162,7 +168,7 @@ class RunData:
         """
         from nanopnp.pipeline.run import open_run
 
-        return open_run(self.directory, store=store).section_currents(z_nm)
+        return open_run(self.directory, store=store).section_currents(z_nm, by_term=by_term)
 
     def mesh(self, *, store: Store | None = None) -> MeshElements | None:
         """Return the mesh the run solved on, each element's material named; None where unheld.

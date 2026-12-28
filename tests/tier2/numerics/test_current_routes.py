@@ -3,19 +3,24 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import ngsolve as ngs
+import numpy as np
 import pytest
 import yaml
 
 from nanopnp import Case, Session
+from nanopnp.api.results import RunData
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import CASE_SCHEMA
 from nanopnp.io.store import Store
+from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics import nernst_planck, registry
@@ -25,11 +30,21 @@ from nanopnp.physics.terms import Term
 from nanopnp.pipeline.run import offered
 from nanopnp.post import qoi
 from nanopnp.post.export import restored
-from nanopnp.post.indicator import axial_indicator, lumen_band
+from nanopnp.post.indicator import (
+    IndicatorError,
+    axial_indicator,
+    fluid_elements,
+    lumen_band,
+    lumen_indicator,
+)
+from nanopnp.post.sections import lumen_currents, section_currents
 from nanopnp.solve.continuation import default_ladder, run_ladder
+from nanopnp.validation.charged_tube import write_parallelogram_profile
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.mesh.adapter import MeshData
     from nanopnp.pipeline.run import RunResult
+    from nanopnp.post.sections import SectionCurrents
 
 logger = logging.getLogger(__name__)
 
@@ -619,3 +634,132 @@ def test_ver130_a_registered_drift_comes_back_under_its_own_name(extended: Model
         for each in found.values():
             half = 0.5 * each["Migration"]
             assert each[added.name] == pytest.approx(half, rel=TERM_SUM_TOLERANCE), species
+
+
+# The body of write_parallelogram_profile: 2 nm wide at z = -3 nm and 5 nm wide at z = 3 nm, in a
+# membrane between -1.4 and 1.4 nm.
+BODY_NM = (-3.0, 3.0)
+FACES_NM = (-1.4, 1.4)
+
+
+@dataclass(frozen=True)
+class Reaching:
+    solution: ModelSolution
+    data: MeshData
+    run: RunData
+
+    @property
+    def order(self) -> int:
+        return int(self.solution.model.order)
+
+    def lumen(self, z_nm: Sequence[float], *, by_term: bool = False) -> SectionCurrents:
+        return lumen_currents(
+            self.solution,
+            AXISYMMETRIC.at_order(self.order),
+            self.data,
+            z_nm,
+            order=self.order,
+            by_term=by_term,
+        )
+
+
+@pytest.fixture(scope="module")
+def reaching(tmp_path_factory: pytest.TempPathFactory) -> Reaching:
+    work = tmp_path_factory.mktemp("reaching")
+    document = {
+        "schema": CASE_SCHEMA,
+        "name": "reaching",
+        "inputs": {"profile": {"path": str(write_parallelogram_profile(work / "profile.yaml"))}},
+        "geometry": {"reservoir": {"radius_nm": 30.0}},
+        "electrolyte": {
+            "species": [{"name": "Na+", "z": 1}, {"name": "Cl-", "z": -1}],
+            "concentration_M": 1.0,
+        },
+        "boundary_conditions": {"bias_V": 0.05},
+        "physics": {
+            "model": "pnp-ns",
+            "solid_permittivities": {"protein": 20.0, "membrane": 3.2},
+        },
+        # At 10 the two routes' quadrature alone leaves 9e-7 of the largest species current.
+        "numerics": {"mesh": {"size_scale": 5.0}},
+        "outputs": ["current"],
+    }
+    path = work / "reaching.yaml"
+    path.write_text(yaml.safe_dump(document), encoding="utf-8")
+    result = Session(Store(work / "store")).run(Case.load(path))
+    assert result.resolved is not None
+    inputs = StageInputs(
+        resolved=result.resolved, upstream=offered("solve", result.artefacts, own=False)
+    )
+    data = deployed_mesh(result.resolved, inputs.upstream.get("mesh"), solved=True).data
+    solution, _ = restored(inputs, result.artefacts["solve"])
+    return Reaching(solution, data, RunData.open(result.directory))
+
+
+def test_ver130_every_section_of_the_lumen_gives_the_runs_current(reaching: Reaching) -> None:
+    z_nm = [-2.9, -2.5, -2.0, -1.4, -1.0, 0.0, 1.0, 1.4, 2.0, 2.5, 2.9]
+    found = reaching.lumen(z_nm, by_term=True)
+    assert found.span_nm == pytest.approx(BODY_NM, abs=1e-9)
+    departure = found.departure(reaching.run.record.quantities)
+    logger.info("%.2e of the largest species current over %d sections", departure, len(z_nm))
+    # numerics.nonlinear.rtol, at its default, as VER-114 (d).
+    assert departure is not None and departure < 1e-6
+    assert found.terms_A is not None
+    # The whole flux's own integral at each height, which the terms' vectors take the place of.
+    whole = reaching.lumen(z_nm)
+    assert whole.terms_A is None
+    for name, terms in found.terms_A.items():
+        assert set(terms) == {"Diffusion", "Migration", "Advection"}
+        scale = max(float(np.max(np.abs(values))) for values in terms.values())
+        gap = np.max(np.abs(sum(terms.values()) - whole.currents_A[name]))
+        assert gap <= TERM_SUM_TOLERANCE * scale, name
+
+
+def test_ver130_between_the_faces_the_lumens_section_is_the_membranes(reaching: Reaching) -> None:
+    whole = section_currents(
+        reaching.solution,
+        AXISYMMETRIC.at_order(reaching.order),
+        reaching.data,
+        np.linspace(*FACES_NM, 11)[1:-1],
+        order=reaching.order,
+        by_term=True,
+    )
+    lumen = reaching.lumen(whole.z_nm, by_term=True)
+    np.testing.assert_allclose(lumen.half_nm, whole.half_nm, rtol=1e-9)
+    assert whole.terms_A is not None and lumen.terms_A is not None
+    for name, terms in whole.terms_A.items():
+        scale = max(float(np.max(np.abs(values))) for values in terms.values())
+        for term, values in terms.items():
+            gap = np.max(np.abs(lumen.terms_A[name][term] - values))
+            assert gap <= 1e-6 * scale, (name, term)
+
+
+def test_ver130_a_section_that_does_not_separate_the_reservoirs_gives_no_current(
+    reaching: Reaching,
+) -> None:
+    # The indicator would step on an electrode there, and the current would read plausibly.
+    for z_nm in (3.0, 3.5, -3.2):
+        with pytest.raises(InvalidValueError, match="ends of the pore's wall, -3 nm < z < 3 nm"):
+            reaching.lumen([z_nm])
+    elements = fluid_elements(reaching.solution.space.mesh)
+    for lower_nm, upper_nm in ((2.8, 3.4), (4.0, 5.0)):
+        with pytest.raises(
+            IndicatorError, match=r"does not separate the two reservoirs.*-3 nm < z < 3"
+        ):
+            lumen_indicator(elements, lower_nm=lower_nm, upper_nm=upper_nm, order=reaching.order)
+    # What is offered to a user stays between the faces.
+    for z_nm in (1.5, 2.0):
+        with pytest.raises(InvalidValueError, match="between the membrane's faces"):
+            reaching.run.section_currents([z_nm])
+
+
+def test_ver130_beside_the_pores_body_the_indicator_is_the_reservoirs_own_value(
+    reaching: Reaching,
+) -> None:
+    mesh = reaching.solution.space.mesh
+    elements = fluid_elements(mesh)
+    for lower_nm, upper_nm, outside_r_nm, value in ((1.8, 2.4, 9.0, 1.0), (-2.4, -1.8, 6.0, 0.0)):
+        psi = lumen_indicator(elements, lower_nm=lower_nm, upper_nm=upper_nm, order=reaching.order)
+        middle = 0.5 * (lower_nm + upper_nm)
+        assert psi(mesh(0.5, middle)) == pytest.approx(0.5, abs=0.1)
+        assert psi(mesh(outside_r_nm, middle)) == pytest.approx(value, abs=1e-12)

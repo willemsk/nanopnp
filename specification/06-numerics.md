@@ -578,7 +578,17 @@ so each section's current is the run's to what Newton left: within §5.3.1's non
 the electrodes, strictly between the membrane's faces; a section at or beyond a face is refused, naming the span,
 since both geometries name a reservoir's whole outer boundary `cis` or `trans` and a band there puts `∇ψ` on that
 boundary (9.8% off, unchecked). No current is offered through a reservoir's section, and none by a cross-section sum
-of the sampled density (NUM-23).
+of the sampled density (NUM-23). A caller may ask for each term's current as well (`by_term`).
+
+NOTE (NUM-24, a section of the lumen beyond the membrane; RUL-8.24-2, RUL-0.1127-1; VER-130): the pore's body may
+reach beyond the membrane's faces, and there a `ψ` that steps in the lumen alone still separates the electrodes. The
+fluid elements that meet the band and are joined, by an edge, to the axis are the lumen's slice, and `ψ` SHALL step on
+these alone. On the rest of the fluid `ψ` SHALL be 1 where that reaches cis and 0 where it reaches trans, at the band's
+own height beside the body too, and a pocket that the slice cuts off takes the slice's value where they meet. Where the
+slice does not separate the two, as above the pore's mouth, the section SHALL be refused, naming the heights that the pore's
+wall spans. The band reaches a tenth of the membrane's span to each side of `z₀`, or to the nearer end of the wall. This
+section is for the documentation's explainers (`post.sections.lumen_currents`): no public function, command or screen
+offers it, and what the NOTE above offers a user is unchanged.
 
 **NUM-25.** The variational reaction flux SHALL also be implemented: the assembled residual
 evaluated against a test function equal to 1 on a Dirichlet electrode

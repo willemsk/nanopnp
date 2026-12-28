@@ -151,6 +151,22 @@ def test_ver114_d_the_current_through_each_section_between_the_faces_is_the_runs
     assert departure is not None and departure < 1e-6
 
 
+def test_ver130_the_terms_of_each_sections_current_come_only_where_asked_for(
+    walked: tuple[RunData, SolutionFields | None],
+) -> None:
+    # The last answers are kept: a plain one served in place of one by term holds no term.
+    data, _ = walked
+    plain = data.section_currents()
+    found = data.section_currents(by_term=True)
+    assert plain.terms_A is None and data.section_currents().terms_A is None
+    assert found.terms_A is not None and set(found.terms_A) == set(plain.currents_A)
+    for name, terms in found.terms_A.items():
+        assert {"Diffusion", "Migration"} <= set(terms)
+        largest = max(float(np.max(np.abs(values))) for values in terms.values())
+        gap = np.max(np.abs(sum(terms.values()) - plain.currents_A[name]))
+        assert gap <= 1e-10 * largest
+
+
 def test_ver114_d_a_section_at_a_face_or_beyond_it_is_refused_naming_the_span(
     walked: tuple[RunData, SolutionFields | None],
 ) -> None:

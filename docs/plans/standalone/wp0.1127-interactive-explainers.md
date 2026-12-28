@@ -342,6 +342,13 @@ Checked at `7c4298e`. Lines marked ◆ correct or add to the draft.
   `api/project/results.py` pass it on. ◆ `validation` may already import `pipeline`, `post` and `solve`
   (`modularity-layering.yaml`), so the exporter restores a state with `post/export.py` `restored` and calls
   `post/sections.py` itself.
+  - Found in item 8, on two states of ClyA from item 5's store: `lumen_currents` admits all 100 heights tried between
+    the wall's ends, −1.79 and 12.37 nm. By term they take 1.3 s in all on `size_scale` 4 and 10 s on the default mesh,
+    and without 28 s on the first, where each height is integrated again, so the exporter asks for them by term. A
+    section's current departs from the run's by at most 4.3 × 10⁻⁴ of the largest species current on `size_scale` 4 (1.1
+    × 10⁻⁴ between the membrane's faces) and 1.1 × 10⁻⁵ on the default mesh, below the two routes' tolerance. This is the wall corrections' quadrature, as in the routes' own difference: on VER-130
+    (c)'s pore, without corrections, it is 9 × 10⁻⁷ at `size_scale` 10 and 2 × 10⁻⁸ at 5, whatever the solver's
+    tolerance.
 - **D4:** `sweep/run.py` `MemberResult` keeps a failure as text alone. `numerics/gates.py` `GateViolationError` holds
   `gate`, `quantity`, `value` and `location`, which `api/sweep.py` `_failed` drops. ◆ The two routes' refusal is another
   class, `post/qoi.py` `RouteDisagreementError`, which holds no number; `core/errors.py` gives every error the fields
@@ -486,12 +493,16 @@ therefore the mean over the band of `ψ`, whose half-width the record and the in
 
 **`ψ` in the lumen (item 8).** `post/sections.py` `lumen_currents`, a function beside `section_currents` that takes the
 same arguments and is not in the module's `__all__`, admits a height between the lowest and the highest point of the
-boundary `wall`. Take the fluid elements that meet the band, joined where they share a node. The group that touches the
-axis is the lumen's slice. Remove it: the rest must fall into one side that reaches `cis`, where `ψ` is 1, and one that
-reaches `trans`, where it is 0. On the slice `ψ` is today's smoothstep. Where the two sides still connect, as above the
-pore's mouth, refuse and name the wall's span. Between the membrane's faces the result equals today's. The elements and
-their nodes are read from the NGSolve mesh itself, and `check_indicator` holds both ends. The exporter alone calls it,
-on a state that `post/export.py` `restored` gives.
+boundary `wall`. Take the fluid elements that meet the band, joined where they share an edge: two that share a corner
+alone can have the wall between them, as at a sharp rim. The group that touches the axis is the lumen's slice. Remove it:
+the rest, joined where elements share a node, must fall into one side that reaches `cis`, where `ψ` is 1, and one that
+reaches `trans`, where it is 0. A pocket of the wall that the slice cuts off reaches neither and takes the slice's value
+where they meet. On the slice `ψ` is today's smoothstep. Where the two sides still connect, as above the pore's mouth,
+refuse and name the wall's span. The band is a tenth of the membrane's span to each side, or less beside an end of the
+wall, so that between the membrane's faces, a tenth of the span or more from each, the result equals today's. The
+elements and their nodes are read from the NGSolve mesh itself, and `check_indicator` holds both ends. The exporter alone
+calls it, on a state that `post/export.py` `restored` gives. With `by_term` the species' current is the sum of its
+terms', so no height is integrated again.
 
 **Switchable equations (item 9).** New `physics/equations.py`, `switchable(resolved, *, factors)`, returns records of
 `{title, clause, latex, marks}`, a mark being `{id, name, kind, paths, on, off, needs, within, why, place}` with `kind`
@@ -711,7 +722,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
 - [x] 7. `post/qoi.py`: one vector for each species and flux term (D3), with NUM-24's NOTE on a term's current, and the
   solved `epnp-ns` pore of VER-130 (a) as a fixture of its test; done when `tests/tier2/numerics/test_current_routes.py`
   passes. **Executor:** main
-- [ ] 8. `post/indicator.py` and `post/sections.py`: `ψ` in the lumen, for the exporter alone, and currents by term, off
+- [x] 8. `post/indicator.py` and `post/sections.py`: `ψ` in the lumen, for the exporter alone, and currents by term, off
   by default, which `pipeline/run.py`, `api/results.py` and `api/project/results.py` pass on, with NUM-24's NOTE on a
   section's band (D3, Q4); done when `tests/tier2/numerics/test_current_routes.py`, `tests/tier1/post/test_sections.py`
   and `tests/tier1/post/test_results.py` pass. **Executor:** main
