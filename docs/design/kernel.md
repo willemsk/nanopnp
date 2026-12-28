@@ -77,7 +77,7 @@ required by `1/r` forms (VER-07).
 | `poisson.mobile_charge` | φ | fluid | estimated | `charge_source` | Poisson |
 | `poisson.fixed_charge` | φ | Ω | `FixedCharge.rule_order` | `charge_source` | Poisson, from the input |
 | `poisson.surface_charge` | φ | charged wall | estimated, surface | `surface_charge_term` | Poisson, from the input |
-| `flux`, per species | `c_i` | fluid | estimated | `nernst_planck_residual` of `species_flux` | Nernst–Planck (diffusion, migration), Steric flux, Dielectric decrement, Advection |
+| `flux`, per species | `c_i` | fluid | estimated | `nernst_planck_residual` of `species_flux` | Nernst–Planck (diffusion), Migration, Steric flux, Dielectric decrement, Advection |
 | `streamline`, per species | `c_i` | fluid | streamline bonus | the mode's `transport_term` | Stabilisation |
 | `crosswind`, per species | `c_i` | fluid | crosswind bonus | the mode's `transport_term` | Stabilisation |
 | `momentum.viscous` | u | fluid | estimated | `viscous_operator` | Momentum |
@@ -132,6 +132,7 @@ validated default.
 | Switch | Case path | Default | Terms in force | Requires | Excludes |
 |---|---|---|---|---|---|
 | `flow` | `physics.flow` | true | Advection, Momentum, Inertia, Velocity continuity, Variable density, Body force | | |
+| `migration` | `physics.migration` | true | Migration | | |
 | `variable_density` | `physics.variable_density` | true | Variable density | | |
 | `inertia` | `physics.inertia` | true | Inertia | | |
 | `dielectric_gradient_forces` | `physics.dielectric_gradient_forces` | false | Dielectric decrement, Dielectric-gradient force | `flow` | |

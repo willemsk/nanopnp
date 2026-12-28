@@ -877,13 +877,15 @@ NOTE (`physics.migration`, PHY-04, PHY-22; RUL-0.1127-8, RUL-0.1127-13; VER-133)
 field, the term *Migration*, out of its flux; it is a deviation in the FR-25 manifest. The electrostatic models admit
 `true` alone, and the NUM-18 ladder refuses `false`, so a case sets it beside `numerics.continuation: none`. Without
 the drift no ion screens a fixed charge, so the potential may stand many thermal voltages high, and NUM-17's cap on a
-step may need `numerics.nonlinear.max_iter` above its default. `true`, the default, is left out of the case's hash and
-of the solve's key, and the solve's key of a composed model then names its terms without *Migration*, so no key of a
-stage moves and a state solved before the switch existed still opens. The case's own hash covers the schema's
-identifier, so it moved once, with v0.10. A document under an earlier identifier whose `physics.terms` names
-Nernst–Planck and not Migration reads as naming Migration after it, and an edit writes it so under the present
-identifier. A sweep's axis over `physics.terms` is not a document under an identifier, so its lists are read as
-written, and one that lacks Migration is refused naming the switch.
+step may need `numerics.nonlinear.max_iter` above its default; NUM-27's NOTE refuses a reversal potential. `true`, the
+default, is left out of the case's hash and of the solve's key, and the solve's key of a composed model then names its
+terms without *Migration*, so no key of a stage moves and a state solved before the switch existed still opens. The
+case's own hash covers the schema's identifier, so it moved once, with v0.10; whether a run is of a study as it stands
+is therefore told, for a case recorded under an earlier identifier, by the hash of that case as read now. A document
+under an earlier identifier whose `physics.terms` names Nernst–Planck and not Migration reads as naming Migration after
+it, and so do the values that a model file's `origin` records; an import, an edit, a fork and values sent back write it
+so under the present identifier. A sweep's axis over `physics.terms` is not a document under an identifier, so its
+lists are read as written, and one that lacks Migration is refused naming the switch.
 
 NOTE (`physics.terms`, FR-40, FR-25; RUL-8.18-1; VER-127): `physics.terms` is a list of the names of the terms that the
 case's model assembles, as *Equations* shows them. Unset or null, the model is the registered one of `physics.model`.

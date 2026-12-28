@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from nanopnp.core.errors import listed
 from nanopnp.io.case import CaseDocument, CaseValidationError
+from nanopnp.io.case_paths import value_at
+from nanopnp.io.switches import SWITCHES, in_force
+from nanopnp.physics.coupled import UNDRIVING
+from nanopnp.physics.registry import declaration
 
 REVERSAL_OUTPUTS = ("reversal_potential", "reversal_crossing")
 """The outputs that read a reversal potential, which equal reservoirs do not have."""
@@ -41,4 +45,24 @@ def check_reservoirs(document: CaseDocument) -> None:
             "chloride concentration of each reservoir.",
             case_paths=("electrolyte.trans_concentration_M", "electrolyte.species"),
             rule=("PHY-09",),
+        )
+
+
+def check_reversal(document: CaseDocument) -> None:
+    """Refuse a reversal where, without migration, no term makes the current follow the bias."""
+    physics = document.physics
+    asked = [word for word in REVERSAL_OUTPUTS if word in document.outputs]
+    if physics.migration or not asked:
+        return
+    values = {record.name: bool(value_at(document, record.path)) for record in SWITCHES}
+    terms = declaration(physics.model, physics.terms).kernel_terms
+    if all(term.name in UNDRIVING for term in terms if in_force(term.name, values)):
+        raise CaseValidationError(
+            f"The list outputs: asks for {', '.join(asked)}, the bias at which the current "
+            "vanishes, beside physics.migration: false. Without migration the electric field "
+            "does not pull on the ions, and no bias brings the current between unequal "
+            f"reservoirs to zero. Remove {', '.join(asked)} from outputs, or set "
+            "physics.migration: true.",
+            case_paths=("outputs", "physics.migration"),
+            rule=("NUM-27",),
         )

@@ -1,6 +1,7 @@
 """The NUM-27 derived quantities and the NUM-26 route-agreement check."""
 
 import math
+from dataclasses import replace
 from types import SimpleNamespace
 
 import ngsolve as ngs
@@ -13,6 +14,7 @@ from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR_3D
 from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
+from nanopnp.post import reversal
 from nanopnp.post.indicator import axial_indicator, lumen_band
 from nanopnp.post.qoi import (
     ROUTE_AGREEMENT_TOLERANCE,
@@ -117,6 +119,19 @@ def _point(bias_V: float, current_A: float) -> QuantitiesOfInterest:
 
 def test_num27_rectification_compares_two_operating_points() -> None:
     assert rectification(_point(0.05, 4.0e-9), _point(-0.05, -2.0e-9)) == pytest.approx(2.0)
+
+
+def test_ver133_rectification_refuses_a_current_of_round_off_or_of_ions_that_cancel() -> None:
+    # Two round-offs divide to a ratio that reads as a rectifying pore.
+    driven = _point(0.05, 4.0e-9)
+    noise = replace(_point(-0.05, -1.0e-27), transport_number=None, conductance_S=None)
+    cancelled = {"Na": -1.0e-10, "Cl": 1.0e-10 * (1.0 - 1.0e-6)}
+    small = replace(
+        _point(-0.05, total_current(cancelled)), currents_A=cancelled, transport_number=0.5
+    )
+    for reverse in (noise, small):
+        with pytest.raises(ComputedValueError, match="too small beside the currents"):
+            rectification(driven, reverse)
 
 
 def test_num27_rectification_refuses_two_biases_of_the_same_sign() -> None:
@@ -250,6 +265,38 @@ def test_ver133_the_slope_of_a_current_that_nothing_drives_is_null_and_solves_no
     extraction.solve_at = between
     with pytest.raises(AssertionError, match="solved at"):
         slope_conductance(extraction)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("migration", [False, True])
+def test_ver133_the_slope_of_two_unresolved_totals_is_null_without_migration(
+    monkeypatch: pytest.MonkeyPatch, migration: bool
+) -> None:
+    # A force on the water alone carries both ions: the slope would be one of two remainders.
+    model = create(
+        "epnp-ns", concentration_M=0.1, migration=migration, dielectric_gradient_forces=True
+    )
+    assert isinstance(model, CoupledModel) and not model.undriven
+    carried = {"Na": 1.0e-10, "Cl": -1.0e-10}
+    monkeypatch.setattr(reversal, "extract", lambda *_, **__: None)
+    monkeypatch.setattr(
+        reversal,
+        "indicator_currents",
+        lambda last, *_: {**carried, "Na": carried["Na"] + last * 1.0e-12},
+    )
+    extraction = SimpleNamespace(
+        solution=ModelSolution(model=model, space=None, state=None, newton=None),
+        measures=None,
+        solve_at=BiasSolver(
+            lambda bias_V, start: bias_V,  # type: ignore[arg-type, return-value]
+            tolerance_V=1e-9,
+            thermal_V=0.0257,
+            reservoir_ratio=None,
+        ),
+        indicator=object(),
+        bias_V=0.05,
+    )
+    found = slope_conductance(extraction)["slope_conductance_S"]  # type: ignore[arg-type]
+    assert found == (pytest.approx(1.0e-12) if migration else None)
 
 
 def test_fr25_the_summary_states_the_two_pi_convention() -> None:
