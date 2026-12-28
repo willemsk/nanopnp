@@ -127,8 +127,9 @@ requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 # The version is the git tag (SPECIFICATION.md section 2.7, Versioning). An sdist
-# carries it in PKG-INFO; the fallback is only for a tree with no git history at
-# all, and is deliberately a version no release will ever carry. A shallow clone
+# carries it in PKG-INFO and a `git archive`, GitHub's download among them, in
+# .git_archival.txt; the fallback is only for a tree with neither and no git history,
+# and is deliberately a version no release will ever carry. A shallow clone
 # with no tag in reach still builds, under a meaningless development version.
 [tool.hatch.version]
 source = "vcs"

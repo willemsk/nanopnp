@@ -141,7 +141,9 @@ the repository itself, where N counts the merged packages of the open series in 
 close takes its release tag alone (§8.4.1; §8.2.67 BQ11). The tag names are SemVer, and PEP 440 reads them as
 `X.Y.ZaN` (`0.2.0a10`). The package version is derived from the tag (hatch-vcs), so a commit between
 tags installs as a development version naming that commit, and the provenance manifest's recorded
-`nanopnp` version identifies the code that produced a result (FR-25). The version enters no artefact
+`nanopnp` version identifies the code that produced a result (FR-25). An sdist carries it in `PKG-INFO`.
+GitHub's "Source code" download holds no git history, so `git archive` writes the commit's `git describe`
+into `.git_archival.txt`, from which a build of the download takes the same release (RUL-p1132-3). The version enters no artefact
 key: the environment is recorded beside an artefact, never hashed into it (§5.3.2). `CHANGELOG.md`
 records every tag, its sections folded from the changes' notes at a phase's close; a milestone tag
 publishes a GitHub Release with its section as the notes, and a work-package tag a pre-release whose

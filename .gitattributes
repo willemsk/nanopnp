@@ -45,3 +45,7 @@ web/tests/answers/**/*.bin -text
 /docs/plans export-ignore
 /docs/code_reviews export-ignore
 /docs/design/*/ export-ignore
+
+# GitHub's download holds no git history, so `git archive` writes the commit's `git describe`
+# into this file, from which hatch-vcs takes the version (SPECIFICATION.md section 2.7).
+.git_archival.txt export-subst
