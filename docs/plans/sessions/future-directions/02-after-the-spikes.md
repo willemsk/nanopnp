@@ -412,5 +412,5 @@ al.* hold no table of a transport property.
 |---|---|---|
 | The 50 charge frames of ClyA-AS and the table of measured currents of the 2020 paper | The comparison with measurement that follows `fd-8` | `fd-8` ran on the crystal structure 2WCD and compared nothing with a measurement. |
 | The buffers and their concentrations in the PlyAB and FraC pH series and the ClyA measurements | The brief of `fd-7` | The map covers the four one-proton buffers generically, and the author's conditions are added later. |
-| Prior work on adjoint sensitivity maps of pores, and published series of charge mutants to test a map against (A10) | A later step on `fd-10`'s programs | `fd-10` runs without them: it claims no novelty, and it tests the map against the program's own solves and not against a measurement. |
+| Prior work on adjoint sensitivity maps of pores, and published series of charge mutants to test a map against (A10) | A later step on `fd-10`'s programs | `fd-10` ran without them: it claimed no novelty, and it tested the map against the program's own solves and not against a measurement. |
 | A measured flow in ClyA, or a quantity that follows it, and any measured conductance or selectivity beyond the 2020 paper | The same comparison | It uses the conductance and the selectivity of the knowledge base, and the flow is compared between the models alone. |
