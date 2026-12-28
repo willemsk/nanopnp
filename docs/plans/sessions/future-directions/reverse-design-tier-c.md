@@ -8,9 +8,12 @@ rectification and trapping depth $\Delta U(z)$ that decide whether a pore resolv
 another in an artificial bilayer. `nanopnp` generates no backbone and designs no sequence from
 scratch. It exports a continuum blueprint, dispatches through the `pore_generator` plugin contract to
 the published generators cited below, and scores what they return for transport physics; `CON-07` and
-`CON-09` deliberately keep those models outside the library. Nothing in Tier C is implemented yet:
-Stage 1 follows Tiers B and A in the ordering settled on 18 December 2026, and Stage 2 sits in Wave 4,
-past v1.0 and behind production 3D (`N4`).
+`CON-09` deliberately keep those models outside the library. Nothing in Tier C is implemented yet.
+Stage 1 follows Tiers B and A in the ordering settled on 18 December 2026, and the project re-plan of
+28 December 2026 (pull request 1144, awaiting merge) places it in Phase 16 as a companion package
+installed beside `nanopnp` and found through `nanopnp.extensions` (`QR-14`): it lands before v1.0, but
+outside the core library and outside the stability promise. Stage 2 sits in Wave 4, past v1.0 and
+behind production 3D (`N4`).
 
 Tier C closes the loop from a continuum electrokinetic target (or target analyte) to **novel,
 foldable transmembrane protein backbones and sequences**—pairing modern generative protein design
