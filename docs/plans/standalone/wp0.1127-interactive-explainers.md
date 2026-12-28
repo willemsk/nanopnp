@@ -565,6 +565,16 @@ axis, since they share one path, and writes one sweep for each setting of the sw
 `states:` or that others need, over the product of the rest. A claim's sample is one list of points. A study over its
 budget is refused with its count.
 
+As built (item 11): `compiled(study, base)` gives the distinct states, and for each point of the axes a table that holds
+the state of each combination, bit *k* of whose number is set where the *k*-th switch is off. A switch that changes
+nothing is as the base has it, or off where the base's value would need one that is off. `Compiled.jobs` divides a study
+at the points of its first axis, so *Voltage and salt* names the salt first and gives four jobs of 13 states. A claim's
+samples are the states that differ most from the one it stands for and from each other, so that each switch left out is
+tried. Those samples, and any group with a refused state in it, start cold and side by side. A mesh check and a
+confirmation are chains from the full model outwards, one for each point of the axes, side by side: `numerics.stabilisation`,
+which no warm start crosses, is set to its own value on the axis of points. A mesh check of the first page is so 22 states
+in two chains and four alone.
+
 **The pinned case (items 11, 13 and 14).** A base describes how the pore is built, and no published state is solved from
 it directly. `validation/explainers.py` `pinned(base, mesh, pqr)` returns the case that is: the base without
 `structure:`, `geometry:`, `numerics.mesh` and the protonation's keys of `charge:` (`PROTONATION_KEYS`), with
@@ -736,7 +746,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
 - [x] 9. `physics/equations.py` (D2, D12); done when `tests/tier1/physics/test_switchable_equations.py` (new) passes.
   The equation is drawn at the page's width in both themes and joins the design digest. **Executor:** main
 - [x] 10. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
-- [ ] 11. The study's schema and compiler in `validation/explainers.py`, with the pinned case, the claim and the budget
+- [x] 11. The study's schema and compiler in `validation/explainers.py`, with the pinned case, the claim and the budget
   (D1, D8, D13); done when `tests/tier1/validation/test_explainers.py` (new) passes. **Executor:** main
 - [ ] 12. The refusal in `sweep/run.py` `MemberResult`, `api/sweep.py` `_failed` and `post/qoi.py`
   `RouteDisagreementError`, the exporter with its five fields and the index, the amended §5.3.4 and VER-46 (D4, D7,
