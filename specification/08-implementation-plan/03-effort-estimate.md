@@ -56,8 +56,9 @@ packages to v1.0, 49 in the main line with the release package and 14 in the sid
 add about 72 agent hours and 144 touches, each at twice an amendment's measured 4 agent hours and 8 touches, for the round
 and its review. Three standalone packages belong to no phase (§8.1's NOTE on the order): the screen items, the
 development records and the trial of Dockview, 3 to 4 packages, 5 to 7 sessions, 24 to 32 agent hours and 35 to 46
-touches. The four spikes of RUL-p1150-14 are not estimated, no spike's cost having been measured here. The work after
-v1.0 carries no estimate (RUL-p1150-10).
+touches. WP0.1151 stands beside them: 4 sessions, 21 to 31 agent hours and 25 touches, from WP0.1127's measured
+12.7 agent hours for a stack of five parts. The four spikes of RUL-p1150-14 are not estimated, no spike's cost having
+been measured here. The work after v1.0 carries no estimate (RUL-p1150-10).
 
 A ruling round, a plan and a ship session on Fable 5.2 cost about a quarter to a half more in model spend than on
 Opus 5.6 (§8.2.49 AY7; RUL-p950-1); the units above do not change.
