@@ -40,7 +40,10 @@ no phase and no lane, and the author starts each: the screen items with no ownin
 the development records from the source (REV-p1132-1; RUL-p1150-19) and a trial of Dockview in Lumino's place (RSK-20;
 RUL-p1150-22). Four spikes run before `/np-plan phase 13`, the first two first: the charge that follows the local pH,
 reactions at real rates inside the new models, buffers of several protons, and calcium chloride with the ion friction
-(RUL-p1150-14).
+(RUL-p1150-14). The rows of Phases 12 to 14 cite the exploration by its own labels: the runs `fd-6` to
+`fd-10` and the author's answers A1 to A15 are those of
+[the note after the spikes](../../docs/plans/sessions/future-directions/02-after-the-spikes.md), and Spikes 3 and 5a to
+5c those reported under `docs/plans/sessions/future-directions/spikes/`.
 
 GUI increments, one per phase to Phase 3 (ADR-004), then the GUI phase (§8.2.6 F5):
 

@@ -764,7 +764,7 @@ def _check_generation(document: CaseDocument) -> None:
     if geometry is not None and geometry.analyte is not None:
         raise UnsupportedCaseSection(
             f"geometry.analyte is a {geometry.analyte.shape}. An analyte in a generated region "
-            "comes with v0.12. The benchmark geometries embed one. "
+            "comes with v0.14. The benchmark geometries embed one. "
             "Remove geometry.analyte.",
             case_paths=("geometry.analyte",),
             rule=("FR-21", "PHY-11"),
