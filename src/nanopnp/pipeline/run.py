@@ -170,7 +170,7 @@ logger = logging.getLogger(__name__)
 
 _RUN_KEY_SCHEMA = "nanopnp/run-key/v0.5"
 
-_SECTIONS: dict[tuple[str, tuple[float, ...]], SectionCurrents] = {}
+_SECTIONS: dict[tuple[str, tuple[float, ...], bool], SectionCurrents] = {}
 _SECTIONS_LOCK = threading.Lock()
 _KEPT_SECTIONS = 8
 
@@ -443,7 +443,9 @@ class RunResult:
             )
         return solution_fields(_solve_inputs(self.resolved, self.artefacts), solution)
 
-    def section_currents(self, z_nm: Sequence[float] | None = None) -> SectionCurrents:
+    def section_currents(
+        self, z_nm: Sequence[float] | None = None, *, by_term: bool = False
+    ) -> SectionCurrents:
         """Return the current through sections between the membrane's faces, by the indicator form.
 
         The state is restored as :attr:`fields` restores it; the last answers are kept by the
@@ -454,6 +456,8 @@ class RunResult:
         z_nm
             The sections' heights, each strictly between the faces; None takes nine evenly
             inside them.
+        by_term
+            Whether to give the current of each term of each species' flux too.
 
         Raises
         ------
@@ -490,14 +494,16 @@ class RunResult:
             heights = tuple(float(z) for z in np.linspace(lower, upper, SECTION_CURRENTS + 2)[1:-1])
         else:
             heights = tuple(float(z) for z in z_nm)
-        key = (solution.hash, heights)
+        key = (solution.hash, heights, by_term)
         with _SECTIONS_LOCK:
             kept = _SECTIONS.get(key)
         if kept is not None:
             return kept
         state, _ = restored(inputs, solution)
         order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
-        found = section_currents(state, AXISYMMETRIC.at_order(order), data, heights, order=order)
+        found = section_currents(
+            state, AXISYMMETRIC.at_order(order), data, heights, order=order, by_term=by_term
+        )
         bias_V = cis_referenced_bias(resolved.bias_V, resolved.ground)
         undriven = bias_V == 0.0 or transport_model(state).undriven
         found = replace(found, equilibrium=undriven and resolved.reservoir_ratio is None)

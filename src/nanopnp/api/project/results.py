@@ -413,7 +413,7 @@ class ProjectResults:
         return found
 
     def section_currents(
-        self, run: str | Path, z_nm: Sequence[float] | None = None
+        self, run: str | Path, z_nm: Sequence[float] | None = None, *, by_term: bool = False
     ) -> SectionCurrents:
         """Return the current through sections of a run between the membrane's faces.
 
@@ -427,6 +427,8 @@ class ProjectResults:
         z_nm
             The sections' heights, each strictly between the faces; None takes nine evenly
             inside them.
+        by_term
+            Whether to give the current of each term of each species' flux too.
 
         Raises
         ------
@@ -438,7 +440,9 @@ class ProjectResults:
             A section at or beyond a face, or a model that solves no transport.
         """
         data = RunData.open(self._folder_of(run))
-        return self._from_either_store(data, lambda store: data.section_currents(z_nm, store=store))
+        return self._from_either_store(
+            data, lambda store: data.section_currents(z_nm, by_term=by_term, store=store)
+        )
 
     def mesh(self, run: str | Path) -> MeshElements | None:
         """Return the mesh a run solved on, each element's material named; None where unheld.
