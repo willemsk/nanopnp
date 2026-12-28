@@ -2,14 +2,14 @@
 // figure.np-explainer, it reads the study's index through the figure's ordinary link and mounts the parts that the
 // index names. A figure that cannot be mounted keeps what it shows without JavaScript.
 
+import { ASSETS } from "./assets.mjs";
+
 /** @typedef {import("./study.mjs").Explainer} Explainer */
 /** @typedef {(explainer: Explainer) => HTMLElement | Promise<HTMLElement>} Mount */
 
-/** Where `docs/scripts/generate.py` and `explainers.py fetch` put what the figures need. */
-export const ASSETS = new URL("../../_generated/explainers/", import.meta.url);
-
 /** The parts by the name that a study's `page:` gives them, and the place of each in the figure. */
 const PARTS = {
+  equations: { place: "main", load: () => import("./equations.mjs") },
   table: { place: "foot", load: () => import("./table.mjs") },
 };
 const PLACES = ["head", "main", "side", "wide", "foot"];
@@ -71,7 +71,11 @@ async function drawn(figure) {
       if (name === "currents") for (const each of beside) await add("side", each);
     }
     await add("side", label);
-    const root = el("div", { class: "np-x" }, ...PLACES.map((each) => places[each]));
+    const root = el(
+      "div",
+      { class: "np-x" },
+      ...PLACES.map((each) => (each === "side" ? el("div", {}, places[each]) : places[each])),
+    );
     if (places.main.childElementCount === 0) root.classList.add("np-x-no-main");
     figure.append(root);
     figure.classList.add("np-x-on");

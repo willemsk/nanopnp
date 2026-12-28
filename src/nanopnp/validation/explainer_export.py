@@ -35,6 +35,7 @@ from nanopnp.post.fields import FIELD_ALIASES, field_unit
 from nanopnp.post.indicator import axial_indicator, fluid_elements
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE, term_loads
 from nanopnp.post.sections import lumen_currents
+from nanopnp.post.stage import BAND_FRACTION
 from nanopnp.sweep.collect import read_members
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, read_plan, write_plan
 from nanopnp.sweep.run import MemberResult
@@ -970,6 +971,7 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
             deviations=[f"{each.path} = {each.value}" for each in deviations(compiled.base)],
             parameters=correction_parameters(compiled),
             mesh_check=_mesh_check(compiled, check_job, checks, outcomes),
+            band_nm=_band_nm(compiled.base),
             page=list(study.page),
             grid=GridRecord(
                 step_nm=study.grid.step_nm,
@@ -1038,6 +1040,16 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
 
 
 _NOT_SOLVED = "The trial did not solve this state."
+
+
+def _band_nm(base: CaseDocument) -> tuple[float, float]:
+    # The band that every run on the base's mesh takes, about the middle of the membrane.
+    geometry = base.geometry
+    if geometry is None or geometry.membrane is None:
+        raise ExplainerDataError("The base case gives no geometry.membrane, so no band is known.")
+    half = BAND_FRACTION * geometry.membrane.thickness_nm / 2.0
+    centre = geometry.membrane.centre_z_nm
+    return rounded(centre - half), rounded(centre + half)
 
 
 def _without(compiled: Compiled, key: str, marks: Iterable[Mark]) -> dict[str, FieldValue]:

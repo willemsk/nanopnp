@@ -26,7 +26,8 @@ that computed it. A check at each phase's end says whether a new one is needed.
 against that. The pinned results may lag behind the program; the label shows it. A few combinations fail a check, and the
 page says so; no single click does. Every case file's own identity moves once, and no stored number does.
 
-**Your call.** Nothing is open. Your answers of 28 December are built, the last being how far a section of the pore's
+**Your call.** One choice: does a second click on the mobility's wall factor also bring back diffusion's, which the first
+click took? *Recommendation:* yes, as built, so that two clicks lead back to the start. Your answers of 28 December are built, the last being how far a section of the pore's
 current may stray from the run's before the export stops: a thousandth of the largest term's current. You can change the
 plan's other choices before the merge.
 
@@ -107,7 +108,8 @@ and is no ruling, except where its number is followed by one. The first option i
 On 28 December 2026 the author also wrote: "Run all close calls past me know." (sic; RUL-0.1127-17). A close call is one
 whose measured options lie near each other, or near the limit of the rule that decides between them. From then on such a
 call goes to the author, and a clear one stays delegated. Q11, Q12, Q14 and Q16 were close, and the author has ruled
-them.
+them. Q17 changes what Q11's ruling left to this plan and **is with the author**; its first option is what is built until
+the answer comes.
 
 | | Question | Options | Why, and what would change it |
 |---|---|---|---|
@@ -127,6 +129,8 @@ them.
 | Q14 (RUL-0.1127-20) | From where is a state solved, when its refusal can depend on the start? | **From the nearest solved state, the first of each group being reached along the study's first axis from the point where the axis starts; a refused state is solved again from up to two other states beside it, one switch or one point of an axis away, and once more only where the refused value differs**; each state once, from its neighbour in the sweep; every state from a cold start | Found in item 13, by a rehearsal of the jobs' commands. From a cold start the full model at +150 mV is refused on both meshes, and from −150 mV both solve it, so a job of one voltage would have given a page without its full model. A rehearsal of 32 states refused 13. From one or two other starts 11 of them are refused again, one solves, and one has no solved state beside it. **Corrected in part 3's review:** the 11 were said to be refused "at the same value, so it is the solution on that mesh that fails". That does not follow. A solve that fails from a neighbour's state begins again from scratch, and the recorded value was the solve from scratch's each time, equal to the last bit. The values from the neighbours themselves were not kept; the two that a log holds differ from the solve from scratch's and lie at another place. Each start's value is kept now, and the rehearsal is to be measured again. The index names each state's start, and the confirmation takes the same one. In that rehearsal the retries added 57% to the solver time. Three states in ten were refused there, so they add less now (*The job's time*). It would change if they took a job past its limit |
 | Q15 | On which mesh are the pages computed? | **`size_scale` 4 with `wall_h_nm: 0.025`, 7,988 triangles, whose elements at the wall are 0.1 nm**; `size_scale` 4 as it was, 6,059 triangles and 0.2 nm; `size_scale` 2, 14,011 triangles; a finer wall still | The author accepts a coarse mesh and wants every click to show (Q11). A wall half as long solves the mobility's salt factor off alone at both voltages, for 10% more solver time over 40 sampled states, of which 29 solve in place of 26. `size_scale` 2 solves it too at two to four times the time. It was not close. Halving the wall again moves no current by more than 0.05% and takes 1.6 times as long. The mesh check sets `wall_h_nm` to `auto` beside `size_scale` 1.0, because the base's own value would give a wall that is not the default's |
 | Q16 (RUL-0.1127-21) | Against what is a section's current in the lumen held to the run's? | **10⁻³ of the largest term's current, and each profile states its departure**; 10⁻³ of the largest species current, as the two routes are; 10⁻⁴ of the largest term's | The second was the first choice and failed in item 13, and the first replaced it, so the author was asked. On the wall of Q15 the departure is four to eight times smaller and still fails the second option in 12 of the second page's 52 states (*Measured after the author's answers*): at 0 mV, where the current itself is round-off, it cannot hold, and those 12 include 0.15 M at +25 mV, 1.1 × 10⁻³. Such a state would stop its salt's export. Against the largest term the departure is at most 4.7 × 10⁻⁵, so the third option would hold too, by a factor of two |
+
+| Q17 (*with the author*) | What does a second press on the mobility's wall factor do? | **It gives back what the first press took, so two presses lead back to the start; a switch that the reader set by hand in between stays as they set it**; it turns on that factor alone and the diffusivity's stays off, as this plan first had it; the same, with a sentence that says so | Judged on the rendered page in item 17. A reader who presses one name twice expects the page they began with. As first planned they got the diffusivity's factor struck out in two places and a current 8.3% off the full model's, while the box with the reason had gone. The page now remembers what a press took. The address does not hold that, so after a reload, or from a shared link, a press on the mobility's name turns on that one alone. Undoing it is the page's two lines in `study.mjs` and one test |
 
 ## Scope
 
@@ -798,8 +802,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
 - **A switch that takes another with it (Q11).** A press changes the switch pressed and what `couplings` in the index
   asks beside it, and nothing else. Turning the mobility's wall factor off turns the diffusivity's off, and the entry's
   `why` stands beside the current while both are off. Turning the diffusivity's back on turns the mobility's back on.
-  Turning the mobility's back on leaves the diffusivity's off, because the page remembers no earlier state. The page
-  names no switch in its own code.
+  Turning the mobility's back on gives back what its press took (Q17). The page names no switch in its own code.
 - **The maps** stand in one row: Na⁺ and Cl⁻ mirrored about the axis, the potential with contour lines, and the water's
   speed as colour with arrows from both components, whose radial one changes sign on the mirrored half. They share one
   height scale, and one probe reads all of them. The page hides the site's side columns, as `docs/index.md` does, to
@@ -892,7 +895,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
 - [x] 16. The viewer's host, state, label, table and refusal parts, the tools over the folder and the amended §7.1 and
   §7.6 (D4, D6, D7); done when `web/tests/explainers/host.test.ts` (new) passes, over the index of item 12's small study
   recorded in `web/tests/explainers/data/`. **Executor:** main
-- [ ] 17. The equations part, with the coupled switches read from the index (D2, D12, Q11); done when
+- [x] 17. The equations part, with the coupled switches read from the index (D2, D12, Q11); done when
   `web/tests/explainers/equations.test.ts` (new) passes. **Executor:** main
 - [ ] 18. The maps, profile, shares, currents and curve parts (D3, D14); done when
   `web/tests/explainers/drawings.test.ts` (new) passes. **Executor:** main
@@ -959,7 +962,7 @@ state's numbers under another's name.
 
 ### Open questions
 
-**The author's:** none. Q11, Q12, Q14 and Q16 were asked on 28 December 2026 because each was close, and are ruled
+**The author's:** Q17, what a second press on a switch that takes another does. Q11, Q12, Q14 and Q16 were asked on 28 December 2026 because each was close, and are ruled
 (RUL-0.1127-18 to RUL-0.1127-21). All fourteen questions of the draft are ruled, and the rest of what was left is decided
 under the delegation.
 

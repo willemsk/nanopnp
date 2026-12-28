@@ -1,5 +1,6 @@
 // A study's index as the figures read it, and the one state that they share. Nothing here knows a term, a correction
 // or a model by name: the index says which state each combination of switches has, and which switches go off together.
+import { plain } from "./words.mjs";
 
 /**
  * @typedef {{gate: string, quantity: string, value: number | null, r_nm: number | null, z_nm: number | null,
@@ -23,7 +24,7 @@
  *   computed: {by: string, run: string | null, version: string, date: string},
  *   confirmed: {version: string, date: string} | null,
  *   pins: {mesh: {elements: number}, check: {elements: number}},
- *   mesh_check: {states: Record<string, Outcome>, moved: number | null},
+ *   band_nm: [number, number], mesh_check: {states: Record<string, Outcome>, moved: number | null},
  *   grid: {step_nm: number, r_nm: [number, number], z_nm: [number, number]}, quantities: Quantity[],
  *   switches: {key: string, marks: string[], without: Record<string, Value>}[], equations: Equation[][],
  *   axes: Record<string, Value>[][],
@@ -45,6 +46,7 @@ const NEEDED = [
   "pins.mesh.elements",
   "pins.check.elements",
   "mesh_check.states",
+  "band_nm",
   "deviations",
   "base",
   "page",
@@ -83,6 +85,8 @@ export class Explainer {
     /** The number of the combination of switches: bit k is set where switch k is off. */
     this.combination = 0;
     this.point = 0;
+    /** What each switch that is off took off with it, as bits: turning it back on gives them back. @type {Map<number, number>} */
+    this.taken = new Map();
     /** What the figure shows where the address says nothing. */
     this.first = { combination: 0, point: 0 };
     /** @type {(() => void)[]} */
@@ -105,6 +109,7 @@ export class Explainer {
     const read = () => {
       this.combination = 0;
       this.point = 0;
+      this.taken.clear();
       this._take(new URLSearchParams(this.figure.dataset.state ?? ""), "");
       this.first = { combination: this.combination, point: this.point };
       this._take(new URLSearchParams(location.search), `${this.index.study}.`);
@@ -183,7 +188,7 @@ export class Explainer {
   /** The name of a switch for a reader. @param {number} key */
   named(key) {
     const { marks, key: path } = this.index.switches[key];
-    return this.marks.get(marks[0])?.name ?? path;
+    return plain(this.marks.get(marks[0])?.name ?? path);
   }
 
   /** The switches that are off. @param {number} combination */
@@ -208,10 +213,14 @@ export class Explainer {
     }
   }
 
-  /** The combination that a press on a switch gives: that switch, and what the couplings ask beside it. @param {number} key */
+  /**
+   * The combination that a press on a switch gives: that switch, what the couplings ask beside it, and, where it comes
+   * back on, what it had taken off itself.
+   * @param {number} key
+   */
   pressed(key) {
     if (this.isOn(key)) return this.closed(this.combination | (1 << key));
-    let found = this.combination & ~(1 << key);
+    let found = this.combination & ~(1 << key) & ~(this.taken.get(key) ?? 0);
     for (;;) {
       // A switch that takes off one that is on again cannot stay off itself.
       const back = this.index.couplings.filter(
@@ -224,19 +233,29 @@ export class Explainer {
 
   /** @param {number} key */
   press(key) {
-    this.choose(this.pressed(key));
+    const next = this.pressed(key);
+    // A switch that the reader has set by hand since is theirs, and no other brings it back.
+    for (const [by, held] of this.taken) this.taken.set(by, held & ~(1 << key));
+    if (this.isOn(key)) this.taken.set(key, next & ~this.combination & ~(1 << key));
+    else this.taken.delete(key);
+    this.combination = next;
+    this._moved();
   }
 
   /** @param {number} combination */
   choose(combination) {
+    this.taken.clear();
     this.combination = combination;
     this._moved();
   }
 
   /** @param {number} axis @param {number} place */
   move(axis, place) {
-    const at = this.places();
-    at[axis] = place;
+    this.go(this.places().with(axis, place));
+  }
+
+  /** Go to the point at a place on each axis. @param {number[]} at */
+  go(at) {
     this.point = this.pointAt(at);
     this._moved();
   }

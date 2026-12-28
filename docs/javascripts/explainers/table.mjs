@@ -1,4 +1,5 @@
 // The same numbers as text, and the lines of the case file that give the state.
+import { species } from "./terms.mjs";
 import { compared, el, ion, pA } from "./words.mjs";
 
 /** @param {import("./study.mjs").Explainer} explainer */
@@ -30,7 +31,7 @@ export default function table(explainer) {
       );
     body.replaceChildren(
       row("Current", state.current_A, base.current_A),
-      ...Object.keys({ ...base.currents_A, ...state.currents_A }).flatMap((name) => [
+      ...species(explainer).flatMap((name) => [
         row(ion(name), state.currents_A[name], base.currents_A[name]),
         ...Object.keys({ ...base.terms_A[name], ...state.terms_A[name] }).map((term) =>
           row(term, state.terms_A[name]?.[term], base.terms_A[name]?.[term], "np-x-term"),

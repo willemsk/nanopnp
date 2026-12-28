@@ -15,7 +15,7 @@ export default function refusal(explainer) {
     if (checked?.status === "solved" && checked.current_A !== null)
       said.push(`A mesh of ${elements} triangles does solve it: ${pA(checked.current_A)}.`);
     box.replaceChildren(
-      el("h4", {}, state.status === "refused" ? "This combination has no result" : "This combination was not computed"),
+      el("h4", {}, state.status === "refused" ? "A check refused it" : "It was not computed"),
       ...said.map((each) => el("p", {}, each)),
       ...near(explainer),
     );
@@ -36,7 +36,7 @@ function near(explainer) {
       `Turn ${explainer.named(key)} ${turned}`,
       el("span", {}, pA(state.current_A)),
     );
-    button.onclick = () => explainer.choose(to);
+    button.onclick = () => explainer.press(key);
     return [button];
   });
   if (buttons.length === 0) return [];

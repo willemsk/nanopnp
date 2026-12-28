@@ -1,0 +1,807 @@
+/* The explainers' figures. The colours are those of nanopnp.plot.style, which docs/scripts/generate.py writes to
+   palette.css as --np-<name> for the site's light and dark pages; the few set here are for the maps' ramps alone. */
+
+@font-face {
+  font-family: "Inter Figures";
+  src: url("../../_generated/explainers/fonts/Inter-Regular.otf") format("opentype");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "Inter Figures";
+  src: url("../../_generated/explainers/fonts/Inter-Bold.otf") format("opentype");
+  font-weight: 600 700;
+}
+
+[data-md-color-scheme="default"] {
+  --np-x-paper: #ffffff;
+  --np-x-box: #f6f7f9;
+  --np-x-accent: #5b3fd6;
+  --np-x-tint: #ece7ff;
+  --np-x-edge: #7a808c;
+  --np-x-solid: #c6c8cc;
+  --np-x-cation: #4c93cf;
+  --np-x-cation-deep: #0a2c4d;
+  --np-x-anion: #e0685f;
+  --np-x-anion-deep: #570f0b;
+  --np-x-less: #b9a36a;
+  --np-x-less-deep: #4d3f16;
+  --np-x-water: #5b9fa8;
+  --np-x-water-deep: #0f3940;
+}
+
+[data-md-color-scheme="slate"] {
+  --np-x-paper: #14171c;
+  --np-x-box: #1c2027;
+  --np-x-accent: #b4a2ff;
+  --np-x-tint: #2e2752;
+  --np-x-edge: #858c9b;
+  --np-x-solid: #4b505b;
+  --np-x-cation: #3d83bf;
+  --np-x-cation-deep: #d4e8fb;
+  --np-x-anion: #cf5a52;
+  --np-x-anion-deep: #ffdcd8;
+  --np-x-less: #8a7741;
+  --np-x-less-deep: #f3e6bd;
+  --np-x-water: #4a8f99;
+  --np-x-water-deep: #d3f2f5;
+}
+
+/* What stands in the page without a script gives way to the figure once that is drawn. */
+.np-x-on > :not(.np-x) {
+  display: none;
+}
+
+.md-typeset figure.np-explainer {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 1.5rem 0;
+  text-align: left;
+}
+
+.np-x {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 1.25rem 2.5rem;
+  color: var(--np-ink);
+  font-family: "Inter Figures", Inter, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.np-x > .np-x-head,
+.np-x > .np-x-wide,
+.np-x > .np-x-foot {
+  grid-column: 1 / -1;
+}
+
+.np-x.np-x-no-main {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.np-x-main {
+  min-width: 0;
+}
+
+/* The column beside the equations is as tall as they are, and the side moves down it with the reader. */
+.np-x-side {
+  position: sticky;
+  top: 6rem;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* The site's own margins and headings, undone by a rule stronger than theirs and weaker than those below. */
+.np-x.np-x :where(p, h4, dl, dd) {
+  margin: 0;
+}
+
+.np-x.np-x :where(h4) {
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.np-x [hidden] {
+  display: none;
+}
+
+.np-x-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The buttons: an outline that reads as one, and the present choice filled. */
+.np-x button {
+  min-height: 28px;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid var(--np-x-edge);
+  border-radius: 6px;
+  background: var(--np-x-paper);
+  color: var(--np-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.np-x-near button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  text-align: left;
+}
+
+.np-x button:hover {
+  border-color: var(--np-x-accent);
+  background: var(--np-x-tint);
+}
+
+.np-x-choice button[aria-pressed="true"] {
+  border-color: var(--np-x-accent);
+  background: var(--np-x-accent);
+  color: var(--np-x-paper);
+}
+
+.np-x-controls {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  align-items: center;
+}
+
+.np-x-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.np-x-choice > span {
+  margin-right: 0.3rem;
+  color: var(--np-muted);
+}
+
+.np-x-slide input {
+  width: 14rem;
+  height: 24px;
+  accent-color: var(--np-x-accent);
+}
+
+.np-x-slide output {
+  min-width: 5rem;
+  font-weight: 600;
+}
+
+/* The equations. */
+.np-x-equations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.2rem;
+}
+
+.np-x-equation {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.np-x-title {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 28px;
+}
+
+.np-x-title a {
+  color: var(--np-muted);
+  font-size: 13px;
+}
+
+.np-x-title a:hover {
+  color: var(--np-x-accent);
+}
+
+.np-x-math {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.5rem 0.25rem;
+}
+
+.np-x-math .katex {
+  font-size: 20px;
+}
+
+.np-x-note .katex {
+  font-size: 1.05em;
+}
+
+.np-x-math.np-x-more {
+  mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+}
+
+.np-x-math .katex-display {
+  margin: 0.35rem 0;
+  text-align: left;
+}
+
+.np-x-math .katex-display > .katex {
+  text-align: left;
+}
+
+/* The text keeps the room of each name, and the name itself stands over it. */
+.np-x-math [data-name] {
+  visibility: hidden;
+}
+
+.np-x-math .np-x-switches {
+  cursor: pointer;
+}
+
+.np-x-math .np-x-off {
+  color: var(--np-muted);
+}
+
+.np-x-strikes {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.np-x-strikes line {
+  stroke: var(--np-muted);
+  stroke-width: 1.5;
+}
+
+.np-x .np-x-math .np-x-name {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-height: 24px;
+  padding: 0 0.5rem;
+  font-size: 13.5px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.np-x button.np-x-name {
+  color: var(--np-x-hue, var(--np-ink));
+  font-weight: 600;
+}
+
+.np-x button.np-x-name[aria-pressed="false"] {
+  border-style: dashed;
+  background: none;
+  color: var(--np-muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.np-x button.np-x-idles {
+  border-color: transparent;
+  color: var(--np-muted);
+}
+
+.np-x span.np-x-still {
+  color: var(--np-x-hue, var(--np-muted));
+}
+
+.np-x-title span.np-x-still {
+  color: var(--np-ink);
+}
+
+.np-x .np-x-math .np-x-reasoned {
+  transform: translate(-50%, -100%);
+  padding: 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.np-x-reasoned small {
+  display: block;
+  color: var(--np-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 15px;
+  opacity: 1;
+  white-space: normal;
+}
+
+/* A note is as wide as its equation, which it does not widen, so that short equations stand side by side. */
+.np-x-equation > p {
+  width: 0;
+  min-width: max(100%, min(16.5rem, 100vw - 3rem));
+}
+
+.np-x-note,
+.np-x-idle,
+.np-x-label {
+  max-width: 70ch;
+  color: var(--np-muted);
+  font-size: 13px;
+}
+
+/* The current and what stands beside it. */
+.np-x-which {
+  color: var(--np-muted);
+}
+
+.np-x .np-x-total {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.np-x-change {
+  min-height: 1.45em;
+}
+
+.np-x-ions {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.np-x-ions div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.np-x .np-x-ions div dd {
+  margin: 0;
+}
+
+.np-x-cation {
+  color: var(--np-cation);
+}
+
+.np-x-anion {
+  color: var(--np-anion);
+}
+
+.np-x-ions dt,
+.np-x-reading strong {
+  font-weight: 600;
+}
+
+.np-x-notes,
+.np-x-refusal {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--np-scaffold);
+  border-radius: 8px;
+  background: var(--np-x-box);
+  font-size: 13.5px;
+}
+
+.np-x-notes[hidden],
+.np-x-refusal[hidden] {
+  display: none;
+}
+
+.np-x-refusal {
+  border-color: var(--np-flag);
+}
+
+.np-x-near {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.np-x-why {
+  display: none;
+}
+
+/* The shares. */
+.np-x-shares {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.np-x-row {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) 82px;
+  gap: 10px;
+  align-items: center;
+  min-height: 24px;
+}
+
+.np-x-term-name {
+  color: var(--np-x-hue);
+}
+
+.np-x-track {
+  position: relative;
+  height: 14px;
+  background: linear-gradient(var(--np-scaffold), var(--np-scaffold)) center / 1px 100% no-repeat;
+}
+
+.np-x-bar {
+  position: absolute;
+  top: 2px;
+  height: 10px;
+  background: var(--np-x-hue);
+  transition:
+    left 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.np-x-pattern {
+  background: repeating-linear-gradient(135deg, var(--np-x-hue) 0 3px, transparent 3px 6px);
+}
+
+.np-x-full {
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+  height: 14px;
+  margin-left: -0.75px;
+  background: var(--np-ink);
+}
+
+.np-x-value {
+  text-align: right;
+}
+
+.np-x-row.np-x-off .np-x-term-name,
+.np-x-row.np-x-off .np-x-value {
+  color: var(--np-muted);
+}
+
+.np-x-row.np-x-off .np-x-term-name {
+  text-decoration: line-through;
+}
+
+/* The maps. */
+.np-x-row-of-maps {
+  display: flex;
+  gap: 1rem;
+  align-items: start;
+}
+
+.np-x-height {
+  align-self: start;
+  min-width: 0;
+  margin-top: 30px;
+}
+
+.np-x-map {
+  min-width: 0;
+}
+
+.np-x-map :where(h4) {
+  height: 30px;
+  text-align: center;
+}
+
+.np-x-map .np-x-two {
+  display: flex;
+  justify-content: space-around;
+}
+
+.np-x-picture {
+  position: relative;
+  background: var(--np-x-paper);
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.np-x-picture canvas,
+.np-x-picture svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.np-x-picture path {
+  fill: none;
+  stroke: var(--np-ink);
+}
+
+.np-x-picture .np-x-outline {
+  stroke-width: 1.25;
+}
+
+.np-x-picture .np-x-level {
+  stroke-width: 0.8;
+  opacity: 0.45;
+}
+
+.np-x-picture .np-x-arrow {
+  stroke-width: 1.3;
+}
+
+.np-x-picture .np-x-axis {
+  stroke-width: 1;
+  stroke-dasharray: 8 4 2 4;
+  opacity: 0.4;
+}
+
+.np-x-picture .np-x-cross {
+  stroke: var(--np-x-paper);
+  stroke-width: 1.6;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 0.8px var(--np-ink)) drop-shadow(0 0 0.8px var(--np-ink));
+}
+
+.np-x-place {
+  fill: none;
+  stroke: var(--np-flag);
+  stroke-width: 4;
+}
+
+.np-x-keys {
+  display: flex;
+  gap: 1rem;
+}
+
+.np-x-keys > * {
+  flex: 1 1 0;
+}
+
+.np-x-key {
+  margin-top: 0.5rem;
+  color: var(--np-muted);
+  font-size: 12px;
+}
+
+.np-x-key i {
+  display: block;
+  height: 8px;
+  outline: 1px solid var(--np-scaffold);
+}
+
+.np-x-key > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.np-x .np-x-maps .np-x-reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-around;
+  min-height: 1.5em;
+  margin-top: 0.35rem;
+  font-size: 14px;
+}
+
+.np-x .np-x-maps .np-x-probe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.np-x-probe input {
+  width: 5rem;
+  height: 28px;
+  padding: 0 0.4rem;
+  border: 1px solid var(--np-x-edge);
+  border-radius: 6px;
+  background: var(--np-x-paper);
+  color: inherit;
+  font: inherit;
+}
+
+.np-x .np-x-maps .np-x-status {
+  margin-bottom: 0.75rem;
+}
+
+.np-x-tabs {
+  display: none;
+}
+
+.np-x-one .np-x-tabs {
+  display: flex;
+  margin-bottom: 0.75rem;
+}
+
+.np-x-one .np-x-map:not(.np-x-shown) {
+  display: none;
+}
+
+/* The curves. */
+.np-x svg text {
+  fill: var(--np-muted);
+  font-size: 14px;
+}
+
+.np-x svg.np-x-height text {
+  font-size: 15px;
+}
+
+.np-x-curve svg {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+}
+
+.np-x-spine,
+.np-x-zero,
+.np-x-drop {
+  fill: none;
+  stroke: var(--np-scaffold);
+}
+
+.np-x-zero,
+.np-x-drop {
+  stroke-dasharray: 2 3;
+}
+
+.np-x-line {
+  fill: none;
+  stroke: var(--np-second);
+  stroke-width: 1.5;
+}
+
+.np-x-line.np-x-chosen {
+  stroke: var(--np-ink);
+  stroke-width: 2.5;
+}
+
+.np-x-line.np-x-dashed {
+  stroke-dasharray: 6 4;
+}
+
+.np-x svg text.np-x-chosen {
+  fill: var(--np-ink);
+  font-weight: 600;
+}
+
+.np-x-spot {
+  fill: var(--np-second);
+}
+
+.np-x-present {
+  fill: var(--np-x-accent);
+}
+
+.np-x-none {
+  fill: var(--np-x-paper);
+  stroke: var(--np-flag);
+  stroke-width: 2;
+}
+
+.np-x-ring {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.np-x-ring:hover {
+  stroke: var(--np-x-accent);
+}
+
+.np-x-profile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.np-x-profile figure {
+  flex: 1 1 20rem;
+  margin: 0;
+}
+
+.np-x-profile figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  font-size: 13px;
+  font-style: normal;
+}
+
+/* The numbers as text. */
+.np-x-text details {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.md-typeset .np-x-text summary {
+  min-height: 28px;
+  margin: 0;
+  padding: 0.2rem 0 0.2rem 1.4rem;
+  background: none;
+  font-weight: 600;
+}
+
+.md-typeset .np-x-text summary::before {
+  display: none;
+}
+
+.md-typeset .np-x-text summary::after {
+  right: auto;
+  left: 0;
+}
+
+.np-x-text table {
+  border-collapse: collapse;
+}
+
+.np-x-text th,
+.np-x-text td {
+  padding: 0.25rem 1.25rem 0.25rem 0;
+  border-bottom: 1px solid var(--np-scaffold);
+  font-weight: 400;
+  text-align: left;
+}
+
+.np-x-text thead th {
+  color: var(--np-muted);
+}
+
+.md-typeset .np-x-text .np-x-term th {
+  padding-left: 1.8rem;
+  font-weight: 400;
+}
+
+.np-x-text pre {
+  overflow: auto;
+  max-height: 24rem;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--np-x-box);
+}
+
+/* Last, since what a reader's keys are on must show over every rule above. */
+.np-x button:focus-visible,
+.np-x input:focus-visible,
+.np-x summary:focus-visible,
+.np-x pre:focus-visible {
+  outline: 2px solid var(--np-x-accent);
+  outline-offset: 2px;
+}
+
+/* One column: the current stays in sight while the reader is at the equations. */
+@media (max-width: 1100px) {
+  .np-x {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .np-x > :has(> .np-x-side),
+  .np-x-side {
+    display: contents;
+  }
+
+  .np-x-current {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    align-items: baseline;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--np-scaffold);
+    background: var(--np-x-paper);
+  }
+
+  .np-x .np-x-total {
+    font-size: 22px;
+  }
+
+  .np-x-why:not([hidden]) {
+    display: inline-block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-x-bar {
+    transition: none;
+  }
+}

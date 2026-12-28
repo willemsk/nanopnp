@@ -65,8 +65,7 @@ export function placed(explainer) {
 /** The switches that are off: "without Advection and Mobility, wall". @param {import("./study.mjs").Explainer} explainer */
 export function without(explainer) {
   const names = explainer.off().map((key) => explainer.named(key));
-  // A name may hold a comma of its own, as a factor's does.
-  return names.length > 0 ? `without ${listed(names.map((name) => name.replace(/, (\w+)$/, " ($1)")))}` : "";
+  return names.length > 0 ? `without ${listed(names)}` : "";
 }
 
 /** @param {import("./study.mjs").Explainer} explainer */

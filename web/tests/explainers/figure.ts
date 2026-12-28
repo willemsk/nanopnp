@@ -14,13 +14,13 @@ export async function recorded(): Promise<Json> {
   return (await fetch(INDEX)).json();
 }
 
-/** Answer each request for `path` with `answer` until the test ends. */
-export function answered(path: string, answer: () => Response): void {
+/** Answer each request for a path that begins with `path` until the test ends. */
+export function answered(path: string, answer: (path: string) => Response | Promise<Response>): void {
   const { fetch: real } = window;
-  window.fetch = (input, init) =>
-    new URL(input instanceof Request ? input.url : input, location.href).pathname.startsWith(path)
-      ? Promise.resolve(answer())
-      : real(input, init);
+  window.fetch = async (input, init) => {
+    const { pathname } = new URL(input instanceof Request ? input.url : input, location.href);
+    return pathname.startsWith(path) ? answer(pathname) : real(input, init);
+  };
   onTestFinished(() => {
     window.fetch = real;
   });

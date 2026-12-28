@@ -11,7 +11,8 @@ export default function notes(explainer) {
       .filter((each) => !explainer.isOn(each.switch))
       .map((each) => {
         const names = each.takes.map((key) => explainer.named(key)).join(" and ");
-        return el("p", {}, el("strong", {}, `${explainer.named(each.switch)} takes ${names} off with it. `), each.why);
+        const said = `${explainer.named(each.switch)} takes ${names} off with it.`;
+        return el("p", {}, el("strong", {}, said), " ", each.why);
       });
     const claimed = state.claim === null ? null : el("p", {}, index.claims[state.claim].why);
     box.replaceChildren(...coupled, ...(claimed ? [claimed] : []));
