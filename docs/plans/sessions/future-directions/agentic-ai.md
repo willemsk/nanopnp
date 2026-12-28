@@ -27,7 +27,7 @@ manifests (`FR-25`).
    - **Resources:** live case schema, active equations + `KernelTerm.verified_by` ledger (`FR-45`),
      and curated `knowledge/` summaries so agents never guess ePNP-NS equations.
    - **Cross-tool composability:** Connects `nanopnp` alongside external RCSB PDB, literature,
-     Boltz/RFdiffusion, and OpenMM MCP servers.
+     structure-modelling, and OpenMM MCP servers.
 3. **Layer 3 — Opt-in Workbench Assistant Plugin (`web/plugins/assistant/`):**
    Shipped separately (`Registrar.workbench_plugin`) so core `nanopnp` reaches no network unless
    the user opts in (`WB-109` gives the workbench a *Network* section, off by default) and sends

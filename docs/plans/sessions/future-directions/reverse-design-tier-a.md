@@ -1,15 +1,16 @@
-# Reverse nanopore design — Tier A (rational mutant engineering)
+# Reverse nanopore design — Tier A (lumen-charge and residue-perturbation ranking)
 
 See [00-overview.md](00-overview.md) for settled decisions, v1 prerequisites, and open rulings.
 
-Tier A solves discrete protein engineering on an **existing biological nanopore scaffold** (ClyA,[^mueller2009][^soskine2013]
-FraC, MspA, αHL, aerolysin, PlyAB[^huang2020][^huang2022]): given an electrokinetic or analyte-sensing target, propose a
-small set of experimentally viable point or multi-point mutations.
+Tier A solves discrete lumen-charge and residue-perturbation ranking on an **existing biological
+nanopore scaffold** (ClyA,[^mueller2009][^soskine2013] FraC, MspA, PlyAB[^huang2020][^huang2022]):
+given an electrokinetic or analyte-sensing target, rank candidate point or multi-point lumen
+substitutions by predicted conductance, selectivity, and flow.
 
-## Physics-guided three-stage mutagenesis funnel
+## Physics-guided three-stage screening funnel
 
-Restricting mutations to ~40 lumen-facing residues on a $C_n$ monomer still gives
-$\binom{40}{3} \times 19^3 \approx 6.8 \times 10^7$ triple mutants, while a full `FR-41` structural
+Restricting substitutions to ~40 lumen-facing residues on a $C_n$ monomer still gives
+$\binom{40}{3} \times 19^3 \approx 6.8 \times 10^7$ triple variants, while a full `FR-41` structural
 rebuild takes minutes per candidate. Tier A therefore uses a staged funnel with a **composable,
 fidelity-selectable evaluation pipeline**:
 
@@ -20,10 +21,10 @@ fidelity-selectable evaluation pipeline**:
    - **Scope limit on linearised screening:** First-order additive screening
      ($\Delta Q \approx \sum_k (\partial Q / \partial Q_k)\,\Delta Q_k$) is reliable **only for
      fixed-backbone, near-isosteric charge swaps** (e.g. `Asp ↔ Asn`, `Glu ↔ Gln`). Bulky or
-     side-chain-repacking mutations shift the `0.25` density isolevel (`FR-07`)[^willems2020]—a $\pm 0.1\text{ nm}$
+     side-chain-repacking substitutions shift the `0.25` density isolevel (`FR-07`)[^willems2020]—a $\pm 0.1\text{ nm}$
      constriction shift alters $G \propto R^2$ more than local $q_a$ edits—and ring-coupled
      2–4 pH-unit $pK_a$ shifts cause discontinuous protonation jumps (`0 ↔ ±1 e`), so steric and
-     titratable mutations must be repacked and re-titrated (PROPKA[^olsson2011][^sondergaard2011] / `FR-43`) before final ranking.
+     titratable substitutions must be repacked and re-titrated (PROPKA[^olsson2011][^sondergaard2011] / `FR-43`) before final ranking.
    - **Steric/size hotspot map (qualitative guide):** Projecting Tier B's `DiffShape`[^gangl2021]
      $\partial Q / \partial r_{\text{wall}}(z)$ onto nearby lumen-facing residues (`Meso`,
      `WB-49`/`AT1`) highlights steric leverage zones, recognising that projection across `FR-07`'s
@@ -31,12 +32,12 @@ fidelity-selectable evaluation pipeline**:
    - **Handoff contract (`SensitivityMap`):** Define one typed artefact schema carrying per-atom
      and per-residue electrostatic and wall-radius sensitivities so Mol*,[^sehnal2021] `Meso`, and `nanopnp-mcp`
      consume the same data without shell physics.
-2. **Stage 2 — Tiered biological feasibility filtering and fast fixed-mesh charge pre-screening:**
+2. **Stage 2 — Tiered structural feasibility filtering and fast fixed-mesh charge pre-screening:**
    - **Built-in lightweight guards (`CON-07` compliant):** lumen-exposure mask (excluding exterior
-     transmembrane and inter-subunit interfaces), `FR-41` rotamer steric-clash gate, and biochemical
+     transmembrane and inter-subunit interfaces), `FR-41` rotamer steric-clash gate, and structural
      heuristics (Pro/Gly-kink/unpaired-Cys/dense like-charge ring warnings).
-   - **Plugin stability scorers (`stability_scorer`):** Wrap established models (ThermoMPNN,[^dieckhaus2024]
-     ProteinMPNN,[^dauparas2022] ESM,[^meier2021] FoldX[^schymkowitz2005][^delgado2019]) with explicit **licence/commercial-use metadata** (`CON-09`)
+   - **Plugin stability scorers (`stability_scorer`):** Wrap established external stability
+     predictors[^dieckhaus2024][^dauparas2022][^meier2021][^schymkowitz2005][^delgado2019] with explicit **licence/commercial-use metadata** (`CON-09`)
      rather than reinventing folding predictors. *Review, 18 December 2026:*
      on membrane proteins, stability predictors correlated with measured $\Delta\Delta G$ at $r < 0.4$
      in the one systematic test,[^kroncke2016] and these pores are oligomeric membrane proteins. Chosen
@@ -52,13 +53,13 @@ fidelity-selectable evaluation pipeline**:
      at `/np-plan phase 9`, with the author's customised `PDB2PQR`[^jurrus2018] as a cross-check;
      see step 0 of the [electrolyte note](first-principles-electrolyte-models.md))**, and full density → contour →
      mesh → ePNP-NS rebuilds with `FR-25` provenance.
-   - Recompute `FR-47` adjoints on the best single mutant $M_1$ before selecting $M_2$ (capturing
-     nonlinear epistasis across 2–4 simultaneous mutations in ~15–40 full evaluations).
+   - Recompute `FR-47` adjoints on the best single variant $M_1$ before selecting $M_2$ (capturing
+     nonlinear epistasis across 2–4 simultaneous substitutions in ~15–40 full evaluations).
    - **Outer-loop `MD-1` relaxation only:** Keep OpenMM[^eastman2024] local minimisation / short membrane
      equilibration strictly as an **outer-loop verification step** for the top 3–5 winners (running
      MD inside the inner search loop turns second-scale evaluations into GPU-hours).
 
-## Tier B → Tier A bridge (continuum-guided mutagenesis)
+## Tier B → Tier A bridge (continuum-guided residue mapping)
 
 Given a Tier B continuum optimum $(R^*(z), \rho^*(r, z))$, differencing against the wild-type pore's
 $(R_{\text{WT}}(z), \rho_{\text{WT}}(r, z))$ maps target $\Delta R(z)$ and $\Delta \rho(r, z)$ onto
@@ -69,7 +70,7 @@ the nearest lumen-facing residues to propose targeted steric-volume and charge s
 Generalise `src/nanopnp/charge/edits.py`, `FR-38` (which places a charge change "on every chain")
 and `FR-41` from all-chain edits to chain-subset ($m$-of-$n$)
 specifications so Tier A supports heteromeric optimisation in 2D from day one—enabling finer-grained
-net-charge tuning in high-oligomer pores (e.g. ClyA $C_{12}$,[^mueller2009] where all-chain mutations jump in
+net-charge tuning in high-oligomer pores (e.g. ClyA $C_{12}$,[^mueller2009] where all-chain substitutions jump in
 $\pm 12 e$ steps). Three mandatory safeguards apply:
 
 1. **Exact 3D oligomeric protonation & stability checks:** Run PROPKA (`FR-12`/`FR-43`) and
@@ -80,7 +81,7 @@ $\pm 12 e$ steps). Three mandatory safeguards apply:
    naming `FR-06`'s residual azimuthal variance and stating plainly that `CON-04` azimuthal averaging
    smears localised steric and binding asymmetry until verified in 3D (`N4`) or MD.
 3. **A mixed design is a population mean (author, 18 December 2026), "As a population mean":** 2D tells how
-   many chains carry a mutation and not which, and co-expressing two chain variants yields a mixture
+   many chains carry a substitution and not which, and co-expressing two chain variants yields a mixture
    of stoichiometries and arrangements unless the chains are linked or purified. Tier A therefore
    reports a fractional ring charge as the mean of a mixed population, with the spread of
    stoichiometries the expression ratio gives (binomial, which assumes assembly without preference)

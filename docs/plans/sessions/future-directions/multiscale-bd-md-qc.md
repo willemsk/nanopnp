@@ -75,8 +75,8 @@ source distribution only) as
 the single in-process Python MD engine, paired with **HPC export/ingest connectors** for GROMACS[^abraham2015] and
 NAMD.[^phillips2020]
 
-1. **MD-1 — Mutant relaxation and conformational ensembles (`nanopnp-md`):**
-   Energy minimisation and short restrained equilibration of Phase 9 (`FR-41`) mutants feeding
+1. **MD-1 — Variant relaxation and conformational ensembles (`nanopnp-md`):**
+   Energy minimisation and short restrained equilibration of Phase 9 (`FR-41`) variants feeding
    Stage 1 (`FR-01`). Strictly an **outer-loop verification step** for top-$K$ Tier A candidates
    (never run inside a fast inner optimisation loop).
 2. **MD-2 — Electrolyte, confinement, and EDL MD characterisation (`nanopnp-electrolyte-fit`, `N6`):**
