@@ -1,19 +1,30 @@
-"""VER-11 (with FR-17, NUM-23 to NUM-26, QR-04, RSK-03, VER-17): the routes agree."""
+"""VER-11 and VER-130 (FR-17, FR-23, NUM-23 to NUM-26, QR-04, RSK-03): the current's routes."""
 
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import ngsolve as ngs
 import pytest
+import yaml
 
+from nanopnp import Case, Session
 from nanopnp.geometry.pore import CylinderPore
+from nanopnp.io.artefact import StageInputs
+from nanopnp.io.case import CASE_SCHEMA
+from nanopnp.io.store import Store
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.physics import nernst_planck, registry
 from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.kernel import KernelTerm
+from nanopnp.physics.terms import Term
+from nanopnp.pipeline.run import offered
 from nanopnp.post import qoi
+from nanopnp.post.export import restored
 from nanopnp.post.indicator import axial_indicator, lumen_band
 from nanopnp.solve.continuation import default_ladder, run_ladder
 
@@ -484,3 +495,127 @@ def test_num11_the_stabilisation_current_is_the_bias_and_is_exactly_zero_in_none
         f"two-run bias {measured_bias:.6e} A to the accuracy of the bare indicator "
         "integral; either the term is not the whole difference or one solve moved"
     )
+
+
+# VER-130: round-off, taken against the largest term because diffusion and migration nearly cancel.
+TERM_SUM_TOLERANCE = 1e-10
+# The share of the largest below which a term would be present in name alone.
+TERM_FLOOR = 1e-6
+
+
+@pytest.fixture(scope="module")
+def extended(tmp_path_factory: pytest.TempPathFactory) -> ModelSolution:
+    work = tmp_path_factory.mktemp("extended")
+    corrected = ("diffusivity", "mobility", "viscosity", "permittivity", "density")
+    document = {
+        "schema": CASE_SCHEMA,
+        "name": "extended",
+        "geometry": {
+            "pore": {"shape": "cylinder", "radius_nm": 2.0},
+            "membrane": {"thickness_nm": 6.0},
+            "reservoir": {"radius_nm": 10.0},
+        },
+        "electrolyte": {
+            "species": [{"name": "Na+", "z": 1}, {"name": "Cl-", "z": -1}],
+            "concentration_M": 0.15,
+            "parameters": "willems2020_nacl",
+            "corrections": {
+                **{each: {"model": "willems2020_nacl"} for each in corrected},
+                "steric": {"model": "borukhov"},
+            },
+        },
+        "boundary_conditions": {"bias_V": 0.1, "wall_charge_C_m2": SURFACE_CHARGE_C_M2},
+        "physics": {"model": "epnp-ns", "solid_permittivities": {"membrane": 3.2}},
+        "numerics": {"mesh": {"maxh_nm": 4.0, "wall_h_nm": ADMISSIBLE_WALL_H_NM}},
+        "outputs": ["current", "eof_rate"],
+    }
+    path = work / "extended.yaml"
+    path.write_text(yaml.safe_dump(document), encoding="utf-8")
+    result = Session(Store(work / "store"), write=False).run(Case.load(path))
+    assert result.resolved is not None
+    inputs = StageInputs(
+        resolved=result.resolved, upstream=offered("solve", result.artefacts, own=False)
+    )
+    solution, _ = restored(inputs, result.artefacts["solve"])
+    return solution
+
+
+def _the_terms_add_up(solution: ModelSolution, bands: list[tuple[float, float]]) -> dict[str, dict]:
+    # Each band's terms, by species, once their sum is the whole flux's current at every band.
+    model = solution.model
+    measures = AXISYMMETRIC.at_order(model.order)
+    indicators = [
+        axial_indicator(solution.space.mesh, lower_nm=lower, upper_nm=upper, order=model.order)
+        for lower, upper in bands
+    ]
+    loads = qoi.term_loads(solution, measures, indicators[0].space)
+    found: dict[str, dict] = {}
+    for band, indicator in zip(bands, indicators, strict=True):
+        whole = qoi.indicator_currents(solution, measures, indicator)
+        terms = loads.currents(indicator)
+        assert set(terms) == set(whole) == set(model.species)
+        for species, each in terms.items():
+            largest = max(abs(value) for value in each.values())
+            gap = abs(sum(each.values()) - whole[species]) / largest
+            logger.info("%s at %s: %s, %.1e apart", species, band, each, gap)
+            assert gap <= TERM_SUM_TOLERANCE, (
+                f"{species} at {band}: the terms add up to {sum(each.values()):.6e} A, and the "
+                f"whole flux carries {whole[species]:.6e} A"
+            )
+            found.setdefault(species, {})[band] = each
+    return found
+
+
+def test_ver130_the_classical_terms_currents_add_up_to_the_whole_flux(
+    solutions: dict[float, ModelSolution], stabilised: ModelSolution
+) -> None:
+    bands = [(-0.65, 0.65), (3.0, 4.0), (-6.0, -5.5)]
+    for solution, wanted in (
+        (solutions[BIAS_V], {"Diffusion", "Migration"}),
+        (stabilised, {"Diffusion", "Migration", "Stabilisation"}),
+    ):
+        for terms in _the_terms_add_up(solution, bands).values():
+            assert all(set(each) == wanted for each in terms.values())
+
+
+def test_ver130_each_term_of_the_extended_flux_carries_its_own_current(
+    extended: ModelSolution,
+) -> None:
+    bands = [(-0.6, 0.6), (1.5, 2.5), (-2.9, -2.5)]
+    fluxes = {"Diffusion", "Migration", "Steric flux", "Advection"}
+    # The sum is one of forms and holds at any state, so the mode needs no solve of its own.
+    biased = replace(extended, model=replace(extended.model, stabilisation="reference"))
+    for solution, wanted in ((extended, fluxes), (biased, fluxes | {"Stabilisation"})):
+        for species, terms in _the_terms_add_up(solution, bands).items():
+            for band, each in terms.items():
+                assert set(each) == wanted, (species, band)
+                largest = max(abs(value) for value in each.values())
+                for name in fluxes:
+                    assert abs(each[name]) > TERM_FLOOR * largest, (species, band, name)
+
+
+def test_ver130_a_registered_drift_comes_back_under_its_own_name(extended: ModelSolution) -> None:
+    # Half of migration's drift, so its current is half of migration's.
+    added = KernelTerm(
+        "Extra drift",
+        "PHY-04",
+        Term(
+            "Extra drift",
+            "PHY-04",
+            r"\tfrac{1}{2} z_i \mu_i c_i \nabla\varphi",
+            joins="Nernst\N{EN DASH}Planck",
+        ),
+        drift=lambda context, side, species: (
+            0.5 * nernst_planck.migration_drift(context, side, species)
+        ),
+        drift_text="z_i mu_i grad(phi~) / 2",
+    )
+    listed = [term.name for term in registry.declaration("epnp-ns").terms]
+    with registry.TERMS.scoped():
+        registry.TERMS.register(added.name, added)
+        terms = registry.composed("epnp-ns", [*listed, added.name]).declaration.kernel_terms
+    grown = replace(extended, model=replace(extended.model, terms=terms))
+    for species, found in _the_terms_add_up(grown, [(-0.6, 0.6)]).items():
+        for each in found.values():
+            half = 0.5 * each["Migration"]
+            assert each[added.name] == pytest.approx(half, rel=TERM_SUM_TOLERANCE), species

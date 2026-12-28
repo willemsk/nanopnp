@@ -34,6 +34,8 @@ __all__ = [
     "force_density",
     "integrals",
     "integrand",
+    "part_names",
+    "term_integrand",
     "wind",
     "wind_text",
 ]
@@ -301,6 +303,29 @@ def integrand(terms: Sequence[KernelTerm], slot: Slot, context: Context) -> Expr
     if total is None:
         return None
     return slot.close(total, _bound(terms, slot, context))
+
+
+def term_integrand(term: KernelTerm, slot: Slot, context: Context) -> Expression | None:
+    """Return what ``term`` alone adds to ``slot``'s integrand; None if it adds nothing.
+
+    The term is built among ``context.terms``, as the residual builds it.
+    """
+    bound = _bound(context.terms, slot, context)
+    total = _total(_parts(term, slot.family, bound))
+    return None if total is None else slot.close(total, bound)
+
+
+def part_names(terms: Sequence[KernelTerm]) -> dict[str, str]:
+    """Return the name of what each of ``terms`` adds itself, by the term's name.
+
+    It is the display record's ``part``, or the term's own name where the record gives none or
+    another of ``terms`` goes by it.
+    """
+    parts = [(term.display.part if term.display else "") or term.name for term in terms]
+    return {
+        term.name: part if parts.count(part) == 1 else term.name
+        for term, part in zip(terms, parts, strict=True)
+    }
 
 
 def _region(slot: Slot, context: Context) -> Expression | None:

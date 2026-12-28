@@ -9,13 +9,13 @@ from dataclasses import dataclass
 
 from nanopnp.core.constants import FARADAY
 from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
-from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
+from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Option, Vector
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
 from nanopnp.numerics.measures import AXISYMMETRIC, TWO_PI, Measures
 from nanopnp.physics import kernel
 from nanopnp.physics.coefficients import species_concentrations_SI
-from nanopnp.physics.coupled import coupled_slots
+from nanopnp.physics.coupled import STABILISATION, coupled_slots
 from nanopnp.physics.interface import ModelSolution, TransportModel
 from nanopnp.physics.registry import solves_transport, transport_model
 from nanopnp.physics.stabilisation import TRANSPORT_SLOTS
@@ -28,6 +28,7 @@ __all__ = [
     "QuantitiesOfInterest",
     "RouteAgreement",
     "RouteDisagreementError",
+    "TermLoads",
     "cis_referenced_bias",
     "conductance",
     "current_densities",
@@ -39,6 +40,7 @@ __all__ = [
     "rectification_ratio",
     "report_clamp_activations",
     "resolved_transport_number",
+    "term_loads",
     "total_current",
     "transport_number",
     "unresolved",
@@ -65,15 +67,15 @@ def _coupled(solution: ModelSolution) -> TransportModel:
 
 
 def _check_indicator_matches(
-    solution: ModelSolution, model: TransportModel, indicator: GridFunction
+    solution: ModelSolution, model: TransportModel, space: FESpace
 ) -> None:
-    if indicator.space.mesh is not solution.space.mesh:
+    if space.mesh is not solution.space.mesh:
         raise InvalidValueError(
             "The indicator was built on a different mesh from the solution. grad(psi) is then "
             "evaluated outside its own domain, which returns a plausible number rather than "
             "raising."
         )
-    order = int(indicator.space.globalorder)
+    order = int(space.globalorder)
     if order != model.order:
         raise InvalidValueError(
             f"The indicator is order {order}, but {model.name!r} solves at order {model.order}. "
@@ -215,7 +217,7 @@ def indicator_currents(
         If the indicator is not on this solution's mesh and element order.
     """
     model = _coupled(solution)
-    _check_indicator_matches(solution, model, indicator)
+    _check_indicator_matches(solution, model, indicator.space)
     distance = solution.wall_distance_nm if wall_distance_nm is None else wall_distance_nm
     if stabilisation is None:
         stabilisation = stabilisation_currents(
@@ -237,13 +239,127 @@ def stabilisation_currents(
 ) -> dict[str, float]:
     """Return each species' stabilisation contribution to the current, in amperes."""
     model = _coupled(solution)
-    _check_indicator_matches(solution, model, indicator)
+    _check_indicator_matches(solution, model, indicator.space)
     distance = solution.wall_distance_nm if wall_distance_nm is None else wall_distance_nm
     contributions = _indicator_integrals(solution, measures, indicator, TRANSPORT_SLOTS, distance)
     logger.debug(
         "stabilisation currents in %r (A): %s", model.stabilisation_model.name, contributions
     )
     return contributions
+
+
+@dataclass(frozen=True)
+class TermLoads:
+    """The current of each term of each ion's flux, as a vector over the indicators of a space.
+
+    Parameters
+    ----------
+    space
+        The space the indicators are in.
+    loads
+        By species and by the name of the term's part, the vector whose product with an
+        indicator's is the current in amperes. The stabilisation has one of its own, where the
+        model assembles it.
+    """
+
+    space: FESpace
+    loads: Mapping[str, Mapping[str, Vector]]
+
+    def currents(self, indicator: GridFunction) -> dict[str, dict[str, float]]:
+        """Return each term's current through ``indicator``'s band, by species, in amperes.
+
+        Raises
+        ------
+        InvalidValueError
+            If the indicator is in another space than the vectors were assembled over.
+        """
+        space = indicator.space
+        if space.mesh is not self.space.mesh or (space.ndof, space.globalorder) != (
+            self.space.ndof,
+            self.space.globalorder,
+        ):
+            raise InvalidValueError(
+                "The indicator is not in the space that the terms' currents were assembled over. "
+                "Build both on one mesh, at one element order, over the same domains.",
+                rule=("NUM-24",),
+            )
+        return {
+            species: {name: float(indicator.vec.InnerProduct(load)) for name, load in loads.items()}
+            for species, loads in self.loads.items()
+        }
+
+
+def term_loads(
+    solution: ModelSolution,
+    measures: Measures,
+    space: FESpace,
+    *,
+    wall_distance_nm: Expression | None = None,
+) -> TermLoads:
+    """Assemble the current of each term in force over ``space``, an indicator's own.
+
+    Each term's is its own contribution to the flux slot, closed with the space's test function
+    and integrated by the rule of :func:`indicator_currents`, whose value the terms' add up to.
+    Only that sum is conserved from section to section; a term's own current is not.
+
+    Raises
+    ------
+    InvalidValueError
+        If the space is not on this solution's mesh and element order.
+    ComputedValueError
+        On a value that is not finite.
+    """
+    import ngsolve as ngs
+
+    model = _coupled(solution)
+    _check_indicator_matches(solution, model, space)
+    functions = _functions(solution)
+    context = _context(
+        solution,
+        model,
+        measures,
+        functions,
+        solution.wall_distance_nm if wall_distance_nm is None else wall_distance_nm,
+        tests={concentration_field_name(name): space.TestFunction() for name in model.species},
+    )
+    slots = _slots(model, functions)
+    parts = kernel.part_names(context.terms)
+    scale = measures.azimuthal_factor * model.scales.current_A
+
+    def assembled(
+        what: str, factor: float, pieces: Sequence[tuple[Expression, kernel.Slot]]
+    ) -> Vector:
+        form = ngs.LinearForm(space)
+        for integrand, slot in pieces:
+            order = measures.integration_order(singular=slot.singular, extra=slot.extra_order)
+            form += measures.volume(integrand, rule_order=order, definedon=context.fluid)
+        form.Assemble()
+        form.vec.data = factor * form.vec
+        if not math.isfinite(form.vec.Norm()):
+            raise ComputedValueError(f"The current of {what} is not finite.", rule=("NUM-24",))
+        return form.vec
+
+    loads: dict[str, dict[str, Vector]] = {}
+    for species in model.species:
+        factor = scale * float(model.electrolyte.ion(species).valence)
+        flux = slots[(kernel.FLUX, species)]
+        found: dict[str, Vector] = {}
+        for term in context.terms:
+            integrand = kernel.term_integrand(term, flux, context)
+            if integrand is not None:
+                name = parts[term.name]
+                found[name] = assembled(f"{name}, for {species},", factor, [(integrand, flux)])
+        stabilising = [
+            (integrand, slot)
+            for slot in (slots[(family, species)] for family in TRANSPORT_SLOTS)
+            if (integrand := kernel.integrand(context.terms, slot, context)) is not None
+        ]
+        if stabilising:
+            found[STABILISATION] = assembled(
+                f"the stabilisation, for {species},", factor, stabilising
+            )
+        loads[species] = found
+    return TermLoads(space, loads)
 
 
 def indicator_eof(solution: ModelSolution, measures: Measures, indicator: GridFunction) -> float:
@@ -257,7 +373,7 @@ def indicator_eof(solution: ModelSolution, measures: Measures, indicator: GridFu
             "flow, or read the current only.",
             case_paths=("physics.model",),
         )
-    _check_indicator_matches(solution, model, indicator)
+    _check_indicator_matches(solution, model, indicator.space)
     mesh = solution.space.mesh
     integral = measures.integrate(
         solution.velocity * ngs.grad(indicator),
