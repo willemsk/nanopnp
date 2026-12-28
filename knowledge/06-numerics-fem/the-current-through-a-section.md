@@ -60,7 +60,9 @@ in a reservoir puts `∇ψ` on a boundary carrying the electrode's condition, an
 refuses it. A band at 3.5 to 4.5 nm, beyond the upper face, unchecked, gave a total
 9.8% off the recorded current [verified][^wp824-plan]. A section at a face or beyond it is refused, naming the
 span [tested: `tests/tier1/post/test_results.py::test_ver114_d_a_section_at_a_face_or_beyond_it_is_refused_naming_the_span`],
-and no current is offered through a reservoir's section (RUL-8.24-2).
+and no current is offered through a reservoir's section (RUL-8.24-2). An indicator that steps in the lumen alone gives
+the exact current beyond the membrane too, and only the documentation's explainers use it ([the current of each term of
+an ion's flux](the-current-of-each-term-of-an-ions-flux.md)).
 
 [^wp824-plan]: WP8.24's plan, *Grounding* D4: measured outside the repository on the Tier 1 fixture `cylindrical_pore_case` before the plan was written, 18 December 2026.
 

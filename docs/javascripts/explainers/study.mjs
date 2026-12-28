@@ -130,7 +130,8 @@ export class Explainer {
       event.preventDefault();
       history.pushState(null, "", link.href);
       window.dispatchEvent(new PopStateEvent("popstate"));
-      this.figure.scrollIntoView({ block: "nearest" });
+      // Such a link may stand far below: the reader is led to where the equations and the current are.
+      this.figure.scrollIntoView({ block: "start" });
     });
   }
 

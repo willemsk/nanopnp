@@ -2,7 +2,7 @@
 
 The figures are drawn with the house style of ``nanopnp.plot.style``, and read what they show from
 ``nanopnp`` (correction models, sweep planner, mesh sizes, stage registry) or from a run's
-artefacts kept by ``_figures/make_data.py``.
+artefacts kept by ``_figures/make_data.py``. The two of the explainers read ``docs/explainers/``.
 
 Run::
 
@@ -26,7 +26,7 @@ import numpy as np
 
 matplotlib.use("Agg")
 
-from _figures import geometry, physics, workflows
+from _figures import explainers, geometry, physics, workflows
 from matplotlib.figure import Figure
 
 from nanopnp.plot.style import PALETTES, Palette, house_style, save_svg
@@ -47,6 +47,7 @@ REGISTRY: dict[str, Callable[[Palette], Figure]] = {
     "provenance-flow": workflows.provenance_flow,
     "correction-curves": physics.correction_curves,
     "workbench-layout": workflows.workbench_layout,
+    **explainers.figures(),
 }
 
 _IMAGE = re.compile(r'data:image/png;base64,\s*([A-Za-z0-9+/=\s]+?)(?=")')

@@ -107,6 +107,9 @@ extra_css:
   - stylesheets/import-graph.css
 extra_javascript:
   - javascripts/import-graph.js
+  # The explainers' host: it loads the rest of the viewer only where a page holds one of their figures.
+  - path: javascripts/explainers/host.mjs
+    type: module
 
 markdown_extensions:
   - admonition
@@ -138,6 +141,10 @@ validation:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - Explore:
+      - explore/index.md
+      - The equations at work: explore/equations.md
+      - Voltage and salt: explore/voltage-and-salt.md
   - User guide:
       - guide/index.md
       - Core workflow:

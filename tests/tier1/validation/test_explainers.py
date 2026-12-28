@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import shutil
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -475,6 +477,48 @@ def test_ver132_the_component_tests_draw_an_index_of_todays_exporter(
 
 
 # VER-132 (a)
+def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> None:
+    path = REPOSITORY / "docs" / "scripts" / "explainer_pages.py"
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert spec is not None and spec.loader is not None
+    pages = importlib.util.module_from_spec(spec)
+    # A dataclass looks its module up by name while the module runs.
+    sys.modules[path.stem] = pages
+    spec.loader.exec_module(pages)
+
+    index = load_index(RECORDED / "small.json")
+    names = [pages.named(index, key) for key in range(len(index.switches))]
+    shown = pages.block(index)
+    table = [line.strip("| ").split(" | ") for line in shown.splitlines() if line.startswith("| ")]
+    assert table[0][1:] == ["Current at 100 mV", "Current at \N{MINUS SIGN}100 mV"]
+    rows = {tuple(name.removesuffix(" off").split(" and ")): cells for name, *cells in table[1:]}
+    of = {frozenset(names[key] for key in state.off): [] for state in index.states}
+    for state in index.states:
+        assert state.current_A is not None
+        of[frozenset(names[key] for key in state.off)].append(state.current_A * 1e12)
+    assert len(rows) == len(names) + 1
+    for name, cells in rows.items():
+        off = frozenset() if name == ("Full model",) else frozenset(name)
+        read = [float(cell.removesuffix(" pA").replace("\N{MINUS SIGN}", "-")) for cell in cells]
+        assert read == pytest.approx(of[off], abs=0.0501), name
+    undriven = index.states[0].model_copy(update={"driven": False, "current_A": 9e-14})
+    assert pages.picoamperes(undriven) == 0.0
+    # The coupled pair is one state, named as what a press on the first of the two switches off.
+    assert (names[2], names[1]) in rows
+    page = f"Before.\n\n{pages.START}\nan earlier table\n{pages.END}\n\nAfter.\n"
+    assert pages.written(page, index) == f"Before.\n\n{shown}\n\nAfter.\n"
+    assert pages.written("A page with no place for it.\n", index) is None
+    # A link that names no state would open the full model under another's description.
+    links = [
+        "?small.off=migration",
+        "?small.bias_V=-0.1",
+        "?small.off=migrate",
+        "?small.bias_V=0.2",
+    ]
+    prose = " ".join(f"[a state]({link})" for link in links)
+    assert pages.lost_links(prose, index) == links[2:]
+
+
 def test_ver132_an_export_reads_each_state_from_the_files_of_its_own_sweep(made: Made) -> None:
     # The job exports in a step of its own, from what the solves left on disk.
     job = made.compiled.jobs()[0]

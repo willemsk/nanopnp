@@ -58,6 +58,8 @@
   max-width: none;
   margin: 1.5rem 0;
   text-align: left;
+  /* Clear of the site's bar, where a link of the page's prose leads here. */
+  scroll-margin-top: 6rem;
 }
 
 .np-x {

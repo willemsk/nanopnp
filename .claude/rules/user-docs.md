@@ -7,6 +7,7 @@ paths:
   - "docs/getting-started.md"
   - "docs/guide/**"
   - "docs/examples/**"
+  - "docs/explore/**"
   - "docs/reference/**"
   - "docs/model/**"
   - "docs/project/index.md"
@@ -44,7 +45,9 @@ internal shorthand:
   Link to the normative page in [`docs/model/index.md`](../../docs/model/index.md) or the relevant
   guide page instead.
 - Narrow exceptions: `docs/model/index.md` (which maps case keys to specification clauses) and
-  `CONTRIBUTING.md` (when explaining commit/test identifier conventions to contributors).
+  `CONTRIBUTING.md` (when explaining commit/test identifier conventions to contributors). In
+  `docs/explore/`, a clause's identifier may also be the whole text of a link to that clause in the
+  rendered specification, because the interactive figure reads each equation's link by it.
 - `.claude/scripts/user_docs_lint.py` checks this automatically in `uv run just docs` and CI.
 
 ### Spelling and formatting
@@ -70,6 +73,11 @@ internal shorthand:
   - A link next to it leads to that clause's section in the rendered specification under
     `docs/_generated/model/specification/`. Use a link, never a bare identifier.
   - It is written in Unicode inline notation or a plain code span, never as raw `$...$` or `$$` LaTeX.
+- **Interactive figures in `docs/explore/`** (`docs/design/figures.md`, *Interactive figures*). A
+  figure may typeset the equations that it reads from the program's registry, each with its clause's
+  link. Hand-written prose still follows the three conditions above. A computed number stands only
+  inside the figure, between the marks that `uv run docs/scripts/explainers.py pages` writes, under
+  *Illustration, not a prediction*. Never write such a number into the prose around it.
 - **Never copy correction formulas or fitted coefficients** into a user-facing page; link to
   `docs/reference/corrections.md` or the specification instead. The coefficients live only in
   `data/corrections/*.yaml`.
