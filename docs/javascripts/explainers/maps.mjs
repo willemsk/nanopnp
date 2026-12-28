@@ -1,6 +1,6 @@
 // The maps of a state in one row: each field in the plane of the pore's axis, the half to the right mirrored. The
 // colours keep one range for every state of the page, one height scale serves all, and one probe reads them all.
-import { above, abreast, clear, ended, ROUND, regular, width } from "./axes.mjs";
+import { above, abreast, clear, ended, plain, ROUND, regular, width } from "./axes.mjs";
 import { contour, round } from "./contours.mjs";
 import { fields, margin, value } from "./fields.mjs";
 import { capital, held as digits, el, ion, listed, number, svg } from "./words.mjs";
@@ -553,14 +553,6 @@ function key({ kind, halves }, explainer) {
  *   inward?: "low" | "high" | null}} Tick Its share of the bar's length and its label, whether it stands besides the
  *   regular ones or at an end, and which way an end's label runs from it where it cannot stand about it.
  */
-
-/** Whether a value is zero or, of either sign, one that a step is made of times a power of ten. @param {number} value */
-function plain(value) {
-  const size = Number(Math.abs(value).toPrecision(12));
-  if (size === 0) return true;
-  const mantissa = size / 10 ** Math.floor(Math.log10(size));
-  return ROUND.some((each) => Math.abs(mantissa - each) < 1e-9 * each);
-}
 
 /**
  * The ticks at the ends of a bar that has none there. A round value stands about its tick or, failing that, beside it

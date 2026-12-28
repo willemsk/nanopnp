@@ -26,7 +26,8 @@ export default function profile(explainer) {
       return;
     }
     const every = Object.values(held.terms_A).flatMap((each) => Object.values(each).flat());
-    const largest = Math.max(...every.map(Math.abs), Number.MIN_VALUE) * 1e12;
+    // Where no term has a current, the axis still has a scale.
+    const largest = (Math.max(...every.map(Math.abs)) || 1e-12) * 1e12;
     const [wide, tall] = [WIDTH - ROOM.left - ROOM.right, HEIGHT - ROOM.top - ROOM.bottom];
     const signed = (/** @type {number} */ value) => String(value).replace("-", "\u2212");
     // Each axis ends on a tick at both ends; the currents' is as long on either side of no current.

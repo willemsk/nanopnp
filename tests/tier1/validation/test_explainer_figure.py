@@ -66,6 +66,8 @@ def frames(svg: str, name: str, value: str) -> list[tuple[float, tuple[float, ..
     found = re.search(rf"@keyframes {name}\{{((?:[\d.]+%\{{[^{{}}]*\}})+)\}}", svg)
     assert found is not None, name
     steps = re.findall(rf"([\d.]+)%\{{{value}\}}", found[1])
+    assert len(steps) == found[1].count("%{"), name
+    assert (float(steps[0][0]), float(steps[-1][0])) == (0.0, 100.0), name
     return [(float(at), tuple(float(each) for each in held)) for at, *held in steps]
 
 
@@ -123,10 +125,12 @@ def test_ver132_the_animation_blends_only_neighbours_and_rests_on_one_state(slug
     maps = [name for name, _, _ in MAPPED.findall(svg)]
     numbers = [name for name, _, _ in READ.findall(svg)]
     dots = points(svg)
+    # The still picture, and the first state's numbers and mark, are what is left without motion.
+    assert "@media (prefers-reduced-motion:reduce){.s{animation:none}}</style>" in svg
     steps = {name: frames(svg, name, r"opacity:([01])") for name in [*maps, *numbers] if name}
     mark = frames(svg, "dot", r"transform:translate\(([\d.]+)px,([\d.]+)px\)")
     edges = sorted({at for each in [*steps.values(), mark] for at, _ in each})
-    rested = set()
+    rested, blended = set(), set()
     for at in [*edges, *((a + b) / 2 for a, b in itertools.pairwise(edges))]:
         # A part without a class is on the screen throughout.
         over, said = (
@@ -144,8 +148,12 @@ def test_ver132_the_animation_blends_only_neighbours_and_rests_on_one_state(slug
             # At full strength a state's numbers stand over its own maps alone, at its own point.
             assert (top, over[top]) == (n, 1.0), at
             assert held_at(mark, at) == pytest.approx(dots[n], abs=0.75), at
-            rested.add(n)
+            if at not in edges:  # it stands still there for a time, not for a moment
+                rested.add(n)
+        if over[top] < 1.0:
+            blended.add(top)
     assert rested == set(range(len(dots)))
+    assert blended == rested - {0}
     # Without motion the first state stands, whole.
     for name in (name for name in [*maps, *numbers] if name):
         base = re.search(rf"\.{name}\{{opacity:([01]);", svg)

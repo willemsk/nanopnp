@@ -34,7 +34,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 
 from _figures import common
-from _figures.explainers import ROUND, divisions, multiples
+from _figures.explainers import ROUND, divisions, is_round, multiples
 from nanopnp.plot.style import Palette
 from nanopnp.validation.explainer_index import Index, Quantity, StateRecord, load_index, map_of
 
@@ -675,15 +675,6 @@ def _opened(
 _Tick = tuple[float, str]
 
 
-def _round(value: float) -> bool:
-    # Zero, or one of the values that a step is made of times a power of ten, of either sign.
-    size = float(f"{abs(value):.12g}")
-    if size == 0:
-        return True
-    mantissa = size / 10.0 ** math.floor(math.log10(size))
-    return any(math.isclose(mantissa, each, rel_tol=1e-9) for each in ROUND)
-
-
 def _capped(
     ticks: Sequence[_Tick], ends: tuple[float, float], room: float, size: float
 ) -> list[tuple[float, str, float]]:
@@ -703,7 +694,7 @@ def _capped(
             (place * room, 0.5),
             (half if place == 0 else room - half, float(place)),
         )
-        for middle, anchor in stands if _round(value) else ():
+        for middle, anchor in stands if is_round(value) else ():
             if _clear([*labels, (middle, text)], size, room):
                 labels.append((middle, text))
                 found.append((float(place), text, anchor))

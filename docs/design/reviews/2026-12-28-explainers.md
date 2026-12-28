@@ -32,7 +32,9 @@ them and set points marked where a parameter is swept, and ticks drawn as the ax
 figures* of [`figures.md`](../figures.md) for these pages alone, where they replace the choice *Meaningful values* of
 27 December. A follow-up chore after the merge, `/np-chore fold the explainers' axis rules into the figure style`, puts
 to the author whether they replace that choice for every figure of the documentation. It then changes `figures.md` and
-`range_axes`, and adds them to the design document of the workbench's plots and to the `gui-reviewer`'s checklist. The
+`range_axes`, and adds them to the design document of the workbench's plots and to the `gui-reviewer`'s checklist. It also
+merges the two Python copies of the rule that opens an axis's range, `_opened` of
+`docs/scripts/_figures/explainers.py` and its use in `sweep.py`. The
 voice asked for is that of `.claude/rules/user-docs.md`, which already governs the pages.
 
 **Decided under the author's delegation** (RUL-0.1127-15), all clear choices: the bulk's concentration stands above its
@@ -81,3 +83,7 @@ step (−275 to 125 pA in the README's figure), and its end is left unlabelled w
 bar's end value gives way to a regular one; a current of 1000 pA or more is written without a decimal beside the live
 curve, so that it fits a phone's margin; the voltage labels of the live curve may stand 28 px apart instead of 34; the
 distance axis is labelled every 2 nm; the export contract's page keeps its title.
+
+**Seen and not changed.** Panel a of `axisymmetric-domain`, the sketch in the guide to meshes, draws the membrane at
+mid-height of the pore, 3 nm above its place in the model and in panel b, and the connecting lines rest on that offset. A
+follow-up chore after the merge moves it down.

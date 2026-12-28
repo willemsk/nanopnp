@@ -1,0 +1,37 @@
+---
+id: REV-0.1127-3
+title: "The solver gives the water a flow at 0 mV in the classical model, where it must be at rest"
+area: numerics
+severity: medium
+status: open
+ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4)'
+---
+
+# REV-0.1127-3: a false flow of the water at 0 mV
+
+Owner: a spike (`/np-spike`), before anyone reads flow speeds near a charged wall as results.
+
+In the classical model (all corrections off, the density's kept; ClyA, 0.15 M, unstabilised, no continuation) the ions
+are in equilibrium at 0 mV and the water must be at rest. It is not. Measured on 28 December 2026 by the main session,
+with no script committed:
+
+| Model and mesh | Fastest water | On the axis | Median, -4 < z < 14 nm and r < 6 nm |
+|---|---|---|---|
+| Classical, 7,988 triangles | 5.6 mm/s at r = 2.00, z = 0.46 nm | 0.40 mm/s | 0.065 mm/s |
+| Classical, 14,011 triangles (`size_scale: 2.0`) | 5.3 mm/s at r = 2.06, z = 0.49 nm | 0.36 mm/s | 0.076 mm/s |
+| Full, 7,988 triangles | 1.6 mm/s at r = 5.28, z = 12.10 nm | 0.12 mm/s | not measured |
+| Full, 14,011 triangles | 2.3 mm/s at r = 5.33, z = 3.29 nm | 0.07 mm/s | not measured |
+
+For comparison, the flow on the axis at -150 mV is about 32 mm/s near z = 0. The current at 0 mV is 0.02 pA. So at least
+a part is an error of the discretisation, and one refinement does not clearly lessen it. The likely cause, not proven, is
+that the pressure, of first order, does not balance the osmotic gradient of the ions at the charged wall. In the full
+model a real circulation is possible too, because the corrections break the Einstein relation.
+
+Not tried: the default mesh, a second-order pressure, and a pressure-robust formulation.
+
+A user notices it as a speed near a charged wall at 0 mV. The explainer pages say *at rest* where a speed's digits read as
+zero and draw no arrow there, but their colours still show the flow
+([screen review, m5](../../design/explainers/round-3/findings.md)).
+
+*Recommendation:* a spike that separates the two causes, the discretisation and the model's own circulation, before anyone
+reads flow speeds near a charged wall as results.
