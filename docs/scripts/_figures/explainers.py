@@ -23,6 +23,10 @@ _BESIDE_IN = 0.605
 """How far left of a panel its lines' names end, clear of the least value's label."""
 _ZERO = (0, (5, 4))
 """Dashes, so that a curve of small currents is told apart from the line of no current."""
+ROUND = (1, 2, 2.5, 5)
+"""The round steps of an axis, in each power of ten."""
+_DIVIDED_PT = 4.5
+"""The least room between the ticks of a division of an axis, in points."""
 
 
 def figures() -> dict[str, Callable[[Palette], Figure]]:
@@ -49,6 +53,61 @@ def regular(low: float, high: float, most: int) -> list[float]:
     return [float(each) for each in values if low <= each <= high]
 
 
+def multiples(low: float, high: float, step: float) -> list[float]:
+    """Return the multiples of ``step`` from ``low`` to ``high``."""
+    first, last = math.ceil(low / step - 1e-9), math.floor(high / step + 1e-9)
+    return [float(f"{at * step:.12g}") + 0.0 for at in range(first, last + 1)]
+
+
+def divisions(step: float) -> list[float]:
+    """Return the divisions of a step into round parts: quarters before fifths, and halves last."""
+
+    def is_round(value: float) -> bool:
+        mantissa = value / 10 ** math.floor(math.log10(value) + 1e-9)
+        return any(abs(each - mantissa) < 1e-9 for each in ROUND)
+
+    return [step / parts for parts in (4, 5, 2) if is_round(step / parts)]
+
+
+def _opened(
+    low: float, high: float, length_pt: float, most: int
+) -> tuple[list[float], list[float], list[float]]:
+    """Return the ends of an axis of this code's choosing, its round values and its divisions.
+
+    The ends are those multiples of a division of the step between the round values that leave the
+    least room empty about the data, from ``low`` to ``high``.
+    """
+    values = regular(low, high, most)
+    step = values[1] - values[0]
+    part = next(
+        (each for each in divisions(step) if each * length_pt / (high - low) >= _DIVIDED_PT), step
+    )
+    start = float(f"{math.floor(low / part + 1e-9) * part:.12g}") + 0.0
+    end = float(f"{math.ceil(high / part - 1e-9) * part:.12g}") + 0.0
+    return [start, end], multiples(start, end, step), multiples(start, end, part)
+
+
+def _capped(
+    values: list[float], ends: list[float], per_pt: float, size: float, *, across: bool
+) -> tuple[list[float], list[str]]:
+    """Return the ticks with one at each end, and their labels, empty where an end lacks room."""
+
+    def half(value: float) -> float:
+        return 0.3 * size * len(_signed([value])[0]) if across else 0.5 * size
+
+    taken = [(value * per_pt, half(value)) for value in values]
+    every = sorted({*values, *ends})
+    labels = []
+    for value in every:
+        fits = value in values or all(
+            abs(value * per_pt - at) >= half(value) + other + 2 for at, other in taken
+        )
+        if fits and value not in values:
+            taken.append((value * per_pt, half(value)))
+        labels.append(_signed([value])[0] if fits else "")
+    return every, labels
+
+
 def _signed(values: list[float]) -> list[str]:
     return [digits(round(each, 9)).replace("-", "\N{MINUS SIGN}") for each in values]
 
@@ -68,7 +127,10 @@ def _change(ax: Axes, held: Table, column: int, p: Palette) -> None:
     values = [picoamperes(row[column]) for row in held.cells]
     known = [each for each in values if each is not None]
     low, high = min(0.0, *known), max(0.0, *known)
-    ax.set_xlim(low - 0.02 * (high - low), high + 0.02 * (high - low))
+    wide_pt = ax.get_position().width * ax.figure.get_figwidth() * 72
+    limits, round_values, parts = _opened(low, high, wide_pt, 4)
+    margin = 0.02 * (limits[1] - limits[0])
+    ax.set_xlim(limits[0] - margin, limits[1] + margin)
     ax.set_ylim(len(values) - 0.4, -0.6)
     full = values[0]
     if full is not None:
@@ -90,10 +152,11 @@ def _change(ax: Axes, held: Table, column: int, p: Palette) -> None:
             ha="left" if right else "right",
             size=SMALL if row == 0 else NOTE,
         )
-    ticks = regular(low, high, 4)
-    range_axes(ax, ticks, [0, len(values) - 1], x_labels=_signed(ticks), y_labels=["", ""])
-    # The axis reaches as far as the points do, and no current has a line of its own.
-    ax.spines["bottom"].set_bounds(low, high)
+    per_pt = wide_pt / (limits[1] - limits[0])
+    ticks, labels = _capped(round_values, limits, per_pt, NOTE, across=True)
+    range_axes(ax, ticks, [0, len(values) - 1], x_labels=labels, y_labels=["", ""])
+    ax.set_xticks([each for each in parts if each not in ticks], minor=True)
+    # No current has a line of its own.
     ax.plot([0, 0], [-0.3, len(values) - 0.6], color=p.second, lw=0.6, ls=_ZERO, zorder=0)
     ax.set_xlabel("Current, pA")
     ax.spines["left"].set_visible(False)
@@ -160,6 +223,10 @@ def _curves(held: Table, p: Palette, *, narrow: bool = False) -> Figure:
     cells = [[picoamperes(each) for each in row] for row in held.cells]
     known = [each for row in cells for each in row if each is not None]
     low, high = min(0.0, *known), max(0.0, *known)
+    box = ax.get_position()
+    wide_pt, high_pt = box.width * fig.get_figwidth() * 72, box.height * fig.get_figheight() * 72
+    limits, amps, parts = _opened(low, high, high_pt, 6)
+    low, high = limits
     ax.set_xlim(places[0], places[-1])
     ax.set_ylim(low, high)
     inside = places[0] < 0 < places[-1]
@@ -188,12 +255,18 @@ def _curves(held: Table, p: Palette, *, narrow: bool = False) -> Figure:
             fontsize=SMALL, color=p.ink, annotation_clip=False,
         )  # fmt: skip
     unit = held.rows[-1].partition("\N{NO-BREAK SPACE}")[2]
-    across, up = regular(places[0], places[-1], 6), regular(low, high, 6)
-    range_axes(ax, across, up, x_labels=_signed(across), y_labels=_signed(up))
-    ax.spines["bottom"].set_bounds(places[0], places[-1])
-    ax.spines["left"].set_bounds(low, high)
-    # A short tick at each value that was solved.
+    across, x_labels = _capped(
+        regular(places[0], places[-1], 6),
+        [places[0], places[-1]],
+        wide_pt / (places[-1] - places[0]),
+        NOTE,
+        across=True,
+    )
+    up, y_labels = _capped(amps, limits, high_pt / (high - low), NOTE, across=False)
+    range_axes(ax, across, up, x_labels=x_labels, y_labels=y_labels)
+    # A short tick at each value that was solved, and at each division of the current.
     ax.set_xticks([each for each in places if each not in across], minor=True)
+    ax.set_yticks([each for each in parts if each not in up], minor=True)
     _ticked(ax, p)
     ax.set_xlabel(f"{held.corner}, {unit}" if unit else held.corner)
     fig.text(0.01, 0.93, "Current, pA", color=p.muted, fontsize=SMALL)

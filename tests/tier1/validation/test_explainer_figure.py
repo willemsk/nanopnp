@@ -1,4 +1,4 @@
-"""VER-132 (s): the README's figure shows each solved state's maps under its own numbers."""
+"""VER-132 (s): the README's figure never shows a state's numbers over another state's maps."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import base64
 import gzip
 import importlib
 import io
+import itertools
 import re
 from pathlib import Path
 from types import ModuleType
@@ -19,7 +20,8 @@ from tests import REPOSITORY
 
 FIGURES = REPOSITORY / "docs" / "assets" / "figures"
 SLUGS = [f"voltage-sweep{still}{narrow}" for still in ("", "-still") for narrow in ("", "-narrow")]
-GROUP = re.compile(r'<g(?: class="s (s\d+)")? data-state="(\w+)">(.*?)(?=\n<)', re.DOTALL)
+MAPPED = re.compile(r'<g(?: class="s (m\d+)")? data-state="(\w+)">(.*?)(?=\n<)', re.DOTALL)
+READ = re.compile(r'<g(?: class="s (r\d+)")? data-read="(\w+)">(.*?)(?=\n<)', re.DOTALL)
 PICTURE = re.compile(r'<g data-maps="([^"]+)"><image[^>]*base64,([^"]+)"/>')
 
 
@@ -42,8 +44,15 @@ def words(svg: str) -> list[str]:
     ]
 
 
+def points(svg: str) -> list[tuple[float, float]]:
+    """Return the places of the curve's points, in the order of the states."""
+    return [
+        (float(x), float(y)) for x, y in re.findall(r'cx="([\d.]+)" cy="([\d.]+)" r="2.6"', svg)
+    ]
+
+
 def shown(state: StateRecord, index: Index) -> tuple[str, str]:
-    """Return what a state's frame has to say, computed without the figure's own code."""
+    """Return what a state's numbers have to say, computed without the figure's own code."""
     volts = float(str(index.points[state.point].at["boundary_conditions.bias_V"]))
     assert state.current_A is not None
     current = f"{state.current_A * 1e12:.1f}".replace("-0.0", "0.0")
@@ -52,16 +61,33 @@ def shown(state: StateRecord, index: Index) -> tuple[str, str]:
     ))  # fmt: skip
 
 
+def frames(svg: str, name: str, value: str) -> list[tuple[float, tuple[float, ...]]]:
+    """Return a part's keyframes: the percentage of the loop and the numbers that hold there."""
+    found = re.search(rf"@keyframes {name}\{{((?:[\d.]+%\{{[^{{}}]*\}})+)\}}", svg)
+    assert found is not None, name
+    steps = re.findall(rf"([\d.]+)%\{{{value}\}}", found[1])
+    return [(float(at), tuple(float(each) for each in held)) for at, *held in steps]
+
+
+def held_at(steps: list[tuple[float, tuple[float, ...]]], at: float) -> list[float]:
+    """Return the numbers at a time: between two keyframes they go from one to the other."""
+    after = next(n for n, (start, _) in enumerate(steps) if start >= at)
+    start, first = steps[max(after - 1, 0)]
+    end, last = steps[after]
+    along = 1.0 if end == start else (at - start) / (end - start)
+    return [a + (b - a) * along for a, b in zip(first, last, strict=True)]
+
+
 @pytest.mark.parametrize("palette", PALETTES, ids=lambda each: each.name)
 @pytest.mark.parametrize("slug", SLUGS)
-def test_ver132_no_frame_has_one_states_maps_under_anothers_voltage_or_current(
+def test_ver132_no_state_has_its_maps_beside_anothers_voltage_or_current(
     slug: str, palette: Palette, index: Index
 ) -> None:
     svg = (FIGURES / f"{slug}-{palette.name}.svg").read_text(encoding="utf-8")
-    groups = GROUP.findall(svg)
+    mapped, read = MAPPED.findall(svg), READ.findall(svg)
     states = {state.id: state for state in index.states}
     volts = [
-        index.points[states[key].point].at["boundary_conditions.bias_V"] for _, key, _ in groups
+        index.points[states[key].point].at["boundary_conditions.bias_V"] for _, key, _ in mapped
     ]
     every = [
         point.at["boundary_conditions.bias_V"]
@@ -69,40 +95,62 @@ def test_ver132_no_frame_has_one_states_maps_under_anothers_voltage_or_current(
         if point.at["electrolyte.concentration_M"] == 0.15
     ]
     assert volts == (every[:1] if "still" in slug else every)
-    dots = re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="2.6"/>', svg)
-    assert len(dots) == len(every)
-    for at, (_, key, body) in enumerate(groups):
+    assert [key for _, key, _ in read] == [key for _, key, _ in mapped]
+    for (_, key, pictures), (_, _, numbers) in zip(mapped, read, strict=True):
         state = states[key]
         assert index.points[state.point].at["electrolyte.concentration_M"] == 0.15
-        said = words(body)
-        assert (said[1], said[3]) == shown(state, index)
-        # The maps are those that the index names for this state, and the marker is on its point.
+        # Its voltage and current, large, and again at their axes.
+        voltage, current = shown(state, index)
+        said = words(numbers)
+        assert said[:2] == [voltage, current]
+        assert said[3:] == [voltage.removesuffix("mV"), current.removesuffix("pA")]
+        # The maps are those that the index names for this state.
         assert state.map is not None
         file, place = state.map
-        tags = [tag for tag, _ in PICTURE.findall(body)]
+        tags = [tag for tag, _ in PICTURE.findall(pictures)]
         name = index.files[file].name.partition(".")[0]
         assert tags == [f"{name}:{place}:{each}" for each in ("ions", "potential", "velocity")]
-        assert re.findall(r'class="now" cx="([\d.]+)" cy="([\d.]+)"', body) == [dots[at]]
+    # Where nothing moves, the mark is on the first state's point.
+    first = re.search(r'transform="translate\(([\d.]+) ([\d.]+)\)"><circle class="now"', svg)
+    assert first is not None
+    assert [float(each) for each in first.groups()] == pytest.approx(points(svg)[0], abs=0.75)
 
 
 @pytest.mark.parametrize("slug", [each for each in SLUGS if "still" not in each])
-def test_ver132_the_animation_never_shows_two_states_at_once_nor_none(slug: str) -> None:
+def test_ver132_the_animation_blends_only_neighbours_and_rests_on_one_state(slug: str) -> None:
     svg = (FIGURES / f"{slug}-light.svg").read_text(encoding="utf-8")
-    names = [name for name, _, _ in GROUP.findall(svg)]
-    assert "step-end infinite alternate" in svg  # so nothing fades, and the way back is the same
-    frames: dict[str, list[tuple[float, int]]] = {}
-    for name, rule in re.findall(r"@keyframes k(\d+)\{((?:[\d.]+%\{opacity:[01]\})+)\}", svg):
-        steps = re.findall(r"([\d.]+)%\{opacity:([01])\}", rule)
-        frames[f"s{name}"] = [(float(at), int(on)) for at, on in steps]
-    assert list(frames) == names
-
-    def visible(name: str, at: float) -> int:
-        return [on for start, on in frames[name] if start <= at][-1]
-
-    edges = {start for steps in frames.values() for start, _ in steps}
-    for at in sorted(edges | {each + 0.01 for each in edges if each < 100}):
-        order = [name for name in names if visible(name, at)]
-        assert order == [names[min(int((at + 1e-3) * len(names) / 100), len(names) - 1)]]
+    assert "ease-in-out infinite alternate" in svg  # so the way back is the way there, reversed
+    maps = [name for name, _, _ in MAPPED.findall(svg)]
+    numbers = [name for name, _, _ in READ.findall(svg)]
+    dots = points(svg)
+    steps = {name: frames(svg, name, r"opacity:([01])") for name in [*maps, *numbers] if name}
+    mark = frames(svg, "dot", r"transform:translate\(([\d.]+)px,([\d.]+)px\)")
+    edges = sorted({at for each in [*steps.values(), mark] for at, _ in each})
+    rested = set()
+    for at in [*edges, *((a + b) / 2 for a, b in itertools.pairwise(edges))]:
+        # A part without a class is on the screen throughout.
+        over, said = (
+            [held_at(steps[name], at)[0] if name else 1.0 for name in each]
+            for each in (maps, numbers)
+        )
+        top = max(n for n, opacity in enumerate(over) if opacity > 0)
+        # What fades in lies on the state before it, which stays opaque beneath it.
+        assert all(opacity in (0.0, 1.0) for opacity in over[:top]), at
+        assert over[top] == 1.0 or over[top - 1] == 1.0, at
+        visible = [n for n, opacity in enumerate(said) if opacity > 0]
+        assert len(visible) <= 1, at
+        assert all(n in (top, top - 1) for n in visible), at
+        for n in (n for n in visible if said[n] == 1.0):
+            # At full strength a state's numbers stand over its own maps alone, at its own point.
+            assert (top, over[top]) == (n, 1.0), at
+            assert held_at(mark, at) == pytest.approx(dots[n], abs=0.75), at
+            rested.add(n)
+    assert rested == set(range(len(dots)))
+    # Without motion the first state stands, whole.
+    for name in (name for name in [*maps, *numbers] if name):
+        base = re.search(rf"\.{name}\{{opacity:([01]);", svg)
+        assert base is not None
+        assert base[1] == str(int(name == numbers[0]))
 
 
 def test_ver132_a_frames_pictures_are_painted_from_its_own_states_bytes(
@@ -127,7 +175,7 @@ def test_ver132_a_frames_pictures_are_painted_from_its_own_states_bytes(
         for name in ("anion-deep", "anion", "paper", "cation", "cation-deep")
     ]
     seen = []
-    for (_, key, body), wanted in zip(GROUP.findall(svg), order, strict=True):
+    for (_, key, body), wanted in zip(MAPPED.findall(svg), order, strict=True):
         assert key == wanted
         state = next(each for each in index.states if each.id == key)
         assert state.map is not None

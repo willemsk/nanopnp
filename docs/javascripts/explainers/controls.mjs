@@ -1,5 +1,5 @@
 // What the reader sets besides the equations: a point on each axis, and the presets.
-import { clear, regular, spacing } from "./axes.mjs";
+import { abreast, clear, ended, regular, spacing } from "./axes.mjs";
 import { capital, el, listed, measured, number, valued } from "./words.mjs";
 
 /** An axis of up to this many points has a button for each; a longer one has a slider. */
@@ -59,7 +59,7 @@ function axis(explainer, at) {
   return el("label", { class: "np-x-choice np-x-slide" }, el("span", {}, name), range, shown);
 }
 
-/** The scale under a slider: a tick at each value that it stops at, with a label at every one or, where those lack room, at round ones. @param {{unit: string, values: unknown[]}} axis */
+/** The scale under a slider: a tick at each value that it stops at, with a label at every one or, where those lack room, at round ones and at the ends. @param {{unit: string, values: unknown[]}} axis */
 function scale(axis) {
   const amounts = axis.values.map((each) => (typeof each === "number" ? measured(axis, each).amount : Number.NaN));
   /** Where a value stands: the handle's middle stops half its width short of each end. @param {number} place */
@@ -67,27 +67,33 @@ function scale(axis) {
   const signed = (/** @type {number} */ value) => String(value).replace("-", "\u2212");
   const numbers = amounts.every((each) => !Number.isNaN(each));
   /** @param {number[]} values */
-  const fits = (values) =>
-    clear(
-      values.map((each) => ({ at: along(amounts.indexOf(each)), text: signed(each) })),
-      LETTERS,
-    );
+  const placed = (values) => values.map((each) => ({ at: along(amounts.indexOf(each)), text: signed(each) }));
+  /** @param {number[]} values */
+  const fits = (values) => clear(placed(values), LETTERS);
   /** @returns {number[]} */
   const labelled = () => {
     if (!numbers) return [];
     if (fits(amounts)) return amounts;
     // A slider stops at its values alone, so a round value between two of them has no place on it.
     const stops = (/** @type {number[]} */ values) => values.every((each) => amounts.includes(each)) && fits(values);
-    return regular(Math.min(...amounts), Math.max(...amounts), stops, spacing(amounts));
+    const rounds = regular(Math.min(...amounts), Math.max(...amounts), stops, spacing(amounts));
+    const extremes = [amounts[0], amounts[amounts.length - 1]].filter((each) => !rounds.includes(each));
+    const fit = ended(placed(rounds), placed(extremes), (one, other) => abreast(one, other, LETTERS));
+    return [...rounds, ...extremes.filter((each) => fit.some(({ text }) => text === signed(each)))];
   };
   const named = labelled();
+  // An end of the axis has as long a tick as a named value, whether its own value has room or not.
+  const long = (/** @type {number} */ place) => place === 0 || place === amounts.length - 1;
   return el(
     "span",
     { class: "np-x-stops", "aria-hidden": "true" },
     ...amounts.map((each, place) =>
       el(
         "span",
-        { class: named.includes(each) ? "np-x-named" : null, style: `left: ${along(place).toFixed(1)}px` },
+        {
+          class: named.includes(each) ? "np-x-named" : long(place) ? "np-x-end" : null,
+          style: `left: ${along(place).toFixed(1)}px`,
+        },
         named.includes(each) ? signed(each) : "",
       ),
     ),

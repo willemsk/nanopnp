@@ -1,8 +1,9 @@
-"""The README's figure: a pore's maps beside its current-voltage curve, one solved state at a time.
+"""The README's figure: a pore's maps beside its current-voltage curve, over the solved voltages.
 
-It writes its own SVG, because Matplotlib writes no animated one. A state's maps, voltage, current
-and marker are one group, and the animation shows one group at a time. So no frame mixes two states,
-and none lies between two that were solved.
+It writes its own SVG, because Matplotlib writes no animated one. It rests at each solved state and
+moves to the next one: the next state's maps fade in over the present ones, which stay opaque
+beneath them, and the marker goes along the curve's line. A state's numbers stand at full strength
+only while it rests, and fade out and in between, so that none is read over another state's maps.
 
 The colours, scales and arrows are those of ``docs/javascripts/explainers/maps.mjs``. What comes
 from the maps stands in groups that name their file, whose name is a digest of its bytes. Where the
@@ -33,6 +34,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 
 from _figures import common
+from _figures.explainers import ROUND, divisions, multiples
 from nanopnp.plot.style import Palette
 from nanopnp.validation.explainer_index import Index, Quantity, StateRecord, load_index, map_of
 
@@ -42,8 +44,12 @@ SALT_M = 0.15
 MAPS = DOCS / "_generated" / "explainers" / "maps"
 STYLES = DOCS / "javascripts" / "explainers" / "explainers.css"
 
-SECONDS = 1.2
-"""How long a state is shown. The sweep turns at its ends, so the first and the last stay twice."""
+REST = 1.0
+"""Seconds at a solved state."""
+MOVE = 0.6
+"""Seconds from one solved state to the next."""
+END = 2.0
+"""Seconds at the first and the last state. The sweep turns there, so each half of it holds half."""
 FINE = 4
 """Pixels of a picture for each step of the maps' grid."""
 ARROWS_NM = 1.5
@@ -51,10 +57,13 @@ ARROWS_NM = 1.5
 SLOW = 0.0035
 """The share of the greatest speed under which no arrow is drawn, as on the pages."""
 _WATER = ("paper", "water", "water-deep")
-_ROUND = (1, 2, 2.5, 5)
 _HALF_GAP = 8.0
+_EDGE = 4.0
+"""The least room between a text and either side of the drawing, in pixels."""
 _CRISP = 'fill="none" shape-rendering="crispEdges" vector-effect="non-scaling-stroke"'
 """How the axes are stroked, as on the pages: one pixel wide, also where the page scales them."""
+_DIVIDED = 6.0
+"""The least room between the ticks of a division of the current's axis, in pixels."""
 _GROUP = re.compile(r'<g data-maps="([^"]+)">(.*?)</g>', re.DOTALL)
 _LOOK = re.compile(r'<svg [^>]*data-look="([^"]+)"')
 
@@ -80,14 +89,14 @@ class _Layout:
 
 WIDE = _Layout(
     width=840,
-    height=344,
-    maps=(302, 28),
+    height=362,
+    maps=(298, 28),
     unit=14.0,
     gap=15,
-    curve=(48, 104, 240, 262),
-    voltage=(0, 14),
-    current=(120, 14),
-    note=(0, 322),
+    curve=(62, 104, 240, 281),
+    voltage=(4, 14),
+    current=(124, 14),
+    note=(4, 340),
     big=22,
     text=13,
     small=12,
@@ -95,14 +104,14 @@ WIDE = _Layout(
 )
 NARROW = _Layout(
     width=358,
-    height=516,
-    maps=(43, 90),
+    height=532,
+    maps=(44, 90),
     unit=8.2,
-    gap=8,
-    curve=(48, 330, 344, 432),
-    voltage=(0, 12),
-    current=(120, 12),
-    note=(0, 494),
+    gap=7,
+    curve=(60, 346, 343, 440),
+    voltage=(4, 12),
+    current=(124, 12),
+    note=(4, 510),
     big=22,
     text=12,
     small=11.5,
@@ -159,18 +168,27 @@ def drawn(
     same = was is not None and was[1] == look
     source = _Maps(index, colours, folder, dict(_GROUP.findall(held)) if same else {})
     shown = states if moving else states[:1]
-    x, y, curve = _curve(states, palette, colours, layout, pen)
+    plot = _Plot(states, layout)
+    motion = _Motion(len(shown))
     outline = source.outline(shown[0][2])
-    fixed = [curve, _frame(index, palette, colours, layout, pen)]
-    groups = []
-    for at, (voltage, current, state) in enumerate(shown):
-        body = [
-            source.pictures(state, layout),
-            _readings(voltage, current, palette, layout, pen),
-            _marker(x(voltage), y(current), colours, layout),
-        ]
-        style = f' class="s s{at}"' if moving else ""
-        groups.append(f'<g{style} data-state="{state.id}">{"".join(body)}</g>')
+    fixed = [
+        _curve(plot, palette, colours, layout, pen, motion),
+        _frame(index, palette, colours, layout, pen),
+    ]
+    # Each state's maps lie on those of the states before it, and fade in over them on the way here.
+    maps = [
+        f"<g{motion.faded(f'm{at}', [other >= at for other in range(len(shown))])} "
+        f'data-state="{state.id}">{source.pictures(state, layout)}</g>'
+        for at, (_, _, state) in enumerate(shown)
+    ]
+    # Its numbers fade out on the way from a state, and the next one's in on the way to it.
+    readings = [
+        f"<g{motion.faded(f'r{at}', [other == at for other in range(len(shown))], halves=True)} "
+        f'data-read="{state.id}">'
+        f"{_readings(plot, voltage, current, palette, layout, pen)}</g>"
+        for at, (voltage, current, state) in enumerate(shown)
+    ]
+    marker = _marker(plot, shown, colours, layout, motion)
     over = _over(index, palette, layout)
     return "\n".join(
         [
@@ -178,11 +196,13 @@ def drawn(
             f'{layout.height:g}" width="{layout.width:g}" height="{layout.height:g}" role="img" '
             f'data-look="{look}">',
             f"<title>{_title(states)}</title>",
-            *([_animation(len(shown))] if moving else []),
+            *([motion.style()] if moving else []),
             f'<defs>{pen.glyphs()}<g id="outline">{outline}</g></defs>',
             *fixed,
-            *groups,
+            *maps,
             over,
+            *readings,
+            marker,
             "</svg>\n",
         ]
     )
@@ -196,24 +216,91 @@ def _title(states: Sequence[tuple[float, float, StateRecord]]) -> str:
     )
 
 
-def _animation(count: int) -> str:
-    """Show the states in turn and back again, each at once and alone."""
-    share = 100 / count
-    rules = [
-        f".s{{opacity:0;animation:{count * SECONDS:g}s step-end infinite alternate}}",
-        # What a reader sees who asks for no motion, or whose program plays none.
-        ".s0{opacity:1}",
-    ]
-    for at in range(count):
-        start, end = round(at * share, 4), round((at + 1) * share, 4)
-        steps = "" if at == 0 else "0%{opacity:0}"
-        steps += f"{start:g}%{{opacity:1}}"
-        steps += "" if at == count - 1 else f"{end:g}%{{opacity:0}}"
-        # The last keyframe holds the last state while the sweep turns.
-        steps += f"100%{{opacity:{int(at == count - 1)}}}"
-        rules.append(f"@keyframes k{at}{{{steps}}}.s{at}{{animation-name:k{at}}}")
-    rules.append("@media (prefers-reduced-motion:reduce){.s{animation:none}}")
-    return f"<style>{''.join(rules)}</style>"
+class _Motion:
+    """The animation of the figure, which rests at each state and moves to the next and back."""
+
+    def __init__(self, count: int) -> None:
+        self.rests: list[tuple[float, float]] = []
+        start = 0.0
+        for at in range(count):
+            long = END / 2 if at in (0, count - 1) else REST
+            self.rests.append((start, start + long))
+            start += long + MOVE
+        self.total = self.rests[-1][1]
+        self._rules: dict[str, str] = {}
+
+    def _frames(self, frames: Iterable[tuple[float, str]]) -> str:
+        return "".join(f"{100 * at / self.total:.4f}".rstrip("0").rstrip(".") + f"%{{{each}}}"
+                       for at, each in frames)  # fmt: skip
+
+    def _add(self, name: str, base: str, frames: Iterable[tuple[float, str]]) -> str:
+        self._rules[name] = (
+            f".{name}{{{base}animation-name:{name}}}@keyframes {name}{{{self._frames(frames)}}}"
+        )
+        return f' class="s {name}"'
+
+    def faded(self, name: str, shown: Sequence[bool], *, halves: bool = False) -> str:
+        """Return the class of a part that is shown at the states where ``shown`` holds.
+
+        Parameters
+        ----------
+        halves
+            Whether the part goes in the first half of a move and comes in the second, so that it
+            never stands beside what takes its place; it fades over the whole move otherwise.
+        """
+        if len(self.rests) == 1 or all(shown):
+            return ""
+        frames: list[tuple[float, str]] = []
+        for at, (start, end) in enumerate(self.rests):
+            frames += [(start, f"opacity:{int(shown[at])}"), (end, f"opacity:{int(shown[at])}")]
+            if halves and at + 1 < len(shown):
+                frames.append((end + MOVE / 2, f"opacity:{int(shown[at] and shown[at + 1])}"))
+        return self._add(name, f"opacity:{int(shown[0])};", frames)
+
+    def moved(self, name: str, places: Sequence[tuple[float, float]]) -> str:
+        """Return the class and the place of a part that goes from one state's place to the next's.
+
+        The place as an attribute is the first state's, which holds where nothing moves.
+        """
+        first = f' transform="translate({places[0][0]:g} {places[0][1]:g})"'
+        if len(places) == 1:
+            return first
+        frames = [
+            (when, f"transform:translate({x:g}px,{y:g}px)")
+            for rest, (x, y) in zip(self.rests, places, strict=True)
+            for when in rest
+        ]
+        return self._add(name, "", frames) + first
+
+    def style(self) -> str:
+        """Return the style sheet of the parts that were asked for."""
+        return (
+            f"<style>.s{{animation:{self.total:g}s ease-in-out infinite alternate}}"
+            f"{''.join(self._rules.values())}"
+            # What a reader sees who asks for no motion, or whose program plays none.
+            "@media (prefers-reduced-motion:reduce){.s{animation:none}}</style>"
+        )
+
+
+class _Plot:
+    """The places of voltages and currents on the curve, and the values that its axes name."""
+
+    def __init__(self, states: Sequence[tuple[float, float, StateRecord]], layout: _Layout) -> None:
+        self.states = states
+        self.left, self.top, self.right, self.bottom = layout.curve
+        self.volts = [each[0] for each in states]
+        known = [each[1] for each in states]
+        self.low, self.high, self.amps, self.parts = _opened(
+            min(0.0, *known), max(0.0, *known), self.bottom - self.top, 24
+        )
+        self.floor, self.side = _on_grid(self.bottom + 6), _on_grid(self.left - 8)
+
+    def x(self, value: float) -> float:
+        first, last = self.volts[0], self.volts[-1]
+        return self.left + (value - first) / (last - first) * (self.right - self.left)
+
+    def y(self, value: float) -> float:
+        return self.top + (self.high - value) / (self.high - self.low) * (self.bottom - self.top)
 
 
 @cache
@@ -254,7 +341,7 @@ class _Pen:
         Raises
         ------
         ValueError
-            If the text runs over the drawing's edge, where it would be cut off.
+            If the text runs into the drawing's edge, where it would be or look cut off.
         """
         scale = size / _font("Regular")["head"].unitsPerEm
         parts, along = [], 0.0
@@ -268,10 +355,11 @@ class _Pen:
             parts.append(f'<g fill="{colour}">{"".join(letters)}</g>')
         left = at[0] - anchor * along * scale
         right, top, foot = left + along * scale, at[1] - 0.75 * size, at[1] + 0.2 * size
-        if left < 0 or right > self._layout.width or top < 0 or foot > self._layout.height:
+        side = self._layout.width - _EDGE
+        if left < _EDGE or right > side or top < 0 or foot > self._layout.height:
             said = "".join(text for text, _, _ in runs)
             raise ValueError(
-                f"{said!r} runs over the drawing's edge, from {left:.1f} to {right:.1f}."
+                f"{said!r} runs into the drawing's edge, from {left:.1f} to {right:.1f}."
             )
         return (
             f'<g transform="translate({left:.2f} {at[1]:.2f}) scale({scale:.6f} -{scale:.6f})">'
@@ -548,18 +636,81 @@ def _signed(value: float) -> str:
 
 def _regular(low: float, high: float, fits: Callable[[list[float]], bool]) -> list[float]:
     """Return the round values from ``low`` to ``high`` at the least step that ``fits``."""
-    least = math.floor(math.log10(high - low)) - 2
-    for power in range(4):
-        for each in _ROUND:
-            step = each * 10.0 ** (least + power)
-            first, last = math.ceil(low / step - 1e-9), math.floor(high / step + 1e-9)
-            values = [float(f"{at * step:.12g}") for at in range(first, last + 1)]
-            if len(values) > 1 and fits(values):
-                return values
+    for step in _steps(high - low):
+        values = multiples(low, high, step)
+        if len(values) > 1 and fits(values):
+            return values
     return [low, high]
 
 
+def _steps(span: float) -> list[float]:
+    """Return the round steps that an axis over ``span`` may take, the finest first."""
+    least = math.floor(math.log10(span)) - 2
+    return [each * 10.0 ** (least + power) for power in range(4) for each in ROUND]
+
+
+def _opened(
+    low: float, high: float, length: float, apart: float
+) -> tuple[float, float, list[float], list[float]]:
+    """Return the ends of an axis whose range is the figure's to choose, its round values and parts.
+
+    The round values stand at least ``apart`` pixels from each other over ``length``, and the ends
+    at those multiples of a round division of their step that leave the least room empty. ``opened``
+    in ``axes.mjs`` places the axes of the pages in the same way.
+    """
+    for step in _steps(high - low):
+        for part in [*divisions(step), step]:
+            start = float(f"{math.floor(low / part + 1e-9) * part:.12g}") + 0.0
+            end = float(f"{math.ceil(high / part - 1e-9) * part:.12g}") + 0.0
+            per = length / (end - start)
+            if part * per < _DIVIDED:
+                continue
+            values = multiples(start, end, step)
+            if len(values) > 1 and step * per >= apart:
+                return start, end, values, multiples(start, end, part)
+            break
+    return low, high, [low, high], []
+
+
 _Tick = tuple[float, str]
+
+
+def _round(value: float) -> bool:
+    # Zero, or one of the values that a step is made of times a power of ten, of either sign.
+    size = float(f"{abs(value):.12g}")
+    if size == 0:
+        return True
+    mantissa = size / 10.0 ** math.floor(math.log10(size))
+    return any(math.isclose(mantissa, each, rel_tol=1e-9) for each in ROUND)
+
+
+def _capped(
+    ticks: Sequence[_Tick], ends: tuple[float, float], room: float, size: float
+) -> list[tuple[float, str, float]]:
+    """Return a bar's ticks with one at each end: its place, label and the label's anchor.
+
+    A round value stands about its end's tick or, failing that, runs from it towards the middle. Any
+    other, and one that has room in neither way, is left out.
+    """
+    found = [(at, text, 0.5) for at, text in ticks]
+    labels = [(at * room, text) for at, text in ticks if text]
+    for place, value in enumerate(ends):
+        if any(abs(at - place) * room < 0.5 for at, _ in ticks):
+            continue
+        text = _signed(float(f"{value:.3g}"))
+        half = _width(text, size) / 2
+        stands = (
+            (place * room, 0.5),
+            (half if place == 0 else room - half, float(place)),
+        )
+        for middle, anchor in stands if _round(value) else ():
+            if _clear([*labels, (middle, text)], size, room):
+                labels.append((middle, text))
+                found.append((float(place), text, anchor))
+                break
+        else:
+            found.append((float(place), "", 0.5))
+    return found
 
 
 def _ticks_of(quantity: Quantity, bulk: float, room: float, size: float) -> list[_Tick]:
@@ -612,9 +763,108 @@ def _speeds(most: float, room: float, size: float) -> list[_Tick]:
     # One round value more in the lower half, where the regular ticks leave none.
     quarter = values[1] / 4
     power = 10.0 ** math.floor(math.log10(quarter))
-    low = max(each * power for each in _ROUND if each * power <= quarter)
+    low = max(each * power for each in ROUND if each * power <= quarter)
     more = tick(low)
     return [*map(tick, values), more if fits([*values, low]) else (more[0], "")]
+
+
+def _apart(layout: _Layout) -> float:
+    """Return the least room between two heights on the maps' scale, in pixels."""
+    return 26 if layout.bulk else 30
+
+
+def _heights(index: Index, palette: Palette, layout: _Layout, pen: _Pen) -> tuple[str, list[str]]:
+    """Return the lines and the lettering of the maps' scale of heights, with the sides' names."""
+    left, top = layout.maps
+    grid = index.grid
+    low = grid.z_nm[0]
+    high = low + (grid.z_nm[1] - 1) * grid.step_nm
+    bottom = top + (high - low) * layout.unit
+    muted, size = palette.muted, layout.small
+    parts: list[str] = []
+
+    def y(z: float) -> float:
+        return top + (high - z) * layout.unit
+
+    spine = _on_grid(left - 7)
+    lines = f"M{spine:g} {_on_grid(bottom) + 0.5:g}V{_on_grid(top) - 0.5:g}"
+    heights = _regular(low, high, lambda found: y(found[0]) - y(found[1]) >= _apart(layout))
+    named = list(heights)
+    for z in (low, high):
+        if z in heights:
+            continue
+        lines += f"M{spine - 4.5:g} {_on_grid(y(z)):g}h4"
+        if all(abs(y(z) - y(other)) >= size + 2 for other in named):
+            named = sorted([*named, z])
+    for z in named:
+        parts.append(
+            pen.text((spine - 6, y(z) + 4), [(_signed(z), "Regular", muted)], size, anchor=1)
+        )
+    for z in heights:
+        lines += f"M{spine - 4.5:g} {_on_grid(y(z)):g}h4"
+    parts.append(
+        pen.text(
+            (spine + 1, top - 12), [("z", "Italic", muted), (", nm", "Regular", muted)], size,
+            anchor=1,
+        )
+    )  # fmt: skip
+    # Each side's name stands in the outermost gap of the scale's labels that holds it.
+    for name, order in (("cis", named[::-1]), ("trans", named)):
+        first, second = next(
+            (one, two) for one, two in pairwise(order) if abs(y(one) - y(two)) >= 2.2 * size
+        )
+        parts.append(
+            pen.text(
+                (spine - 6, y((first + second) / 2) + 4), [(name, "Regular", muted)], size, anchor=1
+            )
+        )
+    return lines, parts
+
+
+def _radii(index: Index, palette: Palette, layout: _Layout, pen: _Pen) -> tuple[str, list[str]]:
+    """Return the lines and the lettering of the distances from the pore's axis under the maps."""
+    left, top = layout.maps
+    grid = index.grid
+    bottom = top + (grid.z_nm[1] - 1) * grid.step_nm * layout.unit
+    wide = 12 * layout.unit
+    muted, size = palette.muted, layout.small
+    lines, parts = "", []
+    reach = float(f"{(grid.r_nm[1] - 1) * grid.step_nm:.12g}")
+    ry = _on_grid(bottom + 7)
+    below = ry + 4 + size
+    # Its labels are one digit each, and stand closer than the heights' do on a phone.
+    close = _apart(layout) if layout.bulk else 16
+    radii = _regular(-reach, reach, lambda found: (found[1] - found[0]) * layout.unit >= close)
+    across = sorted({-reach, *radii, reach})
+    # Between maps that stand close, a value at an end runs inwards from its tick.
+    inward = layout.gap < 14
+    for at in range(3):
+        middle = left + at * (wide + layout.gap) + wide / 2
+
+        def x(r: float, middle: float = middle) -> float:
+            return middle + r * layout.unit
+
+        lines += f"M{_on_grid(x(-reach)) - 0.5:g} {ry:g}H{_on_grid(x(reach)) + 0.5:g}"
+        taken: list[tuple[float, float]] = []
+        # The regular values first, so that an end's one gives way to them.
+        for r in sorted(across, key=lambda each: each not in radii):
+            lines += f"M{_on_grid(x(r)):g} {ry + 0.5:g}v4"
+            text = _signed(abs(r))
+            anchor = (0.0 if r < 0 else 1.0) if inward and abs(r) == reach else 0.5
+            long = _width(text, size)
+            place = x(r) + (0.5 - anchor) * long
+            if r not in radii and any(
+                abs(place - other) < (long + length) / 2 + 4 for other, length in taken
+            ):
+                continue
+            taken.append((place, long))
+            parts.append(pen.text((x(r), below), [(text, "Regular", muted)], size, anchor=anchor))
+    parts.append(
+        pen.text(
+            (left - 6, below), [("r", "Italic", muted), (", nm", "Regular", muted)], size, anchor=1
+        )
+    )
+    return lines, parts
 
 
 def _frame(
@@ -628,40 +878,16 @@ def _frame(
     bottom = top + (high - low) * layout.unit
     wide = 12 * layout.unit
     edge, muted, size = colours["edge"], palette.muted, layout.small
-    parts: list[str] = []
+    lines, parts = "", []
 
-    def y(z: float) -> float:
-        return top + (high - z) * layout.unit
-
-    spine = _on_grid(left - 7)
-    lines = f"M{spine:g} {_on_grid(bottom) + 0.5:g}V{_on_grid(top) - 0.5:g}"
-    apart = 26 if layout.bulk else 30
-    heights = _regular(low, high, lambda found: y(found[0]) - y(found[1]) >= apart)
-    for z in heights:
-        lines += f"M{spine - 4.5:g} {_on_grid(y(z)):g}h4"
-        parts.append(
-            pen.text((spine - 6, y(z) + 4), [(_signed(z), "Regular", muted)], size, anchor=1)
-        )
-    parts.append(
-        pen.text(
-            (spine + 1, top - 12), [("z", "Italic", muted), (", nm", "Regular", muted)], size,
-            anchor=1,
-        )
-    )  # fmt: skip
-    # Each side's name stands in the last gap of the scale's labels.
-    for name, end, last, before in (
-        ("cis", high, heights[-1], heights[-2]),
-        ("trans", low, heights[0], heights[1]),
-    ):
-        middle = (last + (end if abs(end - last) >= 2 else before)) / 2
-        parts.append(
-            pen.text((spine - 6, y(middle) + 4), [(name, "Regular", muted)], size, anchor=1)
-        )
+    for more, said in (_heights(index, palette, layout, pen), _radii(index, palette, layout, pen)):
+        lines += more
+        parts += said
 
     ions = [each for each in index.quantities if each.over_bulk]
     fields = {each.field: each for each in index.quantities if not each.over_bulk}
     title = top - 11
-    bars: list[tuple[float, float, Sequence[str], list[_Tick], str]] = []
+    bars: list[tuple[float, float, Sequence[str], list[tuple[float, str, float]], str]] = []
     between = 14.0 if layout.bulk else 12.0
     inset = 4.0
     for at, ion in enumerate(ions):
@@ -682,7 +908,9 @@ def _frame(
             )
         )
         text = f"bulk {digits(bulk)} {ion.unit}" if layout.bulk else "bulk"
-        bars.append((start, room, _ramp(ion), _ticks_of(ion, bulk, room, size), text))
+        ends = (ion.limits[0] * bulk, ion.limits[1] * bulk)
+        ticks = _capped(_ticks_of(ion, bulk, room, size), ends, room, size)
+        bars.append((start, room, _ramp(ion), ticks, text))
     potential = fields["potential"]
     velocity = [each for each in index.quantities if each.field == "velocity"][-1]
     for at, (quantity, ramp) in enumerate(((potential, _ramp(potential)), (velocity, _WATER))):
@@ -699,14 +927,16 @@ def _frame(
                 anchor=0.5,
             )
         )
-        ticks = (
-            _speeds(quantity.limits[1], room, size)
-            if quantity.field == "velocity"
-            else _ticks_of(quantity, 1.0, room, size)
-        )
+        if quantity.field == "velocity":
+            ticks = _capped(
+                _speeds(quantity.limits[1], room, size), (0.0, quantity.limits[1]), room, size
+            )
+        else:
+            most = _even(quantity.limits)
+            ticks = _capped(_ticks_of(quantity, 1.0, room, size), (-most, most), room, size)
         bars.append((start + inset, room, ramp, ticks, ""))
 
-    bar = _on_grid(bottom + 25)
+    bar = _on_grid(bottom + 50)
     defs = ""
     for at, (start, room, ramp, ticks, bulk_text) in enumerate(bars):
         stops = "".join(
@@ -719,13 +949,13 @@ def _frame(
             f'width="{_on_grid(start + room) - _on_grid(start):g}" height="8" '
             f'{_CRISP.replace("none", f"url(#ramp-{at})")} stroke="{edge}"/>'
         )
-        for place, text in ticks:
+        for place, text, anchor in ticks:
             lines += f"M{_on_grid(start + place * room):g} {bar + 8.5:g}v5"
             if text:
                 parts.append(
                     pen.text(
                         (start + place * room, bar + 25), [(text, "Regular", muted)], size,
-                        anchor=0.5,
+                        anchor=anchor,
                     )
                 )  # fmt: skip
         if bulk_text:
@@ -743,57 +973,82 @@ def _frame(
 
 
 def _curve(
-    states: Sequence[tuple[float, float, StateRecord]],
+    plot: _Plot,
     palette: Palette,
     colours: dict[str, str],
     layout: _Layout,
     pen: _Pen,
-) -> tuple[Callable[[float], float], Callable[[float], float], str]:
-    """Return the places of a voltage and of a current, and the curve with its axes."""
-    left, top, right, bottom = layout.curve
-    volts = [each[0] for each in states]
-    known = [each[1] for each in states]
-    low, high = min(0.0, *known), max(0.0, *known)
+    motion: _Motion,
+) -> str:
+    """Return the curve with its axes, whose labels give way to a state's values at the axis."""
+    left, top, right = plot.left, plot.top, plot.right
+    states, volts, floor, side = plot.states, plot.volts, plot.floor, plot.side
+    shown = states[: len(motion.rests)]
+    low, high = plot.low, plot.high
     muted, size = palette.muted, layout.small
-
-    def x(value: float) -> float:
-        return left + (value - volts[0]) / (volts[-1] - volts[0]) * (right - left)
-
-    def y(value: float) -> float:
-        return top + (high - value) / (high - low) * (bottom - top)
-
-    floor, side = _floor(layout), _on_grid(left - 8)
+    x, y = plot.x, plot.y
     # Each line ends at the outer edge of a tick there.
     across = f"{_on_grid(x(volts[0])) - 0.5:g} {{:g}}H{_on_grid(x(volts[-1])) + 0.5:g}"
     along = f"{{:g}} {_on_grid(y(low)) + 0.5:g}V{_on_grid(y(high)) - 0.5:g}"
     lines = f"M{across.format(floor)}M{along.format(side)}"
     parts = []
-    for value in volts:
-        lines += f"M{_on_grid(x(value)):g} {floor + 0.5:g}v3"
 
-    def clear(found: list[float]) -> bool:
+    def named(name: str, label: str, clear: Sequence[bool]) -> None:
+        """Add an axis's label, which is shown at the states whose own value leaves it room."""
+        if len(clear) == 1 and not clear[0]:
+            return
+        parts.append(f"<g{motion.faded(name, clear, halves=True)}>{label}</g>")
+
+    def volts_clear(found: list[float]) -> bool:
         # The ticks land on values that were solved.
         return set(found) <= set(volts) and _clear(
             [(x(each) - left, _signed(each)) for each in found], size, right - left
         )
 
-    for value in _regular(volts[0], volts[-1], clear):
+    rounds = _regular(volts[0], volts[-1], volts_clear)
+    under = [(x(each), _signed(each)) for each in rounds]
+    for value in (volts[0], volts[-1]):
+        text = _signed(value)
+        if value not in rounds and all(
+            abs(x(value) - at) >= (_width(text, size) + _width(said, size)) / 2 + 6
+            for at, said in under
+        ):
+            under.append((x(value), text))
+    for value in volts:
+        lines += f"M{_on_grid(x(value)):g} {floor + 0.5:g}v3"
+    for value in {volts[0], volts[-1], *rounds}:
         lines += f"M{_on_grid(x(value)):g} {floor + 0.5:g}v6"
-        parts.append(
-            pen.text((x(value), floor + 19), [(_signed(value), "Regular", muted)], size, anchor=0.5)
-        )
-    for value in _regular(low, high, lambda found: y(found[0]) - y(found[1]) >= 24):
+    for number_, (at, text) in enumerate(under):
+        clear = [
+            abs(at - x(voltage)) >= (_width(text, size) + _width(_signed(voltage), size)) / 2 + 6
+            for voltage, _, _ in shown
+        ]
+        named(f"v{number_}", pen.text((at, floor + 19), [(text, "Regular", muted)], size,
+                                      anchor=0.5), clear)  # fmt: skip
+    rounds = list(plot.amps)
+    heights = [each for each in (low, high) if each not in rounds]
+    for value in list(heights):
+        if not all(abs(y(value) - y(other)) >= size + 2 for other in rounds):
+            heights.remove(value)
+    for value in plot.parts:
+        lines += f"M{side - 0.5:g} {_on_grid(y(value)):g}h-3"
+    for value in {low, high, *rounds}:
         lines += f"M{side - 0.5:g} {_on_grid(y(value)):g}h-5"
-        parts.append(
-            pen.text((side - 7, y(value) + 4), [(_signed(value), "Regular", muted)], size, anchor=1)
-        )
+    for number_, value in enumerate([*rounds, *heights]):
+        clear = [abs(y(value) - y(current)) >= size + 2 for _, current, _ in shown]
+        label = pen.text((side - 7, y(value) + 4), [(_signed(value), "Regular", muted)], size,
+                         anchor=1)  # fmt: skip
+        named(f"c{number_}", label, clear)
     zero = f"M{across.format(_on_grid(y(0)))}"
     if volts[0] < 0 < volts[-1]:
         zero += f"M{along.format(_on_grid(x(0)))}"
     line = " ".join(f"{x(v):.2f},{y(i):.2f}" for v, i, _ in states)
     dots = "".join(f'<circle cx="{x(v):.2f}" cy="{y(i):.2f}" r="2.6"/>' for v, i, _ in states)
+    (_, voltage_top), (current_left, _) = layout.voltage, layout.current
     parts += [
-        pen.text((0, top - 14), [("Current, pA", "Regular", muted)], size),
+        pen.text((layout.voltage[0], voltage_top), [("Voltage", "Regular", muted)], layout.text),
+        pen.text((current_left, voltage_top), [("Current", "Regular", muted)], layout.text),
+        pen.text((layout.voltage[0], top - 14), [("Current, pA", "Regular", muted)], size),
         pen.text(((left + right) / 2, floor + 35), [("Voltage, mV", "Regular", muted)], size,
                  anchor=0.5),
         pen.text(layout.note, [(f"ClyA in {SALT_M:g} M NaCl", "Regular", muted)], size),
@@ -807,37 +1062,56 @@ def _curve(
         f'<polyline points="{line}" stroke="{palette.ink}" stroke-width="2" fill="none"/>',
         f'<g fill="{palette.ink}">{dots}</g>',
     ]  # fmt: skip
-    return x, y, "".join(parts)
+    return "".join(parts)
 
 
-def _floor(layout: _Layout) -> float:
-    """Return the height of the voltage's axis."""
-    return _on_grid(layout.curve[3] + 6)
-
-
-def _readings(voltage: float, current: float, palette: Palette, layout: _Layout, pen: _Pen) -> str:
-    """Return the voltage and the current of a state, in words and at a size to read them by."""
-    muted, ink, down = palette.muted, palette.ink, layout.big + 4
+def _readings(
+    plot: _Plot,
+    voltage: float,
+    current: float,
+    palette: Palette,
+    layout: _Layout,
+    pen: _Pen,
+) -> str:
+    """Return a state's voltage and current, at a size to read them by and at their axes."""
+    muted, ink, down, size = palette.muted, palette.ink, layout.big + 4, layout.small
     (left, top), (right, _) = layout.voltage, layout.current
     said = number(current, 1)
     way = "" if float(f"{current:.1f}") == 0 else f"towards {'cis' if current > 0 else 'trans'}"
     return "".join(
         [
-            pen.text((left, top), [("Voltage", "Regular", muted)], layout.text),
             pen.text((left, top + down), [(f"{_signed(voltage)} mV", "Bold", ink)], layout.big),
-            pen.text((right, top), [("Current", "Regular", muted)], layout.text),
             pen.text((right, top + down), [(f"{said} pA", "Bold", ink)], layout.big),
             pen.text((right, top + down + 18), [(way, "Regular", muted)], layout.text),
+            pen.text((plot.x(voltage), plot.floor + 19), [(_signed(voltage), "Bold", ink)], size,
+                     anchor=0.5),
+            pen.text((plot.side - 7, plot.y(current) + 4), [(said, "Bold", ink)], size, anchor=1),
         ]
-    )
+    )  # fmt: skip
 
 
-def _marker(x: float, y: float, colours: dict[str, str], layout: _Layout) -> str:
-    """Return the mark of the present state on the curve and on the axis of the voltage."""
-    accent, floor, tick = colours["accent"], _floor(layout), _on_grid(x)
-    drop = f'<path d="M{tick:g} {y + 7:.2f}V{floor:g}" stroke="{colours["edge"]}" '
+def _marker(
+    plot: _Plot,
+    shown: Sequence[tuple[float, float, StateRecord]],
+    colours: dict[str, str],
+    layout: _Layout,
+    motion: _Motion,
+) -> str:
+    """Return the mark of the present state on the curve, dotted to its value on each axis."""
+    accent, edge = colours["accent"], colours["edge"]
+    floor, side = plot.floor, plot.side
+    at = [(_on_grid(plot.x(voltage)), _on_grid(plot.y(current))) for voltage, current, _ in shown]
+    points = motion.moved("dot", at)
+    down = motion.moved("tx", [(x, 0.0) for x, _ in at])
+    up = motion.moved("ty", [(0.0, y) for _, y in at])
+    # The dotted lines end at the axes, wherever the mark is.
     return (
-        (f'{drop}stroke-dasharray="2 3" {_CRISP}/>' if y + 7 < floor else "")
-        + f'<path d="M{tick:g} {floor + 0.5:g}v6" stroke="{accent}" stroke-width="3" {_CRISP}/>'
-        + f'<circle class="now" cx="{x:.2f}" cy="{y:.2f}" r="5.5" fill="{accent}"/>'
+        f'<clipPath id="plot"><rect x="{side:g}" y="0" width="{plot.right + 10 - side:g}" '
+        f'height="{floor:g}"/></clipPath>'
+        f'<g clip-path="url(#plot)"><g{points}>'
+        f'<path d="M0 7V{layout.height:g}M-7 0H-{layout.width:g}" '
+        f'stroke="{edge}" stroke-dasharray="2 3" {_CRISP}/></g></g>'
+        f'<g{down}><path d="M0 {floor + 0.5:g}v6" stroke="{accent}" stroke-width="3" {_CRISP}/></g>'
+        f'<g{up}><path d="M{side - 0.5:g} 0h-5" stroke="{accent}" stroke-width="3" {_CRISP}/></g>'
+        f'<g{points}><circle class="now" r="5.5" fill="{accent}"/></g>'
     )

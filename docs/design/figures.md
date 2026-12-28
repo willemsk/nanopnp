@@ -95,13 +95,23 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
   with the mesh, the second mesh's effect and the version, and the viewer writes it from the index alone.
 - **Equations come from the registry** (RUL-0.1127-2). A part's name is a button, at least 24 px high, over the place
   that the typeset name reserves. A part that cannot be switched is no button and says why.
-- **An axis has regular ticks.** On these pages this replaces *Meaningful values* above, by the author's marks of
-  28 December 2026 ([review](reviews/2026-12-28-explainers.md)). The ticks stand at round values, evenly apart, as close
-  as their labels leave room for, on the interactive drawings and the static ones alike. An axis that a study sweeps,
-  the slider's scale included, also has a tick at each value that was solved. A special value, such as the bulk's
-  concentration or the present state, may be marked besides a regular tick and never in its place. A logarithmic bar has
-  a tick at each power of ten. A square-root bar has one round value more in its lower half, where the regular ticks
-  leave none.
+- **An axis has regular ticks, and ends on a tick at both ends.** On these pages this replaces *Meaningful values*
+  above, by the author's marks of 28 December 2026 ([review](reviews/2026-12-28-explainers.md)). The ticks stand at round
+  values, evenly apart, as close as their labels leave room for, on the interactive drawings and the static ones alike,
+  and an end's value stands there where it has room beside them.
+  - Where the drawing chooses a range, as for a current, it ends at the multiples of a round division of the step between
+    its labels that leave the least room empty, with a short tick at each division.
+  - Where the data fix a range, as for a colour bar or a map's height, the ticks at its ends carry their values where
+    they collide with no regular label. A colour bar's end carries its value only where that is round, which is 0 or 1,
+    2, 2.5 or 5 times a power of ten, and may run it from its tick towards the middle. An end that is not round keeps
+    its tick alone.
+  - An axis that a study sweeps, the slider's scale included, also has a tick at each value that was solved.
+  - A special value, such as the bulk's concentration or the present state, may be marked besides a regular tick and
+    never in its place. The present state of a curve has a dotted line to each axis and its value there, and a regular
+    label that it comes too near gives way.
+  - A logarithmic bar has a tick at each power of ten, and a square-root bar one round value more in its lower half,
+    where the regular ticks leave none.
+  - A map has an axis of the distance from the pore's axis, to both sides, titled as the axis of heights is.
 - **A tick is part of its axis,** drawn in the same colour and width, with a contrast of at least 3. In the viewer
   and the README's figure both fill whole pixels, because a line that falls between two pixels looks wider and paler than
   one that does not: a stroke is `crispEdges` and does not scale, and a tick drawn as a border has no transform.
@@ -136,11 +146,16 @@ review, with the outcome of each finding, is in `docs/design/explainers/`.
 ## The README's animated figure
 
 `voltage-sweep` stands in `README.md` and on the documentation's front page (RUL-0.1127-25). It shows the maps of the
-*Voltage and salt* study beside the current–voltage curve, one solved voltage after another, and follows these rules
-besides those above:
+*Voltage and salt* study beside the current–voltage curve over the solved voltages, up and back down, and follows these
+rules besides those above:
 
-- **A frame is one solved state.** The maps, the voltage, the current and the marker of a state are one group of the SVG,
-  and the animation shows one group at a time, for 1.2 s. Nothing fades and nothing is interpolated.
+- **It rests at each solved state and moves to the next** (RUL-0.1127-26). A rest lasts 1 s, the first and the last 2 s,
+  and a move 0.6 s. During a move the next state's maps fade in over the present ones, which stay opaque beneath them, so
+  that nothing flashes or dims half-way, and the marker goes along the curve's line.
+- **A number is a solved state's.** A state's voltage and current, large and at the two axes, stand at full strength only
+  while the figure rests at it. They fade out in the first half of a move and the next state's fade in in the second, so
+  that nothing is counted between two states and no number is read over another state's maps. A label of an axis gives
+  way, in the same manner, to the value of the state beside it.
 - **Colours and scales are the pages'.** The ramps are read from `explainers.css` and the ranges from the index, over
   every state of the page. The bars have regular ticks, as close as their labels leave room for at this smaller size. The
   arrows stand 1.5 nm apart in place of 0.9 nm, and the contour lines of the potential are left out.
@@ -148,7 +163,8 @@ besides those above:
   a picture is copied without its caption.
 - **It holds still for a reader who asks for reduced motion**, by a rule in the SVG itself. Chromium and Firefox apply
   the system's setting inside a picture. It then shows the first state, as the still drawings `voltage-sweep-still` do.
-- **No text is cut off.** The generator measures each text by its font, and stops where one runs over the drawing's edge.
+- **No text is cut off.** The generator measures each text by its font, and stops where one comes within 4 px of either
+  side of the drawing, or runs over its top or foot.
 - **Two drawings for each theme**, the wide one at 840 px and `-narrow` for a phone at 358 px. In the README the wide
   drawing of a theme is the first `<source>`: where a reader has chosen a theme on GitHub, its script takes that
   theme's first one whatever the width.

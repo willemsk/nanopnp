@@ -13,8 +13,8 @@ hide:
 Open-source continuum simulation of biological nanopores implementing the extended
 Poisson–Nernst–Planck and Navier–Stokes (**ePNP-NS**) framework of
 [Willems et al. (2020)][willems2020] (*Nanoscale* **12**, 16775–16795;
-[10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C))—replacing a manual COMSOL workflow with a
-reproducible, scriptable Python pipeline and browser workbench.
+[10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C))—as a reproducible, scriptable Python
+pipeline and browser workbench.
 { .np-hero-lead }
 
 <div class="np-hero-actions" markdown>
@@ -50,7 +50,7 @@ Python nor an installation.
   </a>
 </div>
 
-The ions, the electric potential and the flow of the water in ClyA, at each voltage of a sweep in 0.15 M NaCl. The voltage is applied to the trans side, below the membrane, and the cis side above it is grounded. A negative current means that positive charge flows towards the trans side. **Illustration, not a prediction.** The equations were solved on a coarse mesh, once for each voltage shown. [Voltage and salt](explore/voltage-and-salt.md) states the size of the mesh and its effect on the current.
+The ions, the electric potential and the flow of the water in ClyA, at each voltage of a sweep in 0.15 M NaCl. The figure rests at each solved voltage and interpolates between them. The voltage is applied to the trans side, below the membrane, and the cis side above it is grounded. A negative current means that positive charge flows towards the trans side. **Illustration, not a prediction.** The equations were solved on a coarse mesh, once for each voltage at which the figure rests. [Voltage and salt](explore/voltage-and-salt.md) states the size of the mesh and its effect on the current.
 { .np-caption }
 
 <div class="np-showcase">
@@ -64,7 +64,7 @@ The ions, the electric potential and the flow of the water in ClyA, at each volt
   </figure>
 </div>
 
-## Choose your path
+## Where to start
 
 Starting from a protein structure (PDB/mmCIF, optionally with an MD trajectory), an idealised pore
 geometry, or an external mesh, `nanopnp` solves coupled electrostatics, ion transport, and fluid
@@ -74,7 +74,7 @@ rectification.
 
 <div class="grid cards" markdown>
 
--   :material-flask-outline:{ .lg .middle } **Experimental nanopore labs**
+-   :material-flask-outline:{ .lg .middle } **Experimentalists**
 
     ---
 
@@ -83,7 +83,7 @@ rectification.
 
     [:octicons-arrow-right-24: Start the guided workbench route](guide/workbench/route.md)
 
--   :material-console:{ .lg .middle } **Computational scientists**
+-   :material-console:{ .lg .middle } **Modellers**
 
     ---
 
@@ -92,11 +92,11 @@ rectification.
 
     [:octicons-arrow-right-24: Case files & sweeps](guide/case-files.md)
 
--   :material-code-braces:{ .lg .middle } **Method developers**
+-   :material-code-braces:{ .lg .middle } **Developers**
 
     ---
 
-    Drive every pipeline stage from Python or marimo notebooks, plug in custom physics terms or
+    Run every pipeline stage from Python or marimo notebooks, plug in custom physics terms or
     workbench views, and inspect the normative model.
 
     [:octicons-arrow-right-24: Python API & extensions](guide/python.md)
@@ -115,12 +115,12 @@ rectification.
     settings, and any deviations from the validated model. Verify any archived result with
     `nanopnp reproduce`.
 
--   :material-shield-check-outline:{ .lg .middle } **Fail loudly rather than silently**
+-   :material-shield-check-outline:{ .lg .middle } **Checks that stop a run**
 
     ---
 
     Sliver elements, negative ion concentrations, non-conserved fixed charge, or disagreements
-    between the two current-extraction routes abort immediately with a clear diagnostic.
+    between the two current-extraction routes stop the run with a diagnostic.
 
 -   :material-tune-variant:{ .lg .middle } **Physics as data and configuration**
 

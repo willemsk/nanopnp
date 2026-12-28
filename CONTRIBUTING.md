@@ -250,7 +250,7 @@ Inside Tiers 1 and 2, put a test in the folder named after the `nanopnp` subpack
 as `tests/tier1/mesh/`, with the guards in `architecture/` and the worked examples in
 `tests/tier2/examples/`; give it a name no other test file has. Tests import shared helpers
 absolutely, as in `from tests.gui.gui_server import until`. Tests must not access the network or
-require a COMSOL licence.
+require a commercial licence.
 
 ## Physics guidelines
 
@@ -259,7 +259,8 @@ model's verified derivations as well as known errata in the published literature
 
 **Do not copy model equations, correction functions, or parameters from web summaries.** Several
 circulating summaries of ePNP-NS contain sign or coefficient errors. Where published text and the
-original COMSOL model report differ, the model report governs.
+[model report of the original work](docs/reference/bibliography.md#willems2020comsol) differ, the
+model report governs.
 
 All fitted electrolyte parameters belong in data files under `data/corrections/*.yaml`, never
 hard-coded in Python.
