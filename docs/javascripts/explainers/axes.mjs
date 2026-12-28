@@ -5,7 +5,7 @@
 export const ROUND = [1, 2, 2.5, 5];
 /** The least room between two labels of a horizontal axis, in pixels. */
 const APART = 6;
-/** The widths of Inter's glyphs over its size: its figures are tabular, and a letter is no wider. */
+/** The widths of what a number is written with over the size of Inter, whose figures are tabular. */
 const NARROW = 0.3;
 const WIDE = 0.64;
 

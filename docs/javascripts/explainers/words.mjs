@@ -75,7 +75,8 @@ export function change(now, full) {
   return `${percent.startsWith("\u2212") || Number(percent) === 0 ? "" : "+"}${percent}%`;
 }
 
-const ZEROS = /^(\D?(?:0\.0*[1-9]\d\d|[1-9]\.\d\d|[1-9]\d\.\d)\d*?)0+$/;
+const ZEROS = /^(\D?(?:0\.0*[1-9]\d\d|[1-9]\.\d\d|[1-9]\d\.\d|[1-9]\d{2,}\.\d)\d*?)0+$/;
+const WHOLE = /^(\D?[1-9]\d{2,})\.0+$/;
 
 /**
  * A number to the last digit that it holds, where it may be wrong by `margin`: that digit is then wrong by one at most.
@@ -87,7 +88,7 @@ export function held(value, margin) {
   const digits = Math.min(6, Math.floor(-Math.log10(margin)));
   // A digit before the point is rounded away as one behind it is.
   return digits >= 0
-    ? number(value, digits).replace(ZEROS, "$1")
+    ? number(value, digits).replace(WHOLE, "$1").replace(ZEROS, "$1")
     : number(Math.round(value * 10 ** digits) / 10 ** digits, 0);
 }
 

@@ -345,8 +345,8 @@ export class Explainer {
   }
 
   /**
-   * The switches whose being off leaves another without effect: one that its part needs, or those of every part that
-   * holds a factor. None where the state as a whole is the reason, as where no ion moves.
+   * The switches whose being off leaves another without effect: one that its part needs, or those of the parts that
+   * hold a factor, where every one of them is off. None where the state as a whole is the reason, as where no ion moves.
    * @param {number} key
    */
   causes(key) {
@@ -356,10 +356,10 @@ export class Explainer {
       const needed = mark.needs.flatMap((path) =>
         this.index.switches.flatMap((each, at) => (each.key === path ? [at] : [])),
       );
-      const within = mark.within.flatMap((part) =>
-        this.index.switches.flatMap((each, at) => (each.marks.includes(part) ? [at] : [])),
-      );
-      return [...needed, ...within].filter((at) => !this.isOn(at));
+      // A part without a switch is always on, and its factor acts there.
+      const within = mark.within.map((part) => this.index.switches.findIndex((each) => each.marks.includes(part)));
+      const lost = within.every((at) => at >= 0 && !this.isOn(at)) ? within : [];
+      return [...needed.filter((at) => !this.isOn(at)), ...lost];
     });
     return [...new Set(holders)];
   }

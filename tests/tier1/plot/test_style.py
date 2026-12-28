@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -56,3 +58,21 @@ def test_outer_radius_is_where_the_outline_crosses_not_its_nearest_vertex() -> N
     assert glyphs.outer_radius(wedge, 1.0) == pytest.approx(3.0, rel=1e-12)
     with pytest.raises(InvalidValueError, match="does not reach"):
         glyphs.outer_radius(wedge, 5.0)
+
+
+def test_the_drawn_membrane_fills_every_fold_that_the_models_region_fills() -> None:
+    # ClyA's outline folds inside the bilayer. The region that the solver meshes has membrane there,
+    # and the oracle is the area of its membrane face, out to the reservoir's arc.
+    from nanopnp.geometry.profile import load_profile
+    from nanopnp.geometry.region import derive_region
+    from nanopnp.io.case import Membrane, Reservoir
+
+    membrane, reservoir = Membrane(), Reservoir()
+    record = derive_region(load_profile("clya_reference_profile"), membrane, reservoir)
+    half, radius = membrane.thickness_nm / 2, reservoir.radius_nm
+    line = glyphs.seam(record.profile, half)
+    assert line[0] == pytest.approx((record.junction_nm["cis"], half), rel=1e-12)
+    assert line[-1] == pytest.approx((record.junction_nm["trans"], -half), rel=1e-12)
+    inside = sum((r0 + r1) / 2 * (z0 - z1) for (r0, z0), (r1, z1) in pairwise(line))
+    disc = half * math.sqrt(radius**2 - half**2) + radius**2 * math.asin(half / radius)
+    assert disc - inside == pytest.approx(record.face_areas_nm2["membrane"], abs=1e-6)

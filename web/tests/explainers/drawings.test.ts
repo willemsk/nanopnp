@@ -476,6 +476,17 @@ test("where nothing drives an ion its net current is none, and its terms, which 
   expect(said).toContainEqual(["Migration", "\u2212176.0 pA"]);
 });
 
+test("a curve of states in which nothing drives an ion lies on no current, whatever their round-off", async () => {
+  const found = await figure({
+    alter: (held) => {
+      swept(held, [0.15], [-0.1, 0, 0.1], (_, volt) => volt * 1e-15);
+      for (const each of held.states) each.driven = false;
+    },
+  });
+  expect(ticks(found.querySelector(".np-x-curve") as Element, "y")).toEqual([0]);
+  expect(new Set(Array.from(found.querySelectorAll(".np-x-ring"), (each) => each.getAttribute("cy"))).size).toBe(1);
+});
+
 test("a current that is round-off is gone and not reversed, whichever its sign", async () => {
   const index = await recorded();
   const { currents_A: left } = without(index, "physics.migration");
@@ -593,6 +604,9 @@ const apart = (found: DOMRect[]) =>
         other.bottom - 2 <= each.top,
     ),
   );
+/** The labels that a transform moves, whose ticks then fall between two pixels and look wide and pale. */
+const moved = (within: Element, selector: string) =>
+  Array.from(within.querySelectorAll(selector)).filter((each) => getComputedStyle(each).transform !== "none");
 /** The values at which an axis has a tick, by the attribute that holds them. */
 const ticks = (within: Element, name: string) =>
   Array.from(within.querySelectorAll(`[data-${name}]`), (each) => Number(each.getAttribute(`data-${name}`)));
@@ -631,6 +645,15 @@ test.each([1440, 390])(
       expect(each.right).toBeLessThanOrEqual(frame.right + 1);
     }
     expect(apart(boxes(curve, "svg text"))).toBe(true);
+    // Another machine's font may be wider than the one here.
+    found.style.letterSpacing = "2px";
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    for (const each of boxes(curve, "svg text")) {
+      expect(each.left).toBeGreaterThanOrEqual(frame.left - 1);
+      expect(each.right).toBeLessThanOrEqual(frame.right + 1);
+    }
+    found.style.letterSpacing = "";
+    window.dispatchEvent(new PopStateEvent("popstate"));
     const own = line(curve.querySelector(".np-x-spine") as Element);
     for (const each of curve.querySelectorAll(".np-x-tick:not(.np-x-here)")) expect(line(each)).toEqual(own);
     // The slider stops at the same values, and names the round ones that have room.
@@ -639,6 +662,7 @@ test.each([1440, 390])(
     const named = stops.filter(Boolean).map((each) => Number(each.replace("\u2212", "-")));
     expect(steps(named)).toEqual([50]);
     expect(apart(boxes(found, ".np-x-stops > span"))).toBe(true);
+    expect(moved(found, ".np-x-stops > span")).toEqual([]);
   },
 );
 
@@ -662,6 +686,7 @@ test("the maps' scale and colour bars have regular ticks, drawn as the axis is, 
   for (const [at, each] of bars.entries()) {
     await expect.poll(() => ticks(each, "value").length).toBeGreaterThan(2);
     expect(apart(boxes(each, "[data-value]"))).toBe(true);
+    expect(moved(each, "[data-value]")).toEqual([]);
     const bulk = each.querySelector(".np-x-bulk");
     const values = ticks(each, "value").slice(0, bulk ? -1 : undefined);
     if (at === 1) expect(values).toEqual([0.001, 0.01, 0.1, 1]);

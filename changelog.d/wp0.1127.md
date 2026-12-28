@@ -18,8 +18,8 @@ RUL-0.1127-25). The documentation gains two pages that a reader operates. The
     carries, such as diffusion or migration.
   - A sweep's record of a refused member holds the check, its value and its place, beside the message.
 - **Changed**
-  - The README and the front page name the switches of the model that the program has, and say that the rectification takes
-    a voltage sweep.
+  - The README names the switches of the model that the program has, and says that the rectification takes a voltage
+    sweep.
   - The schemas are `nanopnp/case/v0.10` and `nanopnp/physics-model/v0.10`. Files under `v0.6` and `v0.8` still read. A
     case's own hash moves once with the identifier. No stored result does, and a state that an earlier version solved
     still opens.

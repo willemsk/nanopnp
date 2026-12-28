@@ -6,13 +6,16 @@ and none lies between two that were solved.
 
 The colours, scales and arrows are those of ``docs/javascripts/explainers/maps.mjs``. What comes
 from the maps stands in groups that name their file, whose name is a digest of its bytes. Where the
-maps are not at hand, as in CI, those groups are taken from the committed figure.
+maps are not at hand, as in CI, those groups are taken from the committed figure, provided that it
+was drawn in the same colours, ranges and arrows.
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
+import json
 import math
 import re
 from collections.abc import Callable, Iterable, Sequence
@@ -50,7 +53,10 @@ SLOW = 0.0035
 _WATER = ("paper", "water", "water-deep")
 _ROUND = (1, 2, 2.5, 5)
 _HALF_GAP = 8.0
+_CRISP = 'fill="none" shape-rendering="crispEdges" vector-effect="non-scaling-stroke"'
+"""How the axes are stroked, as on the pages: one pixel wide, also where the page scales them."""
 _GROUP = re.compile(r'<g data-maps="([^"]+)">(.*?)</g>', re.DOTALL)
+_LOOK = re.compile(r'<svg [^>]*data-look="([^"]+)"')
 
 
 @dataclass(frozen=True)
@@ -78,7 +84,7 @@ WIDE = _Layout(
     maps=(302, 28),
     unit=14.0,
     gap=15,
-    curve=(42, 104, 236, 262),
+    curve=(48, 104, 240, 262),
     voltage=(0, 14),
     current=(120, 14),
     note=(0, 322),
@@ -93,7 +99,7 @@ NARROW = _Layout(
     maps=(43, 90),
     unit=8.2,
     gap=8,
-    curve=(42, 330, 344, 432),
+    curve=(48, 330, 344, 432),
     voltage=(0, 12),
     current=(120, 12),
     note=(0, 494),
@@ -145,9 +151,13 @@ def drawn(
         The committed figure, for the pictures where ``folder`` does not have the maps.
     """
     states = swept(index)
-    pen = _Pen()
+    pen = _Pen(layout)
     colours = _colours(palette.name)
-    source = _Maps(index, colours, folder, dict(_GROUP.findall(held)))
+    look = _look(index, colours)
+    was = _LOOK.search(held)
+    # Pictures in other colours than the bars beside them could not be read against those.
+    same = was is not None and was[1] == look
+    source = _Maps(index, colours, folder, dict(_GROUP.findall(held)) if same else {})
     shown = states if moving else states[:1]
     x, y, curve = _curve(states, palette, colours, layout, pen)
     outline = source.outline(shown[0][2])
@@ -165,7 +175,8 @@ def drawn(
     return "\n".join(
         [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {layout.width:g} '
-            f'{layout.height:g}" width="{layout.width:g}" height="{layout.height:g}" role="img">',
+            f'{layout.height:g}" width="{layout.width:g}" height="{layout.height:g}" role="img" '
+            f'data-look="{look}">',
             f"<title>{_title(states)}</title>",
             *([_animation(len(shown))] if moving else []),
             f'<defs>{pen.glyphs()}<g id="outline">{outline}</g></defs>',
@@ -213,7 +224,8 @@ def _font(weight: str) -> TTFont:
 class _Pen:
     """Set text as outlines of the repository's own fonts, so that it needs none of the reader's."""
 
-    def __init__(self) -> None:
+    def __init__(self, layout: _Layout) -> None:
+        self._layout = layout
         self._used: dict[str, str] = {}
 
     def _glyph(self, letter: str, weight: str) -> tuple[str, float]:
@@ -237,7 +249,13 @@ class _Pen:
         *,
         anchor: float = 0.0,
     ) -> str:
-        """Return runs of text, each with its weight and colour, ``anchor`` of their width left."""
+        """Return runs of text, each with its weight and colour, ``anchor`` of their width left.
+
+        Raises
+        ------
+        ValueError
+            If the text runs over the drawing's edge, where it would be cut off.
+        """
         scale = size / _font("Regular")["head"].unitsPerEm
         parts, along = [], 0.0
         for text, weight, colour in runs:
@@ -249,6 +267,12 @@ class _Pen:
                 along += wide
             parts.append(f'<g fill="{colour}">{"".join(letters)}</g>')
         left = at[0] - anchor * along * scale
+        right, top, foot = left + along * scale, at[1] - 0.75 * size, at[1] + 0.2 * size
+        if left < 0 or right > self._layout.width or top < 0 or foot > self._layout.height:
+            said = "".join(text for text, _, _ in runs)
+            raise ValueError(
+                f"{said!r} runs over the drawing's edge, from {left:.1f} to {right:.1f}."
+            )
         return (
             f'<g transform="translate({left:.2f} {at[1]:.2f}) scale({scale:.6f} -{scale:.6f})">'
             f"{''.join(parts)}</g>"
@@ -282,6 +306,15 @@ def _even(limits: tuple[float, float]) -> float:
     return max(-limits[0], limits[1])
 
 
+def _look(index: Index, colours: dict[str, str]) -> str:
+    """Return a digest of what the pictures and arrows are drawn with besides the maps' bytes."""
+    ramps = {each.name: [colours[one] for one in _ramp(each)] for each in index.quantities}
+    limits = {each.name: each.limits for each in index.quantities}
+    water = [colours[each] for each in _WATER]
+    held = [ramps, limits, water, colours["solid"], FINE, ARROWS_NM, SLOW]
+    return hashlib.sha256(json.dumps(held).encode()).hexdigest()[:16]
+
+
 class _Maps:
     """The parts of the figure that come from the maps, drawn or taken from the committed one."""
 
@@ -304,7 +337,8 @@ class _Maps:
             body = self.held[key]
         else:
             raise SystemExit(
-                f"The maps of the state {state.id} are neither here nor in the committed figure. "
+                f"The maps of the state {state.id} are not here, and the committed figure does not "
+                "hold them as they are to be drawn. "
                 "Run uv run docs/scripts/explainers.py fetch, then uv run docs/scripts/figures.py."
             )
         return f'<g data-maps="{key}">{body}</g>'
@@ -503,6 +537,11 @@ def _clear(labels: Sequence[tuple[float, str]], size: float, room: float) -> boo
     )
 
 
+def _on_grid(at: float) -> float:
+    """Return the middle of the pixel at ``at``, where a line one pixel wide is sharp."""
+    return math.floor(round(at, 6)) + 0.5
+
+
 def _signed(value: float) -> str:
     return digits(value).replace("-", "\N{MINUS SIGN}")
 
@@ -594,12 +633,12 @@ def _frame(
     def y(z: float) -> float:
         return top + (high - z) * layout.unit
 
-    spine = left - 7
-    lines = f"M{spine} {bottom:g}V{top:g}"
+    spine = _on_grid(left - 7)
+    lines = f"M{spine:g} {_on_grid(bottom) + 0.5:g}V{_on_grid(top) - 0.5:g}"
     apart = 26 if layout.bulk else 30
     heights = _regular(low, high, lambda found: y(found[0]) - y(found[1]) >= apart)
     for z in heights:
-        lines += f"M{spine - 4} {y(z):g}h4"
+        lines += f"M{spine - 4.5:g} {_on_grid(y(z)):g}h4"
         parts.append(
             pen.text((spine - 6, y(z) + 4), [(_signed(z), "Regular", muted)], size, anchor=1)
         )
@@ -667,7 +706,7 @@ def _frame(
         )
         bars.append((start + inset, room, ramp, ticks, ""))
 
-    bar = bottom + 25
+    bar = _on_grid(bottom + 25)
     defs = ""
     for at, (start, room, ramp, ticks, bulk_text) in enumerate(bars):
         stops = "".join(
@@ -676,11 +715,12 @@ def _frame(
         )
         defs += f'<linearGradient id="ramp-{at}">{stops}</linearGradient>'
         parts.append(
-            f'<rect x="{start:g}" y="{bar:g}" width="{room:g}" height="8" fill="url(#ramp-{at})" '
-            f'stroke="{edge}"/>'
+            f'<rect x="{_on_grid(start):g}" y="{bar:g}" '
+            f'width="{_on_grid(start + room) - _on_grid(start):g}" height="8" '
+            f'{_CRISP.replace("none", f"url(#ramp-{at})")} stroke="{edge}"/>'
         )
         for place, text in ticks:
-            lines += f"M{start + place * room:.2f} {bar + 9:g}v5"
+            lines += f"M{_on_grid(start + place * room):g} {bar + 8.5:g}v5"
             if text:
                 parts.append(
                     pen.text(
@@ -691,14 +731,15 @@ def _frame(
         if bulk_text:
             middle = start + room / 2
             parts.append(
-                f'<path d="M{middle:g} {bar - 1:g}v-5" stroke="{palette.ink}" fill="none"/>'
+                f'<path d="M{_on_grid(middle):g} {bar - 0.5:g}v-5" stroke="{palette.ink}" '
+                f"{_CRISP}/>"
             )
             parts.append(
                 pen.text(
                     (middle, bar - 9), [(bulk_text, "Regular", palette.ink)], size - 0.5, anchor=0.5
                 )
             )
-    return f'<defs>{defs}</defs><path d="{lines}" stroke="{edge}" fill="none"/>{"".join(parts)}'
+    return f'<defs>{defs}</defs><path d="{lines}" stroke="{edge}" {_CRISP}/>{"".join(parts)}'
 
 
 def _curve(
@@ -721,11 +762,14 @@ def _curve(
     def y(value: float) -> float:
         return top + (high - value) / (high - low) * (bottom - top)
 
-    floor, side = bottom + 6, left - 8
-    lines = f"M{x(volts[0]):g} {floor:g}H{x(volts[-1]):g}M{side:g} {y(low):g}V{y(high):g}"
+    floor, side = _floor(layout), _on_grid(left - 8)
+    # Each line ends at the outer edge of a tick there.
+    across = f"{_on_grid(x(volts[0])) - 0.5:g} {{:g}}H{_on_grid(x(volts[-1])) + 0.5:g}"
+    along = f"{{:g}} {_on_grid(y(low)) + 0.5:g}V{_on_grid(y(high)) - 0.5:g}"
+    lines = f"M{across.format(floor)}M{along.format(side)}"
     parts = []
     for value in volts:
-        lines += f"M{x(value):.2f} {floor:g}v3"
+        lines += f"M{_on_grid(x(value)):g} {floor + 0.5:g}v3"
 
     def clear(found: list[float]) -> bool:
         # The ticks land on values that were solved.
@@ -734,18 +778,18 @@ def _curve(
         )
 
     for value in _regular(volts[0], volts[-1], clear):
-        lines += f"M{x(value):.2f} {floor:g}v6"
+        lines += f"M{_on_grid(x(value)):g} {floor + 0.5:g}v6"
         parts.append(
             pen.text((x(value), floor + 19), [(_signed(value), "Regular", muted)], size, anchor=0.5)
         )
     for value in _regular(low, high, lambda found: y(found[0]) - y(found[1]) >= 24):
-        lines += f"M{side:g} {y(value):.2f}h-5"
+        lines += f"M{side - 0.5:g} {_on_grid(y(value)):g}h-5"
         parts.append(
             pen.text((side - 7, y(value) + 4), [(_signed(value), "Regular", muted)], size, anchor=1)
         )
-    zero = f"M{x(volts[0]):g} {y(0):.2f}H{x(volts[-1]):g}"
+    zero = f"M{across.format(_on_grid(y(0)))}"
     if volts[0] < 0 < volts[-1]:
-        zero += f"M{x(0):.2f} {y(low):g}V{y(high):g}"
+        zero += f"M{along.format(_on_grid(x(0)))}"
     line = " ".join(f"{x(v):.2f},{y(i):.2f}" for v, i, _ in states)
     dots = "".join(f'<circle cx="{x(v):.2f}" cy="{y(i):.2f}" r="2.6"/>' for v, i, _ in states)
     parts += [
@@ -758,12 +802,17 @@ def _curve(
             [("Illustration, not a prediction", "Bold", muted)],
             size,
         ),
-        f'<path d="{lines}" stroke="{colours["edge"]}" fill="none"/>',
-        f'<path d="{zero}" stroke="{colours["edge"]}" stroke-dasharray="5 4" fill="none"/>',
+        f'<path d="{lines}" stroke="{colours["edge"]}" {_CRISP}/>',
+        f'<path d="{zero}" stroke="{colours["edge"]}" stroke-dasharray="5 4" {_CRISP}/>',
         f'<polyline points="{line}" stroke="{palette.ink}" stroke-width="2" fill="none"/>',
         f'<g fill="{palette.ink}">{dots}</g>',
     ]  # fmt: skip
     return x, y, "".join(parts)
+
+
+def _floor(layout: _Layout) -> float:
+    """Return the height of the voltage's axis."""
+    return _on_grid(layout.curve[3] + 6)
 
 
 def _readings(voltage: float, current: float, palette: Palette, layout: _Layout, pen: _Pen) -> str:
@@ -785,10 +834,10 @@ def _readings(voltage: float, current: float, palette: Palette, layout: _Layout,
 
 def _marker(x: float, y: float, colours: dict[str, str], layout: _Layout) -> str:
     """Return the mark of the present state on the curve and on the axis of the voltage."""
-    accent, floor = colours["accent"], layout.curve[3] + 6
-    drop = f'<path d="M{x:.2f} {y + 7:.2f}V{floor:g}" stroke="{colours["edge"]}" '
+    accent, floor, tick = colours["accent"], _floor(layout), _on_grid(x)
+    drop = f'<path d="M{tick:g} {y + 7:.2f}V{floor:g}" stroke="{colours["edge"]}" '
     return (
-        (f'{drop}stroke-dasharray="2 3" fill="none"/>' if y + 7 < floor else "")
-        + f'<path d="M{x:.2f} {floor:g}v6" stroke="{accent}" stroke-width="3" fill="none"/>'
+        (f'{drop}stroke-dasharray="2 3" {_CRISP}/>' if y + 7 < floor else "")
+        + f'<path d="M{tick:g} {floor + 0.5:g}v6" stroke="{accent}" stroke-width="3" {_CRISP}/>'
         + f'<circle class="now" cx="{x:.2f}" cy="{y:.2f}" r="5.5" fill="{accent}"/>'
     )
