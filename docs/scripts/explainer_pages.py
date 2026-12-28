@@ -11,25 +11,77 @@ import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from html import unescape
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import parse_qsl
 
-from nanopnp.core.errors import listed
+from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.validation.explainer_index import Index, StateRecord
+from nanopnp.validation.explainers import Study
 
 START = "<!-- explainer:start (uv run docs/scripts/explainers.py pages) -->"
 END = "<!-- explainer:end -->"
 _BLOCK = re.compile(re.escape(START) + r"\n.*?" + re.escape(END), re.DOTALL)
+# A key's name and unit, told apart as ``Explainer.axis`` in ``study.mjs`` tells them.
+_KEY = re.compile(r"(.*?)(?:_([A-Z][A-Za-z]*))?")
+MOST_PANELS = 2
+"""The points at which a study with switches is still drawn legibly, one panel beside another."""
 
 
 @dataclass(frozen=True)
 class Table:
-    """The states that a page gives as text: ``cells[row][column]`` under ``columns``."""
+    """The states that a page gives as text: ``cells[row][column]`` under ``columns``.
+
+    ``places`` holds the number that each row's name gives, where the rows are values of an axis.
+    """
 
     corner: str
     columns: tuple[str, ...]
     rows: tuple[str, ...]
     cells: tuple[tuple[StateRecord, ...], ...]
+    places: tuple[float, ...] = ()
+
+
+def drawable(study: Study) -> Study:
+    """Return a study that its page can show, so that none is computed that the page cannot.
+
+    Raises
+    ------
+    InvalidValueError
+        The table, the static figure or a link could not tell the study's points apart.
+    """
+
+    def refuse(what: str) -> InvalidValueError:
+        return InvalidValueError(f"{study.source.name}: {what}")
+
+    if not study.switches and not study.axes:
+        raise refuse("A page needs switches or an axis. Add switches: or axes:.")
+    numbers: list[float] = []
+    for axis in study.axes:
+        if axis.path is None or axis.values is None:
+            raise refuse("A page cannot show an axis of assignments:. Give it path: and values:.")
+        numbers = [
+            float(each)
+            for each in axis.values
+            if isinstance(each, (int, float)) and not isinstance(each, bool)
+        ]
+        if len(numbers) < len(axis.values):
+            raise refuse(f"A page shows an axis of numbers alone, and {axis.path} has others.")
+        if _named(axis.path)[1] == "V" and any(
+            not math.isclose(each * 1e3, round(each * 1e3), abs_tol=1e-9) for each in numbers
+        ):
+            raise refuse(f"A page shows whole millivolts, and {axis.path} has a part of one.")
+    if not study.switches and (
+        len(numbers) < 2 or any(low >= high for low, high in pairwise(numbers))
+    ):
+        raise refuse(f"The page draws the current over {axis.path}, so its values must increase.")
+    if study.switches and math.prod(len(axis.points()) for axis in study.axes) > MOST_PANELS:
+        raise refuse(
+            f"A page shows a study with switches at {MOST_PANELS} points of its axes at most. "
+            "Take values out of axes:, or leave out switches:."
+        )
+    return study
 
 
 def number(value: float, digits: int) -> str:
@@ -48,14 +100,24 @@ def picoamperes(state: StateRecord) -> float | None:
     return state.current_A * 1e12 if state.driven else 0.0
 
 
+def _named(path: str) -> tuple[str, str]:
+    found = _KEY.fullmatch(path.rpartition(".")[2])
+    assert found is not None  # every name matches
+    return found[1].replace("_", " "), found[2] or ""
+
+
+def _capital(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
 def valued(path: str, value: object) -> str:
     """Return the value of an axis with the unit that its path ends in."""
-    unit = path.rpartition("_")[2]
+    unit = _named(path)[1]
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return str(value)
     if unit == "V":
         return f"{number(value * 1e3, 0)} mV"
-    return f"{value:g}".replace("-", "\N{MINUS SIGN}") + (f" {unit}" if unit.isalpha() else "")
+    return f"{value:g}".replace("-", "\N{MINUS SIGN}") + (f" {unit}" if unit else "")
 
 
 def _at(point: Mapping[str, object]) -> str:
@@ -85,7 +147,7 @@ def settings(index: Index) -> list[tuple[str, int]]:
         rows.append((" and ".join(named(index, each) for each in [key, *taken]) + " off", found))
     known = {each for _, each in rows}
     rows += [
-        (f"{name.capitalize()} model", each)
+        (f"{_capital(name)} model", each)
         for name, each in index.presets.items()
         if each not in known
     ]
@@ -108,7 +170,7 @@ def table(index: Index) -> Table:
     *across, along = index.axes
     count = math.prod(len(axis) for axis in across)
     return Table(
-        " and ".join(index.titles.get(path, path) for path in along[0]).capitalize(),
+        _capital(" and ".join(index.titles.get(path, _named(path)[0]) for path in along[0])),
         tuple(
             _at(
                 {
@@ -124,11 +186,16 @@ def table(index: Index) -> Table:
             tuple(index.full(column * len(along) + row) for column in range(count))
             for row in range(len(along))
         ),
+        tuple(
+            float(str(value)) * (1e3 if _named(path)[1] == "V" else 1.0)
+            for each in along
+            for path, value in each.items()
+        ),
     )
 
 
+# At how many states the second mesh was compared, and where, unless at every point.
 def _checked(index: Index) -> str:
-    """Return at how many states the second mesh was compared, and where, unless at every point."""
     other = index.mesh_check.states
     solved = [
         state
@@ -150,7 +217,7 @@ def _checked(index: Index) -> str:
 
 
 def _bound(value: float, digits: int) -> str:
-    """Return a bound rounded up, so that it is never under what it bounds."""
+    # Rounded up, so that it is never under what it bounds.
     scale = 10**digits
     return number(math.ceil(value * scale) / scale, digits)
 
@@ -215,27 +282,35 @@ def written(text: str, index: Index) -> str | None:
 
 
 def lost_links(text: str, index: Index) -> list[str]:
-    """Return the links of a page's prose to states that its study does not have.
+    """Return the links of a page's prose, and the figure's own state, that its study does not have.
 
-    The figure passes over a name that it does not know, so such a link would show the full model
-    in place of the state that the prose describes.
+    The figure passes over a name that it does not know, so it would show another state in place of
+    the one that the prose describes.
     """
-    known = {
-        f"{index.study}.off": {each.marks[0] if each.marks else each.key for each in index.switches}
-    }
+    known = {"off": {each.marks[0] if each.marks else each.key for each in index.switches}}
     for axis in index.axes:
         name = next(iter(axis[0])).rpartition(".")[2]
         values = [next(iter(each.values())) for each in axis]
-        known[f"{index.study}.{name}"] = {
-            f"{each:g}" if isinstance(each, float) else str(each) for each in values
-        }
-    return [
-        f"?{query}"
-        for query in re.findall(r"\]\(\?([^)\s]+)\)", text)
-        if not all(
-            set(value.split(",")) <= known.get(key, set())
+        known[name] = {f"{each:g}" if isinstance(each, float) else str(each) for each in values}
+
+    def lost(query: str, prefix: str) -> bool:
+        return not all(
+            key.startswith(prefix)
+            and set(value.split(",")) <= known.get(key.removeprefix(prefix), set())
             for key, value in parse_qsl(query, keep_blank_values=True)
         )
+
+    return [
+        *(
+            f'data-state="{query}"'
+            for query in map(unescape, re.findall(r'\bdata-state="([^"]*)"', text))
+            if lost(query, "")
+        ),
+        *(
+            f"?{query}"
+            for query in re.findall(r"\]\(\?([^)\s]+)\)", text)
+            if lost(query, f"{index.study}.")
+        ),
     ]
 
 

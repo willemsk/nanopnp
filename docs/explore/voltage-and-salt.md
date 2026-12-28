@@ -43,7 +43,8 @@ More salt carries more current, and the two directions differ because the pore's
 
 <!-- explainer:end -->
 
-Every number of this figure is in [its data file](../explainers/voltage-and-salt.json).
+The numbers of this figure, except those of the maps, are in [its data
+file](../explainers/voltage-and-salt.json).
 
 </figure>
 
@@ -52,7 +53,7 @@ Every number of this figure is in [its data file](../explainers/voltage-and-salt
 The bars split each ion's current by what moves the ion. **Diffusion** carries ions from where they
 are crowded to where they are few, **migration** is their drift in the electric field, the **steric
 flux** pushes them out of crowded places, and **advection** carries them along with the water. [The
-equations at work](equations.md) lets you switch each part of the model off.
+equations at work](equations.md) lets you switch parts of the model off.
 
 ## Things to try
 

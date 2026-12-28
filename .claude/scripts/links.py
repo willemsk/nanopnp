@@ -4,10 +4,10 @@ Reads ``git ls-files '*.md'``, less the attachments of ``docs/code_reviews/CODE_
 which copy links from other folders; writes a Markdown report to standard output: the count of
 relative links, then every broken one as ``file:line target``, then, with ``--anchors``, every
 anchor that names a heading the target file does not have, an in-page link's among them. A link is
-relative when it has no scheme and does not start with ``#``, or with ``?``, as a link to a state
-of an explainer's own page does (``docs/scripts/explainers.py check`` reads those). Code spans and
-fenced blocks are masked first, as ``docs/scripts/generate.py`` masks them, so an ``a[i](x)`` in
-code is not a link.
+relative when it has no scheme and does not start with ``#``, or with ``?`` on an explainer's page,
+where it leads to a state of the figure (``docs/scripts/explainers.py check`` reads those). Code
+spans and fenced blocks are masked first, as ``docs/scripts/generate.py`` masks them, so an
+``a[i](x)`` in code is not a link.
 A link into ``docs/_generated/`` resolves only after ``docs/scripts/generate.py`` has run, as CI
 runs it. The broken links of ``KNOWN`` are records and pass. The exit status is 1 when any other
 path is broken.
@@ -133,6 +133,11 @@ def _mask_inline_code(text: str) -> str:
     return INLINE_CODE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
 
 
+def _explains(page: Path) -> bool:
+    studies = ROOT / "docs" / "explainers"
+    return page.parent == ROOT / "docs" / "explore" and (studies / f"{page.stem}.yaml").is_file()
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the link report and return 1 when a relative link's path does not exist."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -160,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
             if SCHEME.match(target):
                 continue
             # An in-page link is no relative link, and its file is its own.
-            in_page = target.startswith(("#", "?"))
+            in_page = target.startswith("#") or (target.startswith("?") and _explains(path))
             total += not in_page
             line = text.count("\n", 0, start) + 1
             target_path, _, anchor = target.partition("#")

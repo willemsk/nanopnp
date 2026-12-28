@@ -10,6 +10,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import numpy as np
@@ -476,16 +477,20 @@ def test_ver132_the_component_tests_draw_an_index_of_todays_exporter(
         assert switch.without == {path: made.compiled.at(0, [key]).assignments[path]}, at
 
 
-# VER-132 (a)
-def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> None:
-    path = REPOSITORY / "docs" / "scripts" / "explainer_pages.py"
+def _script(name: str) -> ModuleType:
+    path = REPOSITORY / "docs" / "scripts" / f"{name}.py"
     spec = importlib.util.spec_from_file_location(path.stem, path)
     assert spec is not None and spec.loader is not None
-    pages = importlib.util.module_from_spec(spec)
-    # A dataclass looks its module up by name while the module runs.
-    sys.modules[path.stem] = pages
-    spec.loader.exec_module(pages)
+    module = importlib.util.module_from_spec(spec)
+    # A dataclass, and the script that imports another, look a module up by its name.
+    sys.modules[path.stem] = module
+    spec.loader.exec_module(module)
+    return module
 
+
+# VER-132 (q)
+def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> None:
+    pages = _script("explainer_pages")
     index = load_index(RECORDED / "small.json")
     names = [pages.named(index, key) for key in range(len(index.switches))]
     shown = pages.block(index)
@@ -529,8 +534,43 @@ def test_ver132_a_page_without_its_script_shows_each_states_own_current() -> Non
     ]
     prose = " ".join(f"[a state]({link})" for link in links)
     assert pages.lost_links(prose, index) == links[2:]
+    # So would the state that the figure itself opens at.
+    own = [f'data-state="off=migration&bias_V={bias}"' for bias in ("-0.1", "0.2")]
+    assert pages.lost_links(" ".join(f"<figure {each}>" for each in own), index) == own[1:]
+    # A page writes whole millivolts, so half of one would stand under another state's name.
+    study = load_study(STUDIES / "voltage-and-salt.yaml")
+    assert pages.drawable(study) is study
+    half = study.axes[1].model_copy(update={"values": [0.0, 0.0125]})
+    with pytest.raises(InvalidValueError, match="whole millivolts"):
+        pages.drawable(study.model_copy(update={"axes": [study.axes[0], half]}))
 
 
+# VER-132 (q)
+def test_ver132_a_page_whose_table_or_label_is_not_its_indexs_stops_the_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _script("explainer_pages")
+    script = _script("explainers")
+    monkeypatch.setattr(script, "PAGES", tmp_path)
+    for name in ("equations", "voltage-and-salt"):
+        shutil.copy(REPOSITORY / "docs" / "explore" / f"{name}.md", tmp_path)
+    assert script.check() == 0
+    page = tmp_path / "equations.md"
+    right = page.read_text(encoding="utf-8")
+    for was, now in (("| Full model | \N{MINUS SIGN}2", "| Full model | 2"), ("Solved on", "On")):
+        assert right.count(was) == 1
+        page.write_text(right.replace(was, now), encoding="utf-8", newline="\n")
+        capsys.readouterr()
+        assert script.check() == 1
+        assert "equations.md: its label and table are not" in capsys.readouterr().err
+        assert script.pages() == 0
+        assert page.read_text(encoding="utf-8") == right
+    page.unlink()
+    assert script.check() == 1
+    assert "equations.md does not exist" in capsys.readouterr().err
+
+
+# VER-132 (a)
 def test_ver132_an_export_reads_each_state_from_the_files_of_its_own_sweep(made: Made) -> None:
     # The job exports in a step of its own, from what the solves left on disk.
     job = made.compiled.jobs()[0]

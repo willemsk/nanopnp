@@ -1075,7 +1075,9 @@ As built (item 20), with what the plan left open:
 - **The mesh checks** are left out of the trial, and its label says that no other mesh has checked it yet.
 
 As built (item 22): the static figures are drawn for each index that is there, so a further page needs no line of code,
-only the study's file, the page and the data. A phase's close confirms the data in step 3 of `phase.md`, and `--record`
+only the study's file, the page and the data. A study that a page cannot show, such as one with an axis of words, a part
+of a millivolt, or switches at more than two points, is refused by every command of `explainers.py`, before anything is
+solved. A phase's close confirms the data in step 3 of `phase.md`, and `--record`
 writes the version into the indexes and the pages. `docs/design/kernel.md` gains the row of `density_continuity`, which
 its table of switches had missed since WP7.09.
 
