@@ -1,6 +1,6 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: part 2 built, 28 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+**Status: part 3 built, 28 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
 decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
 same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
@@ -8,28 +8,28 @@ WP8.18's composed models, WP8.24's section currents and the figure style of [fig
 `/np-implement wp 0.1127` builds on at the first item without a tick.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
-([RUL-0.1127-1 to RUL-0.1127-15](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
+([RUL-0.1127-1 to RUL-0.1127-16](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
 governs; every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
 ## In brief
 
 **What changes.** The documentation gains pages you can operate. The first shows the model's full equations. You click a
 term or a correction factor to switch it off or on, and the current, each flux's share and the maps of ions, potential
-and water, side by side, follow from real solves of ClyA. The second moves the voltage and the salt. A short text file
-describes each page, and the program supplies the equations and names, so a new term, plugin or model needs no new page
-code. Electric drift becomes a switch in the program, on by default. Diffusion is shown as fixed, with the reason.
+and water follow from real solves of ClyA. The second moves the voltage and the salt. A new term or model needs no new
+page code. Electric drift becomes a switch in the program, on by default. Diffusion is shown as fixed, with the reason.
 
-**Cost.** About four sessions, 17 to 32 agent hours and three of your touches: you start the computation, say when it
-has finished, and merge. The pages keep one pinned set of results, about 12 MB, and name the version that computed it.
-The computation takes roughly two to seven hours of free machine time. A check of a few minutes at each phase's end says
-whether a new one is needed. No new dependency is added.
+**Cost.** About four sessions, 17 to 32 agent hours, and two touches: your answers below and the merge. The main session
+starts the computation, by your leave: two to seven hours of free machine time, giving about 12 MB under the version
+that computed it. A check at each phase's end says whether a new one is needed.
 
 **What could go wrong.** Readers may take coarse-mesh numbers as predictions; a fixed label and a mesh check guard
-against that. The pinned results may lag behind the program; the label and the check show it. About a third of the
-combinations fail a check, and the page says so. Every case file's own identity moves once, and no stored number does.
+against that. The pinned results may lag behind the program; the label shows it. About a third of the combinations fail
+a check, and the page says so. Every case file's own identity moves once, and no stored number does.
 
-**Your call.** Nothing is open. You delegated the remaining choices; the plan lists fourteen with their reasons, and you
-can change any before the final merge.
+**Your call.** Three choices were close. Should the first page keep the coarse mesh? *Recommendation:* yes; a finer one
+may outrun the job's time limit. Should states without water flow keep the logarithmic method? *Recommendation:* yes;
+the page says so. Should a failed state be tried from another start? *Recommendation:* yes; in a rehearsal one of
+thirteen then solved. You can change the eleven other choices before the merge.
 
 ## The request
 
@@ -93,16 +93,22 @@ ions, the potential and both components of the velocity, so that its direction s
 
 The author's words, given in the main session while this plan was being checked (RUL-0.1127-15): "Run fully autonomously
 from now on. You may merge the plan and start the implementation on your own. Make decisisions based on your best
-judgement for the project, but record them. I will perform the final merge of the actual WP."
+judgement for the project, but record them. I will perform the final merge of the actual WP." On 28 December, while part
+3 was built: "You may start the actions run for the data when ready." (RUL-0.1127-16)
 
 Each row was the author's to decide. Each is **decided by the plan under the author's delegation of 27 December 2026**,
 and none is a ruling. The first option is the one chosen.
+
+On 28 December 2026 the author also wrote: "Run all close calls past me know." (sic). A close call is one whose measured
+options lie near each other, or near the limit of the rule that decides between them. From then on such a call goes to
+the author, and a clear one stays delegated. Q11, Q12 and Q14 were close and **are with the author**; the first option
+of each is what is built until the answer comes.
 
 | | Question | Options | Why, and what would change it |
 |---|---|---|---|
 | Q1 | Is the drafted *Scope* the package's? | **As drafted**; without the currents beyond the membrane; without the second page | Rulings 4 and 10 already fix its two largest parts, and the rest is what they need. It would change if the trial (item 5) showed that no page can be trusted on a coarse mesh |
 | Q2 | Where is the pinned set computed? | **As a second job of `.github/workflows/trial-fixture.yml`, chosen by an input**; in a workflow of its own; on the session's machine | The file is on `main`, starts by hand alone and has its actions locked, so the job runs from the package's branch and nothing merges early. A file of its own needs `gh actions-lock` from the author and part 3 on `main` first; its clearer name would be worth those two touches if a third kind of data came. The session's machine is ruled out by RUL-0.1127-11 |
-| Q3 | What do the pages hold until the author has started that job? | **The trial's states, in an index marked `trial`, which no ready pull request can carry**; nothing, and part 5 waits | The pages, their figures and their checks are then built and reviewed before the computation, and VER-132 (i) keeps a trial out of `main`. It would change if the trial's states could not show a page's layout |
+| Q3 | What do the pages hold until that job has run? | **The trial's states, in an index marked `trial`, which no ready pull request can carry**; nothing, and part 5 waits | The pages, their figures and their checks are then built and reviewed before the computation, and VER-132 (i) keeps a trial out of `main`. It would change if the trial's states could not show a page's layout |
 | Q4 | May a section's current be read in the lumen beyond the membrane, when RUL-8.24-2 offers it between the membrane's faces alone? | **Yes, inside the library for the exporter alone**: `post/sections.py` can do it, and no public function, command or screen offers it; everywhere, the workbench included; no | RUL-8.24-2 kept to the faces because only there was the number exact. An indicator that steps in the lumen alone is exact too, so the reason is met. What the ruling offers a user does not change: `RunResult`, `RunData` and `Project.results.section_currents` still refuse a section at or beyond a face. Offering it there is the author's (*Out of scope*). ClyA's lumen is 14.2 nm long and the membrane spans 2.8 nm of it. It would change if VER-130 (c) failed |
 | Q5 | Which voltages and salts does the second page hold? | **13 voltages, −150 to +150 mV in steps of 25, at 0.05, 0.15, 0.5 and 1 M**; fewer voltages; up to 3 M | They are the draft's 52 states, inside the range of the corrections' fits. One mesh serves every salt, because the wall's element is the smaller of 0.05 nm and λ_D/5, and 0.05 nm is the smaller up to about 1.4 M. 3 M needs 0.035 nm, so a mesh of its own. A salt whose full model is refused at ±150 mV in item 5 is replaced by the next one inward |
 | Q6 | What follows if the default mesh reverses the order of two switches (*Open questions*)? | **The pinned set moves to `size_scale` 2, checked once more by the same rule; if the order still reverses, the page ranks no switch and shows shares without comparing them**; stop until the author has decided | Ruling 1's intent is a number that does not mislead. Either way the report to the author opens with it |
@@ -110,10 +116,10 @@ and none is a ruling. The first option is the one chosen.
 | Q8 | What does Read the Docs do when it cannot fetch the maps? | **It fails, and the last good site stays up**; it publishes pages that say the maps are missing | A reader of the published site then never meets a page without its maps. A build on a developer's machine still says that they are missing |
 | Q9 | What does the second page's label say of the default mesh? | **How far it moves the full model at 0.15 M and ±150 mV, and the label names those two points**; the same at each of the four salts; nothing | Ruling 1 asks for the label on every page, and an index stands alone. Two solves on a mesh that is made anyway give it. The default mesh is the same at all four salts (Q10), but the double layer is thinnest at 1 M. It would change if the default mesh moved the current much more there, which item 5 solves at ±150 mV |
 | Q10 | Does the second page have a base and a mesh of its own? | **No, both studies share `clya.case.yaml` and its mesh**; a second base that sets `numerics.mesh.wall_for_concentration_M` to 1 M | Found in item 5: that key gives the same mesh, file for file, because 0.05 nm bounds the wall's element at both salts (Q5). A second base would then be a second name for one case. It would change with a salt above 1.4 M |
-| Q11 | What does the page do about a switch that is refused alone, as the mobility's salt factor is at −150 mV? | **It stays on `size_scale` 4, and the mesh check covers each switch turned off alone, so that the page can say where the default mesh solves a state that its own mesh refuses**; the pinned set on `size_scale` 2; log variables for the refused states alone | Found in item 5. The default mesh and `size_scale` 2 both solve that state, so its refusal comes from the mesh, and a page that showed the refusal alone would blame the model. The rule under *Open questions*, fixed before the solves on `size_scale` 2, keeps the coarser mesh. Log variables for some states would mix two discretisations on one page, up to 0.27% apart. It would change if item 14's schedule, or a run on the runner, showed that `size_scale` 2 keeps to half of the job's limit |
-| Q12 | What does the page say of the log variables that a state without the flow uses? | **An entry of `states:` holds a `why`, which stands beside the current of each state that it is laid over**; nothing; no log variables | Found in item 5. By the rule under *Open questions* they stay where the flow is off. They move the current by up to 0.27% there, and the flow itself by about 1%, so a reader who clicks the flow must be told that part of the change is the method's. The mesh check solves the flow off alone on the default mesh as well (Q11). It would change with a mesh or a version on which at least as many of those states solve without log variables |
+| Q11 (*with the author*) | What does the page do about a switch that is refused alone, as the mobility's salt factor is at −150 mV? | **It stays on `size_scale` 4, and the mesh check covers each switch turned off alone, so that the page can say where the default mesh solves a state that its own mesh refuses**; the pinned set on `size_scale` 2; log variables for the refused states alone | Found in item 5. The default mesh and `size_scale` 2 both solve that state, so its refusal comes from the mesh, and a page that showed the refusal alone would blame the model. The rule under *Open questions*, fixed before the solves on `size_scale` 2, keeps the coarser mesh. Log variables for some states would mix two discretisations on one page, up to 0.27% apart. It would change if item 14's schedule, or a run on the runner, showed that `size_scale` 2 keeps to half of the job's limit |
+| Q12 (*with the author*) | What does the page say of the log variables that a state without the flow uses? | **An entry of `states:` holds a `why`, which stands beside the current of each state that it is laid over**; nothing; no log variables | Found in item 5. By the rule under *Open questions* they stay where the flow is off. They move the current by up to 0.27% there, and the flow itself by about 1%, so a reader who clicks the flow must be told that part of the change is the method's. The mesh check solves the flow off alone on the default mesh as well (Q11). It would change with a mesh or a version on which at least as many of those states solve without log variables |
 | Q13 | Does the page write a term that its base case has off and no switch of the study brings in, such as the dielectric force? | **No: it writes the terms in force in the base and those that a switch can bring in**; every term that the model could have | Found in item 9. The page would otherwise show the dielectric terms and the density's part of the continuity as crossed out for good, though no state on it ever has them. With every switch offered, the function writes them all, which VER-131 (a) holds. It would change if a study should also teach what a model leaves out |
-| Q14 | From where is a state solved, when its refusal can depend on the start? | **From the nearest solved state, the first of each group being reached along the study's first axis; a refused state is solved again from up to two other states beside it, and once more only where the refused value differs**; each state once, from its neighbour in the sweep; every state from a cold start | Found in item 13, by a rehearsal of the jobs' commands. From a cold start the full model at +150 mV is refused on both meshes, and from −150 mV both solve it, so a job of one voltage would have given a page without its full model. A rehearsal of 32 states refused 13. From another start 11 of them are refused again at the same value, to five figures, so it is the solution on that mesh that fails. One solves, and one has no solved state beside it. The index names each state's start, and the confirmation takes the same one. It would change if the retries took a job past its limit |
+| Q14 (*with the author*) | From where is a state solved, when its refusal can depend on the start? | **From the nearest solved state, the first of each group being reached along the study's first axis; a refused state is solved again from up to two other states beside it, and once more only where the refused value differs**; each state once, from its neighbour in the sweep; every state from a cold start | Found in item 13, by a rehearsal of the jobs' commands. From a cold start the full model at +150 mV is refused on both meshes, and from −150 mV both solve it, so a job of one voltage would have given a page without its full model. A rehearsal of 32 states refused 13. From another start 11 of them are refused again at the same value, to five figures, so it is the solution on that mesh that fails. One solves, and one has no solved state beside it. The index names each state's start, and the confirmation takes the same one. The retries add 57% to the solver time, by estimate 3.9 h for a voltage in place of 2.5 h (*Rehearsed*). It would change if they took a job past its limit |
 
 ## Scope
 
@@ -194,7 +200,7 @@ RUL-0.1015-1.
 | D12. Diffusion is fixed | The page shows it as a part that is no button, with the registry's reason for an essential term under its name. The reason reads "It is the main part of its equation, which cannot be solved without it." The program gets no switch for it | Ruled by the author (RUL-0.1127-9, RUL-0.1127-13) |
 | D13. Claims | A study may state that a group of states depends on fewer switches than it has, and why. The run solves a fixed sample of each claim, and a sample that contradicts it stops the export | Two solves then stand for 1,024 combinations, without trusting the reasoning; decided by the plan |
 | D14. Five fields, side by side | Every map file holds both ions, `φ` (inside the protein and the membrane too), `u_r` and `u_z`. The page draws ions, potential and water in one row. The colour scales are fixed for a page, so a switch's effect shows | The fields are the author's request of 27 December; ruled by the author (RUL-0.1127-12), the encoding decided by the plan |
-| D15. One pinned set | The pages show one primary set of data, and its index names the version that computed it. Every phase's close solves about 30 of its states again. Only a person starts a computation: at a phase's final release if its close finds a refresh worth it, or whenever the author wants one. No push, tag or schedule does, and age alone never fails a build | Ruled by the author (RUL-0.1127-11, RUL-0.1127-14) |
+| D15. One pinned set | The pages show one primary set of data, and its index names the version that computed it. Every phase's close solves about 30 of its states again. Only a person starts a computation: at a phase's final release if its close finds a refresh worth it, or whenever the author wants one. No push, tag or schedule does, and age alone never fails a build. The main session starts the first one, by the author's leave | Ruled by the author (RUL-0.1127-11, RUL-0.1127-14, RUL-0.1127-16) |
 
 **What appears by itself at the next refresh, and what does not.**
 
@@ -312,7 +318,8 @@ solved. A switch would also have added 360 states for each voltage, about 4 hour
 **The cost of a full computation.** Both voltages solve 1,156 states and 16 samples, the second page 52 states, and the
 mesh checks 28 on the default mesh, 26 for the first page (Q11) and two for the second. The first three take about seven
 hours of solver time, under two on four workers here. The maps come to about 4 MB for the first page at 0.15 nm and
-under 1 MB for the second. The check at a close solves about 30 states, some seven minutes of solver time.
+under 1 MB for the second. The check at a close solves about 30 states, some seven minutes of solver time; as built, 66,
+because it also solves the states that those started from (Q14).
 
 ### Grounding
 
@@ -679,18 +686,19 @@ to `docs/_generated/explainers/palette.css` as `--np-<name>` under Material's tw
 fonts into `katex/` and `fonts/` beside it; `fetch` puts the maps into `maps/`. A trial's maps are in no release, so
 `fetch` says so and goes on.
 
-**How the first pinned set is computed**, within RUL-0.1127-11 and RUL-0.1127-14, which the delegation does not lift. No
-session starts it.
+**How the first pinned set is computed**, by the author's leave of 28 December 2026 (RUL-0.1127-16). The leave is for this
+set and for the main session: no helper, reviewer or test starts the job, and a later refresh needs the author's word.
 
-1. From the close of part 3's review on, the main session's report asks the author for it once, and names the branch of
-   part 3. The author opens *Actions*, *Trial fixture*, *Run workflow*, picks that branch and `explainers`, or runs
-   `gh workflow run trial-fixture.yml --ref <branch> -f what=explainers`.
+1. Once the author has answered Q11, Q12 and Q14, part 3's review has closed and its fixes are on the branch, the main
+   session runs
+   `gh workflow run trial-fixture.yml --ref <part 3's branch> -f what=explainers` once, and tells the author the run's
+   number.
 2. Parts 4 and 5 are built meanwhile on the trial's index (Q3), and nothing waits before item 23.
-3. The author says that the run has finished. Item 23 takes it in. If a later fix changed what the solver's tree covers,
-   the exporter included, `explainer-confirm` says whether the data still stand, and the author starts the job again
-   only if not.
+3. The main session sees that the run has finished, with every job green. Item 23 takes it in. If a later fix changed what the solver's tree covers,
+   the exporter included, `explainer-confirm` says whether the data still stand, and only if not is
+   the job started again. That second start is of the same set, so the leave covers it, and the report says why.
 
-**What only the author can do:** start that job, say that it has finished, and merge the stack once, from its top.
+**What only the author can do:** ask for a later refresh, and merge the stack once, from its top.
 
 **The viewer (items 16 to 18).** `host.mjs` finds each `figure.np-explainer`, reads the index through an ordinary
 Markdown link, which MkDocs rewrites and the strict build proves, and mounts the parts that `page:` names. The parts are
@@ -789,9 +797,11 @@ each share is also labelled where it stands, and a further term is drawn in ink 
 - [x] 14. The input and the two jobs in `.github/workflows/trial-fixture.yml`, naming no action beyond the two that its
   entry in `actions.lock` holds, the two studies and their base in `docs/explainers/`, and the amended §8.4.1 (D1,
   D5, D15, Q2, Q5); done when `tests/tier1/validation/test_explainers.py` passes over the workflow's triggers and both
-  studies' plans, and the code and review say so for the rest. **Executor:** main
-- [ ] 15. Close part 3 (D9); done when it lands and its pull request is open, and the hand-back asks the main session to
-  ask the author for the computation once the part's review has closed (*How the first pinned set is computed*).
+  studies' plans, and the code and review say so for the rest. The job keeps its trigger by hand alone, though the main
+  session starts it for the first set (RUL-0.1127-16). **Executor:** main
+- [x] 15. Close part 3 (D9); done when it lands and its pull request is open, and the hand-back gives the main session what
+  it needs to start the computation once the part's review has closed (*How the first pinned set is computed*;
+  RUL-0.1127-16).
   **Executor:** main
 - [ ] 16. The viewer's host, state, label, table and refusal parts, the tools over the folder and the amended §7.1 and
   §7.6 (D4, D6, D7); done when `web/tests/explainers/host.test.ts` (new) passes, over the index of item 12's small study
@@ -814,7 +824,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   clause that holds each ruling by then, the knowledge notes on currents by term, on why diffusion is fixed and on the
   data's life, and the changelog note, which names the list of terms that changed, the identifiers and the line that a
   package's own model adds; done when `uv run just docs` passes. **Executor:** main
-- [ ] 23. Take in the author's computation with `uv run just explainer-data <run>`, commit both indexes and draw the
+- [ ] 23. Take in the computation with `uv run just explainer-data <run>`, commit both indexes and draw the
   static figures again (D5, D15); done when `explainers.py check` passes, `tests/tier1/validation/test_explainers.py`
   passes with its `ci` test, a site built after `fetch` shows both pages with their maps, and
   `uv run just explainer-confirm`, run once in the session's container, finds nothing worth a refresh. **Executor:**
@@ -854,7 +864,9 @@ state's numbers under another's name.
 
 ### Open questions
 
-**The author's:** none. All fourteen questions are ruled, and what was left is decided under the delegation.
+**The author's:** Q11 (the coarse mesh), Q12 (log variables where the flow is off) and Q14 (starts and retries), asked
+on 28 December 2026 because each was close. All fourteen questions of the draft are ruled, and the rest of what was left
+is decided under the delegation.
 
 **Settled in item 5, by rules fixed before the trial.** All at −150 mV unless said, on `size_scale` 4. The numbers stand
 in *Measured in the trial*.
@@ -916,8 +928,17 @@ in *Measured in the trial*.
 
 **Rehearsed in items 13 and 14,** on this machine with two or three workers, all of it thrown away: `prepare` (71 s; the
 base's mesh has the bytes of the trial's), the 13 states of *Voltage and salt* at 0.15 M (all solved, 146 s of solver
-time) with their export (42 s), the first page's claim (all 20 of its states solve, in 57 iterations at −150 mV
-and 44 at +150 mV; the samples at −150 mV agree with the states they equal to 4.5 × 10⁻¹⁵ of the full model), and 32 states of four switches with their retries.
+time) with their export (42 s), the first page's claim (all 20 of its states solve, in 57 iterations at −150 mV and 44
+at +150 mV; the samples at −150 mV agree with the states they equal to 4.5 × 10⁻¹⁵ of the full model), and 32 states of
+four switches with their retries. At +150 mV the first state of each group (with the flow, without it, without
+migration) solves from its like at −150 mV, and so do all 10 states of those groups that were tried. The second page's mesh check solves both of its
+states in 12 minutes; from a cold start the one at +150 mV was refused.
+
+**The job's time for one voltage, by estimate,** from those 32 states: 19 solved in 9.5 s each, 13 refused in 17.8 s
+each, and the retries added 57%. Its 586 states then take 3.9 h of solver time on `size_scale` 4, which is 1 h on four
+busy workers and about 2 h if they stand idle half of the time, and 20 minutes more for the export. For `size_scale` 2
+the same 57% on the three measures of Q11's rule (93, 187 and 235 minutes) gives 146, 294 and 369 minutes, against the
+job's limit of 350. The sample is hard, with 41% refused where a third is expected.
 
 **Not known yet:** whether the default mesh solves the mobility's wall factor off alone, the job's time on a hosted
 runner, and how much a change of machine alone moves a current on the pinned mesh, which item 23 measures before

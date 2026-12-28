@@ -120,7 +120,7 @@ shared fixture, a dependency, a base class), run the folders it reaches.
 
 ## Provenance and reproducibility
 
-The case file (`schema: nanopnp/case/v0.8`) is the unit of reproducibility. Every artefact carries a
+The case file (`schema: nanopnp/case/v0.10`) is the unit of reproducibility. Every artefact carries a
 content hash over its payload and producing parameters as its cache key. Every result carries a
 manifest (FR-25, §5.3.3) recording input hashes, library versions, mesh hash, solver settings,
 stabilisation mode, correction file versions, and **every switch set away from the validated

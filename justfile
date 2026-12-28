@@ -78,8 +78,8 @@ docs-build $UV_NO_SYNC="1":
 explainer-data run:
     uv run docs/scripts/explainers.py take "$1"
 
-# The pinned files come from the release `explainer-data`. It solves about 60 states, 30 of them to compare and
-# the rest on the way to those, in about ten minutes on four cores; `--record` writes the version into the indexes
+# The pinned files come from the release `explainer-data`. It solves about 66 states, 30 of them to compare and
+# the rest on the way to those, in some ten minutes on four cores by estimate; `--record` writes the version into the indexes
 # Solve a few states of each explainer again, and say whether its data need a new computation
 explainer-confirm *args:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run docs/scripts/explainers.py confirm "$@"

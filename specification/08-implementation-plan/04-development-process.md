@@ -43,7 +43,8 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
   by its SHA-256. Its tag has no digit, so the package's version is never read from it, and it SHALL NOT stand as the
   latest release. A computation adds files to it and removes none, so an earlier version of the site still builds. One
   job computes the data, in `.github/workflows/trial-fixture.yml`, and only a person starts it: at a phase's final
-  release, or whenever the author wants it. No push, tag, schedule or other workflow SHALL start it. The pages show one
+  release, or whenever the author wants it. For the first set, the author let WP0.1127's main session start it
+  (RUL-0.1127-16). No push, tag, schedule or other workflow SHALL start it. The pages show one
   set of data, and each index names the version that computed it. Every phase's close SHALL solve about 30 of its
   states again (`uv run just explainer-confirm`) and report what moved; the author decides whether to compute anew, and
   age alone fails no build. (RUL-0.1127-5, RUL-0.1127-11, RUL-0.1127-14; VER-132)
