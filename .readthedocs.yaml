@@ -22,6 +22,9 @@ build:
       - git fetch --unshallow --tags || true
     pre_build:
       - python docs/scripts/generate.py
+      # The explainers' maps, which are too large for the repository (section 8.4.1 of the
+      # specification). A map that cannot be fetched fails the build, so the last good site stays up.
+      - python docs/scripts/explainers.py fetch
     build:
       html:
         - python -m mkdocs build --strict --config-file mkdocs.generated.yml --site-dir $READTHEDOCS_OUTPUT/html

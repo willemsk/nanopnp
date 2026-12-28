@@ -101,6 +101,11 @@ the wheel with its licence text (CON-07; CON-09; ADR-004's NOTE on the front end
 from its own release, keeping every plot of y against x, while vtk.js draws the (r, z) views and the 3D views
 (WB-57; RUL-8.02-3). Each package is vetted and its release pinned by the package that first ships it.
 
+NOTE (§2.6, the documentation's scripts; RUL-0.1127-2, RUL-0.1127-4). The scripts that the documentation site serves
+to a reader SHALL take only what CON-09 admits for the workbench's front end, each vetted, pinned and kept in the
+repository with its licence text, and SHALL fetch nothing from another host. The explainers' figures take KaTeX (MIT) as
+the workbench keeps it, and Inter (OFL-1.1) as the static figures do; `docs/scripts/generate.py` copies both into the site.
+
 Assumptions: the published physics, parameters and COMSOL implementation details are CC-BY-4.0 and
 suffice for reimplementation; a COMSOL licence remains available during development for
 reference-solution generation; MD trajectories are supplied as input.

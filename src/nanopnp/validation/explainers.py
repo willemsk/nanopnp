@@ -7,7 +7,7 @@ import math
 from collections.abc import Collection, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
-from itertools import product
+from itertools import groupby, pairwise, product
 from pathlib import Path
 from typing import Final, Literal
 
@@ -15,7 +15,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.core.documents import load_yaml
-from nanopnp.core.errors import InvalidValueError, listed
+from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
 from nanopnp.core.hashing import content_hash, short
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.case import (
@@ -26,6 +26,7 @@ from nanopnp.io.case import (
     validate_mapping,
 )
 from nanopnp.io.case_paths import substitute, value_at
+from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.switches import SWITCHES, conflicts, switch, switch_at
 from nanopnp.physics.equations import Mark, SwitchableEquation, switchable
 from nanopnp.physics.registry import TERMS_PATH, with_term
@@ -340,13 +341,23 @@ class State:
 
 @dataclass(frozen=True)
 class StudySweep:
-    """An ordinary sweep that solves a part of a study's states."""
+    """An ordinary sweep that solves a part of a study's states.
+
+    Parameters
+    ----------
+    fixed
+        What ``base`` sets of the states' assignments, which no axis varies.
+    parents
+        For each state by its id, the one whose solution its solve starts from, where the axes do
+        not say it.
+    """
 
     name: str
     base: CaseDocument
     axes: tuple[Axis, ...]
     fixed: Mapping[str, FieldValue]
     states: Mapping[Hashable, State] = field(repr=False)
+    parents: Mapping[str, str] = field(default_factory=dict, repr=False)
 
     def document(self, base: Path, workers: int) -> SweepDocument:
         """Return the sweep over the base case written at ``base``."""
@@ -489,7 +500,11 @@ class Compiled:
         )
 
     def sweeps(self, job: Job, *, base: CaseDocument | None = None) -> tuple[StudySweep, ...]:
-        """Return the sweeps that solve a job's states.
+        """Return the sweeps that solve a job's states, in the order in which they run.
+
+        Whether a solve converges depends on where it starts. A group's first state is therefore
+        reached along the study's first axis from its easiest point, in a sweep that solves
+        states of other jobs on its way.
 
         Parameters
         ----------
@@ -499,7 +514,7 @@ class Compiled:
         states = self.solved(job)
         document = self.base if base is None else base
         if job.at is None:
-            return self.listed_sweeps(states, job.name, base=document)
+            return self.near_sweeps(states, job.name, base=document)
         made: list[StudySweep] = []
         groups: dict[Hashable, list[State]] = {}
         samples: dict[int, list[State]] = {}
@@ -509,23 +524,100 @@ class Compiled:
             else:
                 groups.setdefault(self._outer_of(state), []).append(state)
         for held in groups.values():
+            approach = self._approach(held, job.at)
+            if len(approach) > 1:
+                parents = {near.id: far.id for far, near in pairwise(approach)}
+                name = f"{job.name}-{len(made)}"
+                made.append(self.listed_sweep(approach, name, base=document, parents=parents))
             made.append(self._grid(held, f"{job.name}-{len(made)}", document))
         for held in samples.values():
-            made.append(self._list(held, f"{job.name}-{len(made)}", document))
+            made.append(self.listed_sweep(held, f"{job.name}-{len(made)}", base=document))
         return tuple(made)
 
-    def listed_sweeps(
+    def _approach(self, held: Sequence[State], at: int) -> list[State]:
+        # The group's first state at each point of the first axis from the easiest to this one.
+        if not self.study.axes:
+            return []
+        inner = 0
+        for axis in self.study.axes[1:]:
+            inner = inner * len(axis.points()) + _nearest(axis.points())
+        first = min(held, key=lambda state: sum(not on for on in state.settings.values()))
+        off = [key for key, on in first.settings.items() if not on]
+        easiest = _nearest(self.study.axes[0].points())
+        step = 1 if at >= easiest else -1
+        found = [
+            self.at(place * self._slow + inner, off) for place in range(easiest, at + step, step)
+        ]
+        return [] if any(state.refused for state in found) else found
+
+    def near_sweeps(
         self, states: Sequence[State], name: str, *, base: CaseDocument | None = None
     ) -> tuple[StudySweep, ...]:
-        """Return sweeps over chosen states, those of one point of the axes one after another."""
+        """Return sweeps over a few chosen states, each started from the one nearest to it.
+
+        At each point of the axes that is the state with the most switches on, and that one
+        starts from its like at the point before.
+        """
         document = self.base if base is None else base
         groups: dict[Hashable, list[State]] = {}
-        for state in states:
+        for state in sorted(states, key=lambda each: each.point):
             groups.setdefault(self._outer_of(state), []).append(state)
-        return tuple(
-            self._lanes(held, f"{name}-{index}", document)
-            for index, held in enumerate(groups.values())
-        )
+        made: list[StudySweep] = []
+        for held in groups.values():
+            parents: dict[str, str] = {}
+            before: State | None = None
+            for _, here in groupby(held, key=lambda state: state.point):
+                first, *others = sorted(
+                    here, key=lambda state: sum(not on for on in state.settings.values())
+                )
+                parents |= {state.id: first.id for state in others}
+                if before is not None:
+                    parents[first.id] = before.id
+                before = first
+            made.append(
+                self.listed_sweep(held, f"{name}-{len(made)}", base=document, parents=parents)
+            )
+        return tuple(made)
+
+    def retry(
+        self,
+        refused: Iterable[State],
+        converged: Iterable[State],
+        tried: Collection[tuple[str, str | None]],
+        name: str,
+        *,
+        base: CaseDocument | None = None,
+    ) -> StudySweep | None:
+        """Return a sweep that solves refused states again, each from a solved one beside it.
+
+        The start is a state at the same point that differs in one switch; a state without one
+        that is untried is left out. None where no state is left.
+
+        Parameters
+        ----------
+        tried
+            The starts already tried, as pairs of ids: the state's, and its start's.
+        """
+        solved = sorted(converged, key=lambda state: sum(not on for on in state.settings.values()))
+        starts: dict[str, State] = {}
+        parents: dict[str, str] = {}
+        again: list[State] = []
+        for state in refused:
+            for start in solved:
+                if (
+                    start.point == state.point
+                    and self._outer_of(start) == self._outer_of(state)
+                    and sum(start.settings[key] != on for key, on in state.settings.items()) == 1
+                    and (state.id, start.id) not in tried
+                ):
+                    starts[start.id] = start
+                    parents[state.id] = start.id
+                    again.append(state)
+                    break
+        if not again:
+            return None
+        document = self.base if base is None else base
+        return self.listed_sweep([*starts.values(), *again], name, base=document, parents=parents)
 
     def _outer_of(self, state: State) -> Hashable:
         live = tuple((key, state.settings[key]) for key in self.study.keys if key in self._outer)
@@ -534,17 +626,26 @@ class Compiled:
     def _made(
         self, held: Sequence[State], name: str, base: CaseDocument, axes: Sequence[Axis]
     ) -> StudySweep:
-        moved = {path for axis in axes for path in axis.paths()} - {_ROOT}
+        moved = {path for axis in axes for path in axis.paths()}
         fixed = {path: value for path, value in held[0].assignments.items() if path not in moved}
         states = {_key(state.assignments): state for state in held}
         return StudySweep(name, substitute(base, fixed), tuple(axes), fixed, states)
 
-    def _list(self, held: Sequence[State], name: str, base: CaseDocument) -> StudySweep:
+    def listed_sweep(
+        self,
+        held: Sequence[State],
+        name: str,
+        *,
+        base: CaseDocument,
+        parents: Mapping[str, str] | None = None,
+    ) -> StudySweep:
+        """Return one sweep over some states, each from the start that ``parents`` names by id."""
+        # One axis of whole states. None starts from the one before it in the list.
         rooted = {_ROOT: value_at(base, _ROOT)}
         points = [{**rooted, **state.assignments} for state in held]
         axis = Axis(name="states", assignments=points)
         states = {_key(state.assignments): state for state in held}
-        return StudySweep(name, base, (axis,), {}, states)
+        return StudySweep(name, base, (axis,), {}, states, parents or {})
 
     def _grid(self, held: Sequence[State], name: str, base: CaseDocument) -> StudySweep:
         # The product of the study's other axes and of the switches that are free in the group.
@@ -577,35 +678,8 @@ class Compiled:
         ]
         if math.prod(len(axis.points()) for axis in axes) != len(held):
             # A state of the product is refused before a solve, so the rest are listed.
-            return self._list(held, name, base)
+            return self.listed_sweep(held, name, base=base)
         return self._made(held, name, base, axes)
-
-    def _lanes(self, held: Sequence[State], name: str, base: CaseDocument) -> StudySweep:
-        # Each lane goes from the full model outwards, so that a start is near what it starts.
-        held = sorted(held, key=lambda state: sum(not on for on in state.settings.values()))
-        places = dict.fromkeys(state.point for state in held)
-        first = held[0].point
-        rows = [_without(state, self.points[first]) for state in held if state.point == first]
-        expected = {_key({**self.points[at], **row}) for at in places for row in rows}
-        if expected != {_key(state.assignments) for state in held}:
-            return self._list(held, name, base)
-        rooted = {_ROOT: value_at(base, _ROOT)}
-        axes = [Axis(name="points", assignments=[{**rooted, **self.points[at]} for at in places])]
-        # A path that every row sets alike goes into the base case: on the axis it could cut the
-        # warm starts from one row to the next.
-        alike = {
-            path
-            for path, value in rows[0].items()
-            if all(path in row and row[path] == value for row in rows)
-        }
-        rows = [{path: row[path] for path in row if path not in alike} for row in rows]
-        if len(rows) > 1:
-            axes.append(Axis(name="states", assignments=rows))
-        return self._made(held, name, base, axes)
-
-
-def _without(state: State, point: Mapping[str, FieldValue]) -> dict[str, FieldValue]:
-    return {path: value for path, value in state.assignments.items() if path not in point}
 
 
 def _key(assignments: Mapping[str, FieldValue]) -> Hashable:
@@ -624,6 +698,14 @@ def _nearest(points: Sequence[Mapping[str, FieldValue]]) -> int:
     return min(range(len(values)), key=lambda index: abs(values[index]))
 
 
+def _has(resolved: ResolvedCase, *, paths: Sequence[str] = (), terms: Sequence[str] = ()) -> bool:
+    try:
+        switchable(resolved, paths=paths, terms=terms)
+    except UnknownNameError:
+        return False
+    return True
+
+
 class _Point:
     # The study at one point of its axes: which switches change something, and what they set.
     def __init__(self, study: Study, base: CaseDocument, beside: Path, index: int) -> None:
@@ -631,7 +713,10 @@ class _Point:
         self.laid = _points(study)[index]
         self.document = substitute(base, self.laid)
         resolved = resolve(self.document, base=beside)
-        self.equations = switchable(resolved, paths=study.paths, terms=study.terms)
+        # The model of one point may lack a switch that another's has, as along an axis of models.
+        paths = [path for path in study.paths if _has(resolved, paths=[path])]
+        terms = [name for name in study.terms if _has(resolved, terms=[name])]
+        self.equations = switchable(resolved, paths=paths, terms=terms)
         self.model = resolved.model
         self.listed = {term.name for term in resolved.declaration.kernel_terms}
         self.marks = {mark.id: mark for line in self.equations for mark in line.marks}

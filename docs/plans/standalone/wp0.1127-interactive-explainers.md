@@ -20,7 +20,7 @@ describes each page, and the program supplies the equations and names, so a new 
 code. Electric drift becomes a switch in the program, on by default. Diffusion is shown as fixed, with the reason.
 
 **Cost.** About four sessions, 17 to 32 agent hours and three of your touches: you start the computation, say when it
-has finished, and merge. The pages keep one pinned set of results, about 5 MB, and name the version that computed it.
+has finished, and merge. The pages keep one pinned set of results, about 12 MB, and name the version that computed it.
 The computation takes roughly two to seven hours of free machine time. A check of a few minutes at each phase's end says
 whether a new one is needed. No new dependency is added.
 
@@ -28,7 +28,7 @@ whether a new one is needed. No new dependency is added.
 against that. The pinned results may lag behind the program; the label and the check show it. About a third of the
 combinations fail a check, and the page says so. Every case file's own identity moves once, and no stored number does.
 
-**Your call.** Nothing is open. You delegated the remaining choices; the plan lists thirteen with their reasons, and you
+**Your call.** Nothing is open. You delegated the remaining choices; the plan lists fourteen with their reasons, and you
 can change any before the final merge.
 
 ## The request
@@ -113,6 +113,7 @@ and none is a ruling. The first option is the one chosen.
 | Q11 | What does the page do about a switch that is refused alone, as the mobility's salt factor is at −150 mV? | **It stays on `size_scale` 4, and the mesh check covers each switch turned off alone, so that the page can say where the default mesh solves a state that its own mesh refuses**; the pinned set on `size_scale` 2; log variables for the refused states alone | Found in item 5. The default mesh and `size_scale` 2 both solve that state, so its refusal comes from the mesh, and a page that showed the refusal alone would blame the model. The rule under *Open questions*, fixed before the solves on `size_scale` 2, keeps the coarser mesh. Log variables for some states would mix two discretisations on one page, up to 0.27% apart. It would change if item 14's schedule, or a run on the runner, showed that `size_scale` 2 keeps to half of the job's limit |
 | Q12 | What does the page say of the log variables that a state without the flow uses? | **An entry of `states:` holds a `why`, which stands beside the current of each state that it is laid over**; nothing; no log variables | Found in item 5. By the rule under *Open questions* they stay where the flow is off. They move the current by up to 0.27% there, and the flow itself by about 1%, so a reader who clicks the flow must be told that part of the change is the method's. The mesh check solves the flow off alone on the default mesh as well (Q11). It would change with a mesh or a version on which at least as many of those states solve without log variables |
 | Q13 | Does the page write a term that its base case has off and no switch of the study brings in, such as the dielectric force? | **No: it writes the terms in force in the base and those that a switch can bring in**; every term that the model could have | Found in item 9. The page would otherwise show the dielectric terms and the density's part of the continuity as crossed out for good, though no state on it ever has them. With every switch offered, the function writes them all, which VER-131 (a) holds. It would change if a study should also teach what a model leaves out |
+| Q14 | From where is a state solved, when its refusal can depend on the start? | **From the nearest solved state, the first of each group being reached along the study's first axis; a refused state is solved again from up to two other states beside it, and once more only where the refused value differs**; each state once, from its neighbour in the sweep; every state from a cold start | Found in item 13, by a rehearsal of the jobs' commands. From a cold start the full model at +150 mV is refused on both meshes, and from −150 mV both solve it, so a job of one voltage would have given a page without its full model. A rehearsal of 32 states refused 13. From another start 11 of them are refused again at the same value, to five figures, so it is the solution on that mesh that fails. One solves, and one has no solved state beside it. The index names each state's start, and the confirmation takes the same one. It would change if the retries took a job past its limit |
 
 ## Scope
 
@@ -350,6 +351,11 @@ Checked at `7c4298e`. Lines marked ◆ correct or add to the draft.
     × 10⁻⁴ between the membrane's faces) and 1.1 × 10⁻⁵ on the default mesh, below the two routes' tolerance.
     This is the wall corrections' quadrature, as in the routes' own difference: on VER-130 (c)'s pore, without
     corrections, it is 9 × 10⁻⁷ at `size_scale` 10 and 2 × 10⁻⁸ at 5.
+  - Found in item 13, over 13 voltages at 0.15 M on `size_scale` 4: the largest departure, at z = 0.57 nm, is 0.07 to
+    0.13 pA whatever the voltage. Relative to the largest species current it is 5.4 × 10⁻⁴ at −150 mV, 2.2 × 10⁻³ at +150
+    mV and 6.2 × 10⁻³ at +25 mV, so the two routes' 10⁻³ of that current is the wrong measure. The current is what is
+    left of terms of some 460 pA that nearly cancel, and the departure is at most 3 × 10⁻⁴ of the largest. The exporter
+    takes 10⁻³ of the largest term, as VER-130 (a) does its tolerance, and each profile states its departure.
 - **D4:** `sweep/run.py` `MemberResult` keeps a failure as text alone. `numerics/gates.py` `GateViolationError` holds
   `gate`, `quantity`, `value` and `location`, which `api/sweep.py` `_failed` drops. ◆ The two routes' refusal is another
   class, `post/qoi.py` `RouteDisagreementError`, which holds no number; `core/errors.py` gives every error the fields
@@ -571,9 +577,7 @@ nothing is as the base has it, or off where the base's value would need one that
 at the points of its first axis, so *Voltage and salt* names the salt first and gives four jobs of 13 states. A claim's
 samples are the states that differ most from the one it stands for and from each other, so that each switch left out is
 tried. Those samples, and any group with a refused state in it, start cold and side by side. A mesh check and a
-confirmation are chains from the full model outwards, one for each point of the axes, side by side: `numerics.stabilisation`,
-which no warm start crosses, is set to its own value on the axis of points. A mesh check of the first page is so 22 states
-in two chains and four alone.
+confirmation go from the full model outwards at each point of the axes, and from one point to the next (Q14).
 
 **The pinned case (items 11, 13 and 14).** A base describes how the pore is built, and no published state is solved from
 it directly. `validation/explainers.py` `pinned(base, mesh, pqr)` returns the case that is: the base without
@@ -647,10 +651,11 @@ As built (item 12), with what the draft left open:
    variables.
 4. **Every build of the documentation, in seconds.** `explainers.py check`, in `just docs-build` and CI's `docs` job,
    fails on an index that does not read strictly, or whose study file has changed since it was computed, since the page
-   would then describe other data. It also compares the solver's tree: a digest over git's ids of `data/corrections/`,
-   of every folder of `src/nanopnp/` except `gui`, `cli`, `plot` and `validation`, and of the exporter,
-   `src/nanopnp/validation/explainers.py`, and over the versions that `uv.lock` holds of `ngsolve`, `numpy`, `scipy` and
-   every package that they require. A tree id survives the regrouping of commits, which a commit id does not. A
+   would then describe other data. It also compares the solver's tree: a digest over the files of `data/corrections/`,
+   of every folder of `src/nanopnp/` except `gui`, `cli`, `plot` and `validation`, and of
+   `src/nanopnp/validation/explainer*.py`, and over the versions that `uv.lock` holds of `ngsolve`, `numpy`, `scipy` and
+   every package that they require. A digest over bytes survives the regrouping of commits, which a commit id does not,
+   and shows an edit that is not committed yet. A
    difference is a notice, "not confirmed since `vX.Y.0`", and never a failure, and so is a study that has no index yet.
    The notice only informs: no step waits for it, and its absence skips none. `.gitattributes` gives
    `docs/explainers/**` LF endings, because the study's digest is taken over its bytes.
@@ -665,6 +670,14 @@ As built (item 12), with what the draft left open:
    1 on the close's own branch, so the release carries the new index. Otherwise the index records the version it was
    confirmed against, and the page's label reads "Computed with `v0.10.0`, checked against `v0.11.0`". A refresh in
    between, after a correction to the physics for example, needs only the author's word.
+
+As built (items 13 and 14): the script's commands are `prepare`, `get`, `plan`, `run`, `export`, `take`, `fetch`, `check`
+and `confirm`. A run's parts and the record of its pinned files stand in the release under the run's number, beside the
+files that are named by their digests, and `.github/scripts/explainer-upload.sh` leaves alone a file of a digest that is
+there. The release's tag stands on `main`, whose commits a workflow's token may tag. `generate.py` writes the colours
+to `docs/_generated/explainers/palette.css` as `--np-<name>` under Material's two colour schemes, and KaTeX and the
+fonts into `katex/` and `fonts/` beside it; `fetch` puts the maps into `maps/`. A trial's maps are in no release, so
+`fetch` says so and goes on.
 
 **How the first pinned set is computed**, within RUL-0.1127-11 and RUL-0.1127-14, which the delegation does not lift. No
 session starts it.
@@ -769,7 +782,7 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   `RouteDisagreementError`, the exporter with its five fields and the index, the amended §5.3.4 and VER-46 (D4, D7,
   D14); done when `tests/tier1/validation/test_explainers.py`, `tests/tier1/sweep/test_sweep_cli.py` and
   `tests/tier1/sweep/test_study.py` pass. **Executor:** main
-- [ ] 13. `docs/scripts/explainers.py` (`prepare`, `plan`, `run`, `export`, `fetch`, `check`, `confirm`), what
+- [x] 13. `docs/scripts/explainers.py` (`prepare`, `get`, `plan`, `run`, `export`, `take`, `fetch`, `check`, `confirm`), what
   `generate.py` copies, the recipes `explainer-data` and `explainer-confirm`, `just docs-build`, `.readthedocs.yaml`,
   `.gitattributes`, the step in `ci.yml`'s `docs` job and the amended NOTE of §2.6 (D5, D6, D15); done when
   `tests/tier1/validation/test_explainers.py` and `uv run just docs` pass. **Executor:** main
@@ -900,6 +913,11 @@ in *Measured in the trial*.
   > clicks.
 - **The salts of Q5 and the second page's label (Q9).** All four salts solve at ±150 mV, so none is replaced. The default
   mesh moves the full model by at most 0.11% at 1 M and 0.09% at 0.15 M, so Q9 stands as it is.
+
+**Rehearsed in items 13 and 14,** on this machine with two or three workers, all of it thrown away: `prepare` (71 s; the
+base's mesh has the bytes of the trial's), the 13 states of *Voltage and salt* at 0.15 M (all solved, 146 s of solver
+time) with their export (42 s), the first page's claim (all 20 of its states solve, in 57 iterations at −150 mV
+and 44 at +150 mV; the samples at −150 mV agree with the states they equal to 4.5 × 10⁻¹⁵ of the full model), and 32 states of four switches with their retries.
 
 **Not known yet:** whether the default mesh solves the mobility's wall factor off alone, the job's time on a hosted
 runner, and how much a change of machine alone moves a current on the pinned mesh, which item 23 measures before

@@ -15,7 +15,7 @@ import yaml
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.core.errors import InvalidValueError, NanopnpError
-from nanopnp.io.case import CASE_SCHEMA, CaseValidationError
+from nanopnp.io.case import CASE_SCHEMA, CaseDocument, CaseValidationError
 from nanopnp.io.case_paths import value_at
 from nanopnp.io.store import Store
 from nanopnp.numerics.gates import GateViolationError
@@ -25,13 +25,17 @@ from nanopnp.post.export import fields_of
 from nanopnp.post.fields import field_at
 from nanopnp.post.qoi import RouteAgreement
 from nanopnp.sweep.plan import build_plan
-from nanopnp.sweep.run import MemberResult, member_from_row
+from nanopnp.sweep.run import member_from_row
 from nanopnp.validation.explainer_export import (
+    RETRIES,
+    Ended,
     Prepared,
     computed_now,
+    confirmation,
     exported,
     joined,
     prepared,
+    recorded,
     results_of,
     solved,
 )
@@ -180,7 +184,7 @@ def test_ver132_the_sweeps_solve_each_planned_state_once_and_as_it_is_written(
 ) -> None:
     found = _compiled(tmp_path)
     for job in found.jobs():
-        solved: list[str] = []
+        planned: list[str] = []
         for sweep in found.sweeps(job):
             plan = build_plan(
                 sweep.document(tmp_path / "small.case.yaml", 1), base=sweep.base, check_meshes=False
@@ -193,8 +197,10 @@ def test_ver132_the_sweeps_solve_each_planned_state_once_and_as_it_is_written(
                 # The model that is solved has the terms of the state, and no others.
                 names = {term.name for term in case.declaration.kernel_terms}
                 assert (ADVECTION in names) is (ADVECTION not in _off(state))
-                solved.append(state.id)
-        assert sorted(solved) == sorted(state.id for state in found.solved(job))
+                if job.mesh_check or not sweep.parents:
+                    planned.append(state.id)
+        # An approach solves a state on the way to a group's first one, so it is left out here.
+        assert sorted(planned) == sorted(state.id for state in found.solved(job))
     assert [job.name for job in found.jobs()] == ["small-0", "small-1", "small-mesh-check"]
 
 
@@ -247,7 +253,7 @@ def test_ver132_the_pinned_case_holds_no_key_that_makes_a_mesh(tmp_path: Path) -
         pinned(charged_base, tmp_path / "pore.msh")
 
 
-Outcomes = list[tuple[State, MemberResult]]
+Outcomes = list[Ended]
 
 
 @dataclass(frozen=True)
@@ -267,7 +273,7 @@ class Made:
     def store(self) -> Store:
         return self.session.store
 
-    def export(self, folder: Path, outcomes: Sequence[tuple[State, MemberResult]]) -> Path:
+    def export(self, folder: Path, outcomes: Sequence[Ended]) -> Path:
         return exported(
             self.compiled,
             self.compiled.jobs()[0],
@@ -291,7 +297,9 @@ def made(tmp_path_factory: pytest.TempPathFactory) -> Made:
     parts: list[Part] = []
     for job in found.jobs():
         case = files.case(found.base, job)
-        done = solved(found.sweeps(job, base=case), folder / "runs", session=session)
+        done = solved(
+            found, found.sweeps(job, base=case), folder / "runs", base=case, session=session
+        )
         outcomes[job.name] = done
         parts.append(
             read_part(
@@ -337,7 +345,7 @@ def test_ver132_each_map_read_back_is_the_field_of_its_own_state(made: Made) -> 
         state.id: member
         for job in made.compiled.jobs()
         if not job.mesh_check
-        for state, member in made.outcomes[job.name]
+        for state, member, _ in made.outcomes[job.name]
     }
     for state in index.states:
         run = reopen(str(members[state.id].directory), store=made.store)
@@ -370,6 +378,19 @@ def test_ver132_each_map_read_back_is_the_field_of_its_own_state(made: Made) -> 
             assert total == pytest.approx(state.currents_A[species], abs=1e-5 * largest)
 
 
+# VER-132 (a)
+def test_ver132_an_export_reads_each_state_from_the_files_of_its_own_sweep(made: Made) -> None:
+    # The job exports in a step of its own, from what the solves left on disk.
+    job = made.compiled.jobs()[0]
+    case = made.prepared.case(made.compiled.base, job)
+    found = recorded(
+        made.compiled, made.compiled.sweeps(job, base=case), made.folder / "runs", base=case
+    )
+    assert [(state.id, member.solution) for state, member, _ in found] == [
+        (state.id, member.solution) for state, member, _ in made.outcomes[job.name]
+    ]
+
+
 # VER-132 (c)
 def test_ver132_every_combination_reads_the_numbers_of_its_own_state(made: Made) -> None:
     index = made.index
@@ -393,8 +414,8 @@ def test_ver132_a_sample_that_contradicts_its_claim_stops_the_export(
 ) -> None:
     outcomes = list(made.outcomes["small-0"])
     driven = made.compiled.at(0)
-    current = next(member for state, member in outcomes if state.id == driven.id)
-    changed = [(state, current if state.sample else member) for state, member in outcomes]
+    current = next(each.member for each in outcomes if each.state.id == driven.id)
+    changed = [each._replace(member=current) if each.state.sample else each for each in outcomes]
     with pytest.raises(ExplainerDataError, match="contradicts it"):
         made.export(tmp_path, changed)
 
@@ -407,18 +428,22 @@ def _forced(made: Made, error: NanopnpError, monkeypatch: pytest.MonkeyPatch) ->
     job = made.compiled.jobs()[0]
     state = made.compiled.at(0, [ADVECTION])
     case = made.prepared.case(made.compiled.base, job)
-    sweeps = made.compiled.listed_sweeps([state], "forced", base=case)
+    sweeps = made.compiled.near_sweeps([state], "forced", base=case)
     with monkeypatch.context() as patched:
         patched.setattr(Session, "_walk", walk)
-        ((found, member),) = solved(
-            sweeps, made.folder / type(error).__name__, session=made.session
+        ((found, member, _),) = solved(
+            made.compiled,
+            sweeps,
+            made.folder / type(error).__name__,
+            base=case,
+            session=made.session,
         )
     assert found.id == state.id
     # The record that a worker returns and a dataset keeps holds the refusal too.
     member = member_from_row(json.loads(json.dumps(member.row())))
     return [
-        (each, member if each.id == state.id else before)
-        for each, before in made.outcomes["small-0"]
+        each._replace(member=member) if each.state.id == state.id else each
+        for each in made.outcomes["small-0"]
     ]
 
 
@@ -438,6 +463,92 @@ def test_ver132_a_state_that_a_gate_refuses_comes_back_with_the_gate_and_the_pla
     held = next(each for each in index.states if each.id == state.id)
     # It has no number and no map, so a page has nothing of another state to show.
     assert (held.status, held.map, held.current_A, held.terms_A) == ("refused", None, None, {})
+
+
+# VER-132 (a), QR-12
+@pytest.mark.parametrize(
+    ("starts_that_fail", "values", "tries"),
+    # A path that fails has a value of its own; a solution that fails has the same from each start.
+    [(1, (-1.0,), 2), (2, (-1.0, -2.0), 3), (3, (-1.0, -2.0, -3.0), 3), (3, (-1.0,) * 3, 2)],
+)
+def test_ver132_a_state_is_refused_only_where_no_start_beside_it_reaches_a_solution(
+    made: Made,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    starts_that_fail: int,
+    values: tuple[float, ...],
+    tries: int,
+) -> None:
+    job = made.compiled.jobs()[1]
+    state = made.compiled.at(1, [PERMITTIVITY, ADVECTION])
+    walk, starts = Session._walk, []
+
+    def failing(session: Session, document: CaseDocument, **given: Any) -> object:  # noqa: ANN401
+        resolved = resolve(document)
+        terms = {term.name for term in resolved.declaration.kernel_terms}
+        corrections = document.electrolyte.corrections
+        if (
+            document.physics.flow
+            and document.physics.migration
+            and ADVECTION not in terms
+            and corrections.viscosity.concentration
+            and not corrections.permittivity.concentration
+        ):
+            warm = given["arguments"]["solve"]["warm_start"]
+            starts.append(None if warm is None else warm.hash)
+            if len(starts) <= starts_that_fail:
+                raise GateViolationError("concentration positivity", "Cl-", values[len(starts) - 1])
+        return walk(session, document, **given)
+
+    case = made.prepared.case(made.compiled.base, job)
+    grid = [
+        each
+        for each in made.compiled.sweeps(job, base=case)
+        if not each.parents and state in each.states.values()
+    ]
+    with monkeypatch.context() as patched:
+        patched.setattr(Session, "_walk", failing)
+        found = {
+            each.id: member
+            for each, member, _ in solved(
+                made.compiled, grid, tmp_path / "runs", base=case, session=made.session
+            )
+        }
+    # Each try is from another solution than the ones before it.
+    assert len(starts) == tries <= RETRIES + 1
+    assert len(set(starts)) == len(starts)
+    assert None not in starts
+    member = found[state.id]
+    if starts_that_fail <= RETRIES:
+        assert member.status == "ok"
+        expected = {each.state.id: each.member for each in made.outcomes["small-1"]}[state.id]
+        assert member.quantities is not None
+        assert expected.quantities is not None
+        assert member.quantities["current_A"] == pytest.approx(
+            expected.quantities["current_A"], rel=1e-6
+        )
+    else:
+        assert member.refusal is not None
+        assert member.refusal["value"] == -1.0
+    assert all(each.status == "ok" for key, each in found.items() if key != state.id)
+
+
+# VER-132 (a), FR-17
+def test_ver132_a_groups_first_state_is_reached_from_the_easiest_point_of_its_axis(
+    tmp_path: Path,
+) -> None:
+    values = [-0.15, -0.05, 0.1, 0.2]
+    found = _compiled(tmp_path, axes=[{"path": BIAS, "values": values}])
+    job = found.jobs()[0]
+    approach = [sweep for sweep in found.sweeps(job) if sweep.parents]
+    # With the flow, without it, and without migration.
+    assert len(approach) == 3
+    for sweep in approach:
+        states = {state.id: state for state in sweep.states.values()}
+        ((last, first),) = sweep.parents.items()
+        assert states[last].point == 0
+        assert states[first].point == 1
+        assert states[last].settings == states[first].settings
 
 
 # VER-132 (d)
@@ -475,7 +586,7 @@ def test_ver132_a_mesh_check_on_the_mesh_that_it_checks_is_refused(
 
     check = made.compiled.jobs()[-1]
     presets = {state.id for state in made.compiled.solved(check)}
-    coarse = [each for each in made.outcomes["small-0"] if each[0].id in presets]
+    coarse = [each for each in made.outcomes["small-0"] if each.state.id in presets]
     with pytest.raises(ExplainerDataError, match="mesh of the states it checks"):
         exported(
             made.compiled,
@@ -610,9 +721,10 @@ def test_ver132_the_confirmation_is_silent_on_the_same_tree_and_names_what_chang
     # Two presets and each of five switches off, at two voltages.
     outcomes = [
         each
-        for job in ("small-0", "small-1")
-        for each in made.outcomes[job]
-        if each[0].id in chosen
+        for job in made.compiled.jobs()[:2]
+        for each in made.outcomes[job.name]
+        # The second job solves states of the first on its way.
+        if each.state.id in chosen and each.state.point == job.at
     ]
     assert len(outcomes) == len(chosen) == 2 * 7
     results = results_of(outcomes, store=made.store)
@@ -639,6 +751,26 @@ def test_ver132_the_confirmation_is_silent_on_the_same_tree_and_names_what_chang
     assert leaf in line
 
 
+# VER-132 (g), RUL-0.1127-14
+def test_ver132_the_confirmation_solves_its_states_though_no_notice_stands(
+    made: Made, tmp_path: Path
+) -> None:
+    study = made.compiled.study
+    assert checked(study, made.folder / "small.json", REPOSITORY) == ([], [])
+    found = confirmation(
+        made.index,
+        made.compiled,
+        made.prepared,
+        tmp_path / "sweeps",
+        session=Session(Store(tmp_path / "store")),
+        workers=1,
+    )
+    assert found.changes == []
+    assert found.states == 2 * 7
+    # Its store was empty, so each state was solved here and not read back.
+    assert found.seconds > 0.0
+
+
 # VER-132 (a), QR-13
 def test_ver132_a_registered_term_is_exported_with_no_change_of_code(
     made: Made, tmp_path: Path
@@ -655,7 +787,13 @@ def test_ver132_a_registered_term_is_exported_with_no_change_of_code(
         parts = []
         for job in found.jobs():
             case = files.case(found.base, job)
-            done = solved(found.sweeps(job, base=case), tmp_path / "runs", session=made.session)
+            done = solved(
+                found,
+                found.sweeps(job, base=case),
+                tmp_path / "runs",
+                base=case,
+                session=made.session,
+            )
             computed = computed_now(study, REPOSITORY, date="2026-12-28")
             parts.append(
                 read_part(

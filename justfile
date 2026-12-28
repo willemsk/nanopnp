@@ -66,9 +66,23 @@ docs-build $UV_NO_SYNC="1":
     uv run docs/scripts/brand.py --check
     uv run docs/scripts/figures.py --check
     uv run docs/scripts/generate.py
+    uv run docs/scripts/explainers.py check
     uv run .claude/scripts/links.py
     uv run .claude/scripts/user_docs_lint.py
     uv run mkdocs build --strict -f mkdocs.generated.yml
+
+# <run> is the number after /actions/runs/ in the address of the workflow's run, which a person starts by
+# hand (.github/workflows/trial-fixture.yml, `explainers`). It writes docs/explainers/<name>.json, to commit,
+# and prints each state whose current moved by more than 1% or whose status changed
+# Take the results of a run into the explainers' indexes
+explainer-data run:
+    uv run docs/scripts/explainers.py take "$1"
+
+# The pinned files come from the release `explainer-data`. It solves about 60 states, 30 of them to compare and
+# the rest on the way to those, in about ten minutes on four cores; `--record` writes the version into the indexes
+# Solve a few states of each explainer again, and say whether its data need a new computation
+explainer-confirm *args:
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run docs/scripts/explainers.py confirm "$@"
 
 # Build the workbench's front end into src/nanopnp/gui/workbench/static/ with Node 22.12 or later, then
 # the example plugin and its wheel, which VER-101 loads, and Comment Mode, the development plugin, and its
