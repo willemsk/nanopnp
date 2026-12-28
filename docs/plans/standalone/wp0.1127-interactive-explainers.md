@@ -1,6 +1,6 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: delivered, 28 December 2026.**
+**Status: delivered, 28 December 2026; merged as `v0.10.0-alpha.1`.**
 
 The documentation gains *Explore*: *The equations at work*, whose reader switches eleven parts of the model at two
 voltages, and *Voltage and salt*, with 52 states. Both read one pinned set of real solves of ClyA. It discharges VER-130
@@ -13,8 +13,20 @@ phase's close runs `uv run just explainer-confirm`. A computed number stands onl
 
 Evidence: *Measured in the computation* below, the [reviews](../../code_reviews/wp0.1127-5.md) of each part, and the
 [note on the data's life](../../../knowledge/07-software-stack/the-life-of-the-explainers-data.md). Open:
-[REV-0.1127-1](../../project/review/REV-0.1127-1.md) and [REV-0.1127-2](../../project/review/REV-0.1127-2.md). Next:
-`/np-ship wp 0.1127`, and the author's merge.
+[REV-0.1127-1](../../project/review/REV-0.1127-1.md), [REV-0.1127-2](../../project/review/REV-0.1127-2.md) and
+[REV-0.1127-3](../../project/review/REV-0.1127-3.md), a false flow of the water at 0 mV in the solver's older code.
+
+Follow-up chores, each for the author to start: fold the explainers' axis rules into the general figure style, and merge
+the two Python copies of the rule that opens an axis
+(`/np-chore fold the explainers' axis rules into the figure style`); add to `.claude/rules/user-docs.md` that the
+reference software is named only where a reader needs it, and that headings are plain
+(`/np-chore fold round 3's two rules into the user-docs rules`); and move the membrane of panel a of
+`axisymmetric-domain`, drawn 3 nm too high on the pore.
+
+**Outcome of the cost.** Against the 17 to 32 agent hours planned, read from the branch's log before the last commit of the
+records:
+`Measured (claude/admiring-brown-mpzsds-part5): 3 sessions, 42 sub-agents, 12.7 agent hours, 18 touches;
+claude-haiku-5-5 0.01 M out, 1 M cached, claude-opus-5-6 2.49 M out, 395 M cached, claude-sonnet-5-6 0.31 M out, 48 M cached`
 
 **How it was planned.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
@@ -23,7 +35,7 @@ same reason, applied the twelve findings of its [review](../../code_reviews/wp0.
 WP8.18's composed models, WP8.24's section currents and the figure style of [figures.md](../../design/figures.md).
 
 This plan has no phase plan above it: the author's request and rulings set its scope
-([RUL-0.1127-1 to RUL-0.1127-25](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
+([RUL-0.1127-1 to RUL-0.1127-26](../../../specification/history/wp0.1127-interactive-explainers.md)). `SPECIFICATION.md`
 governs; every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
 ## In brief
@@ -33,7 +45,7 @@ term or a correction factor to switch it off or on, and the current, each flux's
 and water follow from real solves of ClyA. The second moves the voltage and the salt. A new term or model needs no new
 page code. Electric drift becomes a switch in the program, on by default. Diffusion is shown as fixed, with the reason.
 
-**Cost.** Two sessions and 8.3 agent hours before the last stretch and its review, against the 17 to 32 planned. The
+**Cost.** About 12.7 agent hours in all, against the 17 to 32 planned. The
 computation took 68 minutes on free machines, 2.9 hours of machine time, and gave 6.5 MB of maps. A check at each phase's
 end, of some eight minutes, says whether a new one is needed.
 
@@ -42,8 +54,9 @@ against that, and the finer mesh moves no checked current by as much as 0.1%. Th
 program; the label shows it. About one combination in fifty fails a check, and the page says so; no single click does.
 Every case file's own identity moves once, and no stored number does.
 
-**Your call.** None beyond the merge. Your answers of 28 December are built, and you can change the plan's other choices
-until then.
+**Your call.** Nothing is waiting. Your answers of 28 December are built. One fault was found in the older solver: at no
+voltage it lets the water creep near the charged wall, where it should stand still. It is recorded, with a short experiment
+recommended before anyone reads such speeds as results.
 
 ## The request
 
@@ -1127,7 +1140,9 @@ As built after the screen review of the real pages ([outcomes](../../design/expl
   one of the two by the page's width. A new page embeds four pictures in place of two.
 - **Water without a voltage** still moves at up to 2.7 mm/s beside the wall in the data at 0 mV. The arrows leave such
   speeds out, and the colours show them. Whether that is the solver's error or the model's own circulation, from salt
-  factors that differ between diffusivity and mobility, was not looked into.
+  factors that differ between diffusivity and mobility, was not looked into then. It has been since, in part: the classical
+  model has such a flow too, where the water must be at rest
+  ([REV-0.1127-3](../../project/review/REV-0.1127-3.md)).
 
 Decided under the delegation, all clear: a sentence in place of a radial axis; a tick in the lower half of the speed's
 bar; dashed zero lines; the share of the page's speed below which no arrow is drawn, from the data at 0 mV; and one

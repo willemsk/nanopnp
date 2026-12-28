@@ -35,12 +35,8 @@ export function regular(from, to, fits, spacing = 0) {
     return times >= 1 - 1e-9 && Math.abs(times - Math.round(times)) < 1e-9;
   };
   for (const step of [...(spacing > 0 ? steps.filter(lands) : []), ...steps]) {
-    const first = Math.ceil(from / step - 1e-9);
-    const last = Math.floor(to / step + 1e-9);
-    if (last - first < 1) continue;
-    // The sum rids a zero of its sign.
-    const values = Array.from({ length: last - first + 1 }, (_, at) => tidy((first + at) * step) + 0);
-    if (fits(values)) return values;
+    const values = multiples(from, to, step);
+    if (values.length > 1 && fits(values)) return values;
   }
   return [from, to];
 }
@@ -75,17 +71,20 @@ export function clear(labels, size) {
 function multiples(from, to, step) {
   const first = Math.ceil(from / step - 1e-9);
   const last = Math.floor(to / step + 1e-9);
+  // The sum rids a zero of its sign.
   return Array.from({ length: last - first + 1 }, (_, at) => tidy((first + at) * step) + 0);
 }
 
-/** The divisions of a step into round parts: quarters before fifths, and halves last. @param {number} step */
-function divisions(step) {
-  const round = (/** @type {number} */ value) => {
-    const mantissa = value / 10 ** Math.floor(Math.log10(value) + 1e-9);
-    return ROUND.some((each) => Math.abs(each - mantissa) < 1e-9);
-  };
-  return [4, 5, 2].map((parts) => tidy(step / parts)).filter(round);
+/** Whether a value is zero or, of either sign, one that a step is made of times a power of ten. @param {number} value */
+export function plain(value) {
+  const size = tidy(Math.abs(value));
+  if (size === 0) return true;
+  const mantissa = size / 10 ** Math.floor(Math.log10(size));
+  return ROUND.some((each) => Math.abs(mantissa - each) < 1e-9 * each);
 }
+
+/** The divisions of a step into round parts: quarters before fifths, and halves last. @param {number} step */
+const divisions = (step) => [4, 5, 2].map((parts) => tidy(step / parts)).filter(plain);
 
 /**
  * An axis whose range is the page's to choose, over `length` pixels and for values from `low` to `high`. Its labels

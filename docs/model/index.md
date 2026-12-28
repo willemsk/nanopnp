@@ -26,8 +26,8 @@ Classical PNP-NS treats ions as points in a uniform solvent; ePNP-NS gives them 
     ---
 
     Verified scientific and technical background: electrokinetics theory, nanopore biology, ClyA
-    geometry and fixed charge, FEM discretisation notes, the settings of the reference model, and documented
-    literature errata.
+    geometry and fixed charge, FEM discretisation notes, the settings of the reference model, and
+    documented literature errata.
 
     [:octicons-arrow-right-24: Browse knowledge base](../_generated/model/knowledge/index.md)
 

@@ -59,13 +59,17 @@ def multiples(low: float, high: float, step: float) -> list[float]:
     return [float(f"{at * step:.12g}") + 0.0 for at in range(first, last + 1)]
 
 
+def is_round(value: float) -> bool:
+    """Return whether a value of either sign is zero or a round step times a power of ten."""
+    size = float(f"{abs(value):.12g}")
+    if size == 0:
+        return True
+    mantissa = size / 10.0 ** math.floor(math.log10(size))
+    return any(math.isclose(mantissa, each, rel_tol=1e-9) for each in ROUND)
+
+
 def divisions(step: float) -> list[float]:
     """Return the divisions of a step into round parts: quarters before fifths, and halves last."""
-
-    def is_round(value: float) -> bool:
-        mantissa = value / 10 ** math.floor(math.log10(value) + 1e-9)
-        return any(abs(each - mantissa) < 1e-9 for each in ROUND)
-
     return [step / parts for parts in (4, 5, 2) if is_round(step / parts)]
 
 
@@ -75,8 +79,10 @@ def _opened(
     """Return the ends of an axis of this code's choosing, its round values and its divisions.
 
     The ends are those multiples of a division of the step between the round values that leave the
-    least room empty about the data, from ``low`` to ``high``.
+    least room empty about the data, from ``low`` to ``high``. Where every current is
+    zero, the axis goes from 0 to 1, as on the pages.
     """
+    high = high if high > low else low + 1.0
     values = regular(low, high, most)
     step = values[1] - values[0]
     part = next(
@@ -126,7 +132,7 @@ def _ticked(ax: Axes, p: Palette) -> None:
 def _change(ax: Axes, held: Table, column: int, p: Palette) -> None:
     values = [picoamperes(row[column]) for row in held.cells]
     known = [each for each in values if each is not None]
-    low, high = min(0.0, *known), max(0.0, *known)
+    low, high = min([0.0, *known]), max([0.0, *known])
     wide_pt = ax.get_position().width * ax.figure.get_figwidth() * 72
     limits, round_values, parts = _opened(low, high, wide_pt, 4)
     margin = 0.02 * (limits[1] - limits[0])
@@ -222,7 +228,7 @@ def _curves(held: Table, p: Palette, *, narrow: bool = False) -> Figure:
     ax = fig.add_axes((0.18, 0.17, 0.64, 0.7) if narrow else (0.2, 0.17, 0.58, 0.71))
     cells = [[picoamperes(each) for each in row] for row in held.cells]
     known = [each for row in cells for each in row if each is not None]
-    low, high = min(0.0, *known), max(0.0, *known)
+    low, high = min([0.0, *known]), max([0.0, *known])
     box = ax.get_position()
     wide_pt, high_pt = box.width * fig.get_figwidth() * 72, box.height * fig.get_figheight() * 72
     limits, amps, parts = _opened(low, high, high_pt, 6)
@@ -245,6 +251,9 @@ def _curves(held: Table, p: Palette, *, narrow: bool = False) -> Figure:
             continue
         ax.plot(*zip(*points, strict=True), "-o", color=p.ink, ms=3.0, lw=1.2, clip_on=False)
         ends.append((points[-1][1], name))
+    if not ends:
+        middle = ((places[0] + places[-1]) / 2, (low + high) / 2)
+        label(ax, middle, "no result", p.flag, offset_pt=(5, 0), size=NOTE)
     # Two lines that end close together have their names moved apart.
     apart = 13.0 / 72.0 / (fig.get_figheight() * ax.get_position().height) * (high - low)
     below = float("-inf")

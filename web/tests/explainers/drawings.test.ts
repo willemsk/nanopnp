@@ -639,7 +639,12 @@ test.each([1440, 390])(
     await expect.poll(() => steps(ticks(curve, "x"))).toEqual([wide > 1000 ? 25 : 50]);
     expect(ticks(curve, "solved")).toEqual(volts.map((each) => Math.round(each * 1e3)));
     expect(ticks(curve, "x")[0]).toBe(-150);
-    expect(steps(ticks(curve, "y"))).toEqual([500]);
+    expect(ticks(curve, "y")).toEqual([-1000, -500, 0, 500, 1000]);
+    // The current's axis ends on a division past the least and the greatest current, the voltage's on its set points.
+    expect(ticks(curve, "end")).toEqual([-1300, 1200]);
+    // The present state's own value stands at each axis.
+    const chosen = Array.from(curve.querySelectorAll("text.np-x-chosen"), (each) => each.textContent);
+    expect(chosen).toEqual(["\u221225", "\u221231.6", "0.15\u00a0M"]);
     // No current and no voltage.
     expect(curve.querySelectorAll(".np-x-zero").length).toBe(2);
     const frame = curve.getBoundingClientRect();
@@ -664,6 +669,7 @@ test.each([1440, 390])(
     expect(stops.length).toBe(13);
     const named = stops.filter(Boolean).map((each) => Number(each.replace("\u2212", "-")));
     expect(steps(named)).toEqual([50]);
+    expect([named[0], named[named.length - 1]]).toEqual([-150, 150]);
     expect(apart(boxes(found, ".np-x-stops > span"))).toBe(true);
     expect(moved(found, ".np-x-stops > span")).toEqual([]);
   },
@@ -683,6 +689,18 @@ test("the maps' scale and colour bars have regular ticks, drawn as the axis is, 
   expect(ticks(scale, "z").length).toBeGreaterThan(2);
   const own = line(scale.querySelector(".np-x-spine") as Element);
   for (const each of scale.querySelectorAll(".np-x-tick")) expect(line(each)).toEqual(own);
+  // Each axis has a tick at both its ends, and the distances run from the pore's axis to both sides.
+  const { step_nm, r_nm, z_nm } = index.grid;
+  const reach = r_nm[0] + (r_nm[1] - 1) * step_nm;
+  const ends = (values: number[]) => [Math.min(...values), Math.max(...values)];
+  expect(ends(ticks(scale, "z"))).toEqual([z_nm[0], expect.closeTo(z_nm[0] + (z_nm[1] - 1) * step_nm)]);
+  const radii = Array.from(found.querySelectorAll(".np-x-radius"));
+  expect(radii.length).toBe(found.querySelectorAll(".np-x-map").length);
+  for (const each of radii) {
+    expect(ends(ticks(each, "r"))).toEqual([expect.closeTo(-reach), expect.closeTo(reach)]);
+    for (const tick of each.querySelectorAll(".np-x-tick")) expect(line(tick)).toEqual(own);
+    expect(apart(boxes(each, "text"))).toBe(true);
+  }
   const bars = Array.from(found.querySelectorAll(".np-x-key"));
   // The two parts of the velocity share one.
   expect(bars.length).toBe(index.quantities.length - 1);

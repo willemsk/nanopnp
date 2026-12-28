@@ -577,7 +577,10 @@ def test_ver132_a_study_with_switches_has_a_panel_for_each_of_up_to_six_points(
         pages.drawable(at(7))
     state = load_index(RECORDED / "small.json").states[0]
     for count, narrow in itertools.product((1, 2, 5, 6), (False, True)):
-        currents = [[(100 * n + row) * 1e-12 for n in range(count)] for row in (1, 2)]
+        # The last of six points has no solved state.
+        currents = [
+            [(100 * n + row) * 1e-12 if n < 5 else None for n in range(count)] for row in (1, 2)
+        ]
         held = pages.Table(
             "Model",
             tuple(f"point {n}" for n in range(count)),
@@ -592,9 +595,8 @@ def test_ver132_a_study_with_switches_has_a_panel_for_each_of_up_to_six_points(
         for n, ax in enumerate(figure.axes):
             said = {text.get_text() for text in ax.texts}
             # The names stand at the left of each row of panels, and in no other place.
-            assert said == {f"{100 * n + 1}.0", f"{100 * n + 2}.0"} | (
-                set(held.rows) if narrow or n % 2 == 0 else set()
-            )
+            own = {f"{100 * n + 1}.0", f"{100 * n + 2}.0"} if n < 5 else {"no result"}
+            assert said == own | (set(held.rows) if narrow or n % 2 == 0 else set())
         titles = [text.get_text() for text in figure.texts]
         assert titles[::2] == list("abcdef"[:count])
         assert titles[1::2] == [f"current at point {n}" for n in range(count)]

@@ -51,11 +51,12 @@ browser and require neither Python nor an installation.
 </p>
 
 The ions, the electric potential and the flow of the water in ClyA, at each voltage of a sweep in
-0.15 M NaCl. The figure rests at each solved voltage and interpolates between them. The voltage is applied to the trans side, below the membrane, and the cis side above it
-is grounded. A negative current means that positive charge flows towards the trans side.
+0.15 M NaCl. The figure rests at each solved voltage and interpolates between them. The voltage is
+applied to the trans side, below the membrane, and the cis side above it is grounded. A negative
+current means that positive charge flows towards the trans side.
 **Illustration, not a prediction.** The equations were solved on a coarse mesh, once for each voltage
-at which the figure rests. [Voltage and salt](https://nanopnp.readthedocs.io/en/latest/explore/voltage-and-salt/)
-states the size of the mesh and its effect on the current.
+at which the figure rests.
+[Voltage and salt](https://nanopnp.readthedocs.io/en/latest/explore/voltage-and-salt/) states the size of the mesh and its effect on the current.
 
 <table>
   <tr>
