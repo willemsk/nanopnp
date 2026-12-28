@@ -14,6 +14,7 @@ from nanopnp.io.case import CASE_SCHEMA
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.physics.coupled import applies_force
 from nanopnp.physics.equations import Mark, SwitchableEquation, switchable
+from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.registry import TERMS, controls, declaration
 from nanopnp.physics.terms import CORRECTED, EPNP_NS_TERMS, WITHOUT_FLOW, Term, written
 from nanopnp.pipeline.case import loads_case, resolve
@@ -127,6 +128,15 @@ def _folded(text: str, driver: str = "average") -> str:
     return text
 
 
+def _switched(note: str) -> str:
+    # The note that `written` gives of the forces in force, as it reads where they switch.
+    found = re.fullmatch(r"The solve applies (this force|these forces) here: (.*)\.", note)
+    if found is None:
+        return note
+    what = {"this force": "this force", "these forces": "each of these forces"}[found[1]]
+    return f"The solve applies {what} here while it is switched on: {found[2]}."
+
+
 @pytest.fixture
 def scoped() -> Iterator[None]:
     with TERMS.scoped():
@@ -216,7 +226,8 @@ def test_ver131_with_the_marks_removed_the_equations_are_the_models(
         own = [text for text in defines if text == rf"{symbol} = {symbol}^0\, {symbol}^c"]
         assert len(own) == (each.term.name == "Poisson" and "permittivity" in varying)
         assert [text for text in defines if text not in own] == list(each.defines)
-        assert set(each.notes) <= set(marked.notes)
+        # Each force switches here, so its line has to hold whichever of them is off.
+        assert {_switched(note) for note in each.notes} <= set(marked.notes)
 
 
 def test_ver131_a_registered_term_appears_by_its_name(scoped: None) -> None:
@@ -235,6 +246,47 @@ def test_ver131_a_registered_term_appears_by_its_name(scoped: None) -> None:
         assert mark in fluxes.marks
         assert r"\htmlData{name=extra-drift}{\;\text{Extra drift}\;}" in fluxes.equation
     assert "extra-drift" not in _marks(switchable(_case(), paths=PAGE))
+
+
+def _extra_force() -> KernelTerm:
+    return KernelTerm(
+        "Extra force",
+        "PHY-08",
+        Term("Extra force", "PHY-08", "+ g", joins="Body force", defines=("g = 0",)),
+        force=lambda context, side: None,
+    )
+
+
+def test_ver131_a_force_on_water_that_no_state_solves_is_left_out(scoped: None) -> None:
+    added = _extra_force()
+    TERMS.register(added.name, added)
+    listed = [term.name for term in declaration("epnp-ns").terms]
+    resolved = _case(terms=[*listed, added.name], **NO_FLOW)
+    assert "extra-force" not in _marks(switchable(resolved, paths={"physics.migration"}))
+    marks = _marks(switchable(resolved, paths={"physics.flow"}))
+    assert marks["extra-force"].needs == ("physics.flow",)
+
+
+def test_ver131_a_factors_holders_all_stand_in_the_equations() -> None:
+    # A page finds a factor's holders by these ids, and folds it where all are off.
+    marks = _marks(switchable(_case(corrections={"permittivity": {"model": "none"}})))
+    assert marks["diffusivity-wall"].within == ("diffusion", "steric-flux")
+    for mark in marks.values():
+        assert set(mark.within) <= set(marks), mark.name
+
+
+def test_ver131_a_terms_name_does_not_move_with_the_terms_offered(scoped: None) -> None:
+    # The currents by term are keyed by this name, in states with the package's term and without.
+    added = _added("Diffusion")
+    TERMS.register(added.name, added)
+    for offered in ([], [added.name]):
+        marks = _marks(switchable(_case(), paths=PAGE, terms=offered))
+        (main,) = [
+            mark
+            for mark in marks.values()
+            if mark.why.startswith("It is the main part") and mark.place == "above"
+        ]
+        assert main.name == "Nernst\N{EN DASH}Planck", offered
 
 
 def test_ver131_a_part_that_the_page_does_not_switch_says_why() -> None:
@@ -274,15 +326,33 @@ def test_ver131_a_force_whose_host_is_left_out_is_marked_in_its_place() -> None:
     (force,) = [each for each in found if each.title == "Dielectric-gradient force"]
     assert [mark.place for mark in force.marks] == ["title"]
     assert _folded(force.equation).startswith(r"\mathbf{f} = - \tfrac{1}{2}")
+    # What it defines leaves with it.
+    assert force.defines[0].startswith(r"\htmlData{part=dielectric-gradient-force}{")
+
+
+def test_ver131_of_two_forces_whose_host_is_left_out_each_is_marked_alone(scoped: None) -> None:
+    added = _extra_force()
+    TERMS.register(added.name, added)
+    kept = [term.name for term in declaration("epnp-ns").terms if term.name != "Body force"]
+    forces = {"dielectric_gradient_forces": True}
+    offered = {*PAGE, "physics.dielectric_gradient_forces"}
+    found = switchable(_case(terms=[*kept, added.name], **forces), paths=offered)
+    (both,) = [each for each in found if each.title == "Dielectric-gradient force"]
+    assert [mark.id for mark in both.marks] == ["dielectric-gradient-force", "extra-force"]
+    assert _folded(both.equation).startswith(r"\mathbf{f} = - \tfrac{1}{2}")
+    assert both.equation.startswith(r"\mathbf{f} = ")
+    first = both.equation.index("{part=dielectric-gradient-force}")
+    text, _ = _group(both.equation, first + len("{part=dielectric-gradient-force}"))
+    assert "extra-force" not in text
 
 
 def test_ver131_a_name_with_latex_of_its_own_is_written_as_text(scoped: None) -> None:
     named = replace(
         _added("Extra"),
-        name="Drift_2 & more",
-        display=Term("Drift_2 & more", "PHY-04", "+ 0", joins="Nernst\N{EN DASH}Planck"),
+        name=r"Drift_2 & \alpha^~",
+        display=Term(r"Drift_2 & \alpha^~", "PHY-04", "+ 0", joins="Nernst\N{EN DASH}Planck"),
     )
     TERMS.register(named.name, named)
     found = " ".join(each.equation for each in switchable(_case()))
-    assert r"\text{Drift\_2 \& more}" in found
-    assert "name=drift-2-more" in found
+    assert r"\text{Drift\_2 \& \textbackslash{}alpha\textasciicircum{}\textasciitilde{}}" in found
+    assert "name=drift-2-alpha" in found

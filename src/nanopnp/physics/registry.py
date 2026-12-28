@@ -54,6 +54,7 @@ __all__ = [
     "coupled_variant",
     "create",
     "declaration",
+    "every_term",
     "register_variant",
     "role_conditions",
     "solves_transport",
@@ -483,6 +484,15 @@ def controls(name: str) -> tuple[Control, ...]:
             if added not in held
         ),
     )
+
+
+def every_term(name: str, terms: Sequence[KernelTerm]) -> tuple[KernelTerm, ...]:
+    """Return each displayed term that the model ``name`` can hold, and any of ``terms`` beside.
+
+    It does not move with the terms in force, so a name resolved over it is the same in each state.
+    """
+    known = [control.term for control in controls(name)] if composes(name) else []
+    return tuple({term.name: term for term in (*known, *terms)}.values())
 
 
 def _refusal(control: Control, *, added: bool) -> str:

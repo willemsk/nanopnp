@@ -17,7 +17,7 @@ from nanopnp.physics import kernel
 from nanopnp.physics.coefficients import species_concentrations_SI
 from nanopnp.physics.coupled import STABILISATION, coupled_slots
 from nanopnp.physics.interface import ModelSolution, TransportModel
-from nanopnp.physics.registry import solves_transport, transport_model
+from nanopnp.physics.registry import every_term, solves_transport, transport_model
 from nanopnp.physics.stabilisation import TRANSPORT_SLOTS
 from nanopnp.post.reaction_flux import boundary_reaction_flux
 
@@ -323,7 +323,7 @@ def term_loads(
         tests={concentration_field_name(name): space.TestFunction() for name in model.species},
     )
     slots = _slots(model, functions)
-    parts = kernel.part_names(context.terms)
+    parts = kernel.part_names(every_term(model.name, context.terms))
     scale = measures.azimuthal_factor * model.scales.current_A
 
     def assembled(

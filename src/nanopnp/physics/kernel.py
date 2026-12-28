@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
@@ -319,13 +320,12 @@ def part_names(terms: Sequence[KernelTerm]) -> dict[str, str]:
     """Return the name of what each of ``terms`` adds itself, by the term's name.
 
     It is the display record's ``part``, or the term's own name where the record gives none or
-    another of ``terms`` goes by it.
+    another of ``terms`` goes by it. A name that has to hold from one state to another is taken
+    over ``registry.every_term``.
     """
-    parts = [(term.display.part if term.display else "") or term.name for term in terms]
-    return {
-        term.name: part if parts.count(part) == 1 else term.name
-        for term, part in zip(terms, parts, strict=True)
-    }
+    parts = {term.name: (term.display.part if term.display else "") or term.name for term in terms}
+    taken = Counter(each for name, part in parts.items() for each in {name, part})
+    return {name: part if taken[part] == 1 else name for name, part in parts.items()}
 
 
 def _region(slot: Slot, context: Context) -> Expression | None:

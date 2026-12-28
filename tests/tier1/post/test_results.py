@@ -165,6 +165,12 @@ def test_ver130_the_terms_of_each_sections_current_come_only_where_asked_for(
         largest = max(float(np.max(np.abs(values))) for values in terms.values())
         gap = np.max(np.abs(sum(terms.values()) - plain.currents_A[name]))
         assert gap <= 1e-10 * largest
+    # With no section, each species keeps its key, as in the plain answer.
+    empty = data.section_currents([], by_term=True)
+    assert empty.total_A.shape == (0,)
+    assert {name: values.shape for name, values in empty.currents_A.items()} == dict.fromkeys(
+        data.section_currents([]).currents_A, (0,)
+    )
 
 
 def test_ver114_d_a_section_at_a_face_or_beyond_it_is_refused_naming_the_span(

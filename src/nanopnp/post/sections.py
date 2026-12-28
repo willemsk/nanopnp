@@ -311,7 +311,10 @@ def _through(
         # One vector a term serves every height, and the terms' sum is the whole flux's integral
         # to round-off, so that no height is integrated again.
         terms = _by_term(solution, measures, indicators)
-        currents = {name: np.sum(list(parts.values()), axis=0) for name, parts in terms.items()}
+        currents = {
+            name: np.sum([np.zeros(len(heights)), *parts.values()], axis=0)
+            for name, parts in terms.items()
+        }
     else:
         terms = None
         found: dict[str, list[float]] = {name: [] for name in transport_model(solution).species}
@@ -335,15 +338,16 @@ def _by_term(
 ) -> dict[str, dict[str, np.ndarray]]:
     import numpy as np
 
-    found: dict[str, dict[str, list[float]]] = {}
+    found: dict[str, dict[str, list[float]]] = {
+        name: {} for name in transport_model(solution).species
+    }
     loads = None
     for indicator in indicators:
         if loads is None:
             loads = term_loads(solution, measures, indicator.space)
         for name, parts in loads.currents(indicator).items():
-            of_species = found.setdefault(name, {})
             for part, value in parts.items():
-                of_species.setdefault(part, []).append(value)
+                found[name].setdefault(part, []).append(value)
     return {
         name: {part: np.asarray(values) for part, values in parts.items()}
         for name, parts in found.items()
