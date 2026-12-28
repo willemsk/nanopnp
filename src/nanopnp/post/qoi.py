@@ -57,9 +57,29 @@ TRANSPORT_NUMBER_FLOOR = ROUTE_AGREEMENT_TOLERANCE
 
 
 class RouteDisagreementError(NanopnpError):
-    """The two current routes disagree beyond tolerance, so no current is reported."""
+    """The two current routes disagree beyond tolerance, so no current is reported.
+
+    ``numbers`` holds the relative difference first, and then the tolerance.
+    """
 
     exit_code = EXIT_GATE
+    criterion = "agreement of the two current routes"
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        relative_difference: float,
+        tolerance: float,
+        species: str = "",
+        rule: Sequence[str] = (),
+    ) -> None:
+        measured = f"relative difference of {species}" if species else "relative difference"
+        self.numbers = (
+            (measured, relative_difference),
+            ("tolerance", tolerance),
+        )
+        super().__init__(message, rule=rule)
 
 
 def _coupled(solution: ModelSolution) -> TransportModel:
@@ -561,6 +581,8 @@ class RouteAgreement:
                 f"{difference:.3e}, against a declared tolerance of {tolerance:.3e}. One of the "
                 f"two is wrong.{opposite} A difference of this size can manufacture or erase the "
                 "rectification signal.",
+                relative_difference=difference,
+                tolerance=tolerance,
                 rule=("NUM-24", "NUM-25", "NUM-23", "RSK-03"),
             )
         logger.debug("current routes agree to %.3e", difference)
@@ -599,6 +621,9 @@ def _check_species_routes(
                 f"{'the total' if scale_A is None else 'the scale'} current, against a declared "
                 f"tolerance of {tolerance:.3e}. The totals can still agree. Two per-species "
                 "errors that cancel leave the current right and the transport number wrong.",
+                relative_difference=difference,
+                tolerance=tolerance,
+                species=species,
                 rule=("NUM-24", "NUM-25", "NUM-27"),
             )
 

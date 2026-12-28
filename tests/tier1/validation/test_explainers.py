@@ -2,18 +2,55 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 import yaml
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.api.case import Case
+from nanopnp.api.session import Session
+from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.io.case import CASE_SCHEMA, CaseValidationError
 from nanopnp.io.case_paths import value_at
+from nanopnp.io.store import Store
+from nanopnp.numerics.gates import GateViolationError
+from nanopnp.physics.registry import TERMS
 from nanopnp.pipeline.case import load_case, resolve
+from nanopnp.post.export import fields_of
+from nanopnp.post.fields import field_at
+from nanopnp.post.qoi import RouteAgreement
 from nanopnp.sweep.plan import build_plan
+from nanopnp.sweep.run import MemberResult, member_from_row
+from nanopnp.validation.explainer_export import (
+    Prepared,
+    computed_now,
+    exported,
+    joined,
+    prepared,
+    results_of,
+    solved,
+)
+from nanopnp.validation.explainer_index import (
+    Computed,
+    ExplainerDataError,
+    Index,
+    Outcome,
+    Part,
+    Scale,
+    checked,
+    compared,
+    fetched,
+    load_index,
+    map_of,
+    program_changes,
+    read_part,
+    write_index,
+)
 from nanopnp.validation.explainers import (
     STUDY_SCHEMA,
     Compiled,
@@ -22,6 +59,9 @@ from nanopnp.validation.explainers import (
     load_study,
     pinned,
 )
+from nanopnp.validation.runs import reopen
+from tests import REPOSITORY
+from tests.tier1.pipeline.test_extensions import _added
 
 SET = "willems2020_nacl"
 MOBILITY = "electrolyte.corrections.mobility.concentration"
@@ -56,7 +96,7 @@ BASE: dict[str, Any] = {
     },
     "boundary_conditions": {"bias_V": 0.1},
     "physics": {"model": "epnp-ns", "solid_permittivities": {"membrane": 3.2}},
-    "numerics": {"continuation": "none", "mesh": {"size_scale": 30.0}},
+    "numerics": {"continuation": "none", "mesh": {"size_scale": 6.0}},
     "outputs": ["current", "transport_numbers"],
 }
 
@@ -78,8 +118,9 @@ STUDY: dict[str, Any] = {
     "budget": 20,
     "confirm": ["presets", "each switch off"],
     "presets": {"full": "all", "classical": {"corrections": "none"}},
-    "mesh_check": {"set": {"numerics.mesh.size_scale": 20.0}, "of": ["presets"]},
+    "mesh_check": {"set": {"numerics.mesh.size_scale": 5.0}, "of": ["presets"]},
     "fields": ["concentrations", "potential", "velocity"],
+    "grid": {"step_nm": 0.5, "r_max_nm": 3.0, "z_nm": [-4.0, 4.0]},
     "page": ["equations", "currents", "shares", "maps"],
 }
 
@@ -204,3 +245,428 @@ def test_ver132_the_pinned_case_holds_no_key_that_makes_a_mesh(tmp_path: Path) -
     charged_base = load_case(_written(tmp_path, charged).parent / "small.case.yaml")
     with pytest.raises(CaseValidationError, match="wall_charge_C_m2"):
         pinned(charged_base, tmp_path / "pore.msh")
+
+
+Outcomes = list[tuple[State, MemberResult]]
+
+
+@dataclass(frozen=True)
+class Made:
+    """The small study solved on its pinned meshes and exported, as the workflow's jobs do."""
+
+    folder: Path
+    compiled: Compiled
+    prepared: Prepared
+    session: Session
+    computed: Computed
+    outcomes: dict[str, Outcomes]
+    parts: list[Part]
+    index: Index
+
+    @property
+    def store(self) -> Store:
+        return self.session.store
+
+    def export(self, folder: Path, outcomes: Sequence[tuple[State, MemberResult]]) -> Path:
+        return exported(
+            self.compiled,
+            self.compiled.jobs()[0],
+            outcomes,
+            folder,
+            computed=self.computed,
+            store=self.store,
+            pins=self.prepared.pins,
+        )
+
+
+@pytest.fixture(scope="module")
+def made(tmp_path_factory: pytest.TempPathFactory) -> Made:
+    folder = tmp_path_factory.mktemp("explainer")
+    study = load_study(_written(folder))
+    found = compiled(study)
+    session = Session(Store(folder / "store"))
+    files = prepared(study, Case.load(study.base_path()), folder / "pins", session=session)
+    computed = computed_now(study, REPOSITORY, date="2026-12-28", run="1")
+    outcomes: dict[str, Outcomes] = {}
+    parts: list[Part] = []
+    for job in found.jobs():
+        case = files.case(found.base, job)
+        done = solved(found.sweeps(job, base=case), folder / "runs", session=session)
+        outcomes[job.name] = done
+        parts.append(
+            read_part(
+                exported(
+                    found,
+                    job,
+                    done,
+                    folder / "release",
+                    computed=computed,
+                    store=session.store,
+                    pins=files.pins,
+                )
+            )
+        )
+    index = joined(found, parts, files.pins)
+    write_index(index, folder / "small.json")
+    fetched(index, folder / "maps", lambda name: (folder / "release" / name).read_bytes())
+    return Made(folder, found, files, session, computed, outcomes, parts, index)
+
+
+def _coded(values: np.ndarray, scale: Scale) -> np.ndarray:
+    # Where a value lies between the ends of its scale, whose steps are even there.
+    if scale.codes == "signed":
+        return np.sign(values) * np.sqrt(np.abs(values) / (scale.hi or 1.0))
+    if scale.codes == "log":
+        return np.log(values / scale.lo) / max(np.log(scale.hi / scale.lo), 1e-30)
+    return (values - scale.lo) / ((scale.hi - scale.lo) or 1.0)
+
+
+# VER-132 (c)
+def test_ver132_each_map_read_back_is_the_field_of_its_own_state(made: Made) -> None:
+    index = load_index(made.folder / "small.json")
+    assert index == made.index
+    grid = index.grid
+    r, z = np.meshgrid(
+        grid.r_nm[0] + grid.step_nm * np.arange(grid.r_nm[1]),
+        grid.z_nm[0] + grid.step_nm * np.arange(grid.z_nm[1]),
+    )
+    units = {"M": 1e-3, "mV": 1e3, "mm/s": 1e3}
+    names = {quantity.name: units[quantity.unit] for quantity in index.quantities}
+    assert set(names) == {"c_Na+_mol_m3", "c_Cl-_mol_m3", "phi_V", "u_r", "u_z"}
+    members = {
+        state.id: member
+        for job in made.compiled.jobs()
+        if not job.mesh_check
+        for state, member in made.outcomes[job.name]
+    }
+    for state in index.states:
+        run = reopen(str(members[state.id].directory), store=made.store)
+        assert run.resolved.bias_V == index.points[state.point].at[BIAS]
+        fields = fields_of(run.solution)
+        still = {FLOW, MIGRATION} & {index.switches[at].key for at in state.off}
+        assert state.rest is bool(still)
+        assert state.map is not None
+        held = index.files[state.map[0]].scales
+        assert ("u_r" in held) is run.resolved.model_options["flow"]
+        for name, factor in names.items():
+            if name not in held:
+                continue
+            back = map_of(index, state, name, made.folder / "maps")
+            field = field_at(fields, name, r, z) * factor
+            assert np.array_equal(np.isnan(back), np.isnan(field)), (state.id, name)
+            fluid = ~np.isnan(back)
+            if name in ("u_r", "u_z") and state.rest:
+                assert np.all(back[fluid] == 0.0)
+                continue
+            scale = held[name]
+            step = 1.0 / (127.0 if scale.codes == "signed" else 254.0)
+            gap = np.abs(_coded(back[fluid], scale) - _coded(field[fluid], scale))
+            assert gap.max() <= step * (1.0 + 1e-9), (state.id, name)
+        # A current and its terms are the state's own too.
+        assert state.current_A == pytest.approx(run.quantities["current_A"], rel=1e-5, abs=1e-24)
+        for species, parts in state.terms_A.items():
+            total = sum(parts.values())
+            largest = max(abs(value) for value in parts.values())
+            assert total == pytest.approx(state.currents_A[species], abs=1e-5 * largest)
+
+
+# VER-132 (c)
+def test_ver132_every_combination_reads_the_numbers_of_its_own_state(made: Made) -> None:
+    index = made.index
+    keys = [switch.key for switch in index.switches]
+    for point, numbers in enumerate(index.combinations):
+        for number, at in enumerate(numbers):
+            off = [key for bit, key in enumerate(keys) if number >> bit & 1]
+            state = made.compiled.at(point, off)
+            assert index.states[at].id == state.id
+            assert {keys[each] for each in index.states[at].off} == _off(state)
+    assert index.presets == {"full": 0, "classical": 0b00110}
+    assert index.mesh_check.missing == []
+    assert index.mesh_check.moved is not None
+    assert 0.0 < index.mesh_check.moved < 0.02
+    assert all(not claim.largest > 1e-6 for claim in index.claims)
+
+
+# VER-132 (b)
+def test_ver132_a_sample_that_contradicts_its_claim_stops_the_export(
+    made: Made, tmp_path: Path
+) -> None:
+    outcomes = list(made.outcomes["small-0"])
+    driven = made.compiled.at(0)
+    current = next(member for state, member in outcomes if state.id == driven.id)
+    changed = [(state, current if state.sample else member) for state, member in outcomes]
+    with pytest.raises(ExplainerDataError, match="contradicts it"):
+        made.export(tmp_path, changed)
+
+
+def _forced(made: Made, error: NanopnpError, monkeypatch: pytest.MonkeyPatch) -> Outcomes:
+    # One state solved again by an ordinary sweep whose walk ends as the error ends it.
+    def walk(*_: object, **__: object) -> None:
+        raise error
+
+    job = made.compiled.jobs()[0]
+    state = made.compiled.at(0, [ADVECTION])
+    case = made.prepared.case(made.compiled.base, job)
+    sweeps = made.compiled.listed_sweeps([state], "forced", base=case)
+    with monkeypatch.context() as patched:
+        patched.setattr(Session, "_walk", walk)
+        ((found, member),) = solved(
+            sweeps, made.folder / type(error).__name__, session=made.session
+        )
+    assert found.id == state.id
+    # The record that a worker returns and a dataset keeps holds the refusal too.
+    member = member_from_row(json.loads(json.dumps(member.row())))
+    return [
+        (each, member if each.id == state.id else before)
+        for each, before in made.outcomes["small-0"]
+    ]
+
+
+# VER-132 (d)
+def test_ver132_a_state_that_a_gate_refuses_comes_back_with_the_gate_and_the_place(
+    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = GateViolationError("concentration positivity", "Cl-", -0.05, (1.25, -0.5))
+    outcomes = _forced(made, gate, monkeypatch)
+    part = read_part(made.export(tmp_path, outcomes))
+    state = made.compiled.at(0, [ADVECTION])
+    refused = part.states[state.id].refusal
+    assert refused is not None
+    assert (refused.gate, refused.quantity, refused.value) == (gate.gate, "Cl-", -0.05)
+    assert (refused.r_nm, refused.z_nm) == (1.25, -0.5)
+    index = joined(made.compiled, [part, *made.parts[1:]], made.prepared.pins)
+    held = next(each for each in index.states if each.id == state.id)
+    # It has no number and no map, so a page has nothing of another state to show.
+    assert (held.status, held.map, held.current_A, held.terms_A) == ("refused", None, None, {})
+
+
+# VER-132 (d)
+def test_ver132_two_routes_that_disagree_come_back_with_their_difference(
+    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(NanopnpError) as caught:
+        RouteAgreement(indicator_A=1.0e-10, reaction_A=0.9e-10).check()
+    outcomes = _forced(made, caught.value, monkeypatch)
+    part = read_part(made.export(tmp_path, outcomes))
+    refused = part.states[made.compiled.at(0, [ADVECTION]).id].refusal
+    assert refused is not None
+    assert refused.gate == "agreement of the two current routes"
+    assert refused.value == pytest.approx(0.1)
+    assert (refused.r_nm, refused.z_nm) == (None, None)
+
+
+# VER-132 (d)
+def test_ver132_a_failure_that_no_gate_explains_stops_the_export(
+    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    outcomes = _forced(made, InvalidValueError("the disk is full"), monkeypatch)
+    with pytest.raises(ExplainerDataError, match="the disk is full"):
+        made.export(tmp_path, outcomes)
+
+
+# VER-132 (e)
+def test_ver132_a_mesh_check_on_the_mesh_that_it_checks_is_refused(
+    made: Made, tmp_path: Path
+) -> None:
+    same = _written(tmp_path, mesh_check={"set": {BIAS: 0.05}, "of": ["presets"]})
+    study = load_study(same)
+    with pytest.raises(InvalidValueError, match="mesh of the states"):
+        prepared(study, Case.load(study.base_path()), tmp_path / "pins", session=made.session)
+
+    check = made.compiled.jobs()[-1]
+    presets = {state.id for state in made.compiled.solved(check)}
+    coarse = [each for each in made.outcomes["small-0"] if each[0].id in presets]
+    with pytest.raises(ExplainerDataError, match="mesh of the states it checks"):
+        exported(
+            made.compiled,
+            check,
+            coarse,
+            tmp_path / "out",
+            computed=made.computed,
+            store=made.store,
+            pins=made.prepared.pins,
+        )
+
+    body = json.loads((made.folder / "small.json").read_text(encoding="utf-8"))
+    body["pins"]["check"]["content_hash"] = body["pins"]["mesh"]["content_hash"]
+    (tmp_path / "same.json").write_text(json.dumps(body), encoding="utf-8")
+    with pytest.raises(ExplainerDataError, match="mesh of the states"):
+        load_index(tmp_path / "same.json")
+
+
+# VER-132 (e)
+def test_ver132_a_file_with_a_wrong_digest_is_refused(made: Made, tmp_path: Path) -> None:
+    def altered(name: str) -> bytes:
+        return (made.folder / "release" / name).read_bytes()[:-1] + b"x"
+
+    with pytest.raises(ExplainerDataError, match="digest"):
+        fetched(made.index, tmp_path / "maps", altered)
+    assert not list((tmp_path / "maps").iterdir())
+    pins = tmp_path / "pins"
+    pins.mkdir()
+    for path in made.prepared.files():
+        (pins / path.name).write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ExplainerDataError, match="digest"):
+        Prepared(made.prepared.pins, pins).verify()
+
+
+# VER-132 (e)
+@pytest.mark.parametrize(
+    "field",
+    ["computed", "computed.version", "computed.run", "pins.mesh", "deviations", "mesh_check"],
+)
+def test_ver132_an_index_without_a_field_of_its_label_is_refused(
+    made: Made, tmp_path: Path, field: str
+) -> None:
+    body = json.loads((made.folder / "small.json").read_text(encoding="utf-8"))
+    held = body
+    *parents, last = field.split(".")
+    for parent in parents:
+        held = held[parent]
+    del held[last]
+    (tmp_path / "index.json").write_text(json.dumps(body), encoding="utf-8")
+    with pytest.raises(ExplainerDataError, match=last if last != "run" else "name its run"):
+        load_index(tmp_path / "index.json")
+
+
+def _repository(folder: Path) -> Path:
+    # As much of a checkout as decides whether the data still stand.
+    for name, text in {
+        "data/corrections/salt.yaml": "a: 1\n",
+        "src/nanopnp/physics/terms.py": "A = 1\n",
+        "src/nanopnp/gui/web.py": "A = 1\n",
+        "src/nanopnp/validation/ledger.py": "A = 1\n",
+        "src/nanopnp/validation/explainer_export.py": "A = 1\n",
+        "uv.lock": """
+[[package]]
+name = "ngsolve"
+version = "6.2.2608"
+dependencies = [{ name = "netgen-mesher" }]
+
+[[package]]
+name = "netgen-mesher"
+version = "6.2.2608"
+
+[[package]]
+name = "mkdocs"
+version = "1.6.1"
+""",
+    }.items():
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return folder
+
+
+# VER-132 (f)
+def test_ver132_an_edited_study_fails_the_build_and_an_edited_solver_gives_a_notice_alone(
+    made: Made, tmp_path: Path
+) -> None:
+    repository = _repository(tmp_path / "repository")
+    study = _written(tmp_path)
+    index = tmp_path / "small.json"
+    found = load_study(study)
+    record = computed_now(found, repository, date="2026-12-28", run="1")
+    write_index(made.index.model_copy(update={"computed": record}), index)
+    assert checked(found, index, repository) == ([], [])
+
+    def edited(name: str, old: str, new: str) -> tuple[list[str], list[str]]:
+        path = repository / name
+        before = path.read_text(encoding="utf-8")
+        path.write_text(before.replace(old, new), encoding="utf-8")
+        try:
+            return checked(load_study(study), index, repository)
+        finally:
+            path.write_text(before, encoding="utf-8")
+
+    for name, old, new in (
+        ("src/nanopnp/physics/terms.py", "1", "2"),
+        ("src/nanopnp/validation/explainer_export.py", "1", "2"),
+        ("data/corrections/salt.yaml", "1", "2"),
+        ("uv.lock", 'name = "ngsolve"\nversion = "6.2.2608"', 'name = "ngsolve"\nversion = "6.3"'),
+        ("uv.lock", 'mesher"\nversion = "6.2.2608"', 'mesher"\nversion = "6.3"'),
+    ):
+        problems, notices = edited(name, old, new)
+        assert problems == [], name
+        assert len(notices) == 1, name
+        assert f"not confirmed since {record.version}" in notices[0]
+    for name in ("src/nanopnp/gui/web.py", "src/nanopnp/validation/ledger.py"):
+        assert edited(name, "1", "2") == ([], [])
+    assert edited("uv.lock", "1.6.1", "1.7") == ([], [])
+
+    study.write_text(study.read_text(encoding="utf-8") + "# edited\n", encoding="utf-8")
+    problems, notices = checked(load_study(study), index, repository)
+    assert notices == []
+    assert "has changed since its data were computed" in problems[0]
+    index.unlink()
+    assert checked(found, index, repository)[0] == []
+
+
+# VER-132 (g)
+def test_ver132_the_confirmation_is_silent_on_the_same_tree_and_names_what_changed(
+    made: Made,
+) -> None:
+    chosen = {state.id for state in made.compiled.chosen(made.compiled.study.confirm)}
+    # Two presets and each of five switches off, at two voltages.
+    outcomes = [
+        each
+        for job in ("small-0", "small-1")
+        for each in made.outcomes[job]
+        if each[0].id in chosen
+    ]
+    assert len(outcomes) == len(chosen) == 2 * 7
+    results = results_of(outcomes, store=made.store)
+    assert compared(made.index, results) == []
+    assert program_changes(made.index, made.compiled) == []
+
+    full = made.compiled.at(0)
+    now = results[full.id]
+    moved = now.model_copy(
+        update={"currents_A": {**now.currents_A, "Na+": 1.02 * now.currents_A["Na+"]}}
+    )
+    (line,) = compared(made.index, {**results, full.id: moved})
+    assert full.id in line
+    assert "Na+" in line
+    lost = Outcome(status="not computed", why="for the test")
+    (line,) = compared(made.index, {**results, full.id: lost})
+    assert "was solved and is not computed" in line
+
+    leaf = "species.Na+.diffusivity.D0"
+    held = made.index.parameters[SET]
+    assert held[leaf] == 1.334e-9
+    other = made.index.model_copy(update={"parameters": {SET: {**held, leaf: 1.0e-9}}})
+    (line,) = program_changes(other, made.compiled)
+    assert leaf in line
+
+
+# VER-132 (a), QR-13
+def test_ver132_a_registered_term_is_exported_with_no_change_of_code(
+    made: Made, tmp_path: Path
+) -> None:
+    name = "Extra drift"
+    with TERMS.scoped():
+        TERMS.register(name, _added(name))
+        found = _compiled(
+            tmp_path, switches=[{"term": name}], states=[], claims=[], axes=[], budget=2
+        )
+        assert [len(each) for each in found.combinations] == [2]
+        study = found.study
+        files = Prepared(made.prepared.pins, made.prepared.folder)
+        parts = []
+        for job in found.jobs():
+            case = files.case(found.base, job)
+            done = solved(found.sweeps(job, base=case), tmp_path / "runs", session=made.session)
+            computed = computed_now(study, REPOSITORY, date="2026-12-28")
+            parts.append(
+                read_part(
+                    exported(
+                        found, job, done, tmp_path / "out", computed=computed, store=made.store
+                    )
+                )
+            )
+        index = joined(found, parts, files.pins)
+    on, off = (index.states[index.combinations[0][number]] for number in (0, 1))
+    assert name in on.terms_A["Na+"]
+    assert name not in off.terms_A["Na+"]
+    assert index.switches[0].marks == ["extra-drift"]
+    assert "extra-drift" in json.dumps(index.equations)

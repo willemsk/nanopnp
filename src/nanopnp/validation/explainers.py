@@ -122,10 +122,41 @@ class MeshCheck(_Strict):
 
 
 class MapField(_Strict):
-    """A field on the maps, with the range of its colours where the presets do not set it."""
+    """A field on the maps, with how its bytes are spaced and the range of its colours.
+
+    Parameters
+    ----------
+    field
+        ``concentrations``, ``potential``, ``velocity``, or the key of any other solved field.
+    scale
+        None takes the field's own: even steps, of the logarithm for a concentration and of the
+        signed square root for a velocity.
+    limits
+        None takes what the presets span.
+    """
 
     field: str
+    scale: Literal["linear", "log", "signed"] | None = None
     limits: tuple[float, float] | None = None
+
+
+class Grid(_Strict):
+    """The points of the maps: a regular grid from the axis outwards, in nm."""
+
+    step_nm: float = Field(gt=0.0)
+    r_max_nm: float = Field(gt=0.0)
+    z_nm: tuple[float, float]
+
+    @model_validator(mode="after")
+    def _upwards(self) -> Grid:
+        if not self.z_nm[0] < self.z_nm[1]:
+            raise ValueError("The grid's z_nm must increase.")
+        return self
+
+    def steps(self) -> tuple[int, int]:
+        """Return the number of points in r and in z."""
+        low, high = self.z_nm
+        return round(self.r_max_nm / self.step_nm) + 1, round((high - low) / self.step_nm) + 1
 
 
 class Study(_Strict):
@@ -158,6 +189,7 @@ class Study(_Strict):
     presets: dict[str, Literal["all"] | Preset] = Field(min_length=1)
     mesh_check: MeshCheck
     fields: list[str | MapField] = Field(min_length=1)
+    grid: Grid
     page: list[Part] = Field(min_length=1)
     _source: Path = Path()
     _digest: str = ""

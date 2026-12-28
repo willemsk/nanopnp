@@ -10,6 +10,8 @@ from pathlib import Path
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.hashing import Canonicalisable, canonical
 from nanopnp.io.store import atomic_write_bytes
+from nanopnp.numerics.gates import GateViolationError
+from nanopnp.post.qoi import RouteDisagreementError
 
 __all__ = [
     "MEMBERS_DIRNAME",
@@ -17,6 +19,7 @@ __all__ = [
     "MemberResult",
     "member_from_row",
     "pin_threads",
+    "refusal_by_gate",
 ]
 
 MEMBERS_DIRNAME = "members"
@@ -48,6 +51,9 @@ class MemberResult:
         ok, failed or cancelled.
     error
         The diagnostic, verbatim, or None.
+    refusal
+        What a gate refused, where one did: the gate, the quantity, its value, its place in nm
+        and the gate's words; see :func:`refusal_by_gate`.
     """
 
     index: int
@@ -68,6 +74,7 @@ class MemberResult:
     wall_distance: Mapping[str, Canonicalisable] | None = None
     route_agreement: float | None = None
     elements: int | None = None
+    refusal: Mapping[str, Canonicalisable] | None = None
 
     def row(self) -> dict[str, Canonicalisable]:
         """Return this member's dataset row."""
@@ -93,6 +100,8 @@ class MemberResult:
         if self.elements is not None:
             # Only where counted, so a sweep that asks no mesh error keeps its rows' keys.
             row["elements"] = self.elements
+        if self.refusal is not None:
+            row["refusal"] = dict(self.refusal)
         return row
 
     def write(self, directory: Path) -> Path:
@@ -101,6 +110,36 @@ class MemberResult:
         path = directory / f"{self.index:06d}.json"
         atomic_write_bytes(path, canonical(self.row()) + b"\n")
         return path
+
+
+def refusal_by_gate(error: BaseException) -> dict[str, Canonicalisable] | None:
+    """Return what a gate of the solve or of the currents refused, or None for another failure.
+
+    A gate that checks a whole solution, as the agreement of the two current routes, gives no
+    place.
+    """
+    if isinstance(error, GateViolationError):
+        place = error.location or ()
+        r_nm, z_nm = place if len(place) == 2 else (None, None)
+        return {
+            "gate": error.gate,
+            "quantity": error.quantity,
+            "value": error.value,
+            "r_nm": r_nm,
+            "z_nm": z_nm,
+            "text": str(error),
+        }
+    if isinstance(error, RouteDisagreementError):
+        quantity, value = error.numbers[0]
+        return {
+            "gate": error.criterion,
+            "quantity": quantity,
+            "value": value,
+            "r_nm": None,
+            "z_nm": None,
+            "text": str(error),
+        }
+    return None
 
 
 def member_from_row(row: Mapping[str, Canonicalisable]) -> MemberResult:
@@ -124,4 +163,5 @@ def member_from_row(row: Mapping[str, Canonicalisable]) -> MemberResult:
         wall_distance=None if row["wall_distance"] is None else dict(row["wall_distance"]),
         route_agreement=(None if row["route_agreement"] is None else float(row["route_agreement"])),
         elements=None if row.get("elements") is None else int(row["elements"]),
+        refusal=None if row.get("refusal") is None else dict(row["refusal"]),
     )
