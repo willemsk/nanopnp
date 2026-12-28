@@ -1,6 +1,6 @@
 # WP0.1127 — Interactive explainers in the documentation
 
-**Status: part 2 being built, 28 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
+**Status: part 2 built, 28 December 2026.** Written by Opus 5.6 at `xhigh`, to save Fable's quota, the author's
 choice against the recommended Fable. One helper checked the drafted and ruled plan against the code at `7c4298e`,
 decided what was left open under the author's delegation, and finished it. A second, Opus 5.6 at high, chosen for the
 same reason, applied the twelve findings of its [review](../../code_reviews/wp0.1127.md) against `a5df064`. Inherits
@@ -28,7 +28,7 @@ whether a new one is needed. No new dependency is added.
 against that. The pinned results may lag behind the program; the label and the check show it. About a third of the
 combinations fail a check, and the page says so. Every case file's own identity moves once, and no stored number does.
 
-**Your call.** Nothing is open. You delegated the remaining choices; the plan lists twelve with their reasons, and you
+**Your call.** Nothing is open. You delegated the remaining choices; the plan lists thirteen with their reasons, and you
 can change any before the final merge.
 
 ## The request
@@ -112,6 +112,7 @@ and none is a ruling. The first option is the one chosen.
 | Q10 | Does the second page have a base and a mesh of its own? | **No, both studies share `clya.case.yaml` and its mesh**; a second base that sets `numerics.mesh.wall_for_concentration_M` to 1 M | Found in item 5: that key gives the same mesh, file for file, because 0.05 nm bounds the wall's element at both salts (Q5). A second base would then be a second name for one case. It would change with a salt above 1.4 M |
 | Q11 | What does the page do about a switch that is refused alone, as the mobility's salt factor is at −150 mV? | **It stays on `size_scale` 4, and the mesh check covers each switch turned off alone, so that the page can say where the default mesh solves a state that its own mesh refuses**; the pinned set on `size_scale` 2; log variables for the refused states alone | Found in item 5. The default mesh and `size_scale` 2 both solve that state, so its refusal comes from the mesh, and a page that showed the refusal alone would blame the model. The rule under *Open questions*, fixed before the solves on `size_scale` 2, keeps the coarser mesh. Log variables for some states would mix two discretisations on one page, up to 0.27% apart. It would change if item 14's schedule, or a run on the runner, showed that `size_scale` 2 keeps to half of the job's limit |
 | Q12 | What does the page say of the log variables that a state without the flow uses? | **An entry of `states:` holds a `why`, which stands beside the current of each state that it is laid over**; nothing; no log variables | Found in item 5. By the rule under *Open questions* they stay where the flow is off. They move the current by up to 0.27% there, and the flow itself by about 1%, so a reader who clicks the flow must be told that part of the change is the method's. The mesh check solves the flow off alone on the default mesh as well (Q11). It would change with a mesh or a version on which at least as many of those states solve without log variables |
+| Q13 | Does the page write a term that its base case has off and no switch of the study brings in, such as the dielectric force? | **No: it writes the terms in force in the base and those that a switch can bring in**; every term that the model could have | Found in item 9. The page would otherwise show the dielectric terms and the density's part of the continuity as crossed out for good, though no state on it ever has them. With every switch offered, the function writes them all, which VER-131 (a) holds. It would change if a study should also teach what a model leaves out |
 
 ## Scope
 
@@ -346,9 +347,9 @@ Checked at `7c4298e`. Lines marked ◆ correct or add to the draft.
     the wall's ends, −1.79 and 12.37 nm. By term they take 1.3 s in all on `size_scale` 4 and 10 s on the default mesh,
     and without 28 s on the first, where each height is integrated again, so the exporter asks for them by term. A
     section's current departs from the run's by at most 4.3 × 10⁻⁴ of the largest species current on `size_scale` 4 (1.1
-    × 10⁻⁴ between the membrane's faces) and 1.1 × 10⁻⁵ on the default mesh, below the two routes' tolerance. This is the wall corrections' quadrature, as in the routes' own difference: on VER-130
-    (c)'s pore, without corrections, it is 9 × 10⁻⁷ at `size_scale` 10 and 2 × 10⁻⁸ at 5, whatever the solver's
-    tolerance.
+    × 10⁻⁴ between the membrane's faces) and 1.1 × 10⁻⁵ on the default mesh, below the two routes' tolerance.
+    This is the wall corrections' quadrature, as in the routes' own difference: on VER-130 (c)'s pore, without
+    corrections, it is 9 × 10⁻⁷ at `size_scale` 10 and 2 × 10⁻⁸ at 5.
 - **D4:** `sweep/run.py` `MemberResult` keeps a failure as text alone. `numerics/gates.py` `GateViolationError` holds
   `gate`, `quantity`, `value` and `location`, which `api/sweep.py` `_failed` drops. ◆ The two routes' refusal is another
   class, `post/qoi.py` `RouteDisagreementError`, which holds no number; `core/errors.py` gives every error the fields
@@ -504,13 +505,19 @@ elements and their nodes are read from the NGSolve mesh itself, and `check_indic
 calls it, on a state that `post/export.py` `restored` gives. With `by_term` the species' current is the sum of its
 terms', so no height is integrated again.
 
-**Switchable equations (item 9).** New `physics/equations.py`, `switchable(resolved, *, factors)`, returns records of
-`{title, clause, latex, marks}`, a mark being `{id, name, kind, paths, on, off, needs, within, why, place}` with `kind`
-one of `switch`, `factor`, `held` and `fixed`. `held` is a part the model can switch and this study does not. `within`
-names the parts that hold a factor. The text is `written`'s with every term in force; each part is wrapped in
-`\htmlData{part=<id>}` with its name set above or below as `\htmlData{name=<id>}{\text{…}}`. A factor is written only
-where the parameter file has that fit. A test holds the text, marks removed and factors folded, equal to `written`'s.
-The workbench keeps `marked`.
+**Switchable equations (item 9).** New `physics/equations.py`, `switchable(resolved, *, paths=None, terms=())`, returns
+records of `{title, clause, equation, defines, notes, marks}` for the case paths and the terms that the caller switches;
+None offers all that the model admits. A mark is `{id, name, label, kind, path, on, off, needs, within, why, place}` with
+`kind` one of `switch`, `factor`, `held` and `fixed`. `held` is a part or a factor that the model can switch and this
+study does not. `within` names the parts that hold a factor. The text is `written`'s with every shown term in force
+(Q13): a term's own expression stands in `\htmlData{part=<id>}` under a brace with its name above it, and a factor with
+its name below it, each name in `\htmlData{name=<id>}` with room for a button of 24 px at a type size of 18 px or more.
+An equation that is a term as a whole, such as *Momentum*, is one part, `place` is `title`, and its title is the name.
+*Momentum* and *Velocity continuity* both switch `physics.flow`, so they move together. A new field of `Term`, `own`,
+says what of an equation is the term's own part, and `CORRECTED` says where each property's factors stand, the
+permittivity's on a line of their own under Poisson's equation. A factor is written only where the parameter file has
+that fit. A part's name is the one that its current has (`kernel.part_names`). A test holds the text, marks removed and
+factors folded, equal to `written`'s. The workbench keeps `marked`.
 
 **The study file (item 11).** Schema `nanopnp/explainer/v0.1`, a strict Pydantic model:
 
@@ -726,9 +733,9 @@ each share is also labelled where it stands, and a further term is drawn in ink 
   by default, which `pipeline/run.py`, `api/results.py` and `api/project/results.py` pass on, with NUM-24's NOTE on a
   section's band (D3, Q4); done when `tests/tier2/numerics/test_current_routes.py`, `tests/tier1/post/test_sections.py`
   and `tests/tier1/post/test_results.py` pass. **Executor:** main
-- [ ] 9. `physics/equations.py` (D2, D12); done when `tests/tier1/physics/test_switchable_equations.py` (new) passes.
+- [x] 9. `physics/equations.py` (D2, D12); done when `tests/tier1/physics/test_switchable_equations.py` (new) passes.
   The equation is drawn at the page's width in both themes and joins the design digest. **Executor:** main
-- [ ] 10. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
+- [x] 10. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
 - [ ] 11. The study's schema and compiler in `validation/explainers.py`, with the pinned case, the claim and the budget
   (D1, D8, D13); done when `tests/tier1/validation/test_explainers.py` (new) passes. **Executor:** main
 - [ ] 12. The refusal in `sweep/run.py` `MemberResult`, `api/sweep.py` `_failed` and `post/qoi.py`

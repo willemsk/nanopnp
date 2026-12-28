@@ -86,6 +86,9 @@ class Term:
     part
         The name of what an equation writes itself, beside the parts that join it; empty where it
         is the term's own name.
+    own
+        What the term itself adds to the equation it writes, in the equation's own LaTeX; empty
+        where that is the whole of it, with the parts that join it.
     """
 
     name: str
@@ -100,6 +103,7 @@ class Term:
     absent: tuple[str, str] | None = None
     shell: str = ""
     part: str = ""
+    own: str = ""
 
     @property
     def switches(self) -> tuple[str, ...]:
@@ -143,6 +147,12 @@ class Corrected:
         The terms that add nothing while the property is held at ``X^0``.
     note
         A sentence written under an equation that a swap changes.
+    varying
+        The property as an equation writes it corrected, for which its value at ``X^0`` times its
+        factors can stand; empty where the equations write it only inside another quantity.
+    under
+        The term under whose equation such a property's factors are written, on a line of their
+        own, or None.
     """
 
     symbol: str
@@ -150,14 +160,23 @@ class Corrected:
     read_by: str | None = None
     vanish: tuple[str, ...] = ()
     note: str = ""
+    varying: str = ""
+    under: str | None = None
 
 
 _DRIVER = r"\langle c \rangle"
 _ARGUMENTS = rf"({_DRIVER}, d)"
 
 CORRECTED: dict[str, Corrected] = {
-    "diffusivity": Corrected(r"D_i", ((rf"D_i{_ARGUMENTS}", r"D_i^0"),)),
-    "mobility": Corrected(r"\mu_i", ((rf"\mu_i{_ARGUMENTS}", r"\mu_i^0"),), read_by="Migration"),
+    "diffusivity": Corrected(
+        r"D_i", ((rf"D_i{_ARGUMENTS}", r"D_i^0"),), varying=rf"D_i{_ARGUMENTS}"
+    ),
+    "mobility": Corrected(
+        r"\mu_i",
+        ((rf"\mu_i{_ARGUMENTS}", r"\mu_i^0"),),
+        read_by="Migration",
+        varying=rf"\mu_i{_ARGUMENTS}",
+    ),
     "permittivity": Corrected(
         r"\varepsilon_{r,f}",
         (
@@ -168,13 +187,20 @@ CORRECTED: dict[str, Corrected] = {
         ),
         vanish=("Dielectric decrement",),
         note=r"In the electrolyte, $\varepsilon_{r,f} = \varepsilon_{r,f}^0$.",
+        under="Poisson",
     ),
-    "viscosity": Corrected(r"\eta", ((rf"\eta{_ARGUMENTS}", r"\eta^0"),), read_by="Momentum"),
+    "viscosity": Corrected(
+        r"\eta",
+        ((rf"\eta{_ARGUMENTS}", r"\eta^0"),),
+        read_by="Momentum",
+        varying=rf"\eta{_ARGUMENTS}",
+    ),
     "density": Corrected(
         r"\varrho",
         ((r"\varrho", r"\varrho^0"),),
         read_by="Variable density",
         vanish=("Variable density", "Density continuity"),
+        varying=rf"\varrho({_DRIVER})",
     ),
 }
 """The five corrected properties, by the name of their case leaf, in the order a note
@@ -493,7 +519,9 @@ _FLUX = (
     r"\begin{aligned} \nabla \cdot \mathbf{J}_i &= 0, \\ "
     r"\mathbf{J}_i &= -\bigl[{bracket}<parts>\bigr] \end{aligned}"
 )
-_CORRECTED_BRACKET = r"D_i(\langle c \rangle, d)\, \nabla c_i" + INLINE
+_DIFFUSION = r"D_i(\langle c \rangle, d)\, \nabla c_i"
+_CLASSICAL_DIFFUSION = r"D_i^0\, \nabla c_i"
+_IONIC_FORCE = r"-\left( F \sum_i z_i c_i \right) \nabla \phi"
 _SPACE_CHARGE = r"\rho_{\mathrm{pore}}(\mathbf{x}) + F \sum_i z_i c_i"
 
 # Each equation is the one its clause states, in its symbols, as the model assembles it.
@@ -507,8 +535,9 @@ _POISSON = Term(
 _NERNST_PLANCK = Term(
     "Nernst–Planck",
     "PHY-04",
-    _FLUX.replace("{bracket}", _CORRECTED_BRACKET).replace(PARTS, PARTS_BELOW),
+    _FLUX.replace("{bracket}", _DIFFUSION + INLINE).replace(PARTS, PARTS_BELOW),
     part="Diffusion",
+    own=_DIFFUSION,
 )
 
 
@@ -537,9 +566,10 @@ _ADVECTION = Term("Advection", "PHY-04", r"- \mathbf{u}\, c_i", joins="Nernst–
 _BODY_FORCE = Term(
     "Body force",
     "PHY-08",
-    r"\mathbf{f} = -\left( F \sum_i z_i c_i \right) \nabla \phi<parts>",
+    rf"\mathbf{{f}} = {_IONIC_FORCE}<parts>",
     absent=(_FORCE, r"\mathbf{0}"),
     shell=r"\mathbf{f} = <parts>",
+    own=_IONIC_FORCE,
 )
 _DIELECTRIC_FORCE = Term(
     "Dielectric-gradient force",
@@ -650,8 +680,9 @@ CLASSICAL: dict[str, Term] = {
     "Nernst–Planck": Term(
         "Nernst–Planck",
         "PHY-04",
-        _FLUX.replace("{bracket}", r"D_i^0\, \nabla c_i" + INLINE),
+        _FLUX.replace("{bracket}", _CLASSICAL_DIFFUSION + INLINE),
         part="Diffusion",
+        own=_CLASSICAL_DIFFUSION,
     ),
     "Migration": _migration(r"\mu_i^0"),
     "Momentum": _momentum(r"\eta^0"),
@@ -675,6 +706,7 @@ WITHOUT_FLOW: dict[str, Term] = {
         _NERNST_PLANCK.equation,
         note=r"The model solves no flow: $\mathbf{u} \equiv \mathbf{0}$.",
         part="Diffusion",
+        own=_DIFFUSION,
     ),
 }
 """The records of a model with no flow, by the name of the term each stands in for."""
