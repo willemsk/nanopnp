@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
 
@@ -17,25 +17,32 @@ from nanopnp.physics.coupled import applies_force
 from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.kernel import part_names
 from nanopnp.physics.registry import TERMS_PATH, Control, case_model, controls, every_term
-from nanopnp.physics.terms import CORRECTED, FORCES, Term, Written, written
+from nanopnp.physics.terms import CORRECTED, FORCES, Term, Written, symbols_in, written
 
 if TYPE_CHECKING:
     from nanopnp.io.resolved import ResolvedCase
 
-__all__ = ["Mark", "SwitchableEquation", "switchable"]
+__all__ = ["FACTOR_MEANINGS", "Mark", "SwitchableEquation", "switchable"]
 
 _CORRECTIONS = "electrolyte.corrections"
 _FACTORS = {"concentration": ("c", "salt"), "wall": ("w", "wall")}
+FACTOR_MEANINGS: dict[str, str] = {
+    "salt": "how the concentration of the ions changes a property",
+    "wall": "how a nearby wall changes it",
+}
+"""What each kind of factor stands for, by its label in the equations."""
 _FACTORS_NOTE = (
-    "Above, a superscript $c$ marks a property's factor $f^c$ and a superscript $w$ its factor "
-    "$f^w$."
+    "Above, a superscript $c$ marks a property's salt factor $f^c$, which is its bulk part, and a "
+    "superscript $w$ its wall factor $f^w$."
 )
-_UNDER_NOTE = r"$SYMBOL$ is the electrolyte's part of $\varepsilon_r$."
+_PLAIN_VALUE = (r"X^0", "value of a property $X$ at infinite dilution, far from a wall")
+"""The meaning of the superscript 0, given where an equation first writes it on some property."""
 _LAW = "Corrections"
 _NEW_LINE = r" \\ &\qquad "
 _ROOMY_LINE = r" \\[1.3em] &\qquad "
 """A new line of an equation, with room for the names below the first and above the second."""
-_HELD = "The model can switch it. Here it stays as it is in the base case."
+_HELD = "Always on here."
+_WHOLE = "This equation is always solved."
 _ONE_SETTING = "This model takes it at one setting alone."
 _IN_TEXT = {"\\": r"\textbackslash{}", "^": r"\textasciicircum{}", "~": r"\textasciitilde{}"}
 """What LaTeX writes in text for a character that a backslash before it does not make plain."""
@@ -102,6 +109,9 @@ class SwitchableEquation:
         Definitions written under it.
     notes
         Sentences under it, their mathematics between ``$`` signs.
+    symbols
+        The LaTeX and the meaning of each symbol that no equation before it writes. A meaning's
+        mathematics stands between ``$`` signs.
     marks
         The parts and factors of its text, in reading order.
     """
@@ -112,6 +122,7 @@ class SwitchableEquation:
     defines: tuple[str, ...]
     notes: tuple[str, ...]
     marks: tuple[Mark, ...]
+    symbols: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass
@@ -220,6 +231,9 @@ def _term_mark(
     kind: Kind = "fixed" if path is None else "switch" if switched else "held"
     display = control.term.display
     title = display is not None and display.joins is None and not display.own
+    if title and kind == "fixed" and control.term.essential:
+        # The reason names a part of an equation, and this is the whole of one.
+        why = _WHOLE
     needs = dict.fromkeys((*(each.path for each in records), *control.needs))
     return Mark(
         id=named[0],
@@ -332,7 +346,6 @@ def _lines(item: Written, mark: Mark | None, factors: _Factors) -> SwitchableEqu
     for name, corrected in CORRECTED.items():
         if name in factors.marks and corrected.under == item.declared.name and mark is not None:
             defines.append(f"{corrected.symbol} = {factors.run(name, mark.id)}")
-            notes.append(_UNDER_NOTE.replace("SYMBOL", corrected.symbol))
     if item.term.name == _LAW and factors.marks:
         notes.append(_FACTORS_NOTE)
     return SwitchableEquation(
@@ -411,7 +424,7 @@ def switchable(
         for mark in each:
             within = [part for part in factors.holders.get(mark.id, ()) if part in standing]
             found[mark.id] = replace(mark, within=tuple(within))
-    return tuple(_finished(line, found) for line in lines)
+    return _explained([_finished(line, found) for line in lines])
 
 
 def _alone(records: Collection[Term]) -> set[str]:
@@ -450,6 +463,27 @@ def _reached(line: SwitchableEquation) -> tuple[str, ...]:
     # The ids of the marks of an equation, in the order in which its text reaches them.
     text = " ".join((line.equation, *line.defines))
     return tuple(dict.fromkeys(re.findall(r"\\htmlData\{(?:part|name)=([^}]*)\}", text)))
+
+
+def _explained(lines: Sequence[SwitchableEquation]) -> tuple[SwitchableEquation, ...]:
+    # Each symbol's meaning goes with the first equation that writes it.
+    given: set[str] = set()
+    found = []
+    for line in lines:
+        texts = [
+            re.sub(r"\\htmlData\{[^}]*\}", "", text) for text in (line.equation, *line.defines)
+        ]
+        said = " ".join(line.notes)
+        used = [(symbol.tex, symbol.meaning) for symbol in symbols_in(texts)]
+        if any(re.search(r"\w\}?\^0", text) for text in texts):
+            used = [*(each for each in used if each[0] != _PLAIN_VALUE[0]), _PLAIN_VALUE]
+        # A symbol that a note under the same equation explains needs no second line.
+        new = tuple(
+            each for each in used if each[0] not in given and f"${each[0]}$ is " not in said
+        )
+        given |= {tex for tex, _ in used}
+        found.append(replace(line, symbols=new))
+    return tuple(found)
 
 
 def _finished(line: SwitchableEquation, marks: Mapping[str, Mark]) -> SwitchableEquation:

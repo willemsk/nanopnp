@@ -1,8 +1,8 @@
 // The maps of a state in one row: each field in the plane of the pore's axis, the half to the right mirrored. The
 // colours keep one range for every state of the page, one height scale serves all, and one probe reads them all.
 import { contour, round } from "./contours.mjs";
-import { fields, step, value } from "./fields.mjs";
-import { capital, el, ion, number, svg } from "./words.mjs";
+import { fields, margin, value } from "./fields.mjs";
+import { capital, held as digits, el, ion, listed, number, svg } from "./words.mjs";
 
 /**
  * @typedef {import("./study.mjs").Explainer} Explainer
@@ -75,10 +75,16 @@ export default function maps(explainer) {
         return [quantity.name, round((to - from) / 30)];
       }),
   );
-  /** Where the probe is: a signed distance from the axis and a height, in nm. */
-  const probe = { r: 0, z: Math.min(Math.max(0, low), high) };
+  /** The nearest place that the bytes hold, to which the probe goes: a signed distance from the axis and a height, in nm. */
+  const nearby = (/** @type {number} */ r, /** @type {number} */ z) => ({
+    r: Math.sign(r) * Math.min(Math.round(Math.abs(r) / grid) * grid, reach),
+    z: Math.min(Math.max(low + Math.round((z - low) / grid) * grid, low), high),
+  });
+  const probe = nearby(0, 0);
   /** @type {Fields} */
   let held = new Map();
+  /** The full model's at the same point, to read the present state against. @type {Fields | null} */
+  let whole = null;
   /** The water's place, which every state shares: the mesh is one. @type {Float64Array | null} */
   let water = null;
   let outline = "";
@@ -92,7 +98,8 @@ export default function maps(explainer) {
   const drawn = every.map((panel, at) => {
     const canvas = el("canvas", { width: 2 * (columns - 1) * FINE, height: (rows - 1) * FINE, "aria-hidden": "true" });
     const over = svg("svg", { viewBox: `0 0 ${size.width} ${size.height}`, "aria-hidden": "true" });
-    const reading = el("p", { class: "np-x-reading" });
+    const reading = el("div", { class: "np-x-reading" });
+    const bar = key(panel, explainer);
     const tab = el(
       "button",
       { type: "button", "aria-pressed": "false" },
@@ -113,10 +120,10 @@ export default function maps(explainer) {
       { class: "np-x-map", "aria-label": panel.title, style: `flex: ${size.width} ${size.width} 0` },
       heading(panel),
       picture,
-      key(panel, index),
+      bar.element,
       reading,
     );
-    return { panel, canvas, over, reading, tab, picture, element };
+    return { panel, canvas, over, reading, tab, picture, element, scaled: bar.draw };
   });
 
   const ticks = [low, ...(low < 0 && high > 0 ? [0] : []), high];
@@ -139,6 +146,7 @@ export default function maps(explainer) {
       ),
     ),
     svg("text", { x: 44, y: 36, "text-anchor": "end", class: "np-x-quiet" }, "cis"),
+    svg("text", { x: 44, y: y((Math.max(low, 0) + high) / 2) + 5, "text-anchor": "end", class: "np-x-letter" }, "z"),
     svg("text", { x: 44, y: size.height - 24, "text-anchor": "end", class: "np-x-quiet" }, "trans"),
   );
   const tabs = el(
@@ -164,26 +172,41 @@ export default function maps(explainer) {
   const reads = el(
     "p",
     { class: "np-x-probe" },
-    "Point at a map to read all of them, or give a place: ",
-    el("label", {}, el("var", {}, "r"), " ", r, " nm"),
-    el("label", {}, el("var", {}, "z"), " ", z, " nm"),
+    el("span", {}, "Point at a map to read all of them, or give a place:"),
+    el("label", {}, "distance from the axis, ", el("var", {}, "r"), " ", r, " nm"),
+    el("label", {}, "height, ", el("var", {}, "z"), " ", z, " nm"),
   );
-  const contours = [...levels].map(([name, each]) => {
-    const { unit, field } = /** @type {Quantity} */ (index.quantities.find((quantity) => quantity.name === name));
-    return `The lines of the ${field.replaceAll("_", " ")} stand ${each} ${unit} apart.`;
-  });
-  const note = el(
-    "p",
-    { class: "np-x-note" },
-    [
-      "Grey is what holds no water: the pore\u2019s body and the membrane.",
-      ...contours,
-      ...(index.quantities.some((each) => each.over_bulk)
-        ? ["An ion\u2019s map is blank where its concentration is the bulk\u2019s, as it is far from the pore."]
-        : []),
-      "Every state is drawn in the same colours.",
-    ].join(" "),
-  );
+  const note = el("ul", { class: "np-x-note np-x-map-notes" });
+  /** What the maps need said of them, once the first is here: which fields the body holds too shows in the bytes alone. */
+  const explained = () => {
+    const pair = every.find(({ halves }) => halves[0].over_bulk && halves.length === 2);
+    const through = every.filter(({ halves: [first] }) => {
+      const map = held.get(first.name);
+      return map !== undefined && !map.codes.includes(0);
+    });
+    const lines = [
+      pair
+        ? `The left half of the first map is ${species(pair.halves[0])} and the right half ${species(pair.halves[1])}, in one round pore.`
+        : "",
+      `Grey is what holds no water: the pore\u2019s body and the membrane.${
+        through.length > 0 ? ` The ${listed(through.map(({ title }) => title.toLowerCase()))} goes on through it.` : ""
+      }`,
+      pair
+        ? "An ion\u2019s map is blank where its concentration is the bulk\u2019s, as it is far from the pore. Its bar is logarithmic to each side of that value."
+        : "",
+      ...[...levels].map(([name, each]) => {
+        const { unit, field } = /** @type {Quantity} */ (index.quantities.find((quantity) => quantity.name === name));
+        return `The lines of the ${field.replaceAll("_", " ")} stand ${each} ${unit} apart.`;
+      }),
+      every.some(({ kind }) => kind === "vector")
+        ? "Arrows give the water\u2019s direction, and the colour alone its speed, on a square-root scale."
+        : "",
+      `Every state is drawn in the same colours. A reading can be off by one in its last digit${
+        index.switches.length > 0 ? ". It reads \u201cas in the full model\u201d where the maps hold no difference" : ""
+      }.`,
+    ];
+    note.replaceChildren(...lines.filter(Boolean).map((each) => el("li", {}, each)));
+  };
   const box = el("div", { class: "np-x-maps" }, tabs, status, row, reads, note);
 
   function choose() {
@@ -193,33 +216,36 @@ export default function maps(explainer) {
     });
   }
 
-  /** The place in the grid's bytes that is nearest to the probe. */
-  const nearest = () => {
-    const column = Math.min(Math.round((Math.abs(probe.r) - along[0]) / grid), columns - 1);
-    return Math.round((probe.z - low) / grid) * columns + Math.max(column, 0);
-  };
+  /** The probe's place in the grid's bytes. */
+  const placed = () =>
+    Math.round((probe.z - low) / grid) * columns + Math.max(Math.round((Math.abs(probe.r) - along[0]) / grid), 0);
 
   function read() {
-    const at = nearest();
+    const at = placed();
     for (const { panel, reading, over } of drawn) {
-      reading.replaceChildren(...said(panel, held, at, explainer.state()));
-      const cross = over.querySelector(".np-x-cross");
-      cross?.setAttribute("d", `M${x(probe.r) - 9} ${y(probe.z)}h18M${x(probe.r)} ${y(probe.z) - 9}v18`);
+      reading.replaceChildren(...said(panel, held, whole, at, explainer.state()));
+      for (const cross of over.querySelectorAll(".np-x-cross"))
+        cross.setAttribute("d", `M${x(probe.r) - 9} ${y(probe.z)}h18M${x(probe.r)} ${y(probe.z) - 9}v18`);
     }
+  }
+
+  /** Write the probe's place into its boxes; the one being typed in is the reader's until they leave it. @param {boolean} all */
+  function boxes(all) {
+    if (all || document.activeElement !== r) r.value = String(Number(Math.abs(probe.r).toFixed(2)));
+    if (all || document.activeElement !== z) z.value = String(Number(probe.z.toFixed(2)));
   }
 
   /** @param {number} at @param {number} height */
   function point(at, height) {
-    probe.r = Math.min(Math.max(at, -reach), reach);
-    probe.z = Math.min(Math.max(height, low), high);
-    if (document.activeElement !== r) r.value = String(Number(Math.abs(probe.r).toFixed(2)));
-    if (document.activeElement !== z) z.value = String(Number(probe.z.toFixed(2)));
+    Object.assign(probe, nearby(at, height));
+    boxes(false);
     read();
   }
   for (const input of [r, z])
     input.oninput = () => {
       if (input.value !== "" && Number.isFinite(input.valueAsNumber)) point(r.valueAsNumber || 0, z.valueAsNumber || 0);
     };
+  for (const input of [r, z]) input.onchange = () => boxes(true);
   for (const { picture } of drawn) {
     const follow = (/** @type {PointerEvent} */ event) => {
       const from = picture.getBoundingClientRect();
@@ -234,7 +260,8 @@ export default function maps(explainer) {
 
   function paint() {
     const { refusal } = explainer.state();
-    for (const { panel, canvas, over } of drawn) {
+    for (const { panel, canvas, over, scaled } of drawn) {
+      scaled();
       const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
       context.clearRect(0, 0, canvas.width, canvas.height);
       if (held.size > 0) picture(panel, context, held, water, explainer);
@@ -259,7 +286,7 @@ export default function maps(explainer) {
           : []),
         svg("path", { class: "np-x-axis", d: `M${x(0)} 0V${size.height}` }),
         ...(refusal && refusal.r_nm !== null && refusal.z_nm !== null ? failed(refusal.r_nm, refusal.z_nm) : []),
-        svg("path", { class: "np-x-cross" }),
+        ...(held.size > 0 ? ["np-x-cross np-x-halo", "np-x-cross"].map((each) => svg("path", { class: each })) : []),
       );
     }
     read();
@@ -283,6 +310,7 @@ export default function maps(explainer) {
     };
     // Whatever stood here is another state's, and goes before the new one is read.
     held = new Map();
+    whole = null;
     const late = setTimeout(() => {
       if (own !== asked) return;
       paint();
@@ -290,13 +318,18 @@ export default function maps(explainer) {
     }, 120);
     try {
       const found = await fields(explainer, state);
+      // Of water at rest and of a state without a result there is nothing to compare.
+      const full = explainer.combination === 0 || found.size === 0 ? null : explainer.state(0);
+      const base = full?.map ? await fields(explainer, full).catch(() => null) : null;
       if (own !== asked) return;
       held = found;
+      whole = base;
       if (water === null) {
         water = wet(found.size > 0 ? found : await fields(explainer, explainer.state(0)), columns);
         outline = water === null ? "" : contour(water, columns, 0.5);
       }
       if (own !== asked) return;
+      if (held.size > 0) explained();
       told(state.status === "solved" ? "" : "This combination has no maps, because it has no result.");
     } catch (error) {
       if (own !== asked) return;
@@ -341,35 +374,76 @@ function heading({ title, halves }) {
   );
 }
 
-/** The colours of a map with the values of their ends and middle. @param {Panel} panel @param {import("./study.mjs").Index} index */
-function key({ kind, halves }, index) {
-  /** @param {string[]} stops @param {string[]} words */
-  const bar = (stops, words) =>
-    el(
-      "div",
-      { class: "np-x-key" },
-      el("i", { style: `background: linear-gradient(to right, ${gradient(stops)})` }),
-      el("span", {}, ...words.map((each) => el("span", {}, each))),
+/**
+ * The colours of a map with values where they stand along them. An ion's colours keep their factors of the bulk's
+ * concentration, so its values move with the salt.
+ * @param {Panel} panel @param {Explainer} explainer
+ */
+function key({ kind, halves }, explainer) {
+  /** @param {string[]} stops */
+  const bar = (stops) => {
+    const marks = el("span", {});
+    const colours = el("i", { style: `background: linear-gradient(to right, ${gradient(stops)})` });
+    return { marks, element: el("div", { class: "np-x-key" }, colours, marks) };
+  };
+  /** @param {HTMLElement} marks @param {[number, string][]} values The share of the bar at which each stands. @param {boolean} [three] */
+  const mark = (marks, values, three = false) =>
+    marks.replaceChildren(
+      ...values.map(([at, text], place) => {
+        const lower = three && place === 0 ? "np-x-lower" : null;
+        const end = at < 0.02 ? "np-x-first" : at > 0.98 ? "np-x-last" : lower;
+        return el("span", { class: end, style: `left: ${(at * 100).toFixed(1)}%` }, text);
+      }),
     );
   if (kind === "vector") {
     const [, most] = halves[1].limits;
-    // The colour grows as the root of the speed, so its middle is a quarter of its end.
-    return bar(SPEED, ["0", brief(most / 4), `${brief(most)} ${halves[1].unit}`]);
+    const { marks, element } = bar(SPEED);
+    // The colour grows as the root of the speed.
+    const inner = [1 / 9, 4 / 9].map((share) => round(share * most * 0.7)).filter((each) => each < 0.7 * most);
+    mark(marks, [
+      [0, "0"],
+      .../** @type {[number, string][]} */ ([...new Set(inner)].map((each) => [Math.sqrt(each / most), brief(each)])),
+      [1, `${brief(most)} ${halves[1].unit}`],
+    ]);
+    return { element, draw: () => {} };
   }
-  return el(
-    "div",
-    { class: "np-x-keys" },
-    ...halves.map((each) => {
-      const [from, to] = range(each);
-      const bulk = each.over_bulk ? (index.points[0].bulk_M[each.name] ?? 1) : 1;
-      // The colours turn at the bulk's concentration, whatever the range to each side of it.
-      const same = index.points.every((point) => point.bulk_M[each.name] === bulk);
-      if (!each.over_bulk) return bar(ramp(each), [brief(from), from < 0 ? "0" : "", `${brief(to)} ${each.unit}`]);
-      return same
-        ? bar(ramp(each), [brief(from * bulk), brief(bulk), `${brief(to * bulk)} ${each.unit}`])
-        : bar(ramp(each), [`${brief(from)}\u00d7`, "1", `${brief(to)}\u00d7`]);
-    }),
-  );
+  const bars = halves.map((each) => ({ quantity: each, ...bar(ramp(each)) }));
+  const draw = () => {
+    for (const { quantity, marks } of bars) {
+      const [from, to] = range(quantity);
+      const { unit, over_bulk: over } = quantity;
+      if (over) {
+        const bulk = explainer.index.points[explainer.point].bulk_M[quantity.name] ?? 1;
+        const at = (/** @type {number} */ found) => turned(found / bulk, from, to);
+        const tens = Array.from({ length: 13 }, (_, each) => 10 ** (each - 9));
+        /** The power of ten nearest to a quarter of the bar, clear of the bulk's own value. @param {number} wanted */
+        const near = (wanted) =>
+          tens
+            .filter((each) => Math.abs(at(each) - wanted) < 0.17)
+            .sort((a, b) => Math.abs(at(a) - wanted) - Math.abs(at(b) - wanted))
+            .slice(0, 1);
+        const shown = [...near(0.25), bulk, ...near(0.75)];
+        mark(
+          marks,
+          shown.map((each, place) => [at(each), place === shown.length - 1 ? `${each} ${unit}` : String(each)]),
+          shown.length === 3,
+        );
+      } else {
+        mark(marks, [
+          [0, brief(from)],
+          ...(from < 0 ? /** @type {[number, string][]} */ ([[0.5, "0"]]) : []),
+          [1, `${brief(to)} ${unit}`],
+        ]);
+      }
+    }
+  };
+  return { element: el("div", { class: "np-x-keys" }, ...bars.map(({ element }) => element)), draw };
+}
+
+/** Where a concentration over its bulk stands in the colours of a range, which turn at the bulk's. @param {number} found @param {number} from @param {number} to */
+function turned(found, from, to) {
+  const decades = Math.log(found);
+  return 0.5 + (0.5 * decades) / (decades < 0 ? -Math.log(from) : Math.log(to));
 }
 
 /** The range of a quantity's colours: one with values of both signs is even about zero. @param {Quantity} quantity @returns {[number, number]} */
@@ -439,8 +513,7 @@ function shares(quantity, held, bulk) {
   return mapped(map.codes, (code) => {
     const found = value(code, map.scale);
     if (!quantity.over_bulk) return (found - from) / (to - from);
-    const decades = Math.log(found / bulk);
-    return 0.5 + (0.5 * decades) / (decades < 0 ? -Math.log(from) : Math.log(to));
+    return turned(found / bulk, from, to);
   });
 }
 
@@ -575,41 +648,65 @@ function arrow(x, y, [dx, dy]) {
 }
 
 /**
- * What the probe reads on a panel, to the digits that the bytes hold.
- * @param {Panel} panel @param {Fields} held @param {number} at @param {import("./study.mjs").State} state
+ * What the probe reads on a panel, to the digits that the bytes hold, over what the full model has there.
+ * @param {Panel} panel @param {Fields} held @param {Fields | null} whole @param {number} at
+ * @param {import("./study.mjs").State} state
  */
-function said({ kind, halves }, held, at, state) {
+function said({ kind, halves }, held, whole, at, state) {
+  if (held.size === 0) return [];
   if (kind === "vector") {
-    const [radial, axial] = halves.map((each) => held.get(each.name));
-    if (held.size > 0 && (state.rest || !radial || !axial)) return ["The water is at rest."];
-    if (!radial || !axial) return ["\u2013"];
-    const [ur, uz] = [value(radial.codes[at], radial.scale), value(axial.codes[at], axial.scale)];
-    if (Number.isNaN(ur)) return ["no water here"];
-    const speed = Math.hypot(ur, uz);
-    if (speed === 0) return ["at rest"];
-    const fine = Math.max(step(radial.codes[at], radial.scale), step(axial.codes[at], axial.scale));
-    const to = Math.abs(uz) < Math.abs(ur) / 4 ? "across the pore" : uz > 0 ? "towards cis" : "towards trans";
-    return [el("strong", {}, `${digits(speed, fine)} ${halves[0].unit}`), ` ${to}`];
+    const now = speed(halves, held, at);
+    if (state.rest || now === null) return [read("", "The water is at rest.")];
+    if (Number.isNaN(now.value)) return [read("", "no water here")];
+    if (now.value === 0) return [read("", "at rest")];
+    return [read("", now, halves[0].unit, whole && speed(halves, whole, at), ` ${now.way}`)];
   }
   return halves.map((each) => {
-    const map = held.get(each.name);
-    const name = each.over_bulk
-      ? el("span", { class: each.name.includes("-") ? "np-x-anion" : "np-x-cation" }, species(each))
-      : "";
-    if (map === undefined) return el("span", {}, name, " \u2013");
-    const code = map.codes[at];
-    if (code === 0) return el("span", {}, name, " no water here");
-    return el(
-      "span",
-      {},
-      name,
-      " ",
-      el("strong", {}, `${digits(value(code, map.scale), step(code, map.scale))} ${each.unit}`),
-    );
+    const colour = each.name.includes("-") ? "np-x-anion" : "np-x-cation";
+    const name = each.over_bulk ? el("span", { class: colour }, species(each)) : "";
+    const now = one(held.get(each.name), at);
+    if (now === null) return read(name, "");
+    if (Number.isNaN(now.value)) return read(name, "no water here");
+    return read(name, now, each.unit, whole && one(whole.get(each.name), at));
   });
 }
 
-/** A number to the digit that a step of its scale reaches. @param {number} value @param {number} fine */
-function digits(value, fine) {
-  return number(value, fine > 0 ? Math.max(0, Math.min(6, Math.ceil(-Math.log10(fine)))) : 0);
+/** @typedef {{value: number, margin: number, way?: string}} Read A value and how far it may be from the solver's. */
+
+/** @param {import("./fields.mjs").Held | undefined} map @param {number} at @returns {Read | null} */
+function one(map, at) {
+  if (map === undefined) return null;
+  return { value: value(map.codes[at], map.scale), margin: margin(map.codes[at], map.scale) };
+}
+
+/** The speed from its two parts, and where it goes. @param {Quantity[]} halves @param {Fields} held @param {number} at @returns {Read | null} */
+function speed(halves, held, at) {
+  const [radial, axial] = halves.map((each) => one(held.get(each.name), at));
+  if (radial === null || axial === null) return null;
+  const way =
+    Math.abs(axial.value) < Math.abs(radial.value) / 4
+      ? "across the pore"
+      : axial.value > 0
+        ? "towards cis"
+        : "towards trans";
+  return { value: Math.hypot(radial.value, axial.value), margin: Math.hypot(radial.margin, axial.margin), way };
+}
+
+/**
+ * One reading with the full model's under it. Two bytes whose margins meet show no difference, so none is given.
+ * @param {Node | string} name @param {Read | string} now @param {string} [unit] @param {Read | null} [full]
+ * @param {string} [after]
+ */
+function read(name, now, unit = "", full = null, after = "") {
+  const line = el("p", {}, name, " ");
+  if (typeof now === "string") {
+    line.append(now);
+    return el("div", {}, line);
+  }
+  line.append(el("strong", {}, `${digits(now.value, now.margin)} ${unit}`), after);
+  if (full === null || Number.isNaN(full.value)) return el("div", {}, line);
+  const [here, there] = [now, full].map((each) => digits(each.value, each.margin));
+  const same = here === there || Math.abs(now.value - full.value) <= now.margin + full.margin;
+  const then = same ? "as in the full model" : `full model ${there} ${unit}`;
+  return el("div", {}, line, el("p", { class: "np-x-then" }, then));
 }

@@ -65,9 +65,8 @@ export function value(code, { codes, lo, hi }) {
   return codes === "log" ? lo * (hi / lo) ** share : lo + share * (hi - lo);
 }
 
-/** How far a value may be from the solver's: the step between a byte's value and the next. @param {number} code @param {Scale} scale */
-export function step(code, scale) {
-  const low = Math.max(code - 1, 1);
-  const high = Math.min(code + 1, 255);
-  return Math.abs(value(high, scale) - value(low, scale)) / (high - low);
+/** How far a byte's value may be from the solver's, which was rounded to the nearest code. @param {number} code @param {Scale} scale */
+export function margin(code, scale) {
+  const here = value(code, scale);
+  return Math.max(Math.abs(value(code + 0.5, scale) - here), Math.abs(here - value(code - 0.5, scale)));
 }

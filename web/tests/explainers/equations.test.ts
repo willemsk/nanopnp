@@ -1,8 +1,8 @@
 // VER-132 (j), (m): every name of the equations is reached and switched from the keyboard, a part that is off stays and
 // is struck through, a switch that takes another with it turns both off with the reason, and a fixed part is no button.
 
-import { expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { expect, onTestFinished, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { button, figure, type Json, recorded, text } from "./figure";
 
 /** The names' buttons, in the order of the page. */
@@ -107,9 +107,7 @@ test("a fixed or held part is no button and gives its reason", async () => {
   expect(text(found, ".np-x-reasoned")).toBe(
     "Diffusion It is the main part of its equation, which cannot be solved without it.".replace(" It", "It"),
   );
-  expect(text(found, "section[aria-label=Momentum]")).toContain(
-    "Inertia and Viscosity (wall): the model can switch it.",
-  );
+  expect(text(found, "section[aria-label=Momentum]")).toContain("Inertia and Viscosity (wall): always on here.");
   const before = location.search;
   (parts(found, "diffusion")[0].querySelector(".mord") as HTMLElement).click();
   expect(location.search).toBe(before);
@@ -120,9 +118,57 @@ test("a part whose need is off names the need", async () => {
   button(found, "Momentum").click();
   const advection = button(found, "Advection");
   const described = document.getElementById(advection.getAttribute("aria-describedby") ?? "");
-  expect(described?.textContent).toBe("Advection: it changes nothing while Momentum is off.");
+  expect(described?.textContent).toBe("Advection: no effect while Momentum is off.");
+  // It is not off itself, so it is not struck.
+  expect(advection.getAttribute("aria-pressed")).toBe("true");
+  expect(strikes(found)).toBe(0);
   button(found, "Momentum").click();
   expect(advection.hasAttribute("aria-describedby")).toBe(false);
+});
+
+test("an equation that needs one which is off says so in place of what it does", async () => {
+  const found = await figure();
+  const force = found.querySelector("section[aria-label='Body force']") as HTMLElement;
+  const shown = () => Array.from(force.querySelectorAll("p"), (each) => (each.hidden ? "" : each.textContent)).join("");
+  expect(shown()).toContain("always on here");
+  button(found, "Momentum").click();
+  expect(shown()).toContain("No effect while Momentum is off.");
+  expect(shown()).not.toContain("always on here");
+  const momentum = found.querySelector("section[aria-label=Momentum]") as HTMLElement;
+  for (const each of momentum.querySelectorAll("p"))
+    if (each.textContent?.includes("applies this force")) expect(each.hidden).toBe(true);
+  button(found, "Momentum").click();
+  expect(shown()).toContain("always on here");
+});
+
+test("the equations with a switch stand before the maps, and the others after them", async () => {
+  const found = await figure();
+  const maps = found.querySelector(".np-x-maps") as HTMLElement;
+  for (const each of found.querySelectorAll(".np-x-equation")) {
+    const before = (each.compareDocumentPosition(maps) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(before, each.getAttribute("aria-label") ?? "").toBe(each.querySelector("button") !== null);
+  }
+  expect(text(found, ".np-x-hint")).toContain("salt: how the concentration of the ions changes a property");
+});
+
+test("on a phone every part of the flux is in sight, and a wide page writes them on fewer lines", async () => {
+  await page.viewport(390, 844);
+  onTestFinished(() => page.viewport(1440, 900));
+  const found = await figure();
+  const line = found.querySelector("section[aria-label='Nernst\u2013Planck'] .np-x-math") as HTMLElement;
+  const seen = () =>
+    ["Migration", "Steric flux", "Advection"].map((name) => {
+      const at = Array.from(line.querySelectorAll(".np-x-name")).find((each) => each.textContent === name);
+      return at?.getBoundingClientRect() as DOMRect;
+    });
+  const box = line.getBoundingClientRect();
+  for (const each of seen()) {
+    expect(each.left).toBeGreaterThanOrEqual(box.left);
+    expect(each.right).toBeLessThanOrEqual(box.right);
+  }
+  expect(new Set(seen().map((each) => Math.round(each.top))).size).toBe(3);
+  await page.viewport(1440, 900);
+  await expect.poll(() => new Set(seen().map((each) => Math.round(each.top / 30))).size).toBeLessThan(3);
 });
 
 test("an equation holds its clause's link, as the page's own text gives it", async () => {

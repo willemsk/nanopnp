@@ -1,27 +1,32 @@
 # WP0.1127 hand-off
 
-**Step.** Implement, part 4 of 5. Items 16 to 18 are ticked. Item 19 is built up to its publication: the digest is made
-and committed, and the page is not published, nor has the `gui-reviewer` read the screens. Item 19 is ticked once both
-are done.
+**Step.** Implement, part 4 of 5, closed. Items 16 to 19 are ticked. The digest's second round is built and committed,
+and the main session publishes it.
 
-**Done,** on part 3's head `1de2bcf`:
+**Done,** on part 3's reviewed head `cca9f39`:
 
-- `158b73d` docs: the author's ruling on the currents along the pore (RUL-0.1127-21)
-- `85d7bca` feat: the explainers' host, state, label, table and refusal (item 16)
-- `c6e1c40` feat: the explainers' equations with every part under its name (item 17)
-- `444d0b5` feat: the explainers' maps, shares, currents, curves and profiles (item 18)
-- `bb30d77` fix: the explainers' refusal names its case path (item 18)
-- `docs: WP0.1127 hand-off, part 4's digest`, which holds the digest's round and this note.
+- items 16 to 18 and the digest's first round, `93482ff` to `df8d366`;
+- `7797c91` test: the late maps are awaited by their own file, not by a timer (the failed land);
+- `7608b4a` fix: the explainers read right for a first-time reader (the screen review, 38 findings);
+- `docs: WP0.1127 hand-off, part 4 closed`, with the digest's second round.
 
-**Measured.** 32 component tests of the explainers in 4 s, none over 1.1 s. The digest's 13 screens: no page error, and no
-part of the figures under 4.5 for text, 3 for edges, or 24 px for a target.
+**Measured.** 39 component tests, none over 1.6 s. 17 screens: no page error, and no fault of the figures' own in contrast,
+focus or target size.
 
-**Decided.** The plan holds it under *As built (items 16 to 18)*. Q17 is with the author.
+**Decided.** The plan holds it under *As built (items 16 to 18)*, and `docs/design/explainers/round-2/findings.md` each
+finding's outcome. Nothing in them asks to change a ruling. Q17 is with the author.
 
-**Changed in part 3's files,** where items 16 to 18 needed it: `explainer_index.py` and `explainer_export.py` gain
-`SwitchRecord.without` and `Index.band_nm`, both made in `joined`. A job's own part is as it was, so a run started from
-part 3 still joins here. The solver's digest covers both files, so such data give the notice until
-`uv run just explainer-confirm --record` has run (item 23). `test_explainers.py` gains one test and an import.
+**The data run.** The main session dispatched run 52245171592 on `cca9f39bc958535094c702737f1329b77ddadeac` on 28
+December 2026. Item 23 takes it in. Until then `docs/explainers/*.yaml` must not change: `take` compares their digest,
+`Computed.study`, with the run's. If the job has to start again for any reason, change the wording of REV-0.1127-2 first.
+A solve that does not converge no longer stops the export: it is a state `not converged`, with `why` and no `refusal`, and
+the page has its own title and words for it.
+
+**Changed in part 3's files.** `explainer_index.py` and `explainer_export.py` gain what the page says, all made in `joined`:
+`SwitchRecord.without`, `Refusal.said`, `Index.band_nm`, `factors` and `titles`; `physics/equations.py` gives each
+equation its `symbols`. A job's own part is as it was, so the run joins here. The solver's digest covers these files, so
+the data give the notice until `uv run just explainer-confirm --record` has run (item 23). An index written before is
+refused, and a trial's is made again.
 
 **For item 20:**
 
@@ -31,12 +36,13 @@ part 3 still joins here. The solver's digest covers both files, so such data giv
   hidden once the viewer is drawn. The page's front matter hides `navigation` and `toc`.
 - A link to a state is the query alone: `?equations.off=mobility-wall&equations.bias_V=0.15`.
 - *Voltage and salt* opens at 0.05 M unless `data-state="concentration_M=0.15&bias_V=-0.15"` says otherwise.
-- The page's prose says that the label's second mesh is the program's default one.
-- `/home/user/nanopnp/.git/wp0.1127/trial-index/` holds `build.py`, which makes both trial indexes from a copy of `wall/`
-  in some three minutes, what it made, and `site.sh`, a throwaway site with both pages.
+- The page's prose says what the viewer cannot know: the label's second mesh is the program's default one, the salt is
+  NaCl, what cis and trans are, on which side the voltage is applied, and that a negative current flows towards trans.
+- `/home/user/nanopnp/.git/wp0.1127/trial-index/round-2/` holds both trial indexes as today's code makes them, their maps,
+  the screens' manifest and the scripts of the throwaway site; `build.py` beside it makes the indexes again.
 
 **Kept outside the repository,** under `/home/user/nanopnp/.git/wp0.1127/`: `wall/`, `trial/`, `followup/`, `voltage/`,
-`screens/part1` to `part4` and `digest/explainers/`. Copy a store before reading runs from it.
+`screens/` and `digest/explainers/`. Copy a store before reading runs from it.
 
 **Environment.** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`; `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
 `MKL_NUM_THREADS` at 1 in every test call. After a change to the exporter: `uv run just web-answers explainers`.
@@ -44,5 +50,5 @@ part 3 still joins here. The solver's digest covers both files, so such data giv
 **Open.** With the author: Q17, "What does a second press on the mobility's wall factor do?" Built: it gives back what the
 first press took.
 
-**Next.** Fix what the `gui-reviewer` finds on `screens/part4/` in `docs/javascripts/explainers/`, then tick item 19.
-After that part 5, from part 4's landed head, starts item 20 with `docs/explore/`.
+**Next.** The main session lands part 4, opens its pull request and publishes round 2. Then part 5, from part 4's landed
+head, starts item 20 with `docs/explore/`.

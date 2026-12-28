@@ -451,7 +451,16 @@ def test_ver132_the_component_tests_draw_an_index_of_todays_exporter(
     # Which version solved them, and when, is the recording's own.
     for each in (then, now):
         del each["computed"]
-    for key in ("switches", "equations", "couplings", "combinations", "presets", "points", "grid"):
+    for key in (
+        "switches",
+        "equations",
+        "couplings",
+        "combinations",
+        "presets",
+        "points",
+        "grid",
+        "titles",
+    ):
         assert then[key] == now[key], key
     assert _outline(then) == _outline(now)
     # The heights that a page names beside each term's current are those of the runs.
@@ -669,6 +678,10 @@ def test_ver132_a_state_that_a_gate_refuses_comes_back_with_the_gate_and_the_pla
     assert (refused.r_nm, refused.z_nm) == (1.25, -0.5)
     index = joined(made.compiled, [part, *made.parts[1:]], made.prepared.pins)
     held = next(each for each in index.states if each.id == state.id)
+    assert held.refusal is not None
+    assert (
+        held.refusal.said == "The concentration of Cl\N{SUPERSCRIPT MINUS} would fall below zero."
+    )
     # It has no number and no map, so a page has nothing of another state to show.
     assert (held.status, held.map, held.current_A, held.terms_A) == ("refused", None, None, {})
 
@@ -865,6 +878,23 @@ def test_ver132_two_routes_that_disagree_come_back_with_their_difference(
     assert refused.gate == "agreement of the two current routes"
     assert refused.value == pytest.approx(0.1)
     assert (refused.r_nm, refused.z_nm) == (None, None)
+    index = joined(made.compiled, [part, *made.parts[1:]], made.prepared.pins)
+    (held,) = [each.refusal for each in index.states if each.refusal is not None]
+    # The page's words give what the gate compares, in per cent: 10⁻³ is 0.1%.
+    assert held.said == ("Two ways to compute the current differ by 10.00%, and the limit is 0.1%.")
+
+
+# VER-132 (d), PHY-06
+def test_ver132_a_packing_refusal_reads_as_the_share_of_the_space_that_the_ions_take(
+    made: Made, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = GateViolationError("packing fraction", "packing fraction Phi", 1.04305, (2.1, 0.39))
+    part = read_part(made.export(tmp_path, _forced(made, gate, monkeypatch)))
+    index = joined(made.compiled, [part, *made.parts[1:]], made.prepared.pins)
+    (held,) = [each.refusal for each in index.states if each.refusal is not None]
+    assert held.said == (
+        "The ions would take up 104.3% of the space at one place, and the limit is 100%."
+    )
 
 
 # VER-132 (d), QR-12

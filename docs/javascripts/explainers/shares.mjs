@@ -1,71 +1,92 @@
-// What each term of the flux adds to each ion's current: a bar from a common zero, labelled where it stands, with a
-// fine line where the full model has it. The scale is one for each point of the axes, so that a switch's effect shows.
+// What each term of the flux adds to each ion's current: a bar from a common zero, labelled where it stands, with ticks
+// where the full model has it. The scale moves with no switch, so that a switch's effect shows.
 import { hue, patterned, species, terms } from "./terms.mjs";
-import { el, ion, number, pA } from "./words.mjs";
+import { el, ion, NONE_A, number, pA } from "./words.mjs";
 
-/** @param {import("./study.mjs").Explainer} explainer */
+/** @typedef {import("./study.mjs").Explainer} Explainer */
+
+/** @param {Explainer} explainer */
 export default function shares(explainer) {
   const names = terms(explainer);
   const ions = species(explainer);
   const [low, high] = explainer.index.band_nm;
+  const compares = explainer.index.switches.length > 0;
   const box = el("div", { class: "np-x-shares" });
-  /** @type {Map<string, {row: HTMLElement, bar: HTMLElement, line: HTMLElement, value: HTMLElement}>} */
-  const rows = new Map();
+  /** @type {{ion: string, name: string, key: number, row: HTMLElement, bar: HTMLElement, line: HTMLElement, zero: HTMLElement, value: HTMLElement}[]} */
+  const rows = [];
   for (const each of ions) {
-    const group = el("div", { class: "np-x-share", role: "group", "aria-label": `What carries ${ion(each)}` });
-    group.append(el("h4", { class: each.endsWith("-") ? "np-x-anion" : "np-x-cation" }, `What carries ${ion(each)}`));
+    const title = `${ion(each)} current`;
+    const group = el("div", { class: "np-x-share", role: "group", "aria-label": title });
+    group.append(el("h4", { class: each.endsWith("-") ? "np-x-anion" : "np-x-cation" }, title));
     names.forEach((name, at) => {
       const bar = el("i", { class: patterned(at) ? "np-x-bar np-x-pattern" : "np-x-bar" });
       const line = el("i", { class: "np-x-full" });
+      const zero = el("i", { class: "np-x-none-line" });
       const value = el("span", { class: "np-x-value" });
       const row = el(
         "div",
         { class: "np-x-row", style: `--np-x-hue: ${hue(at)}` },
         el("span", { class: "np-x-term-name" }, name),
-        el("span", { class: "np-x-track", "aria-hidden": "true" }, bar, line),
+        el("span", { class: "np-x-track", "aria-hidden": "true" }, zero, bar, line),
         value,
       );
       group.append(row);
-      rows.set(`${each}/${name}`, { row, bar, line, value });
+      const key = explainer.index.switches.findIndex((held) =>
+        held.marks.some((id) => explainer.marks.get(id)?.name === name),
+      );
+      rows.push({ ion: each, name, key, row, bar, line, zero, value });
     });
     box.append(group);
   }
-  const compares = explainer.index.switches.length > 0;
   box.append(
     el(
       "p",
       { class: "np-x-note" },
-      `Each is a mean from z = ${number(low, 1)} to ${number(high, 1)} nm, inside the membrane.`,
-      compares ? " The fine line marks the full model." : null,
+      `Inside the membrane, from z = ${number(low, 1)} to ${number(high, 1)} nm. At other heights the terms differ, and only their sum, the ion\u2019s current, does not.`,
+      compares ? " Once a part is off, short ticks mark the full model." : null,
     ),
   );
   explainer.watch(() => {
     const state = explainer.state();
     const full = explainer.state(0);
-    const reach = explainer.index.states
-      .filter((each) => each.point === explainer.point)
-      .flatMap((each) => Object.values(each.terms_A).flatMap((held) => Object.values(held)))
-      .reduce((most, value) => Math.max(most, Math.abs(value)), 0);
-    // Half of the track is one direction.
-    const place = (/** @type {number} */ value) => 50 + (reach > 0 ? (value / reach) * 50 : 0);
-    box.classList.toggle("np-x-empty", state.status !== "solved");
-    for (const each of ions) {
-      for (const name of names) {
-        const held = /** @type {{row: HTMLElement, bar: HTMLElement, line: HTMLElement, value: HTMLElement}} */ (
-          rows.get(`${each}/${name}`)
-        );
-        const value = state.terms_A[each]?.[name];
-        const then = full.terms_A[each]?.[name];
-        const at = place(value ?? 0);
-        held.bar.style.left = `${Math.min(at, 50)}%`;
-        held.bar.style.width = `${Math.abs(at - 50)}%`;
-        held.line.hidden = !compares || then === undefined;
-        held.line.style.left = `${place(then ?? 0)}%`;
-        held.row.classList.toggle("np-x-off", value === undefined && state.status === "solved");
-        held.value.textContent =
-          value !== undefined ? pA(state.driven ? value : 0) : state.status === "solved" ? "off" : "\u2013";
-      }
+    const [from, to] = range(explainer);
+    const place = (/** @type {number} */ value) => ((Math.min(Math.max(value, from), to) - from) / (to - from)) * 100;
+    // Without a result there is nothing to share out, and the refusal takes the room.
+    box.hidden = state.status !== "solved";
+    for (const { ion: each, name, key, row, bar, line, zero, value } of rows) {
+      const now = state.terms_A[each]?.[name];
+      const then = full.terms_A[each]?.[name];
+      const at = place(now ?? 0);
+      zero.style.left = `${place(0)}%`;
+      bar.style.left = `${Math.min(at, place(0))}%`;
+      bar.style.right = `${100 - Math.max(at, place(0))}%`;
+      // The least that shows a colour beside the zero, on the side of its sign.
+      bar.classList.toggle("np-x-some", state.driven && Math.abs(now ?? 0) >= NONE_A);
+      bar.classList.toggle("np-x-down", (now ?? 0) < 0);
+      bar.classList.toggle("np-x-past", (now ?? 0) < from || (now ?? 0) > to);
+      line.hidden = !compares || explainer.combination === 0 || then === undefined;
+      line.style.left = `${place(then ?? 0)}%`;
+      // A term that is off itself is struck, and one that lacks what it needs is grey.
+      row.classList.toggle("np-x-off", key >= 0 && !explainer.isOn(key));
+      row.classList.toggle("np-x-idle-row", now === undefined);
+      value.textContent = box.hidden ? "" : now === undefined ? "off" : pA(state.driven ? now : 0);
     }
   });
   return box;
+}
+
+/**
+ * The currents that the track spans: those of the full model and of each state one press from it at this point; a bar
+ * that goes past them ends in a point. A study without switches takes every point of its longest axis.
+ * @param {Explainer} explainer @returns {[number, number]}
+ */
+function range(explainer) {
+  const { switches } = explainer.index;
+  const states =
+    switches.length > 0
+      ? [explainer.state(0), ...switches.map((_, key) => explainer.state(explainer.closed(1 << key)))]
+      : explainer.along();
+  const every = states.flatMap((each) => Object.values(each.terms_A).flatMap((held) => Object.values(held)));
+  const [low, high] = [Math.min(0, ...every), Math.max(0, ...every)];
+  return high > low ? [low, high] : [-1, 1];
 }
