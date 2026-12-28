@@ -3,14 +3,14 @@ schema: nanopnp/explainer/v0.1
 name: voltage-and-salt
 base: clya.case.yaml
 axes:
-  - {path: electrolyte.concentration_M, values: [0.05, 0.15, 0.5, 1.0]}
+  - {path: electrolyte.concentration_M, values: [0.05, 0.15, 0.5, 1.0], start: 0.15}
   - path: boundary_conditions.bias_V
     values: [-0.15, -0.125, -0.1, -0.075, -0.05, -0.025, 0.0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15]
 budget: 1
 confirm: [presets]
 presets: {full: all}
 mesh_check:
-  set: {numerics.mesh.size_scale: 1.0}
+  set: {numerics.mesh.size_scale: 1.0, numerics.mesh.wall_h_nm: auto}
   of:
     - {electrolyte.concentration_M: 0.15, boundary_conditions.bias_V: -0.15}
     - {electrolyte.concentration_M: 0.15, boundary_conditions.bias_V: 0.15}

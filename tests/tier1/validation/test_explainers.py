@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
@@ -113,7 +114,7 @@ STUDY: dict[str, Any] = {
     "base": "small.case.yaml",
     "switches": [MIGRATION, PERMITTIVITY, VISCOSITY, FLOW, {"term": ADVECTION}],
     "axes": [{"path": BIAS, "values": [0.1, -0.1]}],
-    "states": [{"when": {FLOW: False}, "set": {LOG: True}, "why": "It solves more states."}],
+    "couplings": [{"switch": VISCOSITY, "takes": [PERMITTIVITY], "why": "For the test."}],
     "claims": [
         {
             "when": {MIGRATION: False},
@@ -159,7 +160,8 @@ def test_ver132_each_combination_points_at_the_state_that_has_its_own_switches(
             off = {key for bit, key in enumerate(found.study.keys) if number >> bit & 1}
             # What the equations say by hand: without the flow nothing reads the viscosity and
             # nothing carries an ion along; without migration only the permittivity is left.
-            expected = set(off)
+            # The viscosity's switch takes the permittivity's with it, whatever reads it.
+            expected = off | ({PERMITTIVITY} if VISCOSITY in off else set())
             if FLOW in off:
                 expected -= {VISCOSITY, ADVECTION}
             if MIGRATION in off:
@@ -168,11 +170,11 @@ def test_ver132_each_combination_points_at_the_state_that_has_its_own_switches(
             assert state.point == point
             assert _off(state) == expected
             assert not state.sample
-            assert state.overlays == ((0,) if FLOW in expected else ())
-            assert state.assignments.get(LOG, False) is (FLOW in expected)
+            values = {path: state.assignments.get(path) for path in (VISCOSITY, PERMITTIVITY)}
+            assert values != {VISCOSITY: False, PERMITTIVITY: True}
             assert state.assignments[BIAS] == (0.1, -0.1)[point]
-    # Migration on: 2 x (2 x 2 with the flow, 1 without). Off: 2. Then the claim's samples.
-    assert sum(not state.sample for state in found.states) == 2 * (2 * (4 + 1) + 2)
+    # Migration on: 3 x 2 with the flow, 2 without. Off: 2. Then the claim's samples.
+    assert sum(not state.sample for state in found.states) == 2 * (3 * 2 + 2 + 2)
     samples = [state for state in found.states if state.sample]
     assert len(samples) == 2 * 2
     assert all(MIGRATION in _off(state) and state.claim == 0 for state in samples)
@@ -211,12 +213,9 @@ def test_ver132_the_sweeps_solve_each_planned_state_once_and_as_it_is_written(
 def test_ver132_a_state_that_a_check_refuses_before_a_solve_is_never_planned(
     tmp_path: Path,
 ) -> None:
-    found = _compiled(
-        tmp_path,
-        switches=[FLOW, FORCE],
-        states=[{"when": {FLOW: True}, "set": {LOG: True}, "why": "For the test."}],
-        claims=[],
-    )
+    numerics = {**BASE["numerics"], "log_variables": True}
+    base = {**BASE, "numerics": numerics}
+    found = _compiled(tmp_path, base, switches=[FLOW, FORCE], couplings=[], claims=[])
     # The force needs the flow, so without the flow it is off, and excludes the log variables.
     assert _off(found.at(0, [FLOW])) == {FLOW, FORCE}
     assert found.at(0, [FLOW]) is found.at(0, [FLOW, FORCE])
@@ -229,8 +228,57 @@ def test_ver132_a_state_that_a_check_refuses_before_a_solve_is_never_planned(
 
 # VER-132 (a)
 def test_ver132_a_study_over_its_budget_is_refused_with_its_count(tmp_path: Path) -> None:
-    with pytest.raises(InvalidValueError, match=r"solves 14 states .* budget is 13"):
-        _compiled(tmp_path, budget=13)
+    with pytest.raises(InvalidValueError, match=r"solves 12 states .* budget is 11"):
+        _compiled(tmp_path, budget=11)
+
+
+# VER-132 (a), RUL-0.1127-18
+def test_ver132_a_sweep_starts_coupled_states_from_a_neighbour_though_they_are_no_product(
+    tmp_path: Path,
+) -> None:
+    # Three of four settings are no product of two axes, and a bare list would start each cold.
+    found = _compiled(tmp_path)
+    groups = [
+        sweep
+        for sweep in found.sweeps(found.jobs()[0])
+        if not sweep.parents and not any(state.sample for state in sweep.states.values())
+    ]
+    assert [len(sweep.states) for sweep in groups] == [6, 2, 2]
+    for sweep in groups:
+        document = sweep.document(tmp_path / "small.case.yaml", 1)
+        plan = build_plan(document, base=sweep.base, check_meshes=False)
+        assert sum(point.parent is None for point in plan.points) == 1
+
+
+# VER-132 (a), RUL-0.1127-18
+@pytest.mark.parametrize(
+    ("couplings", "closed"),
+    [
+        ([(VISCOSITY, PERMITTIVITY)], {PERMITTIVITY}),
+        ([(FLOW, PERMITTIVITY), (VISCOSITY, FLOW)], {FLOW, PERMITTIVITY}),
+        ([(VISCOSITY, ADVECTION)], {ADVECTION}),
+    ],
+)
+def test_ver132_a_coupling_holds_through_others_and_in_a_term_and_in_a_preset(
+    tmp_path: Path, couplings: list[tuple[str, str]], closed: set[str]
+) -> None:
+    written = [{"switch": key, "takes": [taken], "why": "x"} for key, taken in couplings]
+    presets = {"thin": {"without": [VISCOSITY]}}
+    found = _compiled(tmp_path, couplings=written, presets=presets, claims=[])
+    assert found.study.closed([VISCOSITY]) == {VISCOSITY, *closed}
+    assert found.at(0, [VISCOSITY]) is found.at(0, [VISCOSITY, *closed])
+    assert set(found.presets()["thin"]) == {VISCOSITY, *closed}
+    for job in found.jobs():
+        solved_states = [each for sweep in found.sweeps(job) for each in sweep.states.values()]
+        assert {each.id for each in solved_states} >= {each.id for each in found.solved(job)}
+
+
+# VER-132 (a)
+def test_ver132_a_coupling_that_names_no_switch_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(InvalidValueError, match=MOBILITY):
+        _compiled(tmp_path, couplings=[{"switch": MOBILITY, "takes": [FLOW], "why": "x"}])
+    with pytest.raises(InvalidValueError, match="takes itself off"):
+        _compiled(tmp_path, couplings=[{"switch": FLOW, "takes": [FLOW], "why": "x"}])
 
 
 # VER-132 (a)
@@ -405,6 +453,22 @@ def test_ver132_every_combination_reads_the_numbers_of_its_own_state(made: Made)
             assert index.states[at].id == state.id
             assert {keys[each] for each in index.states[at].off} == _off(state)
     assert index.presets == {"full": 0, "classical": 0b00110}
+    # The page draws a coupling from the index alone, so the table of an index must agree with it.
+    (coupling,) = index.couplings
+    assert (keys[coupling.switch], [keys[each] for each in coupling.takes], coupling.why) == (
+        VISCOSITY,
+        [PERMITTIVITY],
+        "For the test.",
+    )
+    assert index.coupled(0b00100) == 0b00110
+    assert index.coupled(0b00010) == 0b00010
+    body = json.loads(index.model_dump_json(by_alias=True))
+    body["combinations"][0][0b00100] = body["combinations"][0][0]
+    with pytest.raises(ValidationError, match="another state than its couplings give"):
+        Index.model_validate(body)
+    body["couplings"][0]["takes"] = [len(keys)]
+    with pytest.raises(ValidationError, match="does not hold"):
+        Index.model_validate(body)
     assert index.mesh_check.missing == []
     assert index.mesh_check.moved is not None
     assert 0.0 < index.mesh_check.moved < 0.02
@@ -552,6 +616,47 @@ def test_ver132_a_groups_first_state_is_reached_from_the_easiest_point_of_its_ax
         assert states[last].point == 0
         assert states[first].point == 1
         assert states[last].settings == states[first].settings
+
+
+SALT = "electrolyte.concentration_M"
+SALTS_AND_VOLTAGES = [
+    {"path": SALT, "values": [0.05, 0.15, 1.0], "start": 0.15},
+    {"path": BIAS, "values": [-0.1, 0.0, 0.1]},
+]
+
+
+# VER-132 (a), RUL-0.1127-20
+def test_ver132_an_axis_is_solved_from_the_value_that_the_study_starts_it_at(
+    tmp_path: Path,
+) -> None:
+    # At the least salt the solve can fail from no start at all, where its neighbour's solves.
+    found = _compiled(tmp_path, axes=SALTS_AND_VOLTAGES, switches=[], couplings=[], claims=[])
+    first, second, third = (found.sweeps(job) for job in found.jobs()[:3])
+    for approach, at in ((first[0], 1), (third[0], 7)):
+        states = {state.id: state for state in approach.states.values()}
+        assert [(states[a].point, states[b].point) for a, b in approach.parents.items()] == [
+            (at, 4)
+        ]
+    assert len(second) == 1
+    with pytest.raises(InvalidValueError, match="none of its values"):
+        _compiled(tmp_path, axes=[{"path": BIAS, "values": [0.1, -0.1], "start": 0.0}])
+
+
+# VER-132 (a), RUL-0.1127-20
+def test_ver132_a_refused_state_with_no_switch_is_tried_from_the_next_points_of_the_axes(
+    tmp_path: Path,
+) -> None:
+    found = _compiled(tmp_path, axes=SALTS_AND_VOLTAGES, switches=[], couplings=[], claims=[])
+    # The points are three salts of three voltages each; 1 is the least salt at no voltage.
+    refused, *others = (found.states[at] for at in (1, 0, 2, 3, 4, 5, 8))
+    tried: set[tuple[str, str | None]] = set()
+    starts = []
+    while (again := found.retry([refused], others, tried, "again")) is not None:
+        ((state, start),) = again.parents.items()
+        assert state == refused.id
+        starts.append(next(each.point for each in others if each.id == start))
+        tried.add((state, start))
+    assert starts == [0, 2, 4]
 
 
 # VER-132 (d)
@@ -721,7 +826,8 @@ def test_ver132_the_confirmation_is_silent_on_the_same_tree_and_names_what_chang
     made: Made,
 ) -> None:
     chosen = {state.id for state in made.compiled.chosen(made.compiled.study.confirm)}
-    # Two presets and each of five switches off, at two voltages.
+    # The full model and each of five switches off, at two voltages. Without its corrections the
+    # model is the one that the coupled switch gives.
     outcomes = [
         each
         for job in made.compiled.jobs()[:2]
@@ -729,7 +835,7 @@ def test_ver132_the_confirmation_is_silent_on_the_same_tree_and_names_what_chang
         # The second job solves states of the first on its way.
         if each.state.id in chosen and each.state.point == job.at
     ]
-    assert len(outcomes) == len(chosen) == 2 * 7
+    assert len(outcomes) == len(chosen) == 2 * 6
     results = results_of(outcomes, store=made.store)
     assert compared(made.index, results) == []
     assert program_changes(made.index, made.compiled) == []
@@ -769,7 +875,7 @@ def test_ver132_the_confirmation_solves_its_states_though_no_notice_stands(
         workers=1,
     )
     assert found.changes == []
-    assert found.states == 2 * 7
+    assert found.states == 2 * 6
     # Its store was empty, so each state was solved here and not read back.
     assert found.seconds > 0.0
 
@@ -782,7 +888,7 @@ def test_ver132_a_registered_term_is_exported_with_no_change_of_code(
     with TERMS.scoped():
         TERMS.register(name, _added(name))
         found = _compiled(
-            tmp_path, switches=[{"term": name}], states=[], claims=[], axes=[], budget=2
+            tmp_path, switches=[{"term": name}], couplings=[], claims=[], axes=[], budget=2
         )
         assert [len(each) for each in found.combinations] == [2]
         study = found.study
@@ -816,8 +922,9 @@ def test_ver132_a_registered_term_is_exported_with_no_change_of_code(
 # VER-132 (a), (e)
 @pytest.mark.parametrize(
     ("name", "at_a_point", "in_all", "checked_states"),
-    # 512 states with the flow, 64 without, 2 without migration, and the 8 samples of the claim.
-    [("equations", 512 + 64 + 2 + 8, 1172, 26), ("voltage-and-salt", 1, 52, 2)],
+    # Three of the four settings of the two wall factors: 128 x 3 states with the flow and 16 x 3
+    # without. Then 2 without migration, and the 8 samples of the claim.
+    [("equations", 384 + 48 + 2 + 8, 884, 26), ("voltage-and-salt", 1, 52, 2)],
 )
 def test_ver132_the_pages_studies_plan_the_states_that_their_pages_name(
     name: str, at_a_point: int, in_all: int, checked_states: int

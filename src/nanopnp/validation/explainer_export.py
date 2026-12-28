@@ -43,6 +43,7 @@ from nanopnp.validation.explainer_index import (
     ClaimRecord,
     Codes,
     Computed,
+    CouplingRecord,
     ExplainerDataError,
     FilePin,
     GridRecord,
@@ -51,7 +52,6 @@ from nanopnp.validation.explainer_index import (
     MeshCheckRecord,
     MeshPin,
     Outcome,
-    OverlayRecord,
     Part,
     Pins,
     PointRecord,
@@ -924,7 +924,14 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
                 name: sum(1 << study.keys.index(key) for key in off)
                 for name, off in compiled.presets().items()
             },
-            overlays=[OverlayRecord(**each.model_dump()) for each in study.states],
+            couplings=[
+                CouplingRecord(
+                    switch=study.keys.index(each.switch),
+                    takes=[study.keys.index(key) for key in each.takes],
+                    why=each.why,
+                )
+                for each in study.couplings
+            ],
             claims=[
                 ClaimRecord(
                     when=claim.when,
@@ -975,7 +982,6 @@ def _record(
         id=state.id,
         point=state.point,
         off=[at for at, key in enumerate(keys) if not state.settings[key]],
-        overlays=list(state.overlays),
         claim=state.claim,
         start=start,
         rest=resting,
