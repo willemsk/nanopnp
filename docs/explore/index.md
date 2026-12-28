@@ -10,8 +10,8 @@ ions, the potential and the water inside it. You need no Python and no installat
 
     ---
 
-    The model's full equations, with a button on each part. Switch off the ions' drift, the flowing
-water or a single correction, and compare the current with the full model's.
+    The model's full equations, with a button on each part that can be switched. Switch off the ions'
+drift, the flowing water or a single correction, and compare the current with the full model's.
 
 -   :material-chart-line:{ .lg .middle } **[Voltage and salt](voltage-and-salt.md)**
 

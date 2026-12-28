@@ -78,15 +78,28 @@ Check the file and see how many states it needs with:
 uv run docs/scripts/explainers.py plan
 ```
 
+The same command rejects a study that a page cannot show, before anything is solved:
+
+- Each axis gives `path` and `values`, and the values are numbers. A voltage is a whole number of
+  millivolts.
+- A study with `switches` has at most two combinations of its axes' values, because the figure
+  shown without JavaScript draws one panel for each.
+- A study without `switches` has at least one axis. The figure draws the current over the last one,
+  whose values must increase.
+
 ### 2. Write the page
 
 Write `docs/explore/<name>.md`, named after the study. Copy the front matter and the
-`<figure class="np-explainer">` block of an existing page, and change three things in it:
+`<figure class="np-explainer">` block of an existing page, and change these things in it:
 
 - the link to the data, `../explainers/<name>.json`;
 - the two images, `explainer-<name>-light.svg` and `explainer-<name>-dark.svg`, with their
   description;
-- the links to the specification, one for each equation shown.
+- the caption under the images;
+- the links to the specification, one for each equation shown;
+- `data-state`, the state at which the page opens, such as `concentration_M=0.15&bias_V=-0.15`. It
+  names axes by the last part of their case key. Without it, the page opens at the first value of
+  each axis with every switch on.
 
 Keep the two comment lines `explainer:start` and `explainer:end`. The table between them is
 generated, and readers without JavaScript see it in place of the figure. Never type a computed

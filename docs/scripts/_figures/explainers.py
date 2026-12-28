@@ -36,7 +36,6 @@ def _pa(value: float) -> str:
 
 
 def _change(ax: Axes, held: Table, column: int, p: Palette) -> None:
-    """Draw one voltage: each row's current, joined to the full model's."""
     values = [picoamperes(row[column]) for row in held.cells]
     known = [each for each in values if each is not None]
     low, high = min(0.0, *known), max(0.0, *known)
@@ -70,7 +69,6 @@ def _change(ax: Axes, held: Table, column: int, p: Palette) -> None:
 
 
 def _switched(held: Table, p: Palette) -> Figure:
-    """Draw the current with each part of the model switched off, a panel for each point."""
     fig = common.canvas(0.95 + 0.27 * len(held.rows))
     axes = fig.subplots(1, len(held.columns), squeeze=False)[0]
     fig.subplots_adjust(left=0.33, right=0.93, bottom=0.12, top=0.9, wspace=0.32)
@@ -94,9 +92,7 @@ def _switched(held: Table, p: Palette) -> Figure:
 
 
 def _curves(held: Table, p: Palette) -> Figure:
-    """Draw the current against the axis of the rows, one line for each column."""
-    places = [float(each.split()[0].replace("\N{MINUS SIGN}", "-")) for each in held.rows]
-    unit = held.rows[-1].partition(" ")[2]
+    places = held.places
     fig = common.canvas(3.6)
     ax = fig.add_axes((0.2, 0.17, 0.58, 0.76))
     cells = [[picoamperes(each) for each in row] for row in held.cells]
@@ -125,11 +121,12 @@ def _curves(held: Table, p: Palette) -> Figure:
             name, (places[-1], below), xytext=(9, 0), textcoords="offset points", va="center",
             fontsize=SMALL, color=p.ink, annotation_clip=False,
         )  # fmt: skip
+    inside = places[0] < 0 < places[-1]
     range_axes(
         ax,
-        [places[0], 0, places[-1]],
+        [places[0], *([0] if inside else []), places[-1]],
         [low, 0, high],
-        x_labels=[held.rows[0].split()[0], "0", f"{places[-1]:g} {unit}".rstrip()],
+        x_labels=[held.rows[0].split()[0], *(["0"] if inside else []), held.rows[-1]],
         y_labels=[_pa(low), "0", f"{_pa(high)} pA"],
     )
     ax.set_xlabel(held.corner.lower())

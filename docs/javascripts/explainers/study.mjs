@@ -132,6 +132,9 @@ export class Explainer {
       window.dispatchEvent(new PopStateEvent("popstate"));
       // Such a link may stand far below: the reader is led to where the equations and the current are.
       this.figure.scrollIntoView({ block: "start" });
+      // The keyboard goes with the view, or the next Tab would scroll back to the prose.
+      this.figure.tabIndex = -1;
+      this.figure.focus({ preventScroll: true });
     });
   }
 

@@ -32,11 +32,11 @@ USER_DOC_GLOBS = (
 
 # Files where specification identifiers are intentionally explained or mapped.
 ALLOW_INTERNAL_IDS = frozenset({"docs/model/index.md", "CONTRIBUTING.md"})
-# Only the published citation line directly under each bibliography entry heading stays verbatim.
 # The explainers' figures read each equation's link by its clause, so there an identifier may be the
 # whole text of a link into the rendered specification.
 CLAUSE_LINK_PAGES = "docs/explore/"
 CLAUSE_LINK = re.compile(r"\[(?:PHY|NUM)-\d+\](?=\s*\(\.\./_generated/model/specification/)")
+# Only the published citation line directly under each bibliography entry heading stays verbatim.
 BIB_CITATION_PATH = "docs/reference/bibliography.md"
 BIB_CITATION_LINE = re.compile(r"^(### `[^`\n]+`\n\n)([^\n]+)$", re.MULTILINE)
 

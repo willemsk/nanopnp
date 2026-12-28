@@ -52,7 +52,8 @@ The equations in the specification: Poisson
 continuity and Variable density
 [NUM-04](../_generated/model/specification/06-numerics.md#62-axisymmetric-weak-forms), and
 Corrections [PHY-10](../_generated/model/specification/04-physics.md#43-empirical-corrections).
-Every number of this figure is in [its data file](../explainers/equations.json).
+The numbers of this figure, except those of the maps, are in [its data
+file](../explainers/equations.json).
 
 </figure>
 

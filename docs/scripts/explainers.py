@@ -39,7 +39,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from explainer_pages import lost_links, page_of, written
+from explainer_pages import END, START, drawable, lost_links, page_of, written
 
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.public import __version__
@@ -69,9 +69,9 @@ logger = logging.getLogger("explainers")
 
 
 def studies() -> list[Study]:
-    """Return every study, by name."""
+    """Return every study, by name, each one that its page can show."""
     return [
-        load_study(path)
+        drawable(load_study(path))
         for path in sorted(STUDIES.glob("*.yaml"))
         if not path.name.endswith(".case.yaml")
     ]
@@ -235,6 +235,9 @@ def take(number: str) -> int:
     from nanopnp.validation.explainer_export import joined
 
     pins = json.loads(download(f"pins-{number}.json"))
+    # Every study is joined before one is written: a second try after a lost download would compare
+    # an index that the first had written with itself.
+    taken: list[tuple[Study, Index]] = []
     for study in studies():
         found = compiled(study)
         parts = []
@@ -245,7 +248,8 @@ def take(number: str) -> int:
             target.write_bytes(download(name))
             parts.append(read_part(target))
             target.unlink()
-        index = joined(found, parts, Pins.model_validate(pins[study.name]))
+        taken.append((study, joined(found, parts, Pins.model_validate(pins[study.name]))))
+    for study, index in taken:
         path = index_of(study)
         before = load_index(path) if path.is_file() else None
         write_index(index, path)
@@ -281,16 +285,25 @@ def stale() -> Iterable[tuple[Path, str | None]]:
             yield path, right
 
 
+def _placeless(path: Path) -> str:
+    if not path.is_file():
+        return f"docs/explore/{path.name} does not exist, and its data are there. Write the page."
+    return (
+        f"docs/explore/{path.name} has no place for its table. Put the two lines {START} and {END} "
+        "into its figure, once each."
+    )
+
+
 def pages() -> int:
     """Write the label and the table of each page that shows an index."""
     missing = 0
     for path, text in stale():
         if text is None:
-            print(f"error: {path.relative_to(ROOT)} has no place for its table", file=sys.stderr)
+            print(f"error: {_placeless(path)}", file=sys.stderr)
             missing = 1
         else:
             path.write_text(text, encoding="utf-8", newline="\n")
-            print(f"wrote the table of {path.relative_to(ROOT)}")
+            print(f"wrote the table of docs/explore/{path.name}")
     return missing
 
 
@@ -316,12 +329,14 @@ def check() -> int:
     # An index that does not read is among the problems already.
     if not problems:
         problems += [
-            f"{path.relative_to(ROOT)}: its label and table are not those of its index. Run "
+            f"docs/explore/{path.name}: its label and table are not those of its index. Run "
             "uv run docs/scripts/explainers.py pages."
-            for path, _ in stale()
+            if right is not None
+            else _placeless(path)
+            for path, right in stale()
         ]
         problems += [
-            f"{path.relative_to(ROOT)}: the link {link} names no state of {study.name}."
+            f"docs/explore/{path.name}: {link} names no state of {study.name}."
             for study, index in indexes()
             if (path := page_of(PAGES, study.name)).is_file()
             for link in lost_links(path.read_text(encoding="utf-8"), index)

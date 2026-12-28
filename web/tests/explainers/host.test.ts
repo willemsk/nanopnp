@@ -100,6 +100,8 @@ test("a link of the page's prose changes the figure in place", async () => {
   // What the study says goes off with it does.
   expect(text(found, "[role=status]")).toContain("Without Permittivity (salt) and Viscosity (salt)");
   expect(location.search).toBe("?small.off=viscosity-concentration");
+  // The next Tab goes on from the figure, and not from the link below it.
+  expect(document.activeElement).toBe(found);
 });
 
 test("a refused state gives its reason and the solved states one press away, and no number", async () => {
