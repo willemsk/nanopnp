@@ -9,12 +9,13 @@
 #    tree is clean. 3. Finds whether a documentation source changed since the last push; where one
 #    did, step 5 runs the strict documentation build beside the push gate, and checks that it left
 #    the tree clean: the navigation goes to the ignored `mkdocs.generated.yml` (§8.2.67 BQ9).
-# 4. Rebases on `origin/<branch>` where it exists. Then logs the session's cost and reading
-#    (`usage.py --log`) to its own file, `.claude/measures/<branch>/<session>.jsonl`, and commits
-#    the line as `chore: log the measures`, amending a head that is such a commit not yet pushed;
-#    a failure of the log is named and the land goes on (RUL-p771-1). 5. Runs the push gate, and
-#    waits for both, so that one land names the failures of both. It pushes only the commit that
-#    was checked.
+# 4. Rebases on `origin/<branch>` where it exists, but refuses where the checkout holds commits of
+#    `main` that `origin/<branch>` lacks, and names the `--lease` to land with. Then logs the
+#    session's cost and reading (`usage.py --log`) to its own file,
+#    `.claude/measures/<branch>/<session>.jsonl`, and commits the line as `chore: log the measures`,
+#    amending a head that is such a commit not yet pushed; a failure of the log is named and the
+#    land goes on (RUL-p771-1). 5. Runs the push gate, and waits for both, so that one land names
+#    the failures of both. It pushes only the commit that was checked.
 #    6. Pushes, retrying after 2, 4, 8 and 16 s.
 #
 # `--lease <sha>` is for a branch rewritten on `main` (`land.md`, step 7): it skips the rebase and
@@ -36,8 +37,9 @@
 # place of `origin/main`.
 #
 # A land that fails after it rewrote the branch leaves it rewritten, and the line before the last then
-# names the arguments to land with again: `origin/<branch>` still holds the old commits, onto which a
-# plain land would rebase the new ones. A groups file is used up by then, its shas gone.
+# names the arguments to land with again: `origin/<branch>` still holds the old commits, which a
+# plain land would rebase the new ones onto, or refuse as step 4 says. A groups file is used up by
+# then, its shas gone.
 #
 # The last line is `land: pushed <sha>` or `land: failed at <step>`. The push goes through this
 # script, not a typed `git push`, so the gate hook does not judge it: step 5 is the push gate
@@ -179,6 +181,17 @@ changed=$(git diff --name-only "$since"...HEAD | grep -E "$sources" | grep -vE '
 # 4. The rebase on origin/<branch>, where `--onto-main` did not rebase on origin/main.
 if [[ -z $onto && -z $lease ]] && git rev-parse -q --verify "origin/$branch" >/dev/null; then
     if ! git merge-base --is-ancestor "origin/$branch" HEAD; then
+        # A newer main here than on origin/<branch> means that the checkout was rebased on main: the
+        # remote's commits are the old ones, and a rebase on them would replay main's.
+        if ! git merge-base --is-ancestor "$(git merge-base HEAD origin/main)" "origin/$branch"; then
+            lost=$(git log --oneline --cherry-pick --right-only "HEAD...origin/$branch")
+            if [[ -n $lost ]]; then
+                echo "land: the lease drops these commits of origin/$branch, which have no equal here;"
+                echo "land: cherry-pick first any that this branch should keep"
+                echo "$lost"
+            fi
+            fail "the branch: origin/$branch holds commits this checkout lacks, and it was rebased on main: land with --lease $(git rev-parse "origin/$branch")"
+        fi
         echo "land: rebase on origin/$branch"
         git rebase -q "origin/$branch" || {
             git rebase --abort
