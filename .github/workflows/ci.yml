@@ -456,6 +456,26 @@ jobs:
       # The installation's self-test (RSK-13), on the Tier 1 leg.
       - if: env.CODE == 'true' && matrix.shard == 'tier1'
         run: uv run nanopnp gui --selftest
+      # Each source archive stays under 15 MB (SPECIFICATION.md section 7.6, the NOTE on source
+      # archives): GitHub's download, which .gitattributes trims, and the sdist, which
+      # pyproject.toml trims and which carries the front end built above. The wheel is built from
+      # the sdist, so a file the sdist wrongly leaves out fails here before a release.
+      - if: env.CODE == 'true' && matrix.shard == 'tier1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --format=zip HEAD > "$RUNNER_TEMP/source.zip"
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          status=0
+          for archive in "$RUNNER_TEMP/source.zip" "$RUNNER_TEMP"/dist/*.tar.gz; do
+            size=$(stat -c %s "$archive")
+            echo "$(basename "$archive"): $size bytes"
+            if (( size > 15000000 )); then
+              echo "::error::$(basename "$archive") is $size bytes, over the 15 MB limit"
+              status=1
+            fi
+          done
+          exit $status
 
   # The one required check of a pull request. It fails unless every job it needs
   # succeeded: a skipped job fails it too, so a condition that skipped a leg can

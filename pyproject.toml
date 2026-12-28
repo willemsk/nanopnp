@@ -142,6 +142,13 @@ artifacts = ["src/nanopnp/gui/workbench/static/**"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/nanopnp"]
 
+# The sdist holds what builds the wheel and the sources of what it redistributes (CON-09),
+# and stays under 15 MB (SPECIFICATION.md section 7.6, the NOTE on source archives). Hatchling
+# adds this file, README.md and LICENSE itself. A new folder that the build reads goes here.
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "data", "web", "docs/design/tokens.css", "CHANGELOG.md", "CITATION.cff"]
+exclude = ["web/tests"]
+
 # The correction parameter files live at the repository root (SPECIFICATION.md
 # section 11) but must travel inside the wheel; core/paths.py resolves either
 # location.
