@@ -1,7 +1,7 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: planned and reviewed, not started, 28 December 2026.** Next: the pull request's merge, which the author gave to
-the main session, then `/np-carry wp 0.1151` from item 1. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
+**Status: being built, part 1 of 8, 28 December 2026.** Next: the first unticked item of *Work items*, with
+`/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
 against the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it;
 a fresh helper on the same model applied [the review's findings](../../code_reviews/wp0.1151.md). It inherits WP38's split
 of `io/`, WP7.07's registries, Phase 8's workbench and WP0.1127's explainers.
@@ -295,6 +295,8 @@ Read and measured at `2bc7764`, and again for the wider scope at `66ac68d`, whic
 ```toml
 filterwarnings = [
     "error",
+    # tests/conftest.py's own notice that a named file's slow tests were left out, which stays a warning.
+    'default:\d+ slow test\(s\) of the named files deselected:pytest.PytestWarning',
     # MDAnalysis: a placeholder CRYST1 record of a file with no unit cell.
     'ignore:1 A\^3 CRYST1 record:UserWarning:MDAnalysis\.coordinates\.PDB',
     # mrcfile 1.5.4 sets an array's dtype, which NumPy 2.5 deprecates (REV-0.1151-1).
@@ -434,7 +436,10 @@ lengthen a listed file is made to fit.
 
 Part 1, the checks and what they find:
 
-- [ ] 1. `pyproject.toml`'s `filterwarnings` as *Implementation details* gives it; `structure/fetch.py` closes the `HTTPError` of a refused download, and `tests/tier1/api/test_store.py` its file; REV-0.1151-1, that mrcfile's next release or a bound on NumPy must settle the deprecated setting; §7.6 (D4). Done when `tests/tier1/structure/test_structure_fetch.py`, `tests/tier1/api/test_store.py`, `tests/tier1/density/test_density.py`, `tests/tier1/gui/test_gui_{molecular,frame}_side.py` and the land's push gate pass. **Executor:** main
+- [x] 1. `pyproject.toml`'s `filterwarnings` as *Implementation details* gives it; `structure/fetch.py` closes the `HTTPError` of a refused download, and `tests/tier1/api/test_store.py` its file; REV-0.1151-1, that mrcfile's next release or a bound on NumPy must settle the deprecated setting; §7.6 (D4). Done when `tests/tier1/structure/test_structure_fetch.py`, `tests/tier1/api/test_store.py`, `tests/tier1/density/test_density.py`, `tests/tier1/gui/test_gui_{molecular,frame}_side.py` and the land's push gate pass. **Executor:** main
+
+  > **Outcome — a fifth entry.** `tests/conftest.py` warns that a named file's `slow` tests were left out, and that notice stopped
+  > the run. An entry keeps it a warning.
 - [ ] 2. The 14 ruff families in `[tool.ruff.lint]` and the four mypy codes in `[tool.mypy]`, with every report fixed and no result changed; `_when` names the local zone, and REV-0.1151-2 records that Study and Analysis write a run's time in different zones; §7.6 (D2, D4). Done when the land's push gate passes. **Executor:** main
 - [ ] 3. `web/knip.json`, `knip` in `web/package.json` and its lock, `justfile:web`, `@lumino/disposable` declared at 2.1.6, and the unused exports and types removed; §7.6 (D4). Done when `uv run just web`, `uv run just web-test` and the land's push gate pass. **Executor:** main
 - [ ] 4. The dead names that *Grounding* lists removed; `kit.sh` and `colab.sh`'s first mode removed, with what `.claude/skills/np-gui/render.md`, `kit.cjs`, `colab_t4.py` and the note on the Colab browser say of them (D1). Done when `tests/tier1/gui/test_gui_{analysis,study,meso,physics}_side.py`, `tests/tier1/gui/test_gui_console.py`, `tests/tier1/mesh/test_mesh_generate.py`, `tests/tier1/post/test_field_export.py` and the land's push gate pass. **Executor:** general-purpose on Sonnet at high

@@ -234,6 +234,7 @@ def fetch_structure(
         try:
             _download(address, staged, who, what, plain=plain)
         except urllib.error.HTTPError as error:
+            error.close()  # the error holds the answer's connection open
             if error.code == 404:
                 raise FetchError(_absent(entry, assembly, source)) from error
             raise FetchError(

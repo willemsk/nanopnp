@@ -177,7 +177,7 @@ def _start(
     process, line = _launched(command, environment)
     found = server.READY.match(line)
     if found is None:
-        process.kill()
+        ended(process)
         raise AssertionError(f"the first line of output is not the ready line: {line!r}")
     return process, found
 
@@ -208,13 +208,22 @@ def _launched(
             line = None
         if line:
             return process, line.strip()
-        process.kill()
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            process.wait(STOP_WITHIN_S)
+        ended(process)
         errors.seek(0)
         tail = errors.read()[-TAIL_CHARACTERS:]
-        ended = f"within {READY_WAIT_S} s" if line is None else "before the server ended"
-        pytest.fail(f"no ready line {ended} from {command}: {tail}")
+        when = f"within {READY_WAIT_S} s" if line is None else "before the server ended"
+        pytest.fail(f"no ready line {when} from {command}: {tail}")
+
+
+def ended(process: subprocess.Popen[str]) -> None:
+    """Kill ``process`` where it still runs, reap it, and close its pipes."""
+    process.kill()
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        process.wait(STOP_WITHIN_S)
+    for pipe in (process.stdin, process.stdout):
+        if pipe is not None:
+            with contextlib.suppress(BrokenPipeError):
+                pipe.close()
 
 
 # Closes the server's input, waits for it to stop, and kills it whatever the wait raised.
@@ -224,7 +233,7 @@ def _stop(process: subprocess.Popen[str]) -> None:
     try:
         process.wait(STOP_WITHIN_S)
     finally:
-        process.kill()
+        ended(process)
 
 
 def _status(
@@ -235,9 +244,12 @@ def _status(
     headers = {"Host": host} if host else {}
     if cookie:
         headers["Cookie"] = cookie
-    connection.request("GET", path, headers=headers)
-    response = connection.getresponse()
-    return response.status, response.getheader("Set-Cookie")
+    try:
+        connection.request("GET", path, headers=headers)
+        response = connection.getresponse()
+        return response.status, response.getheader("Set-Cookie")
+    finally:
+        connection.close()
 
 
 def boot_of(url: str) -> str | None:
