@@ -8,7 +8,7 @@ Each open stream keeps its own page (§8.4.4).
 
 - Phases 1 to 8 **closed**, `v0.2.0` to `v0.9.0` ([Phase 8's report](phase-8/phase-8-the-workbench-rebuilt.md#end-of-phase-report); its merge takes the tag).
 - **Re-planned 28 December 2026** ([rulings](../../specification/history/pr1144-the-project-rescoped-to-v1-0.md)): v1.0 postponed, Phases 13 to 16 before it.
-- **No stream is open.** Next: `/np-plan project review`, then `/np-plan phase 9`, `/np-plan phase 13` beside it, and `/np-plan new the review items with no owning phase` (RUL-p1144-6, RUL-p1144-11).
+- **No stream is open.** Next: `/np-plan phase 9`, `/np-plan phase 13` beside it, and `/np-plan new the review items with no owning phase` (RUL-p1144-6, RUL-p1144-11).
 
 ## Not to be re-decided
 

@@ -93,8 +93,10 @@ The validation runs (REV-46, REV-61, REV-64); V&V in CI (REV-91); Tier 3 against
 VAL-17), with AM2's measurement of the three gaps, E1's carried numbers and E4's decision on NUM-07; Tier 4 (VAL-07 to
 VAL-10); each run classed against the validated range (FR-49; BC19); the tutorials, the JOSS paper, the DOI archive
 and PyPI (QR-15). It builds no new physics (BA5). The gated comparison with the published results is its own; one
-recorded comparison precedes it at Phase 7's close (BC8). Its close defines v1.0 (OPN-08; BA6), of which one part is
-fixed: from v1.0 the case file and the run record are converted (BC20).
+recorded comparison precedes it at Phase 7's close (BC8). It is the first of two validation phases and gates the
+reference model alone (RUL-p1144-3, RUL-p1144-4). Its close no longer defines v1.0, whose content and gate the author
+gave on 28 December 2026 and Phase 17 gates (RUL-p1144-12; OPN-08 closed); from v1.0 the case file and the run record
+are converted (BC20).
 
 ## Phase 13 — the agent interface (`v0.14`)
 

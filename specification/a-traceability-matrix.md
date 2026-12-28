@@ -73,7 +73,7 @@ needed.
 | FR-50 | The library, from WP8.31: VER-119 (a) to (j) (who uses a model, stale runs and an edit's impact, forks, send back, the tidy, a model taken from outside with its update, and the presets) (RUL-8.31-1 to RUL-8.31-3); its screens, from WP8.32: VER-120 (a) to (m) (the project tree, the project map, the Library, the chooser, the notes and marks, and each write undone) (RUL-P8.6-2; RUL-8.32-1 to RUL-8.32-3) |
 | FR-51 | None yet; Phase 14, each reaction against an analytic equilibrium and against the explicit-rate solves whose regime `fd-7` mapped (RUL-p1144-8) |
 | FR-52 | None yet; Phase 14, the regulated charge against a fixed-pH run at the same pH in the dilute limit, and its consistency loop against a solve iterated by hand (RUL-p1144-9) |
-| FR-53 | None yet; Phase 14, the mixture's properties against the measured tables `fd-9` read, and a single salt reproducing today's numbers exactly (RUL-p1144-10) |
+| FR-53 | None yet; Phase 14, the mixture's properties against the measured tables `fd-9` read, and NaCl alone reproducing today's numbers exactly (RUL-p1144-10) |
 | FR-54 | None yet; Phase 14, the trajectory's equilibrium distribution against Boltzmann's and the two kernels held together on one seed (RUL-p1144-1) |
 | FR-55 | None yet; Phase 15, a synthetic case whose parameters the search recovers, and the pre-filter checked again on a shaped pore (RUL-p1144-1) |
 | FR-56 | None yet; Phase 13, each tool delegating to `nanopnp.api` and the action log read back (RUL-p1144-1) |
@@ -99,7 +99,7 @@ needed.
 | CON-04 | VER-50 (axisymmetric inputs read no variance, and a Cₙ turn leaves the reduction unchanged) |
 | CON-05 | VAL-07 (residual discrepancy below 0.05 M) |
 | CON-06 | None yet |
-| CON-07 | None yet |
+| CON-07 | None yet; Phase 14, the trajectory kernel's NumPy path and its optional accelerated path held together on one seed (CON-07's NOTE on an optional accelerator; FR-54; RUL-p1144-1) |
 | CON-08 | §6.6 measurement table (§8.2 criterion 3, discharged) |
 | CON-09 | VER-43 (no PyQt module is reachable from the workbench's import paths); VER-44 (the shipped renderer is byte-identical to the npm tarball kept as its source, whose SHA-512 is npm's published integrity); VER-55 (nor from the geometry view-models'); VER-60 (nor from the charge view-models', which import neither PDB2PQR nor PROPKA) |
 | CON-10 | VER-27 (the default ingestion path imports no Gmsh), VER-53 (nor does generating a mesh through stages 5 and 6), VER-54 (nor resolving or keying a case that names the Gmsh backend; without the extra that backend is refused naming it), VER-55 (nor do the geometry view-models; the bundle carries it as the optional backend, §8.2.2 B8), VER-118 (e) (nor does reading Mesh's form, which says whether the extra is installed, from WP8.27) |
