@@ -459,7 +459,7 @@ jobs:
       # Each source archive stays under 15 MB (SPECIFICATION.md section 7.6, the NOTE on source
       # archives): GitHub's download, which .gitattributes trims, and the sdist, which
       # pyproject.toml trims and which carries the front end built above. The wheel is built from
-      # the sdist, so a file the sdist wrongly leaves out fails here before a release.
+      # the sdist, so an sdist without a file that the build needs fails here before a release.
       - if: env.CODE == 'true' && matrix.shard == 'tier1'
         shell: bash
         run: |

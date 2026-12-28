@@ -17,10 +17,13 @@ The questions were put with `AskUserQuestion`, each option with its cost and its
 over filtering the archives (*the recommendation*), also moving the screenshots out, and also rewriting the history, the
 author replied: "I am inclined towards 2, as I think it is the more sustainable option. 3 would be nice, but breaks all
 the pull request history... Perhaps we should in general find a better way to separate the agentic development files from
-the actual source code and docs." Every option filters the archives, which this chore does. Where the screenshots and
-the other development records go is not ruled; `docs/project/review/REV-p1132-1.md` holds it.
+the actual source code and docs." Every option filters the archives, which this chore does. It does not move the
+screenshots out, the second option, towards which the author was inclined. Leaving that for later is the session's
+choice and not a ruling: the author's last sentence asks a wider question, where all the development records go, and
+`docs/project/review/REV-p1132-1.md` holds both. Asked what GitHub's download should contain, the author picked the
+recommendation, as RUL-p1132-2 says.
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
 | RUL-p1132-1 | **Both source archives are trimmed and stay under 15 MB, and the history is not rewritten.** The author's target, and their refusal of the third option | The source distribution holds what builds the wheel and the sources of what it redistributes, about 8.5 MB. CI fails a ready pull request whose archive passes 15,000,000 bytes. A clone is as large as before | §7.6, in this pull request |
-| RUL-p1132-2 | **"Code, docs, specification"** (*the recommendation*), over what builds the package alone and over the code with its tests | GitHub's download keeps the documentation, the specification, the knowledge base and the examples, and leaves out the tests, the design material, the plans and the code reviews, about 11 MB. Its tests cannot be run from it | §7.6, in this pull request |
+| RUL-p1132-2 | **"Code, docs, specification"** (*the recommendation*), over what builds the package alone and over the code with its tests | GitHub's download keeps the documentation, the specification, the knowledge base and the examples, and leaves out the tests, the plans, the code reviews, the workflow under `.claude/` and the folders of `docs/design/`, about 11 MB. Its tests cannot be run from it, nor can examples 06 and 07, which read a structure file of the tests | §7.6, in this pull request |

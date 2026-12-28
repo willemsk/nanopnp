@@ -44,4 +44,4 @@ web/tests/answers/**/*.bin -text
 /web/tests export-ignore
 /docs/plans export-ignore
 /docs/code_reviews export-ignore
-/docs/design/*/** export-ignore
+/docs/design/*/ export-ignore
