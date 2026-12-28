@@ -24,7 +24,7 @@ What each part of the model is worth: the current through ClyA with that part sw
 
 <!-- explainer:start (uv run docs/scripts/explainers.py pages) -->
 
-**Illustration, not a prediction.** Solved on a mesh of 7,988 triangles. No other mesh has checked it yet. Computed with nanopnp 0.9.1.dev65. These are trial data, to be replaced before publication.
+**Illustration, not a prediction.** Solved on a mesh of 7,988 triangles. On 44,989 triangles the current moves by less than 0.1% in the 24 states checked. Computed with nanopnp 0.9.1.dev57.
 
 | Model | Current at −150 mV | Current at 150 mV |
 |---|---|---|
@@ -93,10 +93,13 @@ The code beside an equation's name, such as the one beside *Poisson*, leads to i
 
 ## How far to trust the numbers
 
-They illustrate how the model works, and predict no measurement. They were solved on a coarse mesh,
-so that every combination of the switches could be tried. The second mesh that the note beside the
-current names is the one `nanopnp` makes by default. Where a combination fails one of the solver's
-checks, the page says which check and where in the pore, and shows no number.
+They illustrate how the model works, and predict no measurement. The note beside the current names
+two meshes. Every number comes from the first, a coarse one, so that each combination of the switches
+could be tried. The second is the finer mesh that `nanopnp` makes by default, and the note says how
+far it moves the current.
+
+Where a combination fails one of the solver's checks, the page says which check and shows no number.
+If the check failed at one place in the pore, the maps mark it.
 
 To run a state yourself, open **Reproduce this state** under the figure. It gives the lines to
 change in the case file. [Example 07](../_generated/examples/07-pdb-to-charged-run.md) shows how to

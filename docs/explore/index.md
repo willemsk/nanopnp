@@ -43,11 +43,12 @@ Both pages show one pore under the same conditions:
 
 The numbers are an illustration, not a prediction. Each one comes from a complete solve with
 `nanopnp`, made in advance on a coarse mesh so that many states could be computed. Beside the
-current, each page names the version and the mesh behind it, and how far a second, finer mesh moves
-the current. That second mesh is the one `nanopnp` makes by default.
+current, each page names the version and the size of that mesh, and how far a second, finer one moves
+the current. The second is the mesh that `nanopnp` makes by default.
 
 A state that has no result says so. The solver refuses a solution that fails one of its checks, such
-as a negative concentration, and the page then shows the reason in place of a number.
+as more ions at one place than the space there can hold, and the page then shows the reason in place
+of a number.
 
 To solve a pore of your own, start with the [examples](../examples/index.md). [Example
 07](../_generated/examples/07-pdb-to-charged-run.md) takes this same pore from its structure to a

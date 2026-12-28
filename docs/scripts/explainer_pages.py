@@ -149,6 +149,12 @@ def _checked(index: Index) -> str:
     return f"in the {count} checked, {listed(at)}"
 
 
+def _bound(value: float, digits: int) -> str:
+    """Return a bound rounded up, so that it is never under what it bounds."""
+    scale = 10**digits
+    return number(math.ceil(value * scale) / scale, digits)
+
+
 def label(index: Index) -> str:
     """Return what the numbers are worth, in the words of ``label.mjs`` beside the figure."""
     moved = index.mesh_check.moved
@@ -157,8 +163,8 @@ def label(index: Index) -> str:
     else:
         size = (
             "less than 0.1"
-            if moved < 0.0005
-            else f"up to {number(moved * 100, 2 if moved < 0.01 else 1)}"
+            if moved < 0.001
+            else f"up to {_bound(moved * 100, 2 if moved < 0.01 else 1)}"
         )
         finer = f"On {index.pins.check.elements:,} triangles the current moves by {size}% "
         finer += f"{_checked(index)}."

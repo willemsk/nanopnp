@@ -13,7 +13,7 @@ export default function label(explainer) {
     moved === null || moved === undefined
       ? "No other mesh has checked it yet."
       : `On ${count(pins.check.elements)} triangles the current moves by ${
-          moved < 0.0005 ? "less than 0.1%" : `up to ${number(moved * 100, moved < 0.01 ? 2 : 1)}%`
+          moved < 0.001 ? "less than 0.1%" : `up to ${bound(moved * 100, moved < 0.01 ? 2 : 1)}%`
         } ${checked(explainer)}.`;
   const when = confirmed
     ? `Computed with nanopnp ${version}, checked against ${confirmed.version.split("+")[0]}.`
@@ -25,6 +25,12 @@ export default function label(explainer) {
     ` Solved on a mesh of ${count(pins.mesh.elements)} triangles. ${finer} ${when}`,
     computed.by === "trial" ? " These are trial data, to be replaced before publication." : null,
   );
+}
+
+/** A bound rounded up, so that it is never under what it bounds. @param {number} value @param {number} digits */
+function bound(value, digits) {
+  const scale = 10 ** digits;
+  return number(Math.ceil(value * scale) / scale, digits);
 }
 
 /**

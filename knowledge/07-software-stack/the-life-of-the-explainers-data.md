@@ -52,6 +52,10 @@ Solving a few states again on the pinned files and comparing them is the test th
 it, and the comparison then passes whatever changed **[tested:
 tests/tier1/validation/test_explainers.py::test_ver132_the_confirmation_is_silent_on_the_same_tree_and_names_what_changed]**.
 
+On the same mesh file, a change of machine does not count as staleness: 80 states solved both on GitHub's runner and in a
+session's container, and 30 solved there a second time, had the same currents in all six digits that an index keeps
+**[verified][^wp0.1127-run]**. So what `explainer-confirm` finds is the program's.
+
 ### A refusal belongs to a start
 
 Whether a state solves can depend on where its solve starts. The full model at +150 mV failed from a cold start on two
@@ -71,4 +75,5 @@ is enough for a picture and for two digits of a reading. It is too little for a 
 eleven switches, at least 92% of the points of each ion's map moved by one step or less, so a map of the change would
 mostly show the steps **[verified][^wp0.1127-plan]**. A state's five maps, on 41 × 121 points, take 8.3 kB compressed.
 
+[^wp0.1127-run]: WP0.1127's plan, *Measured in the computation*, run 52245171592, 28 December 2026.
 [^wp0.1127-plan]: WP0.1127's plan, Q14, *Measured after the author's answers* and *As built* of items 12 and 16 to 18, on ClyA (PDB 2WCD), 28 December 2026.
