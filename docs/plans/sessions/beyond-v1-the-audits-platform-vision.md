@@ -21,3 +21,16 @@ phase (`.claude/skills/np-plan/amend.md`).
 What Phase 8 leaves in place for these items: the plugin interface opened for suites, item kinds, queue jobs and
 streams (WP8.23); experimental datasets and their residuals in the library (WP8.24); the console and notebooks,
 which change a project only through `nanopnp.api` (WP8.25); and the sweep's samplers with their seeds (WP8.29).
+
+## Ruled at the project re-plan of 28 December 2026
+
+A second, independent round (pull request 1150; RUL-p1150-1) ruled on each item. Pull request 1144 holds another
+answer, and the author merges one of the two.
+
+| Item | Where it goes |
+|---|---|
+| Physics models tagged by modality | Not taken. Brownian dynamics enters as Phase 14's sensing trajectories alone, for which N3 is lifted (RUL-p1150-5); molecular dynamics stays behind N2 with the companion packages, after v1.0 (RUL-p1150-10) |
+| Study as a workflow graph across scales | Phase 14, for a study that chains solves and trajectories; the scales of molecular simulation after v1.0 |
+| Trajectory datasets in `results.yaml` | Phase 14, kept small |
+| Inverse design and calibration | After v1.0, first in the backlog's order, unnumbered (RUL-p1150-10) |
+| A trial of Dockview in Lumino's place | A standalone package, by the author's choice against the recommendation (RUL-p1150-22; RSK-20) |

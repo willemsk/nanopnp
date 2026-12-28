@@ -4,12 +4,12 @@ title: "The solver gives the water a flow at 0 mV in the classical model, where 
 area: numerics
 severity: medium
 status: open
-ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4)'
+ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4). Owned by Phase 12, the validation of the published model, which investigates and fixes it (RUL-p1150-13)'
 ---
 
 # REV-0.1127-3: a false flow of the water at 0 mV
 
-Owner: a spike (`/np-spike`), before anyone reads flow speeds near a charged wall as results.
+Owner: Phase 12, the validation of the published model, which investigates and fixes it before a flow number is compared (RUL-p1150-13).
 
 In the classical model (all corrections off, the density's kept; ClyA, 0.15 M, unstabilised, no continuation) the ions
 are in equilibrium at 0 mV and the water must be at rest. It is not. Measured on 28 December 2026 by the main session,

@@ -4,7 +4,7 @@ title: 'Meso''s and Molecular''s screens: marks, contrast and layout'
 area: interface
 severity: low
 status: deferred
-ruling: 'none; found by the screen review and the plugin''s critique of WP8.19''s stack at its ship. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change'
+ruling: 'none; found by the screen review and the plugin''s critique of WP8.19''s stack at its ship. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change. Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
 # REV-8.19-9: meso's and Molecular's screens: marks, contrast and layout

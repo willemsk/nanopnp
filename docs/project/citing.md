@@ -30,7 +30,7 @@ See [Willems et al. (2020)][willems2020] in the project bibliography:
 
 ## The software
 
-A DOI-archived release and a JOSS paper are planned for the validated `v0.13` release. Until then,
+A DOI-archived release and a JOSS paper are planned for the validated `v0.10` release. Until then,
 please cite the GitHub repository along with the version tag or commit hash recorded in your run's
 provenance manifest.
 

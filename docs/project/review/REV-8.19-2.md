@@ -4,7 +4,7 @@ title: A study's own chains keep the old names when its model's structure is pre
 area: workbench
 severity: low
 status: deferred
-ruling: 'none; found at WP8.19''s part 1. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change'
+ruling: 'none; found at WP8.19''s part 1. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change. Placed in Phase 9, with the structure pipeline''s loose ends, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
 # REV-8.19-2: a study's own chains keep the old names when its model's structure is prepared under new ones

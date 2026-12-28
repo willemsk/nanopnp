@@ -4,12 +4,12 @@ title: "The reason why two factors go off together reads heavily"
 area: documentation
 severity: low
 status: deferred
-ruling: 'none; found by the screen review of WP0.1127''s part 4, 28 December 2026. Deferred to the next computation of the explainers'' data, because the text stands in the file whose digest guards the present one'
+ruling: 'none; found by the screen review of WP0.1127''s part 4, 28 December 2026. Deferred to the next computation of the explainers'' data, because the text stands in the file whose digest guards the present one. Phase 16, which computes the explainers'' data next, owns it (RUL-p1150-9)'
 ---
 
 # REV-0.1127-2: "by the share that its like slows their diffusion"
 
-Owner: whoever next starts the explainers' computation.
+Owner: Phase 16, figures and explainers, which next starts the explainers' computation (RUL-p1150-9).
 
 `docs/explainers/equations.yaml` gives the reason why the mobility's wall factor takes the diffusivity's off with it. Its
 first sentence is hard to follow: "Near the wall this factor slows the ions' drift by the share that its like slows

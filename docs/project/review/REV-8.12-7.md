@@ -4,7 +4,7 @@ title: Each drawing lists its own materials; a material system of its own is wan
 area: interface
 severity: low
 status: deferred
-ruling: 'none; the author''s direction on WP8.12''s round 2, the card revolved: a material system brainstormed with the author and built in a package of its own. Deferred to the project''s re-plan (RUL-8.19-4)'
+ruling: 'none; the author''s direction on WP8.12''s round 2, the card revolved: a material system brainstormed with the author and built in a package of its own. Deferred to the project''s re-plan (RUL-8.19-4). Placed in Phase 16, figures and explainers, at the project re-plan of 28 December 2026 (RUL-p1150-9)'
 ---
 
 # REV-8.12-7: Each drawing lists its own materials; a material system of its own is wanted
