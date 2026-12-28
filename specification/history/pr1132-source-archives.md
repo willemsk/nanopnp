@@ -1,0 +1,26 @@
+---
+type: Ruling Record
+title: "8.2 p1132: The source archives, agreed 28 December 2026"
+description: "Records the author's rulings at the chore of pull request 1132: both source archives are trimmed to what their readers need and held under 15 MB, the git history is not rewritten, and GitHub's download keeps the code, the documentation, the specification, the knowledge base and the examples."
+---
+
+#### 8.2 p1132: The source archives, agreed 28 December 2026
+
+The author's statement on 28 December 2026, given to `/np-chore`: "we need to significantly reduce the size of the source
+archive file, as it is currently above the 100MB limit. Ideally we target max 15 MB. Can you investigate and propose
+solution options?" The chore measured the two archives a release offers. The source distribution of `v0.9.0` is 103 MB,
+where that of `v0.8.0` is 22 MB, and GitHub's download of `main` is 104 MB. The design screenshots,
+`docs/design/**/*.png`, are 77 MB of each. Leaving out the screenshots alone leaves 27 MB, and compressing them without
+leaving anything out stays above 30 MB, so only the choice of what an archive holds meets the target.
+
+The questions were put with `AskUserQuestion`, each option with its cost and its risk. Asked how far the fix should go,
+over filtering the archives (*the recommendation*), also moving the screenshots out, and also rewriting the history, the
+author replied: "I am inclined towards 2, as I think it is the more sustainable option. 3 would be nice, but breaks all
+the pull request history... Perhaps we should in general find a better way to separate the agentic development files from
+the actual source code and docs." Every option filters the archives, which this chore does. Where the screenshots and
+the other development records go is not ruled; `docs/project/review/REV-p1132-1.md` holds it.
+
+| # | Decision | Consequence | Clause changed, and when |
+|---|---|---|---|
+| RUL-p1132-1 | **Both source archives are trimmed and stay under 15 MB, and the history is not rewritten.** The author's target, and their refusal of the third option | The source distribution holds what builds the wheel and the sources of what it redistributes, about 8.5 MB. CI fails a ready pull request whose archive passes 15,000,000 bytes. A clone is as large as before | §7.6, in this pull request |
+| RUL-p1132-2 | **"Code, docs, specification"** (*the recommendation*), over what builds the package alone and over the code with its tests | GitHub's download keeps the documentation, the specification, the knowledge base and the examples, and leaves out the tests, the design material, the plans and the code reviews, about 11 MB. Its tests cannot be run from it | §7.6, in this pull request |
