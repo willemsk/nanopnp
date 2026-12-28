@@ -1,7 +1,7 @@
 ---
 type: Specification
 title: "8.3 Effort estimate"
-description: "Estimates the work to the validated release in sessions, agent hours and the author's touches, from the measured cost of comparable packages."
+description: "Estimates the work to v1.0 in sessions, agent hours and the author's touches, from the measured cost of comparable packages."
 ---
 
 ### 8.3 Effort estimate
@@ -24,8 +24,9 @@ transcript (§8.4.5; AM11), never from a developer's days. Measured from the fir
 last on `main`, waits for the author included, Phase 5's library steps WP5.03 to WP5.06 took 1 to 3
 hours each, and WP5.07, WP5.08 and WP5.10, which add a mechanism, a screen or the rules, 7 to 11.
 
-Estimate to the validated release (v0.13, Phase 12; §8.2.5 E2, §8.2.6 F1; §8.2.49 AY1, AY2; §8.2.51 BA5), from 24 November
-2026, after the rulings on the ground-up review (§8.2.53). Phase 5's last thirteen packages were estimated on 9 November at about 74 sessions,
+Estimate to v1.0. The rows of Phases 6 to 8 are those of 24 November 2026, after the rulings on the ground-up review
+(§8.2.53), each estimated again at its own round; the rows from Phase 9 are those of the project re-plan of 28 December
+2026 (RUL-p1150-23). Phase 5's last thirteen packages were estimated on 9 November at about 74 sessions,
 66 to 132 agent hours and 122 touches (AM12), and its measured packages give the rates: a text or clean-up package
 about 5 sessions, 3 to 6 agent hours and 8 touches, and a shell package about 6 sessions, 6 to 12 agent hours and 10
 touches. Each phase's own round estimates it again. The rates are those of before the orchestrator (§8.2.53
@@ -37,9 +38,26 @@ is set for the author's touches, and each package reports its own (§8.2.62 BL10
 | Phase 6, the cleanup and the kernel, after WP6.04: the orchestrator (5 sessions, 3 to 6 agent hours, 8 touches); the axis package (4, 2 to 4, 6); the numbers stored for the switches off their default (3, 2 to 3, 4); the kernel's design (5, 3 to 6, 8); the kernel in three packages, from the prototype's measure (9, 8 to 16, 15); VER-13 and VER-17 solved in 3D in three packages, the flow in 3D priced, its machine time not yet measured (9, 8 to 15, 15); NUM-22's iterative fallback, after the direct solve missed its marks in 3D (3, 3 to 6, 5); the installed packages (3, 2 to 3, 4); the flow in 3D, one carried package (1, 3 to 5, 6); the close (3, 2 to 3, 4) (§8.2.51 BA8; §8.2.53 BC1 to BC5, BC7, BC10; §8.2.62 BL3, BL4, BL6; §8.2.64 BN1; RUL-P6.19-1) | 45 | 36 to 67 | 75 |
 | Phase 7, the library's foundations, estimated again at its plan on 30 November 2026 (RUL-P7.1-3), and amended on 2 December 2026 by one package, 1 session, 1.5 to 2 agent hours and 4 touches (RUL-P7.2-1): seventeen packages and the close, each carried, at the measured rate of Phase 6's carried packages (1 session, 1 to 4 agent hours and 2 to 7 touches), with the plan and its amendments; and 3 to 5 machine hours on four cores for the comparison at its close (RUL-P7.1-7). §8.2.53 BC7 estimated 68 sessions, 56 to 111 agent hours and 108 touches at the rates of before the orchestrator (§8.2.49 AY1, AY3, AY4, AY6; §8.2.50 AZ4; §8.2.51 BA4; §8.2.53 BC7 to BC9, BC21, BC22) | 21 | 37 to 72 | 104 |
 | Phase 8, the workbench rebuilt, estimated again at its second amendment on 6 December 2026 (RUL-P8.3-4): the kit's trial and the alternative measured, delivered and carried, measured at 2 sessions, 9.4 agent hours and 14 touches; then sixteen packages and the close, each carried, from those two packages' rate and Phase 7's, 3.2 agent hours and 6 touches a package: the three foundations 5 to 11 agent hours each, a suite's move 3 to 9, the tree of results and the composer's tool, each with a design round, 6 to 12, and the others 2 to 9, with this amendment and its review. Before it, about 14 packages at the shell rate measured on NiceGUI were estimated at 85 sessions, 85 to 170 agent hours and 140 touches (RUL-P8.1-9; §8.2.47 AW1; §8.2.53 BC6, BC13). Amended on 13 December 2026 by the workbench audit (RUL-P8.4-11): ten more packages, the frame tightened and made robust at 2 to 3 sessions, 12 to 20 agent hours and 8 touches, and nine at the measured rate of WP8.04 to WP8.11's carried packages, 1 to 2 sessions, 6 to 12 agent hours and about 7 touches each; the tree of results, the structure's layers and the performance package grown by about 1.5 sessions, 6 to 14 agent hours and 3 touches; and this amendment, 1 session, about 4 agent hours and 8 touches; about 18.5 sessions more in all, the nine at about 1.5 sessions each as WP8.05 to WP8.08 measured, corrected at the amendment's review (RUL-P8.4-17). Amended on 17 December 2026 (RUL-P8.5-1): one more package, 1 to 2 sessions, 8 to 14 agent hours and 3 touches. Amended on 21 December 2026 (RUL-P8.6-2): two more packages from the design round on the project tree and the library, the library of models at about 2 sessions, 8 to 16 agent hours and 6 touches and its screens at about 3 sessions, 16 to 30 agent hours and 12 touches, the frame's rate; and this amendment, 1 session, about 4 agent hours and 8 touches | 47 | 191 to 349 | 254 |
-| Phases 9 and 10, the structural mutator with fractional protonation and the sensitivity to each atomic charge, and the sketcher: not estimated; each round sets its own (§8.2.17 S7; §8.2.49 AY2; §8.2.51 BA1, BA9; §8.2.53 BC14, BC17) | — | — | — |
-| Phase 11, the analyte forces: about four packages at the text and clean-up rate, until its round estimates it (§8.2.51 BA5) | 20 | 12 to 24 | 32 |
-| Phase 12, validation and release: about four packages, the class of each run against the validated range (§8.2.53 BC19), and the machine time of its Tier 3 and Tier 4 runs (the datum below) | 26 | 22 to 43 | 44 |
+| Phase 12, validation of the published model, built first (RUL-p1150-3): about five packages, one of them the water's false flow at rest (RUL-p1150-13), and the machine time of its Tier 3 and Tier 4 runs (the datum below) | 9 | 41 | 58 |
+| Phase 13, the electrolyte, the pH and the reactions: about sixteen packages, eleven for the species, the two models, the reactions among dissolved species, the buffers and the regulated charge, two for fractional protonation and the sensitivity to each atomic charge, moved from Phase 9 (§8.2.51 BA9; §8.2.53 BC17), two for the fixed sites (RUL-p1150-11) and one for a typed rate law (RUL-p1150-20); and 3 to 5 machine hours on four cores for the comparison at its close (RUL-p1150-15) | 27 | 130 | 186 |
+| Phase 11, the analyte forces: about five packages, one of them the analyte's regulated charge (§8.2.51 BA5; RUL-p1150-12) | 9 | 41 | 58 |
+| Phase 14, sensing: about three packages (RUL-p1150-5) | 5 | 24 | 35 |
+| Phase 9, the structural mutator: about six packages, without fractional protonation and the sensitivity (§8.2.17 S7; §8.2.51 BA1) | 10 | 49 | 70 |
+| Phase 10, the sketcher: about seven packages, two of them the pore that no structure defines (§8.2.53 BC14; RUL-p1150-20) | 12 | 57 | 81 |
+| Phase 17, the last validation: about six packages, two of them the installers (RUL-p1150-6, RUL-p1150-20), and the machine time of its runs; then the release package that takes v1.0, 2 sessions, 8 agent hours and 12 touches, with QR-10's trial (RUL-p1150-21) | 12 | 57 | 82 |
+| Phase 15, the agent interface, in the side lane: about six packages, three of them the assistant inside the workbench, a design round among them (RUL-p1150-16) | 10 | 49 | 70 |
+| Phase 16, figures and explainers, in the side lane: about eight packages, one of them the publishing of a sweep (RUL-p1150-9, RUL-p1150-20) | 14 | 65 | 93 |
+
+From Phase 9 every row is its package count times the rate Phase 8 measured over its 32 carried packages: 53 sessions, 260
+agent hours and 371 touches, which is 1.7 sessions, 8.1 agent hours and 11.6 touches a package (its end-of-phase report).
+No row is a measure of its own kind of work, and each phase's round estimates it again. The two lanes hold about 63
+packages to v1.0, 49 in the main line with the release package and 14 in the side lane: 107 sessions,
+510 agent hours and 731 touches at that rate, where the rows, each rounded, sum to 108, 513 and 733. The nine phase rounds
+add about 72 agent hours and 144 touches, each at twice an amendment's measured 4 agent hours and 8 touches, for the round
+and its review. Three standalone packages belong to no phase (§8.1's NOTE on the order): the screen items, the
+development records and the trial of Dockview, 3 to 4 packages, 5 to 7 sessions, 24 to 32 agent hours and 35 to 46
+touches. The four spikes of RUL-p1150-14 are not estimated, no spike's cost having been measured here. The work after
+v1.0 carries no estimate (RUL-p1150-10).
 
 A ruling round, a plan and a ship session on Fable 5.2 cost about a quarter to a half more in model spend than on
 Opus 5.6 (§8.2.49 AY7; RUL-p950-1); the units above do not change.

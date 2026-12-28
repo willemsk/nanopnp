@@ -28,7 +28,7 @@ pipeline and browser workbench.
 !!! info "Pre-alpha software"
     `nanopnp` is under active development. A preliminary comparison against the published ClyA-AS
     results was recorded in `v0.8.0`, the rebuilt browser workbench ships in `v0.9.0`, and full
-    gated validation is scheduled for `v0.13`. See the
+    gated validation is scheduled for `v0.10`. See the
     [release notes](_generated/project/changelog.md) for what each version delivers.
 
 The interactive pages of [Explore the model](explore/index.md) show results of `nanopnp` for a

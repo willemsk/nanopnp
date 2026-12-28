@@ -4,7 +4,7 @@ title: A form's labels do not explain their terms on hover
 area: interface
 severity: low
 status: deferred
-ruling: 'none; the author''s pin on WP8.26''s round 2, the card outline-form: a wish. Deferred to the project''s re-plan (RUL-8.19-4)'
+ruling: 'none; the author''s pin on WP8.26''s round 2, the card outline-form: a wish. Deferred to the project''s re-plan (RUL-8.19-4). Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
 # REV-8.26-2: a form's labels do not explain their terms on hover

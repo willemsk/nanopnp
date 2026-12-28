@@ -24,7 +24,8 @@ the `/np-plan project` sequencing handoff.)*
 
 1. **Keep core `nanopnp` lean, BSD-3 (`CON-09`), offline by default, and compiler-free (`CON-07`).**
    `WB-109` makes only the workbench's *Network* section opt-in, library first; no clause states an
-   offline-first, zero-telemetry library, so `/np-plan project` writes one before Wave 0 ships.
+   offline-first, zero-telemetry library, so `/np-plan project` writes one before Wave 0 ships
+   (`CON-15`, written by the round of pull request 1150, `RUL-p1150-16`).
    Heavy optimisation, external structure-plugin, MD, QC, MLIP, and AI-copilot dependencies live in
    optional extras or separate extension packages (`nanopnp.extensions`).
 2. **80/20 standalone prototypes before deep core rewrites.** Deliver lightweight high-leverage

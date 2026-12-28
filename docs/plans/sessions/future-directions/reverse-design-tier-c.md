@@ -13,7 +13,9 @@ Tier C is implemented yet. Stage 1 follows Tiers B and A in the ordering settled
 2026, and the project re-plan of 28 December 2026 (pull request 1144, awaiting merge) places it in
 Phase 16 as a companion package installed beside `nanopnp` and found through `nanopnp.extensions`
 (`QR-14`): it lands before v1.0, but outside the core library and outside the stability promise.
-Stage 2 sits in Wave 4, past v1.0 and behind production 3D (`N4`).
+Stage 2 sits in Wave 4, past v1.0 and behind production 3D (`N4`). A second, independent re-plan of the same day
+(pull request 1150, `RUL-p1150-10`) leaves the whole tier after v1.0, with the companion packages and with no phase
+number; the author merges one of the two pull requests.
 
 Tier C connects continuum electrokinetic targets from Tier B to external transmembrane pore
 structures, supplying fast quantitative ePNP-NS transport physics[^willems2020] for candidate

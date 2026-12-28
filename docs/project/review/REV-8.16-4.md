@@ -4,7 +4,7 @@ title: Every aspect of a plot to be customised, where a few can be set today
 area: interface
 severity: low
 status: deferred
-ruling: 'none; the author''s note on WP8.16''s digest, round 1, the card contours: a review item for a later package on plotting. Deferred to the project''s re-plan (RUL-8.19-4)'
+ruling: 'none; the author''s note on WP8.16''s digest, round 1, the card contours: a review item for a later package on plotting. Deferred to the project''s re-plan (RUL-8.19-4). Placed in Phase 16, figures and explainers, at the project re-plan of 28 December 2026 (RUL-p1150-9)'
 ---
 
 # REV-8.16-4: customising every aspect of a plot

@@ -4,7 +4,7 @@ title: Whether OPM becomes the default source of a fetch, and gives the membrane
 area: interface
 severity: low
 status: deferred
-ruling: 'none; left by WP8.19''s plan (D11) and RUL-8.19-8, which adds OPM as a choice. Owned by the project''s re-plan after Phase 8'
+ruling: 'none; left by WP8.19''s plan (D11) and RUL-8.19-8, which adds OPM as a choice. Owned by the project''s re-plan after Phase 8. Placed in Phase 9, with the structure pipeline''s loose ends, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
 # REV-8.19-4: OPM as the default source of a fetch, and its thickness for the membrane

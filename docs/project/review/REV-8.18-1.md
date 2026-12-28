@@ -4,7 +4,7 @@ title: Whether a term or an equation may be typed as mathematics
 area: physics
 severity: low
 status: deferred
-ruling: 'none; the author''s question of 26 December 2026, kept for the project''s re-plan (RUL-P8.4-13; RUL-8.19-1)'
+ruling: 'none; the author''s question of 26 December 2026, kept for the project''s re-plan (RUL-P8.4-13; RUL-8.19-1). Answered for a reaction''s rate law, which a case types as an expression (FR-51); whether any other term may be typed is Phase 13''s round''s (RUL-p1150-20)'
 ---
 
 # REV-8.18-1: whether a term or an equation may be typed as mathematics

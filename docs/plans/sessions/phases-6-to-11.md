@@ -1,11 +1,13 @@
-# Phases 6 to 12: the input to each phase's round
+# Phases 6 to 17: the input to each phase's round
 
-**Status: input note, written 22 November 2026 at `/np-plan project` (§8.2.49), Phase 6's section planned the same day (§8.2.50), rescoped 23 November 2026 (§8.2.51), and written again on 24 November 2026 after the rulings on the ground-up review (§8.2.53), Phase 6's packages numbered the same day (§8.2.54), and Phase 6's section amended on 27 November 2026 after the rulings on the kernel's design (§8.2.62) and on 29 November 2026 after the ruling on the 3D direct solve's miss (§8.2.64); each `/np-plan phase <n>` reads its
+**Status: input note, written 22 November 2026 at `/np-plan project` (§8.2.49), Phase 6's section planned the same day (§8.2.50), rescoped 23 November 2026 (§8.2.51), and written again on 24 November 2026 after the rulings on the ground-up review (§8.2.53), Phase 6's packages numbered the same day (§8.2.54), and Phase 6's section amended on 27 November 2026 after the rulings on the kernel's design (§8.2.62) and on 29 November 2026 after the ruling on the 3D direct solve's miss (§8.2.64), and the phases from 9 written again on 28 December 2026 at the project re-plan that put validation first and v1.0 after the new electrolyte (RUL-p1150-1 to RUL-p1150-23); each `/np-plan phase <n>` reads its
 section, numbers and orders its packages, may regroup them (§8.2.46 AV5) and estimates the phase again.**
 
 Planning, not requirements: `SPECIFICATION.md` governs. §8.1 holds each phase's deliverable, gate and estimate, §2.7
 its release, and `docs/project/review-findings.md` each open item's owner. This note only gathers them by phase. A
-package below is provisional and named by its scope. The file keeps its first name; Phase 12 is in it since §8.2.51.
+package below is provisional and named by its scope. The file keeps its first name; Phase 12 is in it since §8.2.51
+and Phases 13 to 17 since RUL-p1150-2. From Phase 9 the sections stand in the order the phases are built
+(§8.1's NOTE on the order).
 
 ## Phase 6 — the cleanup and the kernel (`v0.7`)
 
@@ -70,31 +72,113 @@ input as it stood: confirmed in full (BA2), a phase later (BC7), with the compos
 | The composer's tool (BC6) | FR-40's tool over the kernel, in the Physics suite, with room for equations the user writes later (S3); not estimated |
 | The close | `v0.9.0` |
 
-## Phases 9 and 10 — the tools (`v0.10`, `v0.11`)
+## The order from Phase 9 (RUL-p1150-2 to RUL-p1150-8)
 
-Both before validation, confirmed (BA1). Each is a library capability with its own Tier 1 and Tier 2 tests before
-the workbench surfaces it (§8.2.17 S4, S5). Its round sets its gate and its estimate.
+Two lanes. The main line builds Phase 12, Phase 13, Phase 11, Phase 14, Phase 9, Phase 10 and Phase 17, then the release
+package that takes v1.0. The side lane, which changes no solver code, builds Phase 15 and then Phase 16. Every estimate is
+a package count at Phase 8's measured rate (§8.3). Before `/np-plan phase 13` the author runs four spikes with
+`/np-spike`, the first two first (RUL-p1150-14): the charge that follows the local pH; reactions at real rates inside the
+model of one free energy with the ion friction, a buffer and further species together; buffers of several protons; and
+calcium chloride with the ion friction.
 
-| Phase | Its items |
-|---|---|
-| 9, the structural mutator | FR-41, with a dependency vetted at its round; REV-149, REV-238; the structure pipeline's loose ends (AY6): REV-151, REV-180, REV-181, REV-186; fractional protonation, FR-43, from the author's customised PDB2PQR, its physics written into §4 first (REV-183; BA9); the sensitivity of a quantity to each atomic charge, FR-47, by one adjoint solve, about one package at the shell rate (BC17) |
-| 10, the 2D sketcher | FR-42; REV-244. Its round first puts to the author whether registered parametric shapes (a cone, an hourglass, a given surface charge) come before the sketcher, take its place until version 1, or are not added (BC14; GU-11) |
-
-## Phase 11 — the analyte forces (`v0.12`)
-
-A phase of its own (BA5): the rigid body of revolution on the pore's axis (FR-21) and `F^em`, `F^hd` and `ΔU` over a
-series of positions, with the ionic current at each beside the open pore's (FR-22; BC18), a library capability first,
-with VER-19 to VER-22 and VAL-11. Its round sets its gate and its estimate, decides whether the workbench surfaces it,
-and asks for the PlyAB model files (OPN-03), without which VAL-12 to VAL-14 stay unmet. RSK-04 is its risk.
-
-## Phase 12 — validation and release (`v0.13`)
+## Phase 12 — validation of the published model (`v0.10`), first
 
 The validation runs (REV-46, REV-61, REV-64); V&V in CI (REV-91); Tier 3 against the published results (VAL-16,
 VAL-17), with AM2's measurement of the three gaps, E1's carried numbers and E4's decision on NUM-07; Tier 4 (VAL-07 to
 VAL-10); each run classed against the validated range (FR-49; BC19); the tutorials, the JOSS paper, the DOI archive
 and PyPI (QR-15). It builds no new physics (BA5). The gated comparison with the published results is its own; one
-recorded comparison precedes it at Phase 7's close (BC8). Its close defines v1.0 (OPN-08; BA6), of which one part is
-fixed: from v1.0 the case file and the run record are converted (BC20).
+recorded comparison precedes it at Phase 7's close (BC8). About five packages. Two things are new from the re-plan:
+
+- **It is built first** (RUL-p1150-3), so its round asks for the paper's figure data and the ensemble archive at once.
+- **It fixes the water's false flow at rest** (REV-0.1127-3; RUL-p1150-13). Its plan is written before the cause is
+  known. The item names the candidates it did not try: the default mesh, a second-order pressure and a pressure-robust
+  formulation. `fd-6` found that a rounded rim removes the trend where the wall's charge fades along it, and the
+  author's answer A3 of 26 December 2026 is to round the rims and test it first. The test of rest refines every
+  triangle evenly, because a graded series hides the rate, and is for the classical model between equal reservoirs: the
+  full model may circulate at 0 mV, since its corrections break the Einstein relation.
+
+It no longer defines v1.0, whose content and gate the author gave on 28 December 2026 (RUL-p1150-6, RUL-p1150-17,
+RUL-p1150-21; OPN-08 closed).
+
+## Phase 13 — the electrolyte, the pH and the reactions (`v0.13`)
+
+About sixteen packages, in the order its round sets, its physics written into §4 before the package that builds it. The
+inputs are [the electrolyte note](future-directions/first-principles-electrolyte-models.md), the spikes' outcomes in
+[the overview](future-directions/00-overview.md) and [the note after the spikes](future-directions/02-after-the-spikes.md)
+with the author's answers A1 to A15, which its round promotes to rulings.
+
+| Package | Its items |
+|---|---|
+| Fractional protonation and the sensitivity map, moved from Phase 9 (RUL-p1150-3) | FR-43 as the project's own implementation, the customised PDB2PQR a cross-check that gates nothing, which amends BA9's condition at this round (REV-183); FR-47 by one adjoint solve, about 0.8 of a solve for three quantities (`fd-10`), with the decision whether a user can check a map against a finite difference |
+| The species and the reservoirs (FR-53) | Each reservoir's composition; correction files of several salts, each with its own fits; the driver of a mixture's properties, which the author rules here (`fd-9` advises the ionic strength, and PHY-01's mean is wrong for a mixture); the chloride rule kept |
+| The two models (FR-54) | The model of one free energy, then the friction between the ions, which ship together (Spikes 5a and 5b); the cost item on assembly; measured friction and viscosity where they exist (answer A5); the frame of reference under `density_continuity` |
+| The reactions (FR-51) | The kernel gains a term that adds an unknown; dissolved species and fixed sites; mass action, a typed rate law (REV-8.18-1) and a registered one; water and the buffers; the equilibrium reduction with its guard, whose thresholds are found again (`fd-7`); a site that exchanges with two partners is not at equilibrium |
+| The regulated charge (FR-52) | The charge pipeline carries each class of group and its pKa into the solve; the local pH and the regulated charge as fields; the two treatments of PROPKA's coupling term; a band from the pKa's uncertainty by FR-47 |
+| The wall distance on a coarse mesh | Answer A4; it stands against NUM-34 until this round amends it (OPN-10) |
+| The workbench's increment and the close | The comparison with the measured ClyA currents, in bands, gating nothing (RUL-p1150-15); `v0.13.0` |
+
+OPN-10 holds three clauses its deliverables depart from. Its limits are the spikes': the salt was always NaCl, the
+friction is a stand-in fitted from v1's own data, and no result has been compared with a measurement.
+
+## Phase 11 — the analyte forces (`v0.14`)
+
+A phase of its own (BA5): the rigid body of revolution on the pore's axis (FR-21) and `F^em`, `F^hd` and `ΔU` over a
+series of positions, with the ionic current at each beside the open pore's (FR-22; BC18), a library capability first,
+with VER-19 to VER-22 and VAL-11. About five packages, one of them the analyte's own groups regulated by the local pH
+(FR-52; RUL-p1150-12). Its round sets its gate and its estimate, decides whether the workbench surfaces it, and asks
+for the PlyAB model files (OPN-03), without which VAL-12 to VAL-14 stay unmet. RSK-04 is its risk, and REV-8.19-1 its
+review item.
+
+## Phase 14 — sensing (`v0.15`)
+
+About three packages (RUL-p1150-5): the trajectories read their forces, drag and currents from Phase 11's series of
+solves (answer A6), and the drag needs a second, unit-velocity solve at each position; the kernel in NumPy with an
+optional accelerator (CON-07's NOTE); the study that chains solves and trajectories, above the case and its stages; the
+trajectory datasets, kept small. Spike 3 found the open pore's fields good for the force only up to a radius ratio of
+0.2 on one pore and for the current at no ratio, so that route is a preview. It promises trends, and an absolute dwell
+time only with its band.
+
+## Phases 9 and 10 — the tools (`v0.16`, `v0.17`)
+
+After the forces and the sensing (RUL-p1150-7). Each is a library capability with its own Tier 1 and Tier 2 tests
+before the workbench surfaces it (§8.2.17 S4, S5). Its round sets its gate and its estimate.
+
+| Phase | Its items |
+|---|---|
+| 9, the structural mutator | FR-41, with a dependency vetted at its round; REV-149, REV-238; the structure pipeline's loose ends (AY6): REV-151, REV-180, REV-181, REV-186, and from the re-plan REV-8.19-2, REV-8.19-4 and REV-8.19-14 (RUL-p1150-18). About six packages. Fractional protonation and the sensitivity map are Phase 13's |
+| 10, the 2D sketcher | FR-42; REV-244; REV-8.05-2. Its round first puts to the author whether registered parametric shapes (a cone, an hourglass, a given surface charge) come before the sketcher, take its place until version 1, or are not added (BC14; GU-11). From the re-plan, a pore that no structure defines, with a wall charge that varies along the wall (FR-59; RUL-p1150-20), which the backlog's reverse design needs. About seven packages |
+
+## Phase 17 — the last validation (`v0.18`), and v1.0
+
+About six packages (RUL-p1150-6, RUL-p1150-17, RUL-p1150-20): each model, reaction and regulated-charge run of Phase 13
+measured against the published results and the author's measurements, or recorded as unmeasured with the datum it
+waits for; the conversions of the case file, the run record and the project folder; the installers. Its close is the
+release candidate. A release package then holds QR-10's trial and its fixes and takes `v1.0.0` (RUL-p1150-21). Its round
+asks for the pH series of PlyAB and FraC with their buffers and concentrations, and for the signing certificates.
+
+## Phase 15 — the agent interface (`v0.11`), in the side lane
+
+About six packages, beside Phase 12 (RUL-p1150-8, RUL-p1150-16): the command-line skill; the server, with its
+confirmation and budget for a solve and its action log (FR-56); the assistant inside the workbench, a plugin, after a
+design round (FR-57); CON-15's test. [The agentic note](future-directions/agentic-ai.md) is its input. The server
+writes a project through `nanopnp.api`, as the console does, and such an edit is outside the undo history; the
+assistant's edits are inside it.
+
+## Phase 16 — figures and explainers (`v0.12`), in the side lane
+
+About eight packages, after Phase 15 (RUL-p1150-9, RUL-p1150-20): the explainers' five later views in the order of
+RUL-0.1127-7; a figure's settings, its export and the 3D revolution (REV-8.16-4, REV-8.24-3); the legibility of a map
+(REV-8.19-12); a material system (REV-8.12-7); a project's own sweep as a page, for which the explainers' exporter was
+kept movable; REV-p1142-1 and REV-0.1127-2. Its round chooses one drawing library for the 3D views, the project's own
+WebGL or the vtk.js the workbench ships. Pages computed before Phase 13 show today's models, and Phase 13 draws again
+what it changes.
+
+## After v1.0, and outside the phases
+
+Reverse design, the companion packages and 3D in production follow v1.0 in that order, unnumbered (RUL-p1150-10); the
+notes under [future-directions](future-directions/00-overview.md) stay their input. Three standalone packages are the
+author's to start: the screen items (RUL-p1150-18), the development records (RUL-p1150-19) and the trial of Dockview
+(RUL-p1150-22).
 
 ## What the author supplies
 
@@ -106,12 +190,16 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | A Google login for the Colab tool, by the route WP8.01's plan settles (RUL-P8.1-5) | WP8.01, the kit's trial | The software mark gates alone and the card's measure is carried |
 | The stored Google login, still valid: WP8.01's Colab route works | WP8.15, Phase 8's performance package | The headless numbers stand and the measure is carried |
 | Verdicts at each design round (AJ8), and on the kit's trial | Phase 8 and each tool phase | The package waits |
-| The customised PDB2PQR (REV-183) | `/np-plan phase 9` | That round moves FR-43's package to after version 1 (BA9) |
+| The customised PDB2PQR (REV-183) | `/np-plan phase 13`, as a cross-check | Nothing waits: FR-43 is the project's own implementation first, and BA9's condition is amended at that round (RUL-p1150-3) |
 | The PlyAB model files (OPN-03) | `/np-plan phase 11` | The forces rest on Tiers 1 and 2; VAL-12 to VAL-14 stay unmet |
 | A second pore's structure and published conductances, if any (BC19) | `/np-plan phase 12` | Validation stays on ClyA |
-| The paper's figure data and the ensemble archive under `NANOPNP_REFERENCE_DATA`, on the nightly runner too (D6; E1) | Phase 12 | The gated legs cannot run and the phase does not close |
-| v1.0's content and gate (OPN-08) | Phase 12's close (BA6) | v1.0 waits |
-| QR-10's observer | v1.0's release candidate (AW2) | No trial; v1.0 waits |
+| The paper's figure data and the ensemble archive under `NANOPNP_REFERENCE_DATA`, on the nightly runner too (D6; E1) | Phase 12, which is built first (RUL-p1150-3) | The gated legs cannot run and the phase does not close |
+| v1.0's content and gate (OPN-08) | **Given, 28 December 2026** (RUL-p1150-6, RUL-p1150-17, RUL-p1150-21) | — |
+| QR-10's observer | v1.0's release candidate, Phase 17's release (AW2; RUL-p1150-21) | No trial; v1.0 waits |
+| The four spikes' briefs approved, their runs started and their verdicts confirmed (RUL-p1150-14) | Before `/np-plan phase 13` | That round says what it plans without an outcome |
+| The pH series of PlyAB and FraC, with their buffers and concentrations | Phases 13 and 17 | The regulated charge rests on ClyA and synthetic tests and ships recorded as unmeasured (RUL-p1150-6) |
+| The signing certificates of the installers | Phase 17 | Its round rules what ships unsigned (RSK-23) |
+| The choice between pull requests 1144 and 1150 (RUL-p1150-1) | Before any phase is planned | Two re-plans stay open and no phase's round can start |
 | Merges; tags a session cannot push | Each package | The session dispatches `tag.yml` and prints the commands |
 
 ## Open decisions
@@ -134,4 +222,8 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | Whether parametric shapes come before the sketcher or in its place | The author, at `/np-plan phase 10` (BC14) |
 | Whether VAL-12 to VAL-14 are Phase 11's, if the PlyAB files arrive (§7.5) | `/np-plan phase 11` (review 079, finding 6) |
 | Each tool phase's and the analyte phase's gate, estimate and dependencies | Its round |
-| v1.0's content and gate, but for the files' conversion (OPN-08; BC20) | The author, at Phase 12's close (BA6) |
+| v1.0's content and gate | Settled by the author, 28 December 2026 (RUL-p1150-6, RUL-p1150-17, RUL-p1150-21; OPN-08 closed) |
+| The order of the phases from 9, and where v1.0 sits | Settled by the author, 28 December 2026 (RUL-p1150-2 to RUL-p1150-8) |
+| The driver of a mixture's properties; NUM-17, NUM-34 and a regulated run's deviations (OPN-10); the cost marks of the new models | The author, at `/np-plan phase 13` |
+| The drawing library of the 3D views | `/np-plan phase 16` |
+| The dock, after the trial of Dockview | The author, on the trial's outcome (RUL-p1150-22) |

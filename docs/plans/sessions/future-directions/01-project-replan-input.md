@@ -7,6 +7,13 @@ the five Phase 8 audit items deferred from v1) and [00-overview.md](00-overview.
 the canonical technical decision log and five pre-implementation spikes). Planning only, not
 normative requirements: `SPECIFICATION.md` always governs.
 
+**Ruled on 28 December 2026** by a second, independent `/np-plan project` (pull request 1150; `RUL-p1150-1` to
+`RUL-p1150-23`), beside the round of pull request 1144, of which the author merges one. That round keeps ruling `1A`,
+physics before the design tools, and places the waves otherwise than the table below: validation of the published
+model is built first; Wave 1 becomes Phase 13 (the electrolyte, the pH and the reactions) and Phase 14 (sensing), both
+before v1.0; Wave 0's agent interface becomes Phase 15, with Wave 2's in-page assistant moved into it; and the rest of
+Wave 2, Wave 3 and Wave 4 stay an ordered, unnumbered backlog after v1.0. The table stays as written.
+
 ---
 
 ## Sequencing principles (settled 19 December 2026)
