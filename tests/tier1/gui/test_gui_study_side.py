@@ -88,7 +88,6 @@ from nanopnp.gui.workbench.interface import Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.outdated import STALE_TOPIC
 from nanopnp.gui.workbench.states import SHARED, Workbench, boot
-from nanopnp.gui.workbench.suites import study as study_suite
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.served import Exposing
 from nanopnp.gui.workbench.suites.study import (
@@ -103,6 +102,8 @@ from nanopnp.gui.workbench.suites.study import (
     run_state,
     study_label,
 )
+from nanopnp.gui.workbench.suites.study import read as study_read
+from nanopnp.gui.workbench.suites.study.words import _field, _typed
 from nanopnp.io.case_paths import case_fields, value_at
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import PROJECT_FILENAME, SWEEPS_FOLDER
@@ -176,7 +177,7 @@ class Bench:
 
     def runs(self) -> dict[str, dict[str, Any]]:
         """Return the rows of *Runs* by their keys, each with what the table says of it."""
-        table = self.side.runs(self.context(), self.item)
+        table = self.side._shown.runs(self.context(), self.item)
         assert isinstance(table, dict)
         parts = ("rows", "values", "tips", "outdated", "levels", "opens")
         rows = {
@@ -186,7 +187,7 @@ class Bench:
         return rows | {"picked": table["picked"]}
 
     def fold(self, sweep: str, *, open: bool) -> None:
-        self.side.fold(self.context(), self.root, self.name, f"sweep:{sweep}", open)
+        self.side._writes.fold(self.context(), self.root, self.name, f"sweep:{sweep}", open)
 
     def due(self) -> tuple[str, ...]:
         return self.opened.run_due(now=_far())
@@ -358,7 +359,7 @@ def test_study_side_case_lists_the_values_set_and_with_the_whole_case_every_valu
     assert case is not None
 
     def listed() -> list[tuple[str, str | None]]:
-        table = bench.side.case(bench.context(), bench.item)
+        table = bench.side._shown.case(bench.context(), bench.item)
         assert isinstance(table, dict)
         return [(cells[0], top) for cells, top in zip(table["rows"], table["groups"], strict=True)]
 
@@ -393,7 +394,7 @@ def test_study_side_the_map_of_one_study_is_its_column_with_a_part_a_solve_and_a
     bench: Bench,
 ) -> None:
     bench.set("setup", field="outputs", value=["current", "mesh_error"])
-    found = bench.side.map(bench.context(), bench.name)
+    found = bench.side._shown.map(bench.context(), bench.name)
     assert isinstance(found, dict)
     stages = ("molecular", "continuum", "charge", "physics", "setup", "runs", "results")
     assert [cell["id"] for cell in found["cells"]] == [f"{stage}@{bench.name}" for stage in stages]
@@ -407,7 +408,7 @@ def test_study_side_points_holds_a_row_a_planned_point_with_its_values_wave_and_
 ) -> None:
     source = sweep_file(bench.project, bench.name)
     plan = build_plan(load_sweep(source), source=source, check_meshes=False)
-    table = bench.side.points(bench.context(), bench.item)
+    table = bench.side._shown.points(bench.context(), bench.item)
     assert isinstance(table, dict)
     wave, start, state = (table["columns"].index(name) for name in ("Wave", "Start", "State"))
     assert len(table["rows"]) == len(plan.points) == 2
@@ -448,8 +449,8 @@ def test_study_side_a_runs_numbers_rungs_and_samples_are_its_records_and_a_picke
     assert {column: cells[column] for column in columns.values()} == written
 
     def shown() -> tuple[list[list[str]], int]:
-        rungs = bench.side.rungs(bench.context(), bench.item)
-        plot = bench.side.convergence(bench.context(), bench.item)
+        rungs = bench.side._shown.rungs(bench.context(), bench.item)
+        plot = bench.side._shown.convergence(bench.context(), bench.item)
         assert isinstance(rungs, dict) and isinstance(plot, dict)
         return rungs["rows"], len(plot["table"]["rows"])
 
@@ -467,7 +468,7 @@ def test_study_side_a_runs_numbers_rungs_and_samples_are_its_records_and_a_picke
     sweep = _on_disk(bench)
     point = bench.project.runs.sweep_points(bench.project.root / SWEEPS_FOLDER / sweep)[0]
     assert point.run is not None
-    bench.side.pick(bench.context(), bench.root, bench.name, f"point:{sweep}:{point.index}")
+    bench.side._writes.pick(bench.context(), bench.root, bench.name, f"point:{sweep}:{point.index}")
     assert shown() == recorded(point.run) != recorded(record)
 
 
@@ -491,7 +492,7 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
         f"Run 1, {written.day} {written:%b %H:%M}",
     ]
     assert bench.queue_labels()[waiting.number] == f"{bench.name} run 2"
-    table = bench.side.runs(bench.context(), bench.item)
+    table = bench.side._shown.runs(bench.context(), bench.item)
     assert isinstance(table, dict)
     assert table["columns"] == ["Run", "State", "Bias", "Current", "Conductance"]
     keys = [row.key for row in rows]
@@ -508,8 +509,8 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
     states = bench.side.states(bench.context(), bench.item)
     assert isinstance(states, dict)
     assert states["study:runs"] == {"state": "built", "word": "solved"}
-    bench.side.pick(bench.context(), bench.root, bench.name, f"entry:{waiting.number}")
-    picked = bench.side.picked(model)
+    bench.side._writes.pick(bench.context(), bench.root, bench.name, f"entry:{waiting.number}")
+    picked = bench.side._read.picked(model)
     assert picked is not None
     assert picked.key == f"record:{records[0].name}"
 
@@ -617,9 +618,9 @@ def test_study_side_a_run_that_ends_as_it_is_followed_is_looked_at_once_more(
     # The last look took the run's state before it ended and stopped after it, naming no change.
     queue = bench.opened.bench.queue
     entry = bench.entry("running")
-    bench.side.follow(bench.model())
+    bench.side._acts.follow(bench.model())
     with monkeypatch.context() as patched:
-        _ends_after(patched, bench.side, "_signature", lambda: queue.set(entry, "failed"))
+        _ends_after(patched, bench.side._acts, "_signature", lambda: queue.set(entry, "failed"))
         assert RUN_TOPIC not in bench.due()
     assert RUN_TOPIC in bench.due()
     assert RUN_TOPIC not in bench.due()
@@ -629,7 +630,7 @@ def test_study_side_cancel_ends_the_queues_own_entry(bench: Bench) -> None:
     # A row of Runs holds a copy of the entry: a copy dropped would leave the run waiting.
     queue = bench.opened.bench.queue
     entry = bench.entry()
-    bench.side.pick(bench.context(), bench.root, bench.name, f"entry:{entry.number}")
+    bench.side._writes.pick(bench.context(), bench.root, bench.name, f"entry:{entry.number}")
     bench.set("runs", action="cancel")
     assert entry.word == "stopped"
     copied = queue.snapshot()[-1]
@@ -657,8 +658,8 @@ def test_study_side_lists_two_runs_of_an_unchanged_study_as_the_last_ones_record
     assert states["study:runs"] == {"state": "built", "word": "solved"}
     # The first run's line in the queue still leads to its record, beside a newer run of another.
     newer = bench.entry()
-    bench.side.held(model).picked = f"entry:{runs[0].number}"
-    picked = bench.side.picked(model)
+    bench.side._read.held(model).picked = f"entry:{runs[0].number}"
+    picked = bench.side._read.picked(model)
     assert picked is not None and picked.record == record
     places = queue_places(bench.project, queue)
     assert [places[entry.number] for entry in (*runs, newer)] == [1, 1, 2]
@@ -831,7 +832,7 @@ def test_ver123_m_each_way_of_combining_rows_is_written_in_its_form_and_gives_it
     titles = [part["title"] for part in form["sections"]]
     (axis,) = load_sweep(sweep_file(bench.project, bench.name)).axes
     written = {"every": axis.values, "stepped": axis.assignments, "sampled": axis.sample}[mode]
-    points = bench.side.points(bench.context(), bench.item)
+    points = bench.side._shown.points(bench.context(), bench.item)
     assert isinstance(points, dict)
     assert written is not None
     assert table["columns"] == columns
@@ -860,7 +861,7 @@ def test_ver123_m_symmetric_steps_start_from_the_values_held_and_list_their_own(
     for field, value in (("axis-max:0", "0.15"), ("axis-count:0", "3")):
         bench.set("sweep", field=field, value=value)
         said.append(_axis_lines(bench))
-    points = bench.side.points(bench.context(), bench.item)
+    points = bench.side._shown.points(bench.context(), bench.item)
     assert isinstance(points, dict)
     assert first == {
         "axis-form:0": ("Steps of bias", "choice", "symmetric"),
@@ -1256,7 +1257,7 @@ def test_ver123_k_points_names_where_each_point_starts(bench: Bench) -> None:
     bench.set("sweep", field="axis-origin:0", value="0.1")
     plan = study_logic.planned(bench.model()).plan
     assert plan is not None
-    table = bench.side.points(bench.context(), bench.name)
+    table = bench.side._shown.points(bench.context(), bench.name)
     assert isinstance(table, dict)
     starts = [row[table["columns"].index("Start")] for row in table["rows"]]
     parents = [point.parent for point in plan.points]
@@ -1322,7 +1323,7 @@ def test_ver123_l_the_cluster_script_is_held_with_its_reason(
     plan = study_logic.planned(bench.model()).plan
     assert plan is not None
     with monkeypatch.context() as patched:
-        patched.setattr(study_suite, "cluster_script", refuse)
+        patched.setattr(study_read, "cluster_script", refuse)
         held = _actions(bench.pane("sweep"))["write-script"]["held"]
         assert "it holds a space" in held
     bench.set("sweep", action="remove-axis:0")
@@ -1412,13 +1413,13 @@ def test_ver121_d_a_sweep_on_disk_is_one_row_after_the_runs_that_opens_to_its_po
         assert rows[key]["values"][2:] == pytest.approx(numbers, rel=1e-12)
         assert (rows[key]["levels"], rows[key]["opens"]) == (1, None)
     # A point picked stays the pick while its sweep is shut, and its sweep's row carries the mark.
-    bench.side.pick(bench.context(), bench.root, bench.name, keys[1])
+    bench.side._writes.pick(bench.context(), bench.root, bench.name, keys[1])
     assert bench.runs()["picked"] == [keys[1]]
     bench.fold(sweep, open=False)
     rows = bench.runs()
     assert rows.pop("picked") == [f"sweep:{sweep}"]
     assert list(rows) == list(shut)
-    picked = bench.side.picked(bench.model())
+    picked = bench.side._read.picked(bench.model())
     assert isinstance(picked, Listed) and picked.key == keys[1]
     assert picked.record == points[1].run
 
@@ -1478,7 +1479,9 @@ def test_ver121_d_a_queue_line_of_a_point_opens_its_sweep_and_picks_its_row(
     assert labels[last.number] == last.label
     for entry in (first, last):
         bench.side.kept.clear()
-        bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=entry.number)
+        bench.side._writes.shown(
+            bench.context(), bench.root, bench.item, "study:runs", entry=entry.number
+        )
         rows = bench.runs()
         assert rows.pop("picked") == [f"point:{sweep}:3"]
         assert rows[f"point:{sweep}:3"]["rows"][0] == "Point 4 of 5"
@@ -1488,7 +1491,7 @@ def test_ver121_d_a_queue_line_of_a_point_opens_its_sweep_and_picks_its_row(
     queue.drop(first)
     queue.set(last, "running")
     assert last.run is not None
-    picked = bench.side.picked(bench.model())
+    picked = bench.side._read.picked(bench.model())
     assert isinstance(picked, Listed) and picked.entry is not None
     assert picked.entry.number == last.number
     states = bench.side.states(bench.context(), bench.item)
@@ -1536,7 +1539,7 @@ def test_ver121_d_a_sweep_whose_plan_no_longer_reads_is_one_row_that_says_so(
 
 def _picked_sweep(bench: Bench, sweep: str) -> dict[str, dict[str, Any]]:
     # The actions of the sweep's form, each by its verb.
-    bench.side.pick(bench.context(), bench.root, bench.name, f"sweep:{sweep}")
+    bench.side._writes.pick(bench.context(), bench.root, bench.name, f"sweep:{sweep}")
     actions = _actions(bench.pane("runs"))
     return {each.removesuffix(f":{sweep}"): action for each, action in actions.items()}
 
@@ -1666,7 +1669,7 @@ def test_ver121_g_manifest_lists_every_value_the_picked_run_wrote_its_deviations
     (record,) = bench.model().records()
     document = decode_floats(json.loads((record / MANIFEST_FILENAME).read_text(encoding="utf-8")))
     assert isinstance(document, dict)
-    table = bench.side.manifest(bench.context(), bench.item)
+    table = bench.side._shown.manifest(bench.context(), bench.item)
     assert isinstance(table, dict)
     rows = list(zip(table["groups"], *zip(*table["rows"], strict=True), strict=True))
     switches = document["deviations"]["switches"]
@@ -1709,7 +1712,7 @@ def test_ver121_g_differences_lists_what_the_librarys_reads_say_differs_and_no_e
     assert point.run is not None
 
     def read() -> dict[str, Any]:
-        table = bench.side.differences(bench.context(), bench.item)
+        table = bench.side._shown.differences(bench.context(), bench.item)
         assert isinstance(table, dict)
         return table
 
@@ -1754,15 +1757,15 @@ def test_ver121_g_a_run_and_its_copy_differ_in_nothing_and_a_number_one_records_
     copy = record.with_name("copy")
     shutil.copytree(record, copy)
     try:
-        bench.side.pick(bench.context(), bench.root, bench.name, f"record:{record.name}")
+        bench.side._writes.pick(bench.context(), bench.root, bench.name, f"record:{record.name}")
         bench.set("runs", field="diff-with", value="record:copy")
-        table = bench.side.differences(bench.context(), bench.item)
+        table = bench.side._shown.differences(bench.context(), bench.item)
         assert isinstance(table, dict)
         assert (table["rows"], table["notes"]) == ([], ["Nothing differs between the two runs."])
         held = read_record(copy)
         numbers = {k: v for k, v in held.quantities.items() if k != "conductance_S"}
         write_record(copy, held.model_copy(update={"quantities": numbers}))
-        table = bench.side.differences(bench.context(), bench.item)
+        table = bench.side._shown.differences(bench.context(), bench.item)
         assert isinstance(table, dict)
         assert table["rows"] == []
         assert "A number that only one of the two runs records is not compared." in table["notes"]
@@ -1811,11 +1814,13 @@ def test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked(bench: 
     queue = bench.opened.bench.queue
     refused = bench.entry()
     queue.set(refused, "failed", "refused")
-    bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=refused.number)
-    picked = bench.side.picked(model)
+    bench.side._writes.shown(
+        bench.context(), bench.root, bench.item, "study:runs", entry=refused.number
+    )
+    picked = bench.side._read.picked(model)
     assert picked is not None
     assert picked.key == f"entry:{refused.number}"
-    table = bench.side.runs(bench.context(), bench.item)
+    table = bench.side._shown.runs(bench.context(), bench.item)
     assert isinstance(table, dict)
     assert table["picked"] == [f"entry:{refused.number}"]
     assert table["rows"][0][1] == "blocked"
@@ -1918,7 +1923,9 @@ def test_study_side_a_run_a_check_refused_is_blocked_in_every_place_and_says_its
     assert entry.run is not None
     entry.run.consume([Failed(refusal)])
     queue.set(entry, "failed", "refused")
-    bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=entry.number)
+    bench.side._writes.shown(
+        bench.context(), bench.root, bench.item, "study:runs", entry=entry.number
+    )
     form = bench.pane("runs")
     lines = _notes(form)["picked"]["lines"]
     assert lines[:2] == [
@@ -1974,7 +1981,7 @@ def test_study_side_a_run_solved_before_its_model_changed_reads_out_of_date_in_e
     # A solved mark kept beside a changed model shows an old result as the model's own.
     def shown() -> tuple[dict[str, Any], str, str, str]:
         states = bench.side.states(bench.context(), bench.item)
-        table = bench.side.runs(bench.context(), bench.item)
+        table = bench.side._shown.runs(bench.context(), bench.item)
         assert isinstance(states, dict) and isinstance(table, dict)
         lines = " ".join(_notes(bench.pane("overview"))["runs"]["lines"])
         return states["study:runs"], table["rows"][0][1], table["tips"][0], lines
@@ -1987,13 +1994,13 @@ def test_study_side_a_run_solved_before_its_model_changed_reads_out_of_date_in_e
         assert (state["state"], state["word"]) == ("stale", "out of date")
         assert state["tip"] == f"{said}, and 1 more change"
         assert cell == "solved, out of date"
-        listed = bench.side.runs(bench.context(), bench.item)
+        listed = bench.side._shown.runs(bench.context(), bench.item)
         assert isinstance(listed, dict)
         assert listed["outdated"][0] == listed["columns"].index("State")
         assert tip.startswith(f"Out of date. {said}")
         assert "The newest: solved, out of date." in overview and said in overview
         # The run keeps its own values.
-        table = bench.side.runs(bench.context(), bench.item)
+        table = bench.side._shown.runs(bench.context(), bench.item)
         assert isinstance(table, dict) and table["rows"][0][2:] != ["", "", ""]
     # A model that no longer loads is said shortly: the refusal holds its file's whole path.
     with _edited(bench, radius_nm="wide"):
@@ -2074,11 +2081,11 @@ def test_ver121_e_a_record_is_read_once_for_every_read_of_runs_until_it_is_writt
     context, item = bench.context(), bench.item
     folder = bench.model().records()[0].parent
     reads: dict[str, Callable[[], object]] = {
-        "runs": lambda: bench.side.runs(context, item),
+        "runs": lambda: bench.side._shown.runs(context, item),
         "form": lambda: bench.pane("runs"),
         "state": lambda: bench.side.states(context, item),
-        "convergence": lambda: bench.side.convergence(context, item),
-        "rungs": lambda: bench.side.rungs(context, item),
+        "convergence": lambda: bench.side._shown.convergence(context, item),
+        "rungs": lambda: bench.side._shown.rungs(context, item),
     }
     for name, read in reads.items():
         for _ in range(2):
@@ -2091,7 +2098,7 @@ def test_ver121_e_a_record_is_read_once_for_every_read_of_runs_until_it_is_writt
     # Two seconds, the coarsest step a file system keeps a time to.
     os.utime(record, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 2_000_000_000))
     for _ in range(2):
-        bench.side.runs(context, item)
+        bench.side._shown.runs(context, item)
     assert [run.name for run, count in many.items() if count == 2] == ["copy-007"]
     assert sum(many.values()) == len(many) + 1
 
@@ -2100,7 +2107,7 @@ def test_ver121_e_one_out_of_date_answer_reads_its_own_runs_record_alone(
     bench: Bench, many: Counter[Path]
 ) -> None:
     run = bench.model().records()[50]
-    bench.side.runs(bench.context(), bench.item)
+    bench.side._shown.runs(bench.context(), bench.item)
     many.clear()
     assert not bench.project.runs.staleness(run, read=study_logic.record_of).stale
     assert many == {run: 1}
@@ -2314,12 +2321,12 @@ def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showin
     monkeypatch.setattr(study_plans, "_forecasted", foresee)
     study_logic.forget(bench.model())
     bench.pane("sweep")
-    bench.side.points(bench.context(), bench.name)
+    bench.side._shown.points(bench.context(), bench.name)
     assert made == ["plan", "forecast"]
     made.clear()
     location = sweep_file(bench.project, bench.name)
     location.write_text(location.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-    bench.side.points(bench.context(), bench.name)
+    bench.side._shown.points(bench.context(), bench.name)
     assert made == ["plan", "forecast"]
     made.clear()
     # An entry's end may fill the store, which moves no point.
@@ -2327,7 +2334,7 @@ def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showin
     bench.pane("sweep")
     assert made == ["forecast"]
     made.clear()
-    bench.side.shown(bench.context(), bench.root, bench.item, "study:sweep")
+    bench.side._writes.shown(bench.context(), bench.root, bench.item, "study:sweep")
     bench.pane("sweep")
     assert made == ["plan", "forecast"]
 
@@ -2450,7 +2457,7 @@ class Held:
         study_logic.forget(bench.model())
 
     def points(self) -> dict[str, Any]:
-        table = self._bench.side.points(self._bench.context(), self._bench.name)
+        table = self._bench.side._shown.points(self._bench.context(), self._bench.name)
         assert isinstance(table, dict)
         return table
 
@@ -2605,7 +2612,7 @@ def test_ver124_r_a_file_that_moves_under_the_check_gives_its_answer_up(
 def test_ver124_r_a_small_sweep_is_answered_whole_and_names_no_topic(bench: Bench) -> None:
     # Its waiting state, shown for some tenths of a second, would flicker.
     study_logic.forget(bench.model())
-    table = bench.side.points(bench.context(), bench.name)
+    table = bench.side._shown.points(bench.context(), bench.name)
     assert isinstance(table, dict)
     assert NOT_KNOWN not in _builds(table)
     assert not any("being" in line for line in (*table["notes"], *_plan_said(bench)))
@@ -2639,7 +2646,7 @@ def test_ver124_r_a_tool_shown_again_keeps_its_table_while_the_plan_is_made_agai
     held = Held(bench, monkeypatch, "_checked")
     whole = held.whole()
     held.go.clear()
-    bench.side.shown(bench.context(), bench.root, bench.item, "study:sweep")
+    bench.side._writes.shown(bench.context(), bench.root, bench.item, "study:sweep")
     assert held.points() == whole
     until(lambda: len(held.began) == 2, "the plan made again")
     # A run waits for the check that the showing asked for all the same.
@@ -2663,7 +2670,7 @@ def test_ver124_q_the_project_map_forms_each_studys_case_once(
 
     monkeypatch.setattr(StudyModel, "_built_case", counted)
     monkeypatch.setattr(ProjectRuns, "of", lambda *_, **__: ())
-    bench.side.map(bench.context())
+    bench.side._shown.map(bench.context())
     assert formed and len({id(model) for model in formed}) == len(formed)
 
 
@@ -2671,7 +2678,7 @@ def test_study_side_follows_a_running_entrys_newton_steps_and_names_nothing_once
     bench: Bench,
 ) -> None:
     ended = bench.entry("done")
-    bench.side.shown(bench.context(), bench.root, bench.item, "study:runs")
+    bench.side._writes.shown(bench.context(), bench.root, bench.item, "study:runs")
     assert bench.due() == ()
     waiting = bench.entry()
     queue = bench.opened.bench.queue
@@ -2679,7 +2686,9 @@ def test_study_side_follows_a_running_entrys_newton_steps_and_names_nothing_once
     assert waiting.run is not None
     convergence = waiting.run.convergence
     convergence.rung("4-ramp", stage=4, index=0, total=2, reporting=True, tolerance=1e-6)
-    bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=waiting.number)
+    bench.side._writes.shown(
+        bench.context(), bench.root, bench.item, "study:runs", entry=waiting.number
+    )
     for iteration in range(3):
         convergence.step(iteration, 1e-3, 1e-2, 1.0, 1, False)
         assert bench.due() == (RUN_TOPIC,), iteration
@@ -2701,7 +2710,7 @@ def test_study_side_run_study_queues_the_run_picks_it_and_follows_it(bench: Benc
     assert entry.study == bench.name
     assert entry.status == "waiting"
     assert "frame:queue" in context.topics
-    picked = bench.side.picked(bench.model())
+    picked = bench.side._read.picked(bench.model())
     assert picked is not None
     assert picked.key == f"entry:{entry.number}"
     states = bench.side.states(bench.context(), bench.item)
@@ -2713,7 +2722,7 @@ def test_study_side_run_study_queues_the_run_picks_it_and_follows_it(bench: Benc
 
 def test_study_side_charge_maps_cell_asks_only_where_the_pairing_differs(bench: Bench) -> None:
     def charge() -> dict[str, Any]:
-        found = bench.side.map(bench.context(), bench.name)
+        found = bench.side._shown.map(bench.context(), bench.name)
         assert isinstance(found, dict)
         cells: list[dict[str, Any]] = found["cells"]
         return next(cell for cell in cells if cell["stage"] == "charge")
@@ -2728,9 +2737,9 @@ def test_study_side_charge_maps_cell_asks_only_where_the_pairing_differs(bench: 
         assert "other" in charge()["question"]
         opened = {"select": f"continuum/{continuum}", "tool": "meso:charge"}
         # Opened with no pair asked for, it changes nothing.
-        assert bench.side.open(bench.context(), bench.root, bench.name) == opened
+        assert bench.side._writes.open(bench.context(), bench.root, bench.name) == opened
         assert bench.project.models.molecular_for(continuum) == "other"
-        assert bench.side.open(bench.context(), bench.root, bench.name, pair=True) == opened
+        assert bench.side._writes.open(bench.context(), bench.root, bench.name, pair=True) == opened
         assert bench.project.models.molecular_for(continuum) == molecular
         assert charge()["question"] == ""
     finally:
@@ -2867,7 +2876,7 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
             if row["id"] == "continuum"
         ]
         assert row["lines"] == [str(outside)] and row["actions"][0]["held"]
-        drawn = bench.side.map(bench.context(), bench.name)
+        drawn = bench.side._shown.map(bench.context(), bench.name)
         assert isinstance(drawn, dict)
         cells = {cell["stage"]: cell for cell in drawn["cells"]}
         named = cells["continuum"]
@@ -3027,7 +3036,7 @@ def test_ver125_f_a_study_says_a_concentration_under_si_in_the_unit_its_box_show
             cast("dict[str, Any]", bench.side.pane(context, bench.item, f"study:{tool}"))
             for tool in ("setup", "sweep")
         )
-        points = cast("dict[str, Any]", bench.side.points(context, bench.item))
+        points = cast("dict[str, Any]", bench.side._shown.points(context, bench.item))
         listed = cast(
             "dict[str, Any]",
             Exposing("physics").table(context, PhysicsModel(bench.project, physics), ()),
@@ -3374,7 +3383,7 @@ def test_ver121_h_a_study_solved_as_it_stands_has_nothing_to_build_and_no_time_i
     bench: Bench,
 ) -> None:
     assert bench.project.studies.preflight(bench.name).builds == ()
-    scene = bench.side.map(bench.context(), bench.name)
+    scene = bench.side._shown.map(bench.context(), bench.name)
     assert isinstance(scene, dict)
     lines = dict(scene["before"]["lines"])
     assert lines["Builds"] == "nothing, as the store holds each stage"
@@ -3414,7 +3423,7 @@ def test_ver121_h_a_run_made_outside_the_workbench_is_the_next_reads_last_time(
     assert set(TOPICS_OF["run"]) & set(mapped.scene()["topics"])
     context = mapped.context()
     side = StudySide(mapped.opened)
-    listed = side.runs(context, TUBE)
+    listed = side._shown.runs(context, TUBE)
     assert isinstance(listed, dict)
     assert "analysis:results" in listed["topics"]
     tools = side.tools(context)
@@ -3472,7 +3481,7 @@ def test_ver120_h_a_run_is_out_of_date_wherever_it_is_listed_until_the_change_is
 
     def said() -> dict[str, Any]:
         states = side.states(context, item)
-        table = side.runs(context, item)
+        table = side._shown.runs(context, item)
         tree = analysis.tree(context)
         assert isinstance(states, dict)
         assert isinstance(table, dict)
@@ -3550,13 +3559,13 @@ def test_ver121_each_write_names_the_topics_of_every_view_it_changes(bench: Benc
     side, root, name, item = bench.side, bench.root, bench.name, bench.item
     sweep = _on_disk(bench)
     views: dict[str, Call] = {
-        "runs": lambda c: side.runs(c, item),
-        "case": lambda c: side.case(c, item),
-        "points": lambda c: side.points(c, item),
-        "convergence": lambda c: side.convergence(c, item),
-        "rungs": lambda c: side.rungs(c, item),
-        "manifest": lambda c: side.manifest(c, item),
-        "differences": lambda c: side.differences(c, item),
+        "runs": lambda c: side._shown.runs(c, item),
+        "case": lambda c: side._shown.case(c, item),
+        "points": lambda c: side._shown.points(c, item),
+        "convergence": lambda c: side._shown.convergence(c, item),
+        "rungs": lambda c: side._shown.rungs(c, item),
+        "manifest": lambda c: side._shown.manifest(c, item),
+        "differences": lambda c: side._shown.differences(c, item),
     }
 
     def setting(tool: str, **values: Any) -> Call:  # noqa: ANN401 - a form's value
@@ -3565,20 +3574,25 @@ def test_ver121_each_write_names_the_topics_of_every_view_it_changes(bench: Benc
     point = f"point:{sweep}:0"
     (record,) = bench.model().records()
     ended = bench.entry("failed")
-    side.pick(bench.context(), root, name, f"record:{record.name}")
+    side._writes.pick(bench.context(), root, name, f"record:{record.name}")
     writes: tuple[tuple[str, str, Call, set[str]], ...] = (
         ("diff", "runs", setting("runs", field="diff-with", value=point), {"form", "differences"}),
-        ("open", "runs", lambda c: side.fold(c, root, name, f"sweep:{sweep}", True), {"runs"}),
+        (
+            "open",
+            "runs",
+            lambda c: side._writes.fold(c, root, name, f"sweep:{sweep}", True),
+            {"runs"},
+        ),
         (
             "queue's line",
             "runs",
-            lambda c: side.shown(c, root, item, "study:runs", entry=ended.number),
+            lambda c: side._writes.shown(c, root, item, "study:runs", entry=ended.number),
             {"form", "runs", "convergence", "rungs", "manifest"},
         ),
         (
             "pick",
             "runs",
-            lambda c: side.pick(c, root, name, f"point:{sweep}:1"),
+            lambda c: side._writes.pick(c, root, name, f"point:{sweep}:1"),
             {"form", "runs", "manifest", "differences"},
         ),
         ("whole", "overview", setting("overview", field="whole", value=True), {"form", "case"}),
@@ -3604,7 +3618,7 @@ def test_ver121_k_the_steps_of_a_run_and_the_counts_of_a_sweep_are_kept_from_a_s
     )
     (record,) = bench.model().records()
     for key in (f"entry:{entry.number}", f"record:{record.name}", f"sweep:{_on_disk(bench)}"):
-        bench.side.pick(bench.context(), bench.root, bench.name, key)
+        bench.side._writes.pick(bench.context(), bench.root, bench.name, key)
         notes = _notes(bench.pane("runs"))
         assert notes["progress"]["lines"], key
         assert (notes["picked"]["quiet"], notes["progress"]["quiet"]) == (False, True), key
@@ -3623,7 +3637,7 @@ def test_ver112_l_show_result_and_a_queue_lines_result_name_the_folder_of_their_
     folders |= {f"point:{sweep}:{p.index}": p.run for p in points if p.run is not None}
     assert len(set(folders.values())) == 3
     for key, folder in folders.items():
-        bench.side.pick(bench.context(), bench.root, bench.name, key)
+        bench.side._writes.pick(bench.context(), bench.root, bench.name, key)
         shown = _actions(bench.pane("runs"))["show-result"]
         assert (shown["command"], shown["args"]) == (
             "analysis:show-run",
@@ -3751,7 +3765,7 @@ def test_ver125_h_an_axis_over_a_variable_reads_in_the_unit_the_variable_declare
         _si_set(bench, "sweep", "axis-stop:0", 450)
     points = cast(
         "dict[str, Any]",
-        bench.side.points(Context(project=bench.project, look=SI), bench.item),
+        bench.side._shown.points(Context(project=bench.project, look=SI), bench.item),
     )
     assert points["columns"][1] == "Variable c0 (mol m\u207b\u00b3)"
     assert [row[1] for row in points["rows"]] == ["150", "450"]
@@ -3823,7 +3837,7 @@ def test_ver125_h_an_analytes_charge_reads_in_aC_and_a_charge_edits_stays_in_e(
     shown: tuple[str, str | None],
 ) -> None:
     # A whole number of elementary charges cannot be typed exactly in coulombs.
-    fields = [study_suite._field(path, "Charge", value)]
+    fields = [_field(path, "Charge", value)]
     form = ServedForm(sections=[FormSection(fields=fields)])
     assert form.shown_in(Look()) == form
     (section,) = form.shown_in(SI).model_dump(mode="json")["sections"]
@@ -3831,10 +3845,10 @@ def test_ver125_h_an_analytes_charge_reads_in_aC_and_a_charge_edits_stays_in_e(
     assert (box["unit"], box["reads"]) == shown
     assert "keeps_unit" not in box
     typed = f"{box['value']:.15g} {box['reads'] or ''}"
-    assert study_suite._typed(path, typed, SI) == pytest.approx(value, rel=1e-12, abs=0.0)
+    assert _typed(path, typed, SI) == pytest.approx(value, rel=1e-12, abs=0.0)
     if path == CHARGE_EDIT:
         assert box["value"] == value
-        assert study_suite._typed(path, value, SI) == value
+        assert _typed(path, value, SI) == value
 
 
 def test_ver125_h_a_list_with_a_bracket_is_one_expression_and_stays_as_written() -> None:
