@@ -87,8 +87,8 @@ run tools through `uv run <command>`.
   RUL-0.1015-4).
 - A main session runs the push gate via `just land`; a `/np-carry` helper only commits (§8.2.56 BF11;
   `.claude/workflow/core.md`, *Gate and push*).
-- Changes confined to Markdown, `bibliography/references.{yaml,bib}`, and `.claude/` (except
-  `.claude/scripts/{decisions,bibliography,links,user_docs_lint}.py`) run only ruff, the scan for
+- Changes confined to Markdown, `bibliography/references.{yaml,bib}`, `records/`, and `.claude/`
+  (except `.claude/scripts/{decisions,bibliography,links,user_docs_lint}.py`) run only ruff, the scan for
   secrets, the decisions and bibliography checks, and—at the push gate—the `records` tests
   (`.github/scripts/prose-only.sh`).
 - When the scan for secrets (Betterleaks, §7.6) stops a commit or a push, never pass it with

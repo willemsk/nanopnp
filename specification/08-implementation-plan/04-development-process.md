@@ -67,11 +67,11 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
   run again alone, by its node id. Where a change's reach cannot be told, as of a shared fixture, a
   dependency or a base class, it runs the folders the change reaches. (RUL-p975-1)
 * A prose-only change, one confined to Markdown, the history's holds files (`holds-now.yaml` and each
-  record's `*.holds.yaml`) and the workflow under `.claude/`
+  record's `*.holds.yaml`), the development records in `records/` and the workflow under `.claude/`
   but `.claude/scripts/decisions.py`, which a test loads, skips the lock check, `mypy` and the tests
   in the commit hook, the push gate and CI alike; ruff, the scan for secrets and the records' check still run, and
   the push gate's `records` tests. `.github/scripts/prose-only.sh` is the one definition. (§7.6; §8.2.56
-  BF11)
+  BF11; RUL-0.1173-1)
 * The gate refuses with its reason on standard error and one JSON object carrying the deny
   top-level and as `hookSpecificOutput`, exit 0; failing to print it exits 2. Once a
   clone sets `core.hooksPath .githooks`, git's `pre-push` (`gate.sh check-push`) also refuses a push

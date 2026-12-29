@@ -5,7 +5,7 @@ records/, no ruling record and no numbered identifier:
 the maintainer's session adds those records once the change is taken. A change
 to .claude/, CLAUDE.md, CLAUDE.local.md or AGENTS.md at any depth, .mcp.json,
 .devcontainer.json, .devcontainer/, .github/, .githooks/, justfile,
-pyproject.toml, uv.lock, data/corrections/, records/plans/, SPECIFICATION.md,
+pyproject.toml, uv.lock, data/corrections/, records/, SPECIFICATION.md,
 specification/ or a note named changelog.d/wp* fails the `protected paths`
 check; describe it in an issue instead.
 -->

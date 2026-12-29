@@ -1,6 +1,6 @@
-# The paths that steer the agents, the checks, the dependencies, the plans
-# and the specification are the owner's (SPECIFICATION.md section 7.6;
-# section 8.2.67 BQ1, BQ2). The `protected paths` job of
+# The paths that steer the agents, the checks, the dependencies, the
+# development records and the specification are the owner's (SPECIFICATION.md
+# section 7.6; section 8.2.67 BQ1, BQ2). The `protected paths` job of
 # .github/workflows/guard.yml fails a pull request by anyone else that changes
 # one of them; this file asks the owner's review of it. Keep the two lists
 # equal, but for a package's note, changelog.d/wp*, which the guard alone
@@ -21,6 +21,6 @@ AGENTS.md            @willemsk
 /pyproject.toml      @willemsk
 /uv.lock             @willemsk
 /data/corrections/   @willemsk
-/records/plans/         @willemsk
+/records/            @willemsk
 /SPECIFICATION.md    @willemsk
 /specification/      @willemsk

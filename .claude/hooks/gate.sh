@@ -43,8 +43,9 @@
 # the stamp is the tree id of the working copy and the selection that passed, so any edit
 # invalidates it, and a commit-hook pass never stands in for `run`. When every changed path is
 # prose (.github/scripts/prose-only.sh, which CI uses too: Markdown, bibliography YAML/BibTeX,
-# and the workflow under .claude/ except the four scripts that tests load), only ruff, the scan
-# for secrets and the records' check run, and in `run` the `records` tests.
+# the development records in records/, and the workflow under .claude/ except the four scripts that
+# tests load), only ruff, the scan for secrets and the records' check run, and in `run` the
+# `records` tests.
 #
 # pytest runs as CI runs it: -n auto --dist loadfile, one BLAS thread per worker.
 #

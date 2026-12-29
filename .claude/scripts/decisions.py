@@ -17,10 +17,10 @@ The two pages are built with the site and never committed (§8.2.67 BQ6):
 ``docs/scripts/generate.py`` calls ``render``, and ``uv run .claude/scripts/decisions.py`` writes
 them to ``docs/_generated/project/`` for a local read. ``--check`` checks the records alone and
 writes nothing: each ruling of the history has one line in its holds file, a unit's ruling is named
-after its record's unit, and each item file of the review register parses with its six fields, its
-id the file's name: ``REV-<n>`` for a serial item, ``REV-<package>-<k>`` or ``REV-p<pr>-<k>`` for a
-later one, and its status one of those ``nanopnp_dev.findings`` holds, which the issue
-mirror knows. Either exits 1, and writes nothing, on a problem.
+after its record's unit, and the review register's folder holds an item, each of which parses with
+its six fields, its id the file's name: ``REV-<n>`` for a serial item, ``REV-<package>-<k>`` or
+``REV-p<pr>-<k>`` for a later one, and its status one of those ``nanopnp_dev.findings`` holds,
+which the issue mirror knows. Either exits 1, and writes nothing, on a problem.
 """
 
 from __future__ import annotations
@@ -281,12 +281,15 @@ def _shown(path: Path) -> str:
 
 
 def item_problems(folder: Path = REVIEW) -> list[str]:
-    """Return each item file of the review register that does not parse with its six fields."""
-    return [
-        f"{_shown(path)}: {problem}"
-        for path in sorted(folder.glob("*.md"))
-        if (problem := item_problem(path))
-    ]
+    """Return each item file of the register that does not parse, or the folder where it has none.
+
+    A glob of an empty or absent folder yields nothing, so without this a register that moved
+    would pass unread.
+    """
+    items = sorted(folder.glob("*.md"))
+    if not items:
+        return [f"{_shown(folder)}: the review register's folder holds no item"]
+    return [f"{_shown(path)}: {problem}" for path in items if (problem := item_problem(path))]
 
 
 def _status_of_ruling(entry: str) -> str:
