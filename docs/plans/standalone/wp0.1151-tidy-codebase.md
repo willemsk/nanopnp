@@ -1,10 +1,22 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: being built, parts 1 to 7 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
-`/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
-against the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it;
-a fresh helper on the same model applied [the review's findings](../../code_reviews/wp0.1151.md). It inherits WP38's split
-of `io/`, WP7.07's registries, Phase 8's workbench and WP0.1127's explainers.
+**Status: delivered, 29 December 2026.** Written by Opus 5.6 at `xhigh`, for speed, the author's choice against the
+recommended Fable, and built as a stack of eight pull requests (#1153, #1154 and #1156 to #1160, with part 8 above them).
+
+The library's 31 Python files over 1,000 lines are packages of the same name, whose largest part has 956 lines. Files of
+earlier releases are refused with the lines to edit. 18 development tools are in `src/nanopnp_dev/`, which is not installed. It
+discharges VER-134, amends VER-47, VER-93, VER-109, VER-112, VER-115 and VER-133, and keeps every stored number: the walks of
+VER-62 and VER-80 passed with a largest drift of 1.8 × 10⁻¹⁵ (item 26).
+
+Live constraints for later packages: a source file holds at most 1,000 lines, and the list of longer ones may only shrink; a
+warning that no filter names fails its test; `gui/web/` imports nothing of `gui/workbench/`; nothing installed imports
+`nanopnp_dev`; a split follows *Splitting a module* in `.claude/rules/python.md`; and the explainers' three modules wait for
+Phase 16.
+
+Evidence: the Outcomes under *Work items* and the reviews of [the plan](../../code_reviews/wp0.1151.md) and of parts
+[1](../../code_reviews/wp0.1151-2.md), [2](../../code_reviews/wp0.1151-3.md), [3](../../code_reviews/wp0.1151-4.md),
+[4](../../code_reviews/wp0.1151-5.md), [5](../../code_reviews/wp0.1151-6.md), [6](../../code_reviews/wp0.1151-7.md) and
+[7](../../code_reviews/wp0.1151-8.md). Open: REV-0.1151-1 to REV-0.1151-7 under `docs/project/review/`.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
 ([RUL-0.1151-1 to RUL-0.1151-6](../../../specification/history/wp0.1151-tidy-codebase.md)). `SPECIFICATION.md` governs;
@@ -15,8 +27,8 @@ every identifier here is a pointer into it, and where they disagree the plan is 
 **What changes.** Your screens and results stay as they are. The library's 31 Python files over 1,000 lines are split. New
 checks stop a change that adds a warning, unused front-end code or an oversized file. The tools that only this repository
 uses are no longer installed. As you decided, cases, models and projects made with version 0.9.0 or earlier no longer
-open: the program refuses each, leaves it unchanged and names the lines to edit. That includes your own, and your saved
-model library. Runs already solved in them open only in the version that solved them.
+open, and neither do projects made with 0.10.0-alpha.1. The program refuses each, leaves it unchanged and names the lines to
+edit. That includes your saved model library. Runs solved in them open only in the version that solved them.
 
 **Cost.** About 4 sessions, 21 to 31 agent hours and 25 of your touches, in eight linked pull requests. The last package built
 this way took 12.7 agent hours for five. One free development tool is added.
@@ -656,7 +668,12 @@ Part 8, the other screens and the records:
   > for phases that have closed. Of REV-267's points on the screens that WP8.13 removed, two still show in the rebuilt workbench: a
   > shown number drops its trailing zeros, and the glossary's *Switch* explains a changed setting. They are REV-0.1151-7, owned by
   > the package for the screen items (RUL-p1150-18). That owner is the session's choice.
-- [ ] 44. `changelog.d/wp0.1151.md`, which names the server's entry `python -m nanopnp.gui.web.server` as moved to `python -m nanopnp.gui.workbench.server` and `nanopnp.gui.workbench.jobs` as gone; `CONTRIBUTING.md` on the new checks and `src/nanopnp_dev/`, `.claude/rules/python.md` on the size limit and how a module is split, the holds lines of RUL-0.1151-1 to RUL-0.1151-6, and this plan's Outcome (D9). Done when `uv run just docs` and the land's push gate pass. **Executor:** main
+- [x] 44. `changelog.d/wp0.1151.md`, which names the server's entry `python -m nanopnp.gui.web.server` as moved to `python -m nanopnp.gui.workbench.server` and `nanopnp.gui.workbench.jobs` as gone; `CONTRIBUTING.md` on the new checks and `src/nanopnp_dev/`, `.claude/rules/python.md` on the size limit and how a module is split, the holds lines of RUL-0.1151-1 to RUL-0.1151-6, and this plan's Outcome (D9). Done when `uv run just docs` and the land's push gate pass. **Executor:** main
+
+  > **Outcome — the note gathers what three parts left to it.** Beside the server's entry and `nanopnp.gui.workbench.jobs`, it
+  > names the projects of 0.10.0-alpha.1, which are refused too, the key `refused` of `nanopnp model list --json`, the tools that
+  > are no longer installed, and `adopt-runs`, which has to run in 0.9.0 if it is still needed. `.claude/rules/python.md` gains the
+  > steps of a split, because they outlive this plan.
 
 ### Verification
 
