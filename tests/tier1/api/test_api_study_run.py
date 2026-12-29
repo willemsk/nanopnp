@@ -1,0 +1,353 @@
+"""A study, its sweep and its mesh check run apart, to the end or to a time limit (VER-135)."""
+
+from __future__ import annotations
+
+import multiprocessing
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+from nanopnp import Project
+from nanopnp.api import solver
+from nanopnp.api.processes import own_group
+from nanopnp.api.project import running
+from nanopnp.api.solver import Finished, Progress, RunEvent, RunRequest, Stage, Started
+from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_UNEXPECTED
+from nanopnp.core.hashing import Canonicalisable
+from nanopnp.core.stages import CancelFlag
+from nanopnp.io.runs import read_record
+from nanopnp.sweep.collect import read_dataset
+from nanopnp.sweep.plan import read_plan
+from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
+from tests.tier1.api.test_project_preflight import BIAS, SCALE, TUBE, Tube, tube
+
+if TYPE_CHECKING:
+    from multiprocessing.queues import Queue
+    from multiprocessing.synchronize import Event as EventType
+
+__all__ = ["tube"]
+
+GRACE_S = 0.5
+LIMIT_S = 60.0
+LATE = "0123456789ab"
+"""The run folder that a planted worker writes after its cancel."""
+
+
+class _Clock:
+    # A clock that stands until a test moves it past the limit.
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def pass_the_limit(self) -> None:
+        self.now += 2.0 * LIMIT_S
+
+
+def _held_in_its_solve(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
+    own_group()
+    events.put(Started(request.case, request.store))
+    events.put(Stage("solve", 3, 6))
+    threading.Event().wait()
+
+
+def _finishes_after_its_cancel(
+    request: RunRequest, events: Queue[RunEvent], cancel: EventType
+) -> None:
+    own_group()
+    events.put(Started(request.case, request.store))
+    events.put(Stage("solve", 3, 6))
+    cancel.wait()
+    assert request.runs is not None
+    directory = Path(request.runs) / TUBE / LATE
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "written").write_text("late", encoding="utf-8")
+    events.put(Finished(str(directory)))
+
+
+def _solves_one_point(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
+    own_group()
+    events.put(Started(request.case, request.store))
+    assert request.plan is not None and request.index is None
+    point = read_plan(Path(request.plan)).point(0)
+    member = MemberResult(
+        index=0,
+        point_id=point.point_id,
+        assignments=dict(point.assignments),
+        wave=point.wave,
+        status="ok",
+        quantities={"current_A": 1e-12},
+    )
+    member.write(Path(request.plan).parent / MEMBERS_DIRNAME)
+    events.put(Progress(1 / 3, "point 1 of 3: ok"))
+    threading.Event().wait()
+
+
+@pytest.fixture
+def planted(monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[..., None]], None]:
+    def plant(worker: Callable[..., None]) -> None:
+        monkeypatch.setattr(solver, "_worker", worker)
+        monkeypatch.setattr(solver, "CANCEL_GRACE_S", GRACE_S)
+
+    return plant
+
+
+def _swept(project: Project) -> None:
+    (project.root / "sweeps").mkdir(exist_ok=True)
+    (project.root / "sweeps" / f"{TUBE}.sweep.yaml").write_text(
+        f"schema: nanopnp/sweep/v0.5\nname: {TUBE}\nbase: ../studies/{TUBE}.yaml\n"
+        f"axes:\n  - {{name: bias, path: {BIAS}, values: [0.0, 0.02, 0.04]}}\n",
+        encoding="utf-8",
+    )
+
+
+def _files(root: Path) -> dict[Path, int]:
+    return {path: path.stat().st_mtime_ns for path in root.rglob("*")}
+
+
+def _statuses(directory: Path | None) -> list[Canonicalisable]:
+    assert directory is not None
+    return [row["status"] for row in read_dataset(directory).summary["rows"]]
+
+
+def test_ver135_c_a_study_run_apart_names_the_artefacts_of_one_run_in_this_process(
+    tube: Tube,
+) -> None:
+    # A process given another store or case than the study's own solves something else in silence.
+    events: list[RunEvent] = []
+    outcome = tube.project.studies.run(TUBE, on_event=events.append)
+    assert (outcome.state, outcome.exit_code, outcome.refusal) == ("finished", EXIT_OK, None)
+    assert not outcome.limit_reached
+    assert outcome.seconds > 0.0
+    assert isinstance(events[0], Started)
+    assert outcome.directory is not None
+    assert tube.project.runs.of(TUBE) == (outcome.directory,)
+
+    apart = read_record(outcome.directory)
+    assert not any(stage.cached for stage in apart.stages)
+    # In the same folder, whose path a case's key holds, with nothing left of the first run.
+    for folder in ("store", "runs"):
+        shutil.rmtree(tube.project.root / folder)
+    _, here = tube.run()
+    assert not any(stage.cached for stage in here.stages)
+    assert {name: held.hash for name, held in apart.artefacts.items()} == {
+        name: held.hash for name, held in here.artefacts.items()
+    }
+
+
+@pytest.mark.parametrize("ended_by", ["limit", "cancel"])
+def test_ver135_d_a_solve_that_never_ends_is_ended_at_the_limit_and_leaves_no_run(
+    tube: Tube, planted: Callable[..., None], ended_by: str
+) -> None:
+    # A limit that only sets the cancel waits for a factorisation that checks for none.
+    planted(_held_in_its_solve)
+    clock, flag = _Clock(), CancelFlag()
+    seen: list[float] = []
+
+    def on_event(event: RunEvent) -> None:
+        if isinstance(event, Stage):
+            seen.append(time.monotonic())
+            if ended_by == "limit":
+                clock.pass_the_limit()
+            else:
+                flag.cancel()
+
+    outcome = tube.project.studies.run(
+        TUBE, time_limit_s=LIMIT_S, cancel=flag, on_event=on_event, clock=clock
+    )
+    took = time.monotonic() - seen[0]
+    assert (outcome.state, outcome.exit_code) == ("cancelled", EXIT_CANCELLED)
+    assert outcome.limit_reached is (ended_by == "limit")
+    assert outcome.directory is None
+    assert GRACE_S <= took < GRACE_S + 2.0 * solver.STOP_S
+    assert not multiprocessing.active_children()
+    assert tube.project.runs.of(TUBE) == ()
+
+
+@pytest.mark.parametrize("before", [False, True], ids=["new folder", "earlier folder"])
+def test_ver135_d_a_run_that_finishes_after_the_limit_is_cancelled_and_leaves_no_run_of_its_own(
+    tube: Tube, planted: Callable[..., None], before: bool
+) -> None:
+    # One limit would give two outcomes by chance; and a study run again writes into the folder of
+    # its earlier run, which is a result the user has.
+    planted(_finishes_after_its_cancel)
+    folder = tube.project.root / "runs" / TUBE / LATE
+    if before:
+        folder.mkdir(parents=True)
+    clock = _Clock()
+
+    def on_event(event: RunEvent) -> None:
+        if isinstance(event, Stage):
+            clock.pass_the_limit()
+
+    outcome = tube.project.studies.run(TUBE, time_limit_s=LIMIT_S, on_event=on_event, clock=clock)
+    assert (outcome.state, outcome.exit_code) == ("cancelled", EXIT_CANCELLED)
+    assert outcome.limit_reached
+    assert outcome.directory is None
+    assert folder.is_dir() is before
+
+
+def test_ver135_d_a_run_that_finishes_after_a_cancel_of_the_users_stands(
+    tube: Tube, planted: Callable[..., None]
+) -> None:
+    planted(_finishes_after_its_cancel)
+    flag = CancelFlag()
+
+    def on_event(event: RunEvent) -> None:
+        if isinstance(event, Stage):
+            flag.cancel()
+
+    outcome = tube.project.studies.run(TUBE, time_limit_s=LIMIT_S, cancel=flag, on_event=on_event)
+    assert (outcome.state, outcome.exit_code) == ("finished", EXIT_OK)
+    assert not outcome.limit_reached
+    assert outcome.directory == tube.project.root / "runs" / TUBE / LATE
+
+
+def test_ver135_d_the_limit_counts_from_the_start_that_the_caller_took(
+    tube: Tube, planted: Callable[..., None]
+) -> None:
+    # A limit counted from this call alone forgives a command the time it took to open the project.
+    planted(_held_in_its_solve)
+    clock = _Clock()
+    outcome = tube.project.studies.run(
+        TUBE, time_limit_s=LIMIT_S, started=clock() - 2.0 * LIMIT_S, clock=clock
+    )
+    assert outcome.limit_reached
+    assert outcome.seconds == 2.0 * LIMIT_S
+
+
+@pytest.mark.parametrize("what", ["sweep", "mesh-check"])
+def test_ver135_d_a_limit_reached_while_points_are_planned_starts_nothing_and_writes_nothing(
+    tube: Tube, monkeypatch: pytest.MonkeyPatch, what: running.RunKind
+) -> None:
+    # Planning a large sweep takes minutes in this process, where no child's end could stop it.
+    def started(*_: object, **__: object) -> None:
+        raise AssertionError("a process was started")
+
+    monkeypatch.setattr(running, "follow_solve", started)
+    _swept(tube.project)
+    before = _files(tube.project.root)
+    ticks = iter([0.0])
+    outcome = tube.project.studies.run(
+        TUBE, what=what, time_limit_s=LIMIT_S, clock=lambda: next(ticks, 2.0 * LIMIT_S)
+    )
+    assert (outcome.state, outcome.exit_code) == ("cancelled", EXIT_CANCELLED)
+    assert outcome.limit_reached
+    assert outcome.directory is None
+    assert _files(tube.project.root) == before
+
+
+def test_ver135_e_a_sweep_ended_at_its_limit_keeps_the_point_that_finished(
+    tube: Tube, planted: Callable[..., None]
+) -> None:
+    # The process ended after its grace collects nothing, so the finished points were in no dataset.
+    planted(_solves_one_point)
+    _swept(tube.project)
+    clock = _Clock()
+
+    def on_event(event: RunEvent) -> None:
+        if isinstance(event, Progress):
+            clock.pass_the_limit()
+
+    outcome = tube.project.studies.run(
+        TUBE, what="sweep", time_limit_s=LIMIT_S, on_event=on_event, clock=clock
+    )
+    assert (outcome.state, outcome.limit_reached) == ("cancelled", True)
+    assert _statuses(outcome.directory) == ["ok", "not_dispatched", "not_dispatched"]
+
+
+def test_ver135_c_a_refused_study_or_sweep_is_a_failed_outcome_with_its_exit_code(
+    tube: Tube,
+) -> None:
+    # One raised from the planning and one returned from the process would need two ways to read.
+    outcome = tube.project.studies.run(TUBE, what="sweep")
+    assert (outcome.state, outcome.exit_code) == ("failed", EXIT_CASE)
+    assert outcome.refusal is not None
+    assert "has no sweep" in outcome.refusal.message
+    absent = tube.project.studies.run("absent")
+    assert (absent.state, absent.exit_code) == ("failed", EXIT_CASE)
+
+
+def test_ver135_f_the_mesh_check_plans_four_meshes_the_studys_own_first_and_writes_nothing(
+    tube: Tube,
+) -> None:
+    # A ladder that starts on another mesh than the study's estimates the error of other numbers.
+    tube.project.studies.set_value(TUBE, SCALE, 6.0)
+    before = _files(tube.project.root)
+    planned = tube.project.studies.plan_mesh_check(TUBE)
+    assert _files(tube.project.root) == before
+    assert planned.directory.parent == tube.project.root / "sweeps"
+    assert [point.assignments[SCALE] for point in planned.plan.points] == [
+        6.0,
+        6.0 / 1.5,
+        6.0 / 1.5**2,
+        6.0 / 1.5**3,
+    ]
+    assert planned.plan.ladders == ((0, 1, 2, 3),)
+
+
+@pytest.mark.ci
+def test_ver135_e_a_studys_sweep_runs_whole_in_one_process(tube: Tube) -> None:
+    # Python lets a daemon process start no process of its own, so a pool in it would fail.
+    _swept(tube.project)
+    studies = tube.project.studies
+    planned = studies.plan_sweep(TUBE)
+    flag = CancelFlag()
+
+    def on_event(event: RunEvent) -> None:
+        if isinstance(event, Progress):
+            flag.cancel()
+
+    stopped = studies.run(TUBE, what="sweep", cancel=flag, on_event=on_event)
+    assert stopped.state == "cancelled"
+    assert stopped.directory == planned.directory
+    assert _statuses(stopped.directory)[0] == "ok"
+    assert _statuses(stopped.directory)[-1] == "not_dispatched"
+
+    outcome = studies.run(TUBE, what="sweep")
+    assert (outcome.state, outcome.exit_code) == ("finished", EXIT_OK)
+    assert outcome.directory == planned.directory
+    assert _statuses(outcome.directory) == ["ok", "ok", "ok"]
+    assert studies.sweep_estimate(TUBE, planned).seconds == 0.0
+
+
+@pytest.mark.ci
+def test_ver135_f_a_mesh_check_leaves_its_finer_meshes_out_of_the_studys_times(tube: Tube) -> None:
+    # The finer meshes take many times longer, and raised every estimate of the study's sweep.
+    studies, runs = tube.project.studies, tube.project.runs
+    tube.run()
+    before = runs.stage_times(TUBE)
+    outcome = studies.run(TUBE, what="mesh-check")
+    assert outcome.state == "finished"
+    assert _statuses(outcome.directory) == ["ok"] * 4
+    assert outcome.directory in runs.sweeps(TUBE)
+    assert runs.stage_times(TUBE).runs == before.runs + 1
+
+
+def test_ver135_c_a_script_with_no_main_guard_is_told_of_it(tube: Tube, tmp_path: Path) -> None:
+    # The process ended with no word, which reads as a crash of the solver.
+    script = tmp_path / "script.py"
+    script.write_text(
+        "import sys\n"
+        "from nanopnp import Project\n"
+        f"outcome = Project.open(sys.argv[1]).studies.run({TUBE!r})\n"
+        "print(outcome.state, outcome.exit_code, outcome.refusal.message)\n",
+        encoding="utf-8",
+    )
+    told = subprocess.run(
+        [sys.executable, str(script), str(tube.project.root)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=120.0,
+    )
+    assert told.stdout.startswith(f"failed {EXIT_UNEXPECTED} ")
+    assert '`if __name__ == "__main__":`' in told.stdout

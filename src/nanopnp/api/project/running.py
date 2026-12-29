@@ -1,0 +1,165 @@
+"""A study, its sweep or its mesh check run to the end in a process of its own, or planned."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+from typing import TYPE_CHECKING, Literal
+
+from nanopnp.api.case import Case
+from nanopnp.api.project.folder import ProjectError, ProjectFolder
+from nanopnp.api.project.runs import ProjectRuns
+from nanopnp.api.project.runs.read import _removed
+from nanopnp.api.session import Session
+from nanopnp.api.solver import (
+    RunEvent,
+    RunRequest,
+    SolveOutcome,
+    SolverProcess,
+    check_time_limit,
+    follow_solve,
+)
+from nanopnp.api.sweep import Sweep, plan_mesh_error
+from nanopnp.core.errors import EXIT_CANCELLED, InvalidValueError, NanopnpError, refusal_of
+from nanopnp.core.stages import Cancelled
+from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER
+from nanopnp.sweep.collect import collect
+from nanopnp.sweep.document import load_sweep
+from nanopnp.sweep.estimate import Estimate, estimate
+from nanopnp.sweep.plan import build_plan, read_plan
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.core.stages import CancelToken
+
+__all__ = ["RunKind", "plan_mesh_check", "plan_sweep", "run", "sweep_estimate"]
+
+RunKind = Literal["study", "sweep", "mesh-check"]
+"""What is run of a study: the study itself, its sweep, or its mesh check."""
+
+
+def plan_sweep(
+    folder: ProjectFolder, name: str, *, between: Callable[[], None] | None = None
+) -> Sweep:
+    """Plan the sweep that a study's sweep file describes; nothing is written.
+
+    Raises
+    ------
+    ProjectError
+        The study has no sweep file.
+    """
+    folder.path("study", name)  # refuses a name that is no item's
+    source = folder.sweep_file(name)
+    if not source.is_file():
+        raise ProjectError(
+            f"The study {name} has no sweep: there is no {source}. Set its axes in the workbench, "
+            "or write that file."
+        )
+    # The members' meshes are gated by their own walks, in the solving process.
+    plan = build_plan(load_sweep(source), source=source, check_meshes=False, between=between)
+    store = folder.store()
+    return Sweep(plan, store.sweep_directory(plan.name, plan.hash), Session(store))
+
+
+def plan_mesh_check(
+    folder: ProjectFolder, name: str, *, between: Callable[[], None] | None = None
+) -> Sweep:
+    """Plan a study's solves on its own mesh and three finer ones; nothing is written."""
+    return plan_mesh_error(
+        Case.load(folder.path("study", name)),
+        session=Session(folder.store()),
+        write=False,
+        between=between,
+    )
+
+
+def sweep_estimate(folder: ProjectFolder, name: str, sweep: Sweep, *, workers: int = 1) -> Estimate:
+    """Return how long a planned sweep of a study will take, by the study's recorded times."""
+    times = ProjectRuns(folder).stage_times(name)
+    return estimate(sweep.plan, sweep.forecast(), times, workers=workers)
+
+
+def run(  # noqa: PLR0913
+    folder: ProjectFolder,
+    name: str,
+    *,
+    what: RunKind = "study",
+    time_limit_s: float | None = None,
+    started: float | None = None,
+    threads: int = 1,
+    cancel: CancelToken | None = None,
+    on_event: Callable[[RunEvent], None] | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> SolveOutcome:
+    """Run a study to its end; see :meth:`ProjectStudies.run`."""
+    began = clock() if started is None else started
+    check_time_limit(time_limit_s)
+    if threads < 1:
+        raise InvalidValueError(f"The run has threads={threads}. A run needs 1 thread or more.")
+
+    def follow(case: Path, plan: Path | None = None) -> SolveOutcome:
+        request = RunRequest(
+            case=str(case),
+            store=str(folder.root / STORE_FOLDER),
+            runs=str(folder.root / RUNS_FOLDER),
+            threads=threads,
+            plan=None if plan is None else str(plan),
+        )
+        return follow_solve(
+            SolverProcess(request),
+            time_limit_s=time_limit_s,
+            started=began,
+            cancel=cancel,
+            on_event=on_event,
+            clock=clock,
+        )
+
+    def over() -> bool:
+        return time_limit_s is not None and clock() - began >= time_limit_s
+
+    if what == "study":
+        # Every run there is, as a study's runs lie under its case's name, whatever its file's.
+        limited = time_limit_s is not None
+        held = frozenset((folder.root / RUNS_FOLDER).glob("*/*")) if limited else frozenset()
+        outcome = follow(folder.path("study", name))
+        if outcome.limit_reached and outcome.directory is not None:
+            if outcome.directory not in held:
+                _removed(outcome.directory)
+            outcome = replace(outcome, directory=None)
+        return outcome
+    if what not in _PLANNERS:
+        raise InvalidValueError(
+            f"A run of a study is one of study, sweep and mesh-check, and not {what}."
+        )
+
+    limit_reached = False
+
+    def between() -> None:
+        nonlocal limit_reached
+        if cancel is not None and cancel.cancelled():
+            raise Cancelled("The run was cancelled while its points were planned.")
+        if over():
+            limit_reached = True
+            raise Cancelled("The time limit was reached while the points were planned.")
+
+    try:
+        planned = _PLANNERS[what](folder, name, between=between)
+        between()
+    except Cancelled:
+        return SolveOutcome("cancelled", None, None, EXIT_CANCELLED, limit_reached, clock() - began)
+    except (NanopnpError, OSError) as error:
+        # As the solving process gives the refusal of a study that it reads itself.
+        refusal = refusal_of(error)
+        return SolveOutcome("failed", None, refusal, refusal.exit_code, False, clock() - began)
+    plan = planned.write()
+    outcome = follow(plan, plan)
+    if outcome.state == "cancelled":
+        # A process ended after its cancel's grace collected nothing; each point it finished
+        # left its record.
+        collect(read_plan(plan), planned.directory)
+        return replace(outcome, directory=planned.directory)
+    return outcome
+
+
+_PLANNERS: dict[str, Callable[..., Sweep]] = {"sweep": plan_sweep, "mesh-check": plan_mesh_check}

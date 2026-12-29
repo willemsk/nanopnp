@@ -196,6 +196,7 @@ def test_ver25_a_cancelled_stage_returns_no_artefact() -> None:
 def test_fr27_a_function_stage_is_keyed_by_its_code_and_its_inputs(tmp_path: Path) -> None:
     from nanopnp.api.case import Case
     from nanopnp.api.session import Session
+    from nanopnp.api.sweep import plan_sweep
 
     quickstart = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
     case = Case.load(quickstart)
@@ -233,6 +234,10 @@ def test_fr27_a_function_stage_is_keyed_by_its_code_and_its_inputs(tmp_path: Pat
         session.run(case, upto="listing")
     with pytest.raises(InvalidValueError, match="elements"):
         session.sweep(case, axis="bias_V", values=[0.0, 0.1], workers=2)
+    # A planned sweep run by itself would leave the stage out in its workers, and say nothing.
+    planned = plan_sweep(case, session=session, axis="bias_V", values=[0.0, 0.1], write=False)
+    with pytest.raises(InvalidValueError, match="elements"):
+        planned.run(workers=2)
 
 
 def test_fr25_a_stage_of_ones_own_files_its_summary_in_the_manifest_group_it_names(

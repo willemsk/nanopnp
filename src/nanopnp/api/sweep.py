@@ -181,7 +181,10 @@ class Sweep:
         ------
         Cancelled
             ``cancel`` was set. The dataset is collected first, and holds each point that ended.
+        InvalidValueError
+            ``workers`` is over 1 and the session holds stages of its own, which no worker has.
         """
+        self.session._check_workers(workers)
         plan = self._based().plan
         write_plan(plan, self.directory)
         points = len(plan.points)

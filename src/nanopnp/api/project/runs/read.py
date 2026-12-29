@@ -124,6 +124,22 @@ def _swept_by(plan: Path) -> object:
         return None
 
 
+_FINER: Stamped[frozenset[int]] = Stamped()
+
+
+def _finer_points(plan: Path) -> frozenset[int]:
+    # The points of each ladder of meshes in a sweep but its coarsest, which come first.
+    def read(path: Path) -> frozenset[int]:
+        ladders = _json_opened(path).get("ladders")
+        listed = ladders if isinstance(ladders, list) else []
+        return frozenset(int(index) for ladder in listed for index in ladder[1:])
+
+    try:
+        return _FINER(plan, read)
+    except OSError:
+        return frozenset()
+
+
 _VARIED: Stamped[str | None] = Stamped()
 
 
