@@ -193,7 +193,7 @@ def instrument(
     group: str | None = None,
     within: str | None = None,
 ) -> Iterator[None]:
-    """Replace each named callable, and every ``nanopnp`` import of it, by a timed wrapper.
+    """Replace each named callable, and its imports in the library and the tools, by a timed one.
 
     Parameters
     ----------
@@ -259,7 +259,7 @@ def _imports_of(value: object) -> list[tuple[ModuleType, str]]:
     found: list[tuple[ModuleType, str]] = []
     for name, module in list(sys.modules.items()):
         # A blocked import is None there, which the type of `sys.modules` leaves out.
-        if name.partition(".")[0] == "nanopnp" and module is not None:
+        if name.partition(".")[0] in ("nanopnp", "nanopnp_dev") and module is not None:
             found.extend((module, key) for key, held in list(vars(module).items()) if held is value)
     return found
 

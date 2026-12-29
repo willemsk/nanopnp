@@ -359,7 +359,7 @@ def test_ver134_c_an_import_or_a_string_naming_the_tools_is_found(added: str) ->
     assert _named_tools(f"{text}{added}\n") == [len(text.splitlines()) + len(added.splitlines())]
 
 
-def test_ver134_c_no_archive_carries_the_development_tools() -> None:
+def test_ver134_c_no_distribution_carries_the_development_tools() -> None:
     config = tomllib.loads((REPOSITORY / "pyproject.toml").read_text(encoding="utf-8"))
     targets = config["tool"]["hatch"]["build"]["targets"]
     assert targets["wheel"]["packages"] == ["src/nanopnp"]

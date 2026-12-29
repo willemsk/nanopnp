@@ -8,9 +8,9 @@ guards and `examples/` for Tier 2's worked examples; the first rule that holds p
 (`test_gui_*`) goes to `gui/`; the layering, backend, written-architecture and fixed-wait guards to
 `architecture/`; Tier 2's `test_examples_*` to `examples/`; a file whose name, less `test_`, is or
 begins with a subpackage's name and `_` to that subpackage; otherwise the subpackage its
-`nanopnp.<sub>` imports name most (`nanopnp.case` counts as `io`, `from nanopnp import` as `api`;
-`core` and `io` only when nothing else is named; ties by §5.1's order). No two test modules share a
-name (VER-79). Every folder is a package: a test imports another module absolutely (`from
+`nanopnp.<sub>` imports name most (`nanopnp.case` counts as `io`, `from nanopnp import` as `api`,
+`nanopnp_dev` as `validation`; `core` and `io` only when nothing else is named; ties by §5.1's
+order). No two test modules share a name (VER-79). Every folder is a package: a test imports another module absolutely (`from
 tests.gui.gui_server import until`), and `tests/__init__.py`'s `REPOSITORY` and `TESTS` locate the
 repository and this folder.
 

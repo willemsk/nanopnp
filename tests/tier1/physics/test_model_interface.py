@@ -53,6 +53,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.pipeline.run import RunResult
 
 PACKAGE = Path(nanopnp.__file__).parent
+TOOLS = PACKAGE.parent / "nanopnp_dev"
 REPOSITORY = PACKAGE.parents[1]
 QUICKSTART = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
 
@@ -202,14 +203,14 @@ def model_dispatch(source: str, relative: str, *, exempt: bool = True) -> list[s
 
 def test_ver56_no_layer_outside_physics_names_a_model_or_its_class() -> None:
     found: list[str] = []
-    walked = 0
-    for path in sorted(PACKAGE.rglob("*.py")):
-        relative = path.relative_to(PACKAGE).as_posix()
+    walked = {"library": 0, "tools": 0}
+    for path in sorted((*PACKAGE.rglob("*.py"), *TOOLS.rglob("*.py"))):
+        relative = path.relative_to(PACKAGE.parent).as_posix().removeprefix("nanopnp/")
         if relative.startswith("physics/"):
             continue
-        walked += 1
+        walked["tools" if path.is_relative_to(TOOLS) else "library"] += 1
         found += model_dispatch(path.read_text(encoding="utf-8"), relative)
-    assert walked > 50, "the walk found too few modules to be walking the package"
+    assert walked["library"] > 50 and walked["tools"] > 10, f"the walk read too little: {walked}"
     assert not found, "\n".join(found)
 
 
