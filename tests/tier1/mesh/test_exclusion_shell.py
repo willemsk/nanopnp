@@ -198,9 +198,9 @@ def test_ver59_an_offset_closing_the_constriction_is_refused_naming_its_z() -> N
 def test_ver59_an_outer_surface_inside_the_bound_is_refused_naming_where(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from nanopnp.geometry import region
+    from nanopnp.geometry.region import faces
 
-    monkeypatch.setattr(region, "EXCLUSION_QUAD_SEGS", 1)
+    monkeypatch.setattr(faces, "EXCLUSION_QUAD_SEGS", 1)
     points = np.array([(2.0, -3.0), (3.0, -3.0), (6.0, 3.0), (5.0, 3.0)])
     with pytest.raises(RegionGateError) as raised:
         exclusion_shell(points, OFFSET_NM, H_C_NM, reservoir_radius_nm=30.0)

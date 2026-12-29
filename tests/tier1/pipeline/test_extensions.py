@@ -29,8 +29,8 @@ from nanopnp.core import extensions, plugins
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
 from nanopnp.core.paths import available_corrections
-from nanopnp.geometry import region as region_module
 from nanopnp.geometry.region import RegionStage
+from nanopnp.geometry.region import stage as region_module
 from nanopnp.io import resolved as resolved_module
 from nanopnp.io.artefact import Artefact, SolutionArtefact, StructureArtefact
 from nanopnp.io.case import CORRECTION_PROPERTIES, ChargeForm, SuppliedCharge
