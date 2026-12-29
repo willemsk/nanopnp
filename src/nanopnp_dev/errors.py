@@ -98,8 +98,8 @@ _RESULTS_HELPER = (
 )
 
 BUILTIN_RAISES: dict[str, str] = {
-    "io/case.py:value: ValueError": "a charge edit its validator admitted sets none of its three "
-    "kinds, a state no case can reach, so a programmer's broken invariant",
+    "io/case/build.py:value: ValueError": "a charge edit its validator admitted sets none of its "
+    "three kinds, a state no case can reach, so a programmer's broken invariant",
     "pipeline/registrar.py:_open: ValueError": "an extension that opens a door before it declares "
     "its interface version has made a wrong call in the order of the protocol, which no case or "
     "caller value is refused for, so a programmer's wrong call",
@@ -139,7 +139,7 @@ BUILTIN_RAISES: dict[str, str] = {
     "nanopnp_dev/modularity.py:function_literals: KeyError": _MEASUREMENT,
     "nanopnp_dev/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
     "nanopnp_dev/modularity.py:accepted_term_modules: ValueError": _MEASUREMENT,
-    "io/case.py:_names_are_names: ValueError": "the AfterValidator on the type of "
+    "io/case/solve.py:_names_are_names: ValueError": "the AfterValidator on the type of "
     "Physics.names, where Pydantic turns a ValueError into its ValidationError and lets any "
     "other class through",
     "validation/probe.py:_check_disjoint: ValueError": "a helper of the model validator of "
@@ -312,18 +312,18 @@ class _Index:
             if local:
                 return module, local[0]
             target = self.imports.get(module, {}).get(node.id)
-            if target is not None and target[1] is not None and target[0] in self.modules:
-                found = self.functions[target[0]].get(target[1])
-                return (target[0], found[0]) if found else None
+            if target is not None and target[1] is not None:
+                # A package may export a function that one of its parts defines.
+                return self.function(ast.Name(target[1]), target[0])
             return None
         if isinstance(node, ast.Attribute):
             if isinstance(node.value, ast.Name):
                 target = self.imports.get(module, {}).get(node.value.id)
                 if target is not None:
                     source = target[0] if target[1] is None else f"{target[0]}.{target[1]}"
-                    found = self.functions.get(source, {}).get(node.attr)
+                    found = self.function(ast.Name(node.attr), source)
                     if found:
-                        return source, found[0]
+                        return found
             local = self.functions.get(module, {}).get(node.attr)
             if local:
                 return module, local[0]

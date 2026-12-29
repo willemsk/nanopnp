@@ -141,13 +141,16 @@ Read and measured at `2bc7764`, and again for the wider scope at `66ac68d`, whic
   `function_literals`; `charge/fields.py`, a registry point), `errors.py`'s lists of allowed raises (`io/case.py`,
   `charge/protonation.py`, `gui/web/study.py`), `speedup.py:REV171`, which replaces `enforce_spacing` in the module that owns
   it, `tests/tier1/physics/test_model_interface.py` (`io/case.py`) and `test_stage_conformance.py` (`charge/stage.py`).
-  `costs.py` replaces a name in every module that holds it, so an export suffices there.
+  `costs.py` replaces a name in every module that holds it, so an export suffices there. `stage_sets` reads one file, and
+  `test_stage_conformance.py` asserts that it finds nothing, so after the split it must read every part of `pipeline/run/`, or
+  the test passes without looking at the others.
 - `explainer_index.py:solver_digest` takes the explainers' own files by `glob("explainer*.py")`, which misses a package's
   parts. It must also read `explainer*/`, or the digest stops noticing a change of the exporter.
 - 54 lines of 20 test files replace a name of these modules with `monkeypatch`. On a package such a line would replace the
   exported name alone, which no part reads, and the test would pass without testing. Each must name the part that uses it.
 - Every split under *The parts* was checked on the syntax tree: each part is under 1,000 lines and the parts of a module
-  import each other in one direction. `ProjectModels` holds no state but its folder.
+  import each other in one direction. `ProjectModels` holds no state but its folder. Checked again for part 4's eight modules
+  at `539b6d1`, after parts 1 to 3: `study_layer` of `io/models.py` takes a `ModelRecord` and moved to that part.
 - `suites/__init__.py:SIDES` maps a plugin's folder to its class, and `app.py` calls a handler by its key in `reads()` or
   `writes()`, so a method's class and module are free to change. `web/tests/writes.json` holds each write's name and arguments.
 - `AnalysisSide` holds five attributes: `opened`, `lock`, `unfolded`, `scrubbed` and `columns`. Its methods meet in a small core of
@@ -369,7 +372,7 @@ order, less any that another part names.
 | Module | Parts |
 |---|---|
 | `io/case.py` | **build** `UnsupportedCaseSection, _Strict..Charge`; **solve** `Species..Models`; **document** `CaseValidationError..refuse_earlier, CaseDocument.._frozen` |
-| `io/models.py` | **exposed** `owner_of.._holder, _child`; **layers** `leaves.._put`; **records** `refuse_earlier_model, ModelRecord, VariableRecord, _expanded.._variant_of` |
+| `io/models.py` | **exposed** `owner_of.._holder, _child`; **layers** `leaves.._put`; **records** `refuse_earlier_model, ModelRecord, VariableRecord, _expanded.._variant_of, study_layer` |
 | `pipeline/run.py` | **result** `MissingUpstreamError..RunResult, offered, _solve_inputs`; **reopen** `RecordedRun..open_run`; **walk** `write_fields.._given, selected_stages.._manifest, _short_of_stage_7.._charge_reason, stored_upstream.._run_key`; **record** `run_document, export_run` |
 | `pipeline/checks.py` | **options** `registry_options..check_species`; **switches** `_switch_values.._check_switch_partners`; **rest** `_check_driver..check_operating_point`; **blocks** `require_runnable.._check_generation` |
 | `sweep/plan.py` | **checks** `SweepPlanError, Point, _digest_at.._check_ladders`; **plan** `SweepPlan, Outline..plan_from_document` |
