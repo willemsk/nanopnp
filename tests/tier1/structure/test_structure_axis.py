@@ -900,7 +900,7 @@ def _stopped(build: object) -> SymmetryGateError:
 
 
 def _worded(error: SymmetryGateError) -> Said | None:
-    return said(refusal_of(error), Look().text)
+    return said(refusal_of(error), Look())
 
 
 def test_ver48_each_structure_check_carries_its_criterion_and_numbers_and_is_worded(
