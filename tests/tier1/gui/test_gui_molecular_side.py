@@ -24,7 +24,7 @@ from nanopnp.api.project import Project
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.gui.solver import Finished
-from nanopnp.gui.web import builds, molview
+from nanopnp.gui.web import builds
 from nanopnp.gui.web import molecular as molecular_logic
 from nanopnp.gui.web.builds import refusals
 from nanopnp.gui.web.fields import label_of
@@ -37,12 +37,12 @@ from nanopnp.gui.web.molecular import (
     draft,
 )
 from nanopnp.gui.web.molview import NEUTRAL, residues, titration_states
+from nanopnp.gui.web.molview import tables as molview_tables
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look, Text, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.states import Workbench, boot
-from nanopnp.gui.workbench.suites import molecular as molecular_suite
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import (
     EMPTY_MOLECULE,
@@ -52,6 +52,7 @@ from nanopnp.gui.workbench.suites.molecular import (
     TOPIC,
     MolecularSide,
 )
+from nanopnp.gui.workbench.suites.molecular.words import _float
 from nanopnp.io.artefact import Artefact
 from nanopnp.io.case import Membrane
 from nanopnp.io.project import INPUTS_FOLDER, Layer
@@ -213,7 +214,7 @@ def test_ver116_h_the_first_file_dropped_is_written_with_its_chains_point_group(
     # group comes with it, C*n* of its n protein chains (RUL-8.14-5); a `.cif.gz` is drawn as
     # the text it unzips to.
     item = bench.new()
-    scene = bench.molecular.scene(bench.context(), FRESH)
+    scene = bench.molecular._scenes.scene(bench.context(), FRESH)
     assert isinstance(scene, dict)
     assert scene["empty"] == EMPTY_MOLECULE
     drop = scene["drop"]
@@ -234,10 +235,10 @@ def test_ver116_h_the_first_file_dropped_is_written_with_its_chains_point_group(
     copied = bench.root / INPUTS_FOLDER / deposited.name
     assert copied.read_bytes() == deposited.read_bytes()
     assert bench.named(_value(body, SOURCE)) == copied.resolve()
-    drawn = bench.molecular.scene(bench.context(), FRESH)
+    drawn = bench.molecular._scenes.scene(bench.context(), FRESH)
     assert isinstance(drawn, dict)
     assert drawn["empty"] is None
-    text = bench.molecular.file(bench.context(), FRESH, "structure")
+    text = bench.molecular._scenes.file(bench.context(), FRESH, "structure")
     assert isinstance(text, Text)
     with gzip.open(deposited, "rt", encoding="utf-8") as unzipped:
         assert text.text == unzipped.read()
@@ -267,7 +268,7 @@ def test_ver126_f_a_pqr_file_starts_a_model_of_its_charges_and_radii(
     elif sent == "uploaded":
         answer = bench.set(item, "prepare", field=SOURCE, file=_upload("ring.pqr", data))
     else:
-        scene = bench.molecular.scene(bench.context(), FRESH)
+        scene = bench.molecular._scenes.scene(bench.context(), FRESH)
         assert isinstance(scene, dict)
         assert ".pqr" in scene["drop"]["accepts"]
         answer = bench.molecular.set(
@@ -373,7 +374,7 @@ FRAMES = "pore-frames"
 
 
 def _scene(bench: Bench, name: str) -> dict[str, Any]:
-    drawn = bench.molecular.scene(bench.context(), name)
+    drawn = bench.molecular._scenes.scene(bench.context(), name)
     assert isinstance(drawn, dict)
     return drawn
 
@@ -457,7 +458,7 @@ def test_ver116_i_a_layer_of_the_tools_residues_draws_the_picked_residue(bench: 
     item = f"molecular/{PREPARED}"
     bench.set(item, "view", action="add-layer")
     assert len(_components(_scene(bench, PREPARED))) == 1
-    bench.molecular.pick(bench.context(), str(bench.root), PREPARED, "A:110")
+    bench.molecular._writes.pick(bench.context(), str(bench.root), PREPARED, "A:110")
     _, picked = _components(_scene(bench, PREPARED))
     assert picked["params"]["selector"] == [selector_of("A:110")]
     assert picked["children"][0]["params"] == {"type": "ball_and_stick"}
@@ -477,7 +478,7 @@ def test_ver116_i_a_layer_coloured_by_variation_takes_residue_rmsf_nm(bench: Ben
     (representation,) = _components(scene)[0]["children"]
     address = representation["children"][1]["params"]["uri"]
     assert "by=variation" in address
-    shown = bench.molecular.file(bench.context(), FRAMES, "colours", by="variation")
+    shown = bench.molecular._scenes.file(bench.context(), FRAMES, "colours", by="variation")
     assert isinstance(shown, Text)
     rows = json.loads(shown.text)
     model = MolecularModel(bench.project, FRAMES)
@@ -520,7 +521,7 @@ def test_ver116_i_meso_draws_the_list_molecular_draws_and_writes_the_same_list(
     molecular = bench.meso.model(bench.context(), PORE).molecular()
     assert molecular == PREPARED
     bench.set(f"molecular/{PREPARED}", "view", action="add-layer")
-    bench.molecular.pick(bench.context(), str(bench.root), PREPARED, "A:110")
+    bench.molecular._writes.pick(bench.context(), str(bench.root), PREPARED, "A:110")
     for part, value in (("draws", "charged"), ("style", "putty"), ("colour", "one")):
         bench.set(f"molecular/{PREPARED}", "view", field=f"layers.1.{part}", value=value)
     bench.meso.set(
@@ -563,7 +564,7 @@ def test_ver116_i_a_pqr_models_list_draws_its_cartoon_as_spheres(charged_tube: O
 
 
 def _orientation(bench: Bench) -> dict[str, Any]:
-    drawn = bench.molecular.scene(bench.context(), PREPARED, part="orientation")
+    drawn = bench.molecular._scenes.scene(bench.context(), PREPARED, part="orientation")
     assert isinstance(drawn, dict)
     return drawn
 
@@ -601,7 +602,7 @@ def test_ver116_j_a_typed_draft_draws_the_source_where_a_save_would_place_it(
     rotation = np.asarray(transform["params"]["rotation"]).reshape(3, 3).T
     assert np.array_equal(rotation, placed.rotation)
     assert transform["params"]["translation"] == [float(each) for each in placed.shift_a]
-    shown = bench.molecular.file(bench.context(), PREPARED, "source")
+    shown = bench.molecular._scenes.file(bench.context(), PREPARED, "source")
     assert isinstance(shown, Text)
     assert shown.text == source.read_text(encoding="utf-8")
     assert typed["framing"] != untyped["framing"]
@@ -623,22 +624,22 @@ def test_ver124_d_a_molecules_text_is_built_once_while_what_it_is_made_of_stands
 ) -> None:
     # Built anew at each read, a pick on a large pore formats every atom twice; kept past a
     # rebuild, the view draws the structure before it.
-    molview._TEXTS.clear()
+    molview_tables._TEXTS.clear()
     built: list[int] = []
-    formats = molview._pdb_text
+    formats = molview_tables._pdb_text
 
     def counted(*args: Any) -> str:  # noqa: ANN401 - as the function counted takes them
         built.append(1)
         return formats(*args)
 
-    monkeypatch.setattr(molview, "_pdb_text", counted)
+    monkeypatch.setattr(molview_tables, "_pdb_text", counted)
     first = _scene(bench, FRAMES)
     assert _scene(bench, FRAMES)["files"] == first["files"]
-    shown = bench.molecular.file(bench.context(), FRAMES, "structure")
+    shown = bench.molecular._scenes.file(bench.context(), FRAMES, "structure")
     assert isinstance(shown, Text)
     assert len(built) == 1
     assert _stamp(first, "structure") == hashlib.sha256(shown.text.encode()).hexdigest()[:12]
-    other = bench.molecular.file(bench.context(), FRAMES, "structure", frame="1")
+    other = bench.molecular._scenes.file(bench.context(), FRAMES, "structure", frame="1")
     assert isinstance(other, Text)
     assert (len(built), other.text != shown.text) == (2, True)
 
@@ -660,7 +661,7 @@ def test_ver124_d_a_rebuild_that_changes_a_later_frame_alone_moves_the_address_t
 ) -> None:
     # Stamped by the first frame's text, an overlay kept its addresses, and the viewer went on
     # drawing the frame that it read before.
-    molview._TEXTS.clear()
+    molview_tables._TEXTS.clear()
     root, item = str(bench.project.root), f"molecular/{FRAMES}"
 
     def drawn(*, overlay: bool) -> dict[str, Any]:
@@ -668,7 +669,7 @@ def test_ver124_d_a_rebuild_that_changes_a_later_frame_alone_moves_the_address_t
         return _scene(bench, FRAMES)
 
     def shown(frame: str) -> dict[str, Any]:
-        bench.molecular.frame(bench.context(), root, FRAMES, frame)
+        bench.molecular._writes.frame(bench.context(), root, FRAMES, frame)
         return _scene(bench, FRAMES)
 
     def seen() -> tuple[str, dict[str, Any], str]:
@@ -678,7 +679,7 @@ def test_ver124_d_a_rebuild_that_changes_a_later_frame_alone_moves_the_address_t
 
     try:
         first, overlay, second = seen()
-        texts = molview._structure
+        texts = molview_tables._structure
 
         def moved(model: MolecularModel, frame: int) -> Any:  # noqa: ANN401 - as it returns
             found = texts(model, frame)
@@ -688,7 +689,7 @@ def test_ver124_d_a_rebuild_that_changes_a_later_frame_alone_moves_the_address_t
             stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
             return dataclasses.replace(found, text=text, stamp=stamp)
 
-        monkeypatch.setattr(molview, "_structure", moved)
+        monkeypatch.setattr(molview_tables, "_structure", moved)
         now, laid, later = seen()
         assert _stamp(laid, "structure") != _stamp(overlay, "structure")
         assert (now == first, later != second) == (True, True)
@@ -709,7 +710,7 @@ def test_ver124_d_one_drawing_reads_its_atom_table_once_until_it_is_written_agai
         return reads(path)
 
     monkeypatch.setattr(ProtonationTable, "read", staticmethod(counted))
-    monkeypatch.setattr(molview, "_TABLES", Stamped(most=2), raising=False)
+    monkeypatch.setattr(molview_tables, "_TABLES", Stamped(most=2), raising=False)
     _scene(bench, FRAMES)
     _scene(bench, FRAMES)
     assert len(read) == 1
@@ -722,14 +723,14 @@ def test_ver124_d_one_drawing_reads_its_atom_table_once_until_it_is_written_agai
 def test_ver124_d_a_previewed_files_address_is_stamped_by_that_files_text(bench: Bench) -> None:
     # Stamped by the built structure's text, a source file written anew keeps its address, and the
     # viewer goes on drawing what it read from it before.
-    molview._TEXTS.clear()
+    molview_tables._TEXTS.clear()
     built = _stamp(_scene(bench, PREPARED), "structure")
     bench.set(f"molecular/{PREPARED}", "prepare", field="prepare.tilt", value=10)
     source = MolecularModel(bench.project, PREPARED).raw_source()
     assert source is not None
 
     def stamped() -> str:
-        shown = bench.molecular.file(bench.context(), PREPARED, "source")
+        shown = bench.molecular._scenes.file(bench.context(), PREPARED, "source")
         assert isinstance(shown, Text)
         assert shown.text == source.read_text(encoding="utf-8")
         stamp = _stamp(_orientation(bench), "source")
@@ -794,7 +795,7 @@ def test_gui_a_waiting_build_dropped_from_the_queue_is_cancelled_and_not_refused
     entry = queue.entries[-1]
     assert entry.status == "waiting"
     bench.frame.drop(bench.context(), entry.number)
-    model = bench.molecular.model(bench.context(), item)
+    model = bench.molecular._read.model(bench.context(), item)
     assert model.refusal() is None
     assert not model.building
     assert entry.cause == "dropped"
@@ -815,7 +816,7 @@ def test_gui_a_build_that_ends_while_its_states_are_read_is_running_or_built(
 ) -> None:
     # The store was looked in before the build ended and the build after it, so that a stage just
     # built was said to be neither running nor built.
-    model = bench.molecular.model(bench.context(), f"molecular/{PORE}")
+    model = bench.molecular._read.model(bench.context(), f"molecular/{PORE}")
     ticked = dataclasses.replace(model)
     child, queue = _Child(), bench.opened.bench.queue
     entry = queue.add(f"{PORE} to structure", "running", poll=ticked.poll)
@@ -851,7 +852,7 @@ def test_ver116_i_another_charge_edit_gives_the_changed_colours_another_address(
 ) -> None:
     # The viewer reads one address once, so it went on marking the first edit's residues.
     bench.set(f"molecular/{PREPARED}", "view", field="layers.0.colour", value="changed")
-    model = bench.molecular.model(bench.context(), f"molecular/{PREPARED}")
+    model = bench.molecular._read.model(bench.context(), f"molecular/{PREPARED}")
     acids = [each for each in model.residue_choices() if each.startswith(("GLU", "ASP"))]
     addresses = []
     for held in (acids[:1], acids[:2]):
@@ -878,7 +879,7 @@ def test_ver116_p_no_read_of_a_form_scene_table_or_plot_changes_what_the_side_ho
     item = f"molecular/{PREPARED}"
     context = bench.context()
     root = str(bench.root)
-    bench.molecular.shown(context, root, item, "molecular:view")
+    bench.molecular._writes.shown(context, root, item, "molecular:view")
     bench.set(item, "view", field="look.colour", value="chain")
     before = _held(bench)
     side = bench.molecular
@@ -889,16 +890,16 @@ def test_ver116_p_no_read_of_a_form_scene_table_or_plot_changes_what_the_side_ho
     side.pane(context, item, "molecular:edit")
     side.states(context, item)
     side.states(context)
-    side.scene(context, PREPARED)
-    side.scene(context, PREPARED, part="orientation")
-    side.file(context, PREPARED, "structure")
-    side.groups(context, PREPARED)
-    side.groups(context, FRAMES)
-    side.titration(context, PREPARED)
-    side.titration(context, FRAMES)
-    side.rmsd(context, PREPARED)
-    side.rmsd(context, FRAMES)
-    side.exposed(context, PREPARED)
+    side._scenes.scene(context, PREPARED)
+    side._scenes.scene(context, PREPARED, part="orientation")
+    side._scenes.file(context, PREPARED, "structure")
+    side._scenes.groups(context, PREPARED)
+    side._scenes.groups(context, FRAMES)
+    side._scenes.titration(context, PREPARED)
+    side._scenes.titration(context, FRAMES)
+    side._scenes.rmsd(context, PREPARED)
+    side._scenes.rmsd(context, FRAMES)
+    side._scenes.exposed(context, PREPARED)
     assert _held(bench) == before
 
 
@@ -908,10 +909,10 @@ def test_ver116_p_the_shown_write_holds_the_tool_and_names_the_topic_only_where_
     item = f"molecular/{PREPARED}"
     root = str(bench.root)
     first = bench.context()
-    bench.molecular.shown(first, root, item, "molecular:edit")
+    bench.molecular._writes.shown(first, root, item, "molecular:edit")
     again = bench.context()
-    bench.molecular.shown(again, root, item, "molecular:edit")
-    look = bench.molecular.look(MolecularModel(bench.project, PREPARED))
+    bench.molecular._writes.shown(again, root, item, "molecular:edit")
+    look = bench.molecular._read.look(MolecularModel(bench.project, PREPARED))
     assert look["tool"] == "edit"
     assert TOPIC in first.topics
     assert TOPIC not in again.topics
@@ -936,7 +937,7 @@ def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_i
     carbons = ensemble.positions_nm[:, ensemble.name == "CA"].astype(np.float64)
     third = np.sqrt(np.mean(np.sum((carbons - carbons[0]) ** 2, axis=2), axis=1))
 
-    scene = bench.molecular.rmsd(context, FRAMES)
+    scene = bench.molecular._scenes.rmsd(context, FRAMES)
     assert isinstance(scene, dict)
     (series,) = scene["series"]
     assert series["x"] == [1.0, 2.0, 3.0]
@@ -951,10 +952,10 @@ def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_i
     assert scene["writes"]["pick"] == "molecular/frame"
 
     moving = bench.context()
-    picked = bench.molecular.frame(moving, root, FRAMES, "3")
+    picked = bench.molecular._writes.frame(moving, root, FRAMES, "3")
     assert picked == {"said": "Frame shown: 3."}
-    assert bench.molecular.look(model)["frame"] == 2
-    again = bench.molecular.rmsd(bench.context(), FRAMES)
+    assert bench.molecular._read.look(model)["frame"] == 2
+    again = bench.molecular._scenes.rmsd(bench.context(), FRAMES)
     assert isinstance(again, dict)
     assert [rule["x"] for rule in again["rules"]] == [3.0]
     # The plot's mark, the molecule and the form follow the frame by this topic alone.
@@ -972,8 +973,8 @@ def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_i
     assert frame["hint"] is None
     for refused in ("0", "4", "1.5", None):
         with pytest.raises(InvalidValueError):
-            bench.molecular.frame(bench.context(), root, FRAMES, refused)
-    assert bench.molecular.look(model)["frame"] == 2
+            bench.molecular._writes.frame(bench.context(), root, FRAMES, refused)
+    assert bench.molecular._read.look(model)["frame"] == 2
 
 
 def test_ver116_k_one_frames_ensemble_holds_its_frame_and_draws_one_point(bench: Bench) -> None:
@@ -987,7 +988,7 @@ def test_ver116_k_one_frames_ensemble_holds_its_frame_and_draws_one_point(bench:
     ]
     assert frame["kind"] == "number"
     assert frame["held"] == "The ensemble holds one frame."
-    scene = bench.molecular.rmsd(bench.context(), PREPARED)
+    scene = bench.molecular._scenes.rmsd(bench.context(), PREPARED)
     assert isinstance(scene, dict)
     (point,) = scene["series"][0]["y"]
     assert abs(point) < 1e-12
@@ -1087,13 +1088,13 @@ def test_ver116_m_titratable_groups_holds_the_frame_shown_with_each_groups_lowes
     table, summary = _protonation(bench, FRAMES)
     text = Context(project=None).look.text
     root = str(bench.root)
-    bench.molecular.frame(bench.context(), root, FRAMES, "3")
+    bench.molecular._writes.frame(bench.context(), root, FRAMES, "3")
     rows = ProtonationView.build(table, summary).frame(2).rows
     first = ProtonationView.build(table, summary).frame(0).rows
     pka = np.asarray(table.group_pka, dtype=np.float64)
     assert any(a.pka != b.pka for a, b in zip(rows, first, strict=True))
 
-    scene = bench.molecular.groups(bench.context(), FRAMES)
+    scene = bench.molecular._scenes.groups(bench.context(), FRAMES)
     assert isinstance(scene, dict)
     assert scene["columns"][2:5] == ["pKa", "Lowest pKa", "Highest pKa"]
     assert len(scene["rows"]) == len(rows) == len(table.group_type)
@@ -1124,7 +1125,7 @@ def test_ver116_m_net_charge_against_ph_draws_averaged_net_charge_and_its_marker
     table, summary = _protonation(bench, FRAMES)
     ph = np.arange(141) / 10.0
     curves = averaged_net_charge(table, ph)
-    scene = bench.molecular.titration(bench.context(), FRAMES)
+    scene = bench.molecular._scenes.titration(bench.context(), FRAMES)
     assert isinstance(scene, dict)
     drawn = {series["id"]: series for series in scene["series"]}
     for frame in range(table.frames):
@@ -1161,11 +1162,11 @@ def test_ver116_s_a_marker_picked_names_its_residue_and_charge_edit_shown_takes_
     item = f"molecular/{FRAMES}"
     context = bench.context()
     root = str(bench.root)
-    bench.molecular.shown(context, root, item, "molecular:protonation")
-    scene = bench.molecular.titration(context, FRAMES)
+    bench.molecular._writes.shown(context, root, item, "molecular:protonation")
+    scene = bench.molecular._scenes.titration(context, FRAMES)
     assert isinstance(scene, dict)
     key = scene["picks"]["groups"][0]
-    assert bench.molecular.pick(bench.context(), root, FRAMES, key) == key
+    assert bench.molecular._writes.pick(bench.context(), root, FRAMES, key) == key
     model = MolecularModel(bench.project, FRAMES)
     form = bench.molecular.pane(bench.context(), item, "molecular:protonation")
     (note,) = [
@@ -1178,12 +1179,12 @@ def test_ver116_s_a_marker_picked_names_its_residue_and_charge_edit_shown_takes_
         "app:show-tool",
         {"item": item, "tool": "molecular:edit"},
     )
-    bench.molecular.shown(bench.context(), root, item, "molecular:edit")
+    bench.molecular._writes.shown(bench.context(), root, item, "molecular:edit")
     resname, _, rest = named[key].partition(" ")
     number = rest.split(",")[0]
     from nanopnp.structure.protonated import parent_residue
 
-    assert bench.molecular.edit(model)["residue"] == f"{parent_residue(resname)} {number}"
+    assert bench.molecular._read.edit(model)["residue"] == f"{parent_residue(resname)} {number}"
 
 
 CHAINS = "structure.source.chains"
@@ -1205,7 +1206,7 @@ def test_ver116_a_a_save_writes_the_models_chains_as_the_prepared_file_names_the
     from nanopnp.structure.read import load_universe, select
     from tests.tier1.structure.test_structure_axis import assembly_cif
 
-    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    monkeypatch.setattr(bench.molecular._writes, "_build", lambda *_args: None)
     source = assembly_cif(tmp_path / "dimer.cif", ("A", "A-2", "B", "B-2"))
     item = bench.new()
     bench.set(item, "prepare", field=SOURCE, value=str(source))
@@ -1260,7 +1261,7 @@ def test_ver116_a_a_chain_ticked_that_the_prepared_file_lacks_is_named_and_not_l
     from nanopnp.structure.read import load_universe, select
     from tests.tier1.structure.test_structure_axis import assembly_cif
 
-    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    monkeypatch.setattr(bench.molecular._writes, "_build", lambda *_args: None)
     source = assembly_cif(tmp_path / "trimer.cif", names)
     item = bench.new()
     bench.set(item, "prepare", field=SOURCE, value=str(source))
@@ -1301,7 +1302,7 @@ def test_ver116_a_a_linked_variants_own_chains_follow_its_parents_file(
     # would be the prepared file's B, which was A-2, and the variant would build other chains.
     from tests.tier1.structure.test_structure_axis import assembly_cif
 
-    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    monkeypatch.setattr(bench.molecular._writes, "_build", lambda *_args: None)
     names = ("A", "A-2", "B", "B-2")
     item = bench.new()
     first = assembly_cif(tmp_path / "dimer.cif", names)
@@ -1357,7 +1358,7 @@ def test_ver116_a_a_kept_height_is_the_drafts_the_views_and_the_files(
     from nanopnp.structure.orient import read_pore
     from tests.tier1.structure.test_structure_axis import opm_pdb
 
-    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    monkeypatch.setattr(bench.molecular._writes, "_build", lambda *_args: None)
     # The name alone says that a file is OPM's, and this one, no .gz, is any other's.
     source = tmp_path / "2wcd.opm.pdb"
     source.write_bytes(opm_pdb(turned_deg=8.0))
@@ -1454,7 +1455,7 @@ def test_ver116_n_a_file_fetched_from_opm_keeps_its_membranes_place_unless_a_hei
     from nanopnp.structure.fetch import OPM_CITE
     from tests.tier1.structure.test_structure_fetch import databank
 
-    monkeypatch.setattr(bench.molecular, "_build", lambda *_args: None)
+    monkeypatch.setattr(bench.molecular._writes, "_build", lambda *_args: None)
     bench.opened.settings = Settings().with_user("fetch_structures", True)
     item = bench.new()
 
@@ -1608,16 +1609,16 @@ def test_ver106_e_a_residue_found_and_one_clicked_are_each_the_scenes_one_pick(
     bench: Bench,
 ) -> None:
     item, context, root = f"molecular/{PREPARED}", bench.context(), str(bench.root)
-    bench.molecular.shown(context, root, item, "molecular:protonation")
+    bench.molecular._writes.shown(context, root, item, "molecular:protonation")
     bench.set(item, "protonation", field="look.find", value="GLU 129")
     assert _scene(bench, PREPARED)["picked"] == ["A:129"]
     before = _scene(bench, PREPARED)
-    assert bench.molecular.pick(context, root, PREPARED, "C:114") == "C:114"
+    assert bench.molecular._writes.pick(context, root, PREPARED, "C:114") == "C:114"
     after = _scene(bench, PREPARED)
     assert after["picked"] == ["C:114"]
     # A pick changes no document and no file, so the page reads none again.
     assert (after["document"], after["files"]) == (before["document"], before["files"])
-    assert bench.molecular.pick(context, root, PREPARED, "C:114") is None
+    assert bench.molecular._writes.pick(context, root, PREPARED, "C:114") is None
     assert _scene(bench, PREPARED)["picked"] == []
 
 
@@ -1633,7 +1634,7 @@ def test_ver106_f_the_groups_table_says_each_group_and_the_form_the_net_charge(
     def said(value: object) -> str:
         return "" if value is None else text(float(str(value)), "")
 
-    scene = bench.molecular.groups(bench.context(), PREPARED)
+    scene = bench.molecular._scenes.groups(bench.context(), PREPARED)
     assert isinstance(scene, dict)
     assert listed
     assert scene["keys"] == [str(each["key"]) for each in listed]
@@ -1740,7 +1741,7 @@ def test_ver106_j_a_value_exposed_is_written_under_its_leaf_and_listed_under_its
         for row in table["rows"]
     }
     assert rows[path] == label_of(path)
-    table = bench.molecular.exposed(bench.context(), PREPARED)
+    table = bench.molecular._scenes.exposed(bench.context(), PREPARED)
     assert isinstance(table, dict)
     assert [row[1] for row in table["rows"] if row[0] == label_of(path)] == [leaf]
     assert label_of("charge.edits.0.charge_change_e") == "Charge change of edit 1"
@@ -1788,7 +1789,7 @@ def test_ver106_m_the_cut_is_a_plane_through_the_axis_that_drops_the_cameras_hal
     import numpy as np
 
     context, root = bench.context(), str(bench.root)
-    bench.molecular.switch(context, root, PREPARED, "cut", True)
+    bench.molecular._writes.switch(context, root, PREPARED, "cut", True)
     scene = _scene(bench, PREPARED)
     (component,) = _components(scene)
     (cut,) = [each for each in component["children"][0]["children"] if each["kind"] == "clip"]
@@ -1802,7 +1803,7 @@ def test_ver106_m_the_cut_is_a_plane_through_the_axis_that_drops_the_cameras_hal
     assert cut["params"]["type"] == "plane"
     assert cut["params"]["point"] == [0.0, 0.0, 0.0]
     np.testing.assert_allclose(dropped, towards / np.linalg.norm(towards), atol=1e-12)
-    bench.molecular.switch(context, root, PREPARED, "cut", False)
+    bench.molecular._writes.switch(context, root, PREPARED, "cut", False)
     kinds = [
         each["kind"] for each in _components(_scene(bench, PREPARED))[0]["children"][0]["children"]
     ]
@@ -1854,11 +1855,11 @@ def test_ver106_each_write_names_the_topics_of_every_view_it_changes(bench: Benc
     # layers, on what it showed before, until the page is loaded again.
     side, meso, root, item = bench.molecular, bench.meso, str(bench.root), f"molecular/{PREPARED}"
     views: dict[str, Call] = {
-        "structure": lambda c: side.scene(c, PREPARED),
-        "orientation": lambda c: side.scene(c, PREPARED, part="orientation"),
-        "groups": lambda c: side.groups(c, PREPARED),
-        "titration": lambda c: side.titration(c, PREPARED),
-        "exposed": lambda c: side.exposed(c, PREPARED),
+        "structure": lambda c: side._scenes.scene(c, PREPARED),
+        "orientation": lambda c: side._scenes.scene(c, PREPARED, part="orientation"),
+        "groups": lambda c: side._scenes.groups(c, PREPARED),
+        "titration": lambda c: side._scenes.titration(c, PREPARED),
+        "exposed": lambda c: side._scenes.exposed(c, PREPARED),
     }
     in_meso: dict[str, Call] = {
         "meso": lambda c: meso.scene(c, PORE),
@@ -1878,9 +1879,14 @@ def test_ver106_each_write_names_the_topics_of_every_view_it_changes(bench: Benc
             setting("protonation", field="look.find", value="GLU 129"),
             picked,
         ),
-        ("picked", "protonation", lambda c: side.pick(c, root, PREPARED, "C:114"), picked),
-        ("shown", "edit", lambda c: side.shown(c, root, item, "molecular:edit"), {"form"}),
-        ("cut", "view", lambda c: side.switch(c, root, PREPARED, "cut", True), {"structure"}),
+        ("picked", "protonation", lambda c: side._writes.pick(c, root, PREPARED, "C:114"), picked),
+        ("shown", "edit", lambda c: side._writes.shown(c, root, item, "molecular:edit"), {"form"}),
+        (
+            "cut",
+            "view",
+            lambda c: side._writes.switch(c, root, PREPARED, "cut", True),
+            {"structure"},
+        ),
         # It draws the tool's residues, of which Meso's Density holds none yet.
         ("layer added", "view", setting("view", action="add-layer"), layered - {"meso"}),
         ("layer set", "view", setting("view", field="layers.1.draws", value="all"), layered),
@@ -1922,7 +1928,7 @@ def test_ver125_c_moleculars_record_holds_every_figure_and_reads_an_angstrom_as_
 ) -> None:
     # `_A` is the ampere's suffix elsewhere: a tolerance of 0.01 ångström read so is 10 mA.
     context, item = bench.context(), f"molecular/{PREPARED}"
-    stored = bench.molecular.model(context, item).artefacts()
+    stored = bench.molecular._read.model(context, item).artefacts()
     states: Any = bench.molecular.states(context, item)
     for tool, stage in (
         ("prepare", "structure"),
@@ -1963,7 +1969,7 @@ def _line(form: Any, table: str, label: str) -> str:  # noqa: ANN401 - a served 
 
 def test_ver125_f_the_net_charge_built_and_recorded_reads_in_one_unit(bench: Bench) -> None:
     # e under *Record* beside C under *Built* would read as two charges.
-    summary: Any = bench.molecular.model(bench.context(), PREPARED).artefacts()["protonation"]
+    summary: Any = bench.molecular._read.model(bench.context(), PREPARED).artefacts()["protonation"]
     (net, *_) = summary.summary["q_net_e"]
     for units, unit, factor in (("natural", "e", 1.0), ("si", "aC", 0.1602176634)):
         look = Look(figures=4, units=units)  # type: ignore[arg-type]
@@ -1980,8 +1986,8 @@ def test_ver125_g_the_groups_charges_and_the_net_charge_curve_read_in_attocoulom
     bench: Bench,
 ) -> None:
     side, si = bench.molecular, replace(bench.context(), look=Look(units="si"))
-    was: Any = side.groups(bench.context(), FRAMES)
-    now: Any = side.groups(si, FRAMES)
+    was: Any = side._scenes.groups(bench.context(), FRAMES)
+    now: Any = side._scenes.groups(si, FRAMES)
     assert was["columns"][5:7] == ["Residue's charge (e)", "Expected charge (e)"]
     assert now["columns"] == [each.replace("(e)", "(aC)") for each in was["columns"]]
     for before, after, said in zip(was["values"], now["values"], now["rows"], strict=True):
@@ -1990,8 +1996,8 @@ def test_ver125_g_the_groups_charges_and_the_net_charge_curve_read_in_attocoulom
             if before[at] is not None:
                 assert after[at] == pytest.approx(0.1602176634 * before[at], rel=1e-12)
                 assert said[at] == si.look.text(after[at], "")
-    drawn: Any = side.titration(bench.context(), FRAMES)
-    turned: Any = side.titration(si, FRAMES)
+    drawn: Any = side._scenes.titration(bench.context(), FRAMES)
+    turned: Any = side._scenes.titration(si, FRAMES)
     axes = [scene["panels"][0]["y"]["label"] for scene in (drawn, turned)]
     assert axes == ["Net charge (e)", "Net charge (aC)"]
     assert len(turned["series"]) == len(drawn["series"])
@@ -2020,7 +2026,7 @@ def _charge_bar(bench: Bench, context: Context) -> dict[str, Any]:
     bench.molecular.set(
         context, root, f"molecular/{PREPARED}", "view", field="look.colour", value="charge"
     )
-    scene: Any = bench.molecular.scene(context, PREPARED)
+    scene: Any = bench.molecular._scenes.scene(context, PREPARED)
     found: dict[str, Any] = scene["bar"]
     return found
 
@@ -2043,4 +2049,4 @@ def test_ver125_h_a_charge_edits_box_keeps_e_and_its_whole_step_in_both_modes(
 
 def test_ver125_h_a_text_with_a_unit_is_refused_by_a_reader_of_a_bare_number() -> None:
     with pytest.raises(InvalidValueError, match="A place is a number, not 150 mol/m"):
-        molecular_suite._float("150 mol/m^3", "A place")
+        _float("150 mol/m^3", "A place")
