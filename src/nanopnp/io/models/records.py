@@ -1,16 +1,13 @@
-"""Named molecular, continuum and physics models: their files, their merge under a study."""
+"""A model as it is read from a file, and a case resolved over its models."""
 
 from __future__ import annotations
 
 import copy
 import math
-import re
-from collections.abc import Iterator, Mapping, Sequence
-from collections.abc import Set as AbstractSet
-from dataclasses import dataclass, field, fields
-from functools import cache
+from collections.abc import Mapping
+from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 import yaml
 
@@ -25,28 +22,42 @@ from nanopnp.io.case import (
     validate_mapping,
 )
 from nanopnp.io.case_paths import (
-    SEQUENCE_INDEX,
     UnknownCasePathError,
     _cursor,
-    _entry_annotation,
     _set_at,
-    block_paths,
     field_at,
     rebase_inputs,
-    schema_bounds,
-    schema_default,
     value_at,
 )
 from nanopnp.io.earlier import MODEL_SCHEMAS
-from nanopnp.io.variables import (
-    Resolution,
-    Variable,
-    expression_paths,
-    field_unit,
-    numeric_paths,
-    resolve,
-    unit_symbol,
+from nanopnp.io.models.exposed import (
+    OWNERS,
+    LibrarySource,
+    ModelFile,
+    ModelKind,
+    Origin,
+    VariantOf,
+    _child,
+    _holder,
+    _value_in,
+    exposed_values,
+    owner_of,
 )
+from nanopnp.io.models.layers import (
+    HEADER_KEYS,
+    MODEL_KINDS,
+    Override,
+    _dump,
+    _flat,
+    _leaves,
+    _located,
+    _merge,
+    _merge_all,
+    _prune,
+    _put,
+    differences,
+)
+from nanopnp.io.variables import Resolution, Variable, expression_paths, resolve
 
 MOLECULAR_SCHEMA = "nanopnp/molecular-model/v0.6"
 
@@ -54,71 +65,13 @@ CONTINUUM_SCHEMA = "nanopnp/continuum-model/v0.6"
 
 PHYSICS_SCHEMA = "nanopnp/physics-model/v0.10"
 
-ModelKind = Literal["molecular", "continuum", "physics"]
-
-Kind = ModelKind | Literal["study"]
-
-# The merge's order: the study goes over the molecular model, then the continuum, then the physics.
-MODEL_KINDS: tuple[ModelKind, ...] = ("molecular", "continuum", "physics")
-
 SCHEMAS: dict[str, str] = {
     "molecular": MOLECULAR_SCHEMA,
     "continuum": CONTINUUM_SCHEMA,
     "physics": PHYSICS_SCHEMA,
 }
 
-# The longest dotted prefix decides; a path with no row is the study's. A mixed block such as
-# `charge` is split below its own name.
-OWNERS: dict[str, Kind] = {
-    "structure": "molecular",
-    "charge.ph": "molecular",
-    "charge.forcefield": "molecular",
-    "charge.titration": "molecular",
-    "charge.edits": "molecular",
-    "inputs.pqr": "molecular",
-    "geometry": "continuum",
-    "charge.exclusion_offset_nm": "continuum",
-    "charge.dielectric_transition_nm": "continuum",
-    "numerics.mesh": "continuum",
-    "inputs.mesh": "continuum",
-    "inputs.profile": "continuum",
-    "physics": "physics",
-    "electrolyte": "physics",
-    "boundary_conditions": "physics",
-    "numerics.elements": "physics",
-    "numerics.stabilisation": "physics",
-    "numerics.wall_distance": "physics",
-    "numerics.log_variables": "physics",
-}
-
-# The values a model lists first when its file has no `exposes:`, as (name, path).
-EXPOSED: dict[ModelKind, tuple[tuple[str, str], ...]] = {
-    "molecular": (("pH", "charge.ph"),),
-    "continuum": (("size_scale", "numerics.mesh.size_scale"),),
-    "physics": (
-        ("concentration", "electrolyte.concentration_M"),
-        ("bias", "boundary_conditions.bias_V"),
-    ),
-}
-
-_EXPOSED_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
-
-# Keys a model file holds beside the keys its kind owns; none of them enters the merge.
-HEADER_KEYS = ("schema", "name", "version", "exposes", "variant_of", "origin")
-
-# The sources outside a project a model is taken from: the user's own library and the presets.
-LibrarySource = Literal["user", "presets"]
-
 LIBRARY_SOURCES: tuple[LibrarySource, ...] = ("user", "presets")
-
-# The residue edits, the value the Molecular suite saves a variant with.
-VARIANT_PATH = "charge.edits"
-
-# A file's metadata, never one of its values: the header and a study's `models:`.
-METADATA_KEYS = frozenset({*HEADER_KEYS, "models"})
-
-
-Override = tuple[FieldValue, FieldValue]
 
 
 def refuse_earlier_model(kind: ModelKind, body: Mapping[str, Any], source: str) -> None:
@@ -130,265 +83,6 @@ def refuse_earlier_model(kind: ModelKind, body: Mapping[str, Any], source: str) 
         schema=SCHEMAS[kind],
         lists=("physics.terms", "origin.values.physics.terms"),
     )
-
-
-def owner_of(path: str) -> Kind:
-    """Return which model owns a dotted case path: the longest prefix in ``OWNERS``, else study."""
-    parts = path.split(".")
-    for depth in range(len(parts), 0, -1):
-        found = OWNERS.get(".".join(parts[:depth]))
-        if found is not None:
-            return found
-    return "study"
-
-
-@dataclass(frozen=True)
-class ExposedValue:
-    """A value a model lists first for its studies: its name, field, unit, range and default."""
-
-    name: str
-    path: str
-    unit: str
-    low: float | None
-    high: float | None
-    default: FieldValue
-    span: tuple[float | None, float | None] | None = None
-    """The range as the file writes it, an open end None; None where the file writes none."""
-
-
-@dataclass(frozen=True)
-class VariantOf:
-    """The model a variant was made from, and whether it still reads that model's values.
-
-    Parameters
-    ----------
-    model
-        The parent's file name, beside the variant's own file.
-    linked
-        Whether the variant holds only the values it changes and reads every other from its
-        parent; a copy holds every value itself.
-    """
-
-    model: str
-    linked: bool
-
-
-@dataclass(frozen=True)
-class Origin:
-    """Where a model taken from outside its project came from, as its file's header records it.
-
-    Parameters
-    ----------
-    version
-        The source's version when the model was taken, 0 where the source carried none.
-    values
-        The source's values as they were taken, each input path as the project's copy names it.
-    """
-
-    library: LibrarySource
-    name: str
-    version: int
-    values: Mapping[str, Any]
-
-    def summary(self) -> dict[str, Any]:
-        """Return this record as plain data, key for key as the header holds it."""
-        return {
-            "library": self.library,
-            "name": self.name,
-            "version": self.version,
-            "values": copy.deepcopy(dict(self.values)),
-        }
-
-
-@dataclass(frozen=True, eq=False)
-class ModelFile:
-    """One model file a study read: its kind, name, location, digest, exposed values and body.
-
-    ``body`` is the layer a study merges: the keys the kind owns, without ``HEADER_KEYS``. A linked
-    variant's body is its own over its parent's, and ``parent`` is the parent's file. ``version`` is
-    a library model's own, 0 where the file holds none, and ``origin`` a taken model's source.
-    """
-
-    kind: ModelKind
-    name: str
-    path: Path
-    sha256: str
-    exposed: tuple[ExposedValue, ...] = ()
-    body: Mapping[str, Any] = field(default_factory=dict)
-    variant_of: VariantOf | None = None
-    parent: Path | None = None
-    version: int = 0
-    origin: Origin | None = None
-
-
-def exposed_values(
-    kind: ModelKind, raw: Mapping[str, Any], source: str
-) -> tuple[ExposedValue, ...]:
-    """Return the values a model file exposes: its ``exposes:`` list, else its kind's default.
-
-    ``raw`` is the file's whole mapping. Each entry takes its unit from its field, its range from
-    the entry, else the field's schema bounds, and its default from the model, else the schema.
-
-    Raises
-    ------
-    CaseValidationError
-        An entry's name repeats or is not a name, its path is not a numeric field of the case or
-        belongs to another kind, its range is not two finite increasing numbers, or the model's
-        own value lies outside its range.
-    """
-    declared = raw.get("exposes")
-    entries: list[tuple[object, str, object]]
-    if declared is None:
-        entries = [(name, path, None) for name, path in EXPOSED[kind]]
-    elif isinstance(declared, list):
-        entries = [_exposed_entry(entry, source) for entry in declared]
-    else:
-        raise CaseValidationError(
-            f"The exposes: value {declared!r} is not a list of {{name, path, range}}. "
-            "Write a list of entries.",
-            file=source,
-        )
-    numeric = _exposable_paths()
-    found: list[ExposedValue] = []
-    for name, path, span in entries:
-        where = f"exposes: {name}"
-        if not isinstance(name, str) or not _EXPOSED_NAME.fullmatch(name):
-            raise CaseValidationError(
-                f"{where}: the name must match [A-Za-z][A-Za-z0-9_]*.", file=source
-            )
-        if any(value.name == name for value in found):
-            raise CaseValidationError(
-                f"{where}: the name is exposed twice. Use each name once.", file=source
-            )
-        generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in path.split("."))
-        if generic not in numeric:
-            raise CaseValidationError(
-                f"{where}: {path} is not a numeric field of the case. Use a numeric field.",
-                case_paths=(path,),
-                file=source,
-            )
-        if owner_of(path) != kind:
-            raise CaseValidationError(
-                f"{where}: {path} belongs to {_holder(owner_of(path))}, not to a {kind} model. "
-                f"Use a field of a {kind} model.",
-                case_paths=(path,),
-                file=source,
-            )
-        own = _value_in(raw, path)
-        if own is None:
-            has_default, own = schema_default(generic)
-            own = own if has_default else None
-        bounds, unit = schema_bounds(generic), field_unit(generic)
-        written = None if span is None else _range(span, where, source)
-        # An open end, or no range, is the field's schema bound, or none.
-        low = bounds[0] if written is None or written[0] is None else written[0]
-        high = bounds[1] if written is None or written[1] is None else written[1]
-        if written is not None and low is not None and high is not None and not low < high:
-            # An end written alone may lie past the field's bound at the open end.
-            raise CaseValidationError(
-                f"{where}: the range {_range_words(low, high, unit)} is not in increasing order, "
-                "its open end being the field's bound. Write an end inside the field's bounds.",
-                case_paths=(path,),
-                file=source,
-            )
-        if written is not None and isinstance(own, int | float) and not _within(own, low, high):
-            raise CaseValidationError(
-                f"{where}: the value {_with_unit(repr(own), unit)} of the model is outside its "
-                f"range {_range_words(low, high, unit)}. Change the range or the value.",
-                case_paths=(path,),
-                file=source,
-            )
-        found.append(ExposedValue(name, path, unit, low, high, own, written))
-    return tuple(found)
-
-
-def exposable_paths(kind: ModelKind) -> tuple[str, ...]:
-    """Return the generic paths of the numeric values a model of ``kind`` may expose, sorted."""
-    return tuple(sorted(path for path in _exposable_paths() if owner_of(path) == kind))
-
-
-@cache
-def _exposable_paths() -> frozenset[str]:
-    # A mapping of numbers is one numeric field to a variable, but it is not one value to expose.
-    return frozenset(
-        path for path in numeric_paths() if _entry_annotation(field_at(path).annotation) is None
-    )
-
-
-def _exposed_entry(entry: object, source: str) -> tuple[object, str, object]:
-    if not isinstance(entry, Mapping):
-        raise CaseValidationError(
-            f"The exposes: entry {entry!r} is not an entry of {{name, path, range}}.", file=source
-        )
-    # YAML reads `yes:` or `1:` as a key that is not a string.
-    unknown = sorted(str(key) for key in set(entry) - {"name", "path", "range"})
-    if unknown:
-        raise CaseValidationError(
-            f"The exposes: entry {entry.get('name')} has the unknown key {unknown[0]}. An entry "
-            "holds name, path and an optional range.",
-            file=source,
-        )
-    name, path = entry.get("name"), entry.get("path")
-    if not isinstance(path, str):
-        raise CaseValidationError(
-            f"The exposes: entry {name} names {path!r}, which is not a case path. Use a path "
-            "of the schema.",
-            file=source,
-        )
-    return name, path, entry.get("range")
-
-
-def _range(span: object, where: str, source: str) -> tuple[float | None, float | None]:
-    # One end may be open, written null; at least one is a finite number.
-    if isinstance(span, list) and len(span) == 2:
-        low, high = (_finite(bound) for bound in span)
-        each_read = all(
-            end is not None or bound is None for end, bound in zip((low, high), span, strict=True)
-        )
-        some = low is not None or high is not None
-        if each_read and some and (low is None or high is None or low < high):
-            return low, high
-    raise CaseValidationError(
-        f"{where}: the range is not two ends in increasing order, each a finite number or null "
-        "for an open end, at least one a number. Write the low end first, as [0.1, 2] or "
-        "[0.1, null].",
-        file=source,
-    )
-
-
-def _finite(bound: object) -> float | None:
-    if isinstance(bound, int | float) and not isinstance(bound, bool) and math.isfinite(bound):
-        return float(bound)
-    return None
-
-
-def _within(value: float, low: float | None, high: float | None) -> bool:
-    return (low is None or low <= value) and (high is None or value <= high)
-
-
-# Each number has its unit beside it: a reader, such as the workbench, may show it in another.
-def _range_words(low: float | None, high: float | None, unit: str) -> str:
-    least, most = ("" if end is None else _with_unit(f"{end:g}", unit) for end in (low, high))
-    if not least and not most:
-        return "any value"
-    if not most:
-        return f"from {least}"
-    return f"{least} to {most}" if least else f"up to {most}"
-
-
-def _with_unit(number: str, unit: str) -> str:
-    return f"{number} {unit_symbol(unit)}".rstrip()
-
-
-def _value_in(raw: Mapping[str, Any], path: str) -> FieldValue:
-    cursor: object = raw
-    for part in path.split("."):
-        cursor = _child(cursor, part)
-    return cursor
-
-
-def _holder(owner: Kind) -> str:
-    return "the study" if owner == "study" else f"the {owner} model"
 
 
 @dataclass(frozen=True, eq=False)
@@ -622,14 +316,6 @@ class VariableRecord(Resolution):
             source=f"<{document.name} with {listed} substituted>",
             model=type(document),
         )
-
-
-def _child(node: object, part: str) -> object:
-    if isinstance(node, dict):
-        return node.get(part)
-    if isinstance(node, list) and part.isdigit() and int(part) < len(node):
-        return node[int(part)]
-    return None
 
 
 def _expanded(assignments: Mapping[str, FieldValue]) -> dict[str, FieldValue]:
@@ -1058,196 +744,6 @@ def _variant_of(raw: object, location: Path) -> VariantOf | None:
     return VariantOf(raw["model"], raw["linked"])
 
 
-def leaves(mapping: Mapping[str, Any]) -> Iterator[tuple[str, Any]]:
-    """Yield each dotted leaf of a case or model mapping, with its value; blocks are descended."""
-    return _flat(mapping)
-
-
-def split_case_layers(
-    raw: Mapping[str, Any],
-    *,
-    pinned: AbstractSet[str] = frozenset(),
-    resolved: Mapping[str, Any] | None = None,
-) -> dict[Kind, dict[str, Any]]:
-    """Split a case mapping into one layer per model kind and the study's, by ``owner_of``.
-
-    The header and ``models:`` go to no layer, nor does a ``None`` leaf.
-
-    Parameters
-    ----------
-    pinned
-        Paths that stay with the study whichever model owns them; a leaf that holds one, such as
-        a list holding an entry's field, stays whole.
-    resolved
-        The case with its expressions resolved, whose value at a pinned leaf the owning model
-        takes, so that the models form a case alone.
-    """
-    kinds: tuple[Kind, ...] = (*MODEL_KINDS, "study")
-    layers: dict[Kind, dict[str, Any]] = {kind: {} for kind in kinds}
-    for path, value in leaves(raw):
-        if value is None or path.split(".", 1)[0] in METADATA_KEYS:
-            continue
-        owner = owner_of(path)
-        if not any(field == path or field.startswith(f"{path}.") for field in pinned):
-            _put(layers[owner], path, value)
-            continue
-        _put(layers["study"], path, value)
-        number = _value_in(resolved, path) if resolved is not None else None
-        if owner != "study" and number is not None:
-            _put(layers[owner], path, number)
-    return layers
-
-
-def _leaves(mapping: Mapping[str, Any], path: str) -> Iterator[str]:
-    return (here for here, _ in _flat(mapping, path))
-
-
-@cache
-def _blocks() -> frozenset[str]:
-    return frozenset(block_paths())
-
-
-def _merge(base: Mapping[str, Any], over: Mapping[str, Any], path: str) -> dict[str, Any]:
-    blocks = _blocks()
-    merged = dict(base)
-    for key, value in over.items():
-        here = f"{path}.{key}" if path else str(key)
-        current = merged.get(key)
-        if isinstance(current, Mapping) and isinstance(value, Mapping) and here in blocks:
-            merged[key] = _merge(current, value, here)
-        else:
-            merged[key] = value
-    return merged
-
-
-def merge_layers(layers: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Merge case layers in order, each over the ones before it, as a study merges its models.
-
-    A block merges key by key; a list or a free mapping replaces whole.
-    """
-    merged: dict[str, Any] = {}
-    for layer in layers:
-        merged = _merge(merged, layer, "")
-    return merged
-
-
-def _merge_all(models: list[Mapping[str, Any]], study: Mapping[str, Any]) -> dict[str, Any]:
-    return merge_layers([*models, study])
-
-
-def _prune(mapping: Mapping[str, Any], path: str, named: frozenset[str]) -> dict[str, Any]:
-    blocks = _blocks()
-    kept: dict[str, Any] = {}
-    for key, value in mapping.items():
-        here = f"{path}.{key}" if path else str(key)
-        if isinstance(value, Mapping) and here in blocks:
-            inner = _prune(value, here, named)
-            # A named model's block the pruning emptied is the model's alone; left as `{}` it
-            # would build a block the model never holds, such as an `inputs.pqr` naming no file.
-            if inner or owner_of(here) not in named:
-                kept[key] = inner
-        elif owner_of(here) not in named:
-            kept[key] = value
-    return kept
-
-
-_PROBLEM = re.compile(r"^  ([^\s:]+): ")
-
-
-def _located(
-    error: CaseValidationError,
-    sources: list[tuple[str, Mapping[str, Any]]],
-    context: str | None,
-) -> CaseValidationError:
-    lines: list[str] = []
-    for line in error.message.splitlines():
-        match = _PROBLEM.match(line)
-        origin = _origin(match.group(1), sources) if match else None
-        lines.append(f"{line} [from {origin}]" if origin else line)
-    if context is not None:
-        lines.insert(min(len(lines), 1), f"  ({context})")
-    return CaseValidationError(
-        "\n".join(lines),
-        error.errors,
-        case_paths=error.case_paths,
-        file=error.file,
-        rule=error.rule,
-    )
-
-
-def _origin(dotted: str, sources: list[tuple[str, Mapping[str, Any]]]) -> str | None:
-    best: tuple[int, str] | None = None
-    for label, mapping in sources:
-        depth = _depth(mapping, dotted.split("."))
-        if depth and (best is None or depth > best[0]):
-            best = (depth, label)
-    return best[1] if best else None
-
-
-def _depth(mapping: object, parts: list[str]) -> int:
-    cursor: Any = mapping
-    for depth, part in enumerate(parts):
-        if isinstance(cursor, Mapping) and part in cursor:
-            cursor = cursor[part]
-        elif isinstance(cursor, list) and part.isdigit() and int(part) < len(cursor):
-            cursor = cursor[int(part)]
-        else:
-            return depth
-    return len(parts)
-
-
-def _dump(document: CaseDocument) -> dict[str, Any]:
-    return document.model_dump(by_alias=True, mode="json")
-
-
-def differences(
-    document: CaseDocument, view: CaseDocument, kinds: frozenset[str]
-) -> dict[str, Override]:
-    """Return ``{path: (view value, document value)}`` for each differing leaf of a named model."""
-    found: dict[str, Override] = {}
-    _compare(_dump(view), _dump(document), "", kinds, found)
-    return found
-
-
-def _compare(
-    first: FieldValue,
-    second: FieldValue,
-    path: str,
-    named: frozenset[str],
-    found: dict[str, Override],
-) -> None:
-    blocks = _blocks()
-    is_block = path == "" or path in blocks
-    mixed = owner_of(path) == "study" if path else True
-    both = isinstance(first, dict) and isinstance(second, dict)
-    one = isinstance(first, dict) or isinstance(second, dict)
-    if is_block and (both or (one and mixed and (first is None or second is None))):
-        left = first if isinstance(first, dict) else {}
-        right = second if isinstance(second, dict) else {}
-        for key in (*right, *(key for key in left if key not in right)):
-            _compare(
-                left.get(key),
-                right.get(key),
-                f"{path}.{key}" if path else str(key),
-                named,
-                found,
-            )
-        return
-    if first == second or owner_of(path) not in named:
-        return
-    if first is None and _is_default(path, second):
-        return
-    found[path] = (first, second)
-
-
-def _is_default(path: str, value: FieldValue) -> bool:
-    try:
-        has_default, default = schema_default(path)
-    except UnknownCasePathError:
-        return False
-    return has_default and default == value
-
-
 def study_layer(document: CaseDocument, record: ModelRecord) -> dict[str, Any]:
     """Return the study as a mapping: its own keys, expressions, overrides and model paths."""
     layer: dict[str, Any] = {}
@@ -1263,21 +759,3 @@ def study_layer(document: CaseDocument, record: ModelRecord) -> dict[str, Any]:
         _put(layer, path, study)
     layer["models"] = record.paths
     return layer
-
-
-def _flat(mapping: Mapping[str, Any], path: str = "") -> Iterator[tuple[str, Any]]:
-    blocks = _blocks()
-    for key, item in mapping.items():
-        here = f"{path}.{key}" if path else str(key)
-        if isinstance(item, Mapping) and here in blocks:
-            yield from _flat(item, here)
-        else:
-            yield here, item
-
-
-def _put(layer: dict[str, Any], path: str, value: FieldValue) -> None:
-    *parents, last = path.split(".")
-    cursor = layer
-    for part in parents:
-        cursor = cursor.setdefault(part, {})
-    cursor[last] = value
