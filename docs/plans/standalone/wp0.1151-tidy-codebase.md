@@ -651,7 +651,11 @@ Part 8, the other screens and the records:
   > `tests/tier1/gui/` and `tests/tier1/architecture/` passed on the joined tree (1,155 tests in 192 s, with the size list's own test
   > after its edit), and so did the nine browser files (42 tests in 121 s). No conflict arose between the lanes, and no test reads
   > one of the ten modules as a file.
-- [ ] 43. REV-263, REV-267, REV-272 and REV-273, whose named packages have all merged: each read against the code, and closed or its remainder named with an owner. Done when the code and review say so. **Executor:** main
+- [x] 43. REV-263, REV-267, REV-272 and REV-273, whose named packages have all merged: each read against the code, and closed or its remainder named with an owner. Done when the code and review say so. **Executor:** main
+  > **Outcome — all four are fixed, and one has a remainder.** REV-263 and REV-273 had been built in full, and REV-272 waited only
+  > for phases that have closed. Of REV-267's points on the screens that WP8.13 removed, two still show in the rebuilt workbench: a
+  > shown number drops its trailing zeros, and the glossary's *Switch* explains a changed setting. They are REV-0.1151-7, owned by
+  > the package for the screen items (RUL-p1150-18). That owner is the session's choice.
 - [ ] 44. `changelog.d/wp0.1151.md`, which names the server's entry `python -m nanopnp.gui.web.server` as moved to `python -m nanopnp.gui.workbench.server` and `nanopnp.gui.workbench.jobs` as gone; `CONTRIBUTING.md` on the new checks and `src/nanopnp_dev/`, `.claude/rules/python.md` on the size limit and how a module is split, the holds lines of RUL-0.1151-1 to RUL-0.1151-6, and this plan's Outcome (D9). Done when `uv run just docs` and the land's push gate pass. **Executor:** main
 
 ### Verification
@@ -686,6 +690,7 @@ Part 8, the other screens and the records:
 | The explainers' three modules leaving the installed library | Phase 16 (RUL-0.1151-3) |
 | mrcfile's deprecated setting, and a bound on NumPy | REV-0.1151-1, to the next update of a dependency |
 | One zone for the times that Study and Analysis show | REV-0.1151-2, to the package for the screen items (RUL-p1150-18) |
+| Trailing zeros of a shown number, and the glossary's *Switch*, which item 43 found left of REV-267 | REV-0.1151-7, to the same package |
 | Names that only tests use | None is to go: they check physics, numerics or a guard |
 | The development records apart from the source | Its own package (RUL-p1150-19; REV-p1132-1) |
 | mypy over the tests and scripts, and an import linter in `modularity.py`'s place | Not planned: import-linter reports a part of what VER-61 does ([the note](../../../knowledge/07-software-stack/25-complexity-and-import-contract-tools.md)) |
