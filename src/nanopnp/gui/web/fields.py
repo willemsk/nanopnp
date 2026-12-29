@@ -14,7 +14,7 @@ from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io.case_paths import SEQUENCE_INDEX, case_fields
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
 
 __all__ = [
     "FIELDS",
@@ -29,6 +29,7 @@ __all__ = [
     "output_label",
     "plain",
     "uncited",
+    "value_in",
 ]
 
 UNITS = {
@@ -313,10 +314,12 @@ def _in_units(text: str, look: Look) -> str:
         own = keeps_unit(found["path"]) or found["path"].startswith("variables.")
         if named is None or si_unit(named.symbol) is None or own:
             return found[0]
-        return f"{found['path']} is {look.text(float(found['value']), named.symbol)}"
+        return f"{found['path']} is {look.text(float(found['value']), named.symbol, exact=True)}"
 
     text = _VALUE_AT.sub(at, text)
-    text = _WITH_UNIT.sub(lambda found: look.text(float(found["value"]), found["unit"]), text)
+    text = _WITH_UNIT.sub(
+        lambda found: look.text(float(found["value"]), found["unit"], exact=True), text
+    )
     return _IN_UNIT.sub(lambda found: f"in {look.unit(found['unit'])[0]}", text)
 
 
@@ -410,3 +413,13 @@ def plain(text: str, look: Look, paths: Collection[str] = ()) -> str:
     of the message's refusal, as :func:`labelled` takes them.
     """
     return _typeset_unquoted(labelled(uncited(text, look, paths), paths))
+
+
+def value_in(body: object, path: str) -> object:
+    """Return the value that a file's mappings hold at a case path, None where they hold none."""
+    cursor = body
+    for part in path.split("."):
+        if not isinstance(cursor, dict) or part not in cursor:
+            return None
+        cursor = cursor[part]
+    return cursor

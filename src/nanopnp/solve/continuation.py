@@ -748,40 +748,40 @@ def default_ladder(  # noqa: C901, PLR0913
         return charges
 
     if surface_charge_C_m2 != 0.0 or fixed_charge_C_m3 != 0.0 or fixed_charge_field is not None:
-        for fraction in ramp_schedule(charge_steps):
-            rungs.append(
-                Rung(
-                    name=f"4-ramp-charge-{fraction:.2f}",
-                    stage=4,
-                    model=reference,
-                    mesh=mesh,
-                    boundaries=boundaries,
-                    measures=measures,
-                    solve_kwargs={
-                        "potential_values": zero_bias,
-                        **_charges(fraction),
-                        **_dielectric(),
-                    },
-                )
-            )
-
-    # -- stage 5: ramp the bias -------------------------------------------
-    for bias in bias_schedule(bias_V):
-        rungs.append(
+        rungs.extend(
             Rung(
-                name=f"5-ramp-bias-{bias * 1e3:+.0f}mV",
-                stage=5,
+                name=f"4-ramp-charge-{fraction:.2f}",
+                stage=4,
                 model=reference,
                 mesh=mesh,
                 boundaries=boundaries,
                 measures=measures,
                 solve_kwargs={
-                    "potential_values": _potential(bias),
-                    **_charges(),
+                    "potential_values": zero_bias,
+                    **_charges(fraction),
                     **_dielectric(),
                 },
             )
+            for fraction in ramp_schedule(charge_steps)
         )
+
+    # -- stage 5: ramp the bias -------------------------------------------
+    rungs.extend(
+        Rung(
+            name=f"5-ramp-bias-{bias * 1e3:+.0f}mV",
+            stage=5,
+            model=reference,
+            mesh=mesh,
+            boundaries=boundaries,
+            measures=measures,
+            solve_kwargs={
+                "potential_values": _potential(bias),
+                **_charges(),
+                **_dielectric(),
+            },
+        )
+        for bias in bias_schedule(bias_V)
+    )
 
     # The trans reservoir's salt, ramped geometrically on the classical model at the build salt,
     # the electrodes' term following it: a cold step to it would break the double layer.

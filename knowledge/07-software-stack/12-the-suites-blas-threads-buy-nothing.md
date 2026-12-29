@@ -86,7 +86,7 @@ What profiling the suite taught, each measured (WP33, 3 October 2026):
 A recorder of what each test touched was built and removed (§8.2.11 L2). What it taught stays true:
 
 - **A warm `functools` cache hides a dependency from every test but the first**, so a recording of
-  what a test touched must empty the caches first (`validation/modularity.py` caches its parse of
+  what a test touched must empty the caches first (`nanopnp_dev/modularity.py` caches its parse of
   every module).
 - **A throwaway index must keep the real index's mtime.** Git re-reads an entry as racy only when
   the file is no older than the index file, and under `core.checkStat=minimal` it compares only

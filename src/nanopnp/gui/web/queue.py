@@ -13,7 +13,7 @@ from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, InvalidValueError
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.run_model import RunModel
-    from nanopnp.gui.workbench.jobs import Job
+    from nanopnp.gui.web.jobs import Job
 
 __all__ = ["LOCK", "Cause", "Entry", "Line", "Queue", "Status", "cause_of"]
 

@@ -14,7 +14,7 @@ from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.io.models import HEADER_KEYS
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
 
 __all__ = ["Misread", "misread_at", "written_body"]
 

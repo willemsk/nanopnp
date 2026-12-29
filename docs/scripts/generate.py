@@ -13,7 +13,7 @@ Eight kinds of file, all derived:
 
 - **The model.** ``SPECIFICATION.md``, the ``specification/`` bundle and the ``knowledge/``
   bundle, copied verbatim, but that each folder's ``index.md`` gains a line for each file it does
-  not list yet (:func:`nanopnp.validation.okf.listing`). The model is documented by rendering
+  not list yet (:func:`nanopnp_dev.okf.listing`). The model is documented by rendering
   its normative records, never by restating their equations (``SPECIFICATION.md`` section 8.1):
   restated summaries of this model drift and get copied wrong.
 - **The workbench's design.** ``docs/design/workbench.md``, with its glossary's pointer replaced by
@@ -25,11 +25,11 @@ Eight kinds of file, all derived:
   ``changelog.d/`` not yet folded shown in place, as ``.github/scripts/fold_notes.py`` would fold
   them; and ``knowledge/log.md`` with the notes of ``knowledge/log.d/``, which are not copied.
 - **The references.** The case-file, field-document, command-line, exit-code, API and terms
-  pages, rendered from the live objects by :mod:`nanopnp.cli.reference`.
+  pages, rendered from the live objects by :mod:`nanopnp_dev.reference`.
 - **The case schema and bibliography.** ``reference/case.schema.json``, the case document's JSON
   Schema (VER-76), and ``reference/references.bib``, copied from ``bibliography/references.bib``.
 - **The modularity measurements.** The numbers the modularity report quotes, measured
-  on this tree by :func:`nanopnp.validation.modularity.render_measurements` (WP35 D1).
+  on this tree by :func:`nanopnp_dev.modularity.render_measurements` (WP35 D1).
 - **The architecture.** ``project/architecture.md``, each subpackage's modules, stages and
   import edges against section 5.1's module table, by ``docs/scripts/architecture.py``.
 - **The records' pages.** The two decisions pages, by ``.claude/scripts/decisions.py``, and the
@@ -61,7 +61,15 @@ from typing import Any
 
 from architecture import render as render_architecture
 
-from nanopnp.cli.reference import (
+from nanopnp.gui.web.glossary import MARKER, markdown_table
+from nanopnp.io.case_paths import case_json_schema
+from nanopnp.physics.steric import STERIC_MODELS
+from nanopnp.plot.style import PALETTES
+from nanopnp.post.outputs import OUTPUTS
+from nanopnp_dev.ledger import read_ledger
+from nanopnp_dev.modularity import render_measurements
+from nanopnp_dev.okf import complete_index, listed_folders, site_navigation
+from nanopnp_dev.reference import (
     render_api_reference,
     render_case_reference,
     render_cli_reference,
@@ -69,14 +77,6 @@ from nanopnp.cli.reference import (
     render_field_reference,
     render_terms_reference,
 )
-from nanopnp.gui.web.glossary import MARKER, markdown_table
-from nanopnp.io.case_paths import case_json_schema
-from nanopnp.physics.steric import STERIC_MODELS
-from nanopnp.plot.style import PALETTES
-from nanopnp.post.outputs import OUTPUTS
-from nanopnp.validation.ledger import read_ledger
-from nanopnp.validation.modularity import render_measurements
-from nanopnp.validation.okf import complete_index, listed_folders, site_navigation
 
 logger = logging.getLogger("generate")
 

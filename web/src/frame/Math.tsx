@@ -75,7 +75,7 @@ export async function typeset(latex: string, display = false): Promise<HTMLEleme
 }
 
 /** Whether a sentence holds mathematics: a pair of `$` signs. */
-export const hasMath = (text: string): boolean => text.split("$").length > 2;
+const hasMath = (text: string): boolean => text.split("$").length > 2;
 
 // One formula, set into its own element, which React leaves to KaTeX.
 function Formula({ latex }: { latex: string }) {

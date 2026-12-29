@@ -17,7 +17,6 @@ from nanopnp.gui.web import builds
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.web.study import StudyModel, listed_runs
 from nanopnp.gui.workbench import app
 from nanopnp.gui.workbench import history as history_module
@@ -25,6 +24,8 @@ from nanopnp.gui.workbench.frame import FrameSide, look
 from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step, value_changed
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import Workbench, boot
+from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
@@ -46,7 +47,7 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.validation.charged_tube import write_charged_tube
-from tests.gui.gui_named import Named
+from tests.gui.gui_named import Named, held_by_parts
 from tests.gui.gui_server import fixture_project
 
 NAME = "charged-tube"
@@ -367,26 +368,6 @@ def test_ver111_a_a_creation_opened_then_undone_leaves_no_key_naming_the_item(
     assert "second" not in text
     assert bench.project.window.current is None
     assert "second" not in bench.project.items("physics")
-
-
-def test_ver111_a_an_earlier_releases_layout_key_neither_refuses_the_undo_nor_comes_back(
-    bench: Bench,
-) -> None:
-    # An earlier release wrote today's workbench's sizes under `layout`, a key this release's
-    # project file refuses: the undo writes the file again from its read keys.
-    path = bench.root / PROJECT_FILENAME
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    raw["layout"] = {}
-    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
-    bench.project.reload()
-    rename = lambda c: bench.frame.rename_model(  # noqa: E731
-        c, f"physics/{NAME}", "renamed", root=str(bench.root)
-    )
-    step = bench.written(rename)
-    assert step is not None
-    assert bench.undo() == step
-    assert bench.project.items("physics") == (NAME,)
-    assert "layout" not in yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def test_ver119_b_an_undone_rename_leaves_the_renames_noted_and_the_run_made_between_current(
@@ -892,6 +873,28 @@ def test_ver126_h_an_imported_case_shows_nothing_of_earlier_items_of_its_names(
     for kind in (*MODEL_KINDS, "study"):
         assert "other" in bench.project.items(kind)
         assert named.held(bench.root, kind, "other") == set(), kind
+
+
+def test_ver126_h_a_table_that_a_sides_part_holds_is_found_as_one_no_write_forgets(
+    bench: Bench,
+) -> None:
+    class Part:
+        __module__ = f"{AnalysisSide.__module__}.shown"
+
+        def __init__(self, **held: object) -> None:
+            vars(self).update(held)
+
+    class Slotted:
+        __module__ = Part.__module__
+        __slots__ = ("named",)
+
+        def __init__(self) -> None:
+            self.named: dict[str, str] = {}
+
+    side = AnalysisSide(bench.opened)
+    assert held_by_parts(side) == set()
+    vars(side)["shown"] = Part(side=side, kept={}, lower=Part(seen=set()), more=(Slotted(),))
+    assert held_by_parts(side) == {"Part.kept", "Part.seen", "Slotted.named"}
 
 
 @pytest.mark.parametrize("kind", [*MODEL_KINDS, "study"])

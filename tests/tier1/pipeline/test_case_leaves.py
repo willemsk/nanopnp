@@ -310,9 +310,9 @@ def test_ver71_no_solve_leaf_is_accepted_and_inert(model: str, meshes: dict[str,
 def test_ver71_the_unread_leaves_are_inert_and_the_rest_are_not(
     model: str, meshes: dict[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from nanopnp.pipeline import checks
+    from nanopnp.pipeline.checks import blocks
 
-    monkeypatch.setattr(checks, "_check_unread", lambda document: None)
+    monkeypatch.setattr(blocks, "_check_unread", lambda document: None)
     reference = fingerprint(base(model, meshes))
     wrong = []
     for path, value, document in probes(model, meshes):
@@ -518,7 +518,7 @@ def test_ver71_the_ionic_strength_driver_of_a_one_one_salt_is_refused(
 
 def test_ver71_a_provenance_leaf_moves_no_solve_key(meshes: dict[str, Path]) -> None:
     from nanopnp.pipeline.case import loads_case, resolve
-    from nanopnp.validation.case_leaves import LEAVES
+    from nanopnp_dev.case_leaves import LEAVES
 
     assert LEAVES["name"].kind == "provenance"
     left = resolve(loads_case(yaml.safe_dump(base("epnp-ns", meshes))))
@@ -560,7 +560,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     from nanopnp.mesh.adapter import from_ngsolve, write_msh41
     from nanopnp.mesh.primitives import mesh_cylinder_pore
     from nanopnp.pipeline.case import loads_case, resolve
-    from nanopnp.validation.case_leaves import LEAVES
+    from nanopnp_dev.case_leaves import LEAVES
 
     def upstream_of(stage_name: str) -> set[str]:
         seen: set[str] = set()
@@ -993,13 +993,13 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
         | {"inputs.charge.form.axis_cutoff_nm"}
         | {f"inputs.eps_r.{k}" for k in ("path", "format", "groups")}
     )
-    assert covered == set(p for p, leaf in LEAVES.items() if leaf.kind == "stage")
+    assert covered == {p for p, leaf in LEAVES.items() if leaf.kind == "stage"}
 
 
 def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
     from nanopnp.core.stages import descriptions
     from nanopnp.io.case_paths import case_fields
-    from nanopnp.validation.case_leaves import KINDS, LEAVES
+    from nanopnp_dev.case_leaves import KINDS, LEAVES
 
     walked = {reference.path for reference in case_fields()}
     assert set(LEAVES) == walked
@@ -1053,7 +1053,7 @@ def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
 
 def test_ver71_a_leaf_added_to_the_schema_and_classified_nowhere_fails() -> None:
     from nanopnp.io.case_paths import case_fields
-    from nanopnp.validation.case_leaves import LEAVES, unclassified
+    from nanopnp_dev.case_leaves import LEAVES, unclassified
 
     walked = [reference.path for reference in case_fields()]
     assert unclassified(walked, LEAVES) == ((), ())

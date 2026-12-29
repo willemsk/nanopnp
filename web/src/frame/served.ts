@@ -8,9 +8,9 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { toolbox } from "../platform/tools";
 import type { Action, Field, Form, Note, Row, Section, Sending, Table, Tool } from "../workbench-api";
-import { onShownAgain, selectItem, takeEntry } from "./commands";
-import { refusalOf } from "./Form";
+import { refusalOf } from "./FormAction";
 import { onceReleased } from "./pointer";
+import { onShownAgain, selectItem, takeEntry } from "./selecting";
 import { store } from "./store";
 
 /** The topic a change of the significant figures, the number style or the units names, which every form hears. */
@@ -26,7 +26,7 @@ function present(raw: Raw, keep: readonly string[] = []): Raw {
 }
 
 /** A served form made drawable: each value, reset and action sent through the tool's `served.write`. */
-export function servedForm(raw: unknown, tool: Tool, item: string | null, written: () => void): Form {
+function servedForm(raw: unknown, tool: Tool, item: string | null, written: () => void): Form {
   const served = tool.served;
   if (!served) throw new Error(`the tool ${tool.id} is not served`);
   const owner = toolbox.owner(tool.id) ?? tool.id.split(":")[0];

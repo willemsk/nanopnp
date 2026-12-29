@@ -6,8 +6,8 @@ import { type DragEvent, useEffect, useRef, useState } from "react";
 import { Button, Input, Label, ProgressBar, TextField } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
-import { selectItem } from "./commands";
-import { refusalOf } from "./Form";
+import { refusalOf } from "./FormAction";
+import { selectItem } from "./selecting";
 import { type FirstWork, store, useFrame } from "./store";
 
 const WRITE = "first-study";

@@ -176,7 +176,7 @@
       {
        "id": "wall",
        "label": "Wall, the protein's surface",
-       "lines": ["0.25 nm, auto"],
+       "lines": ["0.2500 nm, auto"],
        "fields": [
         {"id": "numerics.mesh.wall_h_nm", "label": "Size, wall", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": "auto", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: a fifth of the Debye length, at most 0.05 nm, × the size scale.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -403,7 +403,7 @@
       {
        "id": "element-1020",
        "label": "Element 1020",
-       "lines": ["SICN 0.7246, gamma 0.6342", "At r = 11.3 nm, z = −0.009483 nm"],
+       "lines": ["SICN 0.7246, gamma 0.6342", "At r = 11.30 nm, z = −0.009483 nm"],
        "fields": [],
        "pressed": false,
        "actions": [
@@ -629,7 +629,15 @@
        "actions": [],
        "group": null
       },
-      {"id": "10", "label": "quality, floor", "lines": ["0.3"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "10",
+       "label": "quality, floor",
+       "lines": ["0.3000"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
       {"id": "11", "label": "quality, inverted", "lines": ["0"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "12",
@@ -643,7 +651,7 @@
       {
        "id": "13",
        "label": "quality, mean sicn",
-       "lines": ["0.962"],
+       "lines": ["0.9620"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -697,7 +705,7 @@
       {
        "id": "19",
        "label": "sizing, gate, wall max bound",
-       "lines": ["2"],
+       "lines": ["2.000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -706,13 +714,21 @@
       {
        "id": "20",
        "label": "sizing, gate, wall mean bound",
-       "lines": ["1.15"],
+       "lines": ["1.150"],
        "fields": [],
        "pressed": null,
        "actions": [],
        "group": null
       },
-      {"id": "21", "label": "sizing, grading", "lines": ["0.2"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "21",
+       "label": "sizing, grading",
+       "lines": ["0.2000"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
       {
        "id": "22",
        "label": "sizing, num30 ratio",
@@ -735,7 +751,7 @@
       {
        "id": "25",
        "label": "sizing, table, arc",
-       "lines": ["25 nm"],
+       "lines": ["25.00 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -744,7 +760,7 @@
       {
        "id": "26",
        "label": "sizing, table, axis in pore",
-       "lines": ["375 pm"],
+       "lines": ["375.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -753,7 +769,7 @@
       {
        "id": "27",
        "label": "sizing, table, electrolyte",
-       "lines": ["14 nm"],
+       "lines": ["14.00 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -762,7 +778,7 @@
       {
        "id": "28",
        "label": "sizing, table, global",
-       "lines": ["50 nm"],
+       "lines": ["50.00 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -771,7 +787,7 @@
       {
        "id": "29",
        "label": "sizing, table, protein",
-       "lines": ["500 pm"],
+       "lines": ["500.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -789,7 +805,7 @@
       {
        "id": "31",
        "label": "sizing, wall, size scale",
-       "lines": ["5"],
+       "lines": ["5.000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -807,7 +823,7 @@
       {
        "id": "33",
        "label": "sizing, wall, wall h",
-       "lines": ["250 pm"],
+       "lines": ["250.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -861,7 +877,7 @@
       {
        "id": "39",
        "label": "sizing, wall statistics, target",
-       "lines": ["250 pm"],
+       "lines": ["250.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],

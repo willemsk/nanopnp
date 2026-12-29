@@ -13,11 +13,10 @@ from pathlib import Path
 from typing import Any, Concatenate, Protocol
 
 import yaml
-from pydantic import ValidationError
 
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
-from nanopnp.io.case import CaseValidationError, said
+from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.project import (
     FOLDERS,
@@ -330,7 +329,7 @@ class ProjectFolder:
             raise ProjectError(f"{name!r} is not an item name. {NAME_HINT}")
         if name in self.file.names(kind) or self.path(kind, name).exists():
             if noun is None:
-                noun = kind if kind in ("study", "comparison") else f"{kind} model"
+                noun = kind if kind == "study" else f"{kind} model"
             raise ProjectError(
                 f"The project already holds a {noun} named {name}. Choose another name."
             )
@@ -359,8 +358,7 @@ def create_folder(root: Path, name: str) -> ProjectFolder:
     existed = root.is_dir()
     try:
         root.mkdir(parents=True, exist_ok=True)
-        # Comparisons are kept in the results file; a new project has no folder for them.
-        for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
+        for sub in (*FOLDERS.values(), INPUTS_FOLDER):
             (root / sub).mkdir(parents=True, exist_ok=True)
         file = ProjectFile(name=name, identity=new_identity())
         write_project(root, file)
@@ -437,15 +435,6 @@ def _changing[S: _Part, **P, R](
 
 def _dumped(file: ProjectFile) -> dict[str, Any]:
     return file.model_dump(by_alias=True, mode="json")
-
-
-def _first_error(error: Exception) -> str:
-    if isinstance(error, ValidationError):
-        first = error.errors()[0]
-        where = ".".join(str(part) for part in first["loc"])
-        message = said(first)
-        return f"{where}: {message}" if where else message
-    return str(error)
 
 
 def _json_object(path: Path) -> dict[str, Any]:

@@ -35,12 +35,13 @@ from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import held_edits
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import ROUND_NM
-from nanopnp.gui.web.states import Workbench
 from nanopnp.gui.workbench.held import move_model
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
-from nanopnp.gui.workbench.suites import meso as meso_suite
+from nanopnp.gui.workbench.states import Workbench
 from nanopnp.gui.workbench.suites.meso import LOOK, ONE_RUN, TOPIC, MesoSide
+from nanopnp.gui.workbench.suites.meso.read import _Held
+from nanopnp.gui.workbench.suites.meso.words import _case_text, _float
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.plot.data import CLIP_PERCENTILE, reduced_map
 from tests import REPOSITORY
@@ -86,14 +87,14 @@ class Edited:
         return state.vertices
 
     def held(self) -> tuple[int | None, tuple[int, ...]]:
-        found = self.meso.held(self.meso.model(self.bench.context(), PORE))
+        found = self.meso._read.held(self.meso.model(self.bench.context(), PORE))
         return found.chosen, found.selected
 
     def select(self, **values: object) -> None:
-        self.meso.select(self.bench.context(), self.root, PORE, **values)  # type: ignore[arg-type]
+        self.meso._editing.select(self.bench.context(), self.root, PORE, **values)  # type: ignore[arg-type]
 
     def marks(self) -> dict[str, Any]:
-        found = self.meso.marks(self.bench.context(), PORE)
+        found = self.meso._shown.marks(self.bench.context(), PORE)
         assert isinstance(found, dict)
         return found
 
@@ -105,7 +106,7 @@ class Edited:
 def edited(pore_bench: Bench) -> Edited:
     meso = _meso(pore_bench)
     root = str(pore_bench.root)
-    meso.shown(pore_bench.context(), root, f"continuum/{PORE}", "meso:outline")
+    meso._writes.shown(pore_bench.context(), root, f"continuum/{PORE}", "meso:outline")
     pore_bench.written(
         lambda c: meso.set(c, root, f"continuum/{PORE}", "meso:outline", action="edit")
     )
@@ -175,7 +176,7 @@ def test_ver117_f_the_marks_draw_the_selection_the_server_holds(edited: Edited) 
 
 def _press(edited: Edited, tool: str) -> Any:  # noqa: ANN401 - a write of the server
     if tool == "shift":
-        return lambda c: edited.meso.shift(c, edited.root, PORE, 0.05, -0.05)
+        return lambda c: edited.meso._editing.shift(c, edited.root, PORE, 0.05, -0.05)
     return lambda c: edited.meso.tool(c, edited.root, PORE, tool)
 
 
@@ -283,7 +284,7 @@ def test_ver117_f_snap_is_held_at_an_isolevel_above_the_maps_largest(edited: Edi
 
 
 def _paste(edited: Edited, text: str) -> Any:  # noqa: ANN401 - a write of the server
-    return lambda c: edited.meso.paste(c, edited.root, PORE, text)
+    return lambda c: edited.meso._editing.paste(c, edited.root, PORE, text)
 
 
 def test_ver117_g_pasted_rows_replace_the_selected_run(edited: Edited) -> None:
@@ -321,7 +322,7 @@ def test_ver117_g_a_run_across_the_first_vertex_is_replaced_whole(edited: Edited
 def test_ver117_g_two_runs_selected_hold_paste_vertices(edited: Edited) -> None:
     # A box across the loop twice selects two runs; the selection is held here directly.
     count = len(edited.loop())
-    held = edited.meso.held(edited.meso.model(edited.bench.context(), PORE))
+    held = edited.meso._read.held(edited.meso.model(edited.bench.context(), PORE))
     held.choose(2, [index for index in range(count) if index not in (3, 6)])
     assert edited.tools()["paste"] == ONE_RUN
 
@@ -329,12 +330,14 @@ def test_ver117_g_two_runs_selected_hold_paste_vertices(edited: Edited) -> None:
 def test_ver117_g_a_bad_line_leaves_the_loop(edited: Edited) -> None:
     loop = edited.loop()
     with pytest.raises(InvalidValueError, match="Line 2"):
-        edited.meso.paste(Context(project=edited.bench.project), edited.root, PORE, "1,2\n3\n")
+        edited.meso._editing.paste(
+            Context(project=edited.bench.project), edited.root, PORE, "1,2\n3\n"
+        )
     assert edited.loop() == loop
 
 
 def _vertices(edited: Edited) -> dict[str, Any]:
-    found = edited.meso.vertices(edited.bench.context(), PORE)
+    found = edited.meso._shown.vertices(edited.bench.context(), PORE)
     assert isinstance(found, dict)
     return found
 
@@ -354,9 +357,9 @@ def test_ver126_j_with_outline_shown_a_button_leads_to_outline(pore_bench: Bench
     root, item = str(pore_bench.root), f"continuum/{PORE}"
 
     def offered(tool: str) -> list[str | None]:
-        meso.shown(pore_bench.context(), root, item, f"meso:{tool}")
+        meso._writes.shown(pore_bench.context(), root, item, f"meso:{tool}")
         found = []
-        for read in (meso.residues, meso.vertices):
+        for read in (meso._shown.residues, meso._shown.vertices):
             table = read(pore_bench.context(), PORE)
             assert isinstance(table, dict)
             found.append(None if table["next"] is None else table["next"]["label"])
@@ -364,7 +367,10 @@ def test_ver126_j_with_outline_shown_a_button_leads_to_outline(pore_bench: Bench
 
     assert offered("density")[1] == "Go to Outline"
     assert offered("outline") == [None, None]
-    notes = [read(pore_bench.context(), PORE)["notes"] for read in (meso.residues, meso.vertices)]
+    notes = [
+        read(pore_bench.context(), PORE)["notes"]
+        for read in (meso._shown.residues, meso._shown.vertices)
+    ]
     assert notes == [
         ["Edit the outline to list the residues the edit moves across it."],
         ["Press Edit outline to list the vertices of the outline."],
@@ -384,13 +390,13 @@ def test_ver126_j_the_button_of_an_unbuilt_picture_names_the_tool_that_is_shown(
     project = Project.create(tmp_path / "project")
     name = project.first_study(REPOSITORY / "data" / "structures" / "clya-2wcd.pdb.gz")
     meso, context = MesoSide(Opened(Workbench("", project=project))), Context(project=project)
-    meso.shown(context, str(project.root), f"continuum/{name}", f"meso:{tool}")
+    meso._writes.shown(context, str(project.root), f"continuum/{name}", f"meso:{tool}")
     scene = meso.scene(context, name)
-    table = meso.residues(context, name)
+    table = meso._shown.residues(context, name)
     assert isinstance(scene, dict)
     assert isinstance(table, dict)
     assert scene["empty"].startswith(f"The molecule is not built yet: build the {tool}")
-    drawn = meso.map(context, name)
+    drawn = meso._shown.map(context, name)
     assert isinstance(drawn, Arrays)
     assert drawn.head["notes"]
     for step in (scene["next"], table["next"], drawn.head["next"]):
@@ -414,9 +420,11 @@ def test_ver117_g_the_vertices_tables_copy_reads_back_as_the_loop(edited: Edited
 def test_ver117_g_a_typed_cell_of_vertices_moves_its_vertex_in_r_alone(edited: Edited) -> None:
     loop = edited.loop()
     context = edited.bench.context()
-    edited.bench.written(lambda c: edited.meso.edit_vertex(c, edited.root, PORE, "3", "r", "3.25"))
+    edited.bench.written(
+        lambda c: edited.meso._editing.edit_vertex(c, edited.root, PORE, "3", "r", "3.25")
+    )
     assert edited.loop() == (*loop[:3], (3.25, loop[3][1]), *loop[4:])
-    assert edited.meso.held(edited.meso.model(context, PORE)).chosen == 3
+    assert edited.meso._read.held(edited.meso.model(context, PORE)).chosen == 3
 
 
 # -- (h) Charge map's probe ----------------------------------------------------------------------
@@ -426,7 +434,7 @@ def test_ver117_g_a_typed_cell_of_vertices_moves_its_vertex_in_r_alone(edited: E
 def charged(pore_bench: Bench) -> Edited:
     meso = _meso(pore_bench)
     root = str(pore_bench.root)
-    meso.shown(pore_bench.context(), root, f"continuum/{PORE}", "meso:charge")
+    meso._writes.shown(pore_bench.context(), root, f"continuum/{PORE}", "meso:charge")
     return Edited(pore_bench, meso, root)
 
 
@@ -440,7 +448,7 @@ def _charged_point(edited: Edited) -> tuple[float, float]:
 
 
 def _probe(edited: Edited, point: tuple[float, float]) -> None:
-    edited.meso.probe(edited.bench.context(), edited.root, PORE, *point)
+    edited.meso._writes.probe(edited.bench.context(), edited.root, PORE, *point)
 
 
 def test_ver117_h_the_charge_probe_mark_holds_the_point_as_placed(charged: Edited) -> None:
@@ -470,7 +478,7 @@ def test_ver117_h_the_charge_probe_text_says_its_density(charged: Edited) -> Non
 
 
 def _residues(edited: Edited) -> dict[str, Any]:
-    found = edited.meso.residues(edited.bench.context(), PORE)
+    found = edited.meso._shown.residues(edited.bench.context(), PORE)
     assert isinstance(found, dict)
     return found
 
@@ -520,7 +528,7 @@ def test_ver117_h_clear_probe_returns_every_charged_residue(charged: Edited) -> 
 
 
 def _map(edited: Edited) -> tuple[dict[str, Any], dict[str, Any]]:
-    found = edited.meso.map(edited.bench.context(), PORE)
+    found = edited.meso._shown.map(edited.bench.context(), PORE)
     return found.head, found.arrays
 
 
@@ -579,7 +587,7 @@ def _field(sections: list[dict[str, Any]], identifier: str) -> dict[str, Any]:
 def test_ver117_h_densitys_probe_at_negative_x_stays_where_placed(pore_bench: Bench) -> None:
     meso = _meso(pore_bench)
     edited = Edited(pore_bench, meso, str(pore_bench.root))
-    meso.probe(pore_bench.context(), edited.root, PORE, -3.0, 1.0)
+    meso._writes.probe(pore_bench.context(), edited.root, PORE, -3.0, 1.0)
     (mark,) = edited.marks()["probes"]
     assert (mark["r_nm"], mark["z_nm"]) == (-3.0, 1.0)
 
@@ -589,9 +597,9 @@ def test_ver117_h_densitys_probe_at_negative_x_lists_the_residues_of_x(
 ) -> None:
     meso = _meso(pore_bench)
     edited = Edited(pore_bench, meso, str(pore_bench.root))
-    meso.probe(pore_bench.context(), edited.root, PORE, 3.0, 1.0)
+    meso._writes.probe(pore_bench.context(), edited.root, PORE, 3.0, 1.0)
     mirrored = _residues(edited)["rows"]
-    meso.probe(pore_bench.context(), edited.root, PORE, -3.0, 1.0)
+    meso._writes.probe(pore_bench.context(), edited.root, PORE, -3.0, 1.0)
     assert _residues(edited)["rows"] == mirrored
 
 
@@ -624,7 +632,9 @@ def test_ver117_j_the_conservation_table_is_labelled_conservation_checks(charged
 
 def test_ver117_j_the_built_outline_is_keyed_outline(pore_bench: Bench) -> None:
     meso = _meso(pore_bench)
-    meso.shown(pore_bench.context(), str(pore_bench.root), f"continuum/{PORE}", "meso:outline")
+    meso._writes.shown(
+        pore_bench.context(), str(pore_bench.root), f"continuum/{PORE}", "meso:outline"
+    )
     head, _ = _map(Edited(pore_bench, meso, str(pore_bench.root)))
     (layer,) = [layer for layer in head["layers"] if layer["id"] == "contour"]
     assert layer["title"] == "Outline"
@@ -648,8 +658,8 @@ def test_ver117_j_a_supplied_outline_says_density_and_outline_do_not_run(edited:
 # -- VER-107: what each tool's views and forms hold ----------------------------------------------
 
 
-def _text(edited: Edited, value: float | None, unit: str = "") -> str:
-    return edited.bench.context().look.text(value, unit)
+def _text(edited: Edited, value: float | None, unit: str = "", *, exact: bool = False) -> str:
+    return edited.bench.context().look.text(value, unit, exact=exact)
 
 
 def _model(edited: Edited) -> MesoModel:
@@ -657,7 +667,9 @@ def _model(edited: Edited) -> MesoModel:
 
 
 def _shown(edited: Edited, tool: str) -> None:
-    edited.meso.shown(edited.bench.context(), edited.root, f"continuum/{PORE}", f"meso:{tool}")
+    edited.meso._writes.shown(
+        edited.bench.context(), edited.root, f"continuum/{PORE}", f"meso:{tool}"
+    )
 
 
 def _set(edited: Edited, tool: str, **values: object) -> None:
@@ -779,7 +791,7 @@ def test_ver107_d_one_subunit_draws_the_first_chain_and_cuts_the_overlay_to_its_
 ) -> None:
     context = charged.bench.context()
     ring = _structure_part(charged)
-    charged.meso.switch(context, charged.root, PORE, "subunit", True)
+    charged.meso._writes.switch(context, charged.root, PORE, "subunit", True)
     switches = _scene(charged)["switches"]
     alone = _structure_part(charged)
     _set(charged, "charge", action="overlay:full")
@@ -790,7 +802,7 @@ def test_ver107_d_one_subunit_draws_the_first_chain_and_cuts_the_overlay_to_its_
         for note in section["notes"]
         if note["id"] == "wedge"
     ]
-    charged.meso.switch(context, charged.root, PORE, "subunit", False)
+    charged.meso._writes.switch(context, charged.root, PORE, "subunit", False)
     again = _structure_part(charged)
 
     centre, count = _chain_centre(_model(charged))
@@ -836,7 +848,7 @@ def test_ver107_e_densitys_probe_lists_its_five_nearest_and_a_row_picks_its_resi
     dense: Edited,
 ) -> None:
     context, model = dense.bench.context(), _model(dense)
-    dense.meso.probe(context, dense.root, PORE, 2.5, -0.15)
+    dense.meso._writes.probe(context, dense.root, PORE, 2.5, -0.15)
     atoms, residue_atoms = model.density_atoms(), model.residue_atoms()
     assert atoms is not None and residue_atoms is not None
     nearest = atoms.nearest(2.5, -0.15, 5)
@@ -847,7 +859,7 @@ def test_ver107_e_densitys_probe_lists_its_five_nearest_and_a_row_picks_its_resi
         [f"{key} {residue_atoms.name(key)}".strip(), _text(dense, widths)]
         for key, widths in nearest
     ]
-    dense.meso.pick(context, dense.root, PORE, nearest[1][0])
+    dense.meso._writes.pick(context, dense.root, PORE, nearest[1][0])
     group = web_meso.group(model, "density", nearest[1][0])
     assert group is not None
     _picks(dense, group, residue_atoms.markers(group[0]))
@@ -867,7 +879,7 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_a_pick_marks_its_atom
     ]
     # A click on another chain's copy picks the residue's group.
     chain_b = f"B:{listed[2][0].split(':')[1]}"
-    assert charged.meso.pick(context, charged.root, PORE, chain_b) == listed[2][0]
+    assert charged.meso._writes.pick(context, charged.root, PORE, chain_b) == listed[2][0]
     group = web_meso.group(_model(charged), "charge", chain_b)
     assert group is not None
     _picks(charged, group, charges.markers(listed[2][0]))
@@ -881,13 +893,13 @@ def test_ver107_f_a_charge_probe_picks_what_adds_most_there_until_unlinked(
     first, other = charges.residues()[0][0], charges.residues()[3][0]
     r_nm, z_nm, _ = charges.markers(first)[0]
     most = charges.group(charges.at(r_nm, z_nm)[0][0])
-    assert charged.meso.probe(context, charged.root, PORE, r_nm, z_nm) == most
+    assert charged.meso._writes.probe(context, charged.root, PORE, r_nm, z_nm) == most
     before = _scene(charged)["picked"]
     _set(charged, "charge", action="unlink")
     # Unlinked, the molecule takes no pick, and the map keeps its probe, which picks nothing.
     assert _scene(charged)["writes"].get("pick") is None
     r_nm, z_nm, _ = charges.markers(other)[0]
-    assert charged.meso.probe(context, charged.root, PORE, r_nm, z_nm) is None
+    assert charged.meso._writes.probe(context, charged.root, PORE, r_nm, z_nm) is None
     assert [(each["r_nm"], each["z_nm"]) for each in charged.marks()["probes"]] == [(r_nm, z_nm)]
     assert _scene(charged)["picked"] == before
     _set(charged, "charge", action="link")
@@ -937,7 +949,7 @@ def test_ver107_g_conservation_leads_the_form_and_says_each_leg_and_figure(
         (
             leg.name,
             [
-                f"{_text(charged, leg.value)} against {_text(charged, leg.tolerance)}: "
+                f"{_text(charged, leg.value)} against {_text(charged, leg.tolerance, exact=True)}: "
                 f"{leg.glyph} {leg.word}"
                 if leg.value is not None
                 else leg.word,
@@ -1097,7 +1109,7 @@ def test_ver107_i_a_vertex_typed_in_the_form_moves_and_one_inserted_stands_at_it
     edited: Edited,
 ) -> None:
     loop = edited.loop()
-    edited.meso.choose(edited.bench.context(), edited.root, PORE, 0)
+    edited.meso._editing.choose(edited.bench.context(), edited.root, PORE, 0)
     count = len(loop)
     assert _field(_pane(edited, "outline"), "vertex.r")["label"] == f"Vertex 1 of {count}, r"
     _set(edited, "outline", field="vertex.r", value="3.5")
@@ -1145,7 +1157,7 @@ def test_ver117_l_vertices_numbers_the_loops_rows_and_its_copy_pasted_puts_the_w
     assert found["columns"] == ["Vertex", "r (nm)", "z (nm)"]
     assert found["keys"] == [str(k) for k in range(count)]
     assert [row[0] for row in found["rows"]] == [str(k + 1) for k in range(count)]
-    edited.meso.edit_vertex(edited.bench.context(), edited.root, PORE, "0", "z", "-3")
+    edited.meso._editing.edit_vertex(edited.bench.context(), edited.root, PORE, "0", "z", "-3")
     edited.select()
     edited.bench.written(_paste(edited, copied))
     assert np.allclose(edited.loop(), start, rtol=0.0, atol=5e-7)
@@ -1166,7 +1178,7 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
     # out of the protein.
     start = edited.loop()
     last = len(start) - 1
-    edited.meso.choose(edited.bench.context(), edited.root, PORE, last)
+    edited.meso._editing.choose(edited.bench.context(), edited.root, PORE, last)
     _set(edited, "outline", field="vertex.r", value=str(AXIS_R_NM))
     loop = edited.loop()
     assert loop == (*start[:last], (AXIS_R_NM, start[last][1]))
@@ -1193,8 +1205,8 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
         written.write_text(case.dumps(), encoding="utf-8")
         store = str(edited.bench.root / STORE_FOLDER)
         answer = assess(AssessRequest(case=str(written), store=store, vertices=loop))
-    text = edited.bench.context().look.text
-    worded = [said(failure.refusal(), text) for failure in answer.failures]
+    look = edited.bench.context().look
+    worded = [said(failure.refusal(), look) for failure in answer.failures]
     count = len(worded)
     assert count >= 1
     assert all(each is not None for each in worded)
@@ -1269,7 +1281,7 @@ def test_ver107_l_a_blocked_outline_is_said_with_its_numbers_linked_to_its_value
     assert note["verdict"] is True
     assert note["title"] == "Nothing of the map reaches the isolevel"
     for name in ("isolevel", "largest"):
-        assert _text(dense, float(numbers[name])) in words, name
+        assert _text(dense, float(numbers[name]), exact=name == "isolevel") in words, name
     assert note["detail"] == [str(above).replace(f"{dense.root}/", "")]
     assert ISOLEVEL in [each["field"] for each in note["actions"]]
 
@@ -1279,7 +1291,7 @@ def test_ver107_l_a_blocked_outline_is_said_with_its_numbers_linked_to_its_value
     assert inside.criterion == "radius profile"
     assert note["title"] == "The outline cuts into the atoms"
     for name in ("inside_nm", "probe_nm", "h_c_nm", "r_nm", "z_nm"):
-        assert _text(dense, float(numbers[name]), "nm") in words, name
+        assert _text(dense, float(numbers[name]), "nm", exact=name == "h_c_nm") in words, name
     marked, names = _marked(dense)
     assert marked == _as_drawn([(numbers["r_nm"], numbers["z_nm"])])
     assert names == ["The outline cuts into the atoms"]
@@ -1304,9 +1316,9 @@ def test_ver107_n_a_supplied_outlines_tools_hold_no_state_or_value_and_edit_open
             if not each["id"].startswith(("look.", "point.")) and each["id"] != "built-over"
         ]
         assert held and all(held), tool
-    meso.shown(bench.context(), root, item, "meso:outline")
+    meso._writes.shown(bench.context(), root, item, "meso:outline")
     meso.set(bench.context(), root, item, "meso:outline", action="edit")
-    marks = meso.marks(bench.context(), NAME)
+    marks = meso._shown.marks(bench.context(), NAME)
     assert isinstance(marks, dict)
     outline = meso.model(bench.context(), NAME).outline()
     assert outline is not None
@@ -1321,7 +1333,7 @@ def test_meso_the_value_under_the_pointer_is_the_density_maps_own_and_none_outsi
     # A value read from another picture than the map's, its axes swapped or a quad off by one,
     # says a number the map does not draw under the pointer.
     context = dense.bench.context()
-    drawn = dense.meso.map(context, PORE)
+    drawn = dense.meso._shown.map(context, PORE)
     assert isinstance(drawn, Arrays)
     head, arrays = drawn.head, drawn.arrays
     assert head["values"] == "meso/value"
@@ -1329,12 +1341,12 @@ def test_meso_the_value_under_the_pointer_is_the_density_maps_own_and_none_outsi
     values = np.asarray(arrays["density.values"], dtype=np.float64).reshape(len(z) - 1, len(r) - 1)
     k, i = np.unravel_index(int(np.nanargmax(values)), values.shape)
     centre = (0.5 * (r[i] + r[i + 1]), 0.5 * (z[k] + z[k + 1]))
-    inside = dense.meso.value(context, PORE, str(centre[0]), str(centre[1]))
+    inside = dense.meso._shown.value(context, PORE, str(centre[0]), str(centre[1]))
     assert isinstance(inside, dict)
     (bar,) = head["bars"].values()
     assert math.isclose(inside["value"], float(values[k, i]), rel_tol=1e-6)
     assert inside["text"].startswith(bar["quantity"])
-    outside = dense.meso.value(context, PORE, str(r[-1] + 10.0), str(centre[1]))
+    outside = dense.meso._shown.value(context, PORE, str(r[-1] + 10.0), str(centre[1]))
     assert outside == {"value": None, "text": "No value here."}
 
 
@@ -1347,10 +1359,10 @@ def _reads(edited: Edited, tool: str) -> dict[str, Call]:
     return {
         "form": formed(meso, f"continuum/{PORE}", f"meso:{tool}"),
         "structure": lambda c: meso.scene(c, PORE),
-        "map": lambda c: meso.map(c, PORE),
-        "marks": lambda c: meso.marks(c, PORE),
-        "residues": lambda c: meso.residues(c, PORE),
-        "vertices": lambda c: meso.vertices(c, PORE),
+        "map": lambda c: meso._shown.map(c, PORE),
+        "marks": lambda c: meso._shown.marks(c, PORE),
+        "residues": lambda c: meso._shown.residues(c, PORE),
+        "vertices": lambda c: meso._shown.vertices(c, PORE),
     }
 
 
@@ -1372,17 +1384,17 @@ def test_ver107_each_write_of_what_is_shown_names_the_topics_of_every_view_it_ch
     assert near is not None
     picked = near.nearest(2.5, -0.15, 5)[1][0]
     views = {"structure", "map", "residues"}
-    found = _redrawn(dense, "density", lambda c: meso.probe(c, root, PORE, 2.5, -0.15))
+    found = _redrawn(dense, "density", lambda c: meso._writes.probe(c, root, PORE, 2.5, -0.15))
     assert found >= {"form", "marks", *views}
-    assert _redrawn(dense, "density", lambda c: meso.pick(c, root, PORE, picked)) >= views
+    assert _redrawn(dense, "density", lambda c: meso._writes.pick(c, root, PORE, picked)) >= views
     found = _redrawn(
-        dense, "charge", lambda c: meso.shown(c, root, f"continuum/{PORE}", "meso:charge")
+        dense, "charge", lambda c: meso._writes.shown(c, root, f"continuum/{PORE}", "meso:charge")
     )
     assert found >= {"map", "marks", "residues"}
-    found = _redrawn(dense, "charge", lambda c: meso.switch(c, root, PORE, "subunit", True))
+    found = _redrawn(dense, "charge", lambda c: meso._writes.switch(c, root, PORE, "subunit", True))
     assert "structure" in found
     r_nm, z_nm = _charged_point(dense)
-    found = _redrawn(dense, "charge", lambda c: meso.probe(c, root, PORE, r_nm, z_nm))
+    found = _redrawn(dense, "charge", lambda c: meso._writes.probe(c, root, PORE, r_nm, z_nm))
     assert found >= {"marks", *views}
     for values, changed in (
         ({"action": "unlink"}, {"form", "structure"}),
@@ -1419,17 +1431,17 @@ def test_ver107_each_write_of_the_outlines_edit_names_the_topics_of_every_view_i
     selected = {"marks", "vertices"}
     moved = {"form", "marks", "vertices"}
     writes: tuple[tuple[str, Call, set[str]], ...] = (
-        ("choose", lambda c: meso.choose(c, root, PORE, 0), {"form", *selected}),
-        ("select", lambda c: meso.select(c, root, PORE, index=2, span=True), selected),
-        ("extend", lambda c: meso.select(c, root, PORE, extend=1), selected),
+        ("choose", lambda c: meso._editing.choose(c, root, PORE, 0), {"form", *selected}),
+        ("select", lambda c: meso._editing.select(c, root, PORE, index=2, span=True), selected),
+        ("extend", lambda c: meso._editing.select(c, root, PORE, extend=1), selected),
         ("align-r", _press(dense, "align-r"), {"marks", "vertices"}),
         ("shift", _press(dense, "shift"), moved),
         ("vertex", lambda c: meso.vertex(c, root, PORE, 0, 3.5, -2.2), moved),
         ("typed", _setting(dense, "outline", field="vertex.r", value="3.6"), moved),
-        ("cell", lambda c: meso.edit_vertex(c, root, PORE, "3", "r", "3.25"), moved),
+        ("cell", lambda c: meso._editing.edit_vertex(c, root, PORE, "3", "r", "3.25"), moved),
         ("insert", lambda c: meso.insert(c, root, PORE, 0), moved),
         ("remove", lambda c: meso.remove(c, root, PORE, 1), moved),
-        ("row", lambda c: meso.pick_vertex(c, root, PORE, "4"), {"form", *selected}),
+        ("row", lambda c: meso._editing.pick_vertex(c, root, PORE, "4"), {"form", *selected}),
         ("paste", _recorded(dense, _paste(dense, "4.0\t1.0\n4.5\t1.5\n")), moved),
         ("undo", _press(dense, "undo"), moved),
         ("redo", _press(dense, "redo"), moved),
@@ -1488,7 +1500,7 @@ def test_ver125_c_mesos_record_lists_density_and_its_reduction_each_under_its_ow
     assert stored["density"].hash != stored["symmetry"].hash
     grid: Any = stored["density"].summary["grid"]
     assert density["density"]["grid, shape zyx"] == ", ".join(map(str, grid["shape_zyx"]))
-    assert density["density"]["grid, spacing"] == f"50{gap}pm"
+    assert density["density"]["grid, spacing"] == f"50.0{gap}pm"
     assert density["symmetry"]["maximum, cn variance, r"].endswith(f"{gap}nm")
     outline = rows("outline", "contour")["contour"]
     # The radius profile, of hundreds of values, is one row of its count and its ends.
@@ -1529,7 +1541,7 @@ def test_ver125_g_the_charges_overlay_and_probe_read_in_coulombs_under_si(charge
     _set(charged, "charge", action="overlay:full")
     point = _charged_point(charged)
     _probe(charged, point)
-    held = meso.held(meso.model(context, PORE)).overlay
+    held = meso._read.held(meso.model(context, PORE)).overlay
     opened, peak = held.shown["full"], held.peaks["full"]  # type: ignore[index]
 
     def box(where: Context) -> dict[str, Any]:
@@ -1545,20 +1557,20 @@ def test_ver125_g_the_charges_overlay_and_probe_read_in_coulombs_under_si(charge
     charges = meso.model(context, PORE).charges()
     assert charges is not None
     density = charges.probe(*point).density_e_nm3
-    marks: Any = meso.marks(si, PORE)
+    marks: Any = meso._shown.marks(si, PORE)
     assert marks["probes"][0]["text"].endswith(si.look.text(density, "e nm\u207b\u00b3"))
     assert marks["probes"][0]["text"].endswith(unit)
     # The level typed in the unit shown, held in e nm^-3.
     typed = 1.25 * opened * factor
     meso.set(si, charged.root, item, "meso:charge", field="overlay.full", value=repr(typed))
-    level = meso.held(meso.model(context, PORE)).overlay.shown["full"]
+    level = meso._read.held(meso.model(context, PORE)).overlay.shown["full"]
     assert level == pytest.approx(1.25 * opened, rel=1e-12)
 
 
 def test_ver125_g_the_charge_map_is_one_map_in_both_modes(charged: Edited) -> None:
     context = charged.bench.context()
     maps: list[Any] = [
-        charged.meso.map(replace(context, look=Look(units=units)), PORE)  # type: ignore[arg-type]
+        charged.meso._shown.map(replace(context, look=Look(units=units)), PORE)  # type: ignore[arg-type]
         for units in ("natural", "si")
     ]
     assert maps[0].head["bars"] == maps[1].head["bars"]
@@ -1569,7 +1581,7 @@ def test_ver125_g_the_charge_map_is_one_map_in_both_modes(charged: Edited) -> No
 def test_ver125_g_a_residues_charge_column_reads_in_one_unit_under_si(charged: Edited) -> None:
     # Each cell at a prefix of its own would set \N{MINUS SIGN}160 zC beside 1.6 aC in one column.
     context = replace(charged.bench.context(), look=Look(units="si"))
-    si: Any = charged.meso.residues(context, PORE)
+    si: Any = charged.meso._shown.residues(context, PORE)
     natural = _residues(charged)
     for told, row, was in zip(si["rows"], si["values"], natural["values"], strict=True):
         assert row[1] == pytest.approx(0.1602176634 * was[1], rel=1e-12)
@@ -1579,7 +1591,7 @@ def test_ver125_g_a_residues_charge_column_reads_in_one_unit_under_si(charged: E
 
 def test_ver125_h_a_level_with_another_unit_is_refused(charged: Edited) -> None:
     with pytest.raises(InvalidValueError, match="A level is a number, not 5 aC"):
-        meso_suite._float("5 aC", "A level")
+        _float("5 aC", "A level")
 
 
 class _Measuring:
@@ -1604,7 +1616,7 @@ def test_ver126_h_a_measure_under_way_follows_its_model_and_ends_with_it(
     folder = tmp_path / "measure"
     folder.mkdir()
     process = _Measuring()
-    meso.kept[str(root), PORE] = meso_suite._Held(assess=cast("AssessProcess", process))
+    meso.kept[str(root), PORE] = _Held(assess=cast("AssessProcess", process))
     move_model(opened, root, "continuum", PORE, "renamed")
     process.running = False
     assert opened.run_due(time.monotonic() + 1.0)
@@ -1627,8 +1639,8 @@ def test_ver126_h_a_measures_verdict_stays_with_its_model_under_a_new_name(
     verdict = Assessment(record={}, failures=())
     process = _Measuring(Assessed(verdict))
     measured = MesoModel(pore_bench.project, PORE, opened.bench.queue)
-    meso.kept[str(root), PORE] = meso_suite._Held(
-        assess=cast("AssessProcess", process), judged=meso_suite._case_text(measured)
+    meso.kept[str(root), PORE] = _Held(
+        assess=cast("AssessProcess", process), judged=_case_text(measured)
     )
 
     def renamed(old: str, new: str) -> MesoModel:
@@ -1639,11 +1651,11 @@ def test_ver126_h_a_measures_verdict_stays_with_its_model_under_a_new_name(
     model = renamed(PORE, "renamed")
     process.running = False
     assert opened.run_due(time.monotonic() + 1.0)
-    assert meso.held(model).assessed is verdict, "renamed while it was measured"
+    assert meso._read.held(model).assessed is verdict, "renamed while it was measured"
     model = renamed("renamed", "again")
-    meso.look(Context(project=pore_bench.project), model)
-    assert meso.held(model).assessed is verdict, "renamed once it was measured"
+    meso._read.look(Context(project=pore_bench.project), model)
+    assert meso._read.held(model).assessed is verdict, "renamed once it was measured"
     pore_bench.project.models.set_value("continuum", "again", ISOLEVEL, 0.3)
     changed = MesoModel(pore_bench.project, "again", opened.bench.queue)
-    meso.look(Context(project=pore_bench.project), changed)
-    assert meso.held(changed).assessed is None, "a change of the case still ends it"
+    meso._read.look(Context(project=pore_bench.project), changed)
+    assert meso._read.held(changed).assessed is None, "a change of the case still ends it"

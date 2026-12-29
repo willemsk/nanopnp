@@ -344,8 +344,8 @@ def test_fr39_the_forecast_reads_the_members_the_plan_resolved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # A forecast that resolved every point again would repeat the cost of the plan.
-    from nanopnp.sweep import plan as plans
     from nanopnp.sweep.forecast import forecast
+    from nanopnp.sweep.plan import plan as plans
 
     _, plan = _variable_plan(tmp_path)
 

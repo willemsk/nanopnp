@@ -8,7 +8,7 @@ import type { Plugin, PluginEntry } from "../workbench-api";
 import { reasonOf } from "./words";
 import { handTo } from "./workbench";
 
-export const INTERFACE = 0;
+const INTERFACE = 0;
 const ACTIVATE_WITHIN_MS = 10_000;
 
 const message = reasonOf;

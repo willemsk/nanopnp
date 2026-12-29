@@ -336,16 +336,16 @@ def _check_identifiers(entry: dict[str, Any], label: str) -> list[str]:
         if not isinstance(oa, list):
             problems.append(f"{label}: 'open_access' must be a list of {{label, url}} mappings")
         else:
-            for item in oa:
-                if (
-                    not isinstance(item, dict)
-                    or set(item) != {"label", "url"}
-                    or not isinstance(item.get("label"), str)
-                    or not item["label"].strip()
-                    or not isinstance(item.get("url"), str)
-                    or not URL_RE.match(item["url"])
-                ):
-                    problems.append(f"{label}: invalid open_access item {item!r}")
+            problems.extend(
+                f"{label}: invalid open_access item {item!r}"
+                for item in oa
+                if not isinstance(item, dict)
+                or set(item) != {"label", "url"}
+                or not isinstance(item.get("label"), str)
+                or not item["label"].strip()
+                or not isinstance(item.get("url"), str)
+                or not URL_RE.match(item["url"])
+            )
     return problems
 
 
@@ -540,8 +540,7 @@ def _format_links_md(entry: dict[str, Any]) -> str:
         links.append(f"DOI: {_format_md_link(f'`{doi}`', f'https://doi.org/{doi}')}")
     if url := entry.get("url"):
         links.append(_format_md_link("Link", url))
-    for oa in entry.get("open_access") or ():
-        links.append(_format_md_link(oa["label"], oa["url"]))
+    links.extend(_format_md_link(oa["label"], oa["url"]) for oa in entry.get("open_access") or ())
     return " \u00b7 ".join(links)
 
 
@@ -678,20 +677,21 @@ def _bibtex_fields(entry: dict[str, Any]) -> list[tuple[str, str]]:
         ("author", author_val),
         ("title", "{" + _bibtex_escape(entry["title"]) + "}"),
     ]
-    for name in (
-        "journal",
-        "booktitle",
-        "editor",
-        "school",
-        "institution",
-        "publisher",
-        "howpublished",
-    ):
-        if val := entry.get(name):
-            fields.append((name, _bibtex_escape(str(val))))
-    for name in ("volume", "number"):
-        if val := entry.get(name):
-            fields.append((name, _bibtex_escape(str(val))))
+    fields.extend(
+        (name, _bibtex_escape(str(val)))
+        for name in (
+            "journal",
+            "booktitle",
+            "editor",
+            "school",
+            "institution",
+            "publisher",
+            "howpublished",
+            "volume",
+            "number",
+        )
+        if (val := entry.get(name))
+    )
     if pages := entry.get("pages"):
         fields.append(("pages", _format_pages_bib(str(pages))))
     fields.append(("year", str(entry["year"])))
@@ -763,8 +763,7 @@ def _expected_block(keys: list[str], relpath: str, root: Path) -> str:
     start_dir = (root / relpath).parent
     rel_bib = _relative(bib_path, start_dir)
     lines = [MARK_START]
-    for key in sorted(keys):
-        lines.append(f"[{key}]: {rel_bib}#{key}")
+    lines.extend(f"[{key}]: {rel_bib}#{key}" for key in sorted(keys))
     lines.append(MARK_END)
     return "\n".join(lines)
 
@@ -911,13 +910,15 @@ def check_citations(root: Path, data: dict[str, Any]) -> list[str]:
         for entry in data["entries"]
         if entry.get("verification") == UNOPENED_VERIFICATION
     }
-    for cited in sorted(cited_anywhere & unopened):
-        problems.append(
-            f"{YAML_REL}: '{cited}' is cited but still unopened; open the work and give it "
-            "another verification value"
-        )
-    for orphan in sorted(bib_keys - cited_anywhere - unopened):
-        problems.append(f"{YAML_REL}: orphaned entry '{orphan}' is never cited")
+    problems.extend(
+        f"{YAML_REL}: '{cited}' is cited but still unopened; open the work and give it "
+        "another verification value"
+        for cited in sorted(cited_anywhere & unopened)
+    )
+    problems.extend(
+        f"{YAML_REL}: orphaned entry '{orphan}' is never cited"
+        for orphan in sorted(bib_keys - cited_anywhere - unopened)
+    )
     return problems
 
 

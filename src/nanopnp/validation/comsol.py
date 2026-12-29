@@ -556,8 +556,10 @@ def write_comsol_table(grid: RadialGrid, path: str | Path) -> Path:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     lines = [COMSOL_GRID_HEADER]
-    for axis in (grid.r_nm, grid.z_nm):
-        lines.append(" ".join(f"{value / COMSOL_LENGTH_SCALE_NM:.17g}" for value in axis))
+    lines.extend(
+        " ".join(f"{value / COMSOL_LENGTH_SCALE_NM:.17g}" for value in axis)
+        for axis in (grid.r_nm, grid.z_nm)
+    )
     lines.append(COMSOL_DATA_HEADER)
     # One row per z sample, one value per r sample: the [i_z, i_r] order the
     # container already holds and the reader already expects.

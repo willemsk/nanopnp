@@ -22,7 +22,7 @@ from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RunResult
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
-from nanopnp.validation.geometry import (
+from nanopnp_dev.geometry import (
     ISOLEVELS,
     ProfileComparison,
     attribute_to_construction,

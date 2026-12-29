@@ -34,7 +34,7 @@ Until Phase 7's close the program had solved ClyA-AS only as five frozen cases, 
 fixed charge. The close solved the paper's own pore: the shipped reference outline, meshed by stage 6 at the
 published mesh's 44,316 elements, with the paper's 50 charge frames, PDB2PQR 2.1.1 at pH 7.5, −72 e, in the frozen
 cases' electrolyte, physics and numerics, stabilisation `none`.[^plan] The 27 points are 0.05, 0.5 and 3 M at ±200,
-±150, ±100, ±50 and +10 mV. `python -m nanopnp.validation.paper` writes the cases and reads the paper's table and the
+±150, ±100, ±50 and +10 mV. `python -m nanopnp_dev.paper` writes the cases and reads the paper's table and the
 measured currents in SI and in the program's sign [tested: test_the_papers_and_the_measured_columns_read_in_si_and_our_sign].
 
 ### Against the paper's COMSOL values

@@ -615,6 +615,7 @@ def convergence_chart(model: ConvergenceModel) -> Chart:
             x_label,
             range=(x_low, x_high),
             ticks=tuple(float(tick) for tick in range(0, math.floor(x_high) + 1, step)),
+            exact=True,
         ),
         ChartAxis(
             y_label,

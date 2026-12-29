@@ -19,7 +19,7 @@ registration and checked against its registry when a case is loaded (MOD-09; §8
 model's declaration, and a model provides every output whose need it meets (§5.4.3; §8.2.32 AH1). An output that
 extracts states the keys it writes in the run's record, and stage 11 SHALL refuse a key it writes beyond them, naming
 the output: resolution reserves their symbols from `physics.names` (§5.3.1's NOTE on it; RUL-7.07-2). A pore shape (`geometry.pore.shape`, `geometry/shapes.py`) and a charge form
-(`inputs.charge.form.name`, `charge/fields.py`) are registries of the same kind (RUL-7.08-1, RUL-7.08-3). A pipeline stage is extended through one call on a `Session`, below, or by an installed package;
+(`inputs.charge.form.name`, `charge/fields/`) are registries of the same kind (RUL-7.08-1, RUL-7.08-3). A pipeline stage is extended through one call on a `Session`, below, or by an installed package;
 `core.stages.STAGES.register` and `StageDescription` are internal (§8.2.23 Y10). A physics model's
 registry, unlike it, serves the whole process: a case names its model and is checked when it is
 loaded, before any `Session` exists (§8.2.23 Y9).

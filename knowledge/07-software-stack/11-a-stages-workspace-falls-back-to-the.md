@@ -20,6 +20,6 @@ verified:
 
 A stage built without a workspace raises `MissingWorkspaceError`
 (`io/workspace.py`, `scratch_directory`); none falls back to the process's store root or a `mkdtemp`
-of its own. The run driver makes a fresh scratch under the store in use (`pipeline/run.py`,
-`_scratch`), so two runs into one store never share a file: a deterministic name would have the
+of its own. The run driver makes a fresh scratch under the store in use (`pipeline/run/walk.py`,
+`_Walk.construct`), so two runs into one store never share a file: a deterministic name would have the
 second overwrite a file the first's artefact still points at.

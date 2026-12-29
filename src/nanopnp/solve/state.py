@@ -354,7 +354,7 @@ def _component_vectors(state: GridFunction, count: int) -> list[Any]:
 def _component_spaces(space: FESpace, count: int) -> list[FESpace]:
     if count == 1:
         return [space]
-    return [component for component in space.components]
+    return list(space.components)
 
 
 def _field_record(model: PhysicsModel, space: FESpace) -> list[dict[str, Any]]:

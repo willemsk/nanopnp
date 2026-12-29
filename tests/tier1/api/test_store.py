@@ -323,9 +323,10 @@ def test_fr27_a_walk_in_another_program_stops_a_clean_up(tmp_path: Path) -> None
             store.evict(keep=frozenset())
         assert store.get(entry.schema, entry.hash) is not None
     finally:
-        assert process.stdin is not None
+        assert process.stdin is not None and process.stdout is not None
         process.stdin.close()
         process.wait(timeout=30)
+        process.stdout.close()
     assert [e.hash for e in store.evict(keep=frozenset())] == [entry.hash]
 
 

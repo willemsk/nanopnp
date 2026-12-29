@@ -24,7 +24,7 @@ from nanopnp.gui.web.study import text_of
 from nanopnp.io.manifest import DEVIATIONS_GROUP, MANIFEST_FILENAME, ManifestHashError, read
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
 
 __all__ = [
     "CASE_TITLE",

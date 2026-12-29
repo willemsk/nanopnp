@@ -26,14 +26,14 @@ from nanopnp.core.errors import (
 )
 from nanopnp.geometry.contour import ContourGateError
 from nanopnp.geometry.region import RegionGateError
-from nanopnp.gui.web.selftest import PayloadError
+from nanopnp.gui.workbench.selftest import PayloadError
 from nanopnp.io.case import CaseValidationError, case_refusal
 from nanopnp.io.store import StoreBusy
 from nanopnp.mesh.generate import WallSizeGateError
 from nanopnp.mesh.quality import MeshQualityError
 from nanopnp.numerics.gates import GateViolationError
-from nanopnp.validation.errors import error_classes
-from nanopnp.validation.geometry import GeometryToleranceError
+from nanopnp_dev.errors import error_classes
+from nanopnp_dev.geometry import GeometryToleranceError
 
 PLACE = {"case_paths": ("numerics.mesh.maxh_nm",), "file": "case.yaml"}
 
@@ -51,7 +51,7 @@ def _validation_error() -> ValidationError:
 
 
 def test_ver32_every_error_class_resolves_the_code_classify_gives() -> None:
-    for error in error_classes():
+    for error in error_classes(tools=True):
         if error.key == "nanopnp.core.errors:NanopnpError":
             continue
         klass = getattr(importlib.import_module(error.module), error.name)

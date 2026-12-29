@@ -14,7 +14,7 @@ def test_ver103_r_a_rulers_three_numbers_are_its_ends_differences_and_distance()
     context = Context(project=None, look=Look())
     side = ViewsSide(cast("Opened", None))
     assert side.ruler(context, 3.5, -2.0, 0.5, 2.0) == {
-        "dr": "\N{MINUS SIGN}3\N{NARROW NO-BREAK SPACE}nm",
-        "dz": "4\N{NARROW NO-BREAK SPACE}nm",
-        "distance": "5\N{NARROW NO-BREAK SPACE}nm",
+        "dr": "\N{MINUS SIGN}3.00\N{NARROW NO-BREAK SPACE}nm",
+        "dz": "4.00\N{NARROW NO-BREAK SPACE}nm",
+        "distance": "5.00\N{NARROW NO-BREAK SPACE}nm",
     }

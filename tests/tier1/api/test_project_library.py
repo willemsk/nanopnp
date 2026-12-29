@@ -23,7 +23,14 @@ from nanopnp.api.project.folder import ProjectFolder, create_folder, discard_fol
 from nanopnp.core.paths import PRESETS_DIR, SETTINGS_FILENAME, library_root
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import MODEL_KINDS, ModelKind, leaves, read_model_file
-from nanopnp.io.project import STORE_FOLDER, ProjectFile, read_project, write_project
+from nanopnp.io.project import (
+    PROJECT_FILENAME,
+    PROJECT_SCHEMA,
+    STORE_FOLDER,
+    ProjectFile,
+    read_project,
+    write_project,
+)
 from nanopnp.io.store import LOCKS
 from nanopnp.physics.registry import declaration
 from nanopnp.sweep.document import load_sweep
@@ -312,26 +319,74 @@ def test_ver119_h_an_update_lists_and_takes_only_what_the_source_changed(
     assert WARM not in values, "a value the source dropped is dropped"
 
 
-def test_ver133_a_model_taken_before_migration_was_a_term_shows_no_update_of_its_terms(
+def test_ver133_a_taken_model_edited_as_its_refusal_says_shows_no_update_of_its_terms(
     tmp_path: Path, shelf: Path
 ) -> None:
-    # The source's list alone read with Migration, taking the update would undo an edit here.
+    # Were the list that its origin records not named too, the source would seem to have changed.
     _saved(tmp_path / "a")
     listed = [term.name for term in declaration("pnp-ns").terms if term.name != "Advection"]
     Project.open(shelf).models.set_value("physics", TUBE, "physics.terms", listed)
     project = Project.create(tmp_path / "b")
     project.library.take("user", "physics", TUBE)
-    for file in (shelf / "models" / "physics" / f"{TUBE}.yaml", project.path("physics", TUBE)):
-        text = file.read_text("utf-8").replace("nanopnp/physics-model/v0.10", EARLIER)
-        lines = [line for line in text.splitlines() if line.strip() != "- Migration"]
-        file.write_text("\n".join(lines) + "\n", "utf-8")
-    held = _body(project, "physics", TUBE)
-    assert "Migration" not in held["origin"]["values"]["physics"]["terms"]
+    file = project.path("physics", TUBE)
+    today = file.read_text("utf-8")
+    text = today.replace("nanopnp/physics-model/v0.10", EARLIER)
+    lines = [line for line in text.splitlines() if line.strip() != "- Migration"]
+    file.write_text("\n".join(lines) + "\n", "utf-8")
+    held = file.read_bytes()
+    with pytest.raises(CaseValidationError, match=r"origin\.values\.physics\.terms") as refused:
+        project.library.update("physics", TUBE)
+    assert refused.value.file == str(file) and file.read_bytes() == held
+    file.write_text(today, "utf-8")
     assert project.library.update("physics", TUBE) is None
-    # An edit moves the file's identifier, by which the recorded list was read.
-    project.models.set_value("physics", TUBE, BIAS, 0.2)
-    assert _body(project, "physics", TUBE)["schema"] != EARLIER
-    assert project.library.update("physics", TUBE) is None
+
+
+def test_ver109_an_earlier_library_of_the_users_is_refused_unchanged_and_the_presets_stand(
+    tmp_path: Path, shelf: Path
+) -> None:
+    # Converted by a save, the user's own library would no longer open in the version they keep.
+    project = _saved(tmp_path / "a")
+    file = shelf / PROJECT_FILENAME
+    today = file.read_text("utf-8")
+    file.write_text(today.replace(PROJECT_SCHEMA, "nanopnp/project/v0.9"), "utf-8")
+    held = _bytes(shelf)
+    library = project.library
+    for act in (
+        lambda: library.models("user"),
+        lambda: library.take("user", "physics", TUBE),
+        lambda: library.save("physics", TUBE, replace=True),
+    ):
+        with pytest.raises(ProjectError, match=r"nanopnp/project/v0\.9") as refused:
+            act()
+        assert refused.value.file == str(file) and PROJECT_SCHEMA in str(refused.value)
+        assert _bytes(shelf) == held
+    assert {model.name for model in library.models("presets")} >= {"cylinder-2nm", "pnp-nacl"}
+    assert library.take("presets", "physics", "pnp-nacl") in project.items("physics")
+    file.write_text(today, "utf-8")
+    assert library.models("user")
+
+
+def test_fr32_a_refused_source_is_named_and_not_read_as_an_unchanged_one(
+    tmp_path: Path, shelf: Path
+) -> None:
+    project = _saved(tmp_path / "a")
+    library = project.library
+    assert library.take("presets", "physics", "pnp-nacl") == "pnp-nacl"
+    assert library.updates() == ((), {})
+    source = Project.open(shelf).path("physics", TUBE)
+    whole = source.read_text("utf-8")
+    source.write_text(whole.replace("schema: nanopnp/", "schema: other/"), "utf-8")
+    newer, refused = library.updates()
+    # Its file is refused, and the two models taken beside it are read.
+    assert newer == () and set(refused) == {f"physics/{TUBE}"}
+    assert str(source) in refused[f"physics/{TUBE}"]
+    file = shelf / PROJECT_FILENAME
+    file.write_text(
+        file.read_text("utf-8").replace(PROJECT_SCHEMA, "nanopnp/project/v0.9"), "utf-8"
+    )
+    newer, refused = library.updates()
+    # The library's own refusal stands for its models.
+    assert newer == () and set(refused) == {"user"}
 
 
 def test_ver119_h_an_update_brings_the_input_a_taken_row_names_and_not_a_files_new_contents(

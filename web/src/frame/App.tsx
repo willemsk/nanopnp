@@ -28,7 +28,7 @@ const STEP = 16;
 /** The suites' bar's width, a separator's, and the view area's least width, in CSS pixels (WB-103). */
 const BAR_PX = 52;
 const SEPARATOR_PX = 4;
-export const VIEWS_MIN_PX = 420;
+const VIEWS_MIN_PX = 420;
 
 /** The window's width above which the tree and the properties grow with it (WB-103). */
 const GROW_FROM_PX = 1440;
@@ -48,7 +48,7 @@ function grown(size: number, width: number, pane: "rail_px" | "properties_px"): 
  * properties narrowed to their least, then the tree to its, until the view area keeps its least width. The sizes
  * kept are not changed.
  */
-export function drawnWidths(width: number, rail: number | null, properties: number | null): [number, number] {
+function drawnWidths(width: number, rail: number | null, properties: number | null): [number, number] {
   const room =
     width - BAR_PX - VIEWS_MIN_PX - (rail === null ? 0 : SEPARATOR_PX) - (properties === null ? 0 : SEPARATOR_PX);
   let r = rail === null ? 0 : grown(rail, width, "rail_px");

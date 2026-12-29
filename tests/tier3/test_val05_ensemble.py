@@ -20,7 +20,7 @@ from nanopnp.geometry.region import on_grid, read_region
 from nanopnp.io.store import Store
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
-from nanopnp.validation.geometry import (
+from nanopnp_dev.geometry import (
     Z_MD_NM,
     Z_MD_TOLERANCE_NM,
     attribute_to_construction,

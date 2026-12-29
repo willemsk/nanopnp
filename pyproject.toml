@@ -148,7 +148,7 @@ packages = ["src/nanopnp"]
 # adds this file, README.md and LICENSE itself. A new folder that the build reads goes here.
 [tool.hatch.build.targets.sdist]
 only-include = ["src", "data", "web", "docs/design/tokens.css", "CHANGELOG.md", "CITATION.cff"]
-exclude = ["web/tests"]
+exclude = ["web/tests", "src/nanopnp_dev"]
 
 # The correction parameter files live at the repository root (SPECIFICATION.md
 # section 11) but must travel inside the wheel; core/paths.py resolves either
@@ -173,11 +173,12 @@ extend-exclude = ["docs/design/generators"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "NPY", "RUF", "D", "ANN", "C901", "PLR0913",
-          "TID251"]
+          "TID251", "C4", "DTZ", "FLY", "FURB", "G", "LOG", "PERF", "PGH", "PIE", "PLE", "PLW", "PTH",
+          "RSE", "SLOT"]
 ignore = [
     "D203",   # incompatible with D211
     "D213",   # incompatible with D212
-    "D104",   # SPECIFICATION.md 8.2.11 L4: D101-D103 and D106 hold in src/nanopnp only
+    "D104",   # SPECIFICATION.md 8.2.11 L4: D101-D103 and D106 hold in src/ only
     "D105",
     "D107",
     "D417",   # parameters are documented only where the name and type do not say
@@ -204,7 +205,7 @@ max-args = 8
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D100", "D103", "ANN201", "ANN001", "C901", "PLR0913"]
-"!src/nanopnp/**" = ["D101", "D102", "D103", "D106"]
+"!src/{nanopnp,nanopnp_dev}/**" = ["D101", "D102", "D103", "D106"]
 # The fixed-wait ban holds in the browser suite and Tier 1's GUI tests alone.
 "!tests/{gui,tier1/gui}/**/*.py" = ["TID251"]
 # The equations are written in section 4's symbols, Greek letters and the minus sign among them.
@@ -224,6 +225,7 @@ python_version = "3.12"
 files = ["src"]
 strict = true
 warn_unreachable = true
+enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code", "deprecated"]
 
 # Scientific packages with no type information a checker can use: most ship none,
 # and NGSolve's stubs are unreachable without a py.typed marker and do not parse
@@ -258,6 +260,20 @@ addopts = "-m '(tier1 or tier2 or gui)' --strict-markers --strict-config"
 # gives a `nightly`, `slow`, Tier 3 or Tier 4 test LONG_TEST_TIMEOUT_S instead. A hang fails
 # naming its test.
 timeout = 600
+# A warning that no entry below names fails the test that shows it (SPECIFICATION.md section 7.6). Each
+# other entry is one library's own warning, with the reason it is let through.
+filterwarnings = [
+    "error",
+    # tests/conftest.py's own notice that a named file's slow tests were left out, which stays a warning.
+    'default:\d+ slow test\(s\) of the named files deselected:pytest.PytestWarning',
+    # MDAnalysis: a placeholder CRYST1 record of a file with no unit cell.
+    'ignore:1 A\^3 CRYST1 record:UserWarning:MDAnalysis\.coordinates\.PDB',
+    # MDAnalysis: a reader deleted after its file was refused. Python 3.12 and 3.13 write "in:", and a
+    # filter's text holds no colon.
+    'ignore:Exception ignored (in.|while calling deallocator) <function ReaderBase:pytest.PytestUnraisableExceptionWarning',
+    # pytest-playwright's own base_url fixture.
+    'ignore:Session-scoped fixtures defined as instance methods:pytest.PytestRemovedIn10Warning',
+]
 markers = [
     "tier1: unit and property tests, seconds, every push (SPECIFICATION.md section 7.2)",
     "tier2: analytic benchmarks, minutes, every push (section 7.3)",

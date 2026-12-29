@@ -1,20 +1,25 @@
-"""End a spawned process and every process it started, on every platform."""
+"""Spawned processes: work done once in one, and one ended with every process it started."""
 
 from __future__ import annotations
 
 import contextlib
 import multiprocessing
 import os
+import queue as queue_module
 import signal
 import subprocess
 import sys
 import threading
-from typing import TYPE_CHECKING, NoReturn
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, ClassVar, NoReturn
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from collections.abc import Callable
     from multiprocessing.process import BaseProcess
+    from multiprocessing.queues import Queue
 
-__all__ = ["end_own_tree", "end_tree", "own_group"]
+__all__ = ["OneShotProcess", "end_own_tree", "end_tree", "own_group"]
 
 # Held by the thread that ends this process, and never released: on Windows a second taskkill of
 # the same tree could end the first before it is done.
@@ -89,3 +94,81 @@ def end_tree(process: BaseProcess, wait_s: float) -> None:
     if process.is_alive():
         process.kill()
         process.join(wait_s)
+
+
+@dataclass
+class OneShotProcess[Request, Event](ABC):
+    """One request answered in a spawned child: start it, drain what it posted, stop it."""
+
+    request: Request
+    _process: BaseProcess | None = field(default=None, repr=False)
+    _events: Queue[Event] | None = field(default=None, repr=False)
+    # The child always ends by posting its answer or its failure, after its steps, so an exit
+    # before either was drained means it died unanswered.
+    answered: bool = field(default=False, repr=False)
+
+    steps: ClassVar[tuple[type, ...]] = ()
+    """The events that say how far the child is, and answer nothing."""
+
+    @abstractmethod
+    def _child(self) -> tuple[Callable[[Request, Queue[Event]], None], str]:
+        """Return the function that the child runs, and the name it runs under."""
+
+    def start(self) -> None:
+        """Spawn the child.
+
+        Raises
+        ------
+        RuntimeError
+            If this process has already been started.
+        """
+        if self._process is not None:
+            raise RuntimeError(
+                f"This {type(self).__name__} has already been started. Construct another one "
+                "rather than restarting it, which drains its first events into the second."
+            )
+        context = multiprocessing.get_context("spawn")
+        self._events = context.Queue()
+        work, name = self._child()
+        self._process = context.Process(
+            target=work, args=(self.request, self._events), name=name, daemon=True
+        )
+        self._process.start()
+
+    def drain(self) -> tuple[Event, ...]:
+        """Return every event posted since the last call, oldest first."""
+        if self._events is None:
+            return ()
+        found: list[Event] = []
+        while True:
+            try:
+                found.append(self._events.get_nowait())
+            except queue_module.Empty:
+                self.answered = self.answered or any(
+                    not isinstance(event, self.steps) for event in found
+                )
+                return tuple(found)
+
+    @property
+    def running(self) -> bool:
+        """Whether the child is alive."""
+        return self._process is not None and self._process.is_alive()
+
+    def terminate(self, timeout: float = 1.0) -> None:
+        """Stop the child and wait for it to go, killing it after ``timeout`` seconds.
+
+        A superseded child must stop before a new one writes the files that both do.
+        """
+        if self._process is None:
+            return
+        if self._process.is_alive():
+            self._process.terminate()
+        self._process.join(timeout)
+        if self._process.is_alive():
+            self._process.kill()
+            self._process.join(timeout)
+
+    def join(self, timeout: float | None = None) -> None:
+        """Wait for the child to exit."""
+        if self._process is not None:
+            self._process.join(timeout)

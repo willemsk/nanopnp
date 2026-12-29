@@ -28,7 +28,7 @@ from nanopnp.physics.registry import composition, declaration
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.api.project.library import LibraryModel, ModelSource
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
 
 __all__ = [
     "KINDS",
@@ -266,7 +266,7 @@ def _molecular_line(body: Mapping[str, Any], look: Look) -> str:
 def _amount(look: Look, value: object, unit: str) -> str:
     # A number as the scenes write it, in the unit its box holds; an expression as it is typed.
     if isinstance(value, int | float):
-        return look.text(value, unit)
+        return look.text(value, unit, exact=True)
     return str(value)
 
 
@@ -287,7 +287,7 @@ def value_words(look: Look, path: str, value: object) -> str:
         return _equations(str(value))
     if isinstance(value, str) and "/" in value:
         return Path(value).name
-    return look.words(value, unit_of(path))
+    return look.words(value, unit_of(path), exact=True)
 
 
 def words_apart(look: Look, path: str, *values: object) -> list[str]:

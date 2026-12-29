@@ -240,7 +240,7 @@ def test_qr08_a_run_stopped_at_its_solve_compares_each_fields_norms(tmp_path: Pa
     assert found.worst is not None and found.worst <= DEFAULT_TOLERANCE
     logger.info("a solve-stopped record: field norms reproduced to %.3e", found.worst)
 
-    name = sorted(norms)[0]
+    name = min(norms)
     moved = json.loads(written)
     moved[FIELD_NORMS] = {
         **norms,

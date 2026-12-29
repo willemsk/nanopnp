@@ -41,7 +41,6 @@ from nanopnp.io.models import (
     _value_in,
     leaves,
     read_model_file,
-    upgraded_model,
 )
 from nanopnp.io.project import (
     INPUTS_FOLDER,
@@ -369,6 +368,21 @@ class ProjectLibrary:
         )
         return Update(source.version, rows) if rows else None
 
+    def updates(self) -> tuple[tuple[LibraryModel, ...], dict[str, str]]:
+        """Return the project's models whose source has changed, and why any could not be read.
+
+        The second holds a sentence for each refusal: under a library's name where the library is
+        refused, whether or not a model was taken from it, and under ``<kind>/<name>`` where a
+        model of the project, or the one it was taken from, is.
+        """
+        refused: dict[str, str] = {}
+        for source in LIBRARY_SOURCES:
+            try:
+                self._opened(source)
+            except (NanopnpError, ValueError, OSError) as error:
+                refused[source] = str(error)
+        return tuple(model for model in self._listed("project", refused) if model.newer), refused
+
     def take_update(self, kind: ModelKind, name: str, paths: Iterable[str] | None = None) -> None:
         """Write what :meth:`update` lists into the project's model: every row, or those named.
 
@@ -428,7 +442,7 @@ class ProjectLibrary:
         if location is None or update is None or not chosen:
             return
         listed = {path: there for path, _, _, there in update.rows}
-        body = upgraded_model(kind, _body(self._folder.path(kind, name)))
+        body = _body(self._folder.path(kind, name))
         origin = Origin(**body["origin"])
         found = read_model_file(kind, self._folder.path(kind, name), rebase=False).body
         source = read_model_file(kind, location, rebase=False).body
@@ -469,7 +483,10 @@ class ProjectLibrary:
                 "another project."
             )
 
-    def _listed(self, source: ModelSource) -> list[LibraryModel]:
+    def _listed(
+        self, source: ModelSource, refused: dict[str, str] | None = None
+    ) -> list[LibraryModel]:
+        # `refused` gains each model that is refused, but for those of a library that it names.
         folder = self._folder if source == "project" else self._opened(source)
         found: list[LibraryModel] = []
         for kind in MODEL_KINDS if folder is not None else ():
@@ -480,8 +497,9 @@ class ProjectLibrary:
                     read = read_model_file(kind, folder.path(kind, name))
                     version, origin = read.version, read.origin
                     newer = source == "project" and self.update(kind, name) is not None
-                except (NanopnpError, ValueError, OSError):
-                    pass
+                except (NanopnpError, ValueError, OSError) as error:
+                    if refused is not None and (origin is None or origin.library not in refused):
+                        refused[f"{kind}/{name}"] = str(error)
                 shown = None if source == "project" else version
                 found.append(LibraryModel(source, kind, name, shown, origin, newer))
         return found

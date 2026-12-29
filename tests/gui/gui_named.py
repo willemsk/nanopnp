@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterator, Mapping
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from nanopnp.gui.web import builds, continuum, meso, molecular, physics
@@ -16,6 +18,9 @@ from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
 from nanopnp.gui.workbench.suites.physics import PhysicsSide
 from nanopnp.gui.workbench.suites.study import StudySide
+
+SUITES = "nanopnp.gui.workbench.suites."
+"""What the address of each suite's module or package starts with."""
 
 TAB = "one"
 """The browser tab a value held by tab is held for."""
@@ -54,6 +59,8 @@ class Named:
             held = {name for name, value in vars(side).items() if isinstance(value, dict | set)}
             listed = frozenset().union(*KEYED[kind].values(), OTHERWISE.get(kind, frozenset()))
             assert held == listed, f"{kind.__name__} holds {held ^ listed}, which none forgets"
+            parts = held_by_parts(side)
+            assert not parts, f"{kind.__name__}'s parts hold {parts}, which none forgets"
 
     def _tables(self, kind: str) -> Iterator[tuple[str, Any]]:
         for each, by_kind in KEYED.items():
@@ -132,9 +139,10 @@ class Named:
             if isinstance(table, dict | set)
         }
         for module in (builds, continuum, meso, molecular, physics):
-            for name, table in vars(module).items():
-                if isinstance(table, dict) and name.isupper():
-                    tables[f"{module.__name__}.{name}"] = table
+            for part in _with_parts(module):
+                for name, table in vars(part).items():
+                    if isinstance(table, dict) and name.isupper():
+                        tables[f"{part.__name__}.{name}"] = table
         return {
             where
             for where, table in tables.items()
@@ -143,6 +151,44 @@ class Named:
 
     def _shown(self, root: Path) -> Any:  # noqa: ANN401 - the Library's own record of a tab
         return self.sides[LibrarySide]._shown.setdefault((root, TAB), Shown())
+
+
+def _with_parts(module: ModuleType) -> list[ModuleType]:
+    # A package exports only the tables that a file outside takes, and each part holds its own.
+    inside = f"{module.__name__}."
+    return [module, *(part for name, part in list(sys.modules.items()) if name.startswith(inside))]
+
+
+def held_by_parts(side: object) -> set[str]:
+    """Return each dictionary and set that a part of ``side`` holds, as ``<part's class>.<name>``.
+
+    A part is a value of the side, or of another part, whose class lies in the side's own package,
+    by itself or in a list or a tuple. A slot is read as an attribute is.
+    """
+    package = SUITES + type(side).__module__.removeprefix(SUITES).partition(".")[0]
+    seen, waiting, found = {id(side)}, [side], set[str]()
+    while waiting:
+        holder = waiting.pop()
+        for name, value in _attributes(holder).items():
+            if isinstance(value, dict | set) and holder is not side:
+                found.add(f"{type(holder).__name__}.{name}")
+            for each in value if isinstance(value, list | tuple) else (value,):
+                module = type(each).__module__
+                inside = module == package or module.startswith(f"{package}.")
+                if inside and id(each) not in seen:
+                    seen.add(id(each))
+                    waiting.append(each)
+    return found
+
+
+def _attributes(holder: object) -> dict[str, object]:
+    slots = {
+        name
+        for each in type(holder).__mro__
+        for name in vars(each).get("__slots__", ())
+        if not name.startswith("__") and hasattr(holder, name)
+    }
+    return {name: getattr(holder, name) for name in slots} | getattr(holder, "__dict__", {})
 
 
 def _in_folder(key: tuple[Any, ...], root: Path) -> bool:

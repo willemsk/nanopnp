@@ -1,35 +1,32 @@
 // The host's own commands, owned by `app` and `workspace`: the dialogs, the panels, the suites and the
 // dock's moves. Each is in the palette, and a chord the user may rebind in the settings.
 
-import { useSyncExternalStore } from "react";
 import { bottombox } from "../platform/bottom";
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
-import { server } from "../platform/server";
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
-import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
-import { viewId, workspace } from "../platform/workspace";
-import type { Command, Tool, ViewRef } from "../workbench-api";
+import { workspace } from "../platform/workspace";
+import type { Command } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
+import { layOutDefault, syncLayoutCommands } from "./layouts";
 import { LIMITS } from "./PaneHead";
 import { goBack } from "./places";
-import { firstTool } from "./RowStates";
-import { type Dialog, FRAME_DEFAULTS, type FrameSizes, folds, Stale, setFrame, store, unstarted } from "./store";
+import {
+  focusAction,
+  focusField,
+  frame,
+  hasProject,
+  selectItem,
+  showField,
+  showItem,
+  showProperties,
+  showTool,
+} from "./selecting";
+import { type Dialog, FRAME_DEFAULTS, type FrameSizes, folds, Stale, store, unstarted } from "./store";
 import { openGlossary } from "./Term";
-
-/** Draw again as the suites or the kinds change, as a refused plugin takes its own away. */
-export function useSuites(): void {
-  useSyncExternalStore(suitebox.on, suitebox.version);
-}
-
-/** The suite an item of `kind` is shown in: the shown suite where its tools edit the kind, else the kind's own. */
-function suiteOfKind(kind: string): string {
-  const suite = store.get().suite;
-  return suitebox.kindOf(suite) === kind ? suite : (suitebox.homeOf(kind) ?? kind);
-}
 
 // The project's items as the last read listed them. An item a read no longer lists was renamed or deleted, here or in
 // another tab: its views close, as its own tab closed them (WB-110). An item new to a read closes nothing, so a view
@@ -60,415 +57,6 @@ function forgetItem(item: string): void {
     .catch((error: unknown) => console.warn("the project map did not open", error));
 }
 
-/**
- * The suite whose tools an item's form shows: the shown suite's where it edits the item's kind, else the kind's; a
- * node of a suite's tree, `<plugin>/<branch>:<id>`, the shown suite's.
- */
-export function suiteFor(item: string): string {
-  const [kind] = item.split("/");
-  if (isNode(item)) return store.get().suite;
-  return suiteOfKind(kind);
-}
-
-/**
- * The tool an item's form shows: the one selected in the tree where it is among the item's, else the first whose form
- * is not held (WB-152); a node's own tool, as its tree's read names it.
- */
-export function shownTool(item: string): Tool | undefined {
-  if (isNode(item)) {
-    const named = treebox.node(item)?.tool ?? store.get().tool;
-    return named ? toolbox.get(named) : undefined;
-  }
-  const tools = toolbox.of(suiteFor(item));
-  const chosen = store.get().tool;
-  return tools.find((tool) => tool.id === chosen) ?? firstTool(item, tools);
-}
-
-/** The view area's least width, in CSS pixels, at which a tool's views named `beside` open in areas of their own. */
-export const BESIDE_MIN_PX = 640;
-
-/**
- * Open each view a tool names for an item that is not open, then bring its first forward; false where it names none.
- * Where the dock held one area or none and the view area is `BESIDE_MIN_PX` wide or more, each view after the first
- * named `beside` and newly opened stands in an area of its own, split from the first view's: the second to the right
- * over the full height, a third under the first. In a narrower view area each opens as a tab of the one area. A view
- * named `beside: "tab"` opens as a tab of the area of the view named before it.
- */
-export function openViews(tool: Tool, item: string | null): boolean {
-  const views = tool.views?.(item) ?? [];
-  if (views.length === 0) return false;
-  const open = new Set(workspace.groups().flatMap((group) => group.views));
-  // Views beside one another need room: in a narrow view area each opens as a tab of the one area.
-  const single = workspace.groups().length <= 1 && workspace.width() >= BESIDE_MIN_PX;
-  const fresh = views.filter((each) => !open.has(viewId(each.kind, each.subject)));
-  const [first] = views;
-  const opened = (view: ViewRef, run: () => void): void => {
-    try {
-      run();
-    } catch (error) {
-      console.warn(`the view ${view.kind} of ${tool.id} did not open`, error);
-    }
-  };
-  opened(first, () => workspace.open(first.kind, first.subject));
-  for (const view of fresh.filter((each) => each !== first)) {
-    opened(view, () => {
-      const beside = view.beside;
-      if (beside === "tab") {
-        // A tab of the area of the view named before it, as Outline's *Vertices* beside *Residues*: that view is
-        // made active so the tab joins its area, and is brought forward again after.
-        const before = views[views.indexOf(view) - 1];
-        workspace.open(before.kind, before.subject);
-        workspace.open(view.kind, view.subject);
-        workspace.open(before.kind, before.subject);
-        return;
-      }
-      if (beside === undefined || !single) {
-        workspace.open(view.kind, view.subject);
-        return;
-      }
-      workspace.open(first.kind, first.subject);
-      workspace.open(view.kind, view.subject);
-      workspace.split(beside, viewId(first.kind, first.subject), view.share);
-    });
-  }
-  opened(first, () => workspace.open(first.kind, first.subject));
-  return true;
-}
-
-/**
- * Select an item, and the tool `tool` under it, or its first not held where null (WB-75, WB-152): its form shows that tool's, and
- * where the shown suite edits its kind, the tool's views open, the first brought forward; else the item's views. A
- * node's views its tool no longer names close in the dock, as a plot group drawn another way closes its last drawing's.
- */
-export function selectItem(item: string, tool: string | null = null): void {
-  if (isNode(item)) {
-    // A node of a suite's tree is no project item: none is opened, and its tool is its own.
-    const own = tool ?? treebox.node(item)?.tool ?? null;
-    store.set({ tool: own });
-    state.select(item);
-    const found = own === null ? undefined : toolbox.get(own);
-    if (found === undefined || !openViews(found, item)) workspace.showItem(item);
-    else workspace.close(item, new Set((found.views?.(item) ?? []).map((view) => viewId(view.kind, view.subject))));
-    return;
-  }
-  const before = state.selection();
-  if (opening !== null && (opening.item !== item || opening.tool !== tool)) opening = null;
-  store.set({ tool });
-  state.select(item);
-  if (before !== item) void store.write("open-item", { item }).catch(() => undefined);
-  const [kind] = item.split("/");
-  const shown = suitebox.kindOf(store.get().suite) === kind ? shownTool(item) : undefined;
-  if (shown === undefined || !openViews(shown, item)) workspace.showItem(item);
-}
-
-// How long a link waits for the field's form to be read before it gives up focusing it.
-const FIELD_WAIT_MS = 10_000;
-
-/** How many frames with no request in flight a shown field is watched for before it is left. */
-const STILL_FRAMES = 5;
-
-/**
- * Focus the field of a case path in the properties pane once its form is drawn; false where it never is. With `tool`,
- * a path that is a row of that tool's form and no field, as a study's model, focuses the row's button; the form shown
- * before may hold a row of the same path, which is not taken. A path in no form, as a switch of a model's terms, is
- * focused where a view in sight sets it for `item`, by its `data-control`.
- */
-async function focusField(path: string, tool?: string, item?: string): Promise<boolean> {
-  const [pane, named] = ['[data-region="properties"]', CSS.escape(path)];
-  const inView = `[data-region="views"] [data-control="${named}"][data-item="${CSS.escape(item ?? "")}"]`;
-  const row = tool === undefined ? null : `${pane} [data-tool="${CSS.escape(tool)}"] [data-row="${named}"]`;
-  const find = (): HTMLElement | null =>
-    document.querySelector<HTMLElement>(`${pane} [data-field="${named}"]`) ??
-    (row === null ? null : document.querySelector<HTMLElement>(row)) ??
-    [...document.querySelectorAll<HTMLElement>(inView)].find((each) => each.offsetParent !== null) ??
-    null;
-  const until = performance.now() + FIELD_WAIT_MS;
-  while (performance.now() < until) {
-    const field = find();
-    // A field in a folded table unfolds it first, and is focused once the table shows it.
-    const fold = field?.closest("[data-folded]")?.querySelector<HTMLElement>("[data-fold]");
-    if (fold) {
-      fold.click();
-      await new Promise((done) => requestAnimationFrame(done));
-      continue;
-    }
-    if (field) {
-      const show = (shown: HTMLElement): void => {
-        const control = shown.querySelector<HTMLElement>(
-          "input:not([disabled]), button:not([disabled]):not([data-info] *), [tabindex='0']",
-        );
-        // A field held has no control to focus: the field itself takes the focus, for its words to be read.
-        if (control === null) shown.tabIndex = -1;
-        // In the middle: at the form's foot its sticky main action would cover the field.
-        shown.scrollIntoView({ block: "center" });
-        (control ?? shown).focus({ preventScroll: true });
-      };
-      show(field);
-      await settled(() => {
-        const now = find();
-        if (now === null) return;
-        const lost = !now.contains(document.activeElement) && document.activeElement === document.body;
-        if (now !== field || lost || !inSight(now)) show(now);
-      });
-      return true;
-    }
-    await new Promise((done) => requestAnimationFrame(done));
-  }
-  return false;
-}
-
-/** Whether a field stands whole within its form's scrolled part, over the footer. */
-function inSight(field: HTMLElement): boolean {
-  const pane = field.closest<HTMLElement>("[data-region='properties']");
-  const foot = pane?.querySelector<HTMLElement>(".np-Footer")?.getBoundingClientRect().top;
-  const box = field.getBoundingClientRect();
-  const frame = pane?.getBoundingClientRect();
-  if (frame === undefined) return true;
-  return box.top >= frame.top && box.bottom <= (foot ?? frame.bottom);
-}
-
-/**
- * Call `each` once a frame until the page has asked nothing for a few frames: a form drawn when its suite is shown is
- * read again, and what is drawn over a field meanwhile, as a refusal's note, moves it. A press or a key ends it, since
- * the user has moved on.
- */
-async function settled(each: () => void): Promise<void> {
-  let ended = false;
-  const end = (): void => {
-    ended = true;
-  };
-  const over = ["pointerdown", "keydown", "wheel"] as const;
-  for (const kind of over) window.addEventListener(kind, end, { capture: true, passive: true });
-  const until = performance.now() + FIELD_WAIT_MS;
-  let still = 0;
-  try {
-    while (!ended && still < STILL_FRAMES && performance.now() < until) {
-      await new Promise((done) => requestAnimationFrame(done));
-      if (ended) return;
-      each();
-      still = server.pending() === 0 ? still + 1 : 0;
-    }
-  } finally {
-    for (const kind of over) window.removeEventListener(kind, end, { capture: true });
-  }
-}
-
-// A folded pane, or one a focused view hides, draws no form: it is shown before its control is focused.
-function showProperties(): void {
-  if (folds(store.get().frame).properties) frame({ properties_folded: false, focus: false });
-}
-
-/** Focus the main action of a tool's form once the pane's footer draws it, as an empty view's button leads there. */
-async function focusAction(tool: string): Promise<void> {
-  const pane = `[data-region="properties"] .np-Footer[data-tool="${CSS.escape(tool)}"]`;
-  const find = (): HTMLElement | null => document.querySelector<HTMLElement>(`${pane} [data-primary]:not([disabled])`);
-  const until = performance.now() + FIELD_WAIT_MS;
-  while (performance.now() < until) {
-    const action = find();
-    if (action !== null) {
-      action.focus();
-      await settled(() => {
-        // The form read again draws its action anew.
-        if (document.activeElement === document.body) find()?.focus();
-      });
-      return;
-    }
-    // A form read and drawn whose action is held, or that holds none, has nothing to focus.
-    if (document.querySelector(pane) !== null && server.pending() === 0) return;
-    await new Promise((done) => requestAnimationFrame(done));
-  }
-}
-
-// The item a suite is being shown for, whose views the suite's first showing lays out.
-let aimed: string | null = null;
-
-/** Show a suite the bar lists, where it is not the one shown, for the item about to be selected. */
-function showSuiteOf(suite: string, item: string): void {
-  if (suitebox.get(suite) === undefined || store.get().suite === suite) return;
-  aimed = item;
-  try {
-    store.set({ suite });
-  } finally {
-    aimed = null;
-  }
-}
-
-/** Show an item in its suite, as `showField` shows a field's, and select it. */
-export function showItem(item: string): void {
-  const [kind] = item.split("/");
-  showSuiteOf(suiteOfKind(kind), item);
-  selectItem(item);
-}
-
-/**
- * Show a case path's field (D7): its item's suite, the row of the tool whose paths hold it, and the field focused;
- * the item alone where no tool holds the path. `within` names the tool where its paths do not, as a value a study
- * sets among its own.
- */
-export function showField(item: string, path: string, within?: string): void {
-  const [kind] = item.split("/");
-  const suite = suiteOfKind(kind);
-  showSuiteOf(suite, item);
-  const holds = (tool: Tool): boolean =>
-    (tool.paths ?? []).some((held) => path === held || path.startsWith(`${held}.`));
-  const tool = toolbox.of(suite).find((each) => each.id === within) ?? toolbox.of(suite).find(holds);
-  selectItem(item, tool?.id ?? null);
-  showProperties();
-  if (tool !== undefined) void focusField(path, tool.id, item);
-}
-
-// The queue's entry whose line asked for a tool, held until that tool's next `shown` write carries it.
-let opening: { item: string; tool: string; entry: number } | null = null;
-
-/** The entry `app:show-tool` was given for this item and tool, once: the tool's next `shown` carries it. */
-export function takeEntry(item: string, tool: string): number | undefined {
-  if (opening === null || opening.item !== item || opening.tool !== tool) return undefined;
-  const { entry } = opening;
-  opening = null;
-  return entry;
-}
-
-/**
- * Show a tool under an item (D11): its suite, as `showField` shows a field's, and the tool's row selected. Given the
- * number of the queue's entry whose line asked for it, the tool's next `shown` write carries it.
- */
-export function showTool(item: string, id: string, entry?: number): void {
-  const tool = toolbox.get(id);
-  if (tool === undefined) throw new Error(`no tool ${id} is registered`);
-  showSuiteOf(tool.suite, item);
-  opening = entry === undefined ? null : { item, tool: id, entry };
-  const again = state.selection() === item && shownTool(item)?.id === id;
-  selectItem(item, id);
-  // The tool shown already sends no `shown` of its own: the entry goes now.
-  if (again && entry !== undefined) shownAgain(tool, item);
-}
-
-const shownListeners = new Set<(tool: Tool, item: string) => void>();
-
-/** Listen for a tool shown again for an item it already showed; returns the function that stops listening. */
-export function onShownAgain(listener: (tool: Tool, item: string) => void): () => void {
-  shownListeners.add(listener);
-  return () => void shownListeners.delete(listener);
-}
-
-function shownAgain(tool: Tool, item: string): void {
-  for (const listener of [...shownListeners]) listener(tool, item);
-}
-
-// Each suite's own layout while it runs, so that the next waits for it.
-const layingOut = new Map<string, Promise<void>>();
-
-/**
- * Run a layout of `suite`'s, `owner`'s plugin's. One layout at a time: one asked while another runs, as a reset while
- * the suite is first shown, waits for it, then closes what that one opened and lays out afresh.
- */
-function layOutBy(suite: string, owner: string, layOut: () => void | Promise<void>): void {
-  const running = layingOut.get(suite);
-  const done: Promise<void> = (running ?? Promise.resolve())
-    .then(() => {
-      if (store.get().suite !== suite) return;
-      if (running !== undefined) workspace.closeAll();
-      return layOut();
-    })
-    .catch((error: unknown) => console.warn(`the layout of ${suite} by ${owner} failed`, error))
-    .finally(() => {
-      if (layingOut.get(suite) === done) layingOut.delete(suite);
-    });
-  layingOut.set(suite, done);
-}
-
-/** The commands of the trees' other layouts, by id, each with what removes it. */
-const layoutCommands = new Map<string, { suite: string; remove: () => void }>();
-
-/**
- * Register a command per layout a tree offers, `<plugin>:lay-out-<id>`, and remove those of trees gone (WB-113). Each
- * applies while its suite is shown with a project open, asks first as *Reset layout* does, closes the suite's
- * views and runs the layout.
- */
-function syncLayoutCommands(): void {
-  const wanted = new Map<string, Command & { suite: string }>();
-  for (const tree of treebox.all()) {
-    for (const layout of tree.layouts ?? []) {
-      const label = `Lay out as ${layout.label}`;
-      wanted.set(`${tree.owner}:lay-out-${layout.id}`, {
-        id: `${tree.owner}:lay-out-${layout.id}`,
-        label,
-        suite: tree.suite,
-        enabled: () => hasProject() && store.get().suite === tree.suite,
-        run: (args) =>
-          store.askFirst({
-            asked: args?.asked === true,
-            title: `${label}?`,
-            text: "Every view of this suite closes, and this layout's views open.",
-            action: label,
-            run: () => {
-              workspace.closeAll();
-              layOutBy(tree.suite, tree.owner, layout.layOut);
-            },
-          }),
-      });
-    }
-  }
-  for (const [id, held] of [...layoutCommands]) {
-    if (!wanted.has(id)) {
-      held.remove();
-      layoutCommands.delete(id);
-    }
-  }
-  for (const [id, { suite, ...command }] of wanted) {
-    if (layoutCommands.has(id)) continue;
-    layoutCommands.set(id, { suite, remove: commands.register(command, id.slice(0, id.indexOf(":"))) });
-  }
-}
-
-/** The commands of the shown suite's other layouts, as the View menu lists them. */
-export function layoutCommandsOf(suite: string): string[] {
-  return [...layoutCommands].filter(([, held]) => held.suite === suite).map(([id]) => id);
-}
-
-/** The unfolded study's item of a kind: its model, or the study itself; null for none. */
-function ofOpenStudy(kind: string): string | null {
-  const { tree, study } = store.get();
-  if (study === null) return null;
-  if (kind === "study") return `study/${study}`;
-  return tree?.studies.find((each) => each.name === study)?.models[kind]?.item ?? null;
-}
-
-/**
- * Lay out a suite's default views (WB-71): those its first tool opens for the item it is shown for, else the unfolded
- * study's of the suite's kind, else the project's open item, else its first; for a suite that edits no kind, its tree's own layout where it gives one, else those each tool
- * opens for none, in the tools' order. A kind no plugin registered is skipped. With no project open the view area shows the start instead.
- */
-export function layOutDefault(suite: string): void {
-  const project = store.get().project;
-  if (project?.name == null) return;
-  const kind = suitebox.kindOf(suite);
-  if (kind !== undefined) {
-    const [first] = toolbox.of(suite);
-    const ofKind = (item: string | null): string | null => (item?.startsWith(`${kind}/`) ? item : null);
-    const firstItem = project.items[kind]?.[0];
-    const item =
-      ofKind(aimed) ?? ofOpenStudy(kind) ?? ofKind(project.current) ?? (firstItem ? `${kind}/${firstItem.name}` : null);
-    if (first !== undefined && item !== null) openViews(first, item);
-    return;
-  }
-  // A suite whose tree lays out its own views does so in place of its tools' views for none.
-  const laying = treebox.of(suite).find((tree) => tree.layOut !== undefined);
-  if (laying?.layOut !== undefined) {
-    layOutBy(suite, laying.owner, laying.layOut);
-    return;
-  }
-  for (const tool of toolbox.of(suite)) {
-    for (const view of tool.views?.(null) ?? []) {
-      try {
-        workspace.open(view.kind, Object.keys(view.subject).length > 0 ? view.subject : undefined);
-      } catch (error) {
-        console.warn(`the default view ${view.kind} of ${tool.id} did not open`, error);
-      }
-    }
-  }
-}
-
 /** How far a command moves a panel's or an area's separator, in pixels: as far as a side pane's *Wider*. */
 const SIZE_STEP = 64;
 
@@ -489,7 +77,7 @@ export const STARTS_A_STUDY: ReadonlySet<string> = new Set([
 const ROUTE = "route";
 
 /** Show the guided route in this tab; with no project open, once the new project it asks for is. */
-export function openRoute(): void {
+function openRoute(): void {
   const root = store.laidOut();
   state.shared.set("frame", ROUTE, { root, mark: store.mark() });
   if (root === null) {
@@ -522,9 +110,6 @@ export function keptRoute(): void {
     openRoute();
   else leaveRoute();
 }
-
-const hasProject = (): boolean => store.get().project?.name != null;
-const frame = setFrame;
 
 /**
  * A side pane's fold toggled, or as `{folded, px}` sets it: `folded` folds or unfolds the pane, and `px` sizes it
@@ -944,7 +529,7 @@ export function deleteModel(item: string): Promise<void> {
  * Delete a study, asked as a model's deletion is; one whose run waits or runs is refused before the question. Its runs
  * stay on the disk until the settings' clean-up removes them, and the question says how many (WB-153).
  */
-export function deleteStudy(study: string): Promise<void> {
+function deleteStudy(study: string): Promise<void> {
   return deleting<{ runs: number; sweeps: number }>("delete-study", { study }, `study/${study}`, (kept) => ({
     title: `Delete the study ${study}?`,
     text: `Its file and its sweep's setup are removed. ${keptWords(kept)}`,
@@ -1083,7 +668,7 @@ const WORKSPACE: Command[] = [
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** A chord as the keyboard shows it: `Accel` the platform's Ctrl or ⌘. */
-export const shownChord = (chord: string): string => chord.replace(/\bAccel\b/g, MAC ? "⌘" : "Ctrl");
+const shownChord = (chord: string): string => chord.replace(/\bAccel\b/g, MAC ? "⌘" : "Ctrl");
 
 /** The chord a command runs on now, as shown; null where it has none. */
 export function chordOf(id: string): string | null {

@@ -60,7 +60,6 @@ __all__ = [
     "hydrodynamic_stress",
     "maxwell_stress",
     "reaction_force",
-    "surface_force",
 ]
 
 logger = logging.getLogger(__name__)
@@ -609,17 +608,6 @@ def _dielectric_gradient_residual(
     if work is None:
         work = _dielectric_work(terms, extension)
     return -TWO_PI * terms.model.scales.force_N * work
-
-
-def surface_force(
-    solution: ModelSolution,
-    measures: Measures,
-    *,
-    boundary: str = ANALYTE_BOUNDARY,
-    wall_distance_nm: Expression | None = None,
-) -> ForceComponents:
-    """Return the traction integral over the body's surface, in newtons."""
-    return _surface_force(_integrands(solution, measures, wall_distance_nm), boundary)
 
 
 def _surface_force(terms: _Integrands, boundary: str) -> ForceComponents:

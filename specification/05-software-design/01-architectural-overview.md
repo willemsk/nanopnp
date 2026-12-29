@@ -63,7 +63,7 @@ stage 7).
 | `api/` | The Python interface: the `Case`, the `Session` that runs, sweeps and reopens it, and reproduction, and the facade that reads one run's record, fields and definitions from its folder (RUL-P7.1-1; WP7.05); the command line, the shell and the sweep runner run through it, above `sweep/` (IF-01; §8.2.23 Y4) |
 | `cli/` | Command-line entry points |
 | `gui/` | The workbench: its view-models in `gui/web/`, and its server and its plugins' Python sides in `gui/workbench/`; the front end's TypeScript sources lie in `web/` (ADR-004) |
-| `validation/` | Benchmarks, MMS, COMSOL comparison harness, regression fixtures |
+| `validation/` | The comparison of a finished run with a COMSOL export and the ladder that attributes a difference (VAL-01 to VAL-04); the data of the documentation's explainers; the charged tube that the workbench's fixture and the tests walk |
 | `case.py` (top level) | The public case module: `Case` and its blocks, re-exported from `api/` and `io/` |
 
 The accepted import relation between these subpackages, its layer order and the subpackages that
@@ -73,3 +73,12 @@ before adding an import across subpackages.
 NOTE (the module table; §8.2.36 AL6): the site's *Architecture* page is generated from the tree at
 each build. VER-79 holds this table's module rows equal to the subpackages; the responsibilities
 are written here.
+
+NOTE (the development tools; RUL-0.1151-3): `src/nanopnp_dev/` holds the tools that only this
+repository's tests, scripts and documentation use: the measure of the code's structure, the timing
+of the solver, and the comparisons with the paper, with APBS and with exact solutions. No wheel or
+source distribution carries it; GitHub's download does (§7.6), because the documentation's scripts
+import it. No module of `src/nanopnp/` may import it or name it in a string (VER-134 (c)), so it has
+no row in the table above and no place in the layer order. The checks of a source file read it as
+they read the library (VER-56's walk, VER-61's search for cycles, VER-70, VER-72, VER-88,
+VER-89 (c), VER-134 (a)).

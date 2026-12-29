@@ -3,7 +3,7 @@
 `uv run python extract.py <analysis project> <out.json>`. The project is the one
 `.claude/scripts/gui/render_shell.py --only analysis` builds into its cache: 2WCD's study solved at
 +50 mV, swept over the bias, and a variant with one ASP neutral solved in a study of its own. Every
-number is read through the library (`post/fields.py`, `plot/data.py`), as the shell reads it.
+number is read through the library (`post/fields.py`, `plot/data/`), as the shell reads it.
 """
 
 from __future__ import annotations

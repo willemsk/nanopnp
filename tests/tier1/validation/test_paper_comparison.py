@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.paper import (
+from nanopnp_dev.paper import (
     MEASURED_HEADER,
     PUBLISHED_HEADER,
     compare,

@@ -27,12 +27,12 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, workbench_plugins
 from nanopnp.core.public import __version__
-from nanopnp.gui.web.states import SHARED, SOLVED, STATES, Workbench
 from nanopnp.gui.web.study import NOT_KNOWN
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.app import PACKAGE, _unbound, register_own
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import SHARED, SOLVED, STATES, Workbench
 from nanopnp.gui.workbench.suites import SIDES
 from nanopnp.gui.workbench.suites.study import TIME_UNKNOWN
 from nanopnp.pipeline.registrar import Registrar

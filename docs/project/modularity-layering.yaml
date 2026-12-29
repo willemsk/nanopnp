@@ -10,10 +10,10 @@
 # docs/project/review-findings.md, or of its archive review-archive.md, that bears
 # on the edge, or is null.
 # tests/tier1/architecture/test_layering.py asserts that this list equals the relation
-# nanopnp.validation.modularity measures, in both directions: a commit that adds or
+# nanopnp_dev.modularity measures, in both directions: a commit that adds or
 # removes an edge edits this file in the same commit (docs/project/contributing.md).
 #
-# The layer order, lowest first, is LAYER_ORDER of nanopnp.validation.modularity:
+# The layer order, lowest first, is LAYER_ORDER of nanopnp_dev.modularity:
 # core, io, structure, density, symmetry, geometry, mesh, numerics, charge, materials,
 # physics, solve, post, plot, pipeline, sweep, api, validation, cli, gui, nanopnp. `io` is the
 # base, which imports only core and io at module scope; `pipeline` is the assembler
@@ -65,7 +65,6 @@ edges:
   - {from: charge, to: numerics, relation: static, finding: null}
   - {from: charge, to: structure, relation: static, finding: null}
   - {from: cli, to: api, relation: static, finding: null}
-  - {from: cli, to: api, relation: string, finding: null}
   - {from: cli, to: charge, relation: static, finding: null}
   - {from: cli, to: core, relation: static, finding: null}
   - {from: cli, to: density, relation: static, finding: null}
@@ -179,7 +178,6 @@ edges:
   - {from: validation, to: density, relation: static, finding: null}
   - {from: validation, to: geometry, relation: static, finding: null}
   - {from: validation, to: io, relation: static, finding: null}
-  - {from: validation, to: materials, relation: static, finding: null}
   - {from: validation, to: mesh, relation: static, finding: null}
   - {from: validation, to: numerics, relation: static, finding: null}
   - {from: validation, to: physics, relation: static, finding: null}
@@ -187,12 +185,7 @@ edges:
   - {from: validation, to: post, relation: static, finding: null}
   - {from: validation, to: solve, relation: static, finding: null}
   - {from: validation, to: sweep, relation: static, finding: null}
-  - {from: cli, to: core, relation: string, finding: null}
   - {from: cli, to: gui, relation: string, finding: REV-174}
-  - {from: cli, to: io, relation: string, finding: null}
-  - {from: cli, to: physics, relation: string, finding: null}
-  - {from: cli, to: pipeline, relation: string, finding: null}
-  - {from: cli, to: structure, relation: string, finding: null}
   - {from: core, to: charge, relation: string, finding: MOD-15}
   - {from: core, to: density, relation: string, finding: MOD-15}
   - {from: core, to: geometry, relation: string, finding: MOD-15}

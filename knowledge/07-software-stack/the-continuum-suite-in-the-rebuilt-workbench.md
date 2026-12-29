@@ -29,7 +29,7 @@ generated:
 
 Continuum is the second suite in the rebuilt workbench, served as Physics is
 ([The Physics suite served to the rebuilt workbench](the-physics-suite-served-to-the-rebuilt-workbench.md)): its
-three tools' forms are plain data from `suites/continuum.py`, and what is shown is kept by the server.[^plan]
+three tools' forms are plain data from `suites/continuum/`, and what is shown is kept by the server.[^plan]
 [verified]
 
 ### Grips and the region

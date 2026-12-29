@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from nanopnp.io.case_paths import case_fields
-from nanopnp.validation.errors import (
+from nanopnp_dev.errors import (
     BUILTIN_RAISES,
     STYLE_EXEMPT,
     case_path_findings,
@@ -86,6 +86,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, field_validator
 
 from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.raises import circular
 
 
 def refusal() -> InvalidValueError:
@@ -113,6 +114,10 @@ def helped():
 
 def unannotated():
     raise loose()
+
+
+def looped():
+    raise circular()
 
 
 def unlisted():
@@ -408,6 +413,8 @@ def test_ver88_an_unlisted_raise_and_a_stale_row_are_found(tmp_path: Path) -> No
             "unannotated",
             "raises what loose returns",
         ),
+        # An import that names itself, as a package's of its own part does, ends the search.
+        ("raises.py", _line(RAISES, "    raise circular()"), "looped", "raises circular"),
         ("raises.py", _line(RAISES, '    raise ValueError("x")'), "unlisted", "raises ValueError"),
         ("raises.py", _line(RAISES, '        raise KeyError("y")'), "check_key", "raises KeyError"),
     ]
@@ -548,25 +555,55 @@ def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: 
     assert found.stale == ("texts.py:gone: length",)
 
 
+def test_ver88_each_violation_in_a_development_tool_is_found_at_its_file(tmp_path: Path) -> None:
+    root = tmp_path / "nanopnp"
+    for path, text in {
+        "nanopnp/core/errors.py": BASE,
+        "nanopnp_dev/classes.py": CLASSES,
+        "nanopnp_dev/raises.py": RAISES,
+    }.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+    assert class_findings(root) == ()
+    line = _line(CLASSES, "class Silent")
+    assert f"src/nanopnp_dev/classes.py:{line}: class Silent: resolves no exit code (VER-88)" in {
+        str(f) for f in class_findings(root, tools=True)
+    }
+    listed = {
+        "nanopnp_dev/raises.py:listed: KeyError": "the oracle's row",
+        "raises.py:listed: KeyError": "names no raise, for the file is a development tool",
+    }
+    found = raise_findings(root, listed=listed, tools=True)
+    line = _line(RAISES, '    raise ValueError("x")')
+    assert f"src/nanopnp_dev/raises.py:{line}: unlisted: raises ValueError" in {
+        str(f).split(",")[0] for f in found.violations
+    }
+    assert found.stale == ("raises.py:listed: KeyError",)
+    named = case_path_findings(["transport.stabilisation"], root, tools=True)
+    assert [f.path for f in named] == ["nanopnp_dev/raises.py"]
+    broken = text_findings(root, exempt={}, listed=listed, tools=True).violations
+    assert "nanopnp_dev/raises.py" in {f.path for f in broken}
+
+
 def test_ver88_every_class_of_the_package_is_on_the_base_alone_with_an_exit_code() -> None:
-    found = class_findings(PACKAGE)
+    found = class_findings(PACKAGE, tools=True)
     assert not found, "\n".join(str(f) for f in found)
 
 
 def test_ver88_every_raise_of_the_package_names_its_class_or_is_listed() -> None:
-    found = raise_findings(PACKAGE)
+    found = raise_findings(PACKAGE, tools=True)
     assert not found.violations, "\n".join(str(f) for f in found.violations)
     assert not found.stale
     assert all(reason.strip() for reason in BUILTIN_RAISES.values())
 
 
 def test_ver88_every_raise_naming_a_case_path_passes_it() -> None:
-    found = case_path_findings([field.path for field in case_fields()], PACKAGE)
+    found = case_path_findings([field.path for field in case_fields()], PACKAGE, tools=True)
     assert not found, "\n".join(str(f) for f in found)
 
 
 def test_ver88_every_message_of_the_package_holds_the_counted_rules() -> None:
-    found = text_findings(PACKAGE)
+    found = text_findings(PACKAGE, tools=True)
     assert not found.violations, "\n".join(str(f) for f in found.violations)
     assert not found.stale
     assert all(reason.strip() for reason in STYLE_EXEMPT.values())

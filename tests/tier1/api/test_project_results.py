@@ -1,4 +1,4 @@
-"""A project's results file reads back as written, takes in the comparisons once, and evaluates."""
+"""A project's results file reads back as written and evaluates its definitions."""
 
 from __future__ import annotations
 
@@ -16,10 +16,9 @@ from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.results import RunData, differences, quantity_differences
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import canonical, decode_floats
-from nanopnp.gui.web.states import legacy_comparison
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.manifest import Manifest
-from nanopnp.io.project import read_project
+from nanopnp.io.project import PROJECT_FILENAME
 from nanopnp.io.results import (
     RESULTS_FILENAME,
     Column,
@@ -169,58 +168,25 @@ def test_ver109_a_a_run_entry_following_a_study_not_yet_run_is_no_problem(
     assert copy.results.runs_of("waiting") == ()
 
 
-def test_ver109_b_the_comparisons_are_read_in_once_at_the_first_read_and_not_at_opening(
+def test_ver112_a_a_comparisons_folder_is_neither_read_nor_changed(
     solved: _Solved, tmp_path: Path
 ) -> None:
-    original = Project.open(solved.root)
-    copy = Project.open(original.export(tmp_path / "copy"))
-    # A following entry of the copy follows the run the original's does: each record keeps its time.
-    for run in original.runs.of(solved.study):
-        copied = copy.root / solved.relative(run) / "run.json"
-        assert copied.stat().st_mtime_ns == (run / "run.json").stat().st_mtime_ns
-    first, second = copy.runs.of(solved.study)
-    legacy_comparison(copy, "tube-bias", first, second)
-    legacy_comparison(
-        copy, "side", second, first, view="maps", range=[-0.1, 0.1], colour_map="viridis"
-    )
+    # A file read in part, or removed, would lose what the version that wrote it still reads.
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
+    one, two = (run.relative_to(copy.root).as_posix() for run in copy.runs.of(solved.study))
     folder = copy.root / "comparisons"
-    target = copy.root / RESULTS_FILENAME
-    # Another test may have written the original's results; this one starts with none.
-    target.unlink(missing_ok=True)
-
-    reopened = Project.open(copy.root)
-    assert sorted(path.name for path in folder.iterdir()) == ["side.yaml", "tube-bias.yaml"]
-    assert not target.exists()
-
-    results = reopened.results.read()
-    one, two = (run.relative_to(copy.root).as_posix() for run in (first, second))
-    nodes = {node.id: node for node in results.data}
-    groups = {group.id: group for group in results.plot_groups}
-    assert nodes == {
-        "side": ComparisonNode(id="side", runs=(two, one)),
-        "tube-bias": ComparisonNode(id="tube-bias", runs=(one, two)),
-    }
-    assert {group.data for group in groups.values()} == {"side", "tube-bias"}
-    assert groups["side"].quantity == groups["tube-bias"].quantity == "potential"
-    assert (groups["side"].view, groups["tube-bias"].view) == ("side_by_side", "difference")
-    assert (groups["side"].colour_map, groups["tube-bias"].colour_map) == ("viridis", None)
-    assert (groups["side"].range, groups["tube-bias"].range) == ((-0.1, 0.1), None)
-    assert not folder.exists()
-    assert read_project(copy.root).library.comparisons == []
-    held = target.read_bytes()
-    assert Project.open(copy.root).results.read() == results
-    assert target.read_bytes() == held
-
     folder.mkdir()
-    listed = folder / "listed.yaml"
-    listed.write_text("- side\n- tube-bias\n", encoding="utf-8")
-    again = Project.open(copy.root)
-    assert again.results.read() == results
-    assert listed.is_file()
-    assert target.read_bytes() == held
-    assert again.items("comparison") == ("listed",)
-    held_by = [problem.item for problem in again.problems()]
-    assert held_by.count("comparison/listed") == 1
+    for name in ("pair", "shown"):
+        body = {"schema": "nanopnp/comparison/v0.6", "name": name, "runs": [one, two]}
+        (folder / f"{name}.yaml").write_text(yaml.safe_dump(body), encoding="utf-8")
+    held = {path: path.read_bytes() for path in folder.iterdir()}
+    copy.results.write(ResultsFile())
+    reopened = Project.open(copy.root)
+    assert reopened.results.read() == ResultsFile()
+    assert reopened.problems() == ()
+    reopened.window.save_setting("significant_figures", 4)
+    assert {path: path.read_bytes() for path in folder.iterdir()} == held
+    assert "comparisons" not in (copy.root / PROJECT_FILENAME).read_text(encoding="utf-8")
 
 
 def _same(actual: np.ndarray, expected: np.ndarray) -> None:
@@ -282,9 +248,7 @@ def test_ver109_d_a_refused_results_file_is_never_written_over_and_the_project_o
     copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
     target = copy.root / RESULTS_FILENAME
     target.write_text("schema: nanopnp/results/v0.1\n", encoding="utf-8")
-    first, second = copy.runs.of(solved.study)
-    waiting = legacy_comparison(copy, "waiting", first, second)
-    held = target.read_bytes(), waiting.read_bytes()
+    held = target.read_bytes()
     reopened = Project.open(copy.root)
     with pytest.raises(ProjectError, match=r"v0\.1") as refused:
         reopened.results.write(ResultsFile())
@@ -293,7 +257,7 @@ def test_ver109_d_a_refused_results_file_is_never_written_over_and_the_project_o
         reopened.results.set_definition("k", Variable(value=1.0, unit="1/nm"))
     with pytest.raises(ProjectError, match=r"v0\.1"):
         reopened.results.read()
-    assert (target.read_bytes(), waiting.read_bytes()) == held
+    assert target.read_bytes() == held
 
 
 def _with_groups(study: str, first: str, second: str) -> ResultsFile:
@@ -390,27 +354,6 @@ def test_ver112_a_a_cut_on_a_mirrored_maps_left_half_is_read_at_its_distance_fro
     # At negative r there is no model, and the cut's line plot was empty.
     assert Cut(id="c1", axis="r", at_nm=-1.5).at_nm == 1.5
     assert Cut(id="c1", axis="z", at_nm=-1.5).at_nm == -1.5
-
-
-def test_ver112_a_a_comparison_moves_into_a_file_holding_a_line_group_over_its_cut(
-    solved: _Solved, tmp_path: Path
-) -> None:
-    # The move checked the two lists alone: a line group's cut was missing from that check, so
-    # every waiting comparison stayed an item for good.
-    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
-    copy.results.write(
-        ResultsFile(
-            data=[RunNode(id="shown", study=solved.study)],
-            cuts=[Cut(id="c1", axis="z", at_nm=0.0)],
-            plot_groups=[LineGroup(id="radial", data="shown", cut="c1")],
-        )
-    )
-    first, second = copy.runs.of(solved.study)
-    legacy_comparison(copy, "waiting", first, second)
-    results = Project.open(copy.root).results.read()
-    assert {node.id for node in results.data} == {"shown", "waiting"}
-    assert {group.id for group in results.plot_groups} == {"radial", "waiting"}
-    assert not (copy.root / "comparisons").exists()
 
 
 def test_ver112_b_the_defaults_are_written_once_by_what_the_model_declares(
@@ -660,25 +603,10 @@ def test_ver112_e_a_moved_projects_sweep_reads_its_own_runs(
     assert Project.open(moved).results.runs_of("bias") == tuple(moved / run for run in runs)
 
 
-def test_ver112_b_a_comparison_named_shown_is_read_in_under_another_id_and_said(
-    solved: _Solved, tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    # A comparison taking the shown run's id leaves no run to show and no defaults to write.
-    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
-    (copy.root / RESULTS_FILENAME).unlink(missing_ok=True)
-    first, second = copy.runs.of(solved.study)
-    legacy_comparison(copy, "shown", first, second)
-    with caplog.at_level("WARNING", logger="nanopnp.api.project.results"):
-        results = Project.open(copy.root).results.read()
-    assert [node.id for node in results.data] == ["shown-comparison"]
-    assert [group.data for group in results.plot_groups] == ["shown-comparison"]
-    assert "read in as shown-comparison" in caplog.text
-
-
 def test_ver112_b_a_held_entry_shown_that_is_no_run_is_renamed_with_its_group(
     solved: _Solved, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # A file read in before shown was reserved keeps the fault unless its read renames the entry.
+    # A caller may write such an entry, which leaves no run to show and no defaults to write.
     copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
     runs = (solved.relative(solved.first), solved.relative(solved.second))
     copy.results.write(

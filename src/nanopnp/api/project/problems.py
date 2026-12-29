@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-import shlex
 from dataclasses import dataclass
-from pathlib import Path
 
 import yaml
-from pydantic import ValidationError
 
 from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
     _body,
     _delete,
-    _first_error,
     _holds,
     _linked,
 )
@@ -27,21 +23,17 @@ from nanopnp.core.plugins import PluginKind, plugin_kinds
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS, Change, mapping_changes
 from nanopnp.io.defaults import changes as case_changes
-from nanopnp.io.models import MODEL_KINDS, leaves, owner_of, read_model_file
+from nanopnp.io.models import MODEL_KINDS, leaves, owner_of, read_model_file, refuse_earlier_model
 from nanopnp.io.project import (
     ITEM_KINDS,
     ITEM_SUITES,
     PROJECT_FILENAME,
-    RUNS_FOLDER,
-    STORE_FOLDER,
-    ComparisonFile,
     ItemKind,
     ProjectFormatError,
     Suite,
     item_reference,
     read_project,
 )
-from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecordError, read_record
 from nanopnp.pipeline.case import resolve
 
 __all__ = ["Problem", "changes", "problems", "reset"]
@@ -129,7 +121,7 @@ def reset(
     ProjectError
         If no item sets the path, or a fork reads a value that has no default from its source.
     CaseValidationError
-        If the fork is refused with the default.
+        If the fork is refused with the default, or the model is of an earlier release.
     """
     with folder.changing():
         target_kind, target = kind, name
@@ -141,6 +133,8 @@ def reset(
                 target_kind, target = owner, file.path.stem
         location = folder.path(target_kind, target)
         body = _body(location)
+        if target_kind in MODEL_KINDS:
+            refuse_earlier_model(target_kind, body, str(location))
         forked = _linked(body)
         correction = target_kind == "physics" and path in VALIDATED_CORRECTIONS
         if correction and (kind == "study" or not forked):
@@ -160,12 +154,11 @@ def reset(
         folder.write_item(target_kind, target, body)
 
 
-def problems(folder: ProjectFolder, studies: ProjectStudies, strays: int) -> tuple[Problem, ...]:
+def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, ...]:
     """Return each missing file, mismatched name, refused item and missing input.
 
     A plugin's item is listed only while its plugin is registered. A project file that no longer
-    reads comes first: the items are then those it held when it was last read. ``strays`` counts
-    the runs an earlier parallel sweep left in the store, which are one problem.
+    reads comes first: the items are then those it held when it was last read.
     """
     found: list[Problem] = []
     try:
@@ -181,9 +174,6 @@ def problems(folder: ProjectFolder, studies: ProjectStudies, strays: int) -> tup
                 None,
             )
         )
-    if strays:
-        command = f"nanopnp project adopt-runs {shlex.quote(str(folder.root))}"
-        found.append(Problem(None, None, f"{said_strays(strays)} Move them with: {command}", None))
     for kind in ITEM_KINDS:
         for name in folder.names(kind):
             found.extend(_problems_of(folder, studies, kind, name))
@@ -207,15 +197,6 @@ def problems(folder: ProjectFolder, studies: ProjectStudies, strays: int) -> tup
     return tuple(shown)
 
 
-def said_strays(count: int) -> str:
-    """Return the sentence naming the runs an earlier parallel sweep left in the store."""
-    runs = "1 run" if count == 1 else f"{count} runs"
-    return (
-        f"An earlier parallel sweep left {runs} in {STORE_FOLDER}/{RUNS_FOLDER}. The project does "
-        "not list or export them there."
-    )
-
-
 def _problems_of(
     folder: ProjectFolder, studies: ProjectStudies, kind: ItemKind, name: str
 ) -> list[Problem]:
@@ -223,8 +204,6 @@ def _problems_of(
     location = folder.path(kind, name)
     if not location.is_file():
         return [Problem(item, None, f"{location} is indexed, but the file does not exist.", suite)]
-    if kind == "comparison":
-        return _comparison_problems(folder.root, name, location)
     try:
         body = _body(location)
     except (OSError, ProjectError, yaml.YAMLError, ValueError) as error:  # not UTF-8
@@ -294,39 +273,6 @@ def _plugin_problems(folder: ProjectFolder, found: PluginKind, name: str) -> lis
     if refused is not None:
         problems.append(Problem(item, None, f"{location}: {refused}", suite))
     return problems
-
-
-def _comparison_problems(root: Path, name: str, location: Path) -> list[Problem]:
-    item = item_reference("comparison", name)
-    try:
-        document = ComparisonFile.model_validate(_body(location))
-    except (ProjectError, ValidationError, ValueError, OSError, yaml.YAMLError) as error:
-        if isinstance(error, ProjectError):
-            # A refusal of the body names its file itself.
-            return [Problem(item, None, str(error), "analysis")]
-        return [Problem(item, None, f"{location}: {_first_error(error)}", "analysis")]
-    found: list[Problem] = []
-    if document.name != name:
-        found.append(
-            Problem(
-                item,
-                "name",
-                f"The file is {location.name}, but its name: is {document.name!r}. "
-                "Make the two the same.",
-                "analysis",
-            )
-        )
-    for run in document.runs:
-        if not (root / run / RUN_RECORD_FILENAME).is_file():
-            found.append(
-                Problem(item, "runs", f"{root / run} holds no run. Pick another.", "analysis")
-            )
-            continue
-        try:
-            read_record(root / run)
-        except RunRecordError as error:
-            found.append(Problem(item, "runs", str(error), "analysis"))
-    return found
 
 
 def _error_path(error: Exception) -> str | None:

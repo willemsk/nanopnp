@@ -29,8 +29,8 @@ from nanopnp.core import extensions, plugins
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
 from nanopnp.core.paths import available_corrections
-from nanopnp.geometry import region as region_module
 from nanopnp.geometry.region import RegionStage
+from nanopnp.geometry.region import stage as region_module
 from nanopnp.io import resolved as resolved_module
 from nanopnp.io.artefact import Artefact, SolutionArtefact, StructureArtefact
 from nanopnp.io.case import CORRECTION_PROPERTIES, ChargeForm, SuppliedCharge
@@ -55,7 +55,7 @@ from nanopnp.post import outputs
 from nanopnp.solve.continuation import reads_wall
 from nanopnp.structure.stage import structure_parameters
 from nanopnp.sweep import forecast as forecast_module
-from nanopnp.validation.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
+from nanopnp_dev.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
 from tests import REPOSITORY, TESTS
 
 PACKAGE = "nanopnp-test-ext"

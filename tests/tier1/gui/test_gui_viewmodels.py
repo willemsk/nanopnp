@@ -55,7 +55,7 @@ def test_if09_the_view_models_import_no_qt_and_no_ngsolve() -> None:
 # VER-43
 def test_ver43_importing_the_server_loads_no_ngsolve_and_no_structure_payload() -> None:
     probe = (
-        "import sys; import nanopnp.gui.web.server;"
+        "import sys; import nanopnp.gui.workbench.server;"
         "print(sorted(m for m in ('ngsolve','netgen','MDAnalysis','skimage','shapely','gmsh',"
         " 'pdb2pqr','propka','gemmi') if m in sys.modules))"
     )

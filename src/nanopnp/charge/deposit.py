@@ -62,9 +62,6 @@ A structure in another frame than its mesh shows as its atoms sitting in the
 electrolyte; ClyA's charged atoms sit in the protein.
 """
 
-NM_TO_M = 1e-9
-"""Metres per nanometre."""
-
 
 def basis_exponents(order: int) -> tuple[tuple[int, int], ...]:
     """Return the exponents (a, b), a + b <= order, of the scaled monomials, by degree."""

@@ -36,7 +36,7 @@ Run `render_workbench.py --kit <r> [--json] [--only k1,k2,cut,k3,k11] [--state-i
   - `redraw` clicks Charge map's probe 23 times and times the map's next draw against 200 ms (WB-23).
   - `cold` times each view's first draw on a freshly started server, `control` times C2's steps on an empty page, and `big` times the big project's screens. These three are reported and gate nothing (RUL-8.15-1); `big` says which of RUL-8.15-4's targets it meets.
   - Run these marks on an otherwise idle machine. `big` runs on the one build of its project, takes about 5 minutes, and is therefore a `/np-carry` helper's `RUN`. The first run on `pore` or `big` also builds the project, in about 12 and 17 minutes.
-- `kit.sh <trial dir> <port>` measures a build of the rebuilt workbench against WP8.01's marks using `window.__nanopnp` exclusively: `kit.cjs` runs accessibility audits, keyboard, tab, dock, probe, and 3D-view checks; `frames.cjs` measures frame times; and `exact.py` checks probe values independently. It writes `docs/design/trial/results/<machine>.json`. Run `npm ci` in `.claude/scripts/gui/` to install `axe-core`, its sole package. `NANOPNP_KIT_ROUTES` is passed to C1 and C2 as `--routes` (setting it empty skips them), and `NANOPNP_KIT_ROUTE` overrides the route used by K7, P2, and the `kit.cjs` phases instead of the route chosen by C1 and C2.
+- `kit.cjs` needs `axe-core`, the sole package of `.claude/scripts/gui/`, so run `npm ci` there before `render_workbench.py --kit`.
 
 ## Read and report
 

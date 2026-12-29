@@ -129,7 +129,7 @@ def _session(options: Mapping[str, float]) -> Iterator[None]:
     propagating: BaseException | None = None
     try:
         if opened:
-            undo.append(lambda: gmsh.finalize())
+            undo.append(gmsh.finalize)
         saved = {"General.Terminal": gmsh.option.getNumber("General.Terminal")}
         if not opened:
             undo.append(lambda: _restore_options(saved))
@@ -138,7 +138,7 @@ def _session(options: Mapping[str, float]) -> Iterator[None]:
             # A borrowed session's logger is the caller's.
             gmsh.logger.start()
             undo.append(lambda: _forward(messages))
-            undo.append(lambda: gmsh.logger.stop())
+            undo.append(gmsh.logger.stop)
         else:
             previous_model = gmsh.model.getCurrent()
             undo.append(lambda: gmsh.model.setCurrent(previous_model))
@@ -148,7 +148,7 @@ def _session(options: Mapping[str, float]) -> Iterator[None]:
         for name, value in options.items():
             gmsh.option.setNumber(name, value)
         gmsh.model.add(f"nanopnp-region-{next(_MODEL_IDS)}")
-        undo.append(lambda: gmsh.model.remove())
+        undo.append(gmsh.model.remove)
         if opened:
             undo.append(lambda: messages.extend(gmsh.logger.get()))
         yield

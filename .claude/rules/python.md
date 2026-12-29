@@ -20,6 +20,44 @@ paths:
   - **Moved import edge:** update `modularity-layering.yaml`.
   - **PR note:** name the refactor in the pull request description.
   - **No-code plans:** if a work-package plan specifies no code changes, do not modify code.
+- **File size (VER-134 (a); RUL-0.1151-2).** A `.py` file of `src/` holds at most 1,000 lines, and so
+  does a `.ts` or `.tsx` file of `web/src/` or `web/plugins/`. The list `OVER` in
+  `tests/tier1/architecture/test_file_sizes.py` holds three development tools over the limit. Never
+  add a file to it or raise a count, and lower a file's count when the file shrinks.
+- **Splitting a module (WP0.1151's plan, *How each split is made*).** Follow these steps when a
+  module would pass the limit:
+  - Make it a package of the same name, and move the file with `git mv` to its largest part.
+  - Have `__init__.py` export every name that a file outside the package takes from it, private names
+    included. A part imports its sibling parts directly and never the package, and the parts import
+    each other in one direction.
+  - Keep a long class's name, state, and every method that other code calls. Give the rest to parts,
+    each a class that takes the state's holder, holds no state of its own, and is never a mixin.
+  - Use `logging.getLogger(__package__)` in a part, so that the logger keeps its name.
+  - Point each `monkeypatch` at the part that reads the name, because a patch on the package changes
+    nothing and the test then passes without testing. Search `tests/` for a test that reads the
+    module's source as a file, and have it read every part.
+  - Run `uv run .claude/scripts/same_tree.py <ref> --moved <old file> <new folder>`, and name each
+    difference that it lists in the commit body.
+- **Splitting a TypeScript module (WP0.1151's plan, *How each TypeScript split is made*).** Follow
+  these steps when a file of `web/` would pass the limit:
+  - Make its parts files beside it, keep the file at its path with the function or class it is named
+    after, and have each importer name the part that holds the name. No file re-exports one.
+  - Leave a variable that is set again after its declaration with every function that sets it, because
+    no module can set a variable that it imports.
+  - Keep each statement that runs as its module loads, such as `store.subscribe(…)` or
+    `window.addEventListener(…)`, in its place in the order in which modules load. In a part that
+    another module imports earlier, it runs earlier. The compiler and Knip do not see this, and the
+    script below names a moved statement but does not compare the order of files, so list the
+    modules in the order that `web/src/main.tsx` loads them, before and after the split.
+  - Share out one long function over a class that holds its variables, as `MapState` does in
+    `web/plugins/views/map/state.ts`, and give each part that class as a parameter.
+  - Run `node .claude/scripts/same_tree.mjs <ref> <old file>=<new file>,…`, with `--cut <function>`
+    for a function that is shared out, and name each finding in the commit body.
+  - Format with `npx biome check --write` and never with `--unsafe`, which renames a function `fit`
+    to `it`.
+- **Development tools (VER-134 (c)).** A tool that only this repository's tests, scripts, or
+  documentation use goes in `src/nanopnp_dev/`, which is never installed. No module of
+  `src/nanopnp/` imports or names it.
 - **Typing.** Include `from __future__ import annotations` in every module, add type annotations to
   every function signature, and keep `mypy --strict` clean.
 - **In-code prose (§8.4.2; §8.2.11 L4):**
@@ -47,7 +85,7 @@ paths:
   prose and identifiers (`normalise`, `analyse`).
 - **Standard library and formatting.** Use `pathlib.Path` rather than `os.path`. Use f-strings
   rather than `%` or `.format()` (exceptions: a single `%` formatting pass over a numeric array, as
-  in `validation/apbs.py`'s `write_dx`, and lazy `logging` arguments).
+  in `density/grid.py`'s `dx_text`, and lazy `logging` arguments).
 - **Boundaries and logging.** Use Pydantic models at every serialisation boundary—never pass raw
   dicts across stage boundaries. Use `logging`, never `print()`, outside the CLI's own output. Never
   use `import *`.

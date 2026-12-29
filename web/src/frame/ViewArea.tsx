@@ -11,10 +11,11 @@ import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { treebox } from "../platform/trees";
 import { workspace } from "../platform/workspace";
-import { chordOf, STARTS_A_STUDY, useSuites } from "./commands";
+import { chordOf, STARTS_A_STUDY } from "./commands";
 import { FirstStudy } from "./FirstStudy";
 import { RecentProject } from "./Recent";
 import { EmptyNote } from "./SuiteTree";
+import { useSuites } from "./selecting";
 import { store, unstarted, useFrame } from "./store";
 import { Term } from "./Term";
 

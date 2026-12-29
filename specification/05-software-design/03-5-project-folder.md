@@ -8,18 +8,23 @@ description: "Specifies the workbench project: a plain folder of models, studies
 
 NOTE (the project, FR-32, FR-34, FR-35, FR-39, IF-02, QR-08; §8.2.17 S11; §8.2.31 AG6; WB-54, WB-60; §8.2.33 AI9
 to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21; WB-13, WP8.04): a workbench
-**project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.9` from WP8.04, which reads a `v0.6` file as
-its upgrade, and holds the item index, the open items, the current item,
+**project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.10`, which holds the item index, the open items, the current item,
 the workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
 is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), each molecular model's
 layers where they were set (`layers`, one to eight a model, which a rename carries, a deletion drops, an export
 holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), each study that is gone while runs of its own are kept (`deleted`, below, written only where
-it holds a name), the project's identity (`identity`, below), and no physics; a `layout`,
-the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
-written), `models/molecular/`,
-`models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
+it holds a name), the project's identity (`identity`, below), and no physics), `models/molecular/`,
+`models/continuum/`, `models/physics/`, `studies/`, `results.yaml` (below),
 `plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`; a project file
 whose index holds any other name is refused on reading, since such a name could lead out of the folder (RUL-p957-6).
+A project file under `nanopnp/project/v0.6` or `nanopnp/project/v0.9` SHALL be refused, naming the file, that identifier
+and the present one, and what to edit: copy the folder, declare the present identifier, and delete each of
+`library.comparisons`, `layout` and a comparison among the open and the current items that the file holds. Where
+`library.comparisons` names any, the refusal first says to open the project's results once in version 0.9.0, which reads
+both identifiers and moves the comparisons into `results.yaml`; this version neither reads nor changes a `comparisons/`
+folder. No byte of the project changes. The user's own library, below, is such a project and is refused in the same
+words, the project's models and the presets still listed. The workbench, started with no project named, passes over a last project that does not read,
+gives the refusal in the log and starts with none (RUL-0.1151-5; VER-109).
 `renames.yaml`, beside the project file, lists each rename of a model as `{kind, from, to}`, in the order they were
 made: `Project.models.rename` appends to it, an export copies it, and the history does not track it, so an undone
 rename leaves it. By it a run, whose record keeps the name its model had, finds the model: the one of that name where
@@ -46,14 +51,9 @@ clean-up and to the export, and running its study again writes the new record ov
 meso suite (`Project.models.charge_case`) writes its record in the store, as
 `store/runs/<model>-upto-charge-<short key>`, from which its deployed charge is drawn; the store's
 clean-up keeps it while its key is the model's (§8.2.42 AR8). A sweep's workers hold the project's store with its
-`runs/` and `sweeps/`, so its runs lie in `runs/` however many workers ran it. A run an earlier release's parallel
-sweep left in `store/runs/<study>-<point>-<short key>` is no run of the project: opening the project logs their count
-and `nanopnp project adopt-runs` once in a program, moves nothing, and `Project.problems` lists them as one problem;
-a clean-up keeps their results. `Project.runs.adopt` moves each to its place in `runs/`, once the sweep records and
-the entries of the results that name it name the new folder and its own record names its folder and store
-(RUL-p957-5). It writes over no run the project holds, refuses while another program's walk holds the store, and
-names each run whose solve is gone; it reads every file that names a run before it writes the first, and an adoption
-stopped partway loses no run and the next one ends it. `api.Project` is the library's whole
+`runs/` and `sweeps/`, so its runs lie in `runs/` however many workers ran it. A run that an earlier
+release's parallel sweep left in `store/runs/` is no run of the project, and nothing looks for one (RUL-0.1151-5).
+`api.Project` is the library's whole
 interface to it; the command line and the workbench add none.
 A change of a project, of its project file, an item or its results, SHALL hold the project's lock,
 `store/.locks/project`, an exclusive file lock as the store's (§5.3.2), and read the project file again first, so two
@@ -71,9 +71,9 @@ input file into `inputs/` under a hidden name (`.<file>.<process>.<token>.partia
 give the copy its name. A file that has the name already is hashed before the lock too, and again under it only where
 its size or modification time changed.
 An import that is refused or stopped removes the copies and the files it placed, and no other program's. A copy that a
-killed program left is no input, no export takes it, and the next import clears it once it is 24 h old. An adoption of
-runs from a store on another disk copies each run beside its place in the same way, before it holds the project and the
-store, and copies under the lock only a run whose files changed since (REV-p957-2).
+killed program left under such a name is no input, no export takes it, and the next import clears it once it is 24 h old.
+One that an earlier release left under a name without a token is not looked for, and is exported as any other file of
+`inputs/` (RUL-0.1151-5).
 A case file **imports** into a project (`Project.import_case`, `nanopnp project import`) split by the
 ownership table of §5.3.1's `models:` NOTE into a molecular model, a continuum model, a physics model and a study, and the
 study resolves to the case it was split from, so every stage's key but the first is the original's.
@@ -213,7 +213,12 @@ The queue's writes name their project too, since an entry's number names another
 A write without a mark, as a script's, names its project by the folder alone.
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
-with `--yes` (QR-13).
+with `--yes`, and `list` names a library that is refused beside the models of the others (QR-13; RUL-0.1151-5).
+`updates`, and `Project.library.updates` behind it, names what it could not read beside the models whose source has
+changed: each library that is refused, whether or not a model was taken from it, and each model that is refused itself or
+whose source is. With `--json` both commands give the reasons under `refused`, by the library's name or by
+`<kind>/<name>` of the project's model, and the command says that no update is offered only where it read everything
+(RUL-0.1151-9).
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, with an identity of its own, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, a sweep's CSV of points copied in as one and its sweep file rewritten,
@@ -226,7 +231,7 @@ the project's own store or run folder, at its place under the one the record nam
 one held nowhere is left out with a warning that names it. The copied run's case
 names each input under the project's folder at its place in the copy, in its `case.yaml` and in the case its manifest
 embeds alike; the manifest's hash covers neither and is unchanged, and its Inputs group keeps the original's paths
-and hashes (RUL-8.12-8). A run read where its record was not written (`pipeline/run.py:read_run`) takes each input its
+and hashes (RUL-8.12-8). A run read where its record was not written (`pipeline/run/reopen.py:read_run`) takes each input its
 case names under the folder its record names, less the run's place there, from the folder the run stands in, where
 the file is there, so a moved project's run reads the inputs copied into it; an input found only where the case
 names it is read there. The folder where the project stood is read from the paths of the store and the
@@ -242,13 +247,8 @@ is *not run*, and one whose file is no member record is *unread*, which refuses 
 refused (`SweepPlanError`; VER-121). An input the project cannot find, and two inputs that take one path in the copy, are
 refused, naming both, before anything is written. The copy is written beside the destination and moved
 into place whole, so a refused or failed export leaves nothing.
-A **comparison** (`comparisons/<name>.yaml`, `nanopnp/comparison/v0.6`), which an earlier release wrote and none
-writes now, holds `name`, `runs` (two run
-folders of the project, first then second, relative to it), `quantity` (`potential` by default), `view`
-(`difference`, the default, `maps`, `mirrored`, the two maps as one with the first reflected about the axis, or
-`mesh`), `colour_map` and `range` (None by default), and no physics. A run it names that holds
-no `run.json`, or one the reader refuses (then with the reader's sentence), is a problem at `runs`, never a
-refusal to open; an export copies the file unchanged, its listed runs with it. Its difference (`post.fields.field_difference`) samples both runs onto one cell-centred
+A **comparison** is an entry of the results file, below: two run folders of the project, first then second. Its
+difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
 is solved on, and is NaN where either fluid lacks a cell's centre. The difference that a map draws and a project
 saves (`plot.data.difference_grid`) samples the same box on cells of two sizes: 250,000 near-square cells over the
@@ -267,9 +267,7 @@ of results' data (a run, which may follow its study's or the project's newest, a
 revolution about the axis, a set of runs overlaid, a measured file), definitions (constants with their units, and variables from the library's
 list or as expressions parsed as a study's variables are, which read a run's fields, its record's numbers and its
 study's variables by name: §3.1's NOTE on a definition over a solved run), probes and cuts, the quantities shown in their
-order, and plot groups, each naming its data. A comparison file is read once into its data, and the
-`comparisons/` folder goes, when the project's results are first read (`Project.results`), and not when the project
-is opened, and one that appears after that move is read in at the next read of the results (RUL-8.11-1); a variable is evaluated by the library at each sampled point (QR-13; WB-54,
+order, and plot groups, each naming its data; a variable is evaluated by the library at each sampled point (QR-13; WB-54,
 WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `kind` and a `label`: `run`, a
 `study` and its `run` folder, or none to follow the newest of the study's runs that reached their quantities, by its record's time (`ProjectRuns.newest_first`, a walk stopped before its solve passed over, as the Study screen's runs are), or with no `study` the newest such run of the project's studies (WB-115);
 `sweep`, its folder; `comparison`, two run folders, first then second; `revolution`, `of` a run entry's id; `set`,
@@ -294,14 +292,11 @@ naming an entry, a cut or a probe the file lacks, a `point` group over no sweep,
 that is neither a run, a sweep, a set nor a dataset, a map over a set, any group but a global one over a dataset and a
 section group over a revolution are refused (WP8.12; WP8.24); a line group over a revolution reads its run's cut. An id matches the item names' pattern and is used once in its list; a folder is relative to the
 project; a view is set on a group that draws two runs compared (`mirrored`, `side_by_side`, `difference` or `relative`) and on no
-other. A comparison read in becomes an entry and a map group of its file's stem, its view kept, `maps` as
-`side_by_side` and `mesh` as `mirrored` with the mesh drawn; a stem already held, equal, adds nothing, and one held
-by another takes `<stem>-2`, then `-3`. The id `shown` is the shown run's: a comparison file `shown.yaml` is read in
-as `shown-comparison` (then `-2`, `-3`), a file's entry `shown` that is no run is renamed so at its read, with its map
+other. The id `shown` is the shown run's: a file's entry `shown` that is no run is renamed `shown-comparison` (then `-2`,
+`-3`) at its read, with its map
 group and each group naming it, each rename said in the log, and no entry made of a run's or a sweep's folder takes
 it (RUL-8.12-13). `Project.results.read` reads the file, an empty one where the project holds
-none, and moves the waiting comparisons first, which wait while the project's folder cannot be written; `write` replaces it only once the text reads back equal, and moves
-nothing, so a file built whole cannot drop a comparison; a file its reader refuses is never written over: each call
+none; `write` replaces it only once the text reads back equal; a file its reader refuses is never written over: each call
 raises, naming the file, and the project still opens. `write` also refuses where the file changed since
 the caller last read or wrote it through the same object, by another program or another method; `changing()` holds the project's lock over a read and its write, so that both
 changes stay (RUL-p957-3). `set_definition` checks a definition's name, unit and grammar

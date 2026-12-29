@@ -53,6 +53,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.pipeline.run import RunResult
 
 PACKAGE = Path(nanopnp.__file__).parent
+TOOLS = PACKAGE.parent / "nanopnp_dev"
 REPOSITORY = PACKAGE.parents[1]
 QUICKSTART = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
 
@@ -63,7 +64,7 @@ LADDER = ("solve/continuation.py", "default_ladder")
 """The one function outside ``physics/`` that names models (WP26 D14, section 6.5)."""
 
 DECLARED_DEFAULTS = (
-    ("io/case.py", "Physics"),
+    ("io/case/solve.py", "Physics"),
     ("io/defaults.py", "_VALIDATED_DEFAULTS"),
 )
 """Where the validated model is *written down* as the default, which is data rather
@@ -202,14 +203,14 @@ def model_dispatch(source: str, relative: str, *, exempt: bool = True) -> list[s
 
 def test_ver56_no_layer_outside_physics_names_a_model_or_its_class() -> None:
     found: list[str] = []
-    walked = 0
-    for path in sorted(PACKAGE.rglob("*.py")):
-        relative = path.relative_to(PACKAGE).as_posix()
+    walked = {"library": 0, "tools": 0}
+    for path in sorted((*PACKAGE.rglob("*.py"), *TOOLS.rglob("*.py"))):
+        relative = path.relative_to(PACKAGE.parent).as_posix().removeprefix("nanopnp/")
         if relative.startswith("physics/"):
             continue
-        walked += 1
+        walked["tools" if path.is_relative_to(TOOLS) else "library"] += 1
         found += model_dispatch(path.read_text(encoding="utf-8"), relative)
-    assert walked > 50, "the walk found too few modules to be walking the package"
+    assert walked["library"] > 50 and walked["tools"] > 10, f"the walk read too little: {walked}"
     assert not found, "\n".join(found)
 
 
@@ -712,7 +713,9 @@ def test_ver56_pnp_ns_beside_corrections_it_overrides_runs_and_restores(
         "{model: borukhov}", "{model: none}"
     )
     assert classical.count("{model: none}") == 6
-    monkeypatch.setattr("nanopnp.pipeline.checks._check_unread", lambda document, model=None: None)
+    monkeypatch.setattr(
+        "nanopnp.pipeline.checks.blocks._check_unread", lambda document, model=None: None
+    )
     texts = {
         "ladder": quickstart,
         "classical": classical,
@@ -762,7 +765,9 @@ def test_ver56_rerecorded_models_have_bit_identical_fingerprints(
     fluid_mesh = pore_mesh.parent / "fluid_for_pb.msh"
     write_msh41(from_ngsolve(fluid), fluid_mesh)
 
-    monkeypatch.setattr("nanopnp.pipeline.checks._check_unread", lambda document, model=None: None)
+    monkeypatch.setattr(
+        "nanopnp.pipeline.checks.blocks._check_unread", lambda document, model=None: None
+    )
     base_text = _with_supplied_mesh(QUICKSTART.read_text(encoding="utf-8"))
     base_pore = base_text.replace("path: pore.msh", f"path: {pore_mesh}")
     base_fluid = base_text.replace("path: pore.msh", f"path: {fluid_mesh}")

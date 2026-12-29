@@ -532,13 +532,13 @@ def composed(of: str, terms: Sequence[str]) -> Model:
     ]
     paths = [TERMS_PATH]
     choices = [each.term.name for each in known if each.term.name in own or each.by == "list"]
-    for name in sorted(named - {each.term.name for each in known}):
-        problems.append(
-            f"{TERMS_PATH} names {name!r}, which every model keeps and no list names. Remove it."
-            if name in own
-            else f"{TERMS_PATH} names {name!r}, which is no term of {of!r} and no registered term. "
-            f"The terms to choose from are {', '.join(choices)}."
-        )
+    problems.extend(
+        f"{TERMS_PATH} names {name!r}, which every model keeps and no list names. Remove it."
+        if name in own
+        else f"{TERMS_PATH} names {name!r}, which is no term of {of!r} and no registered term. "
+        f"The terms to choose from are {', '.join(choices)}."
+        for name in sorted(named - {each.term.name for each in known})
+    )
     kept = [term for term in declared.kernel_terms if term.display is None or term.name in named]
     for control in known:
         name = control.term.name

@@ -192,7 +192,7 @@ def save(
             kept = read_session(found)
         else:
             # A new session, or one whose folder the clean-up removed while the tab kept its id.
-            made = _new_session(title, top, now or datetime.now())
+            made = _new_session(title, top, now or datetime.now().astimezone())
             found = folder(made, top)
             kept = Session(session=made, title=" ".join(title.split()))
         number = len(kept.captures) + 1

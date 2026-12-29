@@ -19,8 +19,8 @@ header specifies:
 - **`q_net_e`:** the known total net charge of the field in elementary charges;
 - **`axis_cutoff_nm`:** radius of the axis guard that avoids singular `1/r` behaviour near `r = 0`;
 - **`provenance`:** metadata recording how the field was generated; and
-- **values:** either `data:` pointing to an array file on disk (`.npz` by default, OpenDX/CCP4 via
-  GridDataFormats, or the reference COMSOL grid table) *or* `form:` specifying a registered
+- **values:** either `data:` pointing to an array file on disk (`.npz` by default, OpenDX/CCP4 with
+  the `structure` extra, or the reference COMSOL grid table) *or* `form:` specifying a registered
   analytic shape (`uniform`, `gaussian_ring`, or `slab`) with typed parameters.
 
 Using `form:` is ideal for controlled studies and benchmarks where an exact analytic integral is

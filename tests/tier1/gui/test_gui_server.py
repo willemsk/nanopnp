@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from nanopnp.gui.web import server
+from nanopnp.gui.workbench import server
 from tests import REPOSITORY
 from tests.gui.gui_server import (
     CLI,
@@ -30,6 +30,7 @@ from tests.gui.gui_server import (
     change_source,
     checkout_site,
     dev_site,
+    ended,
     require_front_end,
     require_watch,
     until,
@@ -71,13 +72,13 @@ def test_ver78_the_server_keeps_its_contract(tmp_path: Path) -> None:
         assert process.wait(STOP_WITHIN_S) == 0
         assert time.monotonic() - started < STOP_WITHIN_S
     finally:
-        process.kill()
+        ended(process)
     terminated, _ = _start(config=tmp_path)
     try:
         terminated.send_signal(signal.SIGTERM)
         terminated.wait(STOP_WITHIN_S)
     finally:
-        terminated.kill()
+        ended(terminated)
 
 
 def test_ver102_g_the_server_says_ready_first_refuses_a_foreign_host_or_token_and_stops(
@@ -98,7 +99,7 @@ def test_ver102_g_the_server_says_ready_first_refuses_a_foreign_host_or_token_an
         code = process.wait(STOP_WITHIN_S)
         took = time.monotonic() - started
     finally:
-        process.kill()
+        ended(process)
     assert found.string == f"nanopnp-gui ready {url}"
     assert (foreign, none, wrong, right) == (403, 403, 403, 200)
     assert code == 0
@@ -117,7 +118,7 @@ def test_ver78_the_command_line_entry_writes_its_ready_line_as_json(tmp_path: Pa
         process.stdin.close()
         assert process.wait(STOP_WITHIN_S) == 0
     finally:
-        process.kill()
+        ended(process)
 
 
 def test_ver78_the_reloading_server_prints_its_line_and_stops_with_its_input(
@@ -141,7 +142,7 @@ def test_ver78_the_reloading_server_prints_its_line_and_stops_with_its_input(
         process.stdin.close()
         assert process.wait(STOP_WITHIN_S) == 0
     finally:
-        process.kill()
+        ended(process)
 
 
 def test_ver78_a_dev_server_reloads_on_any_workbench_module_and_names_its_new_boot(
@@ -177,7 +178,7 @@ def test_ver78_a_dev_server_reloads_on_any_workbench_module_and_names_its_new_bo
         process.stdin.close()
         assert process.wait(STOP_WITHIN_S) == 0
     finally:
-        process.kill()
+        ended(process)
 
 
 def test_ver78_k_dev_server_builds_again_the_plugin_a_change_reaches_and_names_it(
@@ -223,7 +224,7 @@ def test_ver78_k_dev_server_builds_again_the_plugin_a_change_reaches_and_names_i
         process.stdin.close()
         assert process.wait(STOP_WITHIN_S) == 0
     finally:
-        process.kill()
+        ended(process)
 
 
 def test_ver78_the_server_cancels_the_solves_it_started() -> None:

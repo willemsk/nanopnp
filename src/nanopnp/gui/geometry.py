@@ -210,34 +210,6 @@ class ImageModel:
             float(self.z_nm[-1]) + 0.5 * dz,
         )
 
-    def display(self) -> np.ndarray:
-        """Return the values in display order: row 0 at maximum z, x increasing to the right."""
-        flipped: np.ndarray = self.values[::-1, :]
-        return flipped
-
-    def rgba(self) -> bytes:
-        """Return the image as tightly packed RGBA8888 rows, top row first."""
-        import numpy as np
-
-        shown = self.display()
-        finite = np.isfinite(shown)
-        index = self.colour_index(np.where(finite, shown, self.scale[0]))
-        pixels = lookup_table(self.palette)[index]
-        pixels[~finite] = 0
-        return bytes(np.ascontiguousarray(pixels, dtype=np.uint8).tobytes())
-
-    def colour_index(self, values: np.ndarray | float) -> np.ndarray:
-        """Return the lookup-table entry each value is coloured with, clipped to the scale."""
-        import numpy as np
-
-        low, high = self.scale
-        span = high - low if high > low else 1.0
-        # The table's size, not the table: building it is :meth:`rgba`'s job.
-        last = _PALETTES[self.palette][1] - 1
-        fraction = np.clip((np.asarray(values, dtype=np.float64) - low) / span, 0.0, 1.0)
-        index: np.ndarray = np.round(fraction * last).astype(np.intp)
-        return index
-
 
 def reduced_image(
     r_nm: np.ndarray, z_nm: np.ndarray, values: np.ndarray, *, quantity: str
@@ -299,7 +271,7 @@ def _loader_text(error: ValidationError) -> str:
     first = error.errors()[0]
     message = str(first.get("msg", error))
     prefix = "Value error, "
-    return message[len(prefix) :] if message.startswith(prefix) else message
+    return message.removeprefix(prefix)
 
 
 @dataclass(frozen=True)
@@ -441,16 +413,6 @@ class ProfileEditor:
             raise InvalidValueError(
                 f"The vertex {index} is not in an outline of {len(self.vertices)}."
             )
-
-    @property
-    def can_undo(self) -> bool:
-        """Whether there is an edit to undo."""
-        return bool(self._undo)
-
-    @property
-    def can_redo(self) -> bool:
-        """Whether there is an undone edit to re-apply."""
-        return bool(self._redo)
 
     @property
     def changed(self) -> bool:

@@ -6,6 +6,7 @@ import math
 import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +16,6 @@ import yaml
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.paths import correction_file
-from nanopnp.gui.web import physics
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.physics import (
     MODEL,
@@ -25,13 +25,14 @@ from nanopnp.gui.web.physics import (
     SPECIES,
     PhysicsModel,
 )
+from nanopnp.gui.web.physics import model as physics_model
 from nanopnp.gui.web.plane import electrolyte_chart
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import boot
 from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.switches import SWITCHES
@@ -400,13 +401,13 @@ def test_physics_side_each_read_resolves_the_shown_case_once(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[Path | None] = []
-    original = physics.resolve
+    original = physics_model.resolve
 
     def counted(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401 - resolve's own
         calls.append(kwargs.get("base"))
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(physics, "resolve", counted)
+    monkeypatch.setattr(physics_model, "resolve", counted)
     context, name = bench.context(), bench.name
     reads: dict[str, Callable[[], object]] = {
         **{f"pane {tool.id}": lambda t=tool.id: bench.pane(t) for tool in TOOLS},
@@ -551,7 +552,8 @@ def test_ver118_g_a_set_added_from_a_file_is_copied_into_the_inputs_and_chosen(
 def test_ver118_h_the_sets_summary_holds_the_files_values_in_the_servers_text(
     bench: Bench,
 ) -> None:
-    look = Look()
+    # A set gives its numbers, so none is written with zeros the file does not hold.
+    text = partial(Look().text, exact=True)
     document = load_corrections(SHIPPED)
     table = _table(bench.pane("electrolyte"), "parameter-set")
     assert (table["folds"], table["folded"]) == (True, True)
@@ -559,24 +561,24 @@ def test_ver118_h_the_sets_summary_holds_the_files_values_in_the_servers_text(
     sodium = document.species["Na+"]
     assert rows["species-Na+"] == [
         "z = +1",
-        f"D\u2070 = {look.text(sodium.diffusivity.D0, 'm\u00b2/s')}",
-        f"\u03bc\u2070 = {look.text(sodium.mobility.mu0, 'm\u00b2/(V s)')}",
-        f"Steric diameter = {look.text(sodium.steric_diameter_nm, 'nm')}",
+        f"D\u2070 = {text(sodium.diffusivity.D0, 'm\u00b2/s')}",
+        f"\u03bc\u2070 = {text(sodium.mobility.mu0, 'm\u00b2/(V s)')}",
+        f"Steric diameter = {text(sodium.steric_diameter_nm, 'nm')}",
     ]
     assert rows["species-Cl-"][0] == "z = \u22121"
     solvent = document.solvent
     assert rows["solvent"] == [
-        f"\u03b7\u2070 = {look.text(solvent.viscosity.eta0, 'Pa s')}",
-        f"\u03c1\u2070 = {look.text(solvent.density.rho0, 'kg/m\u00b3')}",
-        f"\u03b5\u1d63\u2070 = {look.text(solvent.permittivity.eps_r0, '')}",
-        f"Steric diameter = {look.text(solvent.water_steric_diameter_nm, 'nm')}",
+        f"\u03b7\u2070 = {text(solvent.viscosity.eta0, 'Pa s')}",
+        f"\u03c1\u2070 = {text(solvent.density.rho0, 'kg/m\u00b3')}",
+        f"\u03b5\u1d63\u2070 = {text(solvent.permittivity.eps_r0, '')}",
+        f"Steric diameter = {text(solvent.water_steric_diameter_nm, 'nm')}",
     ]
-    assert rows["temperature"] == [look.text(document.temperature_K, "K")]
+    assert rows["temperature"] == [text(document.temperature_K, "K")]
     low, high = document.concentration_validity_M
-    assert rows["range"] == [f"{look.text(low, 'M')} to {look.text(high, 'M')}"]
+    assert rows["range"] == [f"{text(low, 'M')} to {text(high, 'M')}"]
     assert rows["solids"] == [
-        f"protein {look.text(document.dielectrics.protein, '')}",
-        f"membrane {look.text(document.dielectrics.membrane, '')}",
+        f"protein {text(document.dielectrics.protein, '')}",
+        f"membrane {text(document.dielectrics.membrane, '')}",
     ]
 
 

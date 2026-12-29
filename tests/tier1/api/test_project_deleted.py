@@ -236,7 +236,7 @@ def test_ver126_d_a_listed_name_that_leads_out_of_the_project_is_refused(copy: M
 def test_ver126_e_the_clean_up_removes_a_deleted_studys_own_and_nothing_else(copy: Made) -> None:
     project = copy.project
     # The other study's sweep names one of the deleted study's runs as its point.
-    shared = sorted(copy.own)[0]
+    shared = min(copy.own)
     [swept] = copy.sweeps
     theirs = project.root / "sweeps" / f"{OTHER}-0"
     shutil.copytree(swept, theirs)

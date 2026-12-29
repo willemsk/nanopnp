@@ -83,7 +83,7 @@ def _check_graph(record: RegionRecord, graph: RegionGraph) -> None:
         assert graph.length(index) < math.pi * radius  # a circle-arc primitive's limit
     # Every seam is one edge shared by index: the two faces that meet on it both list it.
     listed = [s if s >= 0 else ~s for loop in graph.faces.values() for s in loop]
-    shared = {name: 0 for name in ("interface", "wall", "membrane")}
+    shared = dict.fromkeys(("interface", "wall", "membrane"), 0)
     for index in listed:
         if graph.edges[index].name in shared:
             shared[graph.edges[index].name] += 1

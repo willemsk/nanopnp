@@ -178,7 +178,8 @@ def test_ver78_k_a_page_reloads_onto_its_front_end_built_again(
         quiet(page)
         page.evaluate("() => { window.npBeforeRebuild = true; }")
         loaded: list[Response] = []
-        page.on("response", lambda response: loaded.append(response))
+        # Playwright sets an attribute on the handler, which the built-in `loaded.append` refuses.
+        page.on("response", lambda response: loaded.append(response))  # noqa: PLW0108
         probe = change_front_end(site)
         page.wait_for_function(
             "() => window.npBeforeRebuild === undefined", timeout=RESTART_WAIT_S * 1000

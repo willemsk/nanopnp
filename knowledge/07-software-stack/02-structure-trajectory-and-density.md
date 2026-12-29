@@ -17,6 +17,12 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/density/test_density.py::test_ver49_nm_written_map_is_refused
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/density/test_density.py::test_ver49_a_ccp4_map_reads_as_griddataformats_reads_it
+  at: '2026-12-29T00:00:00Z'
+- by: process:tests/tier1/density/test_density.py::test_ver49_a_file_that_is_no_plain_map_is_refused
+  at: '2026-12-29T00:00:00Z'
+- by: process:tests/tier1/density/test_density.py::test_ver49_gemmi_misreads_two_kinds_of_map_without_an_error
+  at: '2026-12-29T00:00:00Z'
 - by: process:tests/tier1/density/test_density.py::test_ver49_slab_thickness_does_not_change_the_map
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/charge/test_library_behaviour.py::test_griddata_exporters_mrc_float32_and_2d_refusal
@@ -65,9 +71,9 @@ Versions are in `uv.lock`, and the role and licence of each dependency in `SPECI
 | Tool | Licence | Notes |
 |---|---|---|
 | **MDAnalysis** | LGPLv3+ | PDB, DCD/XTC/TRR/NCDF; `analysis.align.AlignTraj`, `rotation_matrix` **[tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**. mmCIF from 2.11, through gemmi, unused; see below |
-| **gemmi** | MPL-2.0 | mmCIF (and PDB) reader; wheels cp312–cp314 on manylinux, musllinux, macOS and win_amd64 **[tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**, 25 Sep 2026 |
+| **gemmi** | MPL-2.0 | mmCIF (and PDB) reader, and the reader of CCP4/MRC maps; wheels cp312–cp314 on manylinux, musllinux, macOS and win_amd64 **[tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**, 25 Sep 2026 |
 | MDTraj, not used | LGPLv2.1+ | Faster I/O, leaner; no density-on-grid |
-| **GridDataFormats** | LGPL-3.0-or-later | OpenDX/CCP4 I/O; `Density` subclasses `gridData.core.Grid` |
+| **GridDataFormats** | LGPL-3.0-or-later | OpenDX I/O and the CCP4 writer; `Density` subclasses `gridData.core.Grid` |
 | mdahole2 (MDAKit), not used | GPL and the HOLE binary's academic licence, from its project pages (unverified) | Pore-radius profile — use to *validate* the contour |
 | PDBFixer / Modeller, not used | MIT / academic (unverified) | Fill missing loops **before** anything else |
 
@@ -96,8 +102,7 @@ predict, all found while building the `(r, z)` grid IO:
 - **The reader is guessed from the extension, and `.map` has none.** `Grid("x.map")` raises
   `ValueError: File format MAP not available, choose one of dict_keys(['CCP4', 'MRC', 'DX', …])`,
   although the writer, told `file_format="MRC"`, wrote that file without complaint. Pass the
-  reader's `file_format` explicitly, from the same suffix table as the writer, as `DensityMap.read`
-  does **[tested: tests/tier1/density/test_density.py::test_ver49_map_round_trip_and_export]**.
+  reader's `file_format` explicitly **[tested: tests/tier1/charge/test_library_behaviour.py::test_griddata_exporters_mrc_float32_and_2d_refusal]**.
 - **It carries no length unit.** `origin` and `delta` are written as given. CCP4/MRC defines its
   cell in ångströms, and molecular viewers read OpenDX in ångströms too, so a map written in nm
   overlays its structure at a tenth of its size. The 3D density map is therefore exported in Å and
@@ -106,6 +111,26 @@ predict, all found while building the `(r, z)` grid IO:
   nearest node rejects all three errors a converter can make: read as nm, every atom falls outside
   the box; with the axes fully transposed, 89 % of atoms read below the single-frame bound; with x
   and y alone swapped, 57 % do **[tested: tests/tier1/density/test_density.py::test_ver49_nm_written_map_is_refused]**, WP25, 29 September 2026.
+
+**CCP4 and MRC maps are read with gemmi, not gridData** (`density/grid.py:_read_ccp4`; RUL-0.1151-13).
+mrcfile 1.5.4, through which gridData reads them, sets an array's `dtype`, which NumPy 2.5 deprecates;
+writing does not. Measured 29 December 2026 on gemmi 0.7.5 against gridData 1.2.0:
+
+- **gemmi misreads two kinds of file without an error [tested: tests/tier1/density/test_density.py::test_ver49_gemmi_misreads_two_kinds_of_map_without_an_error].**
+  The values of a big-endian file of mode 0, 1, 6 or 12 are wrong, and so are those of any file whose
+  extended header (NSYMBT) is no multiple of four bytes long, because gemmi counts it in whole words.
+  nanopnp reads both from the data block with NumPy.
+- **gemmi leaves the array in the file's order** (columns, rows, sections), and gives neither origin
+  nor voxel size. They come from the header: ORIGIN (words 50 to 52) plus NSTART (5 to 7, in the
+  file's order) times the cell over MX, MY and MZ (8 to 13, in x, y, z), as gridData takes them
+  **[tested: tests/tier1/density/test_density.py::test_ver49_a_ccp4_map_reads_as_griddataformats_reads_it]**.
+- **gemmi reads files that gridData refuses:** a stack of images (space group 0) or volumes (401 to
+  630), a cell that is not orthorhombic, and a machine stamp of which only the first byte is known.
+  nanopnp refuses each itself.
+- **gridData reads files that gemmi refuses:** complex numbers (mode 4), a map word such as `MAP\0`
+  whose fourth byte is no space, axes that are not 1, 2 and 3 once each (which gridData orders by
+  chance), an extended header over 4 MB, and a gzip or bzip2 file whose name does not say so. nanopnp
+  refuses these too **[tested: tests/tier1/density/test_density.py::test_ver49_a_file_that_is_no_plain_map_is_refused]**.
 
 **GridDataFormats ≥ 1.2, which needs Python ≥ 3.11, has the MRC writer; below 1.2 there is none
 [verified][^wp17-plan]**, so the 3.12 floor leaves the code no writer-availability branch (§8.2.2 B4; §8.2.53 BC22).

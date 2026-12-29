@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { type Notice, notices } from "../platform/notices";
-import { IconButton } from "./Form";
+import { IconButton } from "./FormAction";
 
 /** How long a notice stays, in milliseconds, unless a pointer or the focus is on it. */
 const SHOWN_MS = 8000;

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.examples import EXPECTED_EXIT, untagged_commands
+from nanopnp_dev.examples import EXPECTED_EXIT, untagged_commands
 from tests import REPOSITORY
 
 EXAMPLES = REPOSITORY / "examples"

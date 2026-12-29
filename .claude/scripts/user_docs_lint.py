@@ -184,14 +184,20 @@ def check_file(relpath: str) -> list[str]:
     check_math = relpath.startswith("docs/")
     for lineno, line in enumerate(masked.splitlines(), start=1):
         if check_ids:
-            for match in INTERNAL_ID.finditer(line):
-                findings.append(f"{relpath}:{lineno} internal-id `{match.group(0)}`")
+            findings.extend(
+                f"{relpath}:{lineno} internal-id `{match.group(0)}`"
+                for match in INTERNAL_ID.finditer(line)
+            )
         if lineno not in exempt_spelling_lines:
-            for match in US_SPELLING.finditer(line):
-                findings.append(f"{relpath}:{lineno} us-spelling `{match.group(0)}`")
+            findings.extend(
+                f"{relpath}:{lineno} us-spelling `{match.group(0)}`"
+                for match in US_SPELLING.finditer(line)
+            )
         if check_math:
-            for match in DOLLAR_MATH.finditer(line):
-                findings.append(f"{relpath}:{lineno} mkdocs-dollar-math `{match.group(0)}`")
+            findings.extend(
+                f"{relpath}:{lineno} mkdocs-dollar-math `{match.group(0)}`"
+                for match in DOLLAR_MATH.finditer(line)
+            )
             if DISPLAY_MATH_FENCE.match(line):
                 findings.append(f"{relpath}:{lineno} mkdocs-dollar-math `$$`")
     return findings

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import gzip
+import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from io import BufferedIOBase
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
-from nanopnp.core.errors import EXIT_GATE, MissingFileError, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, MissingFileError, NanopnpError, worded
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.typing import Expression
 
@@ -30,6 +33,9 @@ _SUFFIXES: dict[str, GridFormat] = {
 }
 
 NM2_TO_M2 = 1e-18
+
+# The interchange files' length unit.
+ANGSTROM_PER_NM = 10.0
 
 # Round-off on a table written in metres to ten figures
 # (knowledge/07-software-stack/02-structure-trajectory-and-density.md).
@@ -463,24 +469,155 @@ def _grid_data_module() -> object:
     return gridData
 
 
+# The number type of each CCP4 data mode that is read. Mode 4 holds complex numbers.
+_CCP4_MODES: Mapping[int, str] = {0: "i1", 1: "i2", 2: "f4", 6: "u2", 12: "f2"}
+
+_GZIP_MAGIC, _BZIP2_MAGIC = b"\x1f\x8b", b"BZ"
+
+
+def _read_ccp4(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    # Returns the values, indexed [x, y, z] whatever the file's order, the origin and the spacing,
+    # both in the file's own unit.
+    import numpy as np
+
+    try:
+        import gemmi
+    except ImportError as error:  # pragma: no cover - the test environment installs every extra
+        raise GridFormatError(
+            "Reading a CCP4 grid needs gemmi, which the 'structure' extra installs. Install it "
+            f"with `uv sync --all-extras`, or use the {NATIVE_FORMAT!r} format, which is on the "
+            "default path.",
+            rule=("IF-05", "CON-10"),
+        ) from error
+
+    with path.open("rb") as handle:
+        start = handle.read(212)
+    magic = b"" if start[208:] == b"MAP " else start[:2]
+    if magic == _BZIP2_MAGIC or (magic == _GZIP_MAGIC and path.suffix.lower() != ".gz"):
+        raise GridFormatError(
+            f"{path.name!r} is compressed. Decompress it, and read the file that this gives.",
+            rule=("IF-05",),
+        )
+    try:
+        header = gemmi.read_ccp4_header(str(path))
+    except RuntimeError as error:
+        raise GridFormatError(
+            f"{path.name!r} cannot be read as a CCP4 or MRC map. Such a file starts with a "
+            "header of 1024 bytes. The header holds the word 'MAP ' and the byte order of the "
+            "numbers. It also gives the columns, the rows and the sections an axis from 1 to 3.",
+            rule=("IF-05",),
+        ) from error
+    stamp = header.ccp4_header[212:214]
+    if stamp not in (b"DD", b"DA", b"\x11\x11"):
+        raise GridFormatError(
+            f"{path.name!r} has the machine stamp {stamp.hex(' ')}, which names no byte order.",
+            rule=("IF-05",),
+        )
+    mode = header.header_i32(4)
+    if mode not in _CCP4_MODES:
+        kind = ", which is complex numbers" if mode == 4 else ""
+        raise GridFormatError(
+            f"{path.name!r} holds data of the mode {mode}{kind}. The modes that are read are "
+            f"{worded(list(_CCP4_MODES))}.",
+            rule=("IF-05",),
+        )
+    counts = [header.header_i32(word) for word in (1, 2, 3)]
+    group = header.header_i32(23)
+    # Space group 0 marks a stack of images, and 401 to 630 a stack of volumes.
+    if not min(counts) >= 1 or group == 0 or group in range(401, 631):
+        raise GridFormatError(
+            f"{path.name!r} is not one volume. Its shape is "
+            f"{' by '.join(str(n) for n in counts)} and its space group {group}.",
+            rule=("IF-05",),
+        )
+    angles = [header.header_float(word) for word in (14, 15, 16)]
+    if not np.allclose(angles, 90.0):
+        raise GridFormatError(
+            f"{path.name!r} has a cell with the angles {worded(angles)} degrees. Each must be 90.",
+            rule=("IF-05",),
+        )
+    axes = [header.header_i32(word) for word in (17, 18, 19)]
+    if sorted(axes) != [1, 2, 3]:
+        raise GridFormatError(
+            f"{path.name!r} gives its columns, rows and sections the axes {worded(axes)}. They "
+            "must be 1, 2 and 3, in any order.",
+            rule=("IF-05",),
+        )
+
+    extended = header.header_i32(24)
+    if not extended >= 0:
+        raise GridFormatError(
+            f"{path.name!r} gives its extended header a length of {extended} bytes. "
+            "The length must be 0 or more.",
+            rule=("IF-05",),
+        )
+    offset = 1024 + extended
+    count = counts[0] * counts[1] * counts[2]
+    big_endian = stamp == b"\x11\x11"
+    number = np.dtype(_CCP4_MODES[mode]).newbyteorder(">" if big_endian else "<")
+    short = GridFormatError(
+        f"{path.name!r} ends before the last of the values that its header announces.",
+        rule=("IF-05",),
+    )
+    # Before the read, which reserves the whole size that a damaged header may announce.
+    if magic != _GZIP_MAGIC and path.stat().st_size < offset + count * number.itemsize:
+        raise short
+    # gemmi 0.7.5 misreads both kinds of file without an error
+    # (knowledge/07-software-stack/02-structure-trajectory-and-density.md).
+    if (big_endian and mode != 2) or offset % 4:
+        opened: BufferedIOBase
+        try:
+            with gzip.open(path) if magic == _GZIP_MAGIC else path.open("rb") as opened:
+                opened.seek(offset)
+                data = opened.read(count * number.itemsize)
+        except (EOFError, MemoryError, OverflowError, gzip.BadGzipFile, zlib.error) as error:
+            raise short from error
+        if len(data) < count * number.itemsize:
+            raise short
+        stored = np.frombuffer(data, dtype=number).reshape(counts, order="F").astype(np.float32)
+    else:
+        try:
+            stored = gemmi.read_ccp4_map(str(path)).grid.array
+        except (RuntimeError, MemoryError) as error:
+            raise short from error
+
+    order = np.argsort(axes)
+    values = np.transpose(stored, order)
+    cell = np.array([header.header_float(word) for word in (11, 12, 13)])
+    divisions = np.array([header.header_i32(word) for word in (8, 9, 10)])
+    first = np.array([header.header_i32(word) for word in (5, 6, 7)])[order]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        step = (cell / divisions).astype(np.float32).astype(np.float64)
+        node = np.array([header.header_float(word) for word in (50, 51, 52)]) + first * step
+        # From the edges of the cells, as GridDataFormats takes both. A field read from a map before
+        # gemmi read them keeps its origin and spacing to the last bit, and so its content hash.
+        size = np.array(values.shape)
+        near, next_, far = (index * step + node - 0.5 * step for index in (0, 1, size))
+        return values, 0.5 * (near + next_), (far - near) / size
+
+
 def _read_griddata(path: Path, chosen: GridFormat) -> RadialGrid:
     import numpy as np
 
-    module = _grid_data_module()
-    data = module.Grid(str(path))  # type: ignore[attr-defined]
-    array = np.asarray(data.grid, dtype=np.float64)
+    if chosen == "mrc":
+        values, origin, delta = _read_ccp4(path)
+        array = np.asarray(values, dtype=np.float64)
+    else:
+        module = _grid_data_module()
+        data = module.Grid(str(path), file_format="DX")  # type: ignore[attr-defined]
+        array = np.asarray(data.grid, dtype=np.float64)
+        origin = np.asarray(data.origin, dtype=np.float64)
+        delta = np.asarray(data.delta, dtype=np.float64).reshape(-1)[:3]
     if array.ndim != 3 or array.shape[2] != 1:
         raise GridFormatError(
             f"{path.name!r} holds an array of the shape {tuple(array.shape)}. These formats "
             "write an (r, z) grid as a three-dimensional grid whose third axis is a singleton. "
             "The shape must be (n_r, n_z, 1)."
         )
-    origin = np.asarray(data.origin, dtype=np.float64)
-    delta = np.asarray(data.delta, dtype=np.float64).reshape(-1)[:3]
     n_r, n_z = int(array.shape[0]), int(array.shape[1])
     r_nm = origin[0] + delta[0] * np.arange(n_r, dtype=np.float64)
     z_nm = origin[1] + delta[1] * np.arange(n_z, dtype=np.float64)
-    # gridData indexes [i_r, i_z, 0]; this container indexes [i_z, i_r].
+    # The file's array is indexed [i_r, i_z, 0]; this container indexes [i_z, i_r].
     return RadialGrid.from_axes(r_nm, z_nm, array[:, :, 0].T)
 
 
@@ -507,6 +644,39 @@ def _write_griddata(grid: RadialGrid, path: Path, chosen: GridFormat) -> Path:
     )
     data.export(str(path), file_format=_GRIDDATA_EXPORTERS[chosen])
     return path
+
+
+def dx_text(
+    values: np.ndarray, origin_nm: Sequence[float], spacing_nm: float, *, digits: int = 10
+) -> str:
+    """Return ``values[ix, iy, iz]`` as OpenDX text in angstroms, to ``digits`` decimal places."""
+    import numpy as np
+
+    counts = " ".join(str(n) for n in values.shape)
+    origin = " ".join(f"{value * ANGSTROM_PER_NM:.10e}" for value in origin_nm)
+    step = spacing_nm * ANGSTROM_PER_NM
+    flat = np.ascontiguousarray(values, dtype=np.float64).reshape(-1)
+    whole = flat.size - flat.size % 3
+    lines = [
+        f"object 1 class gridpositions counts {counts}",
+        f"origin {origin}",
+        f"delta {step:.10e} 0.0 0.0",
+        f"delta 0.0 {step:.10e} 0.0",
+        f"delta 0.0 0.0 {step:.10e}",
+        f"object 2 class gridconnections counts {counts}",
+        f"object 3 class array type double rank 0 items {flat.size} data follows",
+    ]
+    one = f"%.{digits}e"
+    body = (f"{one} {one} {one}\n" * (whole // 3)) % tuple(flat[:whole].tolist())
+    rest = " ".join(f"{value:.{digits}e}" for value in flat[whole:].tolist())
+    tail = [
+        'attribute "dep" string "positions"',
+        'object "regular positions regular connections" class field',
+        'component "positions" value 1',
+        'component "connections" value 2',
+        'component "data" value 3',
+    ]
+    return "\n".join(lines) + "\n" + body + (rest + "\n" if rest else "") + "\n".join(tail) + "\n"
 
 
 COMSOL_GRID_HEADER = "%Grid"

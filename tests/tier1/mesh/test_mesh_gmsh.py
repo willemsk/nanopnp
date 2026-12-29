@@ -307,7 +307,7 @@ def test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options(
     "use",
     [
         "from nanopnp.mesh import gmsh_backend\nwith gmsh_backend._session({}): pass",
-        "from nanopnp.gui.web.selftest import _exercise_gmsh\n_exercise_gmsh()",
+        "from nanopnp.gui.workbench.selftest import _exercise_gmsh\n_exercise_gmsh()",
     ],
     ids=["mesh", "selftest"],
 )

@@ -60,9 +60,8 @@ def _namespace(klass: type) -> dict[str, object]:
 def _class_code(klass: type) -> list[bytes]:
     # Each method's code, each property's accessors and each data attribute, in name order.
     parts: list[bytes] = []
-    for name, member in sorted(_namespace(klass).items()):
-        if isinstance(member, staticmethod | classmethod):
-            member = member.__func__
+    for name, held in sorted(_namespace(klass).items()):
+        member = held.__func__ if isinstance(held, staticmethod | classmethod) else held
         if isinstance(member, property):
             accessors = (member.fget, member.fset, member.fdel)
             parts += [code_digest(each).encode() for each in accessors if each is not None]

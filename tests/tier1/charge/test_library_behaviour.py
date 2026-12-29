@@ -38,7 +38,7 @@ from nanopnp.core import errors, hashing, stages
 from nanopnp.core.paths import radii_file
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore
-from nanopnp.validation import okf
+from nanopnp_dev import okf
 
 
 def test_ngsolve_newton_api() -> None:
@@ -81,6 +81,7 @@ def test_mdanalysis_density_analysis_is_histogram_only() -> None:
     assert "histogramdd" in src
 
 
+@pytest.mark.filterwarnings("ignore:Setting the dtype on a NumPy array:DeprecationWarning")
 def test_griddata_exporters_mrc_float32_and_2d_refusal(tmp_path: Path) -> None:
     empty = gridData.core.Grid()
     assert "CCP4" not in empty._exporters
@@ -307,7 +308,7 @@ def test_cli_deferred_imports_and_hashing_duck_typing() -> None:
         for alias in node.names
     ] + [node.module or "" for node in hashing_tree.body if isinstance(node, ast.ImportFrom)]
     assert not any(name.startswith("numpy") for name in imported)
-    for _, entry in stages.STAGES.items():
+    for _, entry in stages.STAGES.items():  # noqa: PERF102 - a registry has no values()
         assert ":" in entry.target
     assert all(key.count(":") == 1 for key in errors.FOREIGN_EXIT_CODES)
 

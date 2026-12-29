@@ -67,7 +67,7 @@ states the body force `ρ_ion E` and why it carries no dielectric-gradient term 
 `−σ = p I − η[∇u + (∇u)ᵀ]`. In a diffusive electrolyte, exact mass conservation is `∇·(ϱu) = 0`,
 under which conservative momentum advection `∇·(ϱu ⊗ u)` reduces identically to `ϱ(u·∇)u`
 (already assembled by `src/nanopnp/physics/flow.py`, `src/nanopnp/post/forces.py`, and
-`src/nanopnp/validation/mms.py` with the standard Cauchy stress `σ`). Per `RUL-7.09-1`,
+`src/nanopnp_dev/mms.py` with the standard Cauchy stress `σ`). Per `RUL-7.09-1`,
 `physics.density_continuity` remains off by default until Phase 12 settles the COMSOL continuity
 row; see [Derivations of the ePNP-NS equations](derivations-of-the-epnpns-equations.md).
 

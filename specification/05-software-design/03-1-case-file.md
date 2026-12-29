@@ -148,13 +148,15 @@ outputs: [current, transport_numbers, rectification, eof_rate, fields]
 ```
 
 NOTE (the case schema: its identifier and the compatibility rule; §8.2.7 G6): every case document
-declares schema `nanopnp/case/v0.10`. A document declaring `nanopnp/case/v0.6` or `nanopnp/case/v0.8` reads as its
-v0.10 upgrade. v0.8 only added optional keys, `physics.names` (RUL-7.18-1), a pore shape's numbers beside
+declares schema `nanopnp/case/v0.10`. Any other schema identifier SHALL be refused, naming the file, the expected schema
+and the declared identifier, before any structural validation; no document is converted, and no byte of it changes
+(RUL-0.1151-5). v0.8 only added optional keys to v0.6, `physics.names` (RUL-7.18-1), a pore shape's numbers beside
 `geometry.pore.shape` (RUL-7.08-2) and `inputs.charge.form` (RUL-7.08-3), and widened `geometry.pore.shape` to the
-registered shapes, `radius_nm` the cylinder's; v0.10 adds the optional key `physics.migration` (RUL-0.1127-8). One value
-changes in the upgrade: an earlier document's `physics.terms` that names Nernst–Planck names Migration after it, since
-that term held the drift then (the NOTE on `physics.migration`). Any other schema identifier is
-refused naming the expected schema and the declared identifier before any structural validation. The earlier
+registered shapes, `radius_nm` the cylinder's; v0.10 adds the optional key `physics.migration` (RUL-0.1127-8). The refusal
+of `nanopnp/case/v0.6` and `nanopnp/case/v0.8` therefore names what to edit: declare `nanopnp/case/v0.10` and, where the
+document's `physics.terms` names Nernst–Planck and not Migration, add Migration after it, since that term held the drift
+then (the NOTE on `physics.migration`). A solved run whose recorded case declares an earlier identifier is refused when
+it is read, saying to open it in the version that solved it, because its case cannot be edited (§5.3.3). The earlier
 pre-release identifiers `nanopnp/case/v1`, `nanopnp/case/v2` and `nanopnp/case/v0.5` are retired.
 The refusal of `v0.5` names what to change: declare `nanopnp/case/v0.10`, and a case with `structure:`
 that keeps v0.5's density adds `geometry.density.atoms: as_loaded`, since v0.6's default moves the
@@ -331,7 +333,8 @@ NOTE (`models:`, FR-39, FR-32, IF-03; WP5.05, WP5.09; §8.2.31 AG12, AG13; §8.2
 AK3): the optional top-level `models:` block, `{molecular: <path>, continuum: <path>, physics: <path>}` with at least
 one of the three, names a case's **molecular model**, **continuum model** and **physics model**, each a YAML file of
 its own schema, `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` or `nanopnp/physics-model/v0.10`, a physics model
-under `nanopnp/physics-model/v0.6` or `nanopnp/physics-model/v0.8` read as its upgrade, its list of terms as a case's. A case
+under `nanopnp/physics-model/v0.6` or `nanopnp/physics-model/v0.8` refused as an earlier case is, the list that its
+`origin` records named beside its own (RUL-0.1151-5). A case
 that names a model is a **study**. A model file holds `schema`, `name`, an optional `exposes:` list and only the keys
 its kind owns; it names no model; a file with another `schema`, no `name`, a `models:` key or a key of another kind
 SHALL be refused, naming the file, the key and the kind that owns it. Ownership is one table, and the longest dotted
@@ -626,7 +629,7 @@ pydantic-validated header document, `schema: nanopnp/field/v0.5`, which carries 
 units, the grid descriptor (origin, spacing, shape), the axis cutoff of PHY-18 (default 0.01 nm),
 the declared `Q_net` where the producer knows one, the provenance of the file, and the data file it
 refers to. `format: field1` names that document; the *data* format is read from it, `.npz` on the
-default path, OpenDX or CCP4 through GridDataFormats, which SHALL remain optional, and
+default path, OpenDX or CCP4 through GridDataFormats and gemmi, which SHALL remain optional, and
 `comsolgrid` — the reference model's own `%Grid`/`%Data` interpolation table, in metres, **read
 only**, since it is an input to the reference rather than an output of ours and writing it would
 invite a round trip that is not one. A grid axis SHALL be uniform to round-off or the file SHALL
@@ -880,11 +883,10 @@ the drift no ion screens a fixed charge, so the potential may stand many thermal
 step may need `numerics.nonlinear.max_iter` above its default; NUM-27's NOTE refuses a reversal potential. `true`, the
 default, is left out of the case's hash and of the solve's key, and the solve's key of a composed model then names its
 terms without *Migration*, so no key of a stage moves and a state solved before the switch existed still opens. The
-case's own hash covers the schema's identifier, so it moved once, with v0.10; whether a run is of a study as it stands
-is therefore told, for a case recorded under an earlier identifier, by the hash of that case as read now. A document
-under an earlier identifier whose `physics.terms` names Nernst–Planck and not Migration reads as naming Migration after
-it, and so do the values that a model file's `origin` records; an import, an edit, a fork and values sent back write it
-so under the present identifier. A sweep's axis over `physics.terms` is not a document under an identifier, so its
+case's own hash covers the schema's identifier, so it moved once, with v0.10, and a run whose case was recorded under an
+earlier identifier does not stand for its study. A document under an earlier identifier is refused, naming each list of
+terms that names Nernst–Planck and not Migration, the one that a model file's `origin` records among them; an import, an
+edit, a fork and values sent back write nothing from it (RUL-0.1151-5). A sweep's axis over `physics.terms` is not a document under an identifier, so its
 lists are read as written, and one that lacks Migration is refused naming the switch.
 
 NOTE (`physics.terms`, FR-40, FR-25; RUL-8.18-1; VER-127): `physics.terms` is a list of the names of the terms that the

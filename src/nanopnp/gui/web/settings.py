@@ -153,8 +153,10 @@ def plugin_settings() -> tuple[Setting, ...]:
             continue
         section = f"{PLUGIN_SECTION}{plugin.name}"
         SECTIONS[section] = plugin.title
-        for each in plugin.settings:
-            declared.append(register(_declared(plugin.name, plugin.title, section, each)))
+        declared.extend(
+            register(_declared(plugin.name, plugin.title, section, each))
+            for each in plugin.settings
+        )
     return tuple(declared)
 
 

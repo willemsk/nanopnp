@@ -12,10 +12,18 @@ from pydantic import BaseModel, ConfigDict
 
 from nanopnp.api.project.studies import Preflight
 from nanopnp.core.quantities import unit_of
-from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, blocked_by, study_blocked
+from nanopnp.gui.web.blocked import (
+    SETUP_TOOL,
+    Blocked,
+    blocked_by,
+    study_blocked,
+    to_field,
+    to_study,
+)
 from nanopnp.gui.web.builds import REFUSED, BuiltModel
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.fields import label_of, plain
+from nanopnp.gui.web.forms import Action
 from nanopnp.gui.web.molecular import MolecularModel, pore_atoms
 from nanopnp.gui.web.study import (
     StudyModel,
@@ -26,16 +34,14 @@ from nanopnp.gui.web.study import (
     preflight,
     record_of,
 )
-from nanopnp.gui.workbench.forms import Action
-from nanopnp.gui.workbench.suites.served import to_field, to_study
 from nanopnp.io.case_paths import value_at
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.structure.orient import placement
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
+    from nanopnp.gui.web.look import Look
     from nanopnp.gui.web.queue import Entry, Queue
-    from nanopnp.gui.workbench.interface import Look
 
 __all__ = ["BIAS", "SALT", "STEPS", "RouteStep", "RouteTarget", "RouteView", "StepId", "route"]
 
@@ -551,7 +557,7 @@ class _Steps:
 
     def salt_lines(self) -> list[str]:
         value = self.value(SALT)
-        now = "" if value is None else self.look.text(value, path_symbol(SALT))
+        now = "" if value is None else self.look.text(value, path_symbol(SALT), exact=True)
         kept = f"The study takes {now}. Keep it, or type another." if now else "Type a value."
         return [f"{kept} The corrections hold for {self.salt_range()}."]
 
@@ -564,7 +570,7 @@ class _Steps:
             return _Held(f"{why} Set {self.salt_range()}.")
         if value > 0 and value >= low and (high is None or value <= high):
             return _Held()
-        said = self.look.text(value, path_symbol(SALT))
+        said = self.look.text(value, path_symbol(SALT), exact=True)
         return _Held(f"{said} is outside the range of the corrections. Set {self.salt_range()}.")
 
     def bias_held(self) -> _Held:

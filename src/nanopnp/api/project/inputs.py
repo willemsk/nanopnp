@@ -33,8 +33,8 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-_STAGED = re.compile(r"\..+\.\d+(\.[0-9a-f]{8})?\.partial")
-# A copy under way: the input's name, the program's id and a token; an earlier release wrote none.
+_STAGED = re.compile(r"\..+\.\d+\.[0-9a-f]{8}\.partial")
+# A copy under way: the input's name, the program's id and a token.
 
 
 def is_staged(path: Path) -> bool:

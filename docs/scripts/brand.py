@@ -663,11 +663,11 @@ def _render_bilayer(
             np.linspace(cx - mem_r_inner - 5.0, cx - mem_r_outer + 11.0, 5)
         ):
             fade = max(0.22, 0.85 - 0.14 * idx)
-            for yh in (mem_y1, mem_y2):
-                head_svg.append(
-                    f'      <circle cx="{_fmt(float(x_head))}" cy="{_fmt(yh)}" r="1.75" '
-                    f'fill="{palette.membrane_stroke}" fill-opacity="{fade:.2f}" />'
-                )
+            head_svg.extend(
+                f'      <circle cx="{_fmt(float(x_head))}" cy="{_fmt(yh)}" r="1.75" '
+                f'fill="{palette.membrane_stroke}" fill-opacity="{fade:.2f}" />'
+                for yh in (mem_y1, mem_y2)
+            )
 
     parts = [
         "    <g>",

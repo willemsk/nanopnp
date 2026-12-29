@@ -232,10 +232,11 @@ def check_text(card: dict[str, Any]) -> list[str]:
 def check_form(card: dict[str, Any]) -> list[str]:
     """Return a fault for each field of ``card`` that is not of its type."""
     cid = card["id"]
-    faults: list[str] = []
-    for key in ("shot", "title", "question", "hint", "record", "link", "live"):
-        if key in card and not isinstance(card[key], str):
-            faults.append(f"{cid}: {key} is a string, not {card[key]!r}")
+    faults: list[str] = [
+        f"{cid}: {key} is a string, not {card[key]!r}"
+        for key in ("shot", "title", "question", "hint", "record", "link", "live")
+        if key in card and not isinstance(card[key], str)
+    ]
     for key in ("steps", "stands_for"):
         value = card.get(key, [])
         if not (isinstance(value, list) and all(isinstance(v, str) for v in value)):

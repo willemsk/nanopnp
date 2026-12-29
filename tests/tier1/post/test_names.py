@@ -132,37 +132,29 @@ def test_ver93_a_a_renamed_case_and_its_study_key_every_stage_as_their_twin(
 
 
 @pytest.mark.parametrize("before", ["v0.6", "v0.8"])
-def test_ver93_e_an_earlier_case_and_physics_model_read_as_their_twins_today(
+def test_ver93_e_an_earlier_case_and_physics_model_are_refused_and_open_once_edited(
     cylindrical_pore_case: Path, tmp_path: Path, before: str
 ) -> None:
     text = renamed(cylindrical_pore_case.read_text(encoding="utf-8"))
-    assert "schema: nanopnp/case/v0.10\n" in text
-    current = loads_case(text)
-    earlier = loads_case(text.replace("nanopnp/case/v0.10", f"nanopnp/case/{before}"))
-    assert earlier.model_dump() == current.model_dump()
-    assert CaseArtefact(earlier).hash == CaseArtefact(current).hash
-
     named = tmp_path / "renamed.case.yaml"
     named.write_text(text, encoding="utf-8")
     study = split_case(named, tmp_path)
-    upgraded = read_case(study)
-    physics = tmp_path / "physics.yaml"
-    model = physics.read_text(encoding="utf-8")
-    assert "nanopnp/physics-model/v0.10" in model
-    physics.write_text(
-        model.replace("physics-model/v0.10", f"physics-model/{before}"), encoding="utf-8"
-    )
-    written = study.read_text(encoding="utf-8")
-    study.write_text(
-        written.replace("nanopnp/case/v0.10", f"nanopnp/case/{before}"), encoding="utf-8"
-    )
-    earlier_study = read_case(study)
-    assert earlier_study.model_dump() == upgraded.model_dump()
-    assert CaseArtefact(earlier_study).hash == CaseArtefact(upgraded).hash
+    twin = CaseArtefact(read_case(study)).hash
+    for file, kind in ((study, "case"), (tmp_path / "physics.yaml", "physics-model")):
+        today, earlier = f"nanopnp/{kind}/v0.10", f"nanopnp/{kind}/{before}"
+        written = file.read_text(encoding="utf-8")
+        assert f"schema: {today}\n" in written
+        file.write_text(written.replace(today, earlier), encoding="utf-8")
+        with pytest.raises(CaseValidationError) as refused:
+            read_case(study)
+        assert refused.value.file == str(file)
+        assert earlier in str(refused.value) and f"declare {today!r}." in str(refused.value)
+        file.write_text(file.read_text("utf-8").replace(earlier, today), encoding="utf-8")
+        assert CaseArtefact(read_case(study)).hash == twin
 
-    with pytest.raises(CaseValidationError, match="is retired") as refused:
+    with pytest.raises(CaseValidationError, match="is retired") as retired:
         loads_case(text.replace("nanopnp/case/v0.10", "nanopnp/case/v0.5"))
-    assert "nanopnp/case/v0.10" in str(refused.value)
+    assert "nanopnp/case/v0.10" in str(retired.value)
 
 
 def test_ver93_b_a_renamed_run_reads_its_twins_arrays_by_the_models_names(walked: Walked) -> None:

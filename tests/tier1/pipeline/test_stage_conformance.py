@@ -26,7 +26,7 @@ from nanopnp.pipeline.run import (
     offered,
     selected_stages,
 )
-from nanopnp.validation.modularity import (
+from nanopnp_dev.modularity import (
     STAGE_KEY,
     STAGE_RUN,
     stage_conformance,
@@ -252,6 +252,39 @@ def test_ver64_a_read_reached_through_a_module_function_is_seen() -> None:
     assert named == {("qoi", "mesh"), ("qoi", "charge")}
 
 
+def test_ver64_a_stage_whose_module_is_a_package_is_read_in_its_parts() -> None:
+    package = "nanopnp.density.stage"
+    sources = {
+        "density/stage/__init__.py": f"from {package}.whole import DensityStage\n",
+        "density/stage/whole.py": (
+            f"from {package}.read import _mesh\n"
+            f"from {package}.base import Base\n\n\n"
+            "class DensityStage(Base):\n"
+            "    def run(self, inputs, *, progress, cancel):\n"
+            "        return _mesh(inputs)\n"
+        ),
+        "density/stage/base.py": (
+            f"from {package}.read import _solve\n\n\n"
+            "class Base:\n"
+            "    def describe(self): ...\n\n"
+            "    def key(self, inputs):\n"
+            '        return _solve(inputs), inputs.require("materials")\n'
+        ),
+        "density/stage/read.py": (
+            'def _mesh(inputs):\n    return inputs.require("mesh")\n\n\n'
+            'def _solve(inputs):\n    return inputs.require("solve")\n'
+        ),
+    }
+    found = {stage.name: stage for stage in stage_conformance(sources=sources)}
+    assert found["density"].conforms
+    reads = undeclared_reads(sources=sources)
+    assert {(read.stage, read.name, read.path, read.line) for read in reads} == {
+        ("density", "mesh", "density/stage/read.py", 2),
+        ("density", "materials", "density/stage/base.py", 8),
+        ("density", "solve", "density/stage/read.py", 6),
+    }
+
+
 def test_ver64_each_stage_is_handed_exactly_its_declared_inputs() -> None:
     produced = {name: object() for name in walk_order()}
     for name in walk_order():
@@ -321,10 +354,10 @@ def test_ver64_each_optional_member_a_stage_defines_has_its_protocols_signature(
         for member, protocol in protocols.items():
             assert isinstance(stage, protocol) == (member in found[name]), (name, member)
 
-    text = (ROOT / "src/nanopnp/charge/stage.py").read_text(encoding="utf-8")
+    text = (ROOT / "src/nanopnp/charge/stage/stage.py").read_text(encoding="utf-8")
     current = "def deviations(self, inputs: StageInputs)"
     assert text.count(current) == 1
-    sources = {"charge/stage.py": text.replace(current, "def deviations(self)")}
+    sources = {"charge/stage/stage.py": text.replace(current, "def deviations(self)")}
     broken = {stage.name: stage for stage in stage_conformance(sources=sources)}
     assert not broken["charge"].conforms
     assert broken["mesh"].conforms

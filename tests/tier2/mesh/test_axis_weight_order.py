@@ -36,9 +36,9 @@ from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 from nanopnp.solve import state as solve_state
-from nanopnp.validation.examples import copy_example
-from nanopnp.validation.mms import ManufacturedSolution, convergence_rates, weighted_l2_error
 from nanopnp.validation.runs import reopen
+from nanopnp_dev.examples import copy_example
+from nanopnp_dev.mms import ManufacturedSolution, convergence_rates, weighted_l2_error
 from tests import REPOSITORY
 from tests.tier2.materials.test_mms import BOUNDARIES, LENGTH_NM, MESH_SIZES_NM, RADIUS_NM, _model
 
@@ -68,7 +68,8 @@ STAGE_MODULES = (
     "nanopnp.solve.state",
     "nanopnp.solve.continuation",
     "nanopnp.post.stage",
-    "nanopnp.charge.stage",
+    "nanopnp.charge.stage.resolved",
+    "nanopnp.charge.stage.stage",
 )
 
 

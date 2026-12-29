@@ -4,7 +4,7 @@
 import type { Bar, Layer, MapHead } from "../../../src/scenes";
 import type { Arrays, NamedArray } from "../../../src/workbench-api";
 
-export type { Bar, Layer, MapHead };
+export type { Bar, Layer };
 
 /** A map's scene: its head, and its arrays as the drawing reads them. */
 export interface MapScene {

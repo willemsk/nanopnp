@@ -11,7 +11,7 @@ values** each show build-status badges and live progress bars.
 In **Region**, drag interactive handles—or step them with `[`, `]`, and arrow keys (0.01 nm per
 step, or 0.1 nm with `Shift`)—to adjust membrane thickness, membrane z-centre, reservoir radius, or
 idealised pore radius with debounced automatic rebuilds. Each handle displays its position and
-parameter value (for example, *"Cis face at z = 1.40 nm: thickness 2.80 nm"*).
+parameter value (for example, *"Cis face at z = 1.4 nm: thickness 2.8 nm"*).
 
 Use *Zoom to* on the map toolbar to frame either the full domain or the pore interior. Clicking a
 domain surfaces its parameters first under its name, domain labels remain visible while zooming and

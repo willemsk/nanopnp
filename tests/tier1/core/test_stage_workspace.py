@@ -29,14 +29,16 @@ def test_ver25_scratch_directory_is_the_workspace_created(tmp_path: Path) -> Non
     assert target.is_dir()
 
 
-@pytest.mark.parametrize(("name", "origin"), _workspace_stages(), ids=lambda v: str(v))
+@pytest.mark.parametrize(("name", "origin"), _workspace_stages(), ids=str)
 def test_ver25_no_workspace_stage_picks_a_scratch_directory_of_its_own(
     name: str, origin: Path
 ) -> None:
-    tree = ast.parse(origin.read_text(encoding="utf-8"))
+    # A stage whose module is a package is read in every part of it.
+    parts = sorted(origin.parent.rglob("*.py")) if origin.name == "__init__.py" else [origin]
     called = {
         node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
-        for node in ast.walk(tree)
+        for part in parts
+        for node in ast.walk(ast.parse(part.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
     }
     assert "scratch_directory" in called, f"stage {name!r} has no scratch_directory call"

@@ -1,1 +1,1 @@
-"""The workbench's view-models, fixture states and server (ADR-004; the ``gui`` extra)."""
+"""The workbench's view-models, with the forms, jobs and texts they share; no server."""

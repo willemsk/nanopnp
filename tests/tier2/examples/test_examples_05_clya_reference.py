@@ -10,7 +10,7 @@ import pytest
 
 from nanopnp.core.hashing import decode_floats
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
-from nanopnp.validation.examples import copy_example, run_tagged
+from nanopnp_dev.examples import copy_example, run_tagged
 from tests import REPOSITORY
 
 logger = logging.getLogger(__name__)

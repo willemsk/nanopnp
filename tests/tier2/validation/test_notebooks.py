@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.examples import run_tagged
+from nanopnp_dev.examples import run_tagged
 from tests import REPOSITORY
 
 pytestmark = pytest.mark.nightly

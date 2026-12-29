@@ -28,7 +28,7 @@ from nanopnp.mesh.defaults import DEFAULT_CYLINDER_WALL_H_NM, DEFAULT_MAXH_NM
 from nanopnp.pipeline.run import (
     RUN_RECORD_FILENAME,
 )
-from nanopnp.validation.errors import error_classes
+from nanopnp_dev.errors import error_classes
 from tests.gui.gui_server import require_front_end
 from tests.tier1.api.test_project_results import _Solved, solved
 from tests.tier1.structure.test_structure_axis import _tilted_ring_pdb, assembly_cif, opm_pdb
@@ -396,6 +396,34 @@ def test_gui_with_no_page_built_leaves_no_project_behind(
     assert last_project() is None
 
 
+# FR-32, IF-02
+def test_gui_starts_with_no_project_where_the_last_one_is_of_an_earlier_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Reopened by a setting that is on, the refused project kept the workbench from starting.
+    from nanopnp.api.project import Project
+    from nanopnp.core.paths import remember_project
+
+    monkeypatch.setenv("NANOPNP_CONFIG", str(tmp_path / "config"))
+    monkeypatch.setattr("nanopnp.gui.workbench.app.require_built", lambda: None)
+    started: list[object] = []
+    monkeypatch.setattr(
+        "nanopnp.gui.workbench.server.serve", lambda **given: started.append(given["project"]) or 0
+    )
+    project = Project.create(tmp_path / "old")
+    remember_project(project.root)
+    assert main(["gui", "--no-browser"]) == EXIT_OK
+    assert started == [project.root]
+    file = project.root / "nanopnp-project.yaml"
+    earlier = file.read_text("utf-8").replace("project/v0.10", "project/v0.9")
+    file.write_text(earlier, "utf-8")
+    assert main(["gui", "--no-browser"]) == EXIT_OK
+    assert started == [project.root, None]
+    assert f"{file}: The schema is 'nanopnp/project/v0.9'" in capsys.readouterr().err
+    assert main(["gui", "--no-browser", str(project.root)]) == EXIT_CASE
+    assert len(started) == 2 and file.read_text("utf-8") == earlier
+
+
 GUI_ENTRY = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
 
 
@@ -422,6 +450,7 @@ def test_ver78_nanopnp_gui_opens_or_creates_a_project(
     finally:
         process.stdin.close()
         process.wait(30)
+        process.stdout.close()
     recent = (tmp_path / "config" / "recent-projects").read_text(encoding="utf-8")
     assert recent.splitlines()[0] == str(folder.resolve())
 
@@ -510,7 +539,19 @@ def test_model_commands_change_a_file_only_where_they_say_they_do(
     def files() -> dict[Path, bytes]:
         return {path: path.read_bytes() for path in root.rglob("*.yaml")}
 
-    assert {model["source"] for model in ran("list")["models"]} == {"project", "presets"}
+    listed = ran("list")
+    assert {model["source"] for model in listed["models"]} == {"project", "presets"}
+    assert listed["refused"] == {}
+    # A library of an earlier release hides itself alone, unless it is the one asked for.
+    shelf = tmp_path / "shelf" / "nanopnp-project.yaml"
+    shelf.parent.mkdir()
+    shelf.write_text("schema: nanopnp/project/v0.9\nname: library\n", "utf-8")
+    beside = ran("list")
+    assert beside["models"] == listed["models"] and set(beside["refused"]) == {"user"}
+    assert "nanopnp/project/v0.9" in beside["refused"]["user"]
+    assert main(["model", "list", str(root), "--source", "user"]) == EXIT_CASE
+    assert "nanopnp/project/v0.9" in capsys.readouterr().err
+    shelf.unlink()
     users = ran("users", "physics", physics)
     assert users["used_by"]["studies"] == [study]
     runs = {solved.relative(solved.first), solved.relative(solved.second)}
@@ -536,9 +577,21 @@ def test_model_commands_change_a_file_only_where_they_say_they_do(
     assert once("save", "physics", physics, "--as", "shared")["saved_as"] == "shared"
     assert once("take", "physics", "shared", "--from", "user")["taken_as"] == "shared"
     assert once("take", "physics", "pnp-nacl", "--from", "presets")["taken_as"] == "pnp-nacl"
-    assert ran("updates")["models"] == []
+    unchanged = ran("updates")
+    assert unchanged["models"] == [] and unchanged["refused"] == {}
     Project.open(tmp_path / "shelf").models.set_value("physics", "shared", salt, 0.9)
     assert "shared" in {model["name"] for model in ran("updates")["models"]}
+    # Refused, the library cannot say that its model changed, which would read as no update.
+    today = shelf.read_text("utf-8")
+    shelf.write_text(today.replace("project/v0.10", "project/v0.9"), "utf-8")
+    unread = ran("updates")
+    assert unread["models"] == [] and set(unread["refused"]) == {"user"}
+    assert "nanopnp/project/v0.9" in unread["refused"]["user"]
+    assert main(["model", "updates", str(root)]) == EXIT_OK
+    said = capsys.readouterr().out
+    assert "refused: " in said and "nanopnp/project/v0.9" in said
+    assert "no update is offered" not in said
+    shelf.write_text(today, "utf-8")
     before = files()
     offered = ran("update", "physics", "shared")
     assert [row["path"] for row in offered["update"]["rows"]] == [salt]

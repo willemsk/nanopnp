@@ -289,7 +289,7 @@ which vanishes identically whenever `C_cw Pe_K ≤ 1`.
 
 **Approximate-residual identity.** In the flux convention `J̃_i = −(D̃_i ∇c̃_i + b̃_i c̃_i)`, an exact
 solution with source `s̃_i` satisfies `∇·J̃_i = s̃_i`, or equivalently
-`−∇·(D̃_i ∇c̃_i + b̃_i c̃_i) = s̃_i` (note that `src/nanopnp/validation/mms.py` defines the source
+`−∇·(D̃_i ∇c̃_i + b̃_i c̃_i) = s̃_i` (note that `src/nanopnp_dev/mms.py` defines the source
 passed to the solver with opposite sign convention `s_mms = −∇·J̃_i = ∇·(D̃_i ∇c̃_i + b̃_i c̃_i)` and
 `coupled.py` enters `−s_mms` into the residual). Expanding the product rule in the solver's
 `s_mms` convention gives:

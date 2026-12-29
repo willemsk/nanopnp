@@ -35,6 +35,7 @@ from nanopnp.geometry.contour import (
     snap_to_lines,
     taubin,
 )
+from nanopnp.geometry.contour import stage as contour_stage
 from nanopnp.geometry.probe import probe_radius_profile
 from nanopnp.geometry.profile import (
     PIPELINE_SOURCE,
@@ -497,7 +498,7 @@ def _raised(build: object) -> ContourGateError:
 
 
 def _worded(error: ContourGateError) -> Said:
-    worded = said(refusal_of(error), Look().text)
+    worded = said(refusal_of(error), Look())
     assert worded is not None, error.criterion
     return worded
 
@@ -609,9 +610,10 @@ def test_ver51_each_outline_check_carries_its_numbers_and_the_workbench_words_it
         "simplified"
     }
     assert worded["simplified"].field == "geometry.contour.simplify_tol_nm"
-    assert "z = 2\u202fnm to 2.5\u202fnm" in worded["on the axis"].lines[0]
-    assert "0.1\u202fnm inside the probe radius of 2.1\u202fnm" in worded["inside"].lines[0]
-    assert "(r, z) = (2\u202fnm, 0.025\u202fnm)" in worded["inside"].lines[0]
+    assert Look().text(delta, "nm", exact=True) in worded["nothing kept"].lines[0]
+    assert "z = 2.00\u202fnm to 2.50\u202fnm" in worded["on the axis"].lines[0]
+    assert "0.100\u202fnm inside the probe radius of 2.10\u202fnm" in worded["inside"].lines[0]
+    assert "(r, z) = (2.00\u202fnm, 0.0250\u202fnm)" in worded["inside"].lines[0]
     assert (
         "has 2 vertices" in _worded(_measured(np.array([[2.0, 0.0], [3.0, 1.0]]), 1.9)[1]).lines[0]
     )
@@ -769,7 +771,7 @@ def test_ver51_artefact_and_key(
     assert parameters["feature"]["factor"] == contour.FEATURE_FACTOR  # type: ignore[index]
     for name in contour.KEY_CONSTANTS:
         changed = {**contour.KEY_CONSTANTS, name: "changed"}
-        monkeypatch.setattr(contour, "KEY_CONSTANTS", changed)
+        monkeypatch.setattr(contour_stage, "KEY_CONSTANTS", changed)
         assert _key(case) != base, name
     monkeypatch.undo()
 

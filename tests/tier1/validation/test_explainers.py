@@ -1147,8 +1147,10 @@ def _repository(folder: Path) -> Path:
         "data/corrections/salt.yaml": "a: 1\n",
         "src/nanopnp/physics/terms.py": "A = 1\n",
         "src/nanopnp/gui/web.py": "A = 1\n",
-        "src/nanopnp/validation/ledger.py": "A = 1\n",
-        "src/nanopnp/validation/explainer_export.py": "A = 1\n",
+        "src/nanopnp/validation/compare.py": "A = 1\n",
+        "src/nanopnp_dev/ledger.py": "A = 1\n",
+        "src/nanopnp/validation/explainer_index.py": "A = 1\n",
+        "src/nanopnp/validation/explainer_export/solve.py": "A = 1\n",
         "uv.lock": """
 [[package]]
 name = "ngsolve"
@@ -1193,7 +1195,8 @@ def test_ver132_an_edited_study_fails_the_build_and_an_edited_solver_gives_a_not
 
     for name, old, new in (
         ("src/nanopnp/physics/terms.py", "1", "2"),
-        ("src/nanopnp/validation/explainer_export.py", "1", "2"),
+        ("src/nanopnp/validation/explainer_index.py", "1", "2"),
+        ("src/nanopnp/validation/explainer_export/solve.py", "1", "2"),
         ("data/corrections/salt.yaml", "1", "2"),
         ("uv.lock", 'name = "ngsolve"\nversion = "6.2.2608"', 'name = "ngsolve"\nversion = "6.3"'),
         ("uv.lock", 'mesher"\nversion = "6.2.2608"', 'mesher"\nversion = "6.3"'),
@@ -1202,7 +1205,11 @@ def test_ver132_an_edited_study_fails_the_build_and_an_edited_solver_gives_a_not
         assert problems == [], name
         assert len(notices) == 1, name
         assert f"not confirmed since {record.version}" in notices[0]
-    for name in ("src/nanopnp/gui/web.py", "src/nanopnp/validation/ledger.py"):
+    for name in (
+        "src/nanopnp/gui/web.py",
+        "src/nanopnp/validation/compare.py",
+        "src/nanopnp_dev/ledger.py",
+    ):
         assert edited(name, "1", "2") == ([], [])
     assert edited("uv.lock", "1.6.1", "1.7") == ([], [])
 

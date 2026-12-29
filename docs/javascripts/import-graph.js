@@ -1,6 +1,6 @@
 /* The import graph of the Modularity measurements page: an arc diagram of the subpackage relation
    in the layer order, a matrix of it, and the selected layer's edges, drawn from the data that
-   nanopnp.validation.modularity.render_measurements writes into the page. */
+   nanopnp_dev.modularity.render_measurements writes into the page. */
 (function () {
   "use strict";
   const KINDS = [["top", "Top-level"], ["deferred", "Deferred"], ["typing", "Type-only"], ["string", "String"]];

@@ -65,7 +65,7 @@ no two modules import each other at load time. VER-61 asserts that this stays so
 A layering needs an order. The order at the time was: `core`, `structure`, `density`,
 `symmetry`, `geometry`, `mesh`, `charge`, `materials`, `physics`, `solve`, `post`, `io`, `sweep`,
 `validation`, `cli`, `gui`, `nanopnp`. The order VER-61 uses now is `LAYER_ORDER` of
-`nanopnp.validation.modularity`, listed in the header of `modularity-layering.yaml`.
+`nanopnp_dev.modularity`, listed in the header of `modularity-layering.yaml`.
 
 ## Findings
 

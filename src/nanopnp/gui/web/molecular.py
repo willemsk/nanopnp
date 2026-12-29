@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import copy
 import typing
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
-from typing import Any, ClassVar, Literal, cast
+from typing import Any, ClassVar, Literal, Protocol, cast
 
 from nanopnp.api.project import BUILD_UPTO
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, BuiltModel
+from nanopnp.gui.web.fields import value_in
 from nanopnp.gui.web.molview import _chain_id, residues, titration_states
 from nanopnp.io.case import ChargeEdit, Membrane
 from nanopnp.io.models import ModelKind, read_model_file
@@ -104,8 +105,15 @@ STAGED_HELD = (
 )
 """Why a build waits while edits are staged on a model that is no variant."""
 
-Shown = Callable[[object, str], str]
-"""A number as a shell shows it, its unit a symbol after it, as ``Look.text`` writes it."""
+
+class Shown(Protocol):
+    """A number as a shell shows it, its unit a symbol after it, as ``Look.text`` writes it."""
+
+    def __call__(self, value: object, unit: str, *, exact: bool = False) -> str:
+        """Return the number's text, without trailing zeros where it is ``exact``."""
+        ...
+
+
 Opens = Literal["groups", "unapplied", "warnings", "differences"]
 """What a readout row opens: the titratable groups, the states left unapplied, the warnings, the
 chains' differences."""
@@ -417,7 +425,7 @@ class MolecularModel(BuiltModel):
 
     def edits(self, staged: bool = True) -> list[dict[str, Any]]:
         """Return the model's edits, its file's and, where ``staged``, those staged after them."""
-        held = _value_of(self.body(), "charge.edits")
+        held = value_in(self.body(), "charge.edits")
         if not isinstance(held, list):
             case = self.case()
             held = (
@@ -429,7 +437,7 @@ class MolecularModel(BuiltModel):
 
     def in_place(self) -> bool:
         """Say whether an edit is written to the model itself: a variant, or one holding edits."""
-        return self.variant() or bool(_value_of(self.body(), "charge.edits"))
+        return self.variant() or bool(value_in(self.body(), "charge.edits"))
 
     def residue_choices(self) -> dict[str, str]:
         """Return the residues an edit may name, as ``GLU 57``, each with its pick key.
@@ -493,7 +501,7 @@ class MolecularModel(BuiltModel):
                         (
                             "Straightness",
                             f"{text(measured.get('measured_nm'), 'nm')}, warned above "
-                            f"{text(measured.get('limit_nm'), 'nm')}",
+                            f"{text(measured.get('limit_nm'), 'nm', exact=True)}",
                             None,
                         )
                     )
@@ -562,7 +570,7 @@ class MolecularModel(BuiltModel):
             return []
         membrane, study = self.membrane()
         whose = f"study {study}'s membrane" if study is not None else "the default membrane"
-        centre = text(membrane.centre_z_nm, "nm")
+        centre = text(membrane.centre_z_nm, "nm", exact=True)
         if record.height == "file" and placed_in_membrane(Path(record.source.name)):
             if abs(membrane.centre_z_nm) <= MEMBRANE_OFF_NM:
                 return []
@@ -594,8 +602,8 @@ class MolecularModel(BuiltModel):
         """Say whose membrane the leaflets drawn are, and its centre and thickness."""
         membrane, study = self.membrane()
         shape = (
-            f"centred at {text(membrane.centre_z_nm, 'nm')}, "
-            f"{text(membrane.thickness_nm, 'nm')} thick"
+            f"centred at {text(membrane.centre_z_nm, 'nm', exact=True)}, "
+            f"{text(membrane.thickness_nm, 'nm', exact=True)} thick"
         )
         if study is not None:
             return (
@@ -813,15 +821,6 @@ def _record_beside(file: Path) -> PreparationRecord | None:
         return None
 
 
-def _value_of(body: object, path: str) -> object:
-    cursor = body
-    for part in path.split("."):
-        if not isinstance(cursor, dict) or part not in cursor:
-            return None
-        cursor = cursor[part]
-    return cursor
-
-
 def _mapping(value: object) -> dict[str, Any]:
     return dict(value) if isinstance(value, dict) else {}
 
@@ -838,7 +837,7 @@ def _gate_text(gate: Mapping[str, Any], text: Shown) -> str:
     measured = next((v for k, v in gate.items() if k.startswith("measured")), None)
     limit = next((v for k, v in gate.items() if k.startswith(("limit", "budget"))), None)
     unit = "°" if any(key.endswith("_deg") for key in gate) else "nm"
-    return f"{text(measured, unit)} of {text(limit, unit)} allowed"
+    return f"{text(measured, unit)} of {text(limit, unit, exact=True)} allowed"
 
 
 def _angles_of(axis: tuple[float, float, float]) -> tuple[float, float]:

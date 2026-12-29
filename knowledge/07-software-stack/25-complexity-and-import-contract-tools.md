@@ -40,7 +40,7 @@ neither touched `uv.lock`. [verified][^run]
 
 ### import-linter: a subset of VER-61
 
-One `layers` contract lists `LAYER_ORDER` of `nanopnp.validation.modularity` highest first, `gui` down
+One `layers` contract lists `LAYER_ORDER` of `nanopnp_dev.modularity` highest first, `gui` down
 to `core`, without the root package.
 
 | Configuration | Imports read | Result | Time |
@@ -72,12 +72,12 @@ more) and on the module `cli/__init__.py` (rank C). With `--max-absolute C` alon
 radon and ruff's McCabe count differently. radon adds one for each boolean operator and each
 comprehension condition, and scores a nested function apart from its parent. So:
 
-- 7 of the 20 already carry `# noqa: C901`: `structure/read.py` `select` (38), `pipeline/run.py`
-  `selected_stages` (37), `solve/continuation.py` `default_ladder` (29), `pipeline/checks.py`
+- 7 of the 20 already carry `# noqa: C901`: `structure/read.py` `select` (38), `pipeline/run/walk.py`
+  `selected_stages` (37), `solve/continuation.py` `default_ladder` (29), `pipeline/checks/blocks.py`
   `require_runnable` (27), `cli/running.py` `_inspect` and `_plot` (27 each), `numerics/newton.py`
   `damped_newton` (25).
-- 13 pass ruff at 15, among them `charge/protonation.py` `_assemble` (radon 39, McCabe 12) and
-  `validation/modularity.py` `surface` (radon 21, McCabe 5).
+- 13 pass ruff at 15, among them `charge/protonation/assembly.py` `_assemble` (radon 39, McCabe 12) and
+  `nanopnp_dev/modularity.py` `surface` (radon 21, McCabe 5).
 - 2 of ruff's suppressions pass xenon: `gui/web/pages.py` `install` (radon 3, its closures scored
   apart) and `io/variables.py` `_admit` (radon 20, rank C).
 

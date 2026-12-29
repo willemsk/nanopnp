@@ -70,11 +70,23 @@ fails and names its test instead of spending the leg's limit. Where the bound en
 the test is reported once and not run again, and the other tests still run. A leg cancelled at its limit opens the
 nightly issue as a failed one does. A bound is never raised to make a test pass (§8.2.49 AY4).
 
+NOTE (style and types; WP0.1151; RUL-0.1151-2): the commit hook, the push gate and CI fail on any finding of the ruff
+families that `[tool.ruff.lint]` selects and of mypy in strict mode with the codes that `[tool.mypy]` adds. A finding is fixed;
+where the rule is wrong for one line, that line's `noqa` or `type: ignore` names the code, and the line or the comment above it
+says why.
+
+NOTE (warnings; WP0.1151; RUL-0.1151-2): a warning that no entry of `filterwarnings` in `pyproject.toml` names fails the
+test that shows it. A warning whose cause is this repository's is fixed. An entry names one library's own warning by its
+text, category and, where it can, module, with the reason that it is let through; `tests/conftest.py`'s notice that a named
+file's `slow` tests were left out is the one warning of this repository's own that stays one.
+
 NOTE (the front end's build; ADR-004's packaging NOTE; RUL-P8.3-3; from WP8.03): `uv run just web` builds the
 rebuilt workbench's front end, the example plugin and Comment Mode (ADR-004's NOTE on the front end rebuilt) with
 Node, 22.12 or later, from their locks; from WP8.04 it first runs Biome, pinned in `web/`, as `biome ci` over
 `web/`, `examples/plugin/` and `tools/comment-mode/`, which writes nothing
-and fails on a format, lint or import-order finding. `gate.sh run`, CI's Tier 1 leg and its browser legs run it before pytest;
+and fails on a format, lint or import-order finding, and then Knip, pinned beside it, which fails on a file, an
+export, a type or a dependency of `web/` that nothing uses, and on a package that is used and not declared
+(`web/knip.json`; RUL-0.1151-2). `gate.sh run`, CI's Tier 1 leg and its browser legs run it before pytest;
 the component tests, `uv run just web-test`, need Node and a Chromium but no build, and CI's legs of theirs run none;
 the commit hook does not (RUL-p822-1). The built files and the
 tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-108 skip where the
@@ -130,11 +142,11 @@ quantity's physical significance. The mesh's content hash decides which question
 is never the assertion itself, except in one pinned reference environment, where a moved mesh is a
 moved code path and fails. CI and the gate cap NumPy's dispatch at `X86_V3` with
 `NPY_DISABLE_CPU_FEATURES`, so that every x86-64 Linux leg is that environment. VER-62 is the
-instance, and `nanopnp.validation.stability` the mechanism a later golden reuses.
+instance, and `nanopnp_dev.stability` the mechanism a later golden reuses.
 
 NOTE (the source archives; RUL-p1132-1, RUL-p1132-2): a release offers two archives of the source, and
 each stays under 15,000,000 bytes. The source distribution holds what builds the wheel and the sources of
-what it redistributes (CON-09): `src/`, `data/`, `web/` less its tests, the design tokens and the
+what it redistributes (CON-09): `src/nanopnp/`, `data/`, `web/` less its tests, the design tokens and the
 top-level files that `pyproject.toml` names. GitHub's "Source code" download, which `git archive` also
 makes, holds the repository less the tests, the plans, the code reviews, the workflow under `.claude/` and
 the folders of `docs/design/`, as the `export-ignore` lines of `.gitattributes` say; so it keeps the

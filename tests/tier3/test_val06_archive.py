@@ -20,7 +20,7 @@ from nanopnp.io.store import Store
 from nanopnp.physics.single_field import PoissonModel
 from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.solve.state import restore, warm_start_payload
-from nanopnp.validation.apbs import (
+from nanopnp_dev.apbs import (
     GatedInputs,
     RecordedInputs,
     Val06Error,

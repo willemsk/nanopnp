@@ -41,12 +41,10 @@ def _stable_repr(value: object) -> str:
 
 def _code_bytes(code: CodeType) -> bytes:
     parts = [code.co_code, repr(code.co_names).encode(), repr(code.co_varnames).encode()]
-    for constant in code.co_consts:
-        parts.append(
-            _code_bytes(constant)
-            if isinstance(constant, CodeType)
-            else _stable_repr(constant).encode()
-        )
+    parts.extend(
+        _code_bytes(constant) if isinstance(constant, CodeType) else _stable_repr(constant).encode()
+        for constant in code.co_consts
+    )
     return b"\x00".join(parts)
 
 

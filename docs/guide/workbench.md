@@ -50,7 +50,9 @@ $ nanopnp gui [<project-folder>]
 ```
 
 This starts the local server and opens your browser. If you omit `<project-folder>`, the workbench
-reopens your most recent project; a missing or empty directory is initialised as a new project. Pass
+reopens your most recent project; a missing or empty directory is initialised as a new project. If
+your most recent project was made with version 0.10.0-alpha.1 or earlier, the workbench starts with
+no project and logs [the lines to edit](case-files.md#files-from-earlier-versions). Pass
 `--no-browser` to print the URL without opening a browser tab.
 
 !!! warning "On a shared computer"

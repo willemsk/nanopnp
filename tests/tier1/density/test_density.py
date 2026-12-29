@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import bz2
+import gzip
+import itertools
 import logging
 import math
 import subprocess
@@ -16,7 +19,7 @@ import yaml
 
 from nanopnp import Case, Session
 from nanopnp.core.paths import radii_file
-from nanopnp.density.grid import GridFormatError
+from nanopnp.density.grid import GridFormatError, _read_ccp4, read_grid
 from nanopnp.density.map import DensityMap
 from nanopnp.density.radii import DensityInputError, RadiusSet, resolve_radii
 from nanopnp.density.union import (
@@ -344,7 +347,14 @@ def test_ver49_radius_table_matches_charmm_dat() -> None:
         assert file_hash(source) == raw["source"]["sha256"]
 
 
+# Only for a test that reads a map through GridDataFormats, whose mrcfile sets an array's dtype.
+reads_through_mrcfile = pytest.mark.filterwarnings(
+    "ignore:Setting the dtype on a NumPy array:DeprecationWarning"
+)
+
+
 # VER-29, IF-05, FR-27
+@reads_through_mrcfile
 def test_ver49_map_round_trip_and_export(synthetic_c12: Path, tmp_path: Path) -> None:
     case = _case(tmp_path, synthetic_c12)
     store = Store(tmp_path / "store")
@@ -549,6 +559,147 @@ def test_ver49_nm_written_map_is_refused(tmp_path: Path) -> None:
         )
         with pytest.raises(GridFormatError, match=r"written in angstroms.*nm reads ten times"):
             DensityMap.read(path)
+
+
+_NUMBERS = {0: "i1", 1: "i2", 2: "f4", 4: "c8", 6: "u2", 12: "f2"}
+_CELL, _DIVISIONS = (6.0, 20.0, 21.0), (12, 40, 28)
+
+
+def _ccp4(
+    *,
+    order: str = "<",
+    mode: int = 2,
+    shape: tuple[int, ...] = (5, 7, 9),
+    axes: tuple[int, ...] = (1, 2, 3),
+    start: tuple[int, ...] = (0, 0, 0),
+    origin: tuple[float, ...] = (0.0, 0.0, 0.0),
+    divisions: tuple[int, ...] = _DIVISIONS,
+    angles: tuple[float, ...] = (90.0, 90.0, 90.0),
+    space_group: int = 1,
+    extended: int = 0,
+    word: bytes = b"MAP ",
+    stamp: bytes | None = None,
+) -> bytes:
+    # A map written word by word, so that neither reader made it. The shape and the start follow
+    # the file's columns, rows and sections; the values count up in the order of the file.
+    def whole(*values: int) -> bytes:
+        return np.array(values, f"{order}i4").tobytes()
+
+    def real(*values: float) -> bytes:
+        return np.array(values, f"{order}f4").tobytes()
+
+    head = whole(*shape, mode, *start, *divisions) + real(*_CELL, *angles) + whole(*axes)
+    head += real(0.0, 1.0, 0.0) + whole(space_group, extended)
+    head = head.ljust(196, b"\0") + real(*origin) + word
+    head += stamp or (b"DD\0\0" if order == "<" else b"\x11\x11\0\0")
+    count = math.prod(shape)
+    values = np.arange(count) if mode else np.arange(count) % 256 - 128
+    data = values.astype(order + _NUMBERS[mode]).tobytes()
+    return head.ljust(1024, b"\0") + b"\x55" * extended + data
+
+
+# VER-29, IF-05
+@reads_through_mrcfile
+@pytest.mark.parametrize("mode", [0, 1, 2, 6, 12])
+@pytest.mark.parametrize("order", ["<", ">"])
+def test_ver49_a_ccp4_map_reads_as_griddataformats_reads_it(
+    tmp_path: Path, order: str, mode: int
+) -> None:
+    from gridData import Grid
+
+    path = tmp_path / "map.mrc"
+    shape, start = (5, 7, 9), (-2, 3, 11)
+    at = (4, 1, 6)
+    for axes in itertools.permutations((1, 2, 3)):
+        for used, origin, extended in (
+            (start, (0.0, 0.0, 0.0), 0),
+            ((0, 0, 0), (1.3, -2.7, 40.1), 80),
+            (start, (1.3, -2.7, 40.1), 6),
+        ):
+            written = _ccp4(
+                order=order, mode=mode, axes=axes, start=used, origin=origin, extended=extended
+            )
+            path.write_bytes(written)
+            values, node, step = _read_ccp4(path)
+            theirs = Grid(str(path), file_format="MRC")
+            assert np.array_equal(values, theirs.grid)
+            assert np.array_equal(node, theirs.origin) and np.array_equal(step, theirs.delta)
+
+            # The same node by hand: column 4, row 1 and section 6 of the file.
+            place = {axis - 1: index for axis, index in zip(axes, at, strict=True)}
+            stored = np.frombuffer(written, order + _NUMBERS[mode], offset=1024 + extended)
+            wanted = stored[at[0] + shape[0] * (at[1] + shape[1] * at[2])]
+            assert values[place[0], place[1], place[2]] == wanted
+            for axis in range(3):
+                spacing = _CELL[axis] / _DIVISIONS[axis]
+                expected = origin[axis] + (used[axes.index(axis + 1)] + place[axis]) * spacing
+                assert math.isclose(node[axis] + place[axis] * step[axis], expected, abs_tol=5e-6)
+
+
+# IF-05
+@pytest.mark.parametrize(
+    "misread",
+    [*(_ccp4(order=">", mode=mode) for mode in (0, 1, 6, 12)), _ccp4(extended=6)],
+    ids=["mode-0", "mode-1", "mode-6", "mode-12", "extended-header"],
+)
+def test_ver49_gemmi_misreads_two_kinds_of_map_without_an_error(
+    tmp_path: Path, misread: bytes
+) -> None:
+    import gemmi
+
+    path = tmp_path / "map.mrc"
+    path.write_bytes(misread)
+    stored = gemmi.read_ccp4_map(str(path)).grid.array
+    assert stored.shape == (5, 7, 9)
+    assert not np.allclose(stored, _read_ccp4(path)[0])
+
+
+# IF-05
+@reads_through_mrcfile
+@pytest.mark.parametrize("mode", [1, 2])
+def test_ver49_a_compressed_ccp4_map_is_read_by_its_suffix(tmp_path: Path, mode: int) -> None:
+    from gridData import Grid
+
+    path = tmp_path / "map.mrc.gz"
+    path.write_bytes(gzip.compress(_ccp4(order=">", mode=mode, axes=(3, 1, 2))))
+    assert np.array_equal(_read_ccp4(path)[0], Grid(str(path)).grid)
+
+    # A map that lacks a value, and one whose compressed file is cut short.
+    short = gzip.compress(_ccp4(order=">", mode=mode)[:-1])
+    for damaged in (short, gzip.compress(_ccp4(order=">", mode=mode))[:-20]):
+        path.write_bytes(damaged)
+        with pytest.raises(GridFormatError, match="ends before the last"):
+            _read_ccp4(path)
+
+
+# IF-05
+@pytest.mark.parametrize(
+    ("written", "message"),
+    [
+        (_ccp4(mode=4), "complex numbers"),
+        (_ccp4(space_group=0), "not one volume"),
+        (_ccp4(space_group=401), "not one volume"),
+        (_ccp4(angles=(90.0, 90.0, 120.0)), "angles 90.0, 90.0, 120"),
+        (_ccp4(axes=(0, 0, 0)), "an axis from 1 to 3"),
+        (_ccp4(axes=(1, 1, 3)), "axes 1, 1, 3"),
+        (_ccp4(word=b"MAP\0"), "cannot be read as a CCP4"),
+        (_ccp4(stamp=b"D\0\0\0"), "machine stamp 44 00"),
+        (_ccp4(extended=-1), "a length of -1 bytes"),
+        (_ccp4()[:-1], "ends before the last"),
+        (_ccp4()[:100], "cannot be read as a CCP4"),
+        (gzip.compress(_ccp4()), "is compressed"),
+        (bz2.compress(_ccp4()), "is compressed"),
+        (b"object 1 class gridpositions counts 2 2 2\n", "cannot be read as a CCP4"),
+    ],
+)
+def test_ver49_a_file_that_is_no_plain_map_is_refused(
+    tmp_path: Path, written: bytes, message: str
+) -> None:
+    path = tmp_path / "map.mrc"
+    path.write_bytes(written)
+    for read in (DensityMap.read, read_grid):
+        with pytest.raises(GridFormatError, match=message):
+            read(path)
 
 
 FRAGMENT = (18, 26)

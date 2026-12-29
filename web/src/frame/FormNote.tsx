@@ -2,7 +2,7 @@
 // folded one click away, and the actions it offers, such as a change's *Undo* or a link to a field.
 
 import type { Note } from "../workbench-api";
-import { Actions } from "./Form";
+import { Actions } from "./FormAction";
 import { Sentence } from "./Math";
 
 const TONES: Record<Note["tone"], { glyph: string; word: string }> = {

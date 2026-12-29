@@ -1,28 +1,23 @@
-"""The page's frames on a Colab T4: the trial's static build, or the rebuilt workbench served.
+"""The workbench's frames on a Colab T4, measured over its own server.
 
 ``colab.sh`` uploads ``t4-build.tgz`` in parts beside the Jupyter root and runs this file in the
-session's kernel by ``colab exec -f``. For the trial (WP8.01, D8) the archive holds ``static/`` (a
-static build), ``frames.cjs`` and ``args.json``: ``{"machine": <name>, "frames": [<frames.cjs's
-arguments after the URL>]}``. The steps: Google's guide (``vulkan-tools``, the
-``libnvidia-gl-<major>`` of the driver ``nvidia-smi`` reports, ``google-chrome-stable``, Node 22
-by ``n`` where the VM's is older), ``npm install playwright@1.63.0 axe-core@4.14.1``, the build
-served by ``python3 -m http.server``, then ``frames.cjs --json`` with ``NANOPNP_CHROMIUM`` naming
-Chrome and the guide's flags.
-
-With ``args.json``'s ``workbench``, the rebuilt workbench is measured instead (WP8.15, D10), by its
-own server, because a redraw is a write and a static build answers none. The archive then holds
+session's kernel by ``colab exec -f``. The rebuilt workbench is measured (WP8.15, D10) by its own
+server, because a redraw is a write. The archive holds ``args.json`` (``{"machine": <name>}``),
 ``wheel/`` (the package's wheel), ``constraints.txt`` (the lock's versions, so that the projects'
 artefacts keep their keys), ``repo/`` (this folder and the two pictures that
 ``render_workbench.py`` crops, each at its path from the repository's root) and ``cache/wp8.08/``
-(the projects ``fine`` and ``pore``, built). ``uv`` makes a Python 3.12 environment of the wheel
-with its ``gui`` and ``structure`` extras and ``playwright``, and ``render_workbench.py --frames``
-runs once for each entry of ``RUNS``. The marks are criterion 7's: the drag within 33 ms, the zoom
-within 33 ms where the empty page's zoom is, else reported, and the charge map's redraw within
-200 ms, each at the 95th percentile. The redraw's line is of a click with the molecule drawn beside
-the map, so a redraw whose molecule stopped drawing gates nothing: it is measured once more through
-OpenGL, by ``EGL_FLAGS``, and the first is kept as ``meso-vulkan``. A renderer that is not the
-card's fails the step ``renderer``, and a mark that timed nothing the step ``marks``, since
-``frames.cjs`` exits 0 where one raised.
+(the projects ``fine`` and ``pore``, built). The steps on the card are Google's guide
+(``vulkan-tools``, the ``libnvidia-gl-<major>`` of the driver ``nvidia-smi`` reports,
+``google-chrome-stable``, Node 22 by ``n`` where the VM's is older) and
+``npm install playwright@1.63.0``. ``uv`` then makes a Python 3.12 environment of the wheel with its
+``gui`` and ``structure`` extras and ``playwright``, and ``render_workbench.py --frames`` runs once
+for each entry of ``RUNS``. The marks are criterion 7's: the drag within 33 ms, the zoom within
+33 ms where the empty page's zoom is, else reported, and the charge map's redraw within 200 ms, each
+at the 95th percentile. The redraw's line is of a click with the molecule drawn beside the map, so a
+redraw whose molecule stopped drawing gates nothing: it is measured once more through OpenGL, by
+``EGL_FLAGS``, and the first is kept as ``meso-vulkan``. A renderer that is not the card's fails the
+step ``renderer``, and a mark that timed nothing the step ``marks``, since ``frames.cjs`` exits 0
+where one raised.
 
 With ``NANOPNP_T4_DRY=1`` in the environment, as ``colab.sh``'s dry run sets it, ``NANOPNP_T4_ROOT``
 names the parts' folder. The machine's own Chrome and Node are used, in software: a module, a file
@@ -30,7 +25,7 @@ or a ``git`` call that the pack lacks fails there and not on the card.
 
 It writes ``t4.json`` beside the parts and prints it between ``T4-RESULT-BEGIN`` and
 ``T4-RESULT-END``: each step with its seconds and output's tail, ``failed_at`` naming the first step
-that failed, the machine, and ``frames.cjs``'s object whole. A line every 20 s keeps the CLI's
+that failed, the machine, and each run's object whole. A line every 20 s keeps the CLI's
 silence timer from firing.
 """
 
@@ -55,9 +50,7 @@ ROOTS = (
     else (Path("/"), Path("/content"))
 )
 WORK = ROOTS[-1] / "t4"
-PORT = 8830
 PLAYWRIGHT = "playwright@1.63.0"
-AXE = "axe-core@4.14.1"
 CHROME_DEB = "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
 CHROME_FLAGS = (
     "--no-sandbox --headless=new --use-angle=vulkan --enable-features=Vulkan "
@@ -181,40 +174,6 @@ def setup(steps: list[dict[str, Any]], card: dict[str, str]) -> dict[str, str]:
     return {"gl_package": f"{gl} {installed}", "chrome": chrome, "node": node}
 
 
-def measure(steps: list[dict[str, Any]], frames_args: list[str]) -> dict[str, Any]:
-    """Serve the static build and run frames.cjs on the card; return its object."""
-    path = "PATH=/usr/local/bin:$PATH"
-    shell(
-        steps,
-        "npm",
-        f"{path} PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --silent "
-        f"{PLAYWRIGHT} {AXE}",
-    )
-    server = subprocess.Popen(
-        ["python3", "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
-        cwd=WORK / "static",
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    try:
-        time.sleep(1.0)
-        chrome = shutil.which("google-chrome-stable") or "google-chrome-stable"
-        env = f"NANOPNP_CHROMIUM={chrome} NANOPNP_CHROMIUM_ARGS='{CHROME_FLAGS}'"
-        arguments = " ".join(frames_args)
-        url = f"http://127.0.0.1:{PORT}/"
-        shell(
-            steps,
-            "frames",
-            f"{path} {env} node frames.cjs {url} {arguments} --json > frames.json 2> frames.err; "
-            "status=$?; tail -c 1500 frames.err; exit $status",
-            timeout_s=3600.0,
-        )
-    finally:
-        server.terminate()
-    result: dict[str, Any] = json.loads((WORK / "frames.json").read_text())
-    return result
-
-
 def measure_workbench(steps: list[dict[str, Any]]) -> dict[str, Any]:
     """Install the wheel and run ``render_workbench.py --frames``; return each run's object."""
     path = "PATH=/usr/local/bin:$PATH"
@@ -324,24 +283,6 @@ def unmeasured(found: dict[str, Any]) -> list[str]:
     return said
 
 
-def measure_card(
-    steps: list[dict[str, Any]], result: dict[str, Any], frames_args: list[str]
-) -> None:
-    """Measure the static build and write its marks into ``result``."""
-    frames = measure(steps, frames_args)
-    renderer = (frames.get("gpu") or {}).get("renderer") or ""
-    result.update(
-        chromium=frames.get("chromium"),
-        gpu=frames.get("gpu"),
-        renderer=renderer,
-        on_card=of_card(renderer),
-        viewport=frames.get("viewport"),
-        marks=summary(frames),
-        page_errors=frames.get("page_errors", []),
-        raw={"frames": frames},
-    )
-
-
 def measure_served(steps: list[dict[str, Any]], result: dict[str, Any]) -> None:
     """Measure the served workbench and write its marks into ``result``."""
     found = measure_workbench(steps)
@@ -369,32 +310,6 @@ def of_card(renderer: str) -> bool:
     return "NVIDIA" in renderer and "SwiftShader" not in renderer
 
 
-def summary(frames: dict[str, Any]) -> dict[str, Any]:
-    """C1, C2 and P2 as kit.sh writes them, from frames.cjs's object."""
-    routes = frames.get("routes") or []
-    marks: dict[str, Any] = {}
-    if routes and all("c1" in r for r in routes):
-        marks["C1"] = {
-            "routes": {r["route"]: r["c1"] for r in routes},
-            "met": any(r["c1"].get("met") for r in routes),
-        }
-    if routes and all("c2" in r for r in routes):
-        marks["C2"] = {
-            "routes": {
-                r["route"]: {k: v for k, v in r["c2"].items() if k not in ("drag_ms", "zoom_ms")}
-                for r in routes
-            },
-            "chosen": frames.get("chosen"),
-            "met": bool(frames.get("chosen")),
-        }
-    if frames.get("p2"):
-        p2 = frames["p2"]
-        marks["P2"] = {
-            key: p2.get(key) for key in ("route", "median_ms", "p95_ms", "missed", "met")
-        }
-    return marks
-
-
 def main() -> None:
     steps: list[dict[str, Any]] = []
     result: dict[str, Any] = {
@@ -411,10 +326,7 @@ def main() -> None:
             card = driver(steps)
             result["card"] = card
             result["software"] = setup(steps, card)
-        if args.get("workbench"):
-            measure_served(steps, result)
-        else:
-            measure_card(steps, result, args.get("frames", []))
+        measure_served(steps, result)
     except StepFailedError as error:
         result["failed_at"] = str(error)
     except Exception as error:  # any fault is recorded with the step it stopped at

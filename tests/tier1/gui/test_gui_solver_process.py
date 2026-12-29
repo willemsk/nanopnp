@@ -32,8 +32,8 @@ from nanopnp.gui.solver import (
     Stage,
     Started,
 )
-from nanopnp.gui.web import server
-from nanopnp.gui.web.background import process_alive
+from nanopnp.gui.workbench import server
+from nanopnp.gui.workbench.background import process_alive
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, open_run
 from nanopnp.sweep import run as sweep_run

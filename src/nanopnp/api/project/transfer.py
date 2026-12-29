@@ -30,7 +30,7 @@ from nanopnp.api.project.runs import ProjectRuns, rename_members
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import file_hash
-from nanopnp.io.case import SCHEMA, upgraded
+from nanopnp.io.case import SCHEMA
 from nanopnp.io.case_paths import input_paths, moved_inputs, rewrite_inputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, Manifest
 from nanopnp.io.models import (
@@ -240,7 +240,7 @@ class _Importer:
     def split(self, case: Case, label: str) -> Path:
         base = _base(case)
         layers = split_case_layers(
-            upgraded(_raw(case)),
+            _raw(case),
             pinned=frozenset(case.expressions),
             resolved=case.model_dump(by_alias=True, mode="json"),
         )
@@ -445,9 +445,6 @@ def _export_plan(folder: ProjectFolder) -> _Plan:
             relative = str(location.relative_to(folder.root))
             if not location.is_file():
                 raise ProjectError(f"{location} is indexed, but the file does not exist.")
-            if kind == "comparison":
-                items[relative] = None
-                continue
             body = _body(location)
             changed = rewrite_inputs(body, _gathering(folder, kind, name, places, inputs))
             items[relative] = body if changed else None
@@ -569,11 +566,12 @@ def _moved_case(
     here = root.resolve()
     stood = (here, *moved_from(here, run, manifest, record))
     body = load_yaml(manifest.case_text)
-    if isinstance(body, dict) and any(
-        [moved_inputs(body, each, target, where=partial) for each in stood]
-    ):
-        text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
-        dataclasses.replace(manifest, case_text=text).write(place)
+    if isinstance(body, dict):
+        # Each folder moves its own inputs in `body`, so none is skipped once one has moved any.
+        moved = [moved_inputs(body, each, target, where=partial) for each in stood]
+        if any(moved):
+            text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
+            dataclasses.replace(manifest, case_text=text).write(place)
 
 
 def _moved_sweeps(root: Path, copied: Path, target: Path) -> None:

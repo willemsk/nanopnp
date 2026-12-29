@@ -130,12 +130,12 @@ def test_fr27_stage_7_declares_the_frame_its_lattice_was_exported_in(tmp_path: P
 def test_fr27_a_field_beside_a_stored_generated_mesh_is_checked_against_its_region(
     tmp_path: Path, key: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from nanopnp.charge import stage
     from nanopnp.charge.fields import FieldDocumentError
+    from nanopnp.charge.stage import resolved as fields_read
     from nanopnp.geometry.region import RegionRecord
 
     region = RegionRecord.model_construct(membrane=SimpleNamespace(centre_z_nm=2.0))
-    monkeypatch.setattr(stage, "read_region", lambda _path: region)
+    monkeypatch.setattr(fields_read, "read_region", lambda _path: region)
     store = SimpleNamespace(
         root=tmp_path, get=lambda _schema, _hash: SimpleNamespace(payload={"region": "r"})
     )
@@ -148,6 +148,6 @@ def test_fr27_a_field_beside_a_stored_generated_mesh_is_checked_against_its_regi
 
     wrong = resolved(_document(tmp_path, key, 0.0))
     with pytest.raises(FieldDocumentError, match=r"\+2 nm along z"):
-        stage.check_stored_frame(wrong, stage.read_fields(wrong), mesh, store)  # type: ignore[arg-type]
+        fields_read.check_stored_frame(wrong, fields_read.read_fields(wrong), mesh, store)  # type: ignore[arg-type]
     right = resolved(_document(tmp_path, key, 2.0))
-    stage.check_stored_frame(right, stage.read_fields(right), mesh, store)  # type: ignore[arg-type]
+    fields_read.check_stored_frame(right, fields_read.read_fields(right), mesh, store)  # type: ignore[arg-type]

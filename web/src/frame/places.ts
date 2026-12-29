@@ -10,7 +10,7 @@ import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
 import { parseViewId, workspace } from "../platform/workspace";
-import { selectItem, shownTool } from "./commands";
+import { selectItem, shownTool } from "./selecting";
 import { type Place, store } from "./store";
 
 /** How many places the trail keeps. */
@@ -24,7 +24,7 @@ export const OVERVIEW = "study:overview";
 export const CHARGE_MAP = "meso:charge";
 
 /** Whether the project holds an item, `<kind>/<name>`; a node of a suite's tree is not the project's to list. */
-export function holds(item: string): boolean {
+function holds(item: string): boolean {
   const slash = item.indexOf("/");
   const [kind, name] = [item.slice(0, slash), item.slice(slash + 1)];
   return store.get().project?.items[kind]?.some((each) => each.name === name) ?? false;

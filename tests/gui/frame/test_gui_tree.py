@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from playwright.sync_api import expect
 
-from nanopnp.gui.web.states import SHARED
+from nanopnp.gui.workbench.states import SHARED
 from tests.gui.gui_physics import served
 from tests.gui.gui_server import reset, until
 from tests.gui.gui_states import tool_row, unfold

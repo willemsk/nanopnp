@@ -17,14 +17,15 @@ import yaml
 
 from nanopnp import Project
 from nanopnp.api.case import Case
-from nanopnp.api.project import runs as project_runs
 from nanopnp.api.project.runs import ProjectRuns, Staleness
+from nanopnp.api.project.runs import read as project_runs
+from nanopnp.api.results import RunData
 from nanopnp.api.session import Session
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
 from nanopnp.io.artefact import CASE_SCHEMA
-from nanopnp.io.case import CaseDocument
+from nanopnp.io.case import CaseDocument, CaseValidationError
 from nanopnp.io.case_paths import input_paths, schema_default
 from nanopnp.io.manifest import Manifest
 from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelKind, read_model_file
@@ -228,24 +229,41 @@ def test_ver126_i_a_study_stands_at_the_newest_run_of_its_case_and_inputs_as_the
     assert project.runs.standing(TUBE) is None
 
 
-def test_ver133_a_study_stands_at_a_run_whose_case_was_recorded_under_an_earlier_identifier(
+def test_ver133_a_run_solved_from_an_earlier_case_is_refused_and_never_stands_for_its_study(
     copied: Solved,
 ) -> None:
-    # The identifier is in the case's hash, so every finished study would read as never run.
+    # Its record alone reads, so a listing that opened it nowhere would show it as the study's.
     project, run = copied.project, copied.project.root / copied.runs["own"]
     manifest = Manifest.from_document(json.loads((run / "manifest.json").read_text("utf-8")))
+    earlier = "nanopnp/case/v0.8"
     before = dataclasses.replace(
         manifest,
-        case_text=manifest.case_text.replace(CASE_SCHEMA, "nanopnp/case/v0.8"),
+        case_text=manifest.case_text.replace(CASE_SCHEMA, earlier),
         case_hash="0" * 64,
     )
     assert before.case_text != manifest.case_text
     before.write(run)
     record = json.loads((run / "run.json").read_text("utf-8"))
     (run / "run.json").write_text(json.dumps({**record, "manifest": before.hash}), "utf-8")
-    assert project.runs.standing(TUBE) == run
-    project.studies.set_value(TUBE, SALT, 0.4)
     assert project.runs.standing(TUBE) is None
+
+    def named(folder: Path) -> object:
+        return RunData.open(folder).names()
+
+    for read in (read_run, open_run, project.results.fields, named, project.runs.rebuild):
+        with pytest.raises(CaseValidationError, match="in the version that solved it") as refused:
+            read(run)
+        assert earlier in str(refused.value) and CASE_SCHEMA in str(refused.value)
+
+    # The physics model's edited identifier makes each run compare its case with the models.
+    model = project.path("physics", TUBE)
+    model.write_text("# edited\n" + model.read_text("utf-8"), "utf-8")
+    assert earlier in copied.read("own").unread and not copied.read("own").changes
+    assert not copied.read("forked").stale, "a run of today's version still compares"
+    assert run in project.runs.stale(TUBE)
+    impact = project.models.impact("physics", TUBE, {BIAS: 0.2})
+    assert set(impact.runs) == {copied.runs["forked"]}
+    assert project.models.impacts()["physics", TUBE].runs
 
 
 def test_ver119_c_the_impact_without_values_names_the_studies_and_their_finished_runs(
@@ -643,7 +661,7 @@ def test_ver119_b_an_input_newly_named_in_a_folder_with_a_space_is_a_change_and_
     assert [change[2] for change in found.changes] == ["electrolyte.parameters"]
     assert "My pores" in str(found.changes[0][4])
     assert found.refused == ()
-    assert set(found.summary()) == {"stale", "changes", "sets", "missing"}
+    assert set(found.summary()) == {"stale", "changes", "sets", "missing", "unread"}
 
 
 def _renamed(copied: Solved) -> None:

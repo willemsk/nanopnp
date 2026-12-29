@@ -10,11 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.charge import protonation
+from nanopnp.charge.protonation import driver
 from nanopnp.cli import main as cli_main
 from nanopnp.core.paths import LICENCE_NOTICE
-from nanopnp.gui.web import selftest
-from nanopnp.gui.web.selftest import (
+from nanopnp.gui.workbench import selftest
+from nanopnp.gui.workbench.app import STATIC
+from nanopnp.gui.workbench.selftest import (
     CONSOLE,
     FRAGMENT,
     FRAGMENT_Q_NET_E,
@@ -24,7 +25,6 @@ from nanopnp.gui.web.selftest import (
     PayloadError,
     exercise_payloads,
 )
-from nanopnp.gui.workbench.app import STATIC
 from nanopnp.io.resolved import ResolvedProtonation
 from tests.gui.gui_server import require_front_end
 
@@ -80,8 +80,8 @@ def test_rsk13_the_selftest_names_the_payloads_it_must_carry() -> None:
     imported = _runtime_imports(Path(selftest.__file__))
     missing = sorted(payload for payload in MODULES if payload not in imported)
     assert not missing, (
-        f"{missing} are declared in nanopnp.gui.web.selftest.PAYLOADS but the module does not "
-        "import them at run time, so the self-test would pass without them"
+        f"{missing} are declared in nanopnp.gui.workbench.selftest.PAYLOADS but the module does "
+        "not import them at run time, so the self-test would pass without them"
     )
 
 
@@ -209,7 +209,7 @@ def test_ver60_the_selftest_protonates_the_fragment_at_both_ph_values() -> None:
 def test_ver60_charges_that_ignore_the_ph_fail_naming_propka(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    arguments = protonation.pdb2pqr_arguments
+    arguments = driver.pdb2pqr_arguments
 
     def untitrated(settings: ResolvedProtonation) -> tuple[str, ...]:
         return tuple(
@@ -218,7 +218,7 @@ def test_ver60_charges_that_ignore_the_ph_fail_naming_propka(
             if not flag.startswith(("--with-ph", "--titration-state-method"))
         )
 
-    monkeypatch.setattr(protonation, "pdb2pqr_arguments", untitrated)
+    monkeypatch.setattr(driver, "pdb2pqr_arguments", untitrated)
     with pytest.raises(PayloadError) as failed:
         exercise_payloads({"pdb2pqr"})
     assert failed.value.payload == "propka"

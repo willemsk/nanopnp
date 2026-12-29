@@ -29,17 +29,12 @@ from pydantic import (
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, RuledValueError
 from nanopnp.io.case import said
+from nanopnp.io.earlier import PROJECT_SCHEMAS, project_lines_to_edit
 from nanopnp.io.store import LOCKS, _lock, _unlock, atomic_write_bytes
 
 logger = logging.getLogger(__name__)
 
-PROJECT_SCHEMA = "nanopnp/project/v0.9"
-
-UPGRADED_SCHEMAS: tuple[str, ...] = ("nanopnp/project/v0.6",)
-"""The earlier project files read as their upgrade: each holds no ``workspace``."""
-
-RETIRED_KEYS: tuple[str, ...] = ("layout",)
-"""The project file's keys an earlier release wrote, dropped as the file is read."""
+PROJECT_SCHEMA = "nanopnp/project/v0.10"
 
 PROJECT_FILENAME = "nanopnp-project.yaml"
 
@@ -51,16 +46,15 @@ ITEM_NAME = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
 
 NAME_HINT = "Use at most 64 letters, digits, '.', '_' or '-'. Start with a letter or a digit."
 
-ItemKind = Literal["molecular", "continuum", "physics", "study", "comparison"]
+ItemKind = Literal["molecular", "continuum", "physics", "study"]
 
-ITEM_KINDS: tuple[ItemKind, ...] = ("molecular", "continuum", "physics", "study", "comparison")
+ITEM_KINDS: tuple[ItemKind, ...] = ("molecular", "continuum", "physics", "study")
 
 FOLDERS: dict[ItemKind, str] = {
     "molecular": "models/molecular",
     "continuum": "models/continuum",
     "physics": "models/physics",
     "study": "studies",
-    "comparison": "comparisons",
 }
 """The folder of each kind of item, beside the project file."""
 
@@ -90,7 +84,6 @@ ITEM_SUITES: dict[ItemKind, Suite] = {
     "continuum": "continuum",
     "physics": "physics",
     "study": "study",
-    "comparison": "analysis",
 }
 """The suite an item of each kind opens in; Meso edits a continuum model too, over its molecule."""
 
@@ -195,10 +188,9 @@ class Library(_Strict):
     continuum: list[str] = Field(default_factory=list)
     physics: list[str] = Field(default_factory=list)
     studies: list[str] = Field(default_factory=list)
-    comparisons: list[str] = Field(default_factory=list)
     plugins: dict[str, list[str]] = Field(default_factory=dict)
 
-    @field_validator("molecular", "continuum", "physics", "studies", "comparisons")
+    @field_validator("molecular", "continuum", "physics", "studies")
     @classmethod
     def _names(cls, value: list[str]) -> list[str]:
         # A name is a file's stem, so one such as ``../../notes`` in a project received from
@@ -234,7 +226,6 @@ LIBRARY_FIELDS: dict[ItemKind, str] = {
     "continuum": "continuum",
     "physics": "physics",
     "study": "studies",
-    "comparison": "comparisons",
 }
 
 
@@ -328,50 +319,6 @@ class ProjectFile(_Strict):
         raise InvalidValueError(_kind_refused(kind))
 
 
-COMPARISON_SCHEMA = "nanopnp/comparison/v0.6"
-
-ComparisonView = Literal["difference", "maps", "mirrored", "mesh"]
-
-COMPARISON_VIEWS: tuple[ComparisonView, ...] = ("difference", "maps", "mirrored", "mesh")
-"""The difference over the fluids' overlap, the two maps side by side, the two as one map mirrored
-about the axis, the two fields in 3D."""
-
-
-class ComparisonFile(_Strict):
-    """A comparison: two runs, the quantity drawn and how, and no physics.
-
-    Parameters
-    ----------
-    runs
-        The two run folders, relative to the project, first then second.
-    colour_map
-        A colour map's name; None takes the default.
-    range
-        The colour scale's fixed ``(low, high)`` in SI; None spans the values drawn.
-    """
-
-    schema_: str = Field(default=COMPARISON_SCHEMA, alias="schema")
-    name: str
-    runs: tuple[str, str]
-    quantity: str = "potential"
-    view: ComparisonView = "difference"
-    colour_map: str | None = None
-    range: tuple[float, float] | None = None
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
-
-    @model_validator(mode="after")
-    def _checked(self) -> ComparisonFile:
-        if self.schema_ != COMPARISON_SCHEMA:
-            raise ValueError(f"The schema must be {COMPARISON_SCHEMA!r}. It is {self.schema_!r}.")
-        for run in self.runs:
-            if Path(run).is_absolute() or ".." in Path(run).parts:
-                raise ValueError(f"A run is named relative to the project. {run!r} is not.")
-        if self.range is not None and not self.range[0] < self.range[1]:
-            low, high = self.range
-            raise ValueError(f"A range runs from low to high: low < high. It is {low} to {high}.")
-        return self
-
-
 def is_own_kind(kind: str) -> TypeGuard[ItemKind]:
     """Return whether ``kind`` is one of the library's own kinds of item."""
     return kind in ITEM_KINDS
@@ -415,11 +362,7 @@ def new_identity() -> str:
 
 
 def read_project(folder: str | Path) -> ProjectFile:
-    """Read the project file of ``folder``; ProjectFormatError if it is not one.
-
-    A file of :data:`UPGRADED_SCHEMAS` reads as this release's, which the next save writes; a key
-    of :data:`RETIRED_KEYS` is dropped.
-    """
+    """Read the project file of ``folder``; ProjectFormatError if it is not one of this release."""
     path = Path(folder) / PROJECT_FILENAME
     if not path.is_file():
         raise ProjectFormatError(f"{folder} holds no {PROJECT_FILENAME}. It is not a project.")
@@ -433,9 +376,8 @@ def read_project(folder: str | Path) -> ProjectFile:
         ) from None
     if not isinstance(raw, Mapping):
         raise ProjectFormatError("A project file must be a YAML mapping.", file=str(path))
-    raw = {key: value for key, value in raw.items() if key not in RETIRED_KEYS}
-    if raw.get("schema") in UPGRADED_SCHEMAS:
-        raw = {**raw, "schema": PROJECT_SCHEMA}
+    if raw.get("schema") in PROJECT_SCHEMAS:
+        raise ProjectFormatError(project_lines_to_edit(raw, PROJECT_SCHEMA), file=str(path))
     if raw.get("schema") != PROJECT_SCHEMA:
         raise ProjectFormatError(
             f"The schema must be {PROJECT_SCHEMA!r}. It is {raw.get('schema')!r}.",

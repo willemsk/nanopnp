@@ -1,0 +1,5 @@
+{
+  "entry": ["plugins/*/index.ts", "tests/**/*.test.ts"],
+  "project": ["src/**/*.{ts,tsx}", "plugins/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"],
+  "ignoreDependencies": ["@biomejs/biome"]
+}

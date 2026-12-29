@@ -8,7 +8,7 @@ import logging
 import sys
 from pathlib import Path
 
-from nanopnp.validation.stability import FoldError, StabilityGolden, fold, pin_drift
+from nanopnp_dev.stability import FoldError, StabilityGolden, fold, pin_drift
 
 GOLDEN = Path(__file__).resolve().parent / "number_stability.json"
 

@@ -15,7 +15,7 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, CaseArtefact
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.defaults import deviations
-from nanopnp.io.models import PHYSICS_SCHEMA, read_model_file
+from nanopnp.io.models import read_model_file
 from nanopnp.io.switches import in_force
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import mesh_cylinder_pore
@@ -201,29 +201,37 @@ def test_ver133_migration_off_is_one_deviation_and_the_ladder_refuses_it() -> No
         resolve(loads_case(_case(False, continuation="default_ladder")))
 
 
-def test_ver133_an_earlier_documents_list_of_terms_reads_as_naming_migration_too(
+def test_ver133_an_earlier_documents_refusal_names_each_list_of_terms_without_migration(
     tmp_path: Path,
 ) -> None:
+    # Told of its identifier alone, a reader would next meet the refusal of the list.
     listed = _without("epnp-ns", "Advection")
     before = [name for name in listed if name != MIGRATION]
-    today = _text("epnp-ns", listed)
     earlier = _text("epnp-ns", before).replace(CASE_SCHEMA, "nanopnp/case/v0.8")
-    assert loads_case(earlier).model_dump() == loads_case(today).model_dump()
-    assert loads_case(earlier).physics.terms == listed
+    add = "add Migration after Nernst\N{EN DASH}Planck in "
+    with pytest.raises(CaseValidationError) as refused:
+        loads_case(earlier)
+    assert f"{add}physics.terms. " in str(refused.value)
+    with pytest.raises(CaseValidationError) as named:
+        loads_case(_text("epnp-ns", listed).replace(CASE_SCHEMA, "nanopnp/case/v0.8"))
+    assert MIGRATION not in str(named.value)
     # Under today's identifier the list says what it lacks, and the refusal says what to do.
     with pytest.raises(CaseValidationError, match=r"set physics\.migration to bring it in"):
         resolve(loads_case(earlier.replace("nanopnp/case/v0.8", CASE_SCHEMA)))
+    resolve(loads_case(_text("epnp-ns", listed)))
 
-    found = []
-    for name, schema, terms in (
-        ("today", PHYSICS_SCHEMA, listed),
-        ("earlier", "nanopnp/physics-model/v0.8", before),
-    ):
-        body = {"schema": schema, "name": "listed", "physics": {"model": "epnp-ns", "terms": terms}}
-        path = tmp_path / f"{name}.yaml"
-        path.write_text(yaml.safe_dump(body), encoding="utf-8")
-        found.append(read_model_file("physics", path).body)
-    assert found[0] == found[1]
+    path = tmp_path / "taken.yaml"
+    values = {"physics": {"model": "epnp-ns", "terms": before}}
+    body = {
+        "schema": "nanopnp/physics-model/v0.8",
+        "name": "taken",
+        "origin": {"library": "user", "name": "taken", "version": 1, "values": values},
+        **values,
+    }
+    path.write_text(yaml.safe_dump(body), encoding="utf-8")
+    with pytest.raises(CaseValidationError) as model:
+        read_model_file("physics", path)
+    assert f"{add}physics.terms and in origin.values.physics.terms. " in str(model.value)
 
 
 def test_ver133_a_reversal_potential_that_no_bias_reaches_is_refused_before_the_solve() -> None:

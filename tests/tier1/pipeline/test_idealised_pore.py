@@ -10,7 +10,7 @@ from nanopnp import Case, Session
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.validation.stability import environment
+from nanopnp_dev.stability import environment
 from tests import TESTS
 
 GOLDEN = TESTS / "tier2" / "data" / "number_stability.json"

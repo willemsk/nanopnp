@@ -14,10 +14,10 @@ import pytest
 
 from nanopnp.api.project import Project
 from nanopnp.core.stages import MissingExtraError
-from nanopnp.gui.web.states import SOLVED
 from nanopnp.gui.workbench import notebooks as module
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.notebooks import READY_S, STOP_S, Notebooks, marimo_installed
+from nanopnp.gui.workbench.states import SOLVED
 from nanopnp.gui.workbench.suites.analysis import NOTEBOOK_TOPIC, AnalysisSide
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from tests.gui.gui_server import _start, _stop, fixture_project, require_front_end, until
@@ -207,7 +207,7 @@ def test_ver115_k_a_second_write_is_answered_while_the_first_notebooks_server_st
         for group in (first, second):
             answer = analysis.notebook(context(), str(root), group)
             assert answer == {"file": f"{NOTEBOOKS_FOLDER}/{group}.py"}
-        until(lambda: (stand_in / "started-0").exists(), "the stand-in's start")
+        until((stand_in / "started-0").exists, "the stand-in's start")
         waiting = {"address": None, "refused": None}
         assert analysis.notebook_address(context(), str(root), file) == waiting
         assert NOTEBOOK_TOPIC not in bench.opened.run_due()

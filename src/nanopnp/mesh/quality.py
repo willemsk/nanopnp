@@ -138,20 +138,6 @@ class QualityReport:
         """Mean gamma over the mesh."""
         return float(self.gamma.mean())
 
-    @property
-    def worst_sicn_element(self) -> int:
-        """Index of the element with the smallest SICN."""
-        import numpy as np
-
-        return int(np.argmin(self.sicn))
-
-    @property
-    def worst_gamma_element(self) -> int:
-        """Index of the element with the smallest gamma."""
-        import numpy as np
-
-        return int(np.argmin(self.gamma))
-
     def centroid(self, element: int) -> tuple[float, ...]:
         """Return the centroid of one element in nm, ``(r, z)`` or ``(x, y, z)``."""
         return tuple(float(value) for value in self.centroids[element])

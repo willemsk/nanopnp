@@ -345,7 +345,7 @@
       {
        "id": "2",
        "label": "eps r, grid, extent, r",
-       "lines": ["1.85 nm, 6.155 nm"],
+       "lines": ["1.850 nm, 6.155 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -354,7 +354,7 @@
       {
        "id": "3",
        "label": "eps r, grid, extent, z",
-       "lines": ["−3.15 nm, 3.15 nm"],
+       "lines": ["−3.150 nm, 3.150 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -363,7 +363,7 @@
       {
        "id": "4",
        "label": "eps r, grid, origin",
-       "lines": ["1.85 nm, −3.15 nm"],
+       "lines": ["1.850 nm, −3.150 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -381,7 +381,7 @@
       {
        "id": "6",
        "label": "eps r, grid, spacing",
-       "lines": ["7.5 pm, 7.5 pm"],
+       "lines": ["7.500 pm, 7.500 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -471,7 +471,7 @@
       {
        "id": "16",
        "label": "eps r, material means, 2, mean",
-       "lines": ["1"],
+       "lines": ["1.000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -513,7 +513,15 @@
        "actions": [],
        "group": null
       },
-      {"id": "21", "label": "eps r, probe", "lines": ["1 fm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "21",
+       "label": "eps r, probe",
+       "lines": ["1.000 fm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
       {
        "id": "22",
        "label": "eps r, source",
@@ -535,7 +543,7 @@
       {
        "id": "24",
        "label": "eps r, transition",
-       "lines": ["150 pm"],
+       "lines": ["150.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],

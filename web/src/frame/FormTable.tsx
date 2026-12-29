@@ -11,7 +11,8 @@ import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import { Button, ToggleButton } from "react-aria-components";
 import { inWords } from "../platform/words";
 import type { Field, Row, Table } from "../workbench-api";
-import { Actions, Explanation, FieldRow, runAction } from "./Form";
+import { Explanation, FieldRow } from "./Form";
+import { Actions, runAction } from "./FormAction";
 import { Icon } from "./icons";
 import { Sentence } from "./Math";
 
