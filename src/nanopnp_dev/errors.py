@@ -304,7 +304,7 @@ class _Index:
         return None
 
     def function(
-        self, node: ast.expr, module: str
+        self, node: ast.expr, module: str, depth: int = 0
     ) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | None:
         """Return the package's function a call's target names, with its module."""
         if isinstance(node, ast.Name):
@@ -312,9 +312,9 @@ class _Index:
             if local:
                 return module, local[0]
             target = self.imports.get(module, {}).get(node.id)
-            if target is not None and target[1] is not None:
+            if target is not None and target[1] is not None and depth <= 8:
                 # A package may export a function that one of its parts defines.
-                return self.function(ast.Name(target[1]), target[0])
+                return self.function(ast.Name(target[1]), target[0], depth + 1)
             return None
         if isinstance(node, ast.Attribute):
             if isinstance(node.value, ast.Name):
