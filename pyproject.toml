@@ -273,6 +273,9 @@ filterwarnings = [
     'ignore:Exception ignored (in.|while calling deallocator) <function ReaderBase:pytest.PytestUnraisableExceptionWarning',
     # pytest-playwright's own base_url fixture.
     'ignore:Session-scoped fixtures defined as instance methods:pytest.PytestRemovedIn10Warning',
+    # NumPy: CI and the push gate cap its SIMD dispatch with x86 names, and a wheel that dispatches none
+    # of them (macOS arm64, Windows) warns as it is imported. There is nothing to cap there.
+    "ignore:During parsing environment variable. .NPY_DISABLE_CPU_FEATURES:ImportWarning",
 ]
 markers = [
     "tier1: unit and property tests, seconds, every push (SPECIFICATION.md section 7.2)",
