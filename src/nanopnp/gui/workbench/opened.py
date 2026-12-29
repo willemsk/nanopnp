@@ -16,7 +16,6 @@ from nanopnp.core.paths import remember_project
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.settings import Settings
-from nanopnp.gui.web.states import Workbench, cap_store
 from nanopnp.gui.web.turn import TURN
 from nanopnp.gui.workbench.console import Consoles
 from nanopnp.gui.workbench.events import Events
@@ -24,6 +23,7 @@ from nanopnp.gui.workbench.follow import FOLLOW_S, Follow
 from nanopnp.gui.workbench.history import History, Holder
 from nanopnp.gui.workbench.notebooks import Notebooks
 from nanopnp.gui.workbench.outdated import Outdated
+from nanopnp.gui.workbench.states import Workbench, cap_store
 
 __all__ = ["PUMP_S", "QUEUE_TOPICS", "VACATE_S", "Later", "Moved", "Opened", "pump"]
 

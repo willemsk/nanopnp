@@ -16,10 +16,10 @@ from nanopnp.gui.web import route as route_logic
 from nanopnp.gui.web.molecular import Draft, MolecularModel, save_prepared
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.route import BIAS, BUILDING, NO_BIAS, NOT_STARTED, RUNNING, SALT, STEPS
-from nanopnp.gui.web.states import SHARED, Workbench
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import SHARED, Workbench
 from nanopnp.io.models import ModelKind
 from nanopnp.io.runs import held_record
 from tests.gui import gui_server

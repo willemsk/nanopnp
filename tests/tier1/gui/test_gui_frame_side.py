@@ -26,7 +26,6 @@ from nanopnp.gui.web.numbers import size_text
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_run
 from nanopnp.gui.web.settings import Settings
-from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.web.study import StudyModel, listed_runs
 from nanopnp.gui.web.tree import MarksView
 from nanopnp.gui.workbench import frame
@@ -37,6 +36,7 @@ from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Context, Upload
 from nanopnp.gui.workbench.opened import Opened, pump
+from nanopnp.gui.workbench.states import Workbench, boot
 from nanopnp.gui.workbench.suites.library import LibrarySide
 from nanopnp.gui.workbench.suites.molecular import FETCH_OFF
 from nanopnp.io.models import MODEL_KINDS, ModelKind

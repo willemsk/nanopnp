@@ -165,7 +165,7 @@ needs Node.js and the packages that `uv run just web` installs; without them, `-
 and you rebuild by hand. The watch does not type-check, so run `uv run just web` before you
 commit. `--state` accepts `empty`, `charged-tube`, `uncharged`, or `refused`. To open an existing project pass its folder to
 `nanopnp gui`, or launch directly from a case file with
-`uv run python -m nanopnp.gui.web.server --dev my.case.yaml`.
+`uv run python -m nanopnp.gui.workbench.server --dev my.case.yaml`.
 
 To report what you see on the screen, start the workbench with `uv run just comment-mode` (its
 arguments go to `nanopnp gui --dev`) and press `Ctrl+Shift+K` to enter Comment Mode. It freezes the

@@ -23,10 +23,10 @@ from nanopnp.gui.web.checks import CHECKS
 from nanopnp.gui.web.continuum import DOMAIN_FIELDS, ContinuumModel
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.plane import mesh_quality
-from nanopnp.gui.web.states import Workbench, boot, boot_project
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Arrays, Context
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import Workbench, boot, boot_project
 from nanopnp.gui.workbench.suites.continuum import (
     GMSH_HELD,
     MARKS_TOPIC,

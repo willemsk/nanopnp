@@ -36,13 +36,13 @@ from nanopnp.gui.web.analysis import (
     swept_units,
 )
 from nanopnp.gui.web.numbers import science
-from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.frame import UNRECORDED, FrameSide
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import Workbench, boot
 from nanopnp.gui.workbench.suites import analysis as analysis_suite
 from nanopnp.gui.workbench.suites.analysis import (
     ARROW_HEAD,

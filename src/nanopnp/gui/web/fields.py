@@ -14,7 +14,7 @@ from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io.case_paths import SEQUENCE_INDEX, case_fields
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
 
 __all__ = [
     "FIELDS",

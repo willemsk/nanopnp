@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.core.paths import without_root
-from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, study_blocked
+from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, study_blocked, to_field, to_study
 from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED, tool_states
 from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, plain
 from nanopnp.gui.web.library import value_words
@@ -41,7 +41,7 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.io.case import asked
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
-from nanopnp.io.models import MODEL_KINDS, exposable_paths, read_model_file
+from nanopnp.io.models import exposable_paths, read_model_file
 from nanopnp.io.variables import typed_number, unit_symbol
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -137,23 +137,6 @@ def problem_words(model: BuiltModel, problem: Refusal, look: Look) -> str:
     return plain(problem.message, look, problem.case_paths) if wrong is None else wrong.said(look)
 
 
-def to_field(blocked: Blocked) -> list[Action]:
-    """Return the link that shows a refused value in the form that holds it, or none."""
-    if blocked.path is None or not blocked.item:
-        return []
-    args = {"item": blocked.item, "path": blocked.path}
-    if blocked.tool is not None:
-        args["tool"] = blocked.tool
-    return [
-        Action(
-            id="to-field",
-            label=f"Go to {label_of(blocked.path)}",
-            command="app:show-field",
-            args=args,
-        )
-    ]
-
-
 def to_tool(item: str, tool: str) -> Action:
     """Return the button that shows ``tool``, ``<suite>:<id>``, under ``item``.
 
@@ -210,13 +193,6 @@ def to_build(model: BuiltModel, tool: str, molecular: str | None = None) -> Acti
         if source.problem() is None and not source.has_structure() and source.pqr() is None:
             return to_structure(named)
     return to_tool(item, tool)
-
-
-def to_study(project: Project) -> Action:
-    """Return the button that makes a study: from a structure where the project holds nothing."""
-    if any(project.items(kind) for kind in (*MODEL_KINDS, "study")):
-        return Action(id="new-study", label="New study…", command="app:new-study")
-    return Action(id="first-study", label="Start from a structure", command="app:first-study")
 
 
 def to_run(project: Project, study: str | None = None) -> Action:

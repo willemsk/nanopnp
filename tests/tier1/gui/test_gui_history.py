@@ -17,7 +17,6 @@ from nanopnp.gui.web import builds
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.web.study import StudyModel, listed_runs
 from nanopnp.gui.workbench import app
 from nanopnp.gui.workbench import history as history_module
@@ -25,6 +24,7 @@ from nanopnp.gui.workbench.frame import FrameSide, look
 from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step, value_changed
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import Workbench, boot
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide

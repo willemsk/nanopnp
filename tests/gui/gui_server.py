@@ -39,11 +39,11 @@ from filelock import FileLock
 import nanopnp
 from nanopnp.api.project import Project
 from nanopnp.core.paths import DATA_DIR
-from nanopnp.gui.web import server
 from nanopnp.gui.web.settings import SETTINGS_FILENAME
-from nanopnp.gui.web.states import SHARED, SOLVED, boot, share
 from nanopnp.gui.web.theme import TOKENS
+from nanopnp.gui.workbench import server
 from nanopnp.gui.workbench.app import STATIC, built
+from nanopnp.gui.workbench.states import SHARED, SOLVED, boot, share
 from nanopnp.io.project import STORE_FOLDER
 from tests import REPOSITORY
 from tests.conftest import shared_directory
@@ -67,7 +67,7 @@ TAIL_CHARACTERS = 4000
 LOG_LINES = 20
 
 CLI = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
-MODULE = ["-m", "nanopnp.gui.web.server"]
+MODULE = ["-m", "nanopnp.gui.workbench.server"]
 
 ROOT = REPOSITORY
 SCRIPTS = ROOT / ".claude" / "scripts" / "gui"

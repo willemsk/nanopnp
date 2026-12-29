@@ -84,8 +84,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.api.project.runs import SweepPoint
     from nanopnp.gui.convergence import ConvergenceModel
+    from nanopnp.gui.web.look import Look
     from nanopnp.gui.web.queue import Entry, Queue
-    from nanopnp.gui.workbench.interface import Look
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.runs import RunRecord
 

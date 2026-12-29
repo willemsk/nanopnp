@@ -20,9 +20,9 @@ from typing import Any
 import pytest
 import yaml
 
-from nanopnp.gui.web.background import process_started
-from nanopnp.gui.web.states import SOLVED, STATES, Workbench
+from nanopnp.gui.workbench.background import process_started
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import SOLVED, STATES, Workbench
 from nanopnp.gui.workbench.suites import analysis, console
 from tests import REPOSITORY
 

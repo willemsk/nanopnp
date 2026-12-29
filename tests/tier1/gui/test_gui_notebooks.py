@@ -14,10 +14,10 @@ import pytest
 
 from nanopnp.api.project import Project
 from nanopnp.core.stages import MissingExtraError
-from nanopnp.gui.web.states import SOLVED
 from nanopnp.gui.workbench import notebooks as module
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.notebooks import READY_S, STOP_S, Notebooks, marimo_installed
+from nanopnp.gui.workbench.states import SOLVED
 from nanopnp.gui.workbench.suites.analysis import NOTEBOOK_TOPIC, AnalysisSide
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from tests.gui.gui_server import _start, _stop, fixture_project, require_front_end, until

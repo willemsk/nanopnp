@@ -163,7 +163,7 @@ BUILTIN_RAISES: dict[str, str] = {
     "gui/assess.py:start: RuntimeError": _ONE_SHOT,
     "gui/render.py:start: RuntimeError": _ONE_SHOT,
     "gui/solver.py:start: RuntimeError": _ONE_SHOT,
-    "gui/web/selftest.py:_ready_address: RuntimeError": "the self-test's server child printed no "
+    "gui/workbench/selftest.py:_ready_address: RuntimeError": "the self-test's server printed no "
     "ready line in time, a failure of a process the self-test started, which its caller wraps "
     "into the payload's PayloadError and which no case or caller value reaches",
     "gui/run_model.py:_apply: TypeError": "an event of a variant the run model has no branch for, "
@@ -677,15 +677,15 @@ _PAYLOAD_NAME = (
 _SOURCE = "a term's source lists the clauses it comes from, which no screen shows"
 
 STYLE_EXEMPT: dict[str, str] = {
-    "gui/web/background.py:<module>: semicolon": "a line of Python that a process runs, no message",
+    "gui/workbench/background.py:<module>: semicolon": "a line of Python that is run, no message",
     "gui/web/fields.py:<module>: code": "a pattern that takes the identifiers out of a message",
     "gui/web/fields.py:<module>: semicolon": "a pattern of the brackets round the identifiers",
     "gui/web/glossary.py:<module>: code": _SOURCE,
     "gui/web/glossary.py:<module>: semicolon": _SOURCE,
-    "gui/web/server.py:with_cookie: semicolon": "an HTTP header, whose parts a semicolon parts",
+    "gui/workbench/server.py:with_cookie: semicolon": "an HTTP header, parted by semicolons",
     "gui/web/study.py:_unread_words: repr": "the library's own words, found to be taken out",
-    "gui/web/selftest.py:_exercise_mesh: capital": _PAYLOAD_NAME,
-    "gui/web/selftest.py:_exercise_mesh: stop": _PAYLOAD_NAME,
+    "gui/workbench/selftest.py:_exercise_mesh: capital": _PAYLOAD_NAME,
+    "gui/workbench/selftest.py:_exercise_mesh: stop": _PAYLOAD_NAME,
     "io/expressions.py:_admit: capital": _REFUSE_FRAGMENT,
     "io/expressions.py:_admit: stop": _REFUSE_FRAGMENT,
 }

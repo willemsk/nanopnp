@@ -35,9 +35,13 @@ from uvicorn.supervisors.watchfilesreload import WatchFilesReload
 from nanopnp.api.project import Project
 from nanopnp.core.public import __version__
 from nanopnp.gui.processes import end_tree
-from nanopnp.gui.web import background, settings
+from nanopnp.gui.web import settings
 from nanopnp.gui.web.builds import cancel_builds
-from nanopnp.gui.web.states import (
+from nanopnp.gui.workbench import app as rebuilt_app
+from nanopnp.gui.workbench import background
+from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.opened import Opened, pump
+from nanopnp.gui.workbench.states import (
     SHARED,
     SOLVED,
     STATES,
@@ -47,9 +51,6 @@ from nanopnp.gui.web.states import (
     boot_project,
     cap_store,
 )
-from nanopnp.gui.workbench import app as rebuilt_app
-from nanopnp.gui.workbench.events import Events
-from nanopnp.gui.workbench.opened import Opened, pump
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
@@ -297,7 +298,7 @@ BUILT_POLL_S = 0.2
 WATCH_WAIT_S = 30.0
 """How long ``--dev`` waits for the front end's watch to start before it serves without one."""
 
-_log = logging.getLogger(__name__)
+_log = logging.getLogger("nanopnp.gui.web.server")
 
 _DEV_ENVIRONMENT = (
     "NANOPNP_GUI_TOKEN",
@@ -613,7 +614,7 @@ def _serve_dev(
     # reload of the page alone, which its `built` event asks; the worker's event streams end once
     # it is signalled (`_end_streams_on_stop`).
     config = uvicorn.Config(
-        "nanopnp.gui.web.server:dev_app",
+        "nanopnp.gui.workbench.server:dev_app",
         factory=True,
         host=HOST,
         port=port,
@@ -694,7 +695,7 @@ def serve(  # noqa: PLR0913
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run ``python -m nanopnp.gui.web.server``, the entry a desktop wrapper starts."""
+    """Run ``python -m nanopnp.gui.workbench.server``, the entry a desktop wrapper starts."""
     parser = argparse.ArgumentParser(prog="nanopnp gui", description=serve.__doc__)
     parser.add_argument("case", nargs="?", type=Path, help="A case file, walked to its charge.")
     parser.add_argument(

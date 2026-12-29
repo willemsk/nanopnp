@@ -52,7 +52,7 @@ measures after the repairs are the plan's Outcome of item 12 and `docs/design/au
 and macOS (`start_new_session`) and as a detached process of a new group on Windows, with no standard input and
 its output in `gui-server.log`. The server writes `gui-server.json` (its address, port, token, process id, the
 process's start time and log) in the configuration folder as it binds, both files mode 600, as the ready line names
-the token. The command returns once the log's ready line names the record's address (`gui/web/background.py`).
+the token. The command returns once the log's ready line names the record's address (`gui/workbench/background.py`).
 [tested: test_detached_server_returns_ready_and_its_record_names_its_address]
 
 The start time tells the server's process from another that later takes its id. The server reads its own: on Linux

@@ -38,10 +38,10 @@ from nanopnp.gui.web.molecular import (
 )
 from nanopnp.gui.web.molview import NEUTRAL, residues, titration_states
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look, Text, Upload
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import Workbench, boot
 from nanopnp.gui.workbench.suites import molecular as molecular_suite
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import (

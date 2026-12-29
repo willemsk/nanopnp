@@ -9,7 +9,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError, listed
-from nanopnp.gui.workbench.forms import Action, Choice, FormField, FormSection, FormTable, TableRow
+from nanopnp.gui.web.forms import Action, Choice, FormField, FormSection, FormTable, TableRow
 from nanopnp.io.project import MAX_LAYERS, Layer
 
 __all__ = [

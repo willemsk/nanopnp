@@ -69,7 +69,7 @@ from nanopnp.post.export import attribute_name, current_density_name, field_keys
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
     from nanopnp.gui.web.chart import Chart
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte

@@ -26,7 +26,6 @@ from nanopnp.gui.web.numbers import Style, science, shown, typeset
 from nanopnp.gui.web.plane import Plane
 from nanopnp.gui.web.runs import sweep_file
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.gui.web.states import SHARED, Workbench
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.scenes import (
@@ -43,6 +42,7 @@ from nanopnp.gui.workbench.scenes import (
     revolved,
     table,
 )
+from nanopnp.gui.workbench.states import SHARED, Workbench
 from nanopnp.gui.workbench.suites import SIDES
 from nanopnp.io.case import PROFILE_FORMAT
 from nanopnp.io.results import MaterialLook

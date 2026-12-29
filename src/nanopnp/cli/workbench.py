@@ -203,7 +203,7 @@ def _gui(args: argparse.Namespace) -> int:
                 args, "--selftest takes no project, --state, --port, --dev, --detach or --stop."
             )
         # Named by string, as the server is.
-        selftest = importlib.import_module("nanopnp.gui.web.selftest")
+        selftest = importlib.import_module("nanopnp.gui.workbench.selftest")
         exercised: dict[str, str] = selftest.exercise_payloads()
         notice: str = selftest.notice_line()
         report: dict[str, Canonicalisable] = {**exercised, "licence notice": notice}
@@ -214,7 +214,7 @@ def _gui(args: argparse.Namespace) -> int:
         )
         return EXIT_OK
     # Named by string: gui sits above cli in the layer order, so an import would point upward.
-    background = importlib.import_module("nanopnp.gui.web.background")
+    background = importlib.import_module("nanopnp.gui.workbench.background")
     if args.stop:
         if given or args.dev or args.port or args.detach:
             _refuse(args, "--stop takes no project, --state, --port, --dev or --detach.")
@@ -226,7 +226,7 @@ def _gui(args: argparse.Namespace) -> int:
         opened = _open_background(args, background, given=given)
         if opened is not None:
             return opened
-    server = importlib.import_module("nanopnp.gui.web.server")
+    server = importlib.import_module("nanopnp.gui.workbench.server")
     # The solved states, the browser tests' alone, are admitted though not listed.
     admitted = (*server.STATES, server.SOLVED, server.SHARED)
     if args.state is not None and args.state not in admitted:

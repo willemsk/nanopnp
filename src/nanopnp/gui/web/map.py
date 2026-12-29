@@ -21,7 +21,7 @@ from nanopnp.io.models import MODEL_KINDS, ModelKind, read_model_file
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.api.project.models import BuiltOn
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
 
 __all__ = [
     "CHARGE_MAP",

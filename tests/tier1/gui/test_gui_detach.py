@@ -19,8 +19,7 @@ from typing import Any
 
 import pytest
 
-from nanopnp.gui.web import background, server
-from nanopnp.gui.workbench import notebooks
+from nanopnp.gui.workbench import background, notebooks, server
 from tests.gui.gui_server import require_front_end, until
 
 ENTRY = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
@@ -62,7 +61,7 @@ def wait_until_cancelled(request, events, cancel):
 
 def start(told):
     from nanopnp.gui import solver
-    from nanopnp.gui.web import server
+    from nanopnp.gui.workbench import server
 
     solver._worker = wait_until_cancelled
     process = solver.SolverProcess(solver.RunRequest(case="run.case.yaml"))

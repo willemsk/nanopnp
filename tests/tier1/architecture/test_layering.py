@@ -1,4 +1,4 @@
-"""VER-61, the subpackage import relation, and VER-134 (c), that no module names the tools."""
+"""VER-61, the subpackages' import relation, and VER-134 (b) and (c), what no module may import."""
 
 from __future__ import annotations
 
@@ -313,6 +313,45 @@ def test_ver61_components_match_a_graph_solved_by_hand() -> None:
         ("c", "a", 1),
         ("a", "b", 2),
     )
+
+
+WEB = "nanopnp.gui.web"
+WORKBENCH = "nanopnp.gui.workbench"
+
+
+def _upward(edges: tuple[ImportEdge, ...]) -> set[tuple[str, str, int]]:
+    """Return each import of the workbench by a view-model: its file, its kind and its line."""
+    return {
+        (edge.path, edge.kind, edge.line)
+        for edge in edges
+        if edge.source.startswith(f"{WEB}.")
+        and (edge.target == WORKBENCH or edge.target.startswith(f"{WORKBENCH}."))
+    }
+
+
+def test_ver134_b_no_view_model_imports_the_workbench_that_serves_it() -> None:
+    edges = import_edges()
+    assert sum(edge.source.startswith(f"{WEB}.") for edge in edges) > 200
+    assert _upward(edges) == set()
+
+
+@pytest.mark.parametrize(
+    ("added", "kind"),
+    [
+        ("from nanopnp.gui.workbench.interface import Context\n", "top"),
+        ("def late():\n    from nanopnp.gui.workbench import app\n", "deferred"),
+        (
+            "if TYPE_CHECKING:\n    from nanopnp.gui.workbench.interface import Context\n",
+            "typing",
+        ),
+    ],
+    ids=["module", "function", "annotation"],
+)
+def test_ver134_b_an_import_of_the_workbench_is_found_in_each_place(added: str, kind: str) -> None:
+    text = (PACKAGE / "gui" / "web" / "route.py").read_text(encoding="utf-8")
+    line = len(text.splitlines()) + len(added.splitlines())
+    edges = import_edges(sources={"gui/web/route.py": f"{text}{added}"})
+    assert _upward(edges) == {("gui/web/route.py", kind, line)}
 
 
 def _named_tools(text: str) -> list[int]:

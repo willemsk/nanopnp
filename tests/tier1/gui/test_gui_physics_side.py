@@ -27,11 +27,11 @@ from nanopnp.gui.web.physics import (
 )
 from nanopnp.gui.web.plane import electrolyte_chart
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import boot
 from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.switches import SWITCHES

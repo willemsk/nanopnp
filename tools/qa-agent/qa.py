@@ -227,7 +227,7 @@ def end(folder: Path) -> bool:
     It reaches a session that never came up, or that no longer answers; its workbench and its
     browser end with it.
     """
-    from nanopnp.gui.web.background import process_alive, process_started
+    from nanopnp.gui.workbench.background import process_alive, process_started
 
     kept = folder / "holder.json"
     holder = load(kept) if kept.is_file() else {"pid": 0, "started": None}
@@ -299,7 +299,7 @@ def nanopnp(folder: Path, *arguments: str) -> str:
 
 def serve(options: argparse.Namespace) -> str:
     """Start a scenario's workbench and its browser, and return once the page is ready."""
-    from nanopnp.gui.web.background import process_started
+    from nanopnp.gui.workbench.background import process_started
 
     folder = at(options)
     about = scenarios()[folder.name]

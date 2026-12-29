@@ -63,7 +63,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.geometry.outlines import Stage5Region
     from nanopnp.gui.charge import ChargeMap, ConservationView
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.store import Store

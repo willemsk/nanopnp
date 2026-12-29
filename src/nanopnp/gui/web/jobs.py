@@ -15,7 +15,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = ["Job", "queue_job"]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("nanopnp.gui.workbench.jobs")
 
 
 class Job:
