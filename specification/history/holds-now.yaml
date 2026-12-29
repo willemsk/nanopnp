@@ -312,7 +312,7 @@ AL27: 'knowledge/07-software-stack/25; neither tool adopted (AW6)'
 AL28: '§8.4.4, §8.4.5'
 AL29: superseded by AN8
 AM1: PHY-12, PHY-13, PHY-14, PHY-22, NUM-09, NUM-12, NUM-16, NUM-17, NUM-26, NUM-30
-AM2: 'NUM-04, NUM-28; open: Phase 12 (the measurement; BA5)'
+AM2: 'NUM-04, NUM-28; open: WP12.02 (the reference''s continuity row)'
 AM3: §7.6
 AM4: '§8.4.6, `/np-ship phase`'
 AM5: §2.2, §3, §8.3, Appendix B
@@ -458,7 +458,7 @@ BC15: 'spent; WP6.05''s count missed, k = 32 < 34 (records/plans/sessions/browse
 BC16: 'IF-09, FR-31; its rows bind until a design round amends them (RUL-8.04-1)'
 BC17: 'FR-47; §2.7; §8.1''s Phase 13 row; its phase amended by RUL-p1150-3; open: /np-plan phase 13'
 BC18: 'FR-22; open: /np-plan phase 11'
-BC19: 'FR-49; §8.1''s Phase 12 row; open: /np-plan phase 12'
+BC19: 'FR-49 and its NOTE; §8.1''s Phase 12 row; its second pore ruled by RUL-P12.1-4'
 BC20: 'IF-01; §2.7''s v1.0 row; open: Phase 17 (RUL-p1150-17)'
 BC21: 'FR-48; §2.7''s v0.8 and post-1.0 rows; §8.1''s Phase 7 row'
 BC22: 'QR-09; §2.5; §8.4.2; §2.7''s v0.8 row; §8.1''s Phase 7 row'

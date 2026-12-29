@@ -4,7 +4,7 @@ title: A sweep's plan-time NUM-34 gate skips generated meshes
 area: verification
 severity: low
 status: deferred
-ruling: '§8.2.9 I3; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, the validation runs'
+ruling: '§8.2.9 I3; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, the validation runs: WP12.04 (RUL-P12.1-8)'
 ---
 
 # REV-64 — A sweep's plan-time NUM-34 gate skips generated meshes
@@ -21,3 +21,5 @@ ruling: '§8.2.9 I3; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, the val
 **Placed** (§8.2.49 AY2, 22 November 2026): Phase 11, the validation runs.
 
 **Placed** (§8.2.51 BA5, 23 November 2026): Phase 12, the validation runs.
+
+**Placed** (RUL-P12.1-8, 29 December 2026): WP12.04, whose plan runs the sweeps on generated meshes.

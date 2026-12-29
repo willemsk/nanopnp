@@ -12,13 +12,27 @@ by a test (VAL-11 is gated at Tier 2: `tests/tier2/physics/test_force_convergenc
 
 | ID | Activity | Acceptance criterion |
 |---|---|---|
-| **VAL-07** | Conductance versus salt concentration | Experimental range 0.05–3 M, simulated range 0.005–5 M; agreement with experiment no worse than the source paper's own agreement |
-| **VAL-08** | I–V response and rectification `α(V_b)` over ±200 mV | Agreement with experiment no worse than the source paper's own agreement, over the full ±200 mV envelope |
-| **VAL-09** | Cation transport number `t_Na⁺` | Agreement with experiment no worse than the source paper's own agreement |
-| **VAL-10** | Classical PNP-NS ablation | The uncorrected model reproduces the published over-estimation of current, in the same direction and of the same order |
+| **VAL-07** | Conductance versus salt concentration | At every measured salt, 0.05–3 M: each measured current within the marks of the NOTE below; the simulated range 0.005–5 M beyond it is compared with the paper alone (VAL-16) |
+| **VAL-08** | I–V response and rectification `α(V_b)` | Over every measured voltage: each current within the marks of the NOTE below, and the rectification at each measured opposite pair reported with the standard deviation its two currents give; the voltages beyond the measured ones, up to ±200 mV, are compared with the paper alone (VAL-16) |
+| **VAL-09** | Cation transport number `t_Na⁺` | Recorded, and setting no range: the one measured value, 0.66, comes from a reversal potential between 1 M and 0.15 M, so it is set beside the reversal potential solved between those reservoirs (FR-48) and beside the paper's own reading of it |
+| **VAL-10** | Classical PNP-NS ablation | The uncorrected model reproduces the published over-estimation of current, in the same direction and of the same order; compared with the paper's table of the classical model, and gating a release (RUL-P12.1-7) |
+
+NOTE (VAL-07, VAL-08, the marks and the validated range; QR-05; FR-49; RUL-P12.1-7; from WP12.03): agreement with the
+published simulation shows that the code solves the published model, and agreement with experiment shows where that model
+holds. Each measured current passes where the computed one lies within two of its standard deviations or 5 % of it,
+whichever is larger. Two standard deviations is the spread between single pores. 5 % is the uncertainty of the pore's wall:
+±0.1 of the isolevel moves the conductance by about ±5 % on 2WCD and ±7 % on the ensemble (G2). The marks were set on
+29 December 2026, when 21 of the measured currents had been compared and all 21 lay within them (WP7.17); the others had
+not. The validated range is the salts and voltages that pass, and WP12.03 registers, before its runs, how a range is drawn
+around points of which some miss. A miss is reported with its size, takes its condition out of the range and gates no
+release. The model is not tuned to lessen one.
+
+NOTE (a second pore; §8.2.53 BC19; RUL-P12.1-4; from WP12.05): PlyAB is solved in the validated configuration on the
+author's structures and set beside its measured currents, on the same marks, gating nothing. Whether its result makes it
+a checked pore of FR-49 is ruled by the author once it is known what its measurements cover.
 
 Rationale (VAL-08): a ±150 mV envelope would drop the highest-|V| quarter, where rectification is
-largest and Newton convergence hardest.
+largest and Newton convergence hardest, so VAL-16 compares up to ±200 mV with the paper where no current was measured.
 
 Rationale (VAL-10): reproducing the documented failure of the uncorrected model is as diagnostic as
 reproducing the success of the corrected one.

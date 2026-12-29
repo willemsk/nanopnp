@@ -4,7 +4,7 @@ title: The worked protein pore's two current routes disagree at 0.005 M and +200
 area: numerics
 severity: medium
 status: accepted
-ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-24, NUM-25, NUM-12; RUL-7.17-4: accepted for Phase 12, the validation'
+ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-24, NUM-25, NUM-12; RUL-7.17-4: accepted for Phase 12, the validation: WP12.04 (RUL-P12.1-8)'
 ---
 
 # REV-7.15-3: The worked protein pore's two current routes disagree at 0.005 M and +200 mV
@@ -24,3 +24,5 @@ route is wrong at a weak salt and a strong bias, and that is a defect to find. I
 small edit.
 
 **Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.
+
+**Placed** (RUL-P12.1-8, 29 December 2026): WP12.04.

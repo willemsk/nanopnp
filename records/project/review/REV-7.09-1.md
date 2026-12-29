@@ -4,7 +4,7 @@ title: Grad-div is not residual-consistent under the density continuity
 area: physics
 severity: medium
 status: accepted
-ruling: 'found by the review of pull request 714, [wp7.09](../../code_reviews/wp7.09.md), finding 1; PHY-07''s NOTE, NUM-14, RUL-7.09-1; RUL-7.17-4: accepted for Phase 12, the validation'
+ruling: 'found by the review of pull request 714, [wp7.09](../../code_reviews/wp7.09.md), finding 1; PHY-07''s NOTE, NUM-14, RUL-7.09-1; RUL-7.17-4: accepted for Phase 12, the validation: WP12.03 (RUL-P12.1-8)'
 ---
 
 # REV-7.09-1: Grad-div is not residual-consistent under the density continuity
@@ -23,3 +23,5 @@ alternative: the case check refuses the switch under a flow stabilisation, which
 RUL-7.09-1's contract or an extension record, so neither is a small edit.
 
 **Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.
+
+**Placed** (RUL-P12.1-8, 29 December 2026): WP12.03, which solves in NUM-14's `reference` mode for its marks. It binds only where `physics.density_continuity` is on.
