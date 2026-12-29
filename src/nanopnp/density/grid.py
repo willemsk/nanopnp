@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from io import BufferedIOBase
@@ -543,7 +544,14 @@ def _read_ccp4(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
             rule=("IF-05",),
         )
 
-    offset = 1024 + header.header_i32(24)
+    extended = header.header_i32(24)
+    if not extended >= 0:
+        raise GridFormatError(
+            f"{path.name!r} gives its extended header a length of {extended} bytes. "
+            "The length must be 0 or more.",
+            rule=("IF-05",),
+        )
+    offset = 1024 + extended
     count = counts[0] * counts[1] * counts[2]
     big_endian = stamp == b"\x11\x11"
     number = np.dtype(_CCP4_MODES[mode]).newbyteorder(">" if big_endian else "<")
@@ -558,9 +566,12 @@ def _read_ccp4(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     # (knowledge/07-software-stack/02-structure-trajectory-and-density.md).
     if (big_endian and mode != 2) or offset % 4:
         opened: BufferedIOBase
-        with gzip.open(path) if magic == _GZIP_MAGIC else path.open("rb") as opened:
-            opened.seek(offset)
-            data = opened.read(count * number.itemsize)
+        try:
+            with gzip.open(path) if magic == _GZIP_MAGIC else path.open("rb") as opened:
+                opened.seek(offset)
+                data = opened.read(count * number.itemsize)
+        except (EOFError, MemoryError, OverflowError, gzip.BadGzipFile, zlib.error) as error:
+            raise short from error
         if len(data) < count * number.itemsize:
             raise short
         stored = np.frombuffer(data, dtype=number).reshape(counts, order="F").astype(np.float32)

@@ -497,7 +497,8 @@ def global_chart(
         colour += 1
     name = recorded_name(quantity)
     across = _axis_words(look, axis, units)[0]
-    panel = Panel(Axis(across), Axis(f"{name} ({unit})" if unit else name))
+    # A bias is the one its run recorded, and any other swept value the one that was typed.
+    panel = Panel(Axis(across, exact=axis != _BIAS), Axis(f"{name} ({unit})" if unit else name))
     said: tuple[str, ...] = () if series else ("No point or run records this quantity yet.",)
     if left:
         said = (*said, f"Not drawn against {across}: {', '.join(left)}.")
@@ -585,7 +586,7 @@ def point_chart(
                     )
                 )
     words = _axis_words(look, axis, units)[0]
-    panel = Panel(Axis(words), Axis(f"{name} ({unit})" if unit else name))
+    panel = Panel(Axis(words, exact=axis != _BIAS), Axis(f"{name} ({unit})" if unit else name))
     notes = () if series else ("No probe is read over the sweep's points yet.",)
     return Chart(
         (panel,),

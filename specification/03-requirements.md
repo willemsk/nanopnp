@@ -40,8 +40,9 @@ what GridDataFormats returns. A file of data mode 0, 1, 2, 6 or 12 is read in ei
 file that gemmi 0.7.5 misreads without an error has its values read from its data block instead: a
 big-endian file of mode 0, 1, 6 or 12, and one whose extended header is no multiple of four bytes long.
 Every other file SHALL be refused, saying why: complex numbers, a stack of images or volumes, a cell
-that is not orthorhombic, axes that are not 1, 2 and 3 in some order, an incomplete file, and a
-compressed file whose name does not end in `.gz`.
+that is not orthorhombic, axes that are not 1, 2 and 3 in some order, an extended header of a negative
+length, an incomplete file, whether its data or its compression is cut short, and a compressed file
+whose name does not end in `.gz`.
 
 NOTE (IF-05, length units): the length unit at the
 interchange boundary follows the reader each file is written for. The stage-2 density map is a

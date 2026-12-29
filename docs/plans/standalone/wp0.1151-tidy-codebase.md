@@ -1,6 +1,6 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: delivered, 29 December 2026.** Written by Opus 5.6 at `xhigh`, for speed, the author's choice against the
+**Status: delivered, 29 December 2026; its merge takes `v0.10.0-alpha.2`.** Written by Opus 5.6 at `xhigh`, for speed, the author's choice against the
 recommended Fable, and built as a stack of ten pull requests (#1153, #1154, #1156 to #1162 and part 10's above them), of which
 the author added parts 9 and 10 on 29 December 2026 (RUL-0.1151-7 to RUL-0.1151-15).
 
@@ -20,7 +20,8 @@ Evidence: the Outcomes under *Work items* and the reviews of [the plan](../../co
 [1](../../code_reviews/wp0.1151-2.md), [2](../../code_reviews/wp0.1151-3.md), [3](../../code_reviews/wp0.1151-4.md),
 [4](../../code_reviews/wp0.1151-5.md), [5](../../code_reviews/wp0.1151-6.md), [6](../../code_reviews/wp0.1151-7.md),
 [7](../../code_reviews/wp0.1151-8.md), [8](../../code_reviews/wp0.1151-9.md) and [9](../../code_reviews/wp0.1151-10.md). Open
-under `docs/project/review/`: REV-0.1151-2 alone, which the package for the screen items takes.
+under `docs/project/review/`: REV-0.1151-2, which the package for the screen items takes, and REV-0.1151-8, on the zeros of a
+run's bias, which the author has been asked about.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
 ([RUL-0.1151-1 to RUL-0.1151-15](../../../specification/history/wp0.1151-tidy-codebase.md)). `SPECIFICATION.md` governs;
@@ -36,15 +37,17 @@ the version that solved them. The last part fixes the five open items you chose 
 48.00 pA beside 47.99 pA, a clearer glossary entry, and a model library that cannot be read named when you ask for updates.
 Six rare kinds of density map no longer open, each with its reason.
 
-**Cost.** The first eight parts took about 10 agent hours, and the two you added were expected to take 2 to 3 more. One free
-development tool is added.
+**Cost.** The work took 14.5 agent hours and 18 of your touches. The plan estimated 21 to 31 hours and 25 touches for the
+first eight parts, and the two you added were expected to take 2 to 3 hours. One free development tool is added.
 
 **What could go wrong.** Moved code could behave differently: a wrong button, map or form would show it. A script compared
 every moved piece with its original. Density maps are read by another library, which could place one wrongly. The new reader was
 checked against the old one on every kind of file that it reads.
 
-**Your call.** Nothing waits for you. You settled the seven open items and the two faults on 29 December 2026: seven are fixed
-here, one stays as it is, and the times of runs change later, with the other screen items.
+**Your call.** You settled the seven open items and the two faults on 29 December 2026: seven are fixed here, one stays as it
+is, and the times of runs change later, with the other screen items. One small question is open, and it holds nothing up: should
+a run's bias, which you typed, read 50 mV where it now reads 50.00 mV? *Recommendation:* keep 50.00 mV, so that it stands at
+the precision of the current beside it.
 
 ## Scope
 
@@ -840,6 +843,12 @@ Part 10, the open items:
   > were.
 - [x] 59. The map's two faults that the review of part 9 left open (D12): `web/plugins/views/map/view.ts`'s probe gives the box that a Shift and a drag draws under `box`, where it gave the plot's rectangle; and `reading.ts:readMarks` passes over the refusal of a read of the marks that a newer read has followed, as it does an answer. Done when `web/tests/suites/meso.test.ts` reads the box during such a drag, a case in `web/tests/views/map.test.ts` refuses an older read after a newer answer, and `uv run just web` and those of both files that reach the map pass. **Executor:** main
 - [x] 58. The records: `changelog.d/wp0.1151.md` on what a user sees of items 53, 55 and 57, on the front end's files and in its first lines on RUL-0.1151-7 to RUL-0.1151-14; a rule on splitting a TypeScript module, beside *Splitting a module* in `.claude/rules/python.md`; a knowledge note on TypeScript 7's interface to programs and Biome's unsafe fix; the holds lines of the new rulings; and this plan's status and summary. Done when `uv run just docs` and the land's push gate pass. **Executor:** main
+
+  > **Outcome — cost.** `usage.py --summary` at 12:19 UTC on 29 December 2026, after the review of part 10 and before the ship's
+  > records: 3 sessions, 66 sub-agents, 14.5 agent hours and 18 touches; output tokens 1.74 M on Opus 5.6 and 0.88 M on Sonnet
+  > 5.6. The estimate was 4 sessions, 21 to 31 agent hours and 25 touches for parts 1 to 8 (§8.3), and 2 to 3 hours for parts 9
+  > and 10. After part 8 was landed the log stood at
+  > 10.1 hours, so what followed, part 8's review and parts 9 and 10 with theirs, took 4.4.
 
 ### Verification
 

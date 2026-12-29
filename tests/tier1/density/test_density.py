@@ -664,9 +664,12 @@ def test_ver49_a_compressed_ccp4_map_is_read_by_its_suffix(tmp_path: Path, mode:
     path.write_bytes(gzip.compress(_ccp4(order=">", mode=mode, axes=(3, 1, 2))))
     assert np.array_equal(_read_ccp4(path)[0], Grid(str(path)).grid)
 
-    path.write_bytes(gzip.compress(_ccp4(order=">", mode=mode)[:-1]))
-    with pytest.raises(GridFormatError, match="ends before the last"):
-        _read_ccp4(path)
+    # A map that lacks a value, and one whose compressed file is cut short.
+    short = gzip.compress(_ccp4(order=">", mode=mode)[:-1])
+    for damaged in (short, gzip.compress(_ccp4(order=">", mode=mode))[:-20]):
+        path.write_bytes(damaged)
+        with pytest.raises(GridFormatError, match="ends before the last"):
+            _read_ccp4(path)
 
 
 # IF-05
@@ -681,6 +684,7 @@ def test_ver49_a_compressed_ccp4_map_is_read_by_its_suffix(tmp_path: Path, mode:
         (_ccp4(axes=(1, 1, 3)), "axes 1, 1, 3"),
         (_ccp4(word=b"MAP\0"), "cannot be read as a CCP4"),
         (_ccp4(stamp=b"D\0\0\0"), "machine stamp 44 00"),
+        (_ccp4(extended=-1), "a length of -1 bytes"),
         (_ccp4()[:-1], "ends before the last"),
         (_ccp4()[:100], "cannot be read as a CCP4"),
         (gzip.compress(_ccp4()), "is compressed"),

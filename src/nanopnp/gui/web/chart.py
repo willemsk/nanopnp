@@ -45,8 +45,8 @@ class Axis:
         The values ticked, in place of the chart's own choice; kept only while the axis keeps
         its scale and range.
     exact
-        Whether its values are counts or round steps, which the chart's table writes without
-        trailing zeros.
+        Whether its values are typed, counts or round steps, which the chart's table writes
+        without trailing zeros.
     """
 
     label: str
@@ -96,6 +96,9 @@ class Series:
         Whether the samples are joined by a line; a series not joined is drawn as markers alone.
     muted
         Whether the series is drawn faded, as a curve of what is not applied.
+    computed
+        Whether its x values are computed, so that the chart's table keeps their trailing zeros
+        on an axis that is ``exact``.
     """
 
     id: str
@@ -110,6 +113,7 @@ class Series:
     errors: tuple[float | None, ...] | None = None
     joined: bool = True
     muted: bool = False
+    computed: bool = False
 
     def __post_init__(self) -> None:
         if len(self.x) != len(self.y):

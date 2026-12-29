@@ -610,6 +610,7 @@ def test_ver51_each_outline_check_carries_its_numbers_and_the_workbench_words_it
         "simplified"
     }
     assert worded["simplified"].field == "geometry.contour.simplify_tol_nm"
+    assert Look().text(delta, "nm", exact=True) in worded["nothing kept"].lines[0]
     assert "z = 2.00\u202fnm to 2.50\u202fnm" in worded["on the axis"].lines[0]
     assert "0.100\u202fnm inside the probe radius of 2.10\u202fnm" in worded["inside"].lines[0]
     assert "(r, z) = (2.00\u202fnm, 0.0250\u202fnm)" in worded["inside"].lines[0]

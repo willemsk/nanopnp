@@ -247,7 +247,8 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 Every shared view automatically provides copy and export buttons (CSV/LaTeX for plots and tables,
 LaTeX for equations, PNG for maps/plots/molecules, SVG for plots) and camera linking for pinned
 maps and molecules. Renderers are lazy-loaded on first use, and numeric formatting respects user
-preferences via `context.look.text(value, unit)`.
+preferences via `context.look.text(value, unit)`. That text keeps a number's trailing zeros, as a
+computed result should; add `exact=True` for a value that the user typed, a limit, or a round step.
 
 ### Interactive scene options
 

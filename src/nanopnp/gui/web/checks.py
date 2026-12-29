@@ -61,6 +61,7 @@ _GIVEN = frozenset(
         "bound",
         "bound_nm",
         "budget_nm",
+        "closing_nm",
         "factor",
         "h_c_nm",
         "isolevel",
