@@ -37,4 +37,17 @@ Seen in this repository on 22 December 2026, at pull request #994:
   defines, was accepted and ran that copy. Its checks show on the pull request, because they are on the
   same commit.
 
+Seen in this repository on 29 December 2026, making the ten parts of stack 1155 ready straight after
+their last pushes:
+
+- On six parts the `ready_for_review` run was created one or two seconds before the run of the push that
+  preceded it. That later run carried the draft payload, shared `ci.yml`'s concurrency group, and
+  cancelled the full run. On the other four the order was the reverse, and the draft run was cancelled.
+- Running the cancelled full run again passed, which left a passing `CI result` from the older run beside
+  the newer run's `draft result`. GitHub still refused the merge with `Required status check "CI result"
+  is expected`. A concurrency group of its own for drafts would therefore stop the cancellation but
+  probably not the refusal (an inference; not tried).
+- Converting the pull request to draft and marking it ready again started a newer full run, and the merge
+  was then accepted.
+
 The rules are §7.6's NOTE on a draft and `.claude/workflow/pr.md`, *Making it ready*.
