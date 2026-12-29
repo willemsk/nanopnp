@@ -523,7 +523,7 @@ def _read_ccp4(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     counts = [header.header_i32(word) for word in (1, 2, 3)]
     group = header.header_i32(23)
     # Space group 0 marks a stack of images, and 401 to 630 a stack of volumes.
-    if min(counts) < 1 or group == 0 or 401 <= group <= 630:
+    if not min(counts) >= 1 or group == 0 or group in range(401, 631):
         raise GridFormatError(
             f"{path.name!r} is not one volume. Its shape is "
             f"{' by '.join(str(n) for n in counts)} and its space group {group}.",
