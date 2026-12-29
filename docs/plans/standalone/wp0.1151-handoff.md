@@ -1,15 +1,18 @@
 # WP0.1151 hand-off
 
-- **Step:** Implement, part 9 of 10 built. The branch is `claude/serene-volta-6tp9jg-part9`, on the base
-  `claude/serene-volta-6tp9jg-part8` (#1161, reviewed). Part 10, the top part, is next.
-- **Done:** Items 47 to 50 from the two lanes, the join `docs: join lanes A and B` (item 51), and `fix: take a split class's
-  statements where it is made` (item 51), which mends two faults of `same_tree.mjs`.
-- **Measured:** From the lanes' base, each lane's last commit came after 10 minutes. The Outcomes of items 48 to 51 hold the
-  comparison and the test runs. The strict documentation build and the `records` tests passed on the join.
+- **Step:** Implement, part 10 of 10, the top part, on `claude/serene-volta-6tp9jg-part10`, whose base is
+  `claude/serene-volta-6tp9jg-part9` (#1162). Item 53 is built. Item 54 is with a Sonnet worker. Items 55 to 58 follow, serially.
+- **Done:** `fix: read CCP4 and MRC maps with gemmi (WP0.1151 item 53)`.
+- **Measured:** Item 53's reader gives the values, origin and spacing of gridData bit for bit on 180 files. Its named tests passed,
+  and so did the walk `tests/tier2/examples/test_examples_06_pdb_to_mesh.py --nightly` (7 tests, 86 s).
 - **Decided:** By the session, none of it a ruling of the author's:
-  - `tables`, `canvasesSeen`, `listed`, `read`, one `store.subscribe` and `forgetItem` stay in the file they came from, against
-    the plan's table of parts (Outcomes of items 49 and 50).
-  - The two faults of `same_tree.mjs` are fixed in part 9, whose own code it is.
+  - gemmi also misreads, without an error, a file whose extended header is no multiple of four bytes long, which the plan did not
+    know. Its values are read with NumPy, as those of the big-endian files are.
+  - Item 53's Outcome lists the six kinds of file that opened and are now refused in words. The pull request must list them too.
+- **For item 54's tick:** the worker commits `kit.cjs`, `render.md` and REV-0.1151-3. The next helper runs
+  `node --check .claude/scripts/gui/kit.cjs`, reads the marks that the worker compared, sets RUL-0.1151-11 in
+  `specification/history/wp0.1151-tidy-codebase.holds.yaml` to `'the plan''s D12'`, takes "Open: WP0.1151" from the ruling's row, and
+  ticks the item.
 - **For item 58,** the rule on splitting a TypeScript module, beside the steps of *How each TypeScript split is made*:
   - A statement that runs as its module loads, such as `store.subscribe(…)` or `window.addEventListener(…)`, must keep its place
     in the order in which modules load. Moving it to a part that another module imports earlier makes it run earlier.
@@ -18,11 +21,8 @@
     the store, so a subscription moved from `commands.ts` to `selecting.ts` would have run before that of `places.ts`.
   - A variable that the remaining function sets stays with that function, because no module can set a variable that it imports.
 - **For item 58,** the changelog: `changelog.d/wp0.1151.md` still says that a list names "the older files" over the limit. It now
-  names three development tools alone.
+  names three development tools alone. It also needs item 53: maps read with gemmi, the files now refused, and a field in a `.map` file.
+- **For item 58,** the hand-back: write `np-pr-title`, `np-pr.md` and `np-pr-base` (`claude/serene-volta-6tp9jg-part9`).
 - **Open:** Nothing blocks.
-- **Next:** The main session lands this part, opens its pull request from `np-pr-title`, `np-pr.md` and `np-pr-base`, links it to
-  the stack, and branches `claude/serene-volta-6tp9jg-part10` from the landed head. A fresh helper then builds part 10 serially
-  from item 53, maps read with gemmi: read D12 and its grounding in the plan first, then
-  `src/nanopnp/density/map.py:_read_interchange` and `src/nanopnp/density/grid.py:_read_griddata`. gemmi 0.7.5 misreads
-  big-endian maps of modes 0, 1, 6 and 12 without an error, so their values are read with NumPy. Item 54 names a Sonnet worker, so
-  it is handed back as `WORKER`.
+- **Next:** Check item 54 as above and tick it. Then build item 55, `nanopnp model updates`: read `_model_updates` and `_model_list` in
+  `src/nanopnp/cli/models.py` and `_listed` in `src/nanopnp/api/project/library.py`, which passes over any refusal of a model's source.

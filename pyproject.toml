@@ -268,8 +268,6 @@ filterwarnings = [
     'default:\d+ slow test\(s\) of the named files deselected:pytest.PytestWarning',
     # MDAnalysis: a placeholder CRYST1 record of a file with no unit cell.
     'ignore:1 A\^3 CRYST1 record:UserWarning:MDAnalysis\.coordinates\.PDB',
-    # mrcfile 1.5.4 sets an array's dtype, which NumPy 2.5 deprecates (REV-0.1151-1).
-    'ignore:Setting the dtype on a NumPy array:DeprecationWarning:numpy\._core\.records',
     # MDAnalysis: a reader deleted after its file was refused. Python 3.12 and 3.13 write "in:", and a
     # filter's text holds no colon.
     'ignore:Exception ignored (in.|while calling deallocator) <function ReaderBase:pytest.PytestUnraisableExceptionWarning',

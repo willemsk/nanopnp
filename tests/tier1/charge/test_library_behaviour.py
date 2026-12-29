@@ -81,6 +81,7 @@ def test_mdanalysis_density_analysis_is_histogram_only() -> None:
     assert "histogramdd" in src
 
 
+@pytest.mark.filterwarnings("ignore:Setting the dtype on a NumPy array:DeprecationWarning")
 def test_griddata_exporters_mrc_float32_and_2d_refusal(tmp_path: Path) -> None:
     empty = gridData.core.Grid()
     assert "CCP4" not in empty._exporters
