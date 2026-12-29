@@ -88,10 +88,9 @@ numerics:
 - **Provenance:** The manifest records all omitted and added terms under `deviations`. No benchmark
   verifies an arbitrary composed model as a whole.
 
-Case files written for `nanopnp/case/v0.8` or earlier still load. In those versions the drift of the
-ions in the electric field was part of *Nernst–Planck*, so `nanopnp` reads their lists as naming
-*Migration* too. When you change the `schema` line of such a file yourself, add *Migration* to its
-list.
+Up to `nanopnp/case/v0.8`, the drift of the ions in the electric field was part of *Nernst–Planck*.
+When you bring such a file up to date, add *Migration* to its list
+([Files from earlier versions](#files-from-earlier-versions)).
 
 ### Switching off migration {#switching-off-migration}
 
@@ -233,15 +232,42 @@ can safely edit, move, or delete your original parameter file afterwards without
 runs. Do not edit the archived copy itself: `nanopnp` refuses to load fields if the archived file
 has been altered or if the artefact store no longer holds its hash record.
 
-??? note "Runs archived by earlier versions"
-    Runs created before archived `corrections/` copies were introduced do not contain local copies
-    of custom correction files, so keep the original correction files intact at their recorded
-    paths for those older runs.
-
 In Python, `Case.load()` remembers the case file's directory, and `Case.with_()` resolves any new
 relative paths against that same directory so the manifest always records unambiguous absolute
 paths. Only in-memory cases without a backing file (created via `Case.cylinder()` or
 `Case.loads()`) resolve relative paths against the current working directory.
+
+## Files from earlier versions {#files-from-earlier-versions}
+
+`nanopnp` opens the cases, physics models, and projects of the current format only. It refuses a file
+made with version 0.9.0 or earlier, leaves it unchanged, and names the lines to edit. Make a copy
+first if you still use the file with the earlier version.
+
+| File | Lines to edit |
+|---|---|
+| Case, `nanopnp/case/v0.6` or `v0.8` | Set `schema: nanopnp/case/v0.10`. If the file lists `physics.terms`, add *Migration* after *Nernst–Planck*. |
+| Case, `nanopnp/case/v0.5` | As above. If the case has a `structure:` section, also set `geometry.density.atoms: as_loaded` to keep the same pore outline. |
+| Physics model, `nanopnp/physics-model/v0.6` or `v0.8` | Set `schema: nanopnp/physics-model/v0.10`, and add *Migration* to `physics.terms` as for a case. A model taken from a library may hold a second list under `origin.values.physics.terms`; edit it in the same way. |
+| Project, `nanopnp/project/v0.6` or `v0.9` | In `nanopnp-project.yaml`, set `schema: nanopnp/project/v0.10` and delete the `comparisons` line under `library`, and `layout` if the file has it. |
+
+Molecular and continuum model files need no change.
+
+**To bring a project up to date:**
+
+1. Copy the project folder.
+2. If `library.comparisons` in `nanopnp-project.yaml` names any comparison, open the project's
+   results once in the version that saved it, for example in **Analysis**. That version moves the
+   comparisons into `results.yaml`. The current version does not read the `comparisons/` folder.
+3. Edit `nanopnp-project.yaml` as the table says, then open the project.
+4. Edit each study and physics model that the project's list of problems names.
+
+Your own library of models is a project folder too, so bring it up to date in the same way. Until you
+do, the workbench leaves it out and still offers the project's own and the shipped models.
+[The Library suite](workbench/library.md) says where the folder is.
+
+**A finished run** cannot be brought up to date, because its record must match the case that was
+solved. Open the run in the version that solved it, or solve its study again. The workbench marks
+such a run as out of date once the project's models are edited.
 
 ## Electrolyte parameter files
 

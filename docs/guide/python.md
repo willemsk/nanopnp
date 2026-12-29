@@ -361,13 +361,10 @@ Exporting or moving a project folder updates sweep run paths automatically so sw
 from the project's own runs. A `results.yaml` written by an incompatible schema version is never
 overwritten; reading it raises an error while leaving the rest of the project openable.
 
-??? note "Migrating saved comparisons from earlier versions"
-    The first time `Project.results` reads a project created by an earlier workbench release, any
-    legacy standalone comparison files are migrated into `results.yaml` (each as a comparison entry
-    and matching map group) and removed from disk. Simply opening the project or calling `write()`
-    directly does not trigger migration. Because the ID `shown` is reserved for the active run in
-    **Analysis**, a migrated comparison named `shown` is renamed to `shown-comparison` (logged on
-    migration).
+`Project.open()` refuses a project made with version 0.9.0 or earlier and names the lines to edit; see
+[Files from earlier versions](case-files.md#files-from-earlier-versions). A data entry that is not a
+`RunNode` cannot keep the ID `shown`, which is reserved for the active run in **Analysis**: reading
+the results renames it to `shown-comparison` and logs the change.
 
 ### Reading plot-group data, figures, and scripts {#a-plot-groups-numbers-and-figure}
 

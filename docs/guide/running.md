@@ -33,7 +33,7 @@ Every subcommand and flag is documented in full in the auto-generated
 | Command | Purpose |
 |---|---|
 | `nanopnp gui` | Launch the local browser workbench on `127.0.0.1` (requires `gui` extra; [guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
-| `nanopnp project …` | Manage workbench project folders (`new`, `import`, `embed`, `fetch`, `export`, `figure`, `data`, `adopt-runs`; [reference](../_generated/reference/cli.md#nanopnp-project)) |
+| `nanopnp project …` | Manage workbench project folders (`new`, `import`, `embed`, `fetch`, `export`, `figure`, `data`; [reference](../_generated/reference/cli.md#nanopnp-project)) |
 | `nanopnp model …` | Inspect, fork, tidy, and share a project's models (`list`, `users`, `stale`, `fork`, `send-back`, `tidy`, `take`, `save`, `updates`, `update`; [guide](python.md#a-projects-library-of-models), [reference](../_generated/reference/cli.md#nanopnp-model)) |
 | `nanopnp store prune` | List, or with `--remove` delete, stored artefacts written under an older schema version ([reference](../_generated/reference/cli.md#nanopnp-store)) |
 | `nanopnp env` | Print version, Python path, correction data locations, licence notice, user library path, and active store |
@@ -69,7 +69,7 @@ errors, gate rejections, and solver non-convergence apart automatically:
 | `0` | Success | — |
 | `1` | Unexpected internal error | Likely a bug; re-run with `--traceback` and open a bug report |
 | `2` | CLI usage error | Fix command-line syntax or flags |
-| `3` | Case or input rejected | Fix the invalid case file or input; retrying will fail identically |
+| `3` | Case or input rejected | Fix the invalid case file or input; retrying will fail identically. For a file made with an earlier version, see [Files from earlier versions](case-files.md#files-from-earlier-versions) |
 | `4` | Numerical or geometric gate failed | Read the diagnostic: refine the mesh, inspect the field, or adjust operating conditions |
 | `5` | Solver did not converge | Hard operating point; approach it gradually from a converged neighbour (e.g. via a sweep) |
 | `130` | Cancelled | Interrupted by user or cancel token |
