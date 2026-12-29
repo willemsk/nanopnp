@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -25,14 +25,14 @@ from nanopnp.core.errors import (
     classify,
 )
 from nanopnp.core.hashing import Canonicalisable
-from nanopnp.core.stages import CancelToken, SolveHook, StageHook
+from nanopnp.core.stages import Cancelled, CancelToken, Progress, SolveHook, StageHook, report
 from nanopnp.io.artefact import SOLUTION_SCHEMA, SWEEP_SCHEMA, Artefact, StageInputs, SweepArtefact
 from nanopnp.io.case import CaseDocument, CaseValidationError, FieldValue, dumps_case
 from nanopnp.io.case_paths import UnknownCasePathError, field_path, input_paths, substitute
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import MissingUpstreamError, stored_upstream
-from nanopnp.sweep.collect import SweepCollectionError, collect, read_member
+from nanopnp.sweep.collect import DATASET_FILENAME, SweepCollectionError, collect, read_member
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.plan import (
@@ -67,6 +67,7 @@ __all__ = [
     "SweepResult",
     "WorkerKilledError",
     "mesh_error",
+    "plan_mesh_error",
     "plan_sweep",
     "run_plan",
     "run_point",
@@ -76,6 +77,9 @@ __all__ = [
 BASE_FILENAME = "base.case.yaml"
 
 SWEEP_FILENAME = "sweep.yaml"
+
+_POLL_S = 0.5
+# How long a wait on the workers lasts before the cancel is read again.
 
 
 class WorkerKilledError(NanopnpError):
@@ -131,21 +135,91 @@ class SweepResult:
 
 @dataclass(frozen=True)
 class Sweep:
-    """A planned sweep, its files in one directory of the store."""
+    """A planned sweep and the directory of the store its files belong in.
+
+    Parameters
+    ----------
+    unwritten
+        The text of each file the plan rests on and :meth:`write` has still to write, by its name
+        in the directory.
+    """
 
     plan: SweepPlan
     directory: Path
     session: Session
+    unwritten: Mapping[str, str] = field(default_factory=dict, repr=False)
 
     def forecast(self) -> Forecast:
         """Return the stages a run of this sweep would build, keyed against the session's store."""
         return forecast(self.plan, store=self.session.store, stages=self.session.own_stages)
 
-    def run(self, *, workers: int = 1) -> SweepResult:
-        """Run every point, warm-starting each from its parent, and collect the dataset."""
-        write_plan(self.plan, self.directory)
-        run_plan(self.plan, self.directory, session=self.session, workers=workers)
-        return SweepResult(collect(self.plan, self.directory), self.plan, self.directory)
+    def write(self) -> Path:
+        """Write the plan and the files it rests on, and return the plan's file."""
+        return write_plan(self._based().plan, self.directory)
+
+    def run(
+        self,
+        *,
+        workers: int = 1,
+        progress: Progress | None = None,
+        cancel: CancelToken | None = None,
+        on_stage: StageHook | None = None,
+        on_solve: SolveHook | None = None,
+    ) -> SweepResult:
+        """Run every point, warm-starting each from its parent, and collect the dataset.
+
+        Parameters
+        ----------
+        progress
+            Called as each point ends, with the share of the points that ended.
+        cancel
+            Polled between the points, and within each one where ``workers`` is 1.
+        on_stage, on_solve
+            Called as each stage starts and each solve advances, where ``workers`` is 1.
+
+        Raises
+        ------
+        Cancelled
+            ``cancel`` was set. The dataset is collected first, and holds each point that ended.
+        """
+        plan = self._based().plan
+        write_plan(plan, self.directory)
+        points = len(plan.points)
+        ended = 0
+
+        def counted(member: MemberResult) -> None:
+            nonlocal ended
+            ended += 1
+            report(progress, ended / points, f"point {ended} of {points}: {member.status}")
+
+        members = run_plan(
+            plan,
+            self.directory,
+            session=self.session,
+            workers=workers,
+            cancel=cancel,
+            on_member=counted,
+            on_stage=on_stage,
+            on_solve=on_solve,
+        )
+        result = SweepResult(collect(plan, self.directory), plan, self.directory)
+        if cancel is not None and cancel.cancelled():
+            finished = sum(1 for member in members if member.status != "cancelled")
+            raise Cancelled(
+                f"The sweep was cancelled after {finished} of its {points} points had finished. "
+                f"{self.directory / DATASET_FILENAME} holds them."
+            )
+        return result
+
+    def _based(self) -> Sweep:
+        # This sweep with its files written, and its plan naming the base case among them.
+        if not self.unwritten:
+            return self
+        self.directory.mkdir(parents=True, exist_ok=True)
+        for name, text in self.unwritten.items():
+            atomic_write_bytes(self.directory / name, text.encode("utf-8"))
+        base = (self.directory / BASE_FILENAME).resolve()
+        return replace(self, plan=replace(self.plan, base_path=base), unwritten={})
 
 
 def _plain(value: FieldValue) -> FieldValue:
@@ -155,7 +229,7 @@ def _plain(value: FieldValue) -> FieldValue:
     return tolist() if callable(tolist) else value
 
 
-def sweep(
+def sweep(  # noqa: PLR0913
     case: Case,
     *,
     session: Session,
@@ -164,6 +238,8 @@ def sweep(
     origin: int = 0,
     workers: int = 1,
     check_meshes: bool = True,
+    progress: Progress | None = None,
+    cancel: CancelToken | None = None,
 ) -> SweepResult:
     """Plan, run and collect a sweep of ``case`` over one field; see :func:`plan_sweep`.
 
@@ -171,6 +247,8 @@ def sweep(
     ----------
     workers
         Processes the points of a wave are spread over; 1 runs them in this one.
+    progress, cancel
+        As :meth:`Sweep.run` takes them.
     """
     planned = plan_sweep(
         case,
@@ -180,7 +258,7 @@ def sweep(
         origin=origin,
         check_meshes=check_meshes,
     )
-    return planned.run(workers=workers)
+    return planned.run(workers=workers, progress=progress, cancel=cancel)
 
 
 def mesh_error(
@@ -190,11 +268,35 @@ def mesh_error(
     meshes: int = 4,
     ratio: float = 1.5,
     workers: int = 1,
+    progress: Progress | None = None,
+    cancel: CancelToken | None = None,
 ) -> SweepResult:
     """Solve ``case`` on its own mesh and finer ones and estimate each quantity's mesh error.
 
+    See :func:`plan_mesh_error` for the ladder and :meth:`Sweep.run` for the rest.
+    """
+    planned = plan_mesh_error(case, session=session, meshes=meshes, ratio=ratio)
+    return planned.run(workers=workers, progress=progress, cancel=cancel)
+
+
+def plan_mesh_error(
+    case: Case,
+    *,
+    session: Session,
+    meshes: int = 4,
+    ratio: float = 1.5,
+    write: bool = True,
+    between: Callable[[], None] | None = None,
+) -> Sweep:
+    """Plan the solves of ``case`` on its own mesh and finer ones that estimate its mesh error.
+
     The ladder is ``numerics.mesh.size_scale`` divided by ``ratio`` to the powers 0 to
     ``meshes - 1``; the first member is the case's own mesh, whose value the estimate is of.
+
+    Parameters
+    ----------
+    write, between
+        As :func:`plan_sweep` takes them.
 
     Raises
     ------
@@ -214,13 +316,13 @@ def mesh_error(
     outputs = list(case["outputs"] or [])
     asked = case if MESH_ERROR in outputs else case.with_(outputs=[*outputs, MESH_ERROR])
     scale = float(case["numerics.mesh.size_scale"])
-    return sweep(
+    return plan_sweep(
         asked,
         session=session,
         axis=SIZE_SCALE,
         values=[scale / ratio**k for k in range(meshes)],
-        origin=0,
-        workers=workers,
+        write=write,
+        between=between,
     )
 
 
@@ -232,6 +334,8 @@ def plan_sweep(
     values: Sequence[FieldValue],
     origin: int = 0,
     check_meshes: bool = True,
+    write: bool = True,
+    between: Callable[[], None] | None = None,
 ) -> Sweep:
     """Plan a sweep of ``case`` over one field, as a sweep file over the same base would.
 
@@ -245,6 +349,11 @@ def plan_sweep(
         Index into ``values`` of the point every other point warm-starts towards.
     check_meshes
         Whether to run the mesh gate once per distinct mesh with a wall correction.
+    write
+        Whether to write the case and the sweep document into the store at once. Otherwise nothing
+        is written until the sweep is, or runs.
+    between
+        Called before each point is resolved; what it raises ends the planning.
 
     Raises
     ------
@@ -295,15 +404,16 @@ def plan_sweep(
         ],
     }
     text = yaml.safe_dump(document, sort_keys=False)
-    base_text = case.dumps(study=case.models_record is not None).encode("utf-8")
-    planned = build_plan(loads_sweep(text), base=case, check_meshes=check_meshes)
-    directory = session.store.sweep_directory(name, planned.hash)
-    directory.mkdir(parents=True, exist_ok=True)
-    atomic_write_bytes(directory / BASE_FILENAME, base_text)
-    atomic_write_bytes(directory / SWEEP_FILENAME, text.encode("utf-8"))
-    return Sweep(
-        replace(planned, base_path=(directory / BASE_FILENAME).resolve()), directory, session
+    planned = build_plan(loads_sweep(text), base=case, check_meshes=check_meshes, between=between)
+    # Beside the folder its members were resolved in, so that a plan not written yet reads no file.
+    beside = case.models_record.base if case.models_record is not None else Path()
+    unwritten = Sweep(
+        replace(planned, base_path=beside.resolve() / BASE_FILENAME),
+        session.store.sweep_directory(name, planned.hash),
+        session,
+        {BASE_FILENAME: case.dumps(study=case.models_record is not None), SWEEP_FILENAME: text},
     )
+    return unwritten._based() if write else unwritten
 
 
 def _relative_inputs(
@@ -416,8 +526,6 @@ def _run_point(
     on_solve: SolveHook | None,
     on_stage: StageHook | None,
 ) -> MemberResult:
-    from nanopnp.core.stages import Cancelled
-
     point = plan.point(index)
     started = time.perf_counter()
     base = plan.base_case()
@@ -576,7 +684,7 @@ def _worker(arguments: tuple[str, int, Store, str]) -> dict[str, Canonicalisable
     return run_point(plan, index, session=Session(store), directory=Path(directory)).row()
 
 
-def run_plan(
+def run_plan(  # noqa: PLR0913
     plan: SweepPlan,
     directory: Path,
     *,
@@ -584,12 +692,32 @@ def run_plan(
     workers: int = 1,
     indices: Sequence[int] | None = None,
     fail_fast: bool = False,
+    cancel: CancelToken | None = None,
+    on_member: Callable[[MemberResult], None] | None = None,
+    on_stage: StageHook | None = None,
+    on_solve: SolveHook | None = None,
 ) -> tuple[MemberResult, ...]:
-    """Run a plan wave by wave through ``session`` and return every member's record.
+    """Run a plan wave by wave through ``session`` and return the record of each member that ended.
 
     ``workers=1`` runs in this process; ``indices`` restricts the points run; ``fail_fast`` stops at
     the first member that does not reach ``ok``.
+
+    Parameters
+    ----------
+    cancel
+        Once set, no further point starts and the workers are ended with the points they run. A
+        point that runs in this process stops at its next check.
+    on_member
+        Called with each member's record as it ends.
+    on_stage, on_solve
+        Passed to :func:`run_point` where ``workers`` is 1; they do not cross to a worker.
     """
+
+    def ended(member: MemberResult) -> MemberResult:
+        if on_member is not None:
+            on_member(member)
+        return member
+
     selected = sorted(set(range(len(plan.points)) if indices is None else indices))
     if indices is None:
         _announce(plan, session)
@@ -603,8 +731,11 @@ def run_plan(
     # per wave would put the *dispatch's* startup cost into a measurement of the
     # dispatch (QR-06): on a nine-point grid in five waves it took the measured
     # efficiency at four workers from 0.75 to 0.29.
-    with _pool(plan, directory, workers=workers) as run_wave:
+    hooks = _Hooks(ended, cancel, on_stage, on_solve)
+    with _pool(plan, directory, workers=workers, hooks=hooks) as run_wave:
         for wave in sorted(waves):
+            if hooks.cancelled():
+                break
             batch = waves[wave]
             logger.info("wave %d: %d point(s) on %d worker(s)", wave, len(batch), workers)
             found = run_wave(batch, session)
@@ -634,14 +765,39 @@ def _announce(plan: SweepPlan, session: Session) -> None:
         logger.warning("Forecast: %s", line)
 
 
+@dataclass(frozen=True)
+class _Hooks:
+    ended: Callable[[MemberResult], MemberResult]
+    cancel: CancelToken | None
+    on_stage: StageHook | None
+    on_solve: SolveHook | None
+
+    def cancelled(self) -> bool:
+        return self.cancel is not None and self.cancel.cancelled()
+
+
 @contextmanager
 def _pool(
-    plan: SweepPlan, directory: Path, *, workers: int
+    plan: SweepPlan, directory: Path, *, workers: int, hooks: _Hooks
 ) -> Iterator[Callable[[Sequence[int], Session], list[MemberResult]]]:
     if workers <= 1:
 
         def sequential(batch: Sequence[int], session: Session) -> list[MemberResult]:
-            return [run_point(plan, index, session=session, directory=directory) for index in batch]
+            members: list[MemberResult] = []
+            for index in batch:
+                if hooks.cancelled():
+                    break
+                member = run_point(
+                    plan,
+                    index,
+                    session=session,
+                    directory=directory,
+                    cancel=hooks.cancel,
+                    on_solve=hooks.on_solve,
+                    on_stage=hooks.on_stage,
+                )
+                members.append(hooks.ended(member))
+            return members
 
         yield sequential
         return
@@ -652,7 +808,7 @@ def _pool(
             f"A parallel sweep runs its workers from {plan_path}, which is not there. "
             "Write the plan into the sweep directory before dispatching it."
         )
-    held = _Workers(plan, directory, workers)
+    held = _Workers(plan, directory, workers, hooks)
     try:
         yield held.run
     except BaseException:
@@ -665,10 +821,11 @@ class _Workers:
     # The worker processes of one sweep. Not multiprocessing.Pool, whose map waits for ever on a
     # point whose worker was killed, as the operating system does when memory runs out.
 
-    def __init__(self, plan: SweepPlan, directory: Path, workers: int) -> None:
+    def __init__(self, plan: SweepPlan, directory: Path, workers: int, hooks: _Hooks) -> None:
         self._plan = plan
         self._directory = directory
         self._workers = workers
+        self._hooks = hooks
         self._pool = self._fresh()
 
     def _fresh(self) -> ProcessPoolExecutor:
@@ -676,6 +833,7 @@ class _Workers:
         return ProcessPoolExecutor(self._workers, mp_context=context, initializer=pin_threads)
 
     def run(self, batch: Sequence[int], session: Session) -> list[MemberResult]:
+        # The points of the batch that ended: every one of them, but after a cancel.
         found: dict[int, MemberResult] = {}
         waiting = list(batch)
         while waiting:
@@ -691,39 +849,62 @@ class _Workers:
                 )
             self._renew()
             for index in killed:
-                found[index] = self._alone(index, session)
-        return [found[index] for index in batch]
+                member = self._alone(index, session)
+                if member is None:
+                    break
+                found[index] = self._hooks.ended(member)
+        return [found[index] for index in batch if index in found]
 
     def _parallel(
         self, waiting: list[int], found: dict[int, MemberResult], session: Session
     ) -> list[int] | None:
         # Empties ``waiting`` as it hands the points out, one to each worker at most, so that a
-        # killed worker interrupts only points that ran; None once every point has answered.
+        # killed worker interrupts only points that ran; None once every point has answered, or the
+        # cancel has ended the workers.
         running: dict[Future[dict[str, Canonicalisable]], int] = {}
         killed: list[int] = []
         broken = False
         while running or (waiting and not broken):
-            while waiting and not broken and len(running) < self._workers:
+            while (
+                waiting
+                and not broken
+                and len(running) < self._workers
+                and not self._hooks.cancelled()
+            ):
                 try:
                     running[self._submit(waiting[0], session)] = waiting[0]
                 except BrokenProcessPool:  # a worker killed between two points
                     broken = True
                 else:
                     waiting.pop(0)
-            done, _ = wait(running, return_when=FIRST_COMPLETED)
+            done, _ = wait(running, timeout=_POLL_S, return_when=FIRST_COMPLETED)
             for future in done:
                 index = running.pop(future)
                 try:
-                    found[index] = member_from_row(future.result())
+                    member = member_from_row(future.result())
                 except BrokenProcessPool:
                     broken = True
                     killed.append(index)
+                else:
+                    found[index] = self._hooks.ended(member)
+            if self._hooks.cancelled():
+                # A point ended here was not killed for want of memory, so it does not run again.
+                self.stop()
+                return None
         return sorted(killed) if broken else None
 
-    def _alone(self, index: int, session: Session) -> MemberResult:
+    def _alone(self, index: int, session: Session) -> MemberResult | None:
+        # None where the cancel ended the worker, or came before the point started.
+        if self._hooks.cancelled():
+            return None
         started = time.perf_counter()
+        future = self._submit(index, session)
+        while not wait([future], timeout=_POLL_S).done:
+            if self._hooks.cancelled():
+                self.stop()
+                return None
         try:
-            return member_from_row(self._submit(index, session).result())
+            return member_from_row(future.result())
         except BrokenProcessPool:
             self._renew()
         # FR-24
@@ -737,7 +918,14 @@ class _Workers:
     def _submit(self, index: int, session: Session) -> Future[dict[str, Canonicalisable]]:
         # The store itself: its root alone loses a project's runs and sweeps folders.
         plan_path = str(self._directory / PLAN_FILENAME)
-        return self._pool.submit(_worker, (plan_path, index, session.store, str(self._directory)))
+        future = self._pool.submit(_worker, (plan_path, index, session.store, str(self._directory)))
+        # The pool wakes its watcher before it starts the worker, so the watcher may not hold the
+        # new process and would see its end only once another point ends. Woken again, it does.
+        with self._pool._shutdown_lock:
+            wakeup = self._pool._executor_manager_thread_wakeup
+            if wakeup is not None:
+                wakeup.wakeup()
+        return future
 
     def _renew(self) -> None:
         self._pool.shutdown()
@@ -747,7 +935,7 @@ class _Workers:
         self._pool.shutdown()
 
     def stop(self) -> None:
-        # An interrupted sweep ends its workers rather than wait for the points they run.
+        # A sweep interrupted or cancelled ends its workers rather than wait for their points.
         for process in list((self._pool._processes or {}).values()):
             process.terminate()
         self._pool.shutdown(cancel_futures=True)

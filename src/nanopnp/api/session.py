@@ -342,6 +342,8 @@ class Session:
         origin: int = 0,
         workers: int = 1,
         check_meshes: bool = True,
+        progress: Progress | None = None,
+        cancel: CancelToken | None = None,
     ) -> SweepResult:
         """Plan, run and collect a sweep of ``case`` over one field, into this session's store.
 
@@ -357,6 +359,11 @@ class Session:
             Processes the points of a wave are spread over; 1 runs them in this one.
         check_meshes
             Whether to run the mesh gate once per distinct mesh with a wall correction.
+        progress
+            Called as each point ends, with the share of the points that ended.
+        cancel
+            Polled between the points, and within each one where ``workers`` is 1. A cancelled
+            sweep collects the points that finished and raises ``Cancelled``.
         """
         from nanopnp.api.sweep import sweep
 
@@ -374,10 +381,19 @@ class Session:
             origin=origin,
             workers=workers,
             check_meshes=check_meshes,
+            progress=progress,
+            cancel=cancel,
         )
 
     def mesh_error(
-        self, case: Case, *, meshes: int = 4, ratio: float = 1.5, workers: int = 1
+        self,
+        case: Case,
+        *,
+        meshes: int = 4,
+        ratio: float = 1.5,
+        workers: int = 1,
+        progress: Progress | None = None,
+        cancel: CancelToken | None = None,
     ) -> SweepResult:
         """Solve ``case`` on its own mesh and finer ones and estimate each quantity's mesh error.
 
@@ -392,6 +408,8 @@ class Session:
             The factor by which ``numerics.mesh.size_scale`` falls from one mesh to the next.
         workers
             Processes the points of a wave are spread over; 1 runs them in this one.
+        progress, cancel
+            As :meth:`sweep` takes them.
         """
         from nanopnp.api.sweep import mesh_error
 
@@ -401,7 +419,15 @@ class Session:
                 f"session's stages of its own ({', '.join(self._own)}). Run the estimate with "
                 "workers=1."
             )
-        return mesh_error(case, session=self, meshes=meshes, ratio=ratio, workers=workers)
+        return mesh_error(
+            case,
+            session=self,
+            meshes=meshes,
+            ratio=ratio,
+            workers=workers,
+            progress=progress,
+            cancel=cancel,
+        )
 
     def _member(self) -> Session:
         # A sweep member writes its run directory and takes no workspace of this session's, but
