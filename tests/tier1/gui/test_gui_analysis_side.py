@@ -213,7 +213,7 @@ def test_ver112_b_a_shown_run_set_before_the_first_read_writes_the_defaults_with
 ) -> None:
     point = bench.points()[0]
     write_results(bench.project.root, ResultsFile())
-    bench.side.show(bench.context(), bench.root, run=point)
+    bench.side._writes.show(bench.context(), bench.root, run=point)
     results = bench.results()
     shown = next(node for node in results.data if node.id == "shown")
     assert results.defaults_written
@@ -275,11 +275,11 @@ def test_ver112_b_a_fields_file_is_written_while_another_program_can_save(
     monkeypatch.setattr(ProjectResults, "fields", watched)
     context = bench.context()
     if by == "show":
-        bench.side.show(context, bench.root, follow=True)
+        bench.side._writes.show(context, bench.root, follow=True)
     elif by == "act":
-        bench.side.act(context, bench.root, f"analysis/data:run/{point}", "show")
+        bench.side._writes.act(context, bench.root, f"analysis/data:run/{point}", "show")
     else:
-        bench.side.set(
+        bench.side._writes.set(
             context, bench.root, "analysis/marks:cut/axis", "analysis:marks", "axis", "points"
         )
     assert held and held[0] == 0
@@ -289,7 +289,7 @@ def test_ver112_b_a_fields_file_is_written_while_another_program_can_save(
 def test_ver112_b_the_shown_run_is_refused_deletion_and_the_file_unchanged(bench: Bench) -> None:
     before = bench.file.read_bytes()
     with pytest.raises(InvalidValueError, match="shown run"):
-        bench.side.act(bench.context(), bench.root, "analysis/data:shown", "delete")
+        bench.side._writes.act(bench.context(), bench.root, "analysis/data:shown", "delete")
     assert bench.file.read_bytes() == before
 
 
@@ -324,7 +324,7 @@ def test_ver112_f_a_scene_takes_the_title_its_names_give(bench: Bench) -> None:
 
 
 def test_ver112_f_a_lines_values_are_the_librarys_axial_cut(bench: Bench) -> None:
-    plot = bench.side.line(bench.context(), "axial")
+    plot = bench.side._charts.line(bench.context(), "axial")
     fields = bench.side._read.fields(bench.project, bench.shown_run())
     z_nm, (values,) = axial_cuts((fields,), "potential", r_nm=0.0)
     factor = scenes.display_of("potential", Look())[1]
@@ -366,7 +366,7 @@ def test_ver112_f_two_views_read_at_once_write_an_unwritten_runs_fields_without_
     bench: Bench,
 ) -> None:
     # Two threads restoring a solve in NGSolve at once crash the server's process.
-    bench.side.show(bench.context(), bench.root, run=bench.points()[0])
+    bench.side._writes.show(bench.context(), bench.root, run=bench.points()[0])
     (bench.shown_run() / FIELDS_FILENAME).unlink(missing_ok=True)
     drawn: dict[str, object] = {}
     readers = [
@@ -374,7 +374,7 @@ def test_ver112_f_two_views_read_at_once_write_an_unwritten_runs_fields_without_
             target=lambda: drawn.update(map=bench.side.map(bench.context(), "potential"))
         ),
         threading.Thread(
-            target=lambda: drawn.update(line=bench.side.line(bench.context(), "axial"))
+            target=lambda: drawn.update(line=bench.side._charts.line(bench.context(), "axial"))
         ),
     ]
     for reader in readers:
@@ -388,11 +388,11 @@ def test_ver112_f_two_views_read_at_once_write_an_unwritten_runs_fields_without_
 def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_order(
     bench: Bench,
 ) -> None:
-    bench.side.act(bench.context(), bench.root, "analysis/quantities:bias_V", "up")
+    bench.side._writes.act(bench.context(), bench.root, "analysis/quantities:bias_V", "up")
     order = bench.results().quantities
     record = held_record(bench.shown_run())
     assert record is not None and order[-2] == "bias_V"
-    table = bench.side.quantities(bench.context())
+    table = bench.side._marks.quantities(bench.context())
     assert isinstance(table, dict)
     named = [
         row["quantity"]
@@ -419,12 +419,12 @@ def test_ver112_k_a_probes_row_holds_the_located_read_and_moves_with_its_probe(
 ) -> None:
     # A column read under another quantity's factor, or a row left at the probe's old place,
     # shows a number the map's own read there does not.
-    bench.side.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
-    bench.side.probe(bench.context(), bench.root, r_nm=0.25, z_nm=-2.0, id="p1")
+    bench.side._writes.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
+    bench.side._writes.probe(bench.context(), bench.root, r_nm=0.25, z_nm=-2.0, id="p1")
     fields = bench.side._read.fields(bench.project, bench.shown_run())
     held = probe_quantities(fields)
     assert held[0] == "potential" and len(held) >= 3
-    table = bench.side.probes(bench.context())
+    table = bench.side._marks.probes(bench.context())
     assert isinstance(table, dict) and len(table["rows"]) == len(bench.results().probes)
     row = next(k for k, probe in enumerate(bench.results().probes) if probe.id == "p1")
     values = table["values"][row]
@@ -440,9 +440,9 @@ def test_ver112_k_a_probes_r_and_z_typed_in_its_row_move_that_probe_and_no_other
     bench: Bench,
 ) -> None:
     # A row's box sent with another row's key, or its z written as r, moves the wrong probe.
-    bench.side.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
-    bench.side.probe(bench.context(), bench.root, r_nm=0.75, z_nm=3.0)
-    table = bench.side.probes(bench.context())
+    bench.side._writes.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
+    bench.side._writes.probe(bench.context(), bench.root, r_nm=0.75, z_nm=3.0)
+    table = bench.side._marks.probes(bench.context())
     assert isinstance(table, dict)
     ids = [probe.id for probe in bench.results().probes]
     held = len(table["columns"]) - 3
@@ -451,20 +451,20 @@ def test_ver112_k_a_probes_r_and_z_typed_in_its_row_move_that_probe_and_no_other
     assert table["writes"]["edit"] == "analysis/edit"
     assert table["context"] == {"root": bench.root}
     first, second = ids
-    bench.side.edit(bench.context(), bench.root, f"probe/{first}", "r_nm", "0.25")
-    bench.side.edit(bench.context(), bench.root, f"probe/{first}", "z_nm", "-2")
+    bench.side._writes.edit(bench.context(), bench.root, f"probe/{first}", "r_nm", "0.25")
+    bench.side._writes.edit(bench.context(), bench.root, f"probe/{first}", "z_nm", "-2")
     probes = {probe.id: (probe.r_nm, probe.z_nm) for probe in bench.results().probes}
     assert probes == {first: (0.25, -2.0), second: (0.75, 3.0)}
-    assert bench.side.probes(bench.context())["values"][0][1:3] == [0.25, -2.0]  # type: ignore[index]
+    assert bench.side._marks.probes(bench.context())["values"][0][1:3] == [0.25, -2.0]  # type: ignore[index]
 
 
 def test_ver112_k_a_probes_text_that_is_no_number_is_refused_and_the_file_unchanged(
     bench: Bench,
 ) -> None:
-    bench.side.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
+    bench.side._writes.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
     before = bench.file.read_bytes()
     with pytest.raises(InvalidValueError, match=r"A probe's r is a finite number in nm, not abc\."):
-        bench.side.edit(bench.context(), bench.root, "probe/p1", "r_nm", "abc")
+        bench.side._writes.edit(bench.context(), bench.root, "probe/p1", "r_nm", "abc")
     assert bench.file.read_bytes() == before
 
 
@@ -475,7 +475,7 @@ def test_ver112_g_a_sweep_with_a_record_that_does_not_read_is_named_and_not_left
     held = member.read_bytes()
     try:
         member.write_bytes(b"{")
-        shown = bench.side.global_(bench.context(), "current-bias")
+        shown = bench.side._charts.global_(bench.context(), "current-bias")
     finally:
         member.write_bytes(held)
     assert isinstance(shown, dict)
@@ -485,7 +485,7 @@ def test_ver112_g_a_sweep_with_a_record_that_does_not_read_is_named_and_not_left
 def test_ver112_k_cut_values_are_the_librarys_lowest_and_highest_along_each_cut(
     bench: Bench,
 ) -> None:
-    table = bench.side.cuts(bench.context())
+    table = bench.side._marks.cuts(bench.context())
     assert isinstance(table, dict)
     fields = bench.side._read.fields(bench.project, bench.shown_run())
     held = probe_quantities(fields)
@@ -502,9 +502,9 @@ def test_ver112_k_cut_values_are_the_librarys_lowest_and_highest_along_each_cut(
 def test_ver112_k_a_section_average_says_whether_the_solids_are_in_it(bench: Bench) -> None:
     # Through the membrane the potential's average holds the solids and an ion's does not: with
     # nothing said, the two rows read as averages over one area.
-    bench.side.cut(bench.context(), bench.root, "z", 0.0)
-    bench.side.cut(bench.context(), bench.root, "z", 6.0)
-    table = bench.side.cuts(bench.context())
+    bench.side._writes.cut(bench.context(), bench.root, "z", 0.0)
+    bench.side._writes.cut(bench.context(), bench.root, "z", 6.0)
+    table = bench.side._marks.cuts(bench.context())
     assert isinstance(table, dict)
     at = table["columns"].index("Averaged over")
     assert table["columns"][at - 1] == "Section average"
@@ -548,13 +548,13 @@ def test_ver112_b_data_lists_the_shown_run_then_each_study_then_the_comparisons(
 def test_with_no_run_open_runs_answers_the_studys_runs_in_study(bench: Bench) -> None:
     # Analysis before any run says where a run starts: an answer naming no suite leaves it shown.
     [study] = bench.project.items("study")
-    answer = bench.side.act(bench.context(), bench.root, None, "runs")
+    answer = bench.side._writes.act(bench.context(), bench.root, None, "runs")
     assert answer == {"select": f"study/{study}", "tool": "study:runs", "suite": "study"}
 
 
 def test_ver112_b_follow_newest_writes_the_shown_run_naming_no_study(bench: Bench) -> None:
     # A shown run tied to one study would stay on it once another study is solved.
-    bench.side.show(bench.context(), bench.root, run=bench.points()[1])
+    bench.side._writes.show(bench.context(), bench.root, run=bench.points()[1])
     pinned = next(node for node in bench.results().data if node.id == "shown")
     assert isinstance(pinned, RunNode) and pinned.run == bench.points()[1]
     _act(bench, "analysis/data:shown", "follow")(bench.context())
@@ -635,7 +635,7 @@ def test_ver112_m_a_runs_form_counts_its_deviations_and_lists_them_one_press_awa
     assert [action["label"] for action in folded["actions"]] == ["Show list"]
     before = bench.file.read_bytes()
     step = bench.written(
-        lambda c: bench.side.set(
+        lambda c: bench.side._writes.set(
             c, bench.root, "analysis/data:shown", "analysis:data", action="deviations"
         )
     )
@@ -655,14 +655,14 @@ def test_ver112_m_a_runs_form_counts_its_deviations_and_lists_them_one_press_awa
 
 def _global_with_run(bench: Bench) -> dict[str, Any]:
     group = next(g for g in bench.results().plot_groups if isinstance(g, GlobalGroup))
-    bench.side.set(
+    bench.side._writes.set(
         bench.context(),
         bench.root,
         f"analysis/groups:global/{group.id}",
         "analysis:group",
         action="data:shown",
     )
-    plot = bench.side.global_(bench.context(), group.id)
+    plot = bench.side._charts.global_(bench.context(), group.id)
     assert isinstance(plot, dict)
     return plot
 
@@ -693,7 +693,9 @@ def test_ver112_g_a_point_and_a_run_of_one_bias_share_their_place(bench: Bench) 
 def test_ver112_g_a_map_over_a_sweep_draws_on_the_lowest_and_highest_over_its_points(
     bench: Bench,
 ) -> None:
-    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    answer = bench.side._writes.act(
+        bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map"
+    )
     assert isinstance(answer, dict)
     group = answer["select"].rpartition("/")[2]
     drawn = bench.side.map(bench.context(), group)
@@ -715,7 +717,7 @@ def test_ver112_g_a_map_over_a_sweep_draws_on_the_lowest_and_highest_over_its_po
 
 
 def _compared(bench: Bench, view: str) -> tuple[SolutionFields, SolutionFields]:
-    bench.side.set(
+    bench.side._writes.set(
         bench.context(),
         bench.root,
         "analysis/groups:map/tube-bias",
@@ -759,8 +761,8 @@ def test_ver112_f_a_mirrored_pair_draws_each_runs_own_values_the_first_at_minus_
 
 def test_ver112_f_two_runs_side_by_side_are_each_runs_own_map_on_one_bar(bench: Bench) -> None:
     first, second = _compared(bench, "side_by_side")
-    left = bench.side.pair(bench.context(), "tube-bias", side="first")
-    right = bench.side.pair(bench.context(), "tube-bias", side="second")
+    left = bench.side._maps.pair(bench.context(), "tube-bias", side="first")
+    right = bench.side._maps.pair(bench.context(), "tube-bias", side="second")
     assert np.array_equal(
         np.asarray(right.arrays["field.values"]),
         _nodal(second)[1].astype(np.float32),
@@ -1177,18 +1179,20 @@ def test_ver112_f_the_value_under_the_pointer_is_what_each_map_draws_there(bench
     assert relative["value"] == pytest.approx(100.0 * (two - one) / max(abs(one), floor), rel=1e-8)
     assert relative["text"] == Look().text(relative["value"], "%")
     with pytest.raises(InvalidValueError, match="finite number"):
-        bench.side.value(bench.context(), "tube-bias", "nan", 0.0)
+        bench.side._marks.value(bench.context(), "tube-bias", "nan", 0.0)
 
 
 def test_ver112_f_the_value_under_the_pointer_follows_the_scrubber_and_the_units(
     bench: Bench,
 ) -> None:
-    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    answer = bench.side._writes.act(
+        bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map"
+    )
     assert isinstance(answer, dict)
     group = answer["select"].rpartition("/")[2]
     read = []
     for k, _ in enumerate(bench.points()):
-        bench.side.scrub(bench.context(), bench.root, group, k)
+        bench.side._writes.scrub(bench.context(), bench.root, group, k)
         read.append(_pointed(bench, 0.25, -1.0, group)["value"])
     assert len(set(read)) == len(read) > 1
     ion = next(
@@ -1241,10 +1245,10 @@ def test_ver112_f_a_maps_places_are_the_whole_of_its_run_and_the_runs_own_pore(
     _, right, low, high = one["pore"]
     assert r < right < 1.2 * r and z < high < 1.5 * z and low == -high
     _compared(bench, "mirrored")
-    both = windows(bench.side.pair(bench.context(), "tube-bias"))
+    both = windows(bench.side._maps.pair(bench.context(), "tube-bias"))
     assert both == {key: [-at[1], *at[1:]] for key, at in one.items()}
     _compared(bench, "difference")
-    drawn = bench.side.difference(bench.context(), "tube-bias")
+    drawn = bench.side._maps.difference(bench.context(), "tube-bias")
     grid = [np.asarray(drawn.arrays[f"field.{axis}"]) for axis in "rz"]
     ends = [float(end) for axis in grid for end in (axis[0], axis[-1])]
     assert windows(drawn)["whole"] == pytest.approx(ends, rel=1e-6)
@@ -1257,28 +1261,30 @@ def test_ver112_f_a_maps_places_are_the_whole_of_its_run_and_the_runs_own_pore(
 def test_ver112_f_a_probe_on_a_sweeps_map_reads_the_point_the_scrubber_holds(bench: Bench) -> None:
     probe = Probe(id="p", r_nm=0.25, z_nm=-1.0)
     write_results(bench.project.root, bench.results().model_copy(update={"probes": [probe]}))
-    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    answer = bench.side._writes.act(
+        bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map"
+    )
     assert isinstance(answer, dict)
     group = answer["select"].rpartition("/")[2]
     factor = scenes.display_of("potential", Look())[1]
     read = []
     for k, point in enumerate(bench.points()):
-        bench.side.scrub(bench.context(), bench.root, group, k)
+        bench.side._writes.scrub(bench.context(), bench.root, group, k)
         fields = bench.side._read.fields(bench.project, bench.project.root / point)
         located = fields.locate(np.array([0.25]), np.array([-1.0])).read("potential")
         (marked,) = _marked(bench, group)
         assert marked["value"] == float(located[0]) * factor
         read.append(marked["value"])
     assert len(set(read)) == len(read) > 1
-    marks = bench.side.marks(bench.context(), group)
+    marks = bench.side._marks.marks(bench.context(), group)
     assert isinstance(marks, dict) and SCRUB_TOPIC in marks["topics"]
 
 
 def test_ver112_h_a_probe_placed_on_the_first_runs_half_stands_at_its_radius(bench: Bench) -> None:
     # Kept at -r, where neither run has a field, it reads no value on any map.
-    bench.side.probe(bench.context(), bench.root, r_nm=-0.25, z_nm=-1.0)
+    bench.side._writes.probe(bench.context(), bench.root, r_nm=-0.25, z_nm=-1.0)
     assert (bench.results().probes[-1].r_nm, bench.results().probes[-1].z_nm) == (0.25, -1.0)
-    bench.side.edit(bench.context(), bench.root, "probe/p1", "r_nm", "-0.5")
+    bench.side._writes.edit(bench.context(), bench.root, "probe/p1", "r_nm", "-0.5")
     assert (bench.results().probes[-1].r_nm, bench.results().probes[-1].z_nm) == (0.5, -1.0)
 
 
@@ -1288,8 +1294,8 @@ def test_ver112_h_a_cut_along_z_stands_on_both_halves_of_a_mirrored_map_at_its_r
     # Kept at -r, where neither run has a field, its line plot is empty; marked once, a mirrored
     # map says the cut reads the second run alone.
     context, root = bench.context(), bench.root
-    bench.side.cut(context, root, "r", -0.25)
-    bench.side.cut(context, root, "z", -1.0)
+    bench.side._writes.cut(context, root, "r", -0.25)
+    bench.side._writes.cut(context, root, "z", -1.0)
 
     def held(ident: str) -> Cut:
         return next(cut for cut in bench.results().cuts if cut.id == ident)
@@ -1306,11 +1312,11 @@ def test_ver112_h_a_cut_along_z_stands_on_both_halves_of_a_mirrored_map_at_its_r
     assert not any(both for _, both in drawn("pair_marks", side="first").values())
     assert not any(both for _, both in drawn("marks").values())
     # Moved, typed and turned from a cut along r, it is held at |r| too.
-    bench.side.cut(context, root, "r", -0.5, id="c1")
+    bench.side._writes.cut(context, root, "r", -0.5, id="c1")
     assert held("c1").at_nm == 0.5
-    bench.side.edit(context, root, "cut/c1", "at_nm", "-0.75")
+    bench.side._writes.edit(context, root, "cut/c1", "at_nm", "-0.75")
     assert held("c1").at_nm == 0.75
-    bench.side.edit(context, root, "cut/c2", "axis", "r")
+    bench.side._writes.edit(context, root, "cut/c2", "axis", "r")
     assert held("c2").at_nm == 1.0
     # One an earlier version stored at -r is read at its radius; a height keeps its sign.
     stored = {"id": "c3", "at_nm": -0.25}
@@ -1327,16 +1333,16 @@ def test_ver112_h_a_two_point_cuts_end_on_the_first_runs_half_stands_at_its_radi
     marks = bench.side.reads()["pair_marks"](bench.context(), group="tube-bias")
     assert isinstance(marks, dict)
     root = marks["context"].pop("root")
-    bench.side.ends(bench.context(), root, 1, -0.5, 2.0, **marks["context"])
+    bench.side._writes.ends(bench.context(), root, 1, -0.5, 2.0, **marks["context"])
     ends = next(cut for cut in bench.results().cuts if cut.id == "axis").ends_nm
     assert ends is not None and ends[1] == (0.5, 2.0)
-    pair = bench.side.pair(bench.context(), "tube-bias")
+    pair = bench.side._maps.pair(bench.context(), "tube-bias")
     right = np.asarray(ends, dtype=np.float32)
     assert np.array_equal(
         np.asarray(pair.arrays["cut/axis.points"]),
         np.concatenate([right, right * np.array([-1.0, 1.0], dtype=np.float32)]),
     )
-    bench.side.edit(bench.context(), bench.root, "cut/axis", "end2_r_nm", "-0.25")
+    bench.side._writes.edit(bench.context(), bench.root, "cut/axis", "end2_r_nm", "-0.25")
     typed = next(cut for cut in bench.results().cuts if cut.id == "axis").ends_nm
     assert typed is not None and typed[1] == (0.25, 2.0)
 
@@ -1369,7 +1375,7 @@ def test_ver112_f_a_point_graph_is_the_located_read_at_its_probe_over_each_point
     ]
     defined = [float(v[0]) for v in bench.project.results.values(sweep, "speed", r, z)]
     for group, expected in (("at-p", located), ("speed-p", defined)):
-        plot = bench.side.point(bench.context(), group)
+        plot = bench.side._maps.point(bench.context(), group)
         assert isinstance(plot, dict)
         (series,) = plot["series"]
         assert sorted(series["y"]) == pytest.approx(sorted(expected), rel=1e-12)
@@ -1389,7 +1395,7 @@ def test_ver112_d_a_revolutions_map_holds_the_nodes_at_0_and_270_degrees(bench: 
             }
         ),
     )
-    drawn = bench.side.revolved(bench.context(), "turned-map")
+    drawn = bench.side._maps.revolved(bench.context(), "turned-map")
     points, values = _nodal(bench.side._read.fields(bench.project, bench.shown_run()))
     count = len(points)
     faces = np.asarray(drawn.arrays["faces.points"], dtype=np.float64)
@@ -1432,7 +1438,7 @@ def test_ver112_d_a_revolution_parts_its_faces_by_the_runs_materials_and_greys_t
     mesh = bench.project.results.mesh(bench.shown_run())
     assert mesh is not None
     item = _turned(bench, "c_Na+_mol_m3")
-    drawn = bench.side.revolved(bench.context(), "turned-map")
+    drawn = bench.side._maps.revolved(bench.context(), "turned-map")
     parts = {part["id"]: part for part in drawn.head["parts"]}
     assert list(parts) == [*mesh.materials, scenes.BOUNDARY]
     solid = [m for m in mesh.materials if m != "electrolyte"]
@@ -1457,7 +1463,9 @@ def test_ver112_h_turning_a_run_in_3d_adds_its_revolution_and_map_in_one_step_un
     before = bench.file.read_bytes()
     answers: list[object] = []
     step = bench.written(
-        lambda c: answers.append(bench.side.act(c, bench.root, "analysis/data:shown", "revolve"))
+        lambda c: answers.append(
+            bench.side._writes.act(c, bench.root, "analysis/data:shown", "revolve")
+        )
     )
     assert step is not None
     [answer] = answers
@@ -1468,7 +1476,7 @@ def test_ver112_h_turning_a_run_in_3d_adds_its_revolution_and_map_in_one_step_un
     node = next(n for n in bench.results().data if n.id == made.data)
     assert isinstance(node, RevolutionNode) and node.of == "shown"
     assert step.label == f"Revolution {node.id} added"
-    assert bench.side.revolved(bench.context(), group).head["parts"]
+    assert bench.side._maps.revolved(bench.context(), group).head["parts"]
     # A revolution listed among a study's runs reads as a run of its own.
     tree = bench.side.tree(bench.context())
     assert isinstance(tree, dict)
@@ -1488,19 +1496,19 @@ def test_ver112_h_a_materials_opacity_and_colour_are_steps_undone_byte_for_byte(
         ("materials.protein.colour", "#c08040"),
     ):
         step = bench.written(
-            lambda c, f=field, v=value: bench.side.set(
+            lambda c, f=field, v=value: bench.side._writes.set(
                 c, bench.root, item, "analysis:group", field=f, value=v
             )
         )
         assert step is not None and step.label == "Plot group turned-map changed"
     protein = next(
         p
-        for p in bench.side.revolved(bench.context(), "turned-map").head["parts"]
+        for p in bench.side._maps.revolved(bench.context(), "turned-map").head["parts"]
         if p["id"] == "protein"
     )
     assert (protein["opacity"], protein["colour"]) == (0.25, "#c08040")
     with pytest.raises(InvalidValueError, match="0 ≤ opacity ≤ 1"):
-        bench.side.set(
+        bench.side._writes.set(
             bench.context(),
             bench.root,
             item,
@@ -1519,14 +1527,16 @@ def test_ver112_h_a_materials_opacity_and_colour_are_steps_undone_byte_for_byte(
 def test_ver112_g_the_scrubber_moves_the_point_a_sweeps_map_draws_with_no_file_change_or_step(
     bench: Bench,
 ) -> None:
-    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    answer = bench.side._writes.act(
+        bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map"
+    )
     assert isinstance(answer, dict)
     group = answer["select"].rpartition("/")[2]
     before = bench.file.read_bytes()
     first = bench.side.map(bench.context(), group)
     context = bench.context()
-    step = bench.written(lambda c: bench.side.scrub(c, bench.root, group, 1))
-    bench.side.scrub(context, bench.root, group, "1")
+    step = bench.written(lambda c: bench.side._writes.scrub(c, bench.root, group, 1))
+    bench.side._writes.scrub(context, bench.root, group, "1")
     second = bench.side.map(bench.context(), group)
     expected = _nodal(
         bench.side._read.fields(bench.project, bench.project.root / bench.points()[1])
@@ -1538,7 +1548,7 @@ def test_ver112_g_the_scrubber_moves_the_point_a_sweeps_map_draws_with_no_file_c
     )
     assert first.head["bars"]["field"]["low"] == second.head["bars"]["field"]["low"]
     with pytest.raises(InvalidValueError, match="points, 0 to"):
-        bench.side.scrub(bench.context(), bench.root, group, len(bench.points()))
+        bench.side._writes.scrub(bench.context(), bench.root, group, len(bench.points()))
 
 
 def _chooser(head: dict[str, Any], ident: str) -> dict[str, Any]:
@@ -1556,7 +1566,7 @@ def test_ver112_l_a_maps_strip_chooses_its_data_as_data_lists_it_and_the_form_na
     point = f"run/{bench.points()[0]}"
     assert data["value"] == "shown" and values[0] == "shown"
     assert point in values and "tube-bias" in values
-    step = bench.written(lambda c: bench.side.choose(c, bench.root, "potential", point))
+    step = bench.written(lambda c: bench.side._writes.choose(c, bench.root, "potential", point))
     group = next(g for g in bench.results().plot_groups if g.id == "potential")
     entry = next(n for n in bench.results().data if n.id == group.data)
     assert step is not None and isinstance(entry, RunNode) and entry.run == bench.points()[0]
@@ -1575,13 +1585,17 @@ def test_ver112_l_a_maps_strip_chooses_its_data_as_data_lists_it_and_the_form_na
 def test_ver112_g_the_scrubber_stands_in_the_strip_and_the_form_each_moving_the_one_point(
     bench: Bench,
 ) -> None:
-    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    answer = bench.side._writes.act(
+        bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map"
+    )
     assert isinstance(answer, dict)
     item = answer["select"]
     group = item.rpartition("/")[2]
     before = bench.file.read_bytes()
     step = bench.written(
-        lambda c: bench.side.set(c, bench.root, item, "analysis:group", field="point", value="1")
+        lambda c: bench.side._writes.set(
+            c, bench.root, item, "analysis:group", field="point", value="1"
+        )
     )
     head = bench.side.map(bench.context(), group).head
     form = bench.side.pane(bench.context(), item, "analysis:group")
@@ -1598,7 +1612,7 @@ def test_ver112_l_a_picked_points_answer_says_the_run_now_shown_by_its_label(
     # A sentence naming the point's key, or the run shown before the pick, tells the user the
     # wrong run is shown.
     run = bench.points()[0]
-    answer = bench.side.picked(bench.context(), bench.root, key=run)
+    answer = bench.side._writes.picked(bench.context(), bench.root, key=run)
     assert isinstance(answer, dict)
     assert (
         answer["said"]
@@ -1618,17 +1632,17 @@ def test_ver112_l_two_runs_choose_their_view_in_the_strip(bench: Bench) -> None:
         "difference",
         "relative",
     ]
-    bench.side.set(bench.context(), **view["context"], **{view["key"]: "mirrored"})
+    bench.side._writes.set(bench.context(), **view["context"], **{view["key"]: "mirrored"})
     assert next(g for g in bench.results().plot_groups if g.id == "tube-bias").view == "mirrored"
 
 
 def test_ver112_l_a_global_groups_strip_checks_its_sweeps_and_runs(bench: Bench) -> None:
-    plot = bench.side.global_(bench.context(), "current-bias")
+    plot = bench.side._charts.global_(bench.context(), "current-bias")
     assert isinstance(plot, dict)
     data = _chooser(plot, "data")
     sweep = f"data:{bench.sweep().id}"
     assert data["checked"] == [sweep] and sweep in [c["value"] for c in data["choices"]]
-    bench.side.set(bench.context(), **data["context"], **{data["key"]: sweep})
+    bench.side._writes.set(bench.context(), **data["context"], **{data["key"]: sweep})
     group = next(g for g in bench.results().plot_groups if g.id == "current-bias")
     assert isinstance(group, GlobalGroup) and group.data == []
 
@@ -1637,11 +1651,11 @@ def test_ver112_l_a_global_groups_strip_checks_its_sweeps_and_runs(bench: Bench)
 
 
 def _set(bench: Bench, item: str, tool: str, **values: object) -> Call:
-    return lambda c: bench.side.set(c, bench.root, item, f"analysis:{tool}", **values)
+    return lambda c: bench.side._writes.set(c, bench.root, item, f"analysis:{tool}", **values)
 
 
 def _act(bench: Bench, node: str, action: str) -> Call:
-    return lambda c: bench.side.act(c, bench.root, node, action)
+    return lambda c: bench.side._writes.act(c, bench.root, node, action)
 
 
 Prepare = Callable[[Bench], object] | None
@@ -1656,24 +1670,26 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
         lambda b: _set(b, "analysis/groups:map/tube-bias", "group", field="view", value="mirrored"),
     ),
     "group deleted": (None, lambda b: _act(b, "analysis/groups:map/potential", "delete")),
-    "probe placed": (None, lambda b: lambda c: b.side.probe(c, b.root, 0.5, 1.0)),
+    "probe placed": (None, lambda b: lambda c: b.side._writes.probe(c, b.root, 0.5, 1.0)),
     "probe moved": (
-        lambda b: b.side.probe(b.context(), b.root, 0.5, 1.0),
-        lambda b: lambda c: b.side.probe(c, b.root, 0.25, -2.0, id="p1"),
+        lambda b: b.side._writes.probe(b.context(), b.root, 0.5, 1.0),
+        lambda b: lambda c: b.side._writes.probe(c, b.root, 0.25, -2.0, id="p1"),
     ),
     "probe's r set in its row": (
-        lambda b: b.side.probe(b.context(), b.root, 0.5, 1.0),
-        lambda b: lambda c: b.side.edit(c, b.root, "probe/p1", "r_nm", "0.25"),
+        lambda b: b.side._writes.probe(b.context(), b.root, 0.5, 1.0),
+        lambda b: lambda c: b.side._writes.edit(c, b.root, "probe/p1", "r_nm", "0.25"),
     ),
-    "cut placed": (None, lambda b: lambda c: b.side.cut(c, b.root, "z", 1.5)),
-    "cut moved": (None, lambda b: lambda c: b.side.cut(c, b.root, "r", 0.75, id="axis")),
+    "cut placed": (None, lambda b: lambda c: b.side._writes.cut(c, b.root, "z", 1.5)),
+    "cut moved": (None, lambda b: lambda c: b.side._writes.cut(c, b.root, "r", 0.75, id="axis")),
     "cut turned two-point": (
         None,
         lambda b: _set(b, "analysis/marks:cut/axis", "marks", field="axis", value="points"),
     ),
     "cut's end dragged": (
         lambda b: _two_point(b),  # noqa: PLW0108 - defined below
-        lambda b: lambda c: b.side.ends(c, b.root, 1, 0.5, 2.0, cut="axis", group="potential"),
+        lambda b: (
+            lambda c: b.side._writes.ends(c, b.root, 1, 0.5, 2.0, cut="axis", group="potential")
+        ),
     ),
     "quantity checked": (
         None,
@@ -1683,7 +1699,7 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
     ),
     "quantity reordered": (None, lambda b: _act(b, "analysis/quantities:conductance_S", "up")),
     "definition set": (
-        lambda b: b.side.act(b.context(), b.root, "analysis/definitions", "add"),
+        lambda b: b.side._writes.act(b.context(), b.root, "analysis/definitions", "add"),
         lambda b: _set(
             b, "analysis/definitions:d1", "definitions", field="expression", value="2.5"
         ),
@@ -1700,16 +1716,18 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
     ),
     "data chosen in its strip": (
         None,
-        lambda b: lambda c: b.side.choose(c, b.root, "potential", f"run/{b.points()[0]}"),
+        lambda b: lambda c: b.side._writes.choose(c, b.root, "potential", f"run/{b.points()[0]}"),
     ),
-    "shown run set": (None, lambda b: lambda c: b.side.show(c, b.root, run=b.points()[1])),
+    "shown run set": (None, lambda b: lambda c: b.side._writes.show(c, b.root, run=b.points()[1])),
     "follow newest": (
-        lambda b: b.side.show(b.context(), b.root, run=b.points()[1]),
+        lambda b: b.side._writes.show(b.context(), b.root, run=b.points()[1]),
         lambda b: _act(b, "analysis/data:shown", "follow"),
     ),
     "set made": (None, lambda b: _act(b, f"analysis/data:run/{b.points()[0]}", "overlay")),
     "set's run checked": (
-        lambda b: b.side.act(b.context(), b.root, f"analysis/data:run/{b.points()[0]}", "overlay"),
+        lambda b: b.side._writes.act(
+            b.context(), b.root, f"analysis/data:run/{b.points()[0]}", "overlay"
+        ),
         lambda b: _act(b, "analysis/data:set-1", f"member:{b.points()[1]}"),
     ),
     "section group made": (None, lambda b: _act(b, "analysis/data:shown", "section")),
@@ -1722,7 +1740,7 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
     "measured file added": (
         lambda b: _measured(b),  # noqa: PLW0108 - defined below
         lambda b: (
-            lambda c: b.side.dataset(
+            lambda c: b.side._writes.dataset(
                 c, b.root, "current-bias", path=str(b.project.root.parent / "measured.csv")
             )
         ),
@@ -1750,7 +1768,7 @@ def test_ver112_h_each_write_of_the_tree_undone_and_redone_restores_the_file_byt
 
 
 def test_ver112_h_no_action_of_the_tree_asks_first_as_undo_takes_each_back(bench: Bench) -> None:
-    bench.side.probe(bench.context(), bench.root, 0.5, 1.0)
+    bench.side._writes.probe(bench.context(), bench.root, 0.5, 1.0)
     tree = bench.side.tree(bench.context())
     assert isinstance(tree, dict)
     actions = [
@@ -1770,12 +1788,12 @@ def _drawn(bench: Bench) -> dict[str, Call]:
         # The page names the tree's topics itself, which are the scenes'.
         "tree": lambda c: {"topics": SCENE_TOPICS, "tree": side.tree(c)},
         "map": lambda c: side.map(c, "potential"),
-        "line": lambda c: side.line(c, "axial"),
-        "global": lambda c: side.global_(c, "current-bias"),
-        "marks": lambda c: side.marks(c, "potential"),
-        "quantities": side.quantities,
-        "probes": side.probes,
-        "cuts": side.cuts,
+        "line": lambda c: side._charts.line(c, "axial"),
+        "global": lambda c: side._charts.global_(c, "current-bias"),
+        "marks": lambda c: side._marks.marks(c, "potential"),
+        "quantities": side._marks.quantities,
+        "probes": side._marks.probes,
+        "cuts": side._marks.cuts,
         "form": formed(side, group, "analysis:group"),
     }
 
@@ -1801,7 +1819,7 @@ def test_ver112_h_each_write_names_the_topics_of_every_view_it_changes(bench: Be
     writes = WRITES | {
         "scrubbed": (
             lambda b: _set(b, drawn, "group", field="data", value=b.sweep().id)(b.context()),
-            lambda b: lambda c: b.side.scrub(c, b.root, "potential", 1),
+            lambda b: lambda c: b.side._writes.scrub(c, b.root, "potential", 1),
         )
     }
     for kind, changed in CHANGED.items():
@@ -1866,7 +1884,7 @@ def test_ver114_k_a_maps_streamlines_are_the_librarys_lines_each_headed_at_its_m
 ) -> None:
     # A layer traced on another window, or its vertices reordered, draws lines the export and
     # the library do not hold.
-    bench.side.set(
+    bench.side._writes.set(
         bench.context(),
         bench.root,
         "analysis/groups:map/u_z",
@@ -1923,7 +1941,7 @@ def test_ver114_k_a_relative_difference_is_the_librarys_in_percent_on_its_floor(
     assert next(n for n in groups if n["id"].endswith("/tube-bias"))["draws"] == "difference"
     # A floor typed in the display unit is held in SI and divides where |first| is under it.
     typed = 2.0 * floor * factor
-    bench.side.set(
+    bench.side._writes.set(
         bench.context(),
         bench.root,
         "analysis/groups:map/tube-bias",
@@ -1942,7 +1960,7 @@ def test_ver114_k_a_relative_difference_is_the_librarys_in_percent_on_its_floor(
 
 
 def _two_point(bench: Bench) -> None:
-    bench.side.set(
+    bench.side._writes.set(
         bench.context(),
         bench.root,
         "analysis/marks:cut/axis",
@@ -1962,13 +1980,15 @@ def test_ver114_k_a_cut_turned_two_point_keeps_its_line_and_its_ends_are_the_map
     del reach_r
     cut = next(c for c in bench.results().cuts if c.id == "axis")
     assert cut.axis == "points" and cut.ends_nm == ((0.0, -reach_z), (0.0, reach_z))
-    marks = bench.side.marks(bench.context(), "potential")
+    marks = bench.side._marks.marks(bench.context(), "potential")
     assert isinstance(marks, dict)
     assert all(each["id"] != "axis" for each in marks["cuts"])
     assert marks["vertices"]["points"] == [[0.0, -reach_z], [0.0, reach_z]]
     assert marks["vertices"]["closed"] is False and marks["vertices"]["layer"] == "cut/axis"
     assert marks["writes"]["vertex"] == "analysis/ends" and marks["context"]["cut"] == "axis"
-    bench.side.ends(bench.context(), bench.root, 1, -0.5, 2.0, cut="axis", group="potential")
+    bench.side._writes.ends(
+        bench.context(), bench.root, 1, -0.5, 2.0, cut="axis", group="potential"
+    )
     moved = next(c for c in bench.results().cuts if c.id == "axis")
     assert moved.ends_nm == ((0.0, -reach_z), (0.0, 2.0))
     drawn = bench.side.map(bench.context(), "potential")
@@ -1979,9 +1999,9 @@ def test_ver114_k_a_cut_turned_two_point_keeps_its_line_and_its_ends_are_the_map
     )
     before = bench.file.read_bytes()
     with pytest.raises(InvalidValueError, match="between two points"):
-        bench.side.cut(bench.context(), bench.root, "z", 1.0, id="axis")
+        bench.side._writes.cut(bench.context(), bench.root, "z", 1.0, id="axis")
     with pytest.raises(InvalidValueError, match="between two points"):
-        bench.side.set(
+        bench.side._writes.set(
             bench.context(),
             bench.root,
             "analysis/marks:cut/axis",
@@ -1990,7 +2010,7 @@ def test_ver114_k_a_cut_turned_two_point_keeps_its_line_and_its_ends_are_the_map
             value="1.0",
         )
     assert bench.file.read_bytes() == before
-    bench.side.set(
+    bench.side._writes.set(
         bench.context(),
         bench.root,
         "analysis/marks:cut/axis",
@@ -2094,10 +2114,12 @@ def test_ver125_g_a_name_analysis_writes_parts_a_number_from_its_unit(bench: Ben
 
 
 def _section_group(bench: Bench, entry: str = "shown", **values: object) -> str:
-    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{entry}", "section")
+    answer = bench.side._writes.act(
+        bench.context(), bench.root, f"analysis/data:{entry}", "section"
+    )
     assert isinstance(answer, dict)
     for field, value in values.items():
-        bench.side.set(
+        bench.side._writes.set(
             bench.context(),
             bench.root,
             answer["select"],
@@ -2115,7 +2137,7 @@ def test_ver114_k_a_section_plots_series_are_the_librarys_section_values(
     # Sections read at other heights, an average left in SI, or an integral and an average
     # swapped each draw numbers the library and the export do not hold.
     group = _section_group(bench, measure=measure)
-    plot = bench.side.section(bench.context(), group)
+    plot = bench.side._charts.section(bench.context(), group)
     assert isinstance(plot, dict)
     [series] = plot["series"]
     fields = bench.side._read.fields(bench.project, bench.shown_run())
@@ -2136,7 +2158,7 @@ def test_ver114_k_a_section_plots_current_is_the_librarys_between_the_faces_alon
     # The current drawn from a cross-section sum of the sampled density, or at sections beyond
     # a face, would miss the run's current with no word of it.
     group = _section_group(bench, current=True)
-    plot = bench.side.section(bench.context(), group)
+    plot = bench.side._charts.section(bench.context(), group)
     assert isinstance(plot, dict)
     current = next(s for s in plot["series"] if s["id"].endswith("current-0"))
     currents = bench.project.results.section_currents(bench.shown_run())
@@ -2161,7 +2183,9 @@ def test_ver114_k_a_sets_line_plot_draws_a_series_per_run_each_the_librarys_cut(
 ) -> None:
     # A set read as one run, or its runs' cuts swapped, overlays curves that are not theirs.
     point = bench.points()[0]
-    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:run/{point}", "overlay")
+    answer = bench.side._writes.act(
+        bench.context(), bench.root, f"analysis/data:run/{point}", "overlay"
+    )
     assert isinstance(answer, dict)
     entry = str(answer["select"]).rpartition(":")[2]
     runs = bench.project.results.runs_of(entry)
@@ -2169,9 +2193,9 @@ def test_ver114_k_a_sets_line_plot_draws_a_series_per_run_each_the_librarys_cut(
         bench.shown_run().resolve(),
         (bench.project.root / point).resolve(),
     ]
-    made = bench.side.act(bench.context(), bench.root, f"analysis/data:{entry}", "line")
+    made = bench.side._writes.act(bench.context(), bench.root, f"analysis/data:{entry}", "line")
     assert isinstance(made, dict)
-    plot = bench.side.line(bench.context(), str(made["select"]).rpartition("/")[2])
+    plot = bench.side._charts.line(bench.context(), str(made["select"]).rpartition("/")[2])
     assert isinstance(plot, dict)
     assert len(plot["series"]) == len(runs) == 2
     cut = next(c for c in bench.results().cuts if c.id == "axis")
@@ -2192,7 +2216,7 @@ def _measured(bench: Bench) -> tuple[Path, str]:
     path = bench.project.root.parent / "measured.csv"
     path.write_text(MEASURED_CSV, encoding="utf-8")
     group = next(g for g in bench.results().plot_groups if isinstance(g, GlobalGroup))
-    bench.side.set(
+    bench.side._writes.set(
         bench.context(),
         bench.root,
         f"analysis/groups:global/{group.id}",
@@ -2209,11 +2233,11 @@ def test_ver114_k_a_measured_files_markers_are_its_values_in_display_units_with_
     # A file read in its own units, or its error bars left in pA beside values in nA, draws
     # markers at the wrong height, or bars of the wrong length.
     path, group = _measured(bench)
-    bench.side.dataset(bench.context(), bench.root, group, path=str(path))
+    bench.side._writes.dataset(bench.context(), bench.root, group, path=str(path))
     held = next(g for g in bench.results().plot_groups if g.id == group)
     assert isinstance(held, GlobalGroup)
     measured = bench.project.results.dataset(held.data[-1])
-    plot = bench.side.global_(bench.context(), group)
+    plot = bench.side._charts.global_(bench.context(), group)
     assert isinstance(plot, dict)
     [series] = [s for s in plot["series"] if s["id"].startswith("dataset-")]
     factor = scenes.display_of("current_A", Look())[1]
@@ -2231,7 +2255,7 @@ def test_ver114_k_a_measured_file_sent_from_this_computer_is_copied_byte_for_byt
     # A file sent and read by its name alone would be looked for on the workbench's computer.
     _, group = _measured(bench)
     sent = MEASURED_CSV.encode()
-    bench.side.set(
+    bench.side._writes.set(
         bench.context(),
         bench.root,
         f"analysis/groups:global/{group}",
@@ -2243,7 +2267,7 @@ def test_ver114_k_a_measured_file_sent_from_this_computer_is_copied_byte_for_byt
     held = next(g for g in bench.results().plot_groups if g.id == group)
     assert isinstance(held, GlobalGroup) and held.data[-1] == node.id
     assert (bench.project.root / "inputs" / "measured-here.csv").read_bytes() == sent
-    plot = bench.side.global_(bench.context(), group)
+    plot = bench.side._charts.global_(bench.context(), group)
     assert isinstance(plot, dict)
     assert [s["errors"] for s in plot["series"] if s["id"].startswith("dataset-")] != [None]
 
@@ -2252,8 +2276,8 @@ def test_ver114_k_a_global_plots_note_holds_the_librarys_residuals(bench: Bench)
     # A note computed on the screen's own sampling, or left in SI under a unit of nA, states
     # residuals the library does not hold.
     path, group = _measured(bench)
-    bench.side.dataset(bench.context(), bench.root, group, path=str(path))
-    plot = bench.side.global_(bench.context(), group)
+    bench.side._writes.dataset(bench.context(), bench.root, group, path=str(path))
+    plot = bench.side._charts.global_(bench.context(), group)
     assert isinstance(plot, dict)
     [found] = bench.project.results.residuals(group)
     held = found.residuals
@@ -2272,16 +2296,16 @@ def test_ver114_k_a_groups_saved_data_is_the_librarys_export_and_its_figure_the_
 ) -> None:
     # A page's save drawn from the screen's own numbers, or a look set in the form the save
     # ignores, gives a file the library's export and the command line do not.
-    data = bench.side.export(bench.context(), "axial", "data")
+    data = bench.side._saving.export(bench.context(), "axial", "data")
     assert data.head["name"] == "axial.csv"
     expected = bench.project.results.export_data("axial", tmp_path / "axial.csv")
     assert np.asarray(data.arrays["file"]).tobytes() == expected.read_bytes()
     item = "analysis/groups:line/axial"
     for field, value in (("export.figure", "png"), ("export.width_mm", "175")):
-        bench.side.set(
+        bench.side._writes.set(
             bench.context(), bench.root, item, "analysis:group", field=field, value=value
         )
-    figure = bench.side.export(bench.context(), "axial", "figure")
+    figure = bench.side._saving.export(bench.context(), "axial", "figure")
     assert figure.head["name"] == "axial.png"
     held = np.asarray(figure.arrays["file"]).tobytes()
     assert held[:8] == b"\x89PNG\r\n\x1a\n"
@@ -2306,10 +2330,10 @@ def test_ver114_j_a_saved_map_and_its_script_follow_the_charge_colours_setting(
     for positive in ("blue", "red"):
         context = Context(project=bench.project, look=Look(positive=positive))  # type: ignore[arg-type]
         item = "analysis/groups:map/potential"
-        bench.side.set(
+        bench.side._writes.set(
             context, bench.root, item, "analysis:group", field="export.figure", value="png"
         )
-        figure = bench.side.export(context, "potential", "figure")
+        figure = bench.side._saving.export(context, "potential", "figure")
         saved[positive] = np.asarray(figure.arrays["file"]).tobytes()
         expected = bench.project.results.export_figure(
             "potential",
@@ -2317,7 +2341,7 @@ def test_ver114_j_a_saved_map_and_its_script_follow_the_charge_colours_setting(
             positive=positive,  # type: ignore[arg-type]
         )
         assert saved[positive] == expected.read_bytes()
-        script = bench.side.python(context, "potential")
+        script = bench.side._saving.python(context, "potential")
         assert isinstance(script, dict) and f"POSITIVE = '{positive}'" in script["script"]
     assert saved["blue"] != saved["red"]
 
@@ -2327,11 +2351,11 @@ def test_ver115_n_a_revolutions_group_gives_no_script_and_no_notebook(bench: Ben
     _turned(bench, "potential")
     context = bench.context()
     with pytest.raises(InvalidValueError, match="3D revolution"):
-        bench.side.python(context, "turned-map")
+        bench.side._saving.python(context, "turned-map")
     with pytest.raises(InvalidValueError, match="3D revolution"):
         bench.side.notebook(context, bench.root, "turned-map")
     assert not (bench.project.root / "notebooks").exists()
-    flat = bench.side.python(context, "potential")
+    flat = bench.side._saving.python(context, "potential")
     assert isinstance(flat, dict) and flat["script"]
 
 
@@ -2354,7 +2378,7 @@ def test_ver125_g_a_concentrations_floor_typed_under_si_is_held_as_typed(bench: 
     for units, typed, unit in (("si", "20", "mol m\u207b\u00b3"), ("natural", "0.02", "M")):
         context = replace(bench.context(), look=Look(units=units))  # type: ignore[arg-type]
         item = "analysis/groups:map/tube-bias"
-        bench.side.set(
+        bench.side._writes.set(
             context, bench.root, item, "analysis:group", field="relative_floor", value=typed
         )
         held = next(g for g in bench.results().plot_groups if g.id == "tube-bias")
@@ -2519,7 +2543,7 @@ def test_ver126_g_the_tree_lists_a_deleted_studys_runs_under_it(
     after = of(data(), f"Study {study}, deleted")
     assert [node["label"] for node in after["nodes"]] == [n["label"] for n in before["nodes"]]
     # An entry that names one of the runs reads it still, and is no problem.
-    side.show(copy.context(), copy.root, run=_first(copy.project, study))
+    side._writes.show(copy.context(), copy.root, run=_first(copy.project, study))
     assert copy.project.results.problems() == ()
 
     run = _first(copy.project, study)
@@ -2529,7 +2553,7 @@ def test_ver126_g_the_tree_lists_a_deleted_studys_runs_under_it(
     [opens] = [each for each in actions if each["id"] == "runs"]
     assert opens["held"] == f"The study {study} is deleted."
     with pytest.raises(InvalidValueError, match=f"^The study {study} is deleted"):
-        side.act(copy.context(), copy.root, f"analysis/data:run/{run}", "runs")
+        side._writes.act(copy.context(), copy.root, f"analysis/data:run/{run}", "runs")
 
     usage = frame.store(copy.context())
     assert isinstance(usage, dict)

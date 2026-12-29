@@ -2,20 +2,15 @@
 
 from __future__ import annotations
 
+from nanopnp.gui.workbench.suites.analysis.saving import NOTEBOOK_TOPIC
 from nanopnp.gui.workbench.suites.analysis.segments import (
     ARROW_HEAD,
     arrow_segments,
     streamline_segments,
 )
 from nanopnp.gui.workbench.suites.analysis.segments import _arrow_top as _arrow_top
-from nanopnp.gui.workbench.suites.analysis.side import (
-    MAP_TOPICS,
-    NOTEBOOK_TOPIC,
-    SCENE_TOPICS,
-    SCRUB_TOPIC,
-    TOPIC,
-    AnalysisSide,
-)
+from nanopnp.gui.workbench.suites.analysis.side import AnalysisSide
+from nanopnp.gui.workbench.suites.analysis.tree import MAP_TOPICS, SCENE_TOPICS, SCRUB_TOPIC, TOPIC
 from nanopnp.gui.workbench.suites.analysis.words import NAME, TOOLS, node_id
 from nanopnp.gui.workbench.suites.analysis.words import _along as _along
 from nanopnp.gui.workbench.suites.analysis.words import _both as _both
