@@ -83,7 +83,7 @@ def _charge_form(model: MesoModel, layer: str) -> dict[str, object]:
     side = MesoSide(Opened(Workbench("dielectric", project=model.project)))
     context = Context(project=model.project)
     item = f"continuum/{model.name}"
-    side.held(side.model(context, item)).layer = layer  # type: ignore[assignment]
+    side._read.held(side.model(context, item)).layer = layer  # type: ignore[assignment]
     form = side.pane(context, item, "meso:charge")
     assert isinstance(form, dict)
     (view,) = (section for section in form["sections"] if section.get("title") == "View")
@@ -354,7 +354,7 @@ def _side(model: MesoModel) -> tuple[MesoSide, Context, str]:
     side = MesoSide(Opened(Workbench("charged", project=model.project)))
     context = Context(project=model.project)
     item = f"continuum/{model.name}"
-    side.shown(context, str(model.project.root), item, "meso:charge")
+    side._writes.shown(context, str(model.project.root), item, "meso:charge")
     return side, context, item
 
 
@@ -372,8 +372,8 @@ def test_ver117_j_a_drawing_killed_after_a_step_is_said_stopped_and_not_restarte
     process = _killed_after_a_step(walked.directory)
     meso._RENDERS[walked.directory, "charge"] = process
     try:
-        side._poll_render(str(model.project.root), model.name, "charge")
-        said = side.held(model).drawing
+        side._writes._poll_render(str(model.project.root), model.name, "charge")
+        said = side._read.held(model).drawing
         again = meso.start_render(model)
         assert (said, again) == (STOPPED, process)
     finally:
@@ -403,7 +403,7 @@ def test_ver117_j_cancel_drawing_ends_the_process_and_returns_to_the_lattice(cha
         process = meso.render_of(model)
         assert process is not None
         side.set(context, str(model.project.root), item, "meso:charge", action="cancel-drawing")
-        assert (process.running, meso.render_of(model), side.held(model).layer) == (
+        assert (process.running, meso.render_of(model), side._read.held(model).layer) == (
             False,
             None,
             "lattice",
