@@ -20,8 +20,8 @@ may miss its mark, which holds the release and comes to you. A measured current 
 called validated and holds nothing. The paper's solves at 5 M may fail on a protein pore, as they did on another one.
 
 **Your call.** Will you merge this plan? *Recommendation:* yes, since each package comes back to you with its own plan.
-Which of two files has the voltage of PlyAB's E2 variant the right way round? They are mirror images of each other.
-*Recommendation:* look at the original recording, because the sign decides whether the comparison means anything.
+Which two salts did PlyAB's measurement near zero voltage use, and on which side was each? *Recommendation:* tell us
+before the fifth package, or that measurement is left out.
 
 ## Context
 
@@ -62,7 +62,9 @@ Read in PlyAB's files the same day (RUL-P12.1-4), all in NaCl at 25 °C: measure
 and of R at 0.3 M, each from −200 to +200 mV in steps of 10 mV, those at 0.3 M without a standard deviation; a current
 near zero bias for each variant between unequal reservoirs; the atoms with their charges of both variants; the reference
 model's own outline of the E variant, and its currents and flows from 150 mM up. The two files that hold E2's currents at
-1 M are mirrored: at −200 mV one gives −2,886 pA and the other −3,112 pA, and at +200 mV the reverse. R's agree.
+1 M are mirrored, and R's agree. The one beside the simulation, `plyab_exp_current.csv`, has the right sign (the author,
+29 December 2026): −3,112 pA at −200 mV. The simulated currents agree with it, larger at negative voltage for E2 and at
+positive for R.
 
 Risks: RSK-09 is measured by WP12.03 and RSK-22 lessened; the phase opens none.
 
@@ -165,7 +167,7 @@ shows FR-49's class once WP12.06 has merged. Where both phases change a file, th
   and, for R, at 0.3 M, on §7.5's marks, reported and gating nothing; where no standard deviation is given, 5 % alone.
   The current near zero bias between unequal reservoirs, once the author names the two salts (FR-48). What the files answer
   of OPN-03, handed to Phase 11.
-- **It waits** for the author's word on the sign of E2's voltage. Until then R alone is compared.
+- **E2's currents** are read from `plyab_exp_current.csv`, whose sign the author confirmed; the mirrored file is not used.
 - **Proposed test:** none beyond the comparison; a fault found in a stage gets its own test there.
 
 ### WP12.06 — The class of each run (FR-49; RUL-P12.1-6, RUL-P12.1-7)
@@ -201,9 +203,10 @@ shows FR-49's class once WP12.06 has merged. Where both phases change a file, th
 | 5 | How the parts of a mark are added; which points are solved; how a range is drawn around a miss; which points run nightly | WP12.03's plan, before any run |
 | 6 | Whether a solve that stays refused at 5 M narrows FR-17 or changes PHY-06's gate | The author, at WP12.04 |
 | 7 | Which of the outline's settings name a reference case | The author, at WP12.04's plan |
-| 8 | Which file has E2's voltage the right way round, and the two salts of the measurement near zero bias | The author, before WP12.05 |
-| 9 | Whether PlyAB becomes a checked pore, for which salts, and whether one variant can stand for the other | The author, at WP12.05's result |
-| 10 | The class at another temperature, and of a pore narrower than ClyA-AS's 3.3 nm | WP12.06's plan, which asks the author |
+| 8 | The sign of E2's voltage | **Settled by the author, 29 December 2026:** as in the simulation and the file beside it |
+| 9 | The two salts of the measurement near zero bias, and the side of each | The author, before WP12.05 |
+| 10 | Whether PlyAB becomes a checked pore, for which salts, and whether one variant can stand for the other | The author, at WP12.05's result |
+| 11 | The class at another temperature, and of a pore narrower than ClyA-AS's 3.3 nm | WP12.06's plan, which asks the author |
 
 ## What the author supplies
 
@@ -212,7 +215,7 @@ shows FR-49's class once WP12.06 has merged. Where both phases change a file, th
 | The paper's data, the measured currents, the frames and the model report | WP12.02 | Supplied, 29 December 2026 (RUL-P12.1-1) |
 | One session on the computer that holds the frames, because they are too large to pass through the connection to the author's cloud folder | WP12.02 | The package commits the tables, and the charge file waits; with it WP12.03 |
 | PlyAB's files | WP12.05 | Supplied, 29 December 2026, but for the large files' stored copies, which were still uploading (RUL-P12.1-4) |
-| The sign of E2's voltage, and the two salts of the measurement near zero bias | WP12.05 | R alone is compared, and the second measurement is left out |
+| The two salts of PlyAB's measurement near zero bias, and the side of each | WP12.05 | That measurement is left out |
 | Rulings on a re-pin, the continuity row, the refused solves and the identity's settings | WP12.01, WP12.02, WP12.04 | The package waits |
 | A verdict on the digest of the screens that show the class, and of the spline's control | WP12.04, WP12.06 | The package waits |
 | Accounts on PyPI and on the archive that gives the DOI, linked to the repository, and the authors and licence of the record | WP12.07 | The release is tagged without them, and QR-15 stays open |
@@ -256,8 +259,9 @@ uv run just docs
    planted error of twice the current's mark.
 9. **ClyA-AS is solved on the program's own outline,** and each refused corner converges on a resolving mesh or has the
    author's ruling.
-10. **PlyAB is compared** at every measured current of R, and of E2 once its sign is known. No prediction: nothing like it
-    was solved here.
+10. **PlyAB is compared** at every measured current of R, and of E2 at 1 M. Predicted from the reference model's
+    own currents, read after the marks were ruled: at 24 sampled points, every 50 mV, it lies within the marks at 21 and
+    misses three at +150 and +200 mV, by 5.3 to 6.2 %.
 11. **Every new run carries its class and reason,** by WP12.06's tests.
 12. **The first tutorial runs from the committed files** (VER-46), and the trial package installs on the three platforms.
 13. **Each review item the phase owns is `fixed` or ruled; each open decision is resolved or carried;** and **each package
