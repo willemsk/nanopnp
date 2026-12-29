@@ -330,7 +330,7 @@ def _stand_in(
         pqr.write_text("\n".join(edit(lines)) + "\n", encoding="ascii")
         return {"pka": [], "missing": [], "warnings": {}, **record}
 
-    monkeypatch.setattr("nanopnp.charge.protonation.run_pdb2pqr", fake)
+    monkeypatch.setattr("nanopnp.charge.protonation.stage.run_pdb2pqr", fake)
 
 
 def _two_frames(fragment_2wcd: Fragment) -> AlignedEnsemble:
@@ -531,7 +531,7 @@ def test_ver57_one_changed_frame_of_two_reprotonates_one(
         calls.append(pdb)
         return real(pdb, pqr, settings, pins)
 
-    monkeypatch.setattr("nanopnp.charge.protonation.run_pdb2pqr", counted)
+    monkeypatch.setattr("nanopnp.charge.protonation.stage.run_pdb2pqr", counted)
     store = Store(tmp_path / "store")
     ensemble = _two_frames(fragment_2wcd)
     _, first = _run(tmp_path / "first", ensemble, store=store)
@@ -560,13 +560,14 @@ def test_ver57_a_cached_frame_records_the_versions_that_wrote_it(
         calls.append(pdb)
         return real(pdb, pqr, settings, pins)
 
-    monkeypatch.setattr("nanopnp.charge.protonation.run_pdb2pqr", counted)
+    monkeypatch.setattr("nanopnp.charge.protonation.stage.run_pdb2pqr", counted)
     store = Store(tmp_path / "store")
     ensemble = fragment_2wcd(*FRAGMENT)
     _, first = _run(tmp_path / "first", ensemble, store=store)
     assert len(calls) == 1
     monkeypatch.setattr(
-        "nanopnp.charge.protonation._versions", lambda: {"pdb2pqr": "9.9.9", "propka": "9.9.9"}
+        "nanopnp.charge.protonation.stage._versions",
+        lambda: {"pdb2pqr": "9.9.9", "propka": "9.9.9"},
     )
     _, summary = _run(tmp_path / "second", ensemble, store=store)
     assert len(calls) == 1
@@ -724,9 +725,9 @@ def test_fr38_a_pin_that_takes_no_effect_is_refused(
 ) -> None:
     import contextlib
 
-    from nanopnp.charge import protonation
+    from nanopnp.charge.protonation import driver
 
-    monkeypatch.setattr(protonation, "_pinned", lambda pins: contextlib.nullcontext())
+    monkeypatch.setattr(driver, "_pinned", lambda pins: contextlib.nullcontext())
     with pytest.raises(ProtonationError, match=r"frame 0.*ASP 21.*chain 'A'|chain 'A'.*ASP 21"):
         _run(
             tmp_path,

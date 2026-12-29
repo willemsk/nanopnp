@@ -126,9 +126,9 @@ BUILTIN_RAISES: dict[str, str] = {
     "physics/single_field.py:_refuse_concentrations: TypeError": _CALL_PROTOCOL,
     "charge/dielectric.py:chi: NotImplementedError": _ABSTRACT_METHOD,
     "charge/dielectric.py:chi_gradient: NotImplementedError": _ABSTRACT_METHOD,
-    "charge/protonation.py:_instance_annotations: AttributeError": "a replacement __getattr__ "
-    "of PROPKA's Parameters refuses an unknown attribute with AttributeError, which Python's "
-    "attribute protocol (hasattr, getattr's default) reads by its class",
+    "charge/protonation/driver.py:_instance_annotations: AttributeError": "a replacement "
+    "__getattr__ of PROPKA's Parameters refuses an unknown attribute with AttributeError, which "
+    "Python's attribute protocol (hasattr, getattr's default) reads by its class",
     "post/forces.py:_density: RuntimeError": "a term was registered with no force density and "
     "the assembler asked it for one, a programmer's broken wiring that no case or caller "
     "value reaches",

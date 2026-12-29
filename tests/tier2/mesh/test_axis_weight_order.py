@@ -68,7 +68,8 @@ STAGE_MODULES = (
     "nanopnp.solve.state",
     "nanopnp.solve.continuation",
     "nanopnp.post.stage",
-    "nanopnp.charge.stage",
+    "nanopnp.charge.stage.resolved",
+    "nanopnp.charge.stage.stage",
 )
 
 
