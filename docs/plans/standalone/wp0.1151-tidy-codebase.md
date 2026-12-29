@@ -1,6 +1,6 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: being built, part 1 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
+**Status: being built, parts 1 and 2 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
 `/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
 against the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it;
 a fresh helper on the same model applied [the review's findings](../../code_reviews/wp0.1151.md). It inherits WP38's split
@@ -368,8 +368,8 @@ order, less any that another part names.
 
 | Module | Parts |
 |---|---|
-| `io/case.py` | **build** `UnsupportedCaseSection, _Strict..Charge`; **solve** `Species..Models`; **document** `CaseValidationError, CaseDocument.._frozen` |
-| `io/models.py` | **exposed** `owner_of.._holder, _child`; **layers** `leaves.._put`; **records** `ModelRecord, VariableRecord, _expanded.._variant_of` |
+| `io/case.py` | **build** `UnsupportedCaseSection, _Strict..Charge`; **solve** `Species..Models`; **document** `CaseValidationError..refuse_earlier, CaseDocument.._frozen` |
+| `io/models.py` | **exposed** `owner_of.._holder, _child`; **layers** `leaves.._put`; **records** `refuse_earlier_model, ModelRecord, VariableRecord, _expanded.._variant_of` |
 | `pipeline/run.py` | **result** `MissingUpstreamError..RunResult, offered, _solve_inputs`; **reopen** `RecordedRun..open_run`; **walk** `write_fields.._given, selected_stages.._manifest, _short_of_stage_7.._charge_reason, stored_upstream.._run_key`; **record** `run_document, export_run` |
 | `pipeline/checks.py` | **options** `registry_options..check_species`; **switches** `_switch_values.._check_switch_partners`; **rest** `_check_driver..check_operating_point`; **blocks** `require_runnable.._check_generation` |
 | `sweep/plan.py` | **checks** `SweepPlanError, Point, _digest_at.._check_ladders`; **plan** `SweepPlan, Outline..plan_from_document` |
@@ -481,8 +481,8 @@ Part 2, the old formats:
   > workbench would refuse later, so the refusal names those too. `io/earlier.py` holds its words. A copy that a killed program
   > left in `inputs/` under a name without a token is no longer cleared. No recorded answer changed, for none holds the project
   > file's identifier. `api/project/runs.py` is now 1,225 lines long and `results.py` 1,044.
-- [ ] 10. `docs/guide/{case-files,python,sweeps,running}.md` and `docs/guide/workbench/library.md`: what is refused and what to do, for a case, a model, a project, the reader's own library and a finished run, and `adopt-runs` gone (D5). Done when `uv run just docs` passes and the code and review say so. **Executor:** main
-- [ ] 11. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
+- [x] 10. `docs/guide/{case-files,python,sweeps,running}.md` and `docs/guide/workbench/library.md`: what is refused and what to do, for a case, a model, a project, the reader's own library and a finished run, and `adopt-runs` gone (D5). Done when `uv run just docs` passes and the code and review say so. **Executor:** main
+- [x] 11. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 3, the development tools:
 

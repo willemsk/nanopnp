@@ -191,19 +191,6 @@ file's `workers`:
 - **Varying solve times:** The estimate can be well off where solve times differ much across the
   sweep. Re-plan after a wave or two for a sharper one; completed points are excluded.
 
-??? note "Adopting parallel-sweep runs from earlier versions"
-    Earlier versions of `nanopnp` wrote parallel project sweep runs (`--workers > 1`) into
-    `store/runs` instead of the project's `runs/` folder, leaving them unlisted and unexported.
-    Opening such a project displays a prompt; move them cleanly with:
-
-    ```console
-    $ nanopnp project adopt-runs <project-folder>
-    ```
-
-    This moves the runs into `runs/` and updates references in sweeps and `results.yaml` without
-    overwriting existing project runs. Any runs whose artefacts were already pruned from the store
-    are listed so you can re-run the sweep to rebuild them.
-
 ## Running a sweep on an HPC cluster
 
 `nanopnp` requires no scheduler Python library—one command generates ready-to-submit scripts from
