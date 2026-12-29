@@ -74,6 +74,7 @@ export async function readMarks(on: MapState): Promise<void> {
     // A write heard before its topics were listened on may be newer than the marks read.
     if (fresh && on.workbench.server.heard() !== heard) void readMarks(on);
   } catch (error) {
-    if (!on.disposed) on.line.set(`The marks were refused: ${reasonOf(error)}`);
+    if (on.disposed || asked !== on.marksAsked) return;
+    on.line.set(`The marks were refused: ${reasonOf(error)}`);
   }
 }

@@ -1526,6 +1526,36 @@ test("test_ver103_r_a_ruler_set_by_keys_alone_shows_the_servers_texts_for_the_en
 
 // -- (s), VER-117 (k): the modes and the strip ----------------------------------------------------------------------
 
+test("test_ver103_e_a_read_of_the_marks_refused_after_a_newer_one_is_answered_says_nothing", async () => {
+  const view = await outline();
+  await settled(view);
+  const found = answers["gallery/marks"];
+  const refusals: ((reason: Error) => void)[] = [];
+  const refusedLater = () => new Promise<never>((_, refuse) => refusals.push(refuse));
+
+  // The older of two reads is refused once the newer has been answered and drawn.
+  answers["gallery/marks"] = refusedLater;
+  view.changed(TOPIC);
+  await eventually(() => refusals.length).toBe(1);
+  const moved = structuredClone(found) as Marks;
+  const points = moved.vertices?.points as Point[];
+  points[0] = [round(points[0][0] + HUNDREDTH), points[0][1]];
+  answers["gallery/marks"] = moved;
+  view.changed(TOPIC);
+  await eventually(() => probe(view).vertices?.[0]).toEqual(points[0]);
+  const said = probe(view).readout;
+  refusals[0](new Error("an older reason"));
+  await frames(2);
+  expect(probe(view).readout).toBe(said);
+
+  // The newest read's refusal is said.
+  answers["gallery/marks"] = refusedLater;
+  view.changed(TOPIC);
+  await eventually(() => refusals.length).toBe(2);
+  refusals[1](new Error("a newer reason"));
+  await eventually(() => probe(view).readout).toContain("The marks were refused: a newer reason");
+});
+
 test("test_ver103_s_a_click_on_empty_canvas_lets_a_chosen_vertex_go_and_moves_nothing", async () => {
   const view = await outline();
   await chooseFirst(view);
