@@ -102,7 +102,7 @@ NOTE (IF-02, a project; from v0.11; RUL-P15.1-1): the commands on a project fold
 console call (IF-01; QR-13), so a change made by one is checked, refused and written as theirs is. Changing a value
 writes the model's or the study's file, which is where the value lives, so the configuration NOTE above is not
 breached. The time limit of a study's run selects how long the command may work and changes no number: a run that
-reaches it is cancelled, writes no run directory and exits `130`.
+reaches it is cancelled, writes no run directory and exits `130`; a study with a sweep keeps the points that finished.
 
 NOTE (IF-02, generators): an idealised pore is geometry a case declares
 (`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the
@@ -348,7 +348,8 @@ answer that the user gives to a question naming the study, what the run would bu
 estimate exists. It is given in the assistant's own program where that program can show a server's question, or by
 *Approve* in a workbench that has the project open. Where neither can ask, the server SHALL start nothing and SHALL
 give the command that runs the study. A yes that the assistant reports SHALL start nothing. The budget is a time and a
-number of solves, whichever is reached first, and until the user has set both no solve starts. The time of solves that
+number of solves, whichever is reached first, and until the user has set both no solve starts. No action offered to an
+assistant sets or raises either. The time of solves that
 run at once is added up. A sweep, and the ladder of FR-46, asks once and counts each of its points. A solve that
 reaches the time SHALL be stopped, and a request beyond the number SHALL be refused before it starts. These rules bind
 the server and the assistant of FR-57. They cannot bind a command typed in a terminal: the skill tells an assistant to
@@ -368,7 +369,8 @@ assistant for each project apart. Before that, nothing is sent. The setting show
 a changed address asks again. A list shows all that was sent. A structure file, a whole field and a folder's path SHALL
 NOT be sent. The workbench's server reaches the endpoint and the page never does (ADR-004), in one of two formats, the
 chat format of OpenAI and the message format of Anthropic, both written by the project. A key is held in the server's
-memory or read from an environment variable. It SHALL be written to no file, log, export or answer to the page.
+memory or read from an environment variable. It SHALL be written to no file, log, export or answer to the page, and SHALL
+NOT be passed to a process that the server starts.
 
 NOTE (FR-57, numbers and solves; RUL-P15.1-6, RUL-P15.1-9): a number read from a stored run, or from the project's
 settings, is written by the workbench as the library gives it and linked to where it was read. Any other number in the

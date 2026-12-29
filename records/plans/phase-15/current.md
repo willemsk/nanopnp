@@ -23,7 +23,7 @@ before the release.
 - **Phase 15** ([the plan](phase-15-the-agent-interface.md);
   [RUL-P15.1-1 to RUL-P15.1-12](../../../specification/history/phase-15.1-the-agent-interface-planned.md)), `v0.11`.
 - **Merged:** none.
-- **Next:** `/np-plan phase 15 review` on the plan's pull request; then, once the author has merged it, `/np-plan wp 15.01`.
+- **Next:** once the author has merged the plan's pull request, `/np-plan wp 15.01`.
 - **From another stream:** nothing is waited for. The class of a run (FR-49) is Phase 12's, and the trust summary shows
   it once it exists.
 - **Waiting on the author:** later, verdicts at two design rounds (WP15.03, WP15.04), and a model service with its key
