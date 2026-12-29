@@ -32,6 +32,17 @@ NOTE (IF-05, QR-09): the 3.12 floor takes GridDataFormats 1.2 or later everywher
 has an MRC writer, so IF-05 is met unconditionally and VER-29 asserts the CCP4 round trip without a
 refusal branch.
 
+NOTE (IF-05, reading CCP4 and MRC; RUL-0.1151-13): GridDataFormats writes these maps and gemmi reads
+them, because mrcfile, through which GridDataFormats reads, sets an array's `dtype`, which NumPy
+deprecates. The values SHALL be ordered `[x, y, z]` whatever axes the file gives its columns, rows and
+sections, and the origin is the header's ORIGIN plus NSTART times the voxel size, both bit for bit
+what GridDataFormats returns. A file of data mode 0, 1, 2, 6 or 12 is read in either byte order. A
+file that gemmi 0.7.5 misreads without an error has its values read from its data block instead: a
+big-endian file of mode 0, 1, 6 or 12, and one whose extended header is no multiple of four bytes long.
+Every other file SHALL be refused, saying why: complex numbers, a stack of images or volumes, a cell
+that is not orthorhombic, axes that are not 1, 2 and 3 in some order, an incomplete file, and a
+compressed file whose name does not end in `.gz`.
+
 NOTE (IF-05, length units): the length unit at the
 interchange boundary follows the reader each file is written for. The stage-2 density map is a
 3D map for a molecular viewer, so its OpenDX and CCP4/MRC files carry origin and spacing in

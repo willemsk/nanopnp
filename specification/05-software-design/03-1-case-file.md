@@ -629,7 +629,7 @@ pydantic-validated header document, `schema: nanopnp/field/v0.5`, which carries 
 units, the grid descriptor (origin, spacing, shape), the axis cutoff of PHY-18 (default 0.01 nm),
 the declared `Q_net` where the producer knows one, the provenance of the file, and the data file it
 refers to. `format: field1` names that document; the *data* format is read from it, `.npz` on the
-default path, OpenDX or CCP4 through GridDataFormats, which SHALL remain optional, and
+default path, OpenDX or CCP4 through GridDataFormats and gemmi, which SHALL remain optional, and
 `comsolgrid` — the reference model's own `%Grid`/`%Data` interpolation table, in metres, **read
 only**, since it is an input to the reference rather than an output of ours and writing it would
 invite a round trip that is not one. A grid axis SHALL be uniform to round-off or the file SHALL

@@ -126,6 +126,7 @@ def test_ver46_06_the_aligned_export_passes_stage_1_under_axis_z(
     assert "export   aligned.dcd" in exported.stdout
 
 
+@pytest.mark.filterwarnings("ignore:Setting the dtype on a NumPy array:DeprecationWarning")
 def test_ver46_06_the_exported_map_overlays_the_aligned_structure(
     ran: tuple[Path, list[CommandResult], list[CommandResult]],
 ) -> None:

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from nanopnp.core.errors import worded
 from nanopnp.core.hashing import Canonicalisable, content_hash
-from nanopnp.density.grid import ANGSTROM_PER_NM, GridFormatError, _grid_data_module
+from nanopnp.density.grid import ANGSTROM_PER_NM, GridFormatError, _grid_data_module, _read_ccp4
 from nanopnp.density.union import DensityGrid
 from nanopnp.io.artefact import DENSITY_SCHEMA
 
@@ -108,19 +108,20 @@ class DensityMap:
     def _read_interchange(cls, path: Path) -> DensityMap:
         import numpy as np
 
-        module = _grid_data_module()
-        # gridData guesses the reader from the extension and has none for .map.
-        data = module.Grid(  # type: ignore[attr-defined]
-            str(path), file_format=_INTERCHANGE[path.suffix.lower()]
-        )
-        array = np.asarray(data.grid)
+        if path.suffix.lower() == ".dx":
+            module = _grid_data_module()
+            data = module.Grid(str(path), file_format="DX")  # type: ignore[attr-defined]
+            array = np.asarray(data.grid)
+            origin_angstrom = np.asarray(data.origin, dtype=np.float64)
+            delta_angstrom = np.asarray(data.delta, dtype=np.float64).reshape(-1)[:3]
+        else:
+            array, origin_angstrom, delta_angstrom = _read_ccp4(path)
         if array.ndim != 3:
             raise GridFormatError(
                 f"{path.name!r} holds an array of the shape {tuple(array.shape)}. A density map "
                 "is three-dimensional."
             )
-        origin = np.asarray(data.origin, dtype=np.float64) / ANGSTROM_PER_NM
-        delta = np.asarray(data.delta, dtype=np.float64).reshape(-1)[:3] / ANGSTROM_PER_NM
+        origin, delta = origin_angstrom / ANGSTROM_PER_NM, delta_angstrom / ANGSTROM_PER_NM
         # MRC's float32 returns 0.5 Å as 0.500000007; seven figures reads it as the double 0.05 nm.
         h = float(f"{float(delta[0]):.7g}")
         low, high = GRID_SPACING_RANGE_NM
@@ -150,7 +151,7 @@ class DensityMap:
                 "multiples of it."
             )
         grid = DensityGrid(spacing_nm=h, half_width=half_width, z_first=int(nodes[2]), nz=nz)
-        # gridData indexes [x, y, z]; this container indexes [z, y, x].
+        # The file's array is indexed [x, y, z]; this container indexes [z, y, x].
         values = np.transpose(array, (2, 1, 0)).astype(np.float32)
         return cls(values=values, grid=grid, header={"file": path.name})
 
