@@ -1,28 +1,23 @@
 # WP0.1151 hand-off
 
-- **Step:** Implement, part 10 of 10, the top part, on `claude/serene-volta-6tp9jg-part10`, whose base is
-  `claude/serene-volta-6tp9jg-part9` (#1162). Item 53 is built. Item 54 is with a Sonnet worker. Items 55 to 58 follow, serially.
-- **Done:** `fix: read CCP4 and MRC maps with gemmi (WP0.1151 item 53)`.
-- **Measured:** Item 53's reader gives the values, origin and spacing of gridData bit for bit on 180 files. Its named tests passed,
-  and so did the walk `tests/tier2/examples/test_examples_06_pdb_to_mesh.py --nightly` (7 tests, 86 s).
+- **Step:** Implement is done. Part 10 of 10, the top part, is built on `claude/serene-volta-6tp9jg-part10`, whose base is
+  `claude/serene-volta-6tp9jg-part9` (#1162). Items 53 to 59 are ticked, and the plan is `delivered`.
+- **Done:** One commit for each item since item 53: 54 (the tick), 59, 56, 55, 57 and 58, in that order.
+- **Measured:**
+  - Item 57: `tests/tier1/gui` 1,080 passed; `web/tests/` 552 passed and 2 failed as they are marked to; 50 tests in a browser
+    passed (`tests/gui/suites`, `tests/gui/views` and four files of `tests/gui/frame`). Renders of Analysis, Study and Meso gave no
+    page error, and no name or box is cut in 316 checks.
+  - Item 56: 20 runs of the file, 13 tests each, all passed, five of them beside a load on every processor.
+  - Item 55: the command's and the library's tests, 110 in five files, passed. Item 59: 117 component tests passed.
+  - `uv run just docs` passed.
 - **Decided:** By the session, none of it a ruling of the author's:
-  - gemmi also misreads, without an error, a file whose extended header is no multiple of four bytes long, which the plan did not
-    know. Its values are read with NumPy, as those of the big-endian files are.
-  - Item 53's Outcome lists the six kinds of file that opened and are now refused in words. The pull request must list them too.
-- **For item 54's tick:** the worker commits `kit.cjs`, `render.md` and REV-0.1151-3. The next helper runs
-  `node --check .claude/scripts/gui/kit.cjs`, reads the marks that the worker compared, sets RUL-0.1151-11 in
-  `specification/history/wp0.1151-tidy-codebase.holds.yaml` to `'the plan''s D12'`, takes "Open: WP0.1151" from the ruling's row, and
-  ticks the item.
-- **For item 58,** the rule on splitting a TypeScript module, beside the steps of *How each TypeScript split is made*:
-  - A statement that runs as its module loads, such as `store.subscribe(…)` or `window.addEventListener(…)`, must keep its place
-    in the order in which modules load. Moving it to a part that another module imports earlier makes it run earlier.
-    `same_tree.mjs` does not compare that order, and neither do the compiler and Knip, so list the modules in the order that
-    `web/src/main.tsx` loads them, before and after the split. The case met: `places.ts` imports `selecting.ts` and subscribes to
-    the store, so a subscription moved from `commands.ts` to `selecting.ts` would have run before that of `places.ts`.
-  - A variable that the remaining function sets stays with that function, because no module can set a variable that it imports.
-- **For item 58,** the changelog: `changelog.d/wp0.1151.md` still says that a list names "the older files" over the limit. It now
-  names three development tools alone. It also needs item 53: maps read with gemmi, the files now refused, and a field in a `.map` file.
-- **For item 58,** the hand-back: write `np-pr-title`, `np-pr.md` and `np-pr-base` (`claude/serene-volta-6tp9jg-part9`).
-- **Open:** Nothing blocks.
-- **Next:** Check item 54 as above and tick it. Then build item 55, `nanopnp model updates`: read `_model_updates` and `_model_list` in
-  `src/nanopnp/cli/models.py` and `_listed` in `src/nanopnp/api/project/library.py`, which passes over any refusal of a model's source.
+  - Item 57: an integer, a limit, a published parameter and a round tick are written without added zeros, and a value that a run
+    recorded keeps them, even one the user once typed. Code that formats a number by itself with Python's `:g` is unchanged.
+  - Item 57: the answers were recorded again, and a script then kept only the changes in zeros and the glossary's entry. Six
+    strings whose last digits differed from run to run have the zero written after the old digits.
+  - Item 56: REV-0.1151-6 explained the failure wrongly. Its **Fixed** paragraph and the plan's Outcome give the cause found.
+  - Item 55: a source model that is refused itself, and a refused model of the project, are named too.
+- **Open:** REV-0.1151-2 alone, which the package for the screen items takes. Nothing blocks.
+- **Next:** The main session lands the branch, opens the pull request from `np-pr-title`, `np-pr.md` and `np-pr-base`, and runs
+  `/np-ship` on it. Read closely in the review: `src/nanopnp/density/grid.py:_read_ccp4`, and which callers of `Look.text` and
+  `Look.words` pass `exact`.
