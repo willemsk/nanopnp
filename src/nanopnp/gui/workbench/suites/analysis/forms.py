@@ -106,6 +106,7 @@ class _AnalysisForms:
         self._read = read
 
     def pane(self, context: Context, item: str, tool: str) -> object:
+        """Return the form of ``tool`` for the node ``item``."""
         project = self._read.project(context)
         noun = _noun(tool)
         branch, key = _parts(item)

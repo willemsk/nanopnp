@@ -145,11 +145,13 @@ class _StudyShown:
         self._read = read
 
     def tools(self, context: Context) -> object:
+        """Return Study's tools in their order, each with its title, case paths and topics."""
         # Sweep's form says how many points run at once, which is a setting.
         of_sweep = {"sweep": (PLAN_TOPIC, "frame:settings")}
         return tool_entries(NAME, _suite_tools(), LIST_TOPICS, of_sweep)
 
     def pane(self, context: Context, item: str, tool: str) -> object:
+        """Return the form of ``tool`` for the study ``item``."""
         found = _tool(tool)
         model = self._read.model(context, item)
         with model.keyed_once():
@@ -157,6 +159,7 @@ class _StudyShown:
         return ServedForm(sections=sections).shown_in(context.look).model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
+        """Return each tool's state for ``item``, or with no item each study's, by item."""
         return item_states(context, NAME, item, lambda each: self._states(context, each))
 
     def _states(self, context: Context, item: str) -> object:

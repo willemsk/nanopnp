@@ -159,6 +159,10 @@ def _classes(tree: ast.Module) -> list[ast.ClassDef]:
     return [node for node in tree.body if isinstance(node, ast.ClassDef)]
 
 
+def _methods(node: ast.ClassDef) -> set[str]:
+    return {method.name for method in node.body if isinstance(method, _FUNCTIONS)}
+
+
 def _names(node: ast.AST | None, classes: set[str]) -> bool:
     within = ast.walk(node) if node else ()
     return any(isinstance(n, ast.Name) and n.id in classes for n in within)
@@ -177,11 +181,12 @@ def part_attributes(
 
     An attribute that the old module already used is none, so that no change of it is passed over.
     """
-    before = {node.name for node in _classes(old)}
+    before = {node.name: _methods(node) for node in _classes(old)}
     present = [node for tree in trees for node in _classes(tree)]
-    parts = {node.name for node in present} - before
-    # A part also reaches the class that was cut up, which keeps its name and holds the state.
-    known = parts | {node.name for node in present if node.name in before and _names(node, parts)}
+    parts = {node.name for node in present} - before.keys()
+    # A part also reaches the class that was cut up, which keeps its name and holds the state. One
+    # that names a part and lost no method, as a form that takes a part, was only moved.
+    known = parts | {n.name for n in present if before.get(n.name, set()) - _methods(n)}
     found: set[str] = set()
     for owner in (node for node in present if node.name in known):
         inside = list(ast.walk(owner))

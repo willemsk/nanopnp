@@ -83,6 +83,7 @@ class _StudyWrites:
         action: str | None = None,
         file: object = None,
     ) -> object:
+        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of ``item``."""
         project = project_of(context, root)
         found = _tool(tool)
         model = self._read.model(context, item)

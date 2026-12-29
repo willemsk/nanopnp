@@ -56,6 +56,7 @@ class _AnalysisMaps:
         self._tree = tree
 
     def map(self, context: Context, group: str, **view: str) -> Arrays:
+        """Return a map group's scene: its quantity over its entry's run, with its layers."""
         project = self._read.project(context)
         found = self._read._group(project, context.look, group, MapGroup)
         with refused(project, context.look):
