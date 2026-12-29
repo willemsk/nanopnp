@@ -8,7 +8,7 @@ it reads or writes a model's file, so that Physics' side and Continuum's call th
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Container, Iterator, Sequence
+from collections.abc import Callable, Container, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, cast
@@ -18,8 +18,8 @@ from pydantic import ValidationError
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.core.paths import without_root
 from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, study_blocked, to_field, to_study
-from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED, tool_states
-from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, plain
+from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED, STAGE_TITLES, tool_states
+from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, plain, value_in
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.molecular import MolecularModel
@@ -36,6 +36,7 @@ from nanopnp.gui.workbench.forms import (
     FormSection,
     FormTable,
     TableRow,
+    ToolEntry,
     ToolState,
     record_section,
 )
@@ -48,6 +49,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.core.errors import Refusal
     from nanopnp.gui.web.builds import BuiltModel
+    from nanopnp.gui.web.checks import Said
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.web.study import StudyModel
     from nanopnp.gui.workbench.interface import Context, Look
@@ -64,11 +66,15 @@ __all__ = [
     "Exposing",
     "Fork",
     "Named",
+    "blocked_note",
     "default",
+    "end_build",
     "every_state",
     "exposed",
+    "field_refusal",
     "file_changed",
     "fork_of",
+    "item_states",
     "misread_field",
     "none_exposed",
     "number_typed",
@@ -79,6 +85,7 @@ __all__ = [
     "recorded",
     "refused",
     "shown_default",
+    "start_build",
     "states_of",
     "to_blocked",
     "to_box",
@@ -90,6 +97,7 @@ __all__ = [
     "to_structure",
     "to_study",
     "to_tool",
+    "tool_entries",
     "typed",
     "unloaded",
     "value_text",
@@ -480,6 +488,37 @@ def _numeric_path(path: str) -> bool:
     return True
 
 
+def tool_entries(
+    suite: str,
+    tools: Sequence[Tool],
+    topics: Sequence[str],
+    more: Mapping[str, Sequence[str]] | None = None,
+) -> list[dict[str, Any]]:
+    """Return a suite's tools in their order, each with its title, case paths and topics.
+
+    ``topics`` are every tool's, and ``more`` names those that one tool alone also listens to.
+    """
+    return [
+        ToolEntry(
+            id=f"{suite}:{tool.id}",
+            title=tool.title,
+            paths=[*tool.fields, *tool.parts, *tool.conditional],
+            topics=[*topics, *(more or {}).get(tool.id, ())],
+        ).model_dump(mode="json")
+        for tool in tools
+    ]
+
+
+def item_states(context: Context, kind: str, item: str, one: Callable[[str], object]) -> object:
+    """Return each tool's states for ``item`` as ``one`` reads them, none for another kind's item.
+
+    With no item, every item's of ``kind``, by item.
+    """
+    if not item:
+        return every_state(context, kind, one)
+    return one(item) if item.startswith(f"{kind}/") else {}
+
+
 def every_state(context: Context, kind: str, one: Callable[[str], object]) -> dict[str, object]:
     """Return each tool's states for every item of ``kind``, by item, as ``one`` reads an item's.
 
@@ -521,6 +560,73 @@ def recorded(model: BuiltModel, tool: str, look: Look) -> list[FormSection]:
     """Return the folded section *Record* of a tool whose stage is built, else none."""
     stages = model.stage_records(tool)
     return [record_section(stages, look)] if stages else []
+
+
+def start_build(
+    context: Context, model: BuiltModel, stage: str, held: str | None, topic: str
+) -> None:
+    """Queue the build of ``stage``, refused with ``held`` where that says why it cannot start."""
+    if held is not None:
+        raise InvalidValueError(held)
+    model.build(stage)
+    context.changed(topic)
+    context.changed("frame:queue")
+
+
+def end_build(context: Context, model: BuiltModel, verb: str, topic: str) -> None:
+    """Cancel the model's build where ``verb`` is ``cancel``, else dismiss the refusal it met."""
+    if verb == "cancel":
+        model.cancel()
+    else:
+        model.dismiss()
+    context.changed(topic)
+    context.changed("frame:queue" if verb == "cancel" else "frame:problems")
+
+
+def blocked_note(
+    model: BuiltModel, refused: tuple[str, Refusal], worded: Said | None, look: Look
+) -> FormNote:
+    """Return the note of a build that a check stopped: ``refused`` is its stage and its refusal.
+
+    A check that the workbench words, as ``worded``, keeps the library's message one click away.
+    """
+    stage, refusal = refused
+    message = plain(refusal.message, look, refusal.case_paths)
+    if worded is None:
+        title = f"The build of the {STAGE_TITLES.get(stage, stage).lower()} stopped"
+        lines, detail = [message], None
+        field = model.refused_path(refusal)
+    else:
+        title, lines, detail, field = worded.title, list(worded.lines), [message], worded.field
+    links = [] if field not in FIELDS else [Action(id="show", label=label_of(field), field=field)]
+    return FormNote(
+        id="refusal",
+        tone="error",
+        title=title,
+        lines=lines,
+        detail=detail,
+        actions=[*links, Action(id="dismiss", label="Dismiss")],
+        verdict=True,
+    )
+
+
+def field_refusal(
+    path: str,
+    body: object,
+    problem: Refusal | None,
+    refused: tuple[str, Refusal] | None,
+    worded: Said | None,
+) -> dict[str, Any]:
+    """Return a field's refusal and its tone where the file's problem or a build names it."""
+    named = [
+        *(() if problem is None else problem.case_paths),
+        *(() if refused is None else refused[1].case_paths),
+        *(() if worded is None or worded.field is None else (worded.field,)),
+    ]
+    if path not in named:
+        return {}
+    unset = value_in(body, path) is None and default(path) is None
+    return {"refusal": "Type a value." if unset else "Change this value.", "tone": "blocks"}
 
 
 def exposed(kind: ModelKind, model: Named) -> tuple[ExposedValue, ...] | None:

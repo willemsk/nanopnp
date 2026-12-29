@@ -848,23 +848,6 @@ def stage_sets(
     return tuple(found)
 
 
-def function_literals(
-    names: Collection[str],
-    function: str,
-    root: Path | None = None,
-    sources: Mapping[str, str] | None = None,
-    folder: str = "pipeline/run/",
-) -> tuple[tuple[str, int], ...]:
-    """Return ``(literal, line)`` of each string in ``names`` that ``function`` writes."""
-    modules = _module_map(parse_package(root, sources))
-    for _, node in _statements_under(modules, folder):
-        if isinstance(node, ast.FunctionDef) and node.name == function:
-            return tuple(
-                sorted((str(c.value), c.lineno) for c in _strings(node) if c.value in names)
-            )
-    raise KeyError(f"{folder} defines no function {function!r}")
-
-
 @dataclass(frozen=True)
 class ExtensionPoint:
     """A registry or a closed branch, with the modules outside its home that spell a member."""

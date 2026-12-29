@@ -50,7 +50,6 @@ from nanopnp.gui.workbench.forms import (
     FormTable,
     ServedForm,
     TableRow,
-    ToolEntry,
 )
 from nanopnp.gui.workbench.held import forget_folder, rekey
 from nanopnp.gui.workbench.history import Holder
@@ -74,6 +73,7 @@ from nanopnp.gui.workbench.suites.served import (
     to_field,
     to_study,
     to_tool,
+    tool_entries,
     typed,
     unloaded,
     write_value,
@@ -223,15 +223,7 @@ class PhysicsSide:
 
     def tools(self, context: Context) -> object:
         """Return Physics' tools in their order, each with its title, case paths and topics."""
-        return [
-            ToolEntry(
-                id=f"{NAME}:{tool.id}",
-                title=tool.title,
-                paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[*ITEM_TOPICS.values(), "frame:store"],
-            ).model_dump(mode="json")
-            for tool in _suite_tools()
-        ]
+        return tool_entries(NAME, _suite_tools(), [*ITEM_TOPICS.values(), "frame:store"])
 
     def pane(self, context: Context, item: str, tool: str) -> object:
         """Return the form of ``tool`` for the physics model ``item``."""

@@ -18,10 +18,10 @@ from nanopnp.charge.pqr import parse_pqr
 from nanopnp.charge.titration import averaged_net_charge, titrated_groups
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.geometry import lookup_table
-from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED, STAGE_TITLES
+from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
 from nanopnp.gui.web.checks import said
-from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.fields import FIELDS, plain, value_in
 from nanopnp.gui.web.layers import acted, components, named, section, written
 from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
@@ -77,7 +77,6 @@ from nanopnp.gui.workbench.forms import (
     FormTable,
     ServedForm,
     TableRow,
-    ToolEntry,
 )
 from nanopnp.gui.workbench.held import forget_folder, making, rekey
 from nanopnp.gui.workbench.history import Holder
@@ -86,21 +85,26 @@ from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
     ITEM_TOPICS,
     Exposing,
+    blocked_note,
     default,
-    every_state,
+    end_build,
+    field_refusal,
     file_changed,
     fork_of,
+    item_states,
     misread_field,
     problem_words,
     project_of,
     recorded,
     refused,
     shown_default,
+    start_build,
     states_of,
     to_box,
     to_build,
     to_structure,
     to_tool,
+    tool_entries,
     typed,
     unloaded,
 )
@@ -111,7 +115,6 @@ from nanopnp.structure.orient import chain_group
 from nanopnp.structure.protonated import parent_residue
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.core.errors import Refusal
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.charge import ProtonationView
     from nanopnp.gui.web.molview import NetChange
@@ -339,15 +342,7 @@ class MolecularSide:
 
     def tools(self, context: Context) -> object:
         """Return Molecular's tools in their order, each with its title, case paths and topics."""
-        return [
-            ToolEntry(
-                id=f"{NAME}:{tool.id}",
-                title=tool.title,
-                paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=list(SCENE_TOPICS),
-            ).model_dump(mode="json")
-            for tool in _suite_tools()
-        ]
+        return tool_entries(NAME, _suite_tools(), SCENE_TOPICS)
 
     def pane(self, context: Context, item: str, tool: str) -> object:
         """Return the form of ``tool`` for the molecular model ``item``."""
@@ -362,10 +357,9 @@ class MolecularSide:
 
         With no item, each molecular model's, by item.
         """
-        if not item:
-            return every_state(context, NAME, lambda each: self.states(context, each))
-        if not item.startswith(f"{NAME}/"):
-            return {}
+        return item_states(context, NAME, item, lambda each: self._states(context, each))
+
+    def _states(self, context: Context, item: str) -> object:
         model = self.model(context, item)
         tools = _suite_tools()
         # The PQR file sets the values of each tool whose stage it takes the place of.
@@ -973,14 +967,8 @@ class MolecularSide:
         stage = BUILDS.get(tool.id, (None, "", ""))[0]
         if verb == "build" and stage is not None:
             self._build(context, model, stage)
-        elif verb == "cancel":
-            model.cancel()
-            context.changed(TOPIC)
-            context.changed("frame:queue")
-        elif verb == "dismiss":
-            model.dismiss()
-            context.changed(TOPIC)
-            context.changed("frame:problems")
+        elif verb in ("cancel", "dismiss"):
+            end_build(context, model, verb, TOPIC)
         elif verb == "dismiss-warning" and what:
             with self.lock:
                 self.dismissed.setdefault(self._key(model), set()).add(what)
@@ -1025,11 +1013,7 @@ class MolecularSide:
 
     def _build(self, context: Context, model: MolecularModel, stage: str) -> None:
         held = NO_STRUCTURE if _empty_model(model) else model.build_held()
-        if held is not None:
-            raise InvalidValueError(held)
-        model.build(stage)
-        context.changed(TOPIC)
-        context.changed("frame:queue")
+        start_build(context, model, stage, held, TOPIC)
 
     def _writable(self, model: MolecularModel, *, source: bool = False) -> None:
         # A model with neither a structure nor a PQR file takes its structure file first, and
@@ -1291,7 +1275,7 @@ class MolecularSide:
             return
         elif field in tool.fields:
             self._writable(model)
-            if value is None and _value_of(model.written(), field) is None:
+            if value is None and value_in(model.written(), field) is None:
                 return
             model.project.models.set_value(
                 "molecular", model.name, field, typed(field, value, context.look)
@@ -1492,31 +1476,8 @@ class _Form:
                     )
                 )
         if self.refusal is not None:
-            notes.append(self.blocked(*self.refusal))
+            notes.append(blocked_note(self.model, self.refusal, self.said, self.context.look))
         return FormSection(notes=notes, actions=self.actions(progress is not None))
-
-    def blocked(self, stage: str, refusal: Refusal) -> FormNote:
-        # A check the workbench words keeps the library's message one click away (RUL-8.07-3).
-        message = plain(refusal.message, self.context.look, refusal.case_paths)
-        worded = self.said
-        if worded is None:
-            title = f"The build of the {STAGE_TITLES.get(stage, stage).lower()} stopped"
-            lines, detail = [message], None
-            field = self.model.refused_path(refusal)
-        else:
-            title, lines, detail, field = worded.title, list(worded.lines), [message], worded.field
-        links = (
-            [] if field not in FIELDS else [Action(id="show", label=label_of(field), field=field)]
-        )
-        return FormNote(
-            id="refusal",
-            tone="error",
-            title=title,
-            lines=lines,
-            detail=detail,
-            actions=[*links, Action(id="dismiss", label="Dismiss")],
-            verdict=True,
-        )
 
     def actions(self, building: bool) -> list[Action]:
         stage, label, _ = BUILDS.get(self.tool.id, (None, "", ""))
@@ -1553,7 +1514,7 @@ class _Form:
 
     def field(self, path: str, *, label: str | None = None) -> FormField:
         spec = FIELDS[path]
-        own = _value_of(self.body, path)
+        own = value_in(self.body, path)
         shown = own if own is not None else default(path)
         options = [str(option) for option in options_at(path) or ()]
         value: Any
@@ -1596,23 +1557,11 @@ class _Form:
             ),
             terms=TERMS.get(path),
             **extra,
-            **self.refused_at(path),
+            **field_refusal(path, self.body, self.problem, self.refusal, self.said),
         )
         if self.fork is not None:
             field = self.fork.field(field)
         return field.model_copy(update=misread_field(self.model, path, self.context.look))
-
-    def refused_at(self, path: str) -> dict[str, Any]:
-        """Return the field's refusal and its tone where the file's problem or a build names it."""
-        named = [
-            *(() if self.problem is None else self.problem.case_paths),
-            *(() if self.refusal is None else self.refusal[1].case_paths),
-            *(() if self.said is None or self.said.field is None else (self.said.field,)),
-        ]
-        if path not in named:
-            return {}
-        unset = _value_of(self.body, path) is None and default(path) is None
-        return {"refusal": "Type a value." if unset else "Change this value.", "tone": "blocks"}
 
     def own(  # noqa: PLR0913 - a field of the side's own, each part a keyword
         self,
@@ -2406,15 +2355,6 @@ def _float(value: object, label: str) -> float:
 
 def _number(value: object) -> float | None:
     return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
-
-
-def _value_of(body: object, path: str) -> object:
-    cursor = body
-    for part in path.split("."):
-        if not isinstance(cursor, dict) or part not in cursor:
-            return None
-        cursor = cursor[part]
-    return cursor
 
 
 def _suite_tools() -> tuple[Tool, ...]:

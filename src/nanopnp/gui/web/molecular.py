@@ -12,6 +12,7 @@ from typing import Any, ClassVar, Literal, cast
 from nanopnp.api.project import BUILD_UPTO
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, BuiltModel
+from nanopnp.gui.web.fields import value_in
 from nanopnp.gui.web.molview import _chain_id, residues, titration_states
 from nanopnp.io.case import ChargeEdit, Membrane
 from nanopnp.io.models import ModelKind, read_model_file
@@ -417,7 +418,7 @@ class MolecularModel(BuiltModel):
 
     def edits(self, staged: bool = True) -> list[dict[str, Any]]:
         """Return the model's edits, its file's and, where ``staged``, those staged after them."""
-        held = _value_of(self.body(), "charge.edits")
+        held = value_in(self.body(), "charge.edits")
         if not isinstance(held, list):
             case = self.case()
             held = (
@@ -429,7 +430,7 @@ class MolecularModel(BuiltModel):
 
     def in_place(self) -> bool:
         """Say whether an edit is written to the model itself: a variant, or one holding edits."""
-        return self.variant() or bool(_value_of(self.body(), "charge.edits"))
+        return self.variant() or bool(value_in(self.body(), "charge.edits"))
 
     def residue_choices(self) -> dict[str, str]:
         """Return the residues an edit may name, as ``GLU 57``, each with its pick key.
@@ -811,15 +812,6 @@ def _record_beside(file: Path) -> PreparationRecord | None:
         return PreparationRecord.model_validate_json(beside.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-
-
-def _value_of(body: object, path: str) -> object:
-    cursor = body
-    for part in path.split("."):
-        if not isinstance(cursor, dict) or part not in cursor:
-            return None
-        cursor = cursor[part]
-    return cursor
 
 
 def _mapping(value: object) -> dict[str, Any]:

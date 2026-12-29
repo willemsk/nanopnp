@@ -32,7 +32,7 @@ from nanopnp.gui.web import meso
 from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED
 from nanopnp.gui.web.checks import POINT_GROUP, said
 from nanopnp.gui.web.continuum import SUPPLIED, held_edits, hold_edits
-from nanopnp.gui.web.fields import plain
+from nanopnp.gui.web.fields import plain, value_in
 from nanopnp.gui.web.layers import acted, section, written
 from nanopnp.gui.web.meso import (
     IMAGE_TITLES,
@@ -63,7 +63,6 @@ from nanopnp.gui.workbench.forms import (
     FormTable,
     ServedForm,
     TableRow,
-    ToolEntry,
 )
 from nanopnp.gui.workbench.held import rekey
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
@@ -74,7 +73,6 @@ from nanopnp.gui.workbench.suites.continuum import (
     TOPIC,
     _Form,
     _held_reason,
-    _value_of,
 )
 from nanopnp.gui.workbench.suites.molecular import (
     BACKGROUNDS,
@@ -85,17 +83,20 @@ from nanopnp.gui.workbench.suites.molecular import (
     _variation_bar,
 )
 from nanopnp.gui.workbench.suites.served import (
-    every_state,
+    end_build,
     file_changed,
+    item_states,
     point_nm,
     project_of,
     recorded,
     refused,
+    start_build,
     states_of,
     to_box,
     to_build,
     to_structure,
     to_tool,
+    tool_entries,
     typed,
     write_value,
 )
@@ -381,15 +382,8 @@ class MesoSide:
 
     def tools(self, context: Context) -> object:
         """Return Meso's tools in their order, each with its title, case paths and topics."""
-        return [
-            ToolEntry(
-                id=f"{NAME}:{tool.id}",
-                title=tool.title,
-                paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC, LAYERS_TOPIC, "frame:queue", "frame:store", LOOK, CHOSEN],
-            ).model_dump(mode="json")
-            for tool in _suite_tools()
-        ]
+        topics = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:store", LOOK, CHOSEN)
+        return tool_entries(NAME, _suite_tools(), topics)
 
     def pane(self, context: Context, item: str, tool: str) -> object:
         """Return the form of ``tool`` for the continuum model ``item``."""
@@ -408,10 +402,9 @@ class MesoSide:
 
         With no item, each continuum model's, by item.
         """
-        if not item:
-            return every_state(context, "continuum", lambda each: self.states(context, each))
-        if not item.startswith("continuum/"):
-            return {}
+        return item_states(context, "continuum", item, lambda each: self._states(context, each))
+
+    def _states(self, context: Context, item: str) -> object:
         return states_of(self.model(context, item), NAME, _suite_tools())
 
     def scene(self, context: Context, model: str, **_view: str) -> object:
@@ -1105,20 +1098,9 @@ class MesoSide:
         held = self.held(model)
         stage = BUILDS.get(tool.id, (None, "", ""))[0]
         if verb == "build" and stage is not None:
-            refusal = model.build_held()
-            if refusal is not None:
-                raise InvalidValueError(refusal)
-            model.build(stage)
-            context.changed(TOPIC)
-            context.changed("frame:queue")
-        elif verb == "cancel":
-            model.cancel()
-            context.changed(TOPIC)
-            context.changed("frame:queue")
-        elif verb == "dismiss":
-            model.dismiss()
-            context.changed(TOPIC)
-            context.changed("frame:problems")
+            start_build(context, model, stage, model.build_held(), TOPIC)
+        elif verb in ("cancel", "dismiss"):
+            end_build(context, model, verb, TOPIC)
         elif verb in ("edit", "seed", "measure", "discard", "save"):
             return self._outline(context, model, verb)
         elif verb == "overlay" and what in OVERLAY_TITLES:
@@ -1441,7 +1423,7 @@ class MesoSide:
         elif field in _paths():
             if model.held(field):
                 raise InvalidValueError(_held_reason(model, field))
-            if value is None and _value_of(model.written(), field) is None:
+            if value is None and value_in(model.written(), field) is None:
                 return
             write_value(
                 model.project, "continuum", model.name, field, typed(field, value, context.look)

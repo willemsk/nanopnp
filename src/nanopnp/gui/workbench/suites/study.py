@@ -135,7 +135,6 @@ from nanopnp.gui.workbench.forms import (
     FormTable,
     ServedForm,
     TableRow,
-    ToolEntry,
     ToolState,
 )
 from nanopnp.gui.workbench.held import forget_folder, rekey
@@ -144,8 +143,8 @@ from nanopnp.gui.workbench.outdated import STALE_TOPIC, STALE_WORD, stale_words
 from nanopnp.gui.workbench.suites.served import (
     ITEM_TOPICS,
     NO_LIMIT,
-    every_state,
     file_changed,
+    item_states,
     number_typed,
     project_of,
     range_text,
@@ -157,6 +156,7 @@ from nanopnp.gui.workbench.suites.served import (
     to_run,
     to_study,
     to_tool,
+    tool_entries,
     with_unit,
 )
 from nanopnp.io.case import CaseValidationError, asked
@@ -476,19 +476,9 @@ class StudySide:
 
     def tools(self, context: Context) -> object:
         """Return Study's tools in their order, each with its title, case paths and topics."""
-        return [
-            ToolEntry(
-                id=f"{NAME}:{tool.id}",
-                title=tool.title,
-                paths=[*tool.fields, *tool.parts, *tool.conditional],
-                # Sweep's form says how many points run at once, which is a setting.
-                topics=[
-                    *LIST_TOPICS,
-                    *([PLAN_TOPIC, "frame:settings"] if tool.id == "sweep" else []),
-                ],
-            ).model_dump(mode="json")
-            for tool in _suite_tools()
-        ]
+        # Sweep's form says how many points run at once, which is a setting.
+        of_sweep = {"sweep": (PLAN_TOPIC, "frame:settings")}
+        return tool_entries(NAME, _suite_tools(), LIST_TOPICS, of_sweep)
 
     def pane(self, context: Context, item: str, tool: str) -> object:
         """Return the form of ``tool`` for the study ``item``."""
@@ -505,10 +495,9 @@ class StudySide:
 
         With no item, each study's, by item.
         """
-        if not item:
-            return every_state(context, NAME, lambda each: self.states(context, each))
-        if not item.startswith(f"{NAME}/"):
-            return {}
+        return item_states(context, NAME, item, lambda each: self._states(context, each))
+
+    def _states(self, context: Context, item: str) -> object:
         model = self.model(context, item)
         with model.keyed_once():
             rows = listed_runs(model, self.opened.bench.queue)[:1]

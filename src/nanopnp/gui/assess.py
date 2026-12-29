@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import logging
-import multiprocessing
-import queue as queue_module
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
@@ -13,6 +11,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 from nanopnp.core import errors
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError
 from nanopnp.core.stages import MissingExtraError, create
+from nanopnp.gui.processes import OneShotProcess
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import UnsupportedCaseSection
 from nanopnp.io.store import Store
@@ -24,7 +23,7 @@ from nanopnp.symmetry.reduce import PAYLOAD_NAME as REDUCED_PAYLOAD
 from nanopnp.symmetry.reduce import ReducedMap
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from multiprocessing.process import BaseProcess
+    from collections.abc import Callable
     from multiprocessing.queues import Queue
 
     import numpy as np
@@ -288,69 +287,8 @@ def _worker(request: AssessRequest, events: Queue[AssessEvent]) -> None:
         events.put(AssessFailed(error=type(error).__qualname__, message=str(error)))
 
 
-@dataclass
-class AssessProcess:
+class AssessProcess(OneShotProcess[AssessRequest, AssessEvent]):
     """One background measurement: start it, drain its events, stop it if superseded."""
 
-    request: AssessRequest
-    _process: BaseProcess | None = field(default=None, repr=False)
-    _events: Queue[AssessEvent] | None = field(default=None, repr=False)
-    # The child always ends by posting one event, so an exit before any was drained means it died
-    # unanswered.
-    answered: bool = field(default=False, repr=False)
-
-    def start(self) -> None:
-        """Spawn the child.
-
-        Raises
-        ------
-        RuntimeError
-            If this process has already been started.
-        """
-        if self._process is not None:
-            raise RuntimeError(
-                "This AssessProcess has already been started. Construct another one rather than "
-                "restarting it."
-            )
-        context = multiprocessing.get_context("spawn")
-        self._events = context.Queue()
-        self._process = context.Process(
-            target=_worker,
-            args=(self.request, self._events),
-            name=f"nanopnp-assess-{Path(self.request.case).stem}",
-            daemon=True,
-        )
-        self._process.start()
-
-    def drain(self) -> tuple[AssessEvent, ...]:
-        """Return every event posted since the last call, oldest first."""
-        if self._events is None:
-            return ()
-        found: list[AssessEvent] = []
-        while True:
-            try:
-                found.append(self._events.get_nowait())
-            except queue_module.Empty:
-                self.answered = self.answered or bool(found)
-                return tuple(found)
-
-    @property
-    def running(self) -> bool:
-        """Whether the child is alive."""
-        return self._process is not None and self._process.is_alive()
-
-    def terminate(self, timeout: float = 1.0) -> None:
-        """Stop a superseded measurement and wait for it to exit."""
-        if self._process is None:
-            return
-        if self._process.is_alive():
-            self._process.terminate()
-        self._process.join(timeout)
-        if self._process.is_alive():
-            self._process.kill()
-            self._process.join(timeout)
-
-    def join(self, timeout: float | None = None) -> None:
-        """Wait for the child to exit."""
-        if self._process is not None:
-            self._process.join(timeout)
+    def _child(self) -> tuple[Callable[[AssessRequest, Queue[AssessEvent]], None], str]:
+        return _worker, f"nanopnp-assess-{Path(self.request.case).stem}"

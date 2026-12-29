@@ -29,6 +29,7 @@ __all__ = [
     "output_label",
     "plain",
     "uncited",
+    "value_in",
 ]
 
 UNITS = {
@@ -410,3 +411,13 @@ def plain(text: str, look: Look, paths: Collection[str] = ()) -> str:
     of the message's refusal, as :func:`labelled` takes them.
     """
     return _typeset_unquoted(labelled(uncited(text, look, paths), paths))
+
+
+def value_in(body: object, path: str) -> object:
+    """Return the value that a file's mappings hold at a case path, None where they hold none."""
+    cursor = body
+    for part in path.split("."):
+        if not isinstance(cursor, dict) or part not in cursor:
+            return None
+        cursor = cursor[part]
+    return cursor
