@@ -43,7 +43,6 @@ from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.states import Workbench, boot
-from nanopnp.gui.workbench.suites import analysis as analysis_suite
 from nanopnp.gui.workbench.suites.analysis import (
     ARROW_HEAD,
     SCENE_TOPICS,
@@ -53,10 +52,12 @@ from nanopnp.gui.workbench.suites.analysis import (
     _arrow_top,
     _both,
     _cut_label,
+    _floor_of,
     _probe_label,
     _Run,
     _told_apart,
     arrow_segments,
+    segments,
     streamline_segments,
 )
 from nanopnp.io.project import _TURNS
@@ -299,7 +300,7 @@ def test_ver112_f_a_maps_values_are_the_fields_nodal_values_in_the_display_unit(
     bench: Bench,
 ) -> None:
     drawn = bench.side.map(bench.context(), "potential")
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     factor = scenes.display_of("potential", Look())[1]
     expected = np.asarray(field_values(fields, "potential")[2], dtype=np.float64) * factor
     assert np.array_equal(
@@ -317,14 +318,14 @@ def test_ver112_f_a_field_is_titled_by_the_runs_names_else_the_catalogues_label(
 
 
 def test_ver112_f_a_scene_takes_the_title_its_names_give(bench: Bench) -> None:
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     drawn = scenes.field(fields, "potential", look=bench.context().look, names={"phi": "psi"})
     assert drawn.head["title"] == "psi"
 
 
 def test_ver112_f_a_lines_values_are_the_librarys_axial_cut(bench: Bench) -> None:
     plot = bench.side.line(bench.context(), "axial")
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     z_nm, (values,) = axial_cuts((fields,), "potential", r_nm=0.0)
     factor = scenes.display_of("potential", Look())[1]
     series = plot["series"][0]
@@ -345,7 +346,7 @@ def test_ver112_f_two_runs_whose_names_tie_are_told_apart_by_their_time(
 def test_ver112_f_a_maps_arrows_are_the_located_reads_scaled_to_one_cell(bench: Bench) -> None:
     drawn = bench.side.map(bench.context(), "u_z")
     window = tuple(drawn.head["window_nm"])
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     found = field_arrows(fields, "u_m_s", window)
     ends = np.asarray(arrow_segments(fields, "u_m_s", window), dtype=np.float64).reshape(-1, 6, 2)
     size = np.hypot(found.v_r, found.v_z)
@@ -420,7 +421,7 @@ def test_ver112_k_a_probes_row_holds_the_located_read_and_moves_with_its_probe(
     # shows a number the map's own read there does not.
     bench.side.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
     bench.side.probe(bench.context(), bench.root, r_nm=0.25, z_nm=-2.0, id="p1")
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     held = probe_quantities(fields)
     assert held[0] == "potential" and len(held) >= 3
     table = bench.side.probes(bench.context())
@@ -486,7 +487,7 @@ def test_ver112_k_cut_values_are_the_librarys_lowest_and_highest_along_each_cut(
 ) -> None:
     table = bench.side.cuts(bench.context())
     assert isinstance(table, dict)
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     held = probe_quantities(fields)
     cuts = bench.results().cuts
     assert cuts and len(table["rows"]) == len(cuts) * len(held)
@@ -507,7 +508,7 @@ def test_ver112_k_a_section_average_says_whether_the_solids_are_in_it(bench: Ben
     assert isinstance(table, dict)
     at = table["columns"].index("Averaged over")
     assert table["columns"][at - 1] == "Section average"
-    held = probe_quantities(bench.side.fields(bench.project, bench.shown_run()))
+    held = probe_quantities(bench.side._read.fields(bench.project, bench.shown_run()))
     said = [row[at] for row in table["rows"]]
     n = len(held)
     along, membrane, reservoir = (
@@ -699,7 +700,9 @@ def test_ver112_g_a_map_over_a_sweep_draws_on_the_lowest_and_highest_over_its_po
     factor = scenes.display_of("potential", Look())[1]
     values = [
         np.asarray(
-            field_values(bench.side.fields(bench.project, bench.project.root / p), "potential")[2]
+            field_values(
+                bench.side._read.fields(bench.project, bench.project.root / p), "potential"
+            )[2]
         )
         for p in bench.points()
     ]
@@ -721,7 +724,9 @@ def _compared(bench: Bench, view: str) -> tuple[SolutionFields, SolutionFields]:
         value=view,
     )
     first, second = bench.project.results.runs_of("tube-bias")
-    return bench.side.fields(bench.project, first), bench.side.fields(bench.project, second)
+    return bench.side._read.fields(bench.project, first), bench.side._read.fields(
+        bench.project, second
+    )
 
 
 def _nodal(fields: SolutionFields, quantity: str = "potential") -> tuple[np.ndarray, np.ndarray]:
@@ -984,7 +989,7 @@ def test_ver114_k_a_maps_arrows_and_streamlines_end_at_the_close_up_with_no_word
     # A vector that is zero over the close-up, as the velocity of a run with no flow, draws none.
     none = np.empty((0, 2), dtype=np.float32)
     with pytest.MonkeyPatch.context() as patched:
-        patched.setattr(analysis_suite, "arrow_segments", lambda *_, **__: none)
+        patched.setattr(segments, "arrow_segments", lambda *_, **__: none)
         drawn = _layered_notes(bench, "tube-bias", pair, "u_m_s", "u_m_s")
     assert [note for note in drawn if note.endswith(NEAR)] == [f"Streamlines{whose} {NEAR}"]
     form = bench.side.pane(bench.context(), pair, "analysis:group")
@@ -1010,7 +1015,7 @@ def test_ver125_d_a_difference_says_neither_which_run_is_subtracted_nor_where_it
     # Swapped, the two runs' names turn the sign of every value read off the map.
     _compared(bench, view)
     first, second = (
-        bench.side.label_of(bench.project, Look(), run)
+        bench.side._read.label_of(bench.project, Look(), run)
         for run in bench.project.results.runs_of("tube-bias")
     )
     assert first != second
@@ -1191,8 +1196,8 @@ def test_ver112_f_the_value_under_the_pointer_follows_the_scrubber_and_the_units
         for g in bench.results().plot_groups
         if isinstance(g, MapGroup) and g.quantity == "c_Na+_mol_m3"
     )
-    index, r, z = _node_by(bench.side.fields(bench.project, bench.shown_run()), 0.25, -1.0)
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    index, r, z = _node_by(bench.side._read.fields(bench.project, bench.shown_run()), 0.25, -1.0)
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     held = float(np.asarray(field_values(fields, "c_Na+_mol_m3")[2])[index])
     natural = _pointed(bench, r, z, ion)
     si = _pointed(bench, r, z, ion, look=Look(units="si"))
@@ -1227,7 +1232,7 @@ def test_ver112_f_a_maps_places_are_the_whole_of_its_run_and_the_runs_own_pore(
         assert isinstance(drawn, Arrays)
         return {place["id"]: place["window_nm"] for place in drawn.head["places"]}
 
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     points = np.asarray(fields.whole[0]) * 1e9
     assert fields.wall_extent_nm is not None
     r, z = fields.wall_extent_nm
@@ -1259,7 +1264,7 @@ def test_ver112_f_a_probe_on_a_sweeps_map_reads_the_point_the_scrubber_holds(ben
     read = []
     for k, point in enumerate(bench.points()):
         bench.side.scrub(bench.context(), bench.root, group, k)
-        fields = bench.side.fields(bench.project, bench.project.root / point)
+        fields = bench.side._read.fields(bench.project, bench.project.root / point)
         located = fields.locate(np.array([0.25]), np.array([-1.0])).read("potential")
         (marked,) = _marked(bench, group)
         assert marked["value"] == float(located[0]) * factor
@@ -1358,7 +1363,8 @@ def test_ver112_f_a_point_graph_is_the_located_read_at_its_probe_over_each_point
     runs = bench.project.results.runs_of(sweep)
     factor = scenes.display_of("potential", Look())[1]
     located = [
-        float(bench.side.fields(bench.project, run).locate(r, z).read("potential")[0]) * factor
+        float(bench.side._read.fields(bench.project, run).locate(r, z).read("potential")[0])
+        * factor
         for run in runs
     ]
     defined = [float(v[0]) for v in bench.project.results.values(sweep, "speed", r, z)]
@@ -1384,7 +1390,7 @@ def test_ver112_d_a_revolutions_map_holds_the_nodes_at_0_and_270_degrees(bench: 
         ),
     )
     drawn = bench.side.revolved(bench.context(), "turned-map")
-    points, values = _nodal(bench.side.fields(bench.project, bench.shown_run()))
+    points, values = _nodal(bench.side._read.fields(bench.project, bench.shown_run()))
     count = len(points)
     faces = np.asarray(drawn.arrays["faces.points"], dtype=np.float64)
     r, z = points[:, 0], points[:, 1]
@@ -1522,7 +1528,9 @@ def test_ver112_g_the_scrubber_moves_the_point_a_sweeps_map_draws_with_no_file_c
     step = bench.written(lambda c: bench.side.scrub(c, bench.root, group, 1))
     bench.side.scrub(context, bench.root, group, "1")
     second = bench.side.map(bench.context(), group)
-    expected = _nodal(bench.side.fields(bench.project, bench.project.root / bench.points()[1]))[1]
+    expected = _nodal(
+        bench.side._read.fields(bench.project, bench.project.root / bench.points()[1])
+    )[1]
     assert step is None and bench.file.read_bytes() == before
     assert context.topics == [SCRUB_TOPIC] and SCRUB_TOPIC in second.head["topics"]
     assert np.array_equal(
@@ -1556,7 +1564,9 @@ def test_ver112_l_a_maps_strip_chooses_its_data_as_data_lists_it_and_the_form_na
     form = bench.side.pane(bench.context(), "analysis/groups:map/potential", "analysis:group")
     fields = {f["id"]: f for s in form["sections"] for f in s["fields"]}
     assert _chooser(redrawn.head, "data")["value"] == group.data == fields["data"]["value"]
-    expected = _nodal(bench.side.fields(bench.project, bench.project.root / bench.points()[0]))[1]
+    expected = _nodal(
+        bench.side._read.fields(bench.project, bench.project.root / bench.points()[0])
+    )[1]
     assert np.array_equal(
         np.asarray(redrawn.arrays["field.values"]), expected.astype(np.float32), equal_nan=True
     )
@@ -1592,7 +1602,7 @@ def test_ver112_l_a_picked_points_answer_says_the_run_now_shown_by_its_label(
     assert isinstance(answer, dict)
     assert (
         answer["said"]
-        == f"Shown run: {bench.side.label_of(bench.project, Look(), bench.shown_run())}."
+        == f"Shown run: {bench.side._read.label_of(bench.project, Look(), bench.shown_run())}."
     )
     assert answer["select"] == "analysis/data:shown"
 
@@ -1822,7 +1832,7 @@ STEPS: dict[str, Callable[[Bench], str]] = {
     "label set": lambda b: f"Sweep {b.sweep().id} changed",
     "data chosen in its strip": lambda b: "Plot group potential changed",
     "shown run set": lambda b: (
-        f"Shown run: {b.side.label_of(b.project, Look(), b.project.root / b.points()[1])}"
+        f"Shown run: {b.side._read.label_of(b.project, Look(), b.project.root / b.points()[1])}"
     ),
     "follow newest": lambda b: "Shown run follows the newest",
     "set made": lambda b: "Set set-1 added",
@@ -1868,7 +1878,7 @@ def test_ver114_k_a_maps_streamlines_are_the_librarys_lines_each_headed_at_its_m
     layer = next(each for each in drawn.head["layers"] if each["id"] == "streamlines")
     assert layer["segments"] and layer["points"] == "streamlines.points"
     window = tuple(drawn.head["window_nm"])
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     lines = field_streamlines(fields, "u_m_s", window).lines
     points = np.asarray(drawn.arrays["streamlines.points"])
     cell = min(window[1] - window[0], window[3] - window[2]) / STREAMLINES_ACROSS
@@ -1947,7 +1957,7 @@ def test_ver114_k_a_cut_turned_two_point_keeps_its_line_and_its_ends_are_the_map
 ) -> None:
     # A two-point cut sent as a cut mark has no at_nm, which the map's marks refuse.
     _two_point(bench)
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     _, reach_r, _, reach_z = pore_window(fields)
     del reach_r
     cut = next(c for c in bench.results().cuts if c.id == "axis")
@@ -2019,7 +2029,8 @@ def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_numb
     node = next(each for each in bench.results().data if each.id == "tube-bias")
     unlabelled = node.model_copy(update={"label": None})
     assert (
-        bench.side.entry_label(bench.project, Look(), unlabelled) == "bias +50 or \u221250\u202fmV"
+        bench.side._read.entry_label(bench.project, Look(), unlabelled)
+        == "bias +50 or \u221250\u202fmV"
     )
     # Two biases that four figures write alike are still told apart, each way round.
     look = Look()
@@ -2042,14 +2053,18 @@ def test_ver125_g_a_name_analysis_writes_parts_a_number_from_its_unit(bench: Ben
     project, look = bench.project, Look()
     results = bench.results()
     names = {
-        node.id: bench.side.entry_label(project, look, node.model_copy(update={"label": None}))
+        node.id: bench.side._read.entry_label(
+            project, look, node.model_copy(update={"label": None})
+        )
         for node in results.data
     }
     names |= {
-        f"run {k}": run.label for k, run in enumerate(bench.side.runs(project, look)) if run.label
+        f"run {k}": run.label
+        for k, run in enumerate(bench.side._read.runs(project, look))
+        if run.label
     }
     names |= {
-        f"group {group.id}": bench.side.group_label(project, look, results, group)
+        f"group {group.id}": bench.side._read.group_label(project, look, results, group)
         for group in results.plot_groups
     }
     form = bench.side.pane(bench.context(), "analysis/data:tube-bias", "analysis:data")
@@ -2103,7 +2118,7 @@ def test_ver114_k_a_section_plots_series_are_the_librarys_section_values(
     plot = bench.side.section(bench.context(), group)
     assert isinstance(plot, dict)
     [series] = plot["series"]
-    fields = bench.side.fields(bench.project, bench.shown_run())
+    fields = bench.side._read.fields(bench.project, bench.shown_run())
     found = section_values(fields, "potential", section_heights_nm(fields, "potential"))
     factor = scenes.display_of("potential", Look())[1] if measure == "average" else 1.0
     expected = (found.average if measure == "average" else found.integral) * factor
@@ -2161,7 +2176,7 @@ def test_ver114_k_a_sets_line_plot_draws_a_series_per_run_each_the_librarys_cut(
     assert len(plot["series"]) == len(runs) == 2
     cut = next(c for c in bench.results().cuts if c.id == "axis")
     along, values = cut_samples(
-        [bench.side.fields(bench.project, run) for run in runs], "potential", cut
+        [bench.side._read.fields(bench.project, run) for run in runs], "potential", cut
     )
     factor = scenes.display_of("potential", Look())[1]
     for series, held in zip(plot["series"], values, strict=True):
@@ -2467,7 +2482,7 @@ def test_ver125_h_a_floor_typed_with_a_unit_is_refused() -> None:
     # Read without its unit it would be divided by the factor of the unit shown.
     for look in (Look(), Look(units="si")):
         with pytest.raises(InvalidValueError, match="It is 20 mol/m"):
-            analysis_suite._floor_of(look, "20 mol/m^3", "c_Na+_mol_m3")
+            _floor_of(look, "20 mol/m^3", "c_Na+_mol_m3")
 
 
 # -- a deleted study's runs ----------------------------------------------------------------------
