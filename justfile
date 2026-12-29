@@ -87,10 +87,10 @@ explainer-confirm *args:
 # Build the workbench's front end into src/nanopnp/gui/workbench/static/ with Node 22.12 or later, then
 # the example plugin and its wheel, which VER-101 loads, and Comment Mode, the development plugin, and its
 # wheel (tools/comment-mode/); Biome first checks the format and lint of the three folders and of the
-# documentation's explainers, whose types the build checks too,
+# documentation's explainers, whose types the build checks too, then Knip web/ for what nothing uses,
 # and npm installs a folder's packages again only where its lock moved (ADR-004's packaging NOTE)
 web: web-install
-    cd web && npx biome ci --colors=off . ../examples/plugin ../tools/comment-mode ../docs/javascripts/explainers && npm run build
+    cd web && npx biome ci --colors=off . ../examples/plugin ../tools/comment-mode ../docs/javascripts/explainers && npx knip --treat-config-hints-as-errors && npm run build
     cd examples/plugin && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
     uv build --wheel examples/plugin --out-dir examples/plugin/dist --quiet
     cd tools/comment-mode && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build

@@ -261,7 +261,7 @@ export const latex = (sentence: string): string =>
     .join("");
 
 /** The *Export* menu's entries by name, as the open menu shows them, or null while it is closed (VER-125 (i)). */
-export function exportsOf(view: Mounted): (string | null)[] | null {
+function exportsOf(view: Mounted): (string | null)[] | null {
   const open = tool(view, "export").getAttribute("aria-expanded") === "true";
   const menus = all(view, "[role='menu']");
   expect(menus.map((each) => each.checkVisibility())).toEqual(open ? [true] : []);

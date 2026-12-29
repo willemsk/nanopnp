@@ -85,7 +85,7 @@ export function shownTool(item: string): Tool | undefined {
 }
 
 /** The view area's least width, in CSS pixels, at which a tool's views named `beside` open in areas of their own. */
-export const BESIDE_MIN_PX = 640;
+const BESIDE_MIN_PX = 640;
 
 /**
  * Open each view a tool names for an item that is not open, then bring its first forward; false where it names none.
@@ -94,7 +94,7 @@ export const BESIDE_MIN_PX = 640;
  * over the full height, a third under the first. In a narrower view area each opens as a tab of the one area. A view
  * named `beside: "tab"` opens as a tab of the area of the view named before it.
  */
-export function openViews(tool: Tool, item: string | null): boolean {
+function openViews(tool: Tool, item: string | null): boolean {
   const views = tool.views?.(item) ?? [];
   if (views.length === 0) return false;
   const open = new Set(workspace.groups().flatMap((group) => group.views));
@@ -305,7 +305,7 @@ export function showItem(item: string): void {
  * the item alone where no tool holds the path. `within` names the tool where its paths do not, as a value a study
  * sets among its own.
  */
-export function showField(item: string, path: string, within?: string): void {
+function showField(item: string, path: string, within?: string): void {
   const [kind] = item.split("/");
   const suite = suiteOfKind(kind);
   showSuiteOf(suite, item);
@@ -489,7 +489,7 @@ export const STARTS_A_STUDY: ReadonlySet<string> = new Set([
 const ROUTE = "route";
 
 /** Show the guided route in this tab; with no project open, once the new project it asks for is. */
-export function openRoute(): void {
+function openRoute(): void {
   const root = store.laidOut();
   state.shared.set("frame", ROUTE, { root, mark: store.mark() });
   if (root === null) {
@@ -944,7 +944,7 @@ export function deleteModel(item: string): Promise<void> {
  * Delete a study, asked as a model's deletion is; one whose run waits or runs is refused before the question. Its runs
  * stay on the disk until the settings' clean-up removes them, and the question says how many (WB-153).
  */
-export function deleteStudy(study: string): Promise<void> {
+function deleteStudy(study: string): Promise<void> {
   return deleting<{ runs: number; sweeps: number }>("delete-study", { study }, `study/${study}`, (kept) => ({
     title: `Delete the study ${study}?`,
     text: `Its file and its sweep's setup are removed. ${keptWords(kept)}`,
@@ -1083,7 +1083,7 @@ const WORKSPACE: Command[] = [
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** A chord as the keyboard shows it: `Accel` the platform's Ctrl or ⌘. */
-export const shownChord = (chord: string): string => chord.replace(/\bAccel\b/g, MAC ? "⌘" : "Ctrl");
+const shownChord = (chord: string): string => chord.replace(/\bAccel\b/g, MAC ? "⌘" : "Ctrl");
 
 /** The chord a command runs on now, as shown; null where it has none. */
 export function chordOf(id: string): string | null {

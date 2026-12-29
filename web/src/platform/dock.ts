@@ -14,13 +14,13 @@ import { type DockLayout, DockPanel, TabBar, type Title, Widget } from "@lumino/
 import { iconNode } from "../frame/icons";
 
 /** A tab area of the saved tree: its views' ids in order, and the index of the one shown. */
-export interface SavedTabs {
+interface SavedTabs {
   tabs: string[];
   current: number;
 }
 
 /** A split of the saved tree: its areas side by side (`horizontal`) or stacked, and each one's share. */
-export interface SavedSplit {
+interface SavedSplit {
   split: "horizontal" | "vertical";
   children: SavedArea[];
   sizes: number[];

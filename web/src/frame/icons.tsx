@@ -72,7 +72,7 @@ const BANDED_SQUARE = `
 `;
 
 /** The icons the own suites and kinds name, each by its suite's id; a plugin's suite or kind may name them too. */
-export const OWN_ICONS: Record<string, string> = {
+const OWN_ICONS: Record<string, string> = {
   library: Library,
   molecular: Atom,
   meso: Layers,
@@ -83,7 +83,7 @@ export const OWN_ICONS: Record<string, string> = {
 };
 
 /** The controls' icons, by name: a field's reset, an action's `icon`, and the frame's small actions. */
-export const CONTROL_ICONS: Record<string, string> = {
+const CONTROL_ICONS: Record<string, string> = {
   reset: RotateCcw,
   add: Plus,
   remove: X,
@@ -107,7 +107,7 @@ export const CONTROL_ICONS: Record<string, string> = {
 };
 
 /** The icons a suite's tree may name for its nodes, by name (WB-54): a node names none of the others. */
-export const TREE_ICONS: Record<string, string> = {
+const TREE_ICONS: Record<string, string> = {
   data: Database,
   run: Play,
   sweep: Repeat,
