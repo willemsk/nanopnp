@@ -34,6 +34,7 @@ from nanopnp.physics.pb import debye_length_nm, screened_residual, solve_pb_reco
 from nanopnp.physics.poisson import PB
 from nanopnp.post.reaction_flux import boundary_reaction_flux
 from nanopnp.solve.stage import _FAILED_START
+from tests import REPOSITORY
 
 
 def test_ngsolve_traps_1_2_and_7_trial_function_p2_indicator_and_components() -> None:
@@ -330,6 +331,27 @@ def test_ngsolve_trap_gouy_chapman_reaction_flux_and_solver_facts() -> None:
     assert err_flux < 1e-4
     assert 1e-3 < err_pw < 5e-2
     assert err_pw > 10.0 * err_flux
+
+
+def test_a_dispatch_cap_naming_a_feature_numpy_lacks_does_not_stop_the_tests() -> None:
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "--collect-only",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            __file__,
+        ],
+        cwd=REPOSITORY,
+        env={**os.environ, "NPY_DISABLE_CPU_FEATURES": "NOSUCHFEATURE"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
 def test_ngsolve_trap_structured_mesh_cpu_features_sampler_and_gate_constants() -> None:

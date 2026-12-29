@@ -571,11 +571,13 @@ offset surface adds a geometric construction downstream of the contour, moves ma
 uses the hash only to choose its tolerance: 10⁻⁸ on a recorded mesh, and ten times the measured
 spread between meshes on an unseen one (`nanopnp_dev.stability`; SPECIFICATION §7.6 NOTE).
 
-**`NPY_DISABLE_CPU_FEATURES` ignores a name the platform does not dispatch** **[tested: tests/tier1/numerics/test_ngsolve_traps.py::test_ngsolve_trap_structured_mesh_cpu_features_sampler_and_gate_constants]**. NumPy
-2.4.6 (Python 3.11) and 2.5.2 (Python 3.12) both start silently with ARM names on x86-64, and both
-report the cap through `numpy._core._multiarray_umath.__cpu_features__`. The converse, x86 names
-on arm64, was not run locally: CI's macOS leg, which sets `"X86_V4 AVX512_ICL AVX512_SPR"` like
-every leg, is its first test.
+**`NPY_DISABLE_CPU_FEATURES` naming a feature the build does not dispatch warns at import**
+**[tested: tests/tier1/numerics/test_ngsolve_traps.py::test_a_dispatch_cap_naming_a_feature_numpy_lacks_does_not_stop_the_tests]**.
+NumPy carries on and raises an `ImportWarning`. CI sets `"X86_V4 AVX512_ICL AVX512_SPR"` on every leg,
+so the macOS arm64 and Windows wheels both warn. Under `filterwarnings = ["error"]` that stopped
+pytest before it collected a test (exit code 4) on every macOS and Windows job of the release run for
+`v0.10.0-alpha.2`. `pyproject.toml` therefore names the warning and lets it through. The x86-64 Linux
+legs dispatch all three names, so they cannot show the fault.
 
 ### 8.1.6 Netgen 6.2.2608's surface-element array has no `np` field **[tested: tests/tier1/materials/test_dielectric_field.py::test_ver30_the_solid_branch_off_the_solids_is_the_nearest_solids_eps_p]**[^wp701-np] {#816-netgen-622608s-surface-element-array-has-no-np-field}
 

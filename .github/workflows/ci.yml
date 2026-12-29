@@ -77,8 +77,9 @@ env:
   # differences in the structure -> contour stages move a PDB-derived mesh, so
   # the hosted fleet's AVX-512 and AVX2 machines would deploy different meshes.
   # Capped, every x86-64 leg deploys the mesh of VER-62's reference environment
-  # (src/nanopnp_dev/stability.py; knowledge/06-numerics-fem/09-ngsolve-traps-found-by-implementing.md#815-within-one-build-a-deployed-walks-quantities-repeat-bit-for-bit). Names a
-  # platform does not dispatch are ignored, so the arm64 legs are unaffected.
+  # (src/nanopnp_dev/stability.py; knowledge/06-numerics-fem/09-ngsolve-traps-found-by-implementing.md#815-within-one-build-a-deployed-walks-quantities-repeat-bit-for-bit). Where
+  # a platform does not dispatch a name (arm64, Windows), NumPy warns as it is imported and carries on;
+  # `filterwarnings` in pyproject.toml lets that warning through.
   NPY_DISABLE_CPU_FEATURES: "X86_V4 AVX512_ICL AVX512_SPR"
   # Every pytest call below passes -rs, so each skip is listed with its reason:
   # a skip is missing evidence, and an unnamed one cannot be audited (WP23 D11).
