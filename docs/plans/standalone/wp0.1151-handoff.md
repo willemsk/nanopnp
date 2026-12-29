@@ -1,35 +1,36 @@
 # WP0.1151 hand-off
 
-- **Step:** Implement. Parts 1 to 7 of 8 are built. Part 7 is for the branch `claude/serene-volta-6tp9jg-part7` and holds items
-  32 to 37. Its pull request is written for the main session to open, on the base `claude/serene-volta-6tp9jg-part6`. The parts
-  below are #1153, #1154, #1156, #1157, #1158 and #1159.
-- **Done:** The lanes' four commits (items 32 to 35), `fix: name a changed attribute in a class that no split cut (item 36)`,
-  `docs: join lanes A and B (item 36)`, and this note's commit, which closes the part. The lanes' worktrees are removed.
-- **Measured:** On the joined tree, all of `tests/tier1/gui/` and `tests/tier1/architecture/`: 1,156 passed in 179 s, none
-  skipped. Eight files of the static checks and the callers outside `gui/`: 158 in 62 s. In a browser,
-  `test_gui_{analysis,study}.py`: 6 in 32 s. `just docs` passed.
+- **Step:** Implement, part 8 of 8, the last, for the branch `claude/serene-volta-6tp9jg-part8` on the base
+  `claude/serene-volta-6tp9jg-part7`. The two lanes are handed back to start; none of the part's items is built. The parts below
+  are #1153, #1154, #1156, #1157, #1158, #1159 and #1160.
+- **Done:** This note alone. No lane's worktree was left over from an earlier start.
+- **Measured:** On part 7's joined tree, all of `tests/tier1/gui/` and `tests/tier1/architecture/`: 1,156 passed in 179 s.
+  Of part 8, by a count of the definitions alone, without a part's imports: the largest parts that the plan's tables give are
+  Physics's `PhysicsModel` (about 830 lines), Molecular's `_Form` (770) and Library's **side** (717).
 - **Decided:** By the session, none of it a ruling of the author's:
-  - `comparable`, `other` and `keeps_linked` of Study are in **read**, and a sweep's form is a part **sweep_form**. The plan's
-    table says so now.
-  - `docs/project/architecture-survey.md`, the review items and the design reviews keep the old paths, as in item 25.
+  - The plan's tables of parts still fit the ten modules after part 6: every name in them exists, and each table's ranges cover
+    every function and class.
+  - `register` of `frame.py`, which the table does not name, goes with `FrameSide` in a part **side**, and the package exports it.
 - **Open:** Nothing blocks. REV-0.1151-1 to -6 are open review items.
-- **Next:** The main session opens part 7's pull request and reviews it. Part 8 then starts with its two lanes, items 38 and 39 in
-  lane A, and 40 and 41 in lane B, so its first helper hands back `LANES` (`lanes.md`, *The fan-out*). Put these in both prompts:
-  1. The search for tests that read a split module's source, as *Implementation details* gives it.
-  2. A form's methods `blocked` and `refused_at` are gone: call `blocked_note` and `field_refusal` of `suites/served.py`.
-  3. A side's attribute for a part starts with an underscore, because the sides have methods of the same names.
-  4. A part of a side holds no dictionary and no set (`tests/gui/gui_named.py:held_by_parts`), and a part of `gui/web/` imports
-     nothing of `gui/workbench/` (VER-134 (b)).
-  5. `tools`, `pane` and `states` stay on every side's class. `tests/gui/gui_heard.py:formed` checks `states` only on a
-     side that has it, so moving it drops the check with no failure.
-  6. The answers in `web/tests/answers/` name the scene models by module, such as `gui.workbench.suites.study.MapScene`. A
-     package exports each such name.
-  7. Count a part's lines with its imports: `_Form` passed the limit by them.
-  8. Run `uv run just web` once first in a new worktree, without which `test_gui_answers.py` skips.
-  9. A lane leaves the size test's list to the join.
-- **For the join of part 8 and the ship:**
-  - Run all of `tests/tier1/gui/` and `tests/tier1/architecture/` on the joined tree, 3 minutes on four workers.
-  - For browser tests, set `NANOPNP_REQUIRE_BROWSER=1` and `NANOPNP_CHROMIUM` to
-    `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
-  - For the changelog note of item 44: `python -m nanopnp.gui.web.server` is now `python -m nanopnp.gui.workbench.server`.
+- **Next:** With both lanes' replies in the prompt, do item 42, *The join* of `.claude/workflow/lanes.md`. The base is the commit
+  that adds this note, or the later one that the prompt names. Without both replies, go back to *The fan-out*, step 1.
+  1. Cherry-pick lane A, then lane B, and take the ten files of `src/nanopnp/` off `OVER` in
+     `tests/tier1/architecture/test_file_sizes.py`, with the assertion that item 42 asks for.
+  2. Search `tests/` for reads of a split module's source, as *Implementation details* says.
+  3. Correct the documents as in item 19. Five knowledge notes under `knowledge/07-software-stack/` name the split files:
+     `the-{physics-suite-served-to,molecular-suite-in,meso-suite-in,continuum-suite-in}-the-rebuilt-workbench.md` and
+     `the-structures-layers-and-moleculars-second-pass.md`. `docs/design/concepts/tree/draw.js`
+     names one, and line 105 of `specification/07-verification/02-tier-1.md` names `suites/molecular.py:_float` and
+     `suites/meso.py:_float`, which become the parts that lane A put them in.
+     `docs/project/architecture-survey.md`, the review items and the design reviews keep the old paths, as in item 25.
+  4. Run all of `tests/tier1/gui/` and `tests/tier1/architecture/` on the joined tree, 3 minutes on four workers, after
+     `uv run just web`, without which `test_gui_answers.py` skips.
+  5. Run item 42's browser tests with `NANOPNP_REQUIRE_BROWSER=1` and `NANOPNP_CHROMIUM` set to
+     `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+  6. Run the static checks that the skill names before a checkpoint, and `uv run just docs`.
+- **For the items after the join and the ship:**
+  - Items 43 and 44 are `main`. The changelog note of item 44 says that `python -m nanopnp.gui.web.server` is now
+    `python -m nanopnp.gui.workbench.server`.
+  - The pull request gives the differences that `same_tree.py --moved` lists for each split (D2), which each lane's commits hold,
+    and the lanes' estimates beside the measured time.
   - REV-0.1151-6: `test_worker_ended.py` can fail on a busy machine. Rerun it alone before looking for a cause in the change.
