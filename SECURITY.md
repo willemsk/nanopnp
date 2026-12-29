@@ -62,9 +62,9 @@ To protect both users and automated tooling, the repository enforces several con
   and automation (`.github/`, `.githooks/`, `justfile`), dependency definitions (`pyproject.toml`,
   `uv.lock`), fitted electrolyte parameters (`data/corrections/`), the specification and the
   development records (`SPECIFICATION.md`, `specification/`, `records/`), or work-package changelog
-  notes (`changelog.d/wp*`). This check runs strictly from the base branch without checking out untrusted
-  pull-request code. The one exception is Dependabot's monthly update of the locked actions (see
-  below), which may change only `.github/workflows/` and `.github/actions/`.
+  notes (`changelog.d/wp*`). This check runs strictly from the base branch without checking out
+  untrusted pull-request code. The one exception is Dependabot's monthly update of the locked actions
+  (see below), which may change only `.github/workflows/` and `.github/actions/`.
 - **Secret scanning.** [Betterleaks](https://github.com/betterleaks/betterleaks) looks for passwords,
   tokens, and keys in every commit the maintainer's tools make, before it is made, and CI checks the
   whole history again on every push. Contributors can enable the same check as a git hook
