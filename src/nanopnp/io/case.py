@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import difflib
 import itertools
-from collections.abc import Collection, Hashable, Mapping, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, TypeAlias, get_args
 
@@ -25,6 +25,7 @@ from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, NanopnpError, RuledValueError, rules_in
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
+from nanopnp.io.earlier import CASE_SCHEMAS, lines_to_edit
 from nanopnp.io.expressions import NAME
 from nanopnp.io.keying import KEYED_WHEN_SET
 
@@ -36,41 +37,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 SCHEMA: str = CASE_SCHEMA
 
 RETIRED_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.5",)
-"""Schema identifiers a refusal names the migration for, not just the mismatch."""
-
-EARLIER_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.6", "nanopnp/case/v0.8")
-"""Schema identifiers a document reads under as its upgrade to ``SCHEMA``, by :func:`upgraded`."""
-
-# Under an earlier identifier the first term held the drift that the second holds now.
-_NERNST_PLANCK, _MIGRATION = "Nernst\N{EN DASH}Planck", "Migration"
-
-
-def current(declared: object) -> object:
-    """Return ``SCHEMA`` for an earlier identifier that reads as its upgrade, else ``declared``."""
-    return SCHEMA if declared in EARLIER_SCHEMAS else declared
-
-
-def upgraded(
-    body: Mapping[str, Any], *, earlier: Collection[str] = EARLIER_SCHEMAS, schema: str = SCHEMA
-) -> dict[str, Any]:
-    """Return a document under an ``earlier`` identifier as its upgrade to ``schema``.
-
-    A list of terms that names the ion equation's term names its migration after it; any other
-    document is returned as it is.
-    """
-    found = dict(body)
-    if found.get("schema") not in earlier:
-        return found
-    found["schema"] = schema
-    physics = found.get("physics")
-    if not isinstance(physics, Mapping):
-        return found
-    terms = physics.get("terms")
-    if isinstance(terms, list) and _NERNST_PLANCK in terms and _MIGRATION not in terms:
-        at = terms.index(_NERNST_PLANCK) + 1
-        found["physics"] = {**physics, "terms": [*terms[:at], _MIGRATION, *terms[at:]]}
-    return found
-
+"""Schema identifiers whose refusal names a change of the density, not only the mismatch."""
 
 FieldType: TypeAlias = Any
 
@@ -107,6 +74,32 @@ class CaseValidationError(NanopnpError):
         found = rules_in(errors.errors()) if errors is not None else ()
         super().__init__(message, case_paths=case_paths, file=file, rule=rule or found)
         self.errors = errors
+
+
+class EarlierSchemaError(CaseValidationError):
+    """The document, a case or a physics model, is of an earlier release."""
+
+    declared: str = ""
+
+
+def refuse_earlier(
+    body: Mapping[str, Any],
+    source: str,
+    *,
+    earlier: Sequence[str] = CASE_SCHEMAS,
+    schema: str = SCHEMA,
+    lists: Sequence[str] = ("physics.terms",),
+) -> None:
+    """Refuse a document that declares a schema of ``earlier``, naming the lines to edit.
+
+    ``lists`` holds the paths of the document's lists of terms.
+    """
+    if body.get("schema") in earlier:
+        refusal = EarlierSchemaError(
+            lines_to_edit(body, schema, lists), case_paths=("schema",), file=source
+        )
+        refusal.declared = body["schema"]
+        raise refusal
 
 
 class UnsupportedCaseSection(NanopnpError):  # noqa: N818 - a release gap, not a failure
@@ -1187,8 +1180,8 @@ def validate_mapping(
         raise CaseValidationError(
             f"A case file must be a YAML mapping. It is a {type(raw).__name__}.", file=source
         )
-    document = upgraded(raw)
-    declared = document.get("schema")
+    refuse_earlier(raw, source)
+    declared = raw.get("schema")
     if declared in RETIRED_SCHEMAS:
         raise CaseValidationError(
             f"The schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
@@ -1203,7 +1196,7 @@ def validate_mapping(
             file=source,
         )
     try:
-        return model.model_validate(document)
+        return model.model_validate(raw)
     except ValidationError as error:
         raise case_refusal(source, error) from error
 

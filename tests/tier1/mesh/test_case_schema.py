@@ -438,15 +438,18 @@ def test_phy21_the_resolved_declaration_and_boundaries_are_the_registry_s() -> N
     )
 
 
-def test_ver47_v010_validates_v06_and_v08_read_as_upgrades_and_another_is_refused() -> None:
-    current = loads_case(REFERENCE_CASE)
-    assert current.schema_id == "nanopnp/case/v0.10"
-    for before in ("nanopnp/case/v0.6", "nanopnp/case/v0.8"):
-        earlier = loads_case(REFERENCE_CASE.replace("nanopnp/case/v0.10", before))
-        assert earlier.schema_id == "nanopnp/case/v0.10"
-        assert earlier.model_dump() == current.model_dump()
-    for other in ("nanopnp/case/v0.7", "nanopnp/case/v0.9", "nanopnp/case/v1"):
+def test_ver47_v010_validates_and_every_other_identifier_is_refused_with_what_to_edit() -> None:
+    current = "nanopnp/case/v0.10"
+    assert loads_case(REFERENCE_CASE).schema_id == current
+    for other in ("v0.6", "v0.8", "v0.7", "v0.9", "v1"):
+        declared = f"nanopnp/case/{other}"
+        # An unknown key would be refused by the structure's check, which must come second.
+        text = REFERENCE_CASE.replace(current, declared) + "\nunknown: 1\n"
         with pytest.raises(CaseValidationError) as refused:
-            loads_case(REFERENCE_CASE.replace("nanopnp/case/v0.10", other))
-        assert "nanopnp/case/v0.10" in str(refused.value)
-        assert other in str(refused.value)
+            loads_case(text, source="old.yaml")
+        said = str(refused.value)
+        assert said.startswith("old.yaml: ") and declared in said and current in said
+        assert "unknown" not in said
+        assert (f"To open the file, declare {current!r}. The file is unchanged." in said) == (
+            other in ("v0.6", "v0.8")
+        )

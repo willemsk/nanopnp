@@ -41,7 +41,6 @@ from nanopnp.io.models import (
     _value_in,
     leaves,
     read_model_file,
-    upgraded_model,
 )
 from nanopnp.io.project import (
     INPUTS_FOLDER,
@@ -428,7 +427,7 @@ class ProjectLibrary:
         if location is None or update is None or not chosen:
             return
         listed = {path: there for path, _, _, there in update.rows}
-        body = upgraded_model(kind, _body(self._folder.path(kind, name)))
+        body = _body(self._folder.path(kind, name))
         origin = Origin(**body["origin"])
         found = read_model_file(kind, self._folder.path(kind, name), rebase=False).body
         source = read_model_file(kind, location, rebase=False).body

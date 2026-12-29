@@ -20,9 +20,8 @@ from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.project import runs as project_runs
 from nanopnp.api.session import Session
 from nanopnp.core.threads import PINNING_VARIABLES
-from nanopnp.io.artefact import CASE_SCHEMA, SWEEP_SCHEMA, CaseArtefact
+from nanopnp.io.artefact import SWEEP_SCHEMA, CaseArtefact
 from nanopnp.io.case import CaseValidationError
-from nanopnp.io.models import PHYSICS_SCHEMA
 from nanopnp.io.project import (
     PROJECT_FILENAME,
     PROJECT_SCHEMA,
@@ -38,7 +37,7 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, RunNode
 from nanopnp.io.runs import read_record
-from nanopnp.io.store import Store
+from nanopnp.io.store import LOCKS, Store
 from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import resolve
@@ -215,34 +214,6 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     assert all(cached for name, (_, cached) in again.items() if name != "case")
 
 
-def test_ver133_an_earlier_list_of_terms_gains_migration_where_its_file_is_edited(
-    tmp_path: Path,
-) -> None:
-    # Moved to today's identifier with its list unchanged, the file would be refused.
-    project = Project.create(tmp_path / "project")
-    project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
-    listed = [term.name for term in declaration("pnp-ns").terms if term.name != "Advection"]
-    before = [name for name in listed if name != "Migration"]
-    model = project.path("physics", "charged-tube")
-    study = project.path("study", "charged-tube")
-
-    def earlier(path: Path, schema: str) -> None:
-        body = yaml.safe_load(path.read_text(encoding="utf-8"))
-        body.setdefault("physics", {})["terms"] = before
-        body["schema"] = schema
-        path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
-
-    project.studies.set_value("charged-tube", "numerics.continuation", "none")
-    earlier(model, "nanopnp/physics-model/v0.8")
-    earlier(study, "nanopnp/case/v0.8")
-    project.models.set_value("physics", "charged-tube", "boundary_conditions.bias_V", 0.04)
-    project.studies.set_value("charged-tube", "numerics.nonlinear.max_iter", 120)
-    for path, schema in ((model, PHYSICS_SCHEMA), (study, CASE_SCHEMA)):
-        written = yaml.safe_load(path.read_text(encoding="utf-8"))
-        assert (written["schema"], written["physics"]["terms"]) == (schema, listed)
-    resolve(Case.load(study))
-
-
 def _earlier(path: Path, schema: str) -> None:
     # Written as an earlier version wrote it: its list of terms names no Migration.
     body = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -254,45 +225,52 @@ def _earlier(path: Path, schema: str) -> None:
     path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
 
 
-def _listed(project: Project, name: str) -> tuple[str, bool]:
-    # The identifier of a physics model's file and whether its own list of terms names Migration.
-    body = yaml.safe_load(project.path("physics", name).read_text(encoding="utf-8"))
-    return body["schema"], "Migration" in body["physics"]["terms"]
-
-
-def test_ver133_an_earlier_list_of_terms_gains_migration_where_it_is_imported_forked_or_sent_back(
-    tmp_path: Path,
-) -> None:
-    # Copied as written into a file under today's identifier, the list would refuse every study.
+def test_ver133_no_edit_of_an_earlier_file_writes_it_or_a_file_from_it(tmp_path: Path) -> None:
+    # A write under today's identifier would leave a list of terms that every study refuses.
     source = write_charged_tube(tmp_path / "tube")
-    body = yaml.safe_load(source.read_text(encoding="utf-8"))
-    body.setdefault("numerics", {})["continuation"] = "none"
-    source.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
-    _earlier(source, "nanopnp/case/v0.8")
     project = Project.create(tmp_path / "project")
     tube = project.import_case(Case.load(source))
-    assert _listed(project, tube) == (PHYSICS_SCHEMA, True)
+    models, studies = project.models, project.studies
+    models.fork("physics", tube, "fork", {"boundary_conditions.bias_V": 0.04})
+    studies.set_value(tube, "numerics.continuation", "none")
+    _earlier(source, "nanopnp/case/v0.8")
+    files = {
+        (project.path("physics", tube), "nanopnp/physics-model/v0.8"): (
+            lambda: models.set_value("physics", tube, "boundary_conditions.bias_V", 0.1),
+            lambda: models.set_value("physics", tube, "physics.terms", None),
+            lambda: models.choose_physics(tube, "epnp-ns"),
+            lambda: models.fork("physics", tube, "second"),
+            lambda: models.send_back("physics", "fork"),
+            lambda: studies.set_value(tube, "numerics.nonlinear.max_iter", 120),
+        ),
+        (project.path("physics", "fork"), "nanopnp/physics-model/v0.8"): (
+            lambda: models.set_value("physics", "fork", "boundary_conditions.bias_V", 0.1),
+            lambda: models.send_back("physics", "fork"),
+        ),
+        (project.path("study", tube), "nanopnp/case/v0.8"): (
+            lambda: studies.set_value(tube, "numerics.nonlinear.max_iter", 120),
+            lambda: studies.set_value(tube, "physics.terms", None),
+            lambda: studies.set_variable(tube, "half", value=0.5, unit="1"),
+        ),
+        (source, "nanopnp/case/v0.8"): (lambda: project.import_case(Case.load(source)),),
+    }
 
-    models, study = project.models, project.studies
-    models.fork("physics", tube, "first", {"boundary_conditions.bias_V": 0.04})
-    _earlier(project.path("physics", "first"), "nanopnp/physics-model/v0.8")
-    models.fork("physics", "first", "second")
-    assert _listed(project, "second") == (PHYSICS_SCHEMA, True)
+    def held() -> dict[Path, bytes]:
+        found = [path for path in tmp_path.rglob("*") if path.is_file()]
+        return {path: path.read_bytes() for path in found if path.parent.name != LOCKS}
 
-    # Read as written, the fork's list would differ from its source's.
-    sent = {path: (was, now) for path, was, now in models.send_back("physics", "first").values}
-    was, now = sent["physics.terms"]
-    assert was == now and sent["boundary_conditions.bias_V"][1] == 0.04
-    assert _listed(project, tube) == (PHYSICS_SCHEMA, True)
-    for name in (tube, "first", "second"):
-        study.set_value(tube, "models.physics", name)
-        resolve(study.case(tube))
-
-    # What an edit replaced is what an undo sets again, under today's identifier.
-    _earlier(project.path("physics", tube), "nanopnp/physics-model/v0.8")
-    replaced = models.choose_physics(tube, "epnp-ns")
-    models.set_values("physics", tube, replaced)
-    assert _listed(project, tube) == (PHYSICS_SCHEMA, True)
+    for (path, schema), edits in files.items():
+        today = path.read_bytes()
+        _earlier(path, schema)
+        before = held()
+        for edit in edits:
+            with pytest.raises(CaseValidationError) as refused:
+                edit()
+            assert refused.value.file == str(path), refused.value
+            assert schema in str(refused.value) and "physics.terms" in str(refused.value)
+            assert held() == before
+        path.write_bytes(today)
+    studies.set_value(tube, "numerics.nonlinear.max_iter", 120)
 
 
 def test_fr32_a_run_an_earlier_version_recorded_is_absent_to_the_list_the_clean_up_and_export(

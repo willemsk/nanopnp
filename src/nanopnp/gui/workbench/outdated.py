@@ -319,7 +319,7 @@ def _words(look: Look, path: str, value: object) -> str:
 
 def stale_words(found: Staleness, look: Look) -> str:
     """Return the first thing that makes a run out of date in words, and how many more there are."""
-    lines: list[str] = []
+    lines = ["the run's case is not one this version reads"] if found.unread else []
     for change in found.changes:
         kind, model, path, recorded, now = change
         name = f"{kind} model {model}"

@@ -31,7 +31,6 @@ from nanopnp.api.project.folder import (
     _json_opened,
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
-from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import (
     SHORT_LENGTH,
@@ -41,7 +40,7 @@ from nanopnp.core.hashing import (
     file_hash,
 )
 from nanopnp.io.artefact import CaseArtefact
-from nanopnp.io.case import EARLIER_SCHEMAS, CaseValidationError, FieldValue, validate_mapping
+from nanopnp.io.case import CaseValidationError, FieldValue, validate_mapping
 from nanopnp.io.case_paths import block_paths, moved_inputs, schema_default
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.io.models import (
@@ -163,17 +162,20 @@ class Staleness:
         Each recorded model the project no longer holds, as ``<kind>/<name>``.
     refused
         Those of ``changes`` whose value now is a refusal and not a value of the case.
+    unread
+        The refusal of the run's own case, such as one of an earlier release; empty where it reads.
     """
 
     changes: tuple[_Change, ...] = ()
     sets: tuple[str, ...] = ()
     missing: tuple[str, ...] = ()
     refused: tuple[_Change, ...] = ()
+    unread: str = ""
 
     @property
     def stale(self) -> bool:
         """Whether the run is out of date."""
-        return bool(self.changes or self.sets or self.missing)
+        return bool(self.changes or self.sets or self.missing or self.unread)
 
     def summary(self) -> dict[str, Any]:
         """Return this record as plain data."""
@@ -183,6 +185,7 @@ class Staleness:
             "changes": [dict(zip(keys, change, strict=True)) for change in self.changes],
             "sets": list(self.sets),
             "missing": list(self.missing),
+            "unread": self.unread or None,
         }
 
 
@@ -702,9 +705,8 @@ class ProjectRuns:
         """Return the newest whole run of a study as its files stand now, None where none is.
 
         Where :meth:`stale` passes over the values the study sets itself, here every value of the
-        study's case is the one the run recorded, and each input file has the text it had. A case
-        recorded under an earlier identifier is compared as this version reads it. ``read`` reads
-        each run folder's record.
+        study's case is the one the run recorded, and each input file has the text it had. ``read``
+        reads each run folder's record.
 
         Raises
         ------
@@ -733,7 +735,7 @@ class ProjectRuns:
                 if all(
                     hash_at(root) != recorded.case_hash
                     for root in (self._folder.root, *self._earlier(recorded))
-                ) and _REREAD(run, _hash_as_read_now) != hash_at(self._folder.root):
+                ):
                     continue
             except (NanopnpError, OSError, ValueError):
                 continue
@@ -926,14 +928,18 @@ class ProjectRuns:
             if not same:
                 moved.append(kind)
         # Files of the same bytes give the values they gave, whatever became of another model.
+        unread = ""
         if moved:
-            found_now, formed = self._changes(run, study, member, names, layers, moved, now)
+            try:
+                found_now, formed = self._changes(run, study, member, names, layers, moved, now)
+            except CaseValidationError as error:
+                # A project edited to open in this version keeps the runs of the earlier one.
+                found_now, formed, unread = [], True, error.message
             changes += found_now
             if not formed:
                 refused += found_now
-        return Staleness(
-            tuple(changes), self._changed_sets(run, now), tuple(missing), tuple(refused)
-        )
+        sets = self._changed_sets(run, now)
+        return Staleness(tuple(changes), sets, tuple(missing), tuple(refused), unread)
 
     def _changes(
         self,
@@ -1424,19 +1430,6 @@ _RECORDED: Stamped[_Recorded] = Stamped(_run_stamp, most=KEPT_RUNS)
 def _recorded(run: Path) -> _Recorded:
     # Checked once while the run's three files stand; one that refuses is read again each time.
     return _RECORDED(run, _read_recorded)
-
-
-_REREAD: Stamped[str | None] = Stamped(_run_stamp, most=KEPT_RUNS)
-
-
-def _hash_as_read_now(run: Path) -> str | None:
-    # The hash that this version takes of a case recorded under an earlier identifier, its inputs
-    # in the project as it stands now; None of one under the present identifier.
-    manifest, _ = check_run(run)
-    body = load_yaml(manifest.case_text)
-    if not isinstance(body, dict) or body.get("schema") not in EARLIER_SCHEMAS:
-        return None
-    return CaseArtefact(read_run(run).document).hash
 
 
 # The files a manifest records, by role, and the folder its case's paths were read against.
