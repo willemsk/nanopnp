@@ -398,7 +398,7 @@ def test_qr12_each_deposit_check_carries_its_numbers_and_the_workbench_words_it(
     outside = sum_kernel(_atoms([1.5], [0.3], [0.1], [1.0]), H).grid
     stopped["mesh coverage"] = _stopped(lambda: deposit(outside, small, 2))
     numbers = {name: dict(error.numbers) for name, error in stopped.items()}
-    worded = {name: said(refusal_of(error), Look().text) for name, error in stopped.items()}
+    worded = {name: said(refusal_of(error), Look()) for name, error in stopped.items()}
     e = ELEMENTARY_CHARGE
 
     assert {name: error.criterion for name, error in stopped.items()} == {

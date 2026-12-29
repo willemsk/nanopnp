@@ -66,6 +66,7 @@ _GIVEN = frozenset(
         "isolevel",
         "limit_deg",
         "limit_e",
+        "limit_nm",
         "minimum",
         "needed_nm",
         "nominal_deg",

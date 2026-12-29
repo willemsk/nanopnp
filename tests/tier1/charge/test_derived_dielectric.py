@@ -153,7 +153,7 @@ def test_ver59_w_is_the_regions_protein_to_water_boundary(derived) -> None:
     assert numbers["off_nm"] == pytest.approx(0.05, rel=1e-6)
     midpoints = 0.5 * (shifted[:, 0] + shifted[:, 1])
     assert [numbers["r_nm"], numbers["z_nm"]] in midpoints.tolist()
-    worded = [said(refusal_of(error.value), Look().text) for error in (off, long)]
+    worded = [said(refusal_of(error.value), Look()) for error in (off, long)]
     assert [each.title if each else None for each in worded] == ["The charge map was not made"] * 2
     assert all(each is not None and "water-facing boundary" in each.lines[0] for each in worded)
 

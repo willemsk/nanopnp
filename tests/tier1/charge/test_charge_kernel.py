@@ -221,7 +221,7 @@ def test_ver58_each_kernel_check_carries_its_numbers_and_the_workbench_words_it(
         "coarse": _stopped(lambda: check_spacing(atoms, 0.0057)),
     }
     numbers = {name: dict(error.numbers) for name, error in stopped.items()}
-    worded = {name: said(refusal_of(error), Look().text) for name, error in stopped.items()}
+    worded = {name: said(refusal_of(error), Look()) for name, error in stopped.items()}
 
     assert {name: error.criterion for name, error in stopped.items()} == {
         "no charge": "charged atoms",
