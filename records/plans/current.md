@@ -47,7 +47,7 @@ Each open stream keeps its own page (§8.4.4).
 - E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; rulings on a cycle (H6) or drift (I4).
 - **OPN-04**, the mutation list; the PlyAB files (OPN-03); a second pore's data (BC19); QR-10's observer (AW2); the pH
   series of PlyAB and FraC; the installers' certificates; the spikes repository's settings (REV-p1090-1).
-- **Standalone, the author's to start:** the screen items (RUL-p1150-18); the development records (RUL-p1150-19).
+- **Standalone, the author's to start:** the screen items (RUL-p1150-18).
 
 ## On demand
 
