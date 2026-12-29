@@ -1,34 +1,20 @@
-"""Analysis's Python side: the tree of results, its forms, its views' scenes and its writes."""
+"""Analysis's Python side: the tree of results, its forms, its scenes and its writes."""
 
 from __future__ import annotations
 
 import contextlib
 import functools
-import math
 import tempfile
 import threading
-import weakref
-from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import UTC, datetime
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, cast
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
-from nanopnp.api.project.exports import DATA_FORMATS
 from nanopnp.api.project.results import SHOWN
-from nanopnp.api.project.runs import DeletedStudy
-from nanopnp.api.results import QuantityDifference, RunData, differences, quantity_differences
-from nanopnp.core.errors import (
-    InvalidValueError,
-    MissingFileError,
-    NanopnpError,
-    UnknownNameError,
-)
-from nanopnp.core.errors import listed as listed_words
-from nanopnp.core.quantities import FIELDS as QUANTITY_ROWS
-from nanopnp.core.quantities import ion_label
+from nanopnp.api.results import RunData, quantity_differences
+from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError, UnknownNameError
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     UNKNOWN_DEVIATIONS,
@@ -49,11 +35,9 @@ from nanopnp.gui.web.analysis import (
     section_chart,
     section_current_chart,
     stacked,
-    swept_in,
     swept_units,
 )
 from nanopnp.gui.web.fields import label_of
-from nanopnp.gui.web.library import words_apart
 from nanopnp.gui.web.numbers import typeset, with_unit
 from nanopnp.gui.web.plane import DOMAINS
 from nanopnp.gui.web.runs import queue_rebuild
@@ -72,15 +56,81 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.gui.workbench.held import forget_folder
 from nanopnp.gui.workbench.interface import Arrays, Look, Upload
-from nanopnp.gui.workbench.notebooks import MARIMO_MISSING, marimo_installed, require_marimo
-from nanopnp.gui.workbench.outdated import STALE_TOPIC, stale_words
-from nanopnp.gui.workbench.suites.served import (
-    point_nm,
-    project_of,
-    refused,
-    to_run,
-    to_study,
+from nanopnp.gui.workbench.notebooks import require_marimo
+from nanopnp.gui.workbench.outdated import STALE_TOPIC
+from nanopnp.gui.workbench.suites.analysis.read import _AnalysisRead
+from nanopnp.gui.workbench.suites.analysis.segments import _layered
+from nanopnp.gui.workbench.suites.analysis.sets import (
+    END_FIELDS,
+    LAYERS,
+    MEASURES,
+    TWO_ENDS,
+    TWO_RUNS,
+    _cut_at,
+    _cut_checked,
+    _set_data,
+    _set_definition,
+    _set_group,
+    _set_mark,
+    _set_quantities,
+    _set_said,
 )
+from nanopnp.gui.workbench.suites.analysis.words import (
+    BRANCHES,
+    MEASURED,
+    NAME,
+    TOOLS,
+    _both,
+    _case_differences,
+    _checks,
+    _chosen,
+    _cut_label,
+    _delete,
+    _deviation_mark,
+    _differs,
+    _Drawn,
+    _draws,
+    _entry,
+    _export_section,
+    _facts,
+    _finite,
+    _floor_field,
+    _free,
+    _gone,
+    _halved,
+    _headed,
+    _info,
+    _kind_word,
+    _look_fields,
+    _measured_fields,
+    _moves,
+    _names,
+    _node,
+    _noted,
+    _noun,
+    _number,
+    _parts,
+    _places,
+    _plot_group,
+    _points,
+    _probe_label,
+    _pythoned,
+    _relative,
+    _Run,
+    _said,
+    _scripted_group,
+    _selected,
+    _shown,
+    _sweep_actions,
+    _sweep_study,
+    _sweep_words,
+    _time_of,
+    _titled,
+    _validated,
+    _vector_name,
+    node_id,
+)
+from nanopnp.gui.workbench.suites.served import point_nm, project_of, refused, to_run, to_study
 from nanopnp.io.case import said
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from nanopnp.io.results import (
@@ -92,7 +142,6 @@ from nanopnp.io.results import (
     DataNode,
     DatasetNode,
     ErrorColumn,
-    ExportLook,
     GlobalGroup,
     LineGroup,
     MapGroup,
@@ -108,21 +157,11 @@ from nanopnp.io.results import (
     SetNode,
     SweepNode,
 )
-from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.io.runs import held_record
 from nanopnp.io.variables import Variable
-from nanopnp.plot.data import (
-    ARROWS_ACROSS,
-    CENTRED_KINDS,
-    SCALE_KINDS,
-    cell_materials,
-    field_arrows,
-    field_streamlines,
-    pore_window,
-    qoi_rows,
-)
+from nanopnp.plot.data import CENTRED_KINDS, SCALE_KINDS, cell_materials, pore_window, qoi_rows
 from nanopnp.post.fields import FIELD_ALIASES, field_values, quantity_name
 from nanopnp.post.sections import section_values
-from nanopnp.post.streamlines import STREAMLINES_ACROSS
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -135,21 +174,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.post.fields import SolutionFields
-
-__all__ = [
-    "MAP_TOPICS",
-    "NAME",
-    "NOTEBOOK_TOPIC",
-    "SCENE_TOPICS",
-    "SCRUB_TOPIC",
-    "TOOLS",
-    "TOPIC",
-    "AnalysisSide",
-    "node_id",
-]
-
-NAME = "analysis"
-"""The plugin Analysis's front end reads and writes through."""
 
 TOPIC = "analysis:results"
 """The topic a write of the results file names: the tree, forms and views read again on it."""
@@ -167,42 +191,12 @@ NOTEBOOK_TOPIC = "analysis:notebook"
 MAP_TOPICS = (*SCENE_TOPICS, SCRUB_TOPIC)
 """The topics on which a map reads again: the scrubber's too."""
 
-TOOLS: dict[str, str] = {
-    "data": "Data",
-    "definitions": "Definitions",
-    "marks": "Probes and cuts",
-    "quantities": "Quantities",
-    "group": "Plot group",
-}
-"""Analysis's tools by their noun: each the form of one branch's nodes."""
-
-BRANCHES: dict[str, tuple[str, str]] = {
-    "data": ("Data", "data"),
-    "definitions": ("Definitions", "definitions"),
-    "marks": ("Probes and cuts", "marks"),
-    "quantities": ("Quantities", "quantities"),
-    "groups": ("Plot groups", "group"),
-}
-"""Each branch of the tree by its id: its title and the tool its nodes show."""
-
 NO_RUN = "Run a study to see its results here."
 NO_VALUE = "no value here"
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
-TWO_ENDS = "runs between two points: drag its ends on the map, or type them in its form."
 type _Half = tuple[float, list[float | None]]
 """One half of a map: the sign of r it is drawn at, and its values at the points asked."""
-type _Drawn = Literal["map", "pair", "difference"]
-"""The read that draws a map, whose scene names the reads of its marks and of its values."""
-END_FIELDS: dict[str, tuple[int, int]] = {
-    "end1_r_nm": (0, 0),
-    "end1_z_nm": (0, 1),
-    "end2_r_nm": (1, 0),
-    "end2_z_nm": (1, 1),
-}
-"""A two-point cut's form's fields, each an end's index and its axis, 0 for r and 1 for z."""
-CUT_REACH_NM = 5.0
-"""How far a cut turned into one between two points reaches where no run is shown."""
 SIDE_BY_SIDE = (
     "Side by side: select the group in the tree to open the second run's map beside this one."
 )
@@ -212,132 +206,13 @@ TERMS = {
     "deviations": ["switch"],
 }
 """The glossary's terms each part of the forms names."""
-LAYERS = ("surface", "contours", "outline")
-TWO_RUNS: dict[str, str] = {
-    "mirrored": "Mirrored",
-    "side_by_side": "Side by side",
-    "difference": "Difference",
-    "relative": "Relative difference",
-}
-"""The four ways a map draws two runs compared, by the value its group holds."""
 DIFFERENCES = ("difference", "relative")
 """The views of two runs that draw their difference, whose colours are centred on zero."""
 SCALES = {"linear": "Linear", "log": "Log", "symlog": "Symmetric log"}
 """The colour scales a map takes, by the value its group holds."""
-ARROW_HEAD = 0.25
-"""An arrow's head: two strokes a quarter of its length, each turned 30° from its shaft."""
-_HEAD_ANGLE = math.radians(30.0)
-PERCENT = 100.0
-"""A share in percent."""
-FIGURES = 4
-"""The significant figures of a value in a name."""
-EVERY_FIGURE = 17
-"""The figures at which no two unlike numbers read the same."""
-MEASURED_SUFFIXES = (".csv", ".tsv", ".txt")
-"""The suffixes a measured file's browser lists."""
-MEASURED: dict[str, str] = {
-    "x_column": "bias",
-    "x_unit": "mV",
-    "y_column": "current",
-    "y_key": "current_A",
-    "y_unit": "pA",
-    "error_column": "",
-    "error_unit": "pA",
-}
-"""A measured file's columns as a global group's form maps them until they are typed."""
-EXPORTS: dict[str, dict[str, str]] = {
-    "figure": {"pdf": "PDF", "svg": "SVG", "png": "PNG"},
-    "width_mm": {"85": "85 mm", "175": "175 mm"},
-    "dpi": {"300": "300 dpi", "600": "600 dpi"},
-}
-"""A saved figure's choices, by the part of a group's ``export`` each sets."""
-MEASURES = {"average": "Average", "integral": "Integral"}
-"""What a section plot reads over each section, by the value its group holds."""
-_KEPT_STREAMLINES = 8
-_STREAMLINES: list[
-    tuple[weakref.ReferenceType[SolutionFields], str, tuple[float, ...], tuple[np.ndarray, ...]]
-] = []
-_STREAMLINES_LOCK = threading.Lock()
-
-
-def node_id(branch: str, key: str) -> str:
-    """Return a node's id in the frame: ``analysis/<branch>:<key>``."""
-    return f"{NAME}/{branch}:{key}"
-
-
-def _parts(node: str) -> tuple[str, str]:
-    head, colon, key = node.partition(":")
-    branch = head.removeprefix(f"{NAME}/")
-    if not colon or branch == head or branch not in BRANCHES:
-        raise InvalidValueError(f"Analysis's tree has no node {node}.")
-    return branch, key
-
-
-def _relative(project: Project, run: Path) -> str:
-    try:
-        return run.relative_to(project.root).as_posix()
-    except ValueError:
-        return run.as_posix()
-
-
-def _time_of(run: Path, layout: str = "%Y-%m-%d %H:%M:%S UTC") -> str:
-    try:
-        stamp = (run / RUN_RECORD_FILENAME).stat().st_mtime
-    except OSError:
-        return ""
-    return datetime.fromtimestamp(stamp, tz=UTC).strftime(layout)
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
-
-
-def _free(prefix: str, held: Sequence[str]) -> str:
-    count = 1
-    while f"{prefix}{count}" in held:
-        count += 1
-    return f"{prefix}{count}"
-
-
-def _validated(results: ResultsFile, **lists: object) -> ResultsFile:
-    # The whole file with some of its parts replaced, checked as a file read is; a refusal says
-    # the first thing the file refuses in plain words.
-    dumped = results.model_dump(by_alias=True)
-    for key, value in lists.items():
-        dumped[key] = [
-            each.model_dump() if isinstance(each, BaseModel) else each
-            for each in cast("list[object]", value)
-        ]
-    try:
-        return ResultsFile.model_validate(dumped)
-    except ValidationError as error:
-        raise InvalidValueError(said(error.errors()[0])) from None
-
 
 KEPT_UNTIL = "The runs stay until you remove them in Settings › Runs and storage."  # noqa: RUF001
 """What a deleted study's node says of its runs."""
-
-
-def _gone(study: str) -> str:
-    return f"The study {study} is deleted."
-
-
-def _own_runs(project: Project, gone: DeletedStudy) -> list[Path]:
-    # A deleted study's runs less its sweeps' points, the newest first.
-    own = set(gone.runs)
-    return [run for run in project.runs.newest_first(gone.name, read=record_of) if run in own]
-
-
-class _Run:
-    """A run the tree lists: its folder, its study, its label and its sweep point, if one."""
-
-    def __init__(self, folder: Path, study: str, label: str, *, point: bool = False) -> None:
-        self.folder = folder
-        self.study = study
-        self.label = label
-        self.point = point
 
 
 def _results_held[F: Callable[..., object]](write: F) -> F:
@@ -374,159 +249,11 @@ class AnalysisSide:
         # group: what the next file sent is read by, which no file holds until it is added.
         self.columns: dict[tuple[str, str], dict[str, str]] = {}
         opened.forgets(self._forget)
+        self._read = _AnalysisRead(opened, self)
 
     def _forget(self, root: Path) -> None:
         with self.lock:
             forget_folder((self.unfolded, self.scrubbed, self.columns), root)
-
-    # -- the project and its results ---------------------------------------------------------
-
-    @staticmethod
-    def project(context: Context) -> Project:
-        """Return the project open."""
-        if context.project is None:
-            raise InvalidValueError("No project is open. Open or create one first.")
-        return context.project
-
-    @staticmethod
-    def results(project: Project, look: Look) -> ResultsFile:
-        """Return the project's results file, refused in plain words where it does not read."""
-        with refused(project, look):
-            return project.results.read()
-
-    @staticmethod
-    def fields(project: Project, run: Path) -> SolutionFields:
-        """Return a run's fields, writing its fields file first where it is not written."""
-        found = AnalysisModel(project).fields(run, write=True)
-        if found is None:
-            raise InvalidValueError(
-                f"The run {run.name}'s solve is not in the project's store. Solve it again."
-            )
-        return found
-
-    def runs(self, project: Project, look: Look) -> list[_Run]:
-        """Return each run of each study: its own runs newest first, then its sweeps' points.
-
-        The runs of the deleted studies follow, while they are kept.
-        """
-        found: list[_Run] = []
-        for study in project.items("study"):
-            found.extend(
-                _Run(run, study, _run_words(look, study, run))
-                for run in project.runs.newest_first(study, read=record_of)
-            )
-            for sweep in project.runs.sweeps(study):
-                found += _points(project, look, study, sweep)
-        for gone in project.runs.deleted(read=record_of):
-            found.extend(
-                _Run(run, gone.name, _run_words(look, gone.name, run))
-                for run in _own_runs(project, gone)
-            )
-            for sweep in gone.sweeps:
-                found += _points(project, look, gone.name, sweep)
-        _told_apart(found)
-        return found
-
-    def label_of(self, project: Project, look: Look, run: Path) -> str:
-        """Return a run's name: its study with its bias or its sweep's values, and its time."""
-        return self.labels_of(project, look, [run])[run]
-
-    def labels_of(self, project: Project, look: Look, runs: Iterable[Path]) -> dict[Path, str]:
-        """Return each run's name, as :meth:`label_of` gives it, from one reading of the project."""
-        listed = {each.folder: each.label for each in self.runs(project, look)}
-        return {run: listed.get(run, run.name) for run in runs}
-
-    def entry_label(self, project: Project, look: Look, node: DataNode) -> str:
-        """Return an entry's name: its label, else what it reads said."""
-        if node.label:
-            return node.label
-        if isinstance(node, RunNode):
-            try:
-                runs = project.results.runs_of(node.id)
-            except NanopnpError:
-                runs = ()
-            if runs:
-                return self.label_of(project, look, runs[0])
-            return f"{node.study}, no run yet" if node.study else "No run yet"
-        if isinstance(node, SweepNode):
-            folder = project.root / node.sweep
-            return _sweep_words(look, _sweep_study(project, folder), folder)
-        if isinstance(node, ComparisonNode):
-            return _compared(project, look, node)
-        if isinstance(node, SetNode):
-            return f"{len(node.runs)} runs overlaid"
-        if isinstance(node, DatasetNode):
-            return f"Measured, {PurePosixPath(node.file).name}"
-        return f"{node.of} revolved"
-
-    def group_label(
-        self, project: Project, look: Look, results: ResultsFile, group: PlotGroup
-    ) -> str:
-        """Return a plot group's name: its label, else what it draws and of which entry.
-
-        The tree, the view's tab and the properties' head all name a group by it.
-        """
-        if group.label:
-            return group.label
-        if isinstance(group, GlobalGroup):
-            named = listed_words([recorded_name(q) for q in group.quantities]) or "nothing"
-            return f"{_initial(named)} against {self._swept(project, results, group)}"
-        of = self._entry_words(project, look, results, group.data)
-        if isinstance(group, MapGroup):
-            return f"{_initial(quantity_name(group.quantity))} map, {of}"
-        if isinstance(group, LineGroup):
-            named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
-            cut = next((each for each in results.cuts if each.id == group.cut), None)
-            along = "along lost cut" if cut is None else _along(cut)
-            return f"{_initial(named)} {along}, {of}"
-        if isinstance(group, SectionGroup):
-            named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
-            return f"{_initial(named)}, section {group.measure}, {of}"
-        return f"{_initial(quantity_name(group.quantity))} at probes, {of}"
-
-    def _entry_words(self, project: Project, look: Look, results: ResultsFile, key: str) -> str:
-        if key == SHOWN:
-            return "shown run"
-        found = next((node for node in results.data if node.id == key), None)
-        return key if found is None else self.entry_label(project, look, found)
-
-    def _swept(self, project: Project, results: ResultsFile, group: GlobalGroup) -> str:
-        for key in group.data:
-            node = next((each for each in results.data if each.id == key), None)
-            if isinstance(node, SweepNode):
-                axes = _swept_axes(project.root / node.sweep)
-                if axes:
-                    return listed_words([recorded_name(path.rsplit(".", 1)[-1]) for path in axes])
-        return "swept value"
-
-    def _study_of_entry(self, project: Project, results: ResultsFile, node: DataNode) -> str:
-        # The study an entry belongs to, for Data grouped by study; "" where it belongs to none.
-        if isinstance(node, RunNode):
-            if node.study is not None:
-                return node.study
-            try:
-                read = project.results.runs_of(node.id)
-            except NanopnpError:
-                return ""
-            return self._listed_study(project, read[0]) if read else ""
-        if isinstance(node, SweepNode):
-            return _sweep_study(project, project.root / node.sweep)
-        if isinstance(node, ComparisonNode | SetNode):
-            return self._listed_study(project, project.root / node.runs[0])
-        if isinstance(node, DatasetNode):
-            return ""
-        of = next((each for each in results.data if each.id == node.of), None)
-        if of is None or isinstance(of, RevolutionNode):
-            return ""
-        return self._study_of_entry(project, results, of)
-
-    def _listed_study(self, project: Project, run: Path) -> str:
-        # The study of a run the tree lists; "" for one it does not.
-        folder = run.resolve()
-        listed = self.runs(project, Look())
-        return next((each.study for each in listed if each.folder.resolve() == folder), "")
-
-    # -- the reads ---------------------------------------------------------------------------
 
     def tools(self, context: Context) -> object:
         """Return Analysis's tools in their order, each with its title and topics."""
@@ -542,10 +269,10 @@ class AnalysisSide:
 
         The first read once a run reached its quantities writes the tree's defaults.
         """
-        project = self.project(context)
+        project = self._read.project(context)
         with refused(project, context.look):
             project.results.defaults()
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         branches = [
             {
                 "id": "data",
@@ -602,7 +329,7 @@ class AnalysisSide:
                         **_node(
                             "groups",
                             f"{group.kind}/{group.id}",
-                            self.group_label(project, context.look, results, group),
+                            self._read.group_label(project, context.look, results, group),
                             group.kind,
                             actions=[_delete()],
                         ),
@@ -630,9 +357,9 @@ class AnalysisSide:
     ) -> list[dict[str, Any]]:
         # Shown run first; then each study with its runs, newest first, and its sweeps with their
         # points; then what belongs to no study: the comparisons and the revolutions.
-        runs = self.runs(project, look)
+        runs = self._read.runs(project, look)
         # Each run out of date marked, where the tree asks: a chooser lists the names alone.
-        old = {} if not marked else self._stale(project, [run.folder for run in runs], look)
+        old = {} if not marked else self._read._stale(project, [run.folder for run in runs], look)
         nodes = [
             self._entry_node(project, look, node, runs, old)
             for node in results.data
@@ -733,7 +460,7 @@ class AnalysisSide:
         runs: list[_Run],
         old: Mapping[Path, str],
     ) -> dict[str, Any]:
-        label = self.entry_label(project, look, node)
+        label = self._read.entry_label(project, look, node)
         actions: list[Action] = []
         mark: str | None = None
         word: str | None = None
@@ -795,14 +522,9 @@ class AnalysisSide:
             nodes=children,
         )
 
-    def _stale(self, project: Project, runs: Sequence[Path], look: Look) -> dict[Path, str]:
-        # What makes each of the runs out of date in words, of those that are.
-        found = self.opened.outdated.of(project, tuple(runs))
-        return {run: f"{stale_words(each, look)}." for run, each in found.items() if each.stale}
-
     def _stale_line(self, project: Project, runs: Sequence[Path], look: Look) -> str | None:
         # The one line over what draws the runs: the first of them out of date, and why.
-        old = self._stale(project, runs, look)
+        old = self._read._stale(project, runs, look)
         first = next((run for run in runs if run in old), None)
         if first is None:
             return None
@@ -813,7 +535,9 @@ class AnalysisSide:
         else:
             counted = f"{len(old)} of the {len(runs)} runs"
         verb = "is" if len(old) == 1 else "are"
-        named = "" if len(old) == len(runs) else f", first {self.label_of(project, look, first)}"
+        named = (
+            "" if len(old) == len(runs) else f", first {self._read.label_of(project, look, first)}"
+        )
         return f"{counted} drawn {verb} out of date{named}. {old[first]}"
 
     def _drawn_runs(
@@ -822,14 +546,14 @@ class AnalysisSide:
         # The runs a view's read draws: a group's, one side's alone of two, the point of a sweep a
         # map holds; the shown run where the view is no group's.
         if not group:
-            return list(self._shown_runs(project))
-        held = _plot_group(self.results(project, look), group)
+            return list(self._read._shown_runs(project))
+        held = _plot_group(self._read.results(project, look), group)
         entries = held.data if isinstance(held, GlobalGroup) else [held.data]
         runs = [run for entry in entries for run in project.results.runs_of(entry)]
         if isinstance(held, MapGroup) and runs:
-            node = _entry(self.results(project, look), held.data)
+            node = _entry(self._read.results(project, look), held.data)
             if isinstance(node, SweepNode):
-                return [runs[self.point_of(project, group, len(runs))]]
+                return [runs[self._read.point_of(project, group, len(runs))]]
             side = view.get("side", "") or ("first" if held.view == "side_by_side" else "")
             if isinstance(node, ComparisonNode) and side:
                 return runs[:1] if side == "first" else runs[1:]
@@ -840,7 +564,7 @@ class AnalysisSide:
         @functools.wraps(read)
         def scene(context: Context, group: str = "", **view: str) -> object:
             drawn = read(context, group, **view) if group else read(context, **view)
-            project = self.project(context)
+            project = self._read.project(context)
             try:
                 line = self._stale_line(
                     project, self._drawn_runs(project, context.look, group, view), context.look
@@ -855,12 +579,12 @@ class AnalysisSide:
 
     def pane(self, context: Context, item: str, tool: str) -> object:
         """Return the form of ``tool`` for the node ``item``."""
-        project = self.project(context)
+        project = self._read.project(context)
         noun = _noun(tool)
         branch, key = _parts(item)
         if BRANCHES[branch][1] != noun:
             raise InvalidValueError(f"The node {item} is shown by {BRANCHES[branch][1]}'s form.")
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         builders: dict[str, Callable[[Context, Project, ResultsFile, str], list[FormSection]]] = {
             "data": self._data_form,
             "definitions": _definition_form,
@@ -879,10 +603,10 @@ class AnalysisSide:
         range, else the lowest and highest nodal value over the sweep's points. Two runs compared
         are drawn as the group's view says: mirrored, the first's side alone, or the difference.
         """
-        project = self.project(context)
-        found = self._group(project, context.look, group, MapGroup)
+        project = self._read.project(context)
+        found = self._read._group(project, context.look, group, MapGroup)
         with refused(project, context.look):
-            node = _entry(self.results(project, context.look), found.data)
+            node = _entry(self._read.results(project, context.look), found.data)
             if isinstance(node, ComparisonNode):
                 if found.view in DIFFERENCES:
                     return self.difference(context, group, **view)
@@ -895,8 +619,8 @@ class AnalysisSide:
             runs = project.results.runs_of(found.data)
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
-            run = runs[self.point_of(project, group, len(runs))]
-            fields = self.fields(project, run)
+            run = runs[self._read.point_of(project, group, len(runs))]
+            fields = self._read.fields(project, run)
             colours = self._colours(project, context.look, found, node, scenes.colours_of(view))
             drawn = scenes.field(
                 fields,
@@ -909,8 +633,8 @@ class AnalysisSide:
                 names=_names(run),
             )
             if isinstance(node, SweepNode):
-                drawn = _titled(drawn, self.label_of(project, context.look, run))
-            results = self.results(project, context.look)
+                drawn = _titled(drawn, self._read.label_of(project, context.look, run))
+            results = self._read.results(project, context.look)
             choosers = self.choosers(project, context.look, results, found)
         return _chosen(_layered(drawn, ((fields, 1.0),), found, results.cuts), choosers)
 
@@ -920,17 +644,17 @@ class AnalysisSide:
         Mirrored, the first run is drawn at negative r beside the second; ``side``, ``first`` or
         ``second``, draws that run alone, as side by side draws each of two maps.
         """
-        project = self.project(context)
-        found = self._group(project, context.look, group, MapGroup)
+        project = self._read.project(context)
+        found = self._read._group(project, context.look, group, MapGroup)
         if side not in ("", "first", "second"):
             raise InvalidValueError(f"A side is first or second, not {side}.")
         with refused(project, context.look):
-            results = self.results(project, context.look)
+            results = self._read.results(project, context.look)
             node = _entry(results, found.data)
             if not isinstance(node, ComparisonNode):
                 raise InvalidValueError(f"The group {group} draws no two runs compared.")
             runs = project.results.runs_of(found.data)
-            first, second = (self.fields(project, run) for run in runs)
+            first, second = (self._read.fields(project, run) for run in runs)
             colours = self._colours(project, context.look, found, node, scenes.colours_of(view))
             names = _names(runs[0])
             alone = not side and found.view == "side_by_side"
@@ -952,7 +676,7 @@ class AnalysisSide:
                 )
                 run = runs[0] if side == "first" else runs[1]
                 drawn = _layered(
-                    _titled(drawn, self.label_of(project, context.look, run)),
+                    _titled(drawn, self._read.label_of(project, context.look, run)),
                     ((one, 1.0),),
                     found,
                     results.cuts,
@@ -983,15 +707,15 @@ class AnalysisSide:
         A group whose view is ``relative`` draws the difference over the first's magnitude, in
         percent, divided by its floor where the first is smaller.
         """
-        project = self.project(context)
-        found = self._group(project, context.look, group, MapGroup)
+        project = self._read.project(context)
+        found = self._read._group(project, context.look, group, MapGroup)
         with refused(project, context.look):
-            results = self.results(project, context.look)
+            results = self._read.results(project, context.look)
             node = _entry(results, found.data)
             if not isinstance(node, ComparisonNode):
                 raise InvalidValueError(f"The group {group} draws no two runs compared.")
             runs = project.results.runs_of(found.data)
-            first, second = (self.fields(project, run) for run in runs)
+            first, second = (self._read.fields(project, run) for run in runs)
             drawn = scenes.difference(
                 first,
                 second,
@@ -1007,7 +731,7 @@ class AnalysisSide:
                 floor=found.relative_floor,
                 contours=found.layers.contours,
             )
-            labels = self.labels_of(project, context.look, runs)
+            labels = self._read.labels_of(project, context.look, runs)
             choosers = self.choosers(project, context.look, results, found)
         drawn = _noted(drawn, f"First: {labels[runs[0]]}. Second: {labels[runs[1]]}.")
         layered = _layered(drawn, ((first, 1.0),), found, results.cuts, of_first=True)
@@ -1019,17 +743,17 @@ class AnalysisSide:
         The cut faces are parted by the mesh's materials, each drawn as the group's materials
         say; a material the field does not map is drawn from its own elements, with no value.
         """
-        project = self.project(context)
-        found = self._group(project, context.look, group, MapGroup)
+        project = self._read.project(context)
+        found = self._read._group(project, context.look, group, MapGroup)
         with refused(project, context.look):
-            node = _entry(self.results(project, context.look), found.data)
+            node = _entry(self._read.results(project, context.look), found.data)
             if not isinstance(node, RevolutionNode):
                 raise InvalidValueError(f"The group {group} draws no revolution.")
             runs = project.results.runs_of(found.data)
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
             return scenes.revolved(
-                self.fields(project, runs[0]),
+                self._read.fields(project, runs[0]),
                 found.quantity,
                 look=context.look,
                 colours=self._colours(project, context.look, found, node, scenes.colours_of(view)),
@@ -1047,9 +771,9 @@ class AnalysisSide:
         A field is read where it is located; another name is a definition, evaluated over each
         point by the results' definitions.
         """
-        project = self.project(context)
-        found = self._group(project, context.look, group, PointGroup)
-        results = self.results(project, context.look)
+        project = self._read.project(context)
+        found = self._read._group(project, context.look, group, PointGroup)
+        results = self._read.results(project, context.look)
         with refused(project, context.look):
             node = _entry(results, found.data)
             folder = project.root / cast("SweepNode", node).sweep
@@ -1094,7 +818,9 @@ class AnalysisSide:
 
         r, z = _places(probes)
         try:
-            found = [self.fields(project, run).locate(r, z).read(group.quantity) for run in runs]
+            found = [
+                self._read.fields(project, run).locate(r, z).read(group.quantity) for run in runs
+            ]
         except UnknownNameError:
             values = project.results.values(group.data, group.quantity, r, z) if runs else ()
             return [np.asarray(each, dtype=np.float64) for each in values], ("", 1.0)
@@ -1123,7 +849,7 @@ class AnalysisSide:
                     "Data",
                     "",
                     [
-                        (f"data:{node.id}", self.entry_label(project, look, node))
+                        (f"data:{node.id}", self._read.entry_label(project, look, node))
                         for node in results.data
                         if isinstance(node, RunNode | SweepNode | SetNode | DatasetNode)
                     ],
@@ -1154,7 +880,9 @@ class AnalysisSide:
 
         walk(self._data_nodes(project, results, look, marked=False))
         if all(value != group.data for value, _ in listed):
-            listed.insert(0, (group.data, self._entry_words(project, look, results, group.data)))
+            listed.insert(
+                0, (group.data, self._read._entry_words(project, look, results, group.data))
+            )
         found = [
             scenes.chooser(
                 "data",
@@ -1177,7 +905,7 @@ class AnalysisSide:
                     scenes.chooser(
                         "point",
                         "Point",
-                        str(self.point_of(project, group.id, len(points))),
+                        str(self._read.point_of(project, group.id, len(points))),
                         [(str(k), point.label) for k, point in enumerate(points)],
                         write=f"{NAME}/scrub",
                         context={"root": root, "group": group.id},
@@ -1202,11 +930,6 @@ class AnalysisSide:
                 )
             )
         return found
-
-    def point_of(self, project: Project, group: str, count: int) -> int:
-        """Return the point of a group's sweep the scrubber holds, 0 until it is moved."""
-        held = self.scrubbed.get((str(project.root), group), 0)
-        return max(0, min(held, count - 1))
 
     def _colours(
         self,
@@ -1242,17 +965,17 @@ class AnalysisSide:
 
     def line(self, context: Context, group: str, **_view: str) -> object:
         """Return a line group's plot: each quantity along its cut, a series per run."""
-        project = self.project(context)
-        found = self._group(project, context.look, group, LineGroup)
+        project = self._read.project(context)
+        found = self._read._group(project, context.look, group, LineGroup)
         with refused(project, context.look):
-            results = self.results(project, context.look)
+            results = self._read.results(project, context.look)
             cut = next(each for each in results.cuts if each.id == found.cut)
             runs = project.results.runs_of(found.data)
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
             names = _names(runs[0])
-            labels = self.labels_of(project, context.look, runs)
-            pairs = tuple((labels[run], self.fields(project, run)) for run in runs)
+            labels = self._read.labels_of(project, context.look, runs)
+            pairs = tuple((labels[run], self._read.fields(project, run)) for run in runs)
             chart = stacked(
                 tuple(
                     cut_chart(pairs, quantity, cut=cut, names=names, look=context.look)
@@ -1270,9 +993,9 @@ class AnalysisSide:
 
         A point or a run clicked sets the shown run.
         """
-        project = self.project(context)
-        found = self._group(project, context.look, group, GlobalGroup)
-        results = self.results(project, context.look)
+        project = self._read.project(context)
+        found = self._read._group(project, context.look, group, GlobalGroup)
+        results = self._read.results(project, context.look)
         sweeps: list[GlobalSweep] = []
         runs: list[GlobalRun] = []
         measured: list[GlobalDataset] = []
@@ -1286,12 +1009,13 @@ class AnalysisSide:
                         members = read_members(folder)
                     except SweepCollectionError as error:
                         lost.append(
-                            f"{self.entry_label(project, context.look, node)} is not drawn. {error}"
+                            f"{self._read.entry_label(project, context.look, node)} is not "
+                            f"drawn. {error}"
                         )
                         continue
                     sweeps.append(
                         GlobalSweep(
-                            self.entry_label(project, context.look, node),
+                            self._read.entry_label(project, context.look, node),
                             tuple(member.row() for member in members),
                             tuple(
                                 None
@@ -1314,7 +1038,7 @@ class AnalysisSide:
                         continue
                     measured.append(
                         GlobalDataset(
-                            self.entry_label(project, context.look, node),
+                            self._read.entry_label(project, context.look, node),
                             read.x_key,
                             read.y_key,
                             tuple(float(x) for x in read.x),
@@ -1324,7 +1048,7 @@ class AnalysisSide:
                     )
                 elif isinstance(node, RunNode | SetNode):
                     held = project.results.runs_of(entry)
-                    labels = self.labels_of(project, context.look, held)
+                    labels = self._read.labels_of(project, context.look, held)
                     for run in held:
                         record = held_record(run)
                         if record is not None:
@@ -1384,10 +1108,10 @@ class AnalysisSide:
         """
         import numpy as np
 
-        project = self.project(context)
+        project = self._read.project(context)
         if kind not in ("figure", "data"):
             raise InvalidValueError(f"A plot group is saved as its figure or its data, not {kind}.")
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         found = _plot_group(results, group)
         with refused(project, context.look):
             point = self._saved_point(project, results, found)
@@ -1410,7 +1134,7 @@ class AnalysisSide:
         node = _entry(results, group.data) if isinstance(group, MapGroup) else None
         if not isinstance(node, SweepNode):
             return 0
-        return self.point_of(project, group.id, len(project.results.runs_of(node.id)))
+        return self._read.point_of(project, group.id, len(project.results.runs_of(node.id)))
 
     def python(self, context: Context, group: str, **_view: str) -> object:
         """Return a plot group's script, which *Copy Python* copies, and the name of its group.
@@ -1419,13 +1143,16 @@ class AnalysisSide:
         point the scrubber holds. A group over a revolution is refused, as :meth:`notebook`
         refuses it: a script draws the flat map, not what its view shows.
         """
-        project = self.project(context)
-        results = self.results(project, context.look)
+        project = self._read.project(context)
+        results = self._read.results(project, context.look)
         found = _scripted_group(results, group)
         with refused(project, context.look):
             point = self._saved_point(project, results, found)
             script = project.results.script(group, point=point, positive=context.look.positive)
-        return {"script": script, "name": self.group_label(project, context.look, results, found)}
+        return {
+            "script": script,
+            "name": self._read.group_label(project, context.look, results, found),
+        }
 
     def notebook(self, context: Context, root: str, group: str) -> object:
         """Write a plot group's notebook where none is there, and answer its file.
@@ -1436,7 +1163,7 @@ class AnalysisSide:
         address. Answers ``{file}``, relative to the project.
         """
         project = project_of(context, root)
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         found = _scripted_group(results, group)
         # Refused before anything is written: without Marimo the notebook would not open.
         require_marimo()
@@ -1486,13 +1213,13 @@ class AnalysisSide:
             node = _entry(results, found.dataset)
             if not isinstance(node, DatasetNode) or node.y.key != quantity:
                 continue
-            line = self.entry_label(project, context.look, _entry(results, found.sweep))
+            line = self._read.entry_label(project, context.look, _entry(results, found.sweep))
             if found.line:
                 own = [sweep for sweep in sweeps if sweep.label == line]
                 rows = [row for sweep in own for row in sweep.rows]
                 units = own[0].units if own else {}
                 line = f"{line}, {group_words(look, found.line, rows, units)}"
-            head = f"{self.entry_label(project, context.look, node)} against {line}"
+            head = f"{self._read.entry_label(project, context.look, node)} against {line}"
             held = found.residuals
             if not held.count:
                 notes.append(f"{head}: no measured point lies between the line's ends.")
@@ -1514,16 +1241,16 @@ class AnalysisSide:
         ``current``, a last panel draws the current through nine sections between the membrane's
         faces, each by the indicator form, and says how far each is from the run's.
         """
-        project = self.project(context)
-        found = self._group(project, context.look, group, SectionGroup)
+        project = self._read.project(context)
+        found = self._read._group(project, context.look, group, SectionGroup)
         with refused(project, context.look):
-            results = self.results(project, context.look)
+            results = self._read.results(project, context.look)
             runs = project.results.runs_of(found.data)
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
             names = _names(runs[0])
-            labels = self.labels_of(project, context.look, runs)
-            pairs = tuple((labels[run], self.fields(project, run)) for run in runs)
+            labels = self._read.labels_of(project, context.look, runs)
+            pairs = tuple((labels[run], self._read.fields(project, run)) for run in runs)
             charts = [
                 section_chart(pairs, quantity, found.measure, look=context.look, names=names)
                 for quantity in found.quantities or ["potential"]
@@ -1539,7 +1266,7 @@ class AnalysisSide:
     def _section_currents(self, project: Project, look: Look, runs: Sequence[Path]) -> Chart:
         held = []
         notes = []
-        labels = self.labels_of(project, look, runs)
+        labels = self._read.labels_of(project, look, runs)
         for run in runs:
             label = labels[run]
             try:
@@ -1573,8 +1300,8 @@ class AnalysisSide:
         mirrored map; the file's last cut between two points has its ends as the map's two
         grips, its line the scene's layer ``cut/<id>``.
         """
-        project = self.project(context)
-        results = self.results(project, context.look)
+        project = self._read.project(context)
+        results = self._read.results(project, context.look)
         found = next((each for each in results.plot_groups if each.id == group), None)
         halves: list[_Half] = []
         unit = ""
@@ -1659,9 +1386,9 @@ class AnalysisSide:
         import numpy as np
 
         r, z = point_nm(r_nm, z_nm)
-        project = self.project(context)
-        results = self.results(project, context.look)
-        found = self._group(project, context.look, group, MapGroup)
+        project = self._read.project(context)
+        results = self._read.results(project, context.look)
+        found = self._read._group(project, context.look, group, MapGroup)
         half = None
         if r < 0.0:
             if not _halved(results, found, side, drawn):
@@ -1698,12 +1425,12 @@ class AnalysisSide:
         unit, factor = scenes.display_of(group.quantity, look)
 
         def read(run: Path) -> list[float | None]:
-            return self._values_at(self.fields(project, run), group.quantity, places, factor)
+            return self._values_at(self._read.fields(project, run), group.quantity, places, factor)
 
         if drawn == "map" or not isinstance(_entry(results, group.data), ComparisonNode):
-            return [(1.0, read(runs[self.point_of(project, group.id, len(runs))]))], unit
+            return [(1.0, read(runs[self._read.point_of(project, group.id, len(runs))]))], unit
         if drawn == "difference":
-            first, second = (self.fields(project, run) for run in runs)
+            first, second = (self._read.fields(project, run) for run in runs)
             values, unit = scenes.difference_at(
                 first,
                 second,
@@ -1732,24 +1459,11 @@ class AnalysisSide:
         read = fields.locate(*places).read(quantity)
         return [_number(float(value) * factor) for value in np.asarray(read)]
 
-    def _group[G: MapGroup | LineGroup | PointGroup | GlobalGroup | SectionGroup](
-        self, project: Project, look: Look, group: str, kind: type[G]
-    ) -> G:
-        found = next(
-            (each for each in self.results(project, look).plot_groups if each.id == group),
-            None,
-        )
-        if not isinstance(found, kind):
-            raise InvalidValueError(
-                f"The results hold no {kind.model_fields['kind'].default} group {group}."
-            )
-        return found
-
     def quantities(self, context: Context, **_view: str) -> object:
         """Return the shown run's recorded quantities in the results file's order, as a table."""
-        project = self.project(context)
-        results = self.results(project, context.look)
-        runs = self._shown_runs(project)
+        project = self._read.project(context)
+        results = self._read.results(project, context.look)
+        runs = self._read._shown_runs(project)
         record = held_record(runs[0]) if runs else None
         if record is None:
             return scenes.table(
@@ -1767,7 +1481,7 @@ class AnalysisSide:
             for row in qoi_rows({key: record.quantities[key]})
         ]
         return scenes.table(
-            f"Quantities, {self.label_of(project, context.look, runs[0])}",
+            f"Quantities, {self._read.label_of(project, context.look, runs[0])}",
             ("Quantity", "Value", "Unit"),
             rows,
             notes=[] if rows else ["The shown run records none of the quantities listed."],
@@ -1781,10 +1495,10 @@ class AnalysisSide:
         probe outside the fluid has no concentration there. Each row's r and z are edited in
         place, the text typed sent to :meth:`edit` with the row's key, ``probe/<id>``.
         """
-        project = self.project(context)
-        results = self.results(project, context.look)
+        project = self._read.project(context)
+        results = self._read.results(project, context.look)
         head = ("Probe", "r (nm)", "z (nm)")
-        runs = self._shown_runs(project)
+        runs = self._read._shown_runs(project)
         if not runs:
             return scenes.table(
                 "Probes",
@@ -1794,7 +1508,7 @@ class AnalysisSide:
                 topics=SCENE_TOPICS,
                 leads_to=to_run(project),
             )
-        fields = self.fields(project, runs[0])
+        fields = self._read.fields(project, runs[0])
         held = probe_quantities(fields)
         names = _names(runs[0])
         columns = (*head, *(_headed(context.look, key, names) for key in held))
@@ -1813,7 +1527,7 @@ class AnalysisSide:
             for probe, row in zip(results.probes, values, strict=True)
         ]
         return scenes.table(
-            f"Probes, {self.label_of(project, context.look, runs[0])}",
+            f"Probes, {self._read.label_of(project, context.look, runs[0])}",
             columns,
             rows,
             notes=[] if rows else [NO_PROBE],
@@ -1835,8 +1549,8 @@ class AnalysisSide:
         """
         import numpy as np
 
-        project = self.project(context)
-        results = self.results(project, context.look)
+        project = self._read.project(context)
+        results = self._read.results(project, context.look)
         columns = (
             "Quantity",
             "Lowest",
@@ -1847,7 +1561,7 @@ class AnalysisSide:
             "Averaged over",
             "Unit",
         )
-        runs = self._shown_runs(project)
+        runs = self._read._shown_runs(project)
         if not runs:
             return scenes.table(
                 "Cut values",
@@ -1857,7 +1571,7 @@ class AnalysisSide:
                 topics=SCENE_TOPICS,
                 leads_to=to_run(project),
             )
-        fields = self.fields(project, runs[0])
+        fields = self._read.fields(project, runs[0])
         names = _names(runs[0])
         look = context.look
         rows: list[list[str]] = []
@@ -1894,7 +1608,7 @@ class AnalysisSide:
                 )
                 groups.append(_cut_label(cut))
         return scenes.table(
-            f"Cut values, {self.label_of(project, context.look, runs[0])}",
+            f"Cut values, {self._read.label_of(project, context.look, runs[0])}",
             columns,
             rows,
             notes=[] if rows else [NO_CUT],
@@ -1902,13 +1616,6 @@ class AnalysisSide:
             groups=groups,
             values=values,
         )
-
-    @staticmethod
-    def _shown_runs(project: Project) -> tuple[Path, ...]:
-        try:
-            return project.results.runs_of(SHOWN)
-        except NanopnpError:
-            return ()
 
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
@@ -1955,8 +1662,6 @@ class AnalysisSide:
             "notebook": self.notebook,
         }
 
-    # -- the writes --------------------------------------------------------------------------
-
     def _write(
         self, context: Context, project: Project, results: ResultsFile, *, said: str
     ) -> None:
@@ -1989,7 +1694,7 @@ class AnalysisSide:
             if not studies:
                 raise InvalidValueError("The project holds no study. Make one in Study first.")
             return {"select": f"study/{studies[0]}", "tool": "study:runs", "suite": "study"}
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         if ":" not in node:
             return self._add(context, project, results, node.removeprefix(f"{NAME}/"), action)
         branch, key = _parts(node)
@@ -2059,7 +1764,7 @@ class AnalysisSide:
 
     def _study_of(self, project: Project, run: Path) -> str:
         found = next(
-            (each.study for each in self.runs(project, Look()) if each.folder == run), None
+            (each.study for each in self._read.runs(project, Look()) if each.folder == run), None
         )
         if found is None:
             raise InvalidValueError(f"{_relative(project, run)} is no run of the project.")
@@ -2196,8 +1901,8 @@ class AnalysisSide:
         else:
             node = _entry(results, key)
             if not isinstance(node, RunNode):
-                raise InvalidValueError(f"{self.entry_label(project, look, node)} is no run.")
-            study = self._study_of_entry(project, results, node)
+                raise InvalidValueError(f"{self._read.entry_label(project, look, node)} is no run.")
+            study = self._read._study_of_entry(project, results, node)
             if not study:
                 raise InvalidValueError("No run is read yet. Run a study first.")
         if study not in project.items("study"):
@@ -2259,7 +1964,7 @@ class AnalysisSide:
         node = _entry(results, key)
         if not isinstance(node, SetNode):
             raise InvalidValueError(
-                f"{self.entry_label(project, context.look, node)} is no set of runs."
+                f"{self._read.entry_label(project, context.look, node)} is no set of runs."
             )
         if folder in node.runs:
             if len(node.runs) <= 2:
@@ -2381,7 +2086,7 @@ class AnalysisSide:
             with contextlib.suppress(NanopnpError):
                 project = project_of(context, root)
                 for run in project.results.runs_of(SHOWN)[:1]:
-                    self.fields(project, run)
+                    self._read.fields(project, run)
         return self._set(context, root, item, tool, field, value, reset, action, file)
 
     @_results_held
@@ -2414,7 +2119,7 @@ class AnalysisSide:
         if noun == "group" and field == "point":
             # The scrubber's point is held by the server: no file changes and no step is recorded.
             return self.scrub(context, root, key.partition("/")[2], "0" if reset else str(value))
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         written = None if reset else value
         setters: dict[str, Callable[..., ResultsFile | None]] = {
             "data": _set_data,
@@ -2439,7 +2144,7 @@ class AnalysisSide:
     ) -> object:
         # A measured file's column as a global group's form maps it: no file changes and no step
         # is recorded until a file is added.
-        self._group(project, look, group, GlobalGroup)
+        self._read._group(project, look, group, GlobalGroup)
         if part not in MEASURED:
             raise InvalidValueError(f"A measured file has no column setting {part}.")
         text = MEASURED[part] if reset or value is None else str(value).strip()
@@ -2452,10 +2157,6 @@ class AnalysisSide:
         held = self.columns.setdefault((str(project.root), group), dict(MEASURED))
         held[part] = text
         return True
-
-    def measured(self, project: Project, group: str) -> dict[str, str]:
-        """Return how a global group's form maps a measured file's columns, else the defaults."""
-        return dict(self.columns.get((str(project.root), group), MEASURED))
 
     @_results_held
     def dataset(
@@ -2474,8 +2175,8 @@ class AnalysisSide:
         entry reads it, and the group draws it, in one step; a file refused leaves no copy.
         """
         project = project_of(context, root)
-        found = self._group(project, context.look, group, GlobalGroup)
-        held = self.measured(project, group)
+        found = self._read._group(project, context.look, group, GlobalGroup)
+        held = self._read.measured(project, group)
         try:
             x = Column(column=held["x_column"], key="bias_V", unit=held["x_unit"])
             y = Column(
@@ -2504,7 +2205,7 @@ class AnalysisSide:
                 entry = project.results.add_dataset(Path(path), x=x, y=y, error=error)
             else:
                 raise InvalidValueError("Choose a measured file, or send one from this computer.")
-            results = self.results(project, context.look)
+            results = self._read.results(project, context.look)
         quantities = list(found.quantities)
         if y.key not in quantities:
             quantities.append(y.key)
@@ -2539,7 +2240,7 @@ class AnalysisSide:
         project = project_of(context, root)
         r, z = (_finite(value, f"A probe's {axis}") for value, axis in ((r_nm, "r"), (z_nm, "z")))
         r = abs(r)
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         probes = list(results.probes)
         if id is None:
             made = Probe(id=_free("p", [p.id for p in probes]), r_nm=r, z_nm=z)
@@ -2576,7 +2277,7 @@ class AnalysisSide:
         if axis not in ("r", "z"):
             raise InvalidValueError(f"A cut is along r or z, not {axis}.")
         at = _cut_at(axis, at_nm)
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         cuts = list(results.cuts)
         if any(c.id == id and c.axis == "points" for c in cuts):
             raise InvalidValueError(f"The cut {id} {TWO_ENDS}")
@@ -2617,7 +2318,7 @@ class AnalysisSide:
                 f"A cut between two points has ends 1 and 2, not {_said(index)}."
             )
         end = 0 if index == 0 else 1
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         cuts = list(results.cuts)
         at = next((k for k, c in enumerate(cuts) if c.id == cut), None)
         held = None if at is None else cuts[at].ends_nm
@@ -2659,7 +2360,7 @@ class AnalysisSide:
         follow: bool = False,
     ) -> object:
         project = project_of(context, root)
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         if follow:
             if study and study not in project.items("study"):
                 raise UnknownNameError(f"The project has no study {study}.")
@@ -2673,7 +2374,7 @@ class AnalysisSide:
                 raise InvalidValueError(f"{_relative(project, folder)} holds no run record.")
             study = study or self._study_of(project, folder)
             shown = RunNode(id=SHOWN, study=study, run=_relative(project, folder))
-            said = f"Shown run: {self.label_of(project, context.look, folder)}"
+            said = f"Shown run: {self._read.label_of(project, context.look, folder)}"
         data = [shown if node.id == SHOWN else node for node in results.data]
         if all(node.id != SHOWN for node in data):
             data.insert(0, shown)
@@ -2688,7 +2389,10 @@ class AnalysisSide:
         project = project_of(context, root)
         folder = Path(key) if Path(key).is_absolute() else project.root / key
         assert isinstance(shown, dict)
-        return {**shown, "said": f"Shown run: {self.label_of(project, context.look, folder)}."}
+        return {
+            **shown,
+            "said": f"Shown run: {self._read.label_of(project, context.look, folder)}.",
+        }
 
     def scrub(self, context: Context, root: str, group: str, point: int | str) -> object:
         """Move the point of its sweep a map group draws, counted from 0; no file changes.
@@ -2696,9 +2400,9 @@ class AnalysisSide:
         The point is held for the project's folder, and the maps read again on its topic.
         """
         project = project_of(context, root)
-        found = self._group(project, context.look, group, MapGroup)
+        found = self._read._group(project, context.look, group, MapGroup)
         with refused(project, context.look):
-            node = _entry(self.results(project, context.look), found.data)
+            node = _entry(self._read.results(project, context.look), found.data)
             if not isinstance(node, SweepNode):
                 raise InvalidValueError(
                     f"The group {group} draws no sweep. Only a sweep's points are stepped through."
@@ -2725,7 +2429,7 @@ class AnalysisSide:
         ``sweep/<folder>``, which becomes an entry in the same step.
         """
         project = project_of(context, root)
-        results = self.results(project, context.look)
+        results = self._read.results(project, context.look)
         found = next((each for each in results.plot_groups if each.id == group), None)
         if found is None or isinstance(found, GlobalGroup):
             raise InvalidValueError(f"The results hold no plot group {group} that draws one entry.")
@@ -2736,8 +2440,6 @@ class AnalysisSide:
             )
         self._write(context, project, made, said=f"Plot group {group} changed")
         return True
-
-    # -- the forms ---------------------------------------------------------------------------
 
     def _data_form(
         self, context: Context, project: Project, results: ResultsFile, key: str
@@ -2772,14 +2474,16 @@ class AnalysisSide:
             label="Label",
             kind="text",
             value=node.label or "",
-            hint=self.entry_label(project, context.look, node.model_copy(update={"label": None})),
+            hint=self._read.entry_label(
+                project, context.look, node.model_copy(update={"label": None})
+            ),
             resets=node.label is not None,
             changed="value" if node.label is not None else None,
             terms=TERMS["data"],
         )
         if isinstance(node, RunNode):
             runs = project.results.runs_of(node.id)
-            study = node.study or self._study_of_entry(project, results, node)
+            study = node.study or self._read._study_of_entry(project, results, node)
             heading = [
                 ("Study", study or "none yet"),
                 (
@@ -2825,8 +2529,8 @@ class AnalysisSide:
                     tables=[
                         _facts(
                             [
-                                ("First", self.label_of(project, context.look, first)),
-                                ("Second", self.label_of(project, context.look, second)),
+                                ("First", self._read.label_of(project, context.look, first)),
+                                ("Second", self._read.label_of(project, context.look, second)),
                             ]
                         ),
                         FormTable(
@@ -2869,7 +2573,7 @@ class AnalysisSide:
         if isinstance(node, SetNode):
             listed = {
                 _relative(project, run.folder): run.label
-                for run in self.runs(project, context.look)
+                for run in self._read.runs(project, context.look)
             }
             for member in node.runs:
                 listed.setdefault(member, member)
@@ -2893,7 +2597,12 @@ class AnalysisSide:
                 fields=[label],
                 tables=[
                     _facts(
-                        [("Revolves", self._entry_words(project, context.look, results, node.of))]
+                        [
+                            (
+                                "Revolves",
+                                self._read._entry_words(project, context.look, results, node.of),
+                            )
+                        ]
                     )
                 ],
             )
@@ -2911,7 +2620,7 @@ class AnalysisSide:
         model = AnalysisModel(project)
         notes = [
             FormNote(id="stale", tone="warning", title="Out of date", lines=[why])
-            for why in self._stale(project, [run], context.look).values()
+            for why in self._read._stale(project, [run], context.look).values()
         ]
         deviations = self._deviations_note(project, model, run)
         if deviations is not None:
@@ -2941,12 +2650,12 @@ class AnalysisSide:
                 actions.append(Action(id="follow", label="Follow newest"))
         else:
             actions.append(Action(id="show", label="Show"))
-        study = self._listed_study(project, run)
+        study = self._read._listed_study(project, run)
         held = _gone(study) if study and study not in project.items("study") else None
         actions.append(Action(id="runs", label="Open in Runs", held=held))
         facts = [
             *heading,
-            ("Run", self.label_of(project, context.look, run)),
+            ("Run", self._read.label_of(project, context.look, run)),
             ("Folder", _relative(project, run)),
             ("Written", _time_of(run)),
         ]
@@ -2999,7 +2708,7 @@ class AnalysisSide:
             raise InvalidValueError(
                 "The run's solve is still in the store, so the run is not solved again."
             )
-        study = self._listed_study(project, run) or None
+        study = self._read._listed_study(project, run) or None
         queue_rebuild(self.opened.bench.queue, project, run, study=study)
         context.changed("frame:queue")
         return True
@@ -3012,7 +2721,7 @@ class AnalysisSide:
         if group is None:
             raise InvalidValueError(f"The results hold no plot group {ident}.")
         entries = [
-            Choice(value=node.id, label=self.entry_label(project, context.look, node))
+            Choice(value=node.id, label=self._read.entry_label(project, context.look, node))
             for node in results.data
         ]
         fields = [
@@ -3021,7 +2730,7 @@ class AnalysisSide:
                 label="Label",
                 kind="text",
                 value=group.label or "",
-                hint=self.group_label(
+                hint=self._read.group_label(
                     project, context.look, results, group.model_copy(update={"label": None})
                 ),
                 resets=group.label is not None,
@@ -3189,7 +2898,7 @@ class AnalysisSide:
                     "Data",
                     [n.id for n in results.data if isinstance(n, drawn)],
                     group.data,
-                    {n.id: self.entry_label(project, context.look, n) for n in results.data},
+                    {n.id: self._read.entry_label(project, context.look, n) for n in results.data},
                 )
             )
             recorded = ["current_A", "conductance_S", "transport_number", "bias_V"]
@@ -3206,7 +2915,8 @@ class AnalysisSide:
             return [
                 FormSection(fields=fields, tables=tables),
                 FormSection(
-                    title="Measured data", fields=_measured_fields(self.measured(project, group.id))
+                    title="Measured data",
+                    fields=_measured_fields(self._read.measured(project, group.id)),
                 ),
                 _export_section(group),
             ]
@@ -3221,7 +2931,7 @@ class AnalysisSide:
         if mesh is not None:
             import numpy as np
 
-            points, cells, _ = field_values(self.fields(project, runs[0]), group.quantity)
+            points, cells, _ = field_values(self._read.fields(project, runs[0]), group.quantity)
             mapped = set(
                 np.unique(cell_materials(np.asarray(points)[:, :2] * 1e9, cells, mesh)).tolist()
             )
@@ -3254,7 +2964,7 @@ class AnalysisSide:
                 id="point",
                 label="Point",
                 kind="choice",
-                value=str(self.point_of(project, group.id, len(points))),
+                value=str(self._read.point_of(project, group.id, len(points))),
                 choices=[Choice(value=str(k), label=p.label) for k, p in enumerate(points)],
             )
         ]
@@ -3267,7 +2977,7 @@ class AnalysisSide:
             if runs:
                 # A scalar held under its key is offered by its name, as a group names it.
                 named = {key: alias for alias, (key, part) in FIELD_ALIASES.items() if part is None}
-                held = quantities_of(self.fields(project, runs[0]))
+                held = quantities_of(self._read.fields(project, runs[0]))
                 return [named.get(key, key) for key in held]
         except NanopnpError:
             pass
@@ -3278,1258 +2988,11 @@ class AnalysisSide:
             runs = project.results.runs_of(group.data)
             if not runs:
                 return []
-            fields = self.fields(project, runs[0])
+            fields = self._read.fields(project, runs[0])
         except NanopnpError:
             return []
         held = {**fields.whole[2], **fields.fluid[2]}
         return [key for key, array in held.items() if array.ndim == 2 and array.shape[1] == 2]
-
-
-# -- the tree's parts ------------------------------------------------------------------------
-
-
-def _node(  # noqa: PLR0913 - a node's parts, each a keyword of its own
-    branch: str,
-    key: str,
-    label: str,
-    icon: str,
-    *,
-    tool: str | None = "",
-    mark: str | None = None,
-    word: str | None = None,
-    count: int | None = None,
-    stale: str | None = None,
-    actions: Sequence[Action] = (),
-    nodes: Sequence[dict[str, Any]] = (),
-) -> dict[str, Any]:
-    found: dict[str, Any] = {"id": node_id(branch, key), "label": label, "icon": icon}
-    own = f"{NAME}:{BRANCHES[branch][1]}" if tool == "" else tool
-    if own is not None:
-        found["tool"] = own
-    if mark is not None:
-        found["mark"] = mark
-        found["word"] = word or ""
-        if count is not None:
-            found["count"] = count
-    if stale is not None:
-        found["stale"] = stale
-    if actions:
-        found["actions"] = [action.model_dump(mode="json", exclude_none=True) for action in actions]
-    if nodes:
-        found["nodes"] = list(nodes)
-    return found
-
-
-_VELOCITY_KEYS = frozenset(field.key for field in QUANTITY_ROWS if field.component is not None)
-
-
-def _vector_name(key: str) -> str:
-    # A vector drawn as arrows, as a reader names it: the velocity's stored key is no word.
-    if key in _VELOCITY_KEYS:
-        return "velocity u"
-    species = key.removeprefix("j_").removesuffix("_A_m2")
-    if key.startswith("j_") and key.endswith("_A_m2") and species:
-        return f"{ion_label(species)} current density j"
-    return quantity_name(key)
-
-
-def _look_fields(
-    path: str, title: str, look: MaterialLook, opacity: float, *, colour: bool
-) -> list[FormField]:
-    # A material's opacity, and its colour where the field does not map it: grey where empty.
-    found = [
-        FormField(
-            id=f"{path}.opacity",
-            label=f"{title}, opacity",
-            kind="number",
-            value=look.opacity,
-            default=opacity,
-            step=0.1,
-            digits=2,
-            resets=look.opacity != opacity,
-            changed="value" if look.opacity != opacity else None,
-        )
-    ]
-    if colour:
-        found.append(
-            FormField(
-                id=f"{path}.colour",
-                label=f"{title}, colour",
-                kind="text",
-                value=look.colour or "",
-                hint="Blank: grey.",
-                help="Type a colour as # and six hexadecimal digits, as #a0a0a0.",
-                resets=look.colour is not None,
-                changed="value" if look.colour is not None else None,
-            )
-        )
-    return found
-
-
-def _set_look(dumped: dict[str, Any], field: str, value: object) -> None:
-    # A revolution's material or its boundary, as its form writes it: None resets the value.
-    path, _, part = field.rpartition(".")
-    if path == "boundary":
-        held = dumped["boundary"]
-    else:
-        material = path.removeprefix("materials.")
-        held = dumped["materials"].setdefault(material, MaterialLook().model_dump())
-    if part == "opacity":
-        default = BOUNDARY_OPACITY if path == "boundary" else 1.0
-        held["opacity"] = default if value is None else _opacity(value)
-    elif part == "colour":
-        held["colour"] = (str(value).strip() or None) if value is not None else None
-    else:
-        raise InvalidValueError(f"A material has an opacity and a colour, not {part}.")
-    if path != "boundary" and held == MaterialLook().model_dump():
-        del dumped["materials"][path.removeprefix("materials.")]
-
-
-def _opacity(value: object) -> float:
-    try:
-        number = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        number = math.nan
-    if not 0.0 <= number <= 1.0:
-        raise InvalidValueError(f"An opacity is from 0 to 1: 0 ≤ opacity ≤ 1. It is {value}.")
-    return number
-
-
-def _differs(look: Look, found: QuantityDifference) -> TableRow:
-    # One number of two runs compared: both values, second less first, and its share of the
-    # first's size. A species' current reads in a current's unit.
-    key, _, species = found.key.partition(".")
-    shown = "current_A" if key == "currents_A" else key
-    label = f"{ion_label(species)} current" if species else recorded_name(key)
-    first, second = (_valued(look, shown, value) for value in (found.first, found.second))
-    number, unit = _in_unit(look, shown, found.difference, signed=True)
-    share = (
-        "the first is zero"
-        if found.share is None
-        else with_unit(f"{found.share * PERCENT:+.3g}".replace("-", "\u2212"), "%")
-    )
-    return TableRow(
-        id=found.key,
-        label=label,
-        lines=[f"{first} and {second}: {with_unit(number, unit)}, {share}"],
-    )
-
-
-def _floor_of(look: Look, value: object, quantity: str) -> float | None:
-    # A relative difference's floor typed in the quantity's display unit, held in SI; empty
-    # takes the default.
-    if value is None or (isinstance(value, str) and not value.strip()):
-        return None
-    try:
-        number = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        number = math.nan
-    if not (math.isfinite(number) and number > 0.0):
-        raise InvalidValueError(
-            f"A relative difference's floor is a number above zero: floor > 0. It is {value}."
-        )
-    return number / scenes.display_of(quantity, look)[1]
-
-
-def _floor_field(look: Look, group: MapGroup) -> list[FormField]:
-    # A relative difference's floor, in the quantity's display unit; empty takes the default.
-    if group.view != "relative":
-        return []
-    unit, factor = scenes.display_of(group.quantity, look)
-    held = group.relative_floor
-    return [
-        FormField(
-            id="relative_floor",
-            label="Floor",
-            kind="number",
-            value=None if held is None else held * factor,
-            unit=unit or None,
-            hint="Blank: a thousandth of the largest |first|.",
-            help="Where |first| is under it, the difference is divided by it.",
-            resets=held is not None,
-            changed="value" if held is not None else None,
-        )
-    ]
-
-
-def _set_export(dumped: dict[str, Any], part: str, value: object) -> None:
-    # One of a group's saving choices: the figure's format, width and dots per inch, and the
-    # data's format, empty for the kind's own.
-    defaults = ExportLook().model_dump()
-    if part not in defaults:
-        raise InvalidValueError(f"A plot group's saving has no choice {part}.")
-    if value is None or value == "":
-        dumped["export"][part] = defaults[part]
-    elif part in ("width_mm", "dpi"):
-        try:
-            dumped["export"][part] = int(str(value))
-        except ValueError:
-            raise InvalidValueError(
-                f"{part.partition('_')[0].capitalize()} is a whole number, not {value}."
-            ) from None
-    else:
-        dumped["export"][part] = str(value)
-
-
-def _plot_group(results: ResultsFile, group: str) -> PlotGroup:
-    found = next((each for each in results.plot_groups if each.id == group), None)
-    if found is None:
-        raise InvalidValueError(f"The results hold no plot group {group}.")
-    return found
-
-
-def _scripted_group(results: ResultsFile, group: str) -> PlotGroup:
-    # A plot group a script or a notebook draws: any but one over a revolution (WB-122).
-    found = _plot_group(results, group)
-    if isinstance(found, MapGroup) and isinstance(_entry(results, found.data), RevolutionNode):
-        raise InvalidValueError(
-            "This plot is a 3D revolution, which no script draws. Use Save PNG on its view."
-        )
-    return found
-
-
-def _export_section(group: PlotGroup) -> FormSection:
-    # A group saved for a paper: the figure's format, width and dots per inch, the data's
-    # format, and the two saves, each a command of the page, which saves the file it reads.
-    look = group.export
-    data = DATA_FORMATS["map" if isinstance(group, MapGroup) else "plot"]
-    return FormSection(
-        title="Export",
-        fields=[
-            FormField(
-                id="export.figure",
-                label="Figure",
-                kind="choice",
-                value=look.figure,
-                choices=[Choice(value=v, label=w) for v, w in EXPORTS["figure"].items()],
-            ),
-            FormField(
-                id="export.width_mm",
-                label="Width",
-                kind="choice",
-                help="85 mm is a journal's column, 175 mm its page.",
-                value=str(look.width_mm),
-                choices=[Choice(value=v, label=w) for v, w in EXPORTS["width_mm"].items()],
-            ),
-            FormField(
-                id="export.dpi",
-                label="Resolution",
-                kind="choice",
-                value=str(look.dpi),
-                choices=[Choice(value=v, label=w) for v, w in EXPORTS["dpi"].items()],
-                held=None if look.figure == "png" else "A PDF and an SVG are drawn as vectors.",
-            ),
-            FormField(
-                id="export.data",
-                label="Data",
-                kind="choice",
-                value=look.data or data[0],
-                choices=[Choice(value=v, label=v.upper()) for v in data],
-            ),
-        ],
-        actions=[
-            *(
-                Action(
-                    id=f"save-{kind}",
-                    label=f"Save {kind}",
-                    command=f"{NAME}:save",
-                    args={"group": group.id, "kind": kind},
-                )
-                for kind in ("figure", "data")
-            ),
-            # The group as Python: a script on the clipboard, or a notebook in Marimo.
-            Action(
-                id="copy-python",
-                label="Copy Python",
-                symbol="python",
-                command=f"{NAME}:copy-python",
-                args={"group": group.id},
-            ),
-            Action(
-                id="open-notebook",
-                label="Open in Marimo",
-                symbol="notebook",
-                command=f"{NAME}:open-notebook",
-                args={"group": group.id},
-                held=None if marimo_installed() else MARIMO_MISSING,
-            ),
-        ],
-    )
-
-
-def _measured_fields(held: dict[str, str]) -> list[FormField]:
-    # A measured file's columns, named by their headers, and the file itself, read by them.
-    def text(ident: str, label: str, help: str | None = None, hint: str | None = None) -> FormField:
-        return FormField(
-            id=f"measured.{ident}",
-            label=label,
-            kind="text",
-            value=held[ident],
-            help=help,
-            hint=hint,
-            resets=held[ident] != MEASURED[ident],
-            changed="value" if held[ident] != MEASURED[ident] else None,
-        )
-
-    return [
-        text(
-            "x_column",
-            "Bias column",
-            "The column's header. The bias is the trans side's less the cis.",
-        ),
-        text("x_unit", "Bias unit"),
-        text("y_column", "Measured column", "The column's header."),
-        FormField(
-            id="measured.y_key",
-            label="Measured quantity",
-            kind="choice",
-            value=held["y_key"],
-            choices=[Choice(value=key, label=recorded_name(key)) for key in DATASET_KEYS[1:]],
-        ),
-        text("y_unit", "Measured unit"),
-        text("error_column", "Error column", "The column's header.", "Blank: no error bars."),
-        text("error_unit", "Error unit"),
-        FormField(
-            id="measured.file",
-            label="Measured file",
-            kind="file",
-            value=None,
-            accepts=list(MEASURED_SUFFIXES),
-            help="A table with a header row, read by the columns above and copied into the "
-            "project's inputs.",
-        ),
-    ]
-
-
-def _draws(results: ResultsFile, group: PlotGroup) -> str:
-    # How a group is drawn, which picks the views its node opens: a map over two runs compared
-    # by its view, a relative difference as a difference, over a revolution in 3D; any other
-    # group by its kind.
-    if not isinstance(group, MapGroup):
-        return group.kind
-    node = next((each for each in results.data if each.id == group.data), None)
-    if isinstance(node, ComparisonNode):
-        view = group.view or "mirrored"
-        return "difference" if view == "relative" else view
-    return "revolved" if isinstance(node, RevolutionNode) else "map"
-
-
-def _delete() -> Action:
-    # It asks nothing first: the deletion is a step that Ctrl+Z takes back (WB-107).
-    return Action(id="delete", label="Delete")
-
-
-def _moves(keys: Sequence[str], key: str) -> list[Action]:
-    at = list(keys).index(key)
-    held_up = "It is first." if at == 0 else None
-    held_down = "It is last." if at == len(keys) - 1 else None
-    return [
-        Action(id="up", label="Move up", held=held_up),
-        Action(id="down", label="Move down", held=held_down),
-        Action(id="remove", label="Remove"),
-    ]
-
-
-def _sweep_actions() -> list[Action]:
-    return [
-        Action(id="global", label="Plot current against bias"),
-        Action(id="map", label="Plot map"),
-    ]
-
-
-def _selected(branch: str, key: str) -> dict[str, str]:
-    # A write's answer selecting a node names its tool too: the frame's tree has not yet read the
-    # node the write made, so it cannot find the tool by the node.
-    noun = "group" if branch == "groups" else branch
-    return {"select": node_id(branch, key), "tool": f"{NAME}:{noun}"}
-
-
-def _noun(tool: str) -> str:
-    noun = tool.removeprefix(f"{NAME}:")
-    if noun == tool or noun not in TOOLS:
-        raise InvalidValueError(f"Analysis has no tool {tool}.")
-    return noun
-
-
-def _entry(results: ResultsFile, key: str) -> DataNode:
-    found = next((node for node in results.data if node.id == key), None)
-    if found is None:
-        raise InvalidValueError(f"The results hold no entry {key}.")
-    return found
-
-
-def _names(run: Path) -> dict[str, str]:
-    try:
-        return RunData.open(run).names()
-    except (NanopnpError, ValueError):
-        return {}
-
-
-def _deviation_mark(project: Project, run: Path) -> tuple[str | None, str | None, int | None]:
-    lines = AnalysisModel(project).deviations(run)
-    if not lines:
-        return None, None, None
-    if lines == [UNKNOWN_DEVIATIONS]:
-        return "warning", "Deviations unknown", None
-    count = len(lines)
-    return (
-        "warning",
-        f"{count} deviation{'' if count == 1 else 's'} from the validated model",
-        count,
-    )
-
-
-def _run_words(look: Look, study: str, run: Path) -> str:
-    record = held_record(run)
-    bias = None if record is None else _number(record.quantities.get("bias_V"))
-    return f"{study}, {'no bias' if bias is None else _valued(look, 'bias_V', bias)}"
-
-
-def _in_unit(
-    look: Look,
-    key: str,
-    value: float,
-    *,
-    signed: bool = False,
-    units: Mapping[str, str] | None = None,
-    figures: int = FIGURES,
-) -> tuple[str, str]:
-    # A value of a key in its display unit: its number, a true minus where negative, and its unit.
-    # A variable's unit is the one of ``units``, its sweep's.
-    symbol, factor = swept_in(look, key, units or {})
-    number = f"{value * factor:{'+' if signed else ''}.{figures}g}".replace("-", "\u2212")
-    return number, symbol
-
-
-def _in_unit_apart(look: Look, key: str, one: float, two: float) -> tuple[str, str, str]:
-    # Two values of a key in its display unit, a bias signed, in the figures that tell unlike ones
-    # apart: their two numbers and their unit.
-    signed = key.rpartition(".")[2] == "bias_V"
-    for figures in range(FIGURES, EVERY_FIGURE + 1):
-        first, unit = _in_unit(look, key, one, signed=signed, figures=figures)
-        second, _ = _in_unit(look, key, two, signed=signed, figures=figures)
-        if first != second or one == two:
-            break
-    return first, second, unit
-
-
-def _valued(look: Look, key: str, value: float, units: Mapping[str, str] | None = None) -> str:
-    # A bias reads +50 mV, signed; another value 1.5 nA.
-    signed = key.rpartition(".")[2] == "bias_V"
-    return with_unit(*_in_unit(look, key, value, signed=signed, units=units))
-
-
-def _assigned(look: Look, path: str, value: object, units: Mapping[str, str]) -> str:
-    # A sweep's value of a case path as a name reads it: a bias alone, else its quantity's name.
-    key = path.rsplit(".", 1)[-1]
-    number = _number(value)
-    if number is None:
-        return f"{recorded_name(key)} {_said(value)}"
-    said = _valued(look, path, number, units)
-    return said if key == "bias_V" else f"{recorded_name(key)} {said}"
-
-
-def _swept_axes(sweep: Path) -> dict[str, list[float]]:
-    # Each case path a sweep's points vary, with the numbers they take, in their order.
-    try:
-        members = read_members(sweep)
-    except SweepCollectionError:
-        return {}
-    taken: dict[str, list[float]] = {}
-    for member in members:
-        for path, value in member.assignments.items():
-            number = _number(value)
-            if number is not None:
-                taken.setdefault(path, []).append(number)
-    return {path: values for path, values in taken.items() if len(set(values)) > 1}
-
-
-def _sweep_words(look: Look, study: str, sweep: Path) -> str:
-    # A sweep named by its study and each axis's range: charged-tube, bias -50 to +50 mV.
-    axes, units = _swept_axes(sweep), swept_units(sweep)
-    parts = []
-    for path, values in axes.items():
-        key = path.rsplit(".", 1)[-1]
-        signed = key == "bias_V"
-        low, unit = _in_unit(look, path, min(values), signed=signed, units=units)
-        high, _ = _in_unit(look, path, max(values), signed=signed, units=units)
-        parts.append(f"{recorded_name(key)} {low} to {with_unit(high, unit)}")
-    said = ", ".join(parts) or f"sweep {sweep.name}"
-    return f"{study}, {said}" if study else said
-
-
-def _sweep_study(project: Project, sweep: Path) -> str:
-    # The study whose sweep a folder is, a deleted one with its runs kept too; "" where none is.
-    held = sweep.resolve()
-    for study in project.items("study"):
-        if any(each.resolve() == held for each in project.runs.sweeps(study)):
-            return study
-    for gone in project.runs.deleted(read=record_of):
-        if any(each.resolve() == held for each in gone.sweeps):
-            return gone.name
-    return ""
-
-
-def _initial(words: str) -> str:
-    # The words with their first letter raised alone: str.capitalize would lower "Na" and "SO4".
-    return words[:1].upper() + words[1:]
-
-
-def _along(cut: Cut) -> str:
-    # Where a line runs, in words: along the axis, or along z at r = 2 nm.
-    if cut.label:
-        return f"along {cut.label}"
-    if cut.axis == "points":
-        return f"from {_ends_words(cut)}"
-    if cut.axis == "r":
-        return "along axis" if cut.at_nm == 0.0 else f"along z at {_placed('r', cut.at_nm)}"
-    return f"along r at {_placed('z', cut.at_nm)}"
-
-
-def _placed(axis: str, at_nm: float | None) -> str:
-    # A place on an axis, r = 2 nm, which no line breaks within.
-    return f"{axis}\u00a0=\u00a0{with_unit(typeset(f'{at_nm:.4g}'), 'nm')}"
-
-
-def _ends_words(cut: Cut) -> str:
-    # A two-point cut's ends in words: (r, z) = (0, -3) to (1, 3) nm.
-    first, second = cut.ends_nm or ((0.0, 0.0), (0.0, 0.0))
-    said = f"(r, z) = ({first[0]:.4g}, {first[1]:.4g}) to ({second[0]:.4g}, {second[1]:.4g})"
-    return with_unit(said.replace("-", "\u2212"), "nm")
-
-
-def _points(project: Project, look: Look, study: str, sweep: Path) -> list[_Run]:
-    try:
-        members = read_members(sweep)
-    except SweepCollectionError:
-        return []
-    found, units = [], swept_units(sweep)
-    for member in members:
-        if member.directory is None:
-            continue
-        values = ", ".join(
-            _assigned(look, path, value, units) for path, value in member.assignments.items()
-        )
-        folder = project.runs.member(sweep, member.directory, read=record_of)
-        found.append(
-            _Run(folder, study, f"{study}, {values or f'point {member.index + 1}'}", point=True)
-        )
-    return found
-
-
-def _told_apart(runs: list[_Run]) -> None:
-    # Two runs of one name are told apart by their time of day, and by their date where that ties.
-    tied = _tied(runs)
-    stems = {id(run): run.label for run in tied}
-    for layout in ("%H:%M:%S", "%Y-%m-%d %H:%M:%S"):
-        if not tied:
-            return
-        for run in tied:
-            run.label = f"{stems[id(run)]}, {_time_of(run.folder, layout)}"
-        tied = _tied(tied)
-
-
-def _tied(runs: list[_Run]) -> list[_Run]:
-    counts = Counter(run.label for run in runs)
-    return [run for run in runs if counts[run.label] > 1]
-
-
-def _case_differences(one: RunData, two: RunData) -> list[tuple[str, object, object]]:
-    # What parts two runs' cases, less the name a case is given, which no solve reads.
-    return [each for each in differences(one, two) if each[0] != "name"]
-
-
-def _both(look: Look, path: str, one: object, two: object) -> list[str]:
-    # Two runs' values of one case path, each with its unit and told apart: a bias +50 mV, signed.
-    a, b = _number(one), _number(two)
-    if path.endswith("bias_V") and a is not None and b is not None:
-        first, second, unit = _in_unit_apart(look, path, a, b)
-        return [with_unit(first, unit), with_unit(second, unit)]
-    return words_apart(look, path, one, two)
-
-
-def _compared(project: Project, look: Look, node: ComparisonNode) -> str:
-    try:
-        found = _case_differences(
-            RunData.open(project.root / node.runs[0]), RunData.open(project.root / node.runs[1])
-        )
-    except (NanopnpError, ValueError):
-        return f"{node.id}, two runs compared"
-    if not found:
-        return f"{node.id}, two equal cases"
-    # The difference a reader looks for first: the bias, else the first in a number, else the first.
-    numeric = [
-        each for each in found if _number(each[1]) is not None and _number(each[2]) is not None
-    ]
-    path, first, second = next(
-        (each for each in numeric if each[0].endswith("bias_V")),
-        numeric[0] if numeric else found[0],
-    )
-    key = path.rsplit(".", 1)[-1]
-    a, b = _number(first), _number(second)
-    if a is not None and b is not None:
-        low, high, unit = _in_unit_apart(look, key, a, b)
-        said = f"{recorded_name(key)} {low} or {with_unit(high, unit)}"
-    else:
-        said = f"{recorded_name(key)} {_said(first)} or {_said(second)}"
-    others = len(found) - 1
-    if others:
-        said += f", and {others} more difference{'' if others == 1 else 's'}"
-    return said
-
-
-def _said(value: object) -> str:
-    if isinstance(value, int | float) and not isinstance(value, bool):
-        return typeset(f"{value:.6g}" if isinstance(value, float) else str(value))
-    if value is None:
-        return "unset"
-    if isinstance(value, list | tuple):
-        return listed_words([_said(each) for each in value])
-    return str(value)
-
-
-def _headed(look: Look, quantity: str, names: dict[str, str]) -> str:
-    # A column's head: the field's name, with its display unit where it has one.
-    unit = scenes.display_of(quantity, look)[0]
-    title = field_title(quantity, names)
-    return f"{title} ({unit})" if unit else title
-
-
-def _halved(results: ResultsFile, group: MapGroup, side: str, drawn: _Drawn) -> bool:
-    # Whether the read ``drawn`` draws the group's two runs as the halves of one mirrored map.
-    return (
-        drawn == "pair"
-        and not side
-        and group.view != "side_by_side"
-        and any(isinstance(node, ComparisonNode) for node in results.data if node.id == group.data)
-    )
-
-
-def _places(probes: Sequence[Probe]) -> tuple[np.ndarray, np.ndarray]:
-    import numpy as np
-
-    r = np.array([probe.r_nm for probe in probes], dtype=np.float64)
-    return r, np.array([probe.z_nm for probe in probes], dtype=np.float64)
-
-
-def _probe_label(probe: Probe) -> str:
-    return (
-        probe.label or f"Probe {probe.id} at {_placed('r', probe.r_nm)}, {_placed('z', probe.z_nm)}"
-    )
-
-
-def _cut_label(cut: Cut) -> str:
-    if cut.axis == "points":
-        return cut.label or f"Cut {cut.id}, {_ends_words(cut)}"
-    return cut.label or f"Cut {cut.id}, {_placed(cut.axis, cut.at_nm)}"
-
-
-def _info(ident: str, lines: list[str]) -> FormNote:
-    return FormNote(id=ident, tone="info", lines=lines)
-
-
-def _shown(ident: str, label: str, value: str, held: str) -> FormField:
-    return FormField(
-        id=ident,
-        label=label,
-        kind="text",
-        value=value,
-        held=held,
-    )
-
-
-def _facts(rows: Sequence[tuple[str, str]]) -> FormTable:
-    # What is read from a run or an entry and not set here: text, not boxes.
-    return FormTable(
-        id="about",
-        title="About",
-        rows=[
-            TableRow(id=label.lower(), label=label, lines=[value or "unknown"])
-            for label, value in rows
-        ],
-        empty="Nothing is known yet.",
-    )
-
-
-def _checks(
-    prefix: str,
-    title: str,
-    offered: Sequence[str],
-    checked: Sequence[str],
-    names: dict[str, str] | None = None,
-) -> FormTable:
-    every = [*checked, *(each for each in offered if each not in checked)]
-    return FormTable(
-        id=prefix,
-        title=title,
-        rows=[
-            TableRow(
-                id=f"{prefix}:{each}",
-                label=recorded_name(each)
-                if prefix == "quantities"
-                else (names or {}).get(each, each),
-                pressed=each in checked,
-                actions=[Action(id=f"{prefix}:{each}", label="Show or hide")],
-            )
-            for each in every
-        ],
-        empty="Nothing to choose yet.",
-    )
-
-
-def _label(value: object) -> str | None:
-    return (str(value).strip() or None) if value else None
-
-
-def _finite(value: object, what: str) -> float:
-    try:
-        number = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        number = math.nan
-    if not math.isfinite(number):
-        raise InvalidValueError(f"{what} is a finite number in nm, not {value}.")
-    return number
-
-
-# -- the form's writes -----------------------------------------------------------------------
-
-
-def _kind_word(node: DataNode) -> str:
-    # An entry's kind as a step names it: Run, Sweep, Comparison or Revolution.
-    return node.kind.capitalize()
-
-
-def _set_said(
-    results: ResultsFile, noun: str, key: str, field: str | None, action: str | None
-) -> str:
-    # The undo step a form's write makes, named by what it does to which node.
-    if noun == "data":
-        return f"{_kind_word(_entry(results, key))} {key} changed"
-    if noun == "definitions":
-        return f"Definition {key} changed"
-    if noun == "marks":
-        kind, _, ident = key.partition("/")
-        verb = "changed" if field == "label" else "moved"
-        return f"{kind.capitalize()} {ident} {verb}"
-    if noun == "quantities":
-        quantity = (action or "").partition(":")[2]
-        verb = "hidden" if quantity in results.quantities else "shown"
-        return f"Quantity {recorded_name(quantity or key)} {verb}"
-    return f"Plot group {key.partition('/')[2]} changed"
-
-
-def _set_data(
-    project: Project,
-    results: ResultsFile,
-    key: str,
-    field: str | None,
-    value: object,
-    action: str | None,
-) -> ResultsFile:
-    if field != "label":
-        raise InvalidValueError(f"A data entry has no value {field}.")
-    node = _entry(results, key)
-    label = str(value).strip() if value else None
-    data = [
-        each.model_copy(update={"label": label}) if each is node else each for each in results.data
-    ]
-    return _validated(results, data=data)
-
-
-def _set_definition(
-    project: Project,
-    results: ResultsFile,
-    key: str,
-    field: str | None,
-    value: object,
-    action: str | None,
-) -> None:
-    held = results.definitions.own.get(key)
-    if held is None:
-        raise InvalidValueError(f"The results hold no definition {key}.")
-    if field == "expression":
-        text = "0" if value is None else str(value).strip()
-        try:
-            number: float | None = float(text)
-        except ValueError:
-            number = None
-        made = (
-            Variable(value=number, unit=held.unit)
-            if number is not None and math.isfinite(number)
-            else Variable(expression=text, unit=held.unit)
-        )
-    elif field == "unit":
-        made = held.model_copy(update={"unit": str(value or "1")})
-        made = Variable.model_validate(made.model_dump())
-    else:
-        raise InvalidValueError(f"A definition has no value {field}.")
-    project.results.set_definition(key, made)
-
-
-def _set_mark(
-    project: Project,
-    results: ResultsFile,
-    key: str,
-    field: str | None,
-    value: object,
-    action: str | None,
-) -> ResultsFile:
-    kind, _, ident = key.partition("/")
-    if kind == "probe":
-        probes = list(results.probes)
-        at = next((k for k, p in enumerate(probes) if p.id == ident), None)
-        if at is None or field not in ("label", "r_nm", "z_nm"):
-            raise InvalidValueError(f"The probe {ident} has no value {field}.")
-        moved: dict[str, object]
-        if field == "label":
-            moved = {"label": _label(value)}
-        else:
-            number = _finite(value, f"A probe's {field[0]}")
-            # As a place on a map is: at -r, a mirrored map would mark each run on the other's half.
-            moved = {field: abs(number) if field == "r_nm" else number}
-        probes[at] = probes[at].model_copy(update=moved)
-        return _validated(results, probes=probes)
-    if kind == "cut":
-        cuts = list(results.cuts)
-        at = next((k for k, c in enumerate(cuts) if c.id == ident), None)
-        if at is None or field not in ("label", "axis", "at_nm", *END_FIELDS):
-            raise InvalidValueError(f"The cut {ident} has no value {field}.")
-        cut = cuts[at]
-        if field == "label":
-            update: dict[str, object] = {"label": _label(value)}
-        elif cut.ends_nm is not None:
-            if field not in END_FIELDS:
-                raise InvalidValueError(f"The cut {ident} {TWO_ENDS}")
-            end, axis = END_FIELDS[field]
-            ends = [list(each) for each in cut.ends_nm]
-            typed = _finite(value, f"An end's {'rz'[axis]}")
-            ends[end][axis] = abs(typed) if axis == 0 else typed
-            update = {"ends_nm": [tuple(each) for each in ends]}
-        elif field == "axis" and value == "points":
-            update = {"axis": "points", "at_nm": None, "ends_nm": _ends_across(project, cut)}
-        elif field == "axis":
-            update = {"axis": value, "at_nm": _cut_at(value, cut.at_nm)}
-        elif field == "at_nm":
-            update = {"at_nm": _cut_at(cut.axis, value)}
-        else:
-            raise InvalidValueError(f"The cut {ident} runs along r or z: it has no ends.")
-        cuts[at] = _cut_checked({**cut.model_dump(), **update})
-        return _validated(results, cuts=cuts)
-    raise InvalidValueError(f"Analysis's tree has no mark {key}.")
-
-
-def _cut_at(axis: object, value: object) -> float:
-    # Along z at -r neither run has a field: the cut is held at |r|, as a probe is.
-    at = _finite(value, "A cut's position")
-    return abs(at) if axis == "r" else at
-
-
-def _cut_checked(dumped: dict[str, Any]) -> Cut:
-    # A cut as the file reads it; a refusal says the first thing it refuses in plain words.
-    try:
-        return Cut.model_validate(dumped)
-    except ValidationError as error:
-        raise InvalidValueError(said(error.errors()[0])) from None
-
-
-def _ends_across(project: Project, cut: Cut) -> list[tuple[float, float]]:
-    # A cut along r or z turned into one between two points keeps its line, its ends at the
-    # shown run's close-up of the pore, or 5 nm out where no run is shown.
-    reach_r = reach_z = CUT_REACH_NM
-    try:
-        runs = project.results.runs_of(SHOWN)
-        if runs:
-            _, reach_r, _, reach_z = pore_window(AnalysisSide.fields(project, runs[0]))
-    except NanopnpError:
-        pass
-    at = cut.at_nm or 0.0
-    if cut.axis == "r":
-        return [(at, -reach_z), (at, reach_z)]
-    return [(0.0, at), (reach_r, at)]
-
-
-def _set_quantities(
-    project: Project,
-    results: ResultsFile,
-    key: str,
-    field: str | None,
-    value: object,
-    action: str | None,
-) -> ResultsFile:
-    shown = list(results.quantities)
-    word, _, quantity = (action or "").partition(":")
-    if word != "quantities" or not quantity:
-        raise InvalidValueError("A quantity is checked or unchecked in the list.")
-    shown = [q for q in shown if q != quantity] if quantity in shown else [*shown, quantity]
-    return results.model_copy(update={"quantities": shown})
-
-
-def _set_group(
-    look: Look,
-    project: Project,
-    results: ResultsFile,
-    key: str,
-    field: str | None,
-    value: object,
-    action: str | None,
-) -> ResultsFile:
-    ident = key.partition("/")[2]
-    groups = list(results.plot_groups)
-    at = next((k for k, g in enumerate(groups) if g.id == ident), None)
-    if at is None:
-        raise InvalidValueError(f"The results hold no plot group {ident}.")
-    dumped = groups[at].model_dump()
-    if action is not None:
-        part, _, chosen = action.partition(":")
-        listed_part = {"quantities": "quantities", "data": "data", "probe": "probes"}.get(part)
-        held = dumped.get(listed_part or "")
-        if listed_part is None or not isinstance(held, list):
-            raise InvalidValueError(f"A plot group has no action {action}.")
-        dumped[listed_part] = (
-            [x for x in held if x != chosen] if chosen in held else [*held, chosen]
-        )
-    elif field == "label":
-        dumped["label"] = _label(value)
-    elif field is not None and field.startswith("layers."):
-        part = field.removeprefix("layers.")
-        if part in ("arrows", "streamlines"):
-            dumped["layers"][part] = str(value) if value else None
-        elif part in LAYERS:
-            dumped["layers"][part] = bool(value) if value is not None else True
-        else:
-            raise InvalidValueError(f"A map has no layer {part}.")
-    elif (
-        field is not None and field.startswith(("materials.", "boundary.")) and "boundary" in dumped
-    ):
-        _set_look(dumped, field, value)
-    elif field is not None and _plotted(field) in dumped:
-        _set_plotted(look, dumped, field, value)
-    elif field == "view" and "view" in dumped:
-        if value not in TWO_RUNS:
-            raise InvalidValueError(
-                f"Two runs are drawn {listed_words(list(TWO_RUNS.values()), 'or').lower()}, "
-                f"not {_said(value)}."
-            )
-        dumped["view"] = value
-    elif field in ("data", "quantity", "scale", "cut", "mesh") and field in dumped:
-        defaults = {"quantity": "potential", "scale": "linear", "mesh": False}
-        dumped[field] = value if value is not None else defaults.get(field, dumped[field])
-        if field == "data" and "view" in dumped:
-            # A map over two runs compared draws them as its view says, and any other map has none.
-            compared = isinstance(
-                next((node for node in results.data if node.id == dumped["data"]), None),
-                ComparisonNode,
-            )
-            dumped["view"] = (dumped["view"] or "mirrored") if compared else None
-    else:
-        raise InvalidValueError(f"The plot group {ident} has no value {field}.")
-    _forget_ends(dumped, groups[at])
-    try:
-        groups[at] = type(groups[at]).model_validate(dumped)
-    except ValidationError as error:
-        raise InvalidValueError(said(error.errors()[0])) from None
-    return _validated(results, plot_groups=groups)
-
-
-def _forget_ends(dumped: dict[str, Any], was: PlotGroup) -> None:
-    # A map's range and floor are in SI of the quantity they were set for, and a relative
-    # difference's range is a fraction: neither carries over to what the map now draws.
-    if not isinstance(was, MapGroup):
-        return
-    if dumped["quantity"] != was.quantity:
-        dumped.update(range=None, relative_floor=None)
-    elif (dumped["view"] == "relative") != (was.view == "relative"):
-        dumped["range"] = None
-
-
-def _plotted(field: str) -> str:
-    # The key of a group's file that ``_set_plotted`` sets for ``field``; "" for none.
-    if field.startswith("export."):
-        return "export"
-    return field if field in ("relative_floor", "measure", "current", "residuals") else ""
-
-
-def _set_plotted(look: Look, dumped: dict[str, Any], field: str, value: object) -> None:
-    # A saved figure's and data's choices, a relative difference's floor, a section plot's
-    # measure and current, and a global plot's residuals; None resets each.
-    if field.startswith("export."):
-        _set_export(dumped, field.removeprefix("export."), value)
-        return
-    if field == "relative_floor":
-        dumped[field] = _floor_of(look, value, dumped["quantity"])
-        return
-    if field != "measure":
-        dumped[field] = bool(value) if value is not None else field == "residuals"
-        return
-    if value is not None and value not in MEASURES:
-        raise InvalidValueError(
-            f"A section plot reads an average or an integral, not {_said(value)}."
-        )
-    dumped["measure"] = value or "average"
-
-
-# -- a map's layers --------------------------------------------------------------------------
-
-
-def _noted(drawn: Arrays, note: str) -> Arrays:
-    # A map's head with a note of its own after the scene's.
-    head = dict(drawn.head)
-    head["notes"] = [*cast("list[str]", head["notes"]), note]
-    return Arrays(head=head, arrays=drawn.arrays)
-
-
-def _python_commands(group: str) -> list[dict[str, Any]]:
-    # A plot group's Python as its view's strip offers it, icons alone (WB-122): the form's
-    # *Export* offers the same two with their words.
-    return [
-        scenes.SceneCommand(
-            id="copy-python",
-            label="Copy Python",
-            icon="python",
-            command=f"{NAME}:copy-python",
-            args={"group": group},
-            hint="a script that draws this plot",
-        ).model_dump(mode="json"),
-        scenes.SceneCommand(
-            id="open-notebook",
-            label="Open in Marimo",
-            icon="notebook",
-            command=f"{NAME}:open-notebook",
-            args={"group": group},
-            hint="a notebook of this plot, in a new tab",
-        ).model_dump(mode="json"),
-    ]
-
-
-def _pythoned(read: Callable[..., Any]) -> Callable[..., Any]:
-    # A plot group's read whose scene carries its Python's commands for the view's strip.
-    @functools.wraps(read)
-    def scene(context: Context, group: str, **view: str) -> object:
-        drawn = read(context, group, **view)
-        commands = _python_commands(group)
-        if isinstance(drawn, Arrays):
-            return Arrays(head={**drawn.head, "commands": commands}, arrays=drawn.arrays)
-        if isinstance(drawn, dict):
-            return {**drawn, "commands": commands}
-        return drawn
-
-    return scene
-
-
-def _chosen(drawn: Arrays, choosers: list[Any]) -> Arrays:
-    # A map's head with the choices its view's strip draws.
-    return Arrays(head={**drawn.head, "choosers": choosers}, arrays=drawn.arrays)
-
-
-def _titled(drawn: Arrays, run: str) -> Arrays:
-    # A map of one run of several names the run after its field.
-    head = dict(drawn.head)
-    head["title"] = f"{head['title']}, {run}"
-    return Arrays(head=head, arrays=drawn.arrays)
-
-
-def _layered(
-    drawn: Arrays,
-    sides: Sequence[tuple[SolutionFields, float]],
-    group: MapGroup,
-    cuts: Sequence[Cut] = (),
-    *,
-    of_first: bool = False,
-) -> Arrays:
-    # The group's layers over a drawn map; each of ``sides``, a run's fields and the sign of r it
-    # is drawn at, carries its arrows, the longest over all of them one cell long, and its
-    # streamlines, over the close-up of the pore alone. A note says so of each that is drawn, and
-    # names the first run where they are its own over a difference. Each cut between two points is
-    # a line of its own, ``cut/<id>``, on each side.
-    head = dict(drawn.head)
-    arrays = dict(drawn.arrays)
-    layers = [dict(layer) for layer in cast("list[dict[str, Any]]", head["layers"])]
-    for layer in layers:
-        if layer["id"] == "field":
-            layer["shown"] = group.layers.surface
-            if not group.layers.contours and layer.get("contours") is not None:
-                layer["contours"] = {"levels": [], "texts": []}
-        elif layer["id"] == "outline":
-            layer["shown"] = group.layers.outline
-        elif layer["id"] == "mesh":
-            layer["shown"] = group.mesh
-    if group.layers.arrows and sides:
-        import numpy as np
-
-        low, high, z_low, z_high = (float(end) for end in cast("list[float]", head["window_nm"]))
-        window = (max(low, 0.0), max(abs(low), high), z_low, z_high)
-        top = max(_arrow_top(fields, group.layers.arrows, window) for fields, _ in sides)
-        parts = [
-            arrow_segments(fields, group.layers.arrows, window, top=top)
-            * np.asarray([sign, 1.0], dtype=np.float32)
-            for fields, sign in sides
-        ]
-        segments = np.ascontiguousarray(np.concatenate(parts), dtype=np.float32)
-        if segments.size:
-            arrays["arrows.points"] = segments
-            layers.append(
-                scenes.LinesLayer(
-                    id="arrows",
-                    title=f"Arrows of {_vector_name(group.layers.arrows)}",
-                    points="arrows.points",
-                    segments=True,
-                    role="outline",
-                ).model_dump(mode="json")
-            )
-    if group.layers.streamlines and sides:
-        import numpy as np
-
-        low, high, z_low, z_high = (float(end) for end in cast("list[float]", head["window_nm"]))
-        window = (max(low, 0.0), max(abs(low), high), z_low, z_high)
-        parts = [
-            streamline_segments(_streamlines(fields, group.layers.streamlines, window), window)
-            * np.asarray([sign, 1.0], dtype=np.float32)
-            for fields, sign in sides
-        ]
-        segments = np.ascontiguousarray(np.concatenate(parts), dtype=np.float32)
-        if segments.size:
-            arrays["streamlines.points"] = segments
-            layers.append(
-                scenes.LinesLayer(
-                    id="streamlines",
-                    title=f"Streamlines of {_vector_name(group.layers.streamlines)}",
-                    points="streamlines.points",
-                    segments=True,
-                    role="outline",
-                ).model_dump(mode="json")
-            )
-    for cut in cuts:
-        if cut.ends_nm is None:
-            continue
-        import numpy as np
-
-        ends = np.asarray(cut.ends_nm, dtype=np.float32)
-        signs = sorted({sign for _, sign in sides} or {1.0}, reverse=True)
-        arrays[f"cut/{cut.id}.points"] = np.concatenate(
-            [ends * np.asarray([sign, 1.0], dtype=np.float32) for sign in signs]
-        )
-        layers.append(
-            scenes.LinesLayer(
-                id=f"cut/{cut.id}",
-                title=_cut_label(cut),
-                points=f"cut/{cut.id}.points",
-                segments=True,
-                role="cut",
-            ).model_dump(mode="json")
-        )
-    head["layers"] = layers
-    result = Arrays(head=head, arrays=arrays)
-    traced = [layer for layer in ("arrows", "streamlines") if f"{layer}.points" in arrays]
-    if not traced:
-        return result
-    whose = " of the first run," if of_first else ":"
-    return _noted(result, f"{_initial(listed_words(traced))}{whose} near the pore only.")
-
-
-def _streamlines(
-    fields: SolutionFields, vector: str, window_nm: tuple[float, float, float, float]
-) -> tuple[np.ndarray, ...]:
-    # A run's streamlines over a window, traced once and kept while its fields are: a map reads
-    # again on every write of the results, and a trace takes most of a second.
-    with _STREAMLINES_LOCK:
-        _STREAMLINES[:] = [entry for entry in _STREAMLINES if entry[0]() is not None]
-        for held, named, window, lines in _STREAMLINES:
-            if held() is fields and named == vector and window == window_nm:
-                return lines
-    lines = field_streamlines(fields, vector, window_nm).lines
-    with _STREAMLINES_LOCK:
-        _STREAMLINES.append((weakref.ref(fields), vector, tuple(window_nm), lines))
-        del _STREAMLINES[:-_KEPT_STREAMLINES]
-    return lines
-
-
-def streamline_segments(
-    lines: Sequence[np.ndarray], window_nm: tuple[float, float, float, float]
-) -> np.ndarray:
-    """Return streamlines as segments' ends, ``[2n, 2]`` in nm, each with a head at its middle.
-
-    Each line's successive vertices are a segment each; at its middle vertex stand two strokes,
-    each a quarter of a seed cell long and turned 30° from the line, pointing along it.
-    """
-    import numpy as np
-
-    cell = min(window_nm[1] - window_nm[0], window_nm[3] - window_nm[2]) / STREAMLINES_ACROSS
-    parts: list[np.ndarray] = []
-    for line in lines:
-        points = np.asarray(line, dtype=np.float64)
-        if len(points) < 2:
-            continue
-        parts.append(np.stack([points[:-1], points[1:]], axis=1).reshape(-1, 2))
-        middle = len(points) // 2
-        along = points[min(middle + 1, len(points) - 1)] - points[max(middle - 1, 0)]
-        size = float(np.hypot(*along))
-        if size > 0.0:
-            tip = points[middle]
-            heads = _heads(tip[None, :], along[None, :] / size, np.array([ARROW_HEAD * cell]))
-            parts.append(np.stack([tip, heads[0][0], tip, heads[1][0]]))
-    if not parts:
-        return np.zeros((0, 2), dtype=np.float32)
-    return np.ascontiguousarray(np.concatenate(parts), dtype=np.float32)
-
-
-def _heads(tip: np.ndarray, along: np.ndarray, length: np.ndarray) -> list[np.ndarray]:
-    # An arrow's head at each tip: two strokes ``length`` long, each turned 30° back from the
-    # unit direction ``along``.
-    import numpy as np
-
-    d_r, d_z = along[:, 0], along[:, 1]
-    heads = []
-    for turn in (_HEAD_ANGLE, -_HEAD_ANGLE):
-        back_r = -(d_r * math.cos(turn) - d_z * math.sin(turn))
-        back_z = -(d_r * math.sin(turn) + d_z * math.cos(turn))
-        heads.append(tip + length[:, None] * np.stack([back_r, back_z], axis=1))
-    return heads
-
-
-def _arrow_top(
-    fields: SolutionFields, vector: str, window_nm: tuple[float, float, float, float]
-) -> float:
-    import numpy as np
-
-    found = field_arrows(fields, vector, window_nm)
-    size = np.hypot(found.v_r, found.v_z)
-    return float(size.max()) if size.size else 0.0
-
-
-def arrow_segments(
-    fields: SolutionFields,
-    vector: str,
-    window_nm: tuple[float, float, float, float],
-    *,
-    top: float | None = None,
-) -> np.ndarray:
-    """Return a vector field's arrows over a window as segments' ends, ``[3n * 2, 2]`` in nm.
-
-    Each arrow stands centred on its cell, the longest one cell long, the others in proportion
-    to their size, with a head of two strokes a quarter of its length. ``top``, where given, is
-    the size one cell long, as over two runs drawn together.
-    """
-    import numpy as np
-
-    found = field_arrows(fields, vector, window_nm)
-    size = np.hypot(found.v_r, found.v_z)
-    if top is None:
-        top = float(size.max()) if size.size else 0.0
-    if not math.isfinite(top) or top <= 0.0:
-        return np.zeros((0, 2), dtype=np.float32)
-    cell = min(window_nm[1] - window_nm[0], window_nm[3] - window_nm[2]) / ARROWS_ACROSS
-    keep = size > 0.0
-    length = cell * size[keep] / top
-    d_r, d_z = found.v_r[keep] / size[keep], found.v_z[keep] / size[keep]
-    r, z = found.r_nm[keep], found.z_nm[keep]
-    tail = np.stack([r - 0.5 * length * d_r, z - 0.5 * length * d_z], axis=1)
-    tip = np.stack([r + 0.5 * length * d_r, z + 0.5 * length * d_z], axis=1)
-    heads = _heads(tip, np.stack([d_r, d_z], axis=1), ARROW_HEAD * length)
-    ends = np.stack([tail, tip, tip, heads[0], tip, heads[1]], axis=1).reshape(-1, 2)
-    return np.ascontiguousarray(ends, dtype=np.float32)
-
-
-# -- the branches' forms ---------------------------------------------------------------------
 
 
 def _definition_form(
