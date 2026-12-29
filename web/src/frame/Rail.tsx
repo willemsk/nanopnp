@@ -32,12 +32,13 @@ import type { ListedKind } from "../wire";
 import type { Tool, ToolState } from "../workbench-api";
 import { broken, NAME_BREAKS } from "./breaks";
 import { ChangedOnlyNote } from "./ChangedOnly";
-import { deleteModel, oneOf, showItem, shownTool, showTool, useSuites } from "./commands";
+import { deleteModel, oneOf } from "./commands";
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
 import { CHARGE_MAP, inNoStudy, OVERVIEW } from "./places";
 import { copied, firstTool, StateMark, type States, useToolStates } from "./RowStates";
 import { SuiteTree } from "./SuiteTree";
+import { showItem, shownTool, showTool, useSuites } from "./selecting";
 import { type Item, type NamedModel, Stale, type StudyRow, store, unstarted, useFrame } from "./store";
 
 /** The keys of the rows that are no item's: the project's name, the head of the foot's model, a study's *Results*. */

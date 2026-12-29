@@ -27,12 +27,13 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
-import { dropAskedRoute, oneOf, selectItem } from "./commands";
+import { dropAskedRoute, oneOf } from "./commands";
 import { Info } from "./Info";
 import { Icon } from "./icons";
 import { PendingButton } from "./PendingButton";
 import { RecentProject } from "./Recent";
 import { copied } from "./RowStates";
+import { selectItem } from "./selecting";
 import { plainEntry, store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
 

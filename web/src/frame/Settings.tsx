@@ -26,7 +26,8 @@ import { keys } from "../platform/keys";
 import { server } from "../platform/server";
 import type { Field } from "../workbench-api";
 import { chordOf } from "./commands";
-import { FieldRow, IconButton } from "./Form";
+import { FieldRow } from "./Form";
+import { IconButton } from "./FormAction";
 import { Info } from "./Info";
 import { type SettingView, store, type ThemeView, useFrame } from "./store";
 

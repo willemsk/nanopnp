@@ -28,13 +28,14 @@ import { inWords } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Action, Form, Note, Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
-import { shownTool, showTool, suiteFor, useSuites } from "./commands";
-import { Actions, FormView } from "./Form";
+import { FormView } from "./Form";
+import { Actions } from "./FormAction";
 import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
 import { KindIcon } from "./Rail";
 import { GLYPHS, useRowState } from "./RowStates";
+import { shownTool, showTool, suiteFor, useSuites } from "./selecting";
 import { type ToolForm, useToolForm } from "./served";
 import { store, useFrame } from "./store";
 

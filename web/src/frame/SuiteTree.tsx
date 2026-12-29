@@ -24,10 +24,10 @@ import { type KnownNode, type ServedTree, treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Action, Note, TreeBranch, TreeNode } from "../workbench-api";
-import { selectItem } from "./commands";
 import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
 import { GLYPHS } from "./RowStates";
+import { selectItem } from "./selecting";
 import { NUMBERS } from "./served";
 import { store } from "./store";
 

@@ -10,7 +10,7 @@ import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
 import { parseViewId, workspace } from "../platform/workspace";
-import { selectItem, shownTool } from "./commands";
+import { selectItem, shownTool } from "./selecting";
 import { type Place, store } from "./store";
 
 /** How many places the trail keeps. */
