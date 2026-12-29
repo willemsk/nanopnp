@@ -4,12 +4,14 @@
 - **Done:**
   - `ee4d2a8` test: a warning that no filter names fails its test (item 1)
   - `2c5fbf4` chore: 14 more ruff families and four mypy codes (item 2)
+  - A later commit of item 1's, which closes one more server's output in `tests/tier1/cli/test_cli.py`
   - `92ffaca` chore: Knip fails the front end's build on unused code (item 3)
 - **Measured:**
   - Item 1: the whole browser suite passes under the filters (109 tests, 158 s on three workers, run at `ee4d2a8`), as do
     Tier 2 and all of Tier 1, the `ci` tests included.
-  - Item 2: example 02's walk repeats its recorded numbers to 3.8e-16 relative. Tier 1 less `cli/`, `density/`, `materials/`
-    and `numerics/` passes, and Tier 2.
+  - Item 2: example 02's walk repeats its recorded numbers to 3.8e-16 relative.
+  - A leak is reported in whichever test runs when Python collects the file, so a failure that names an unclosed file may come
+    from an earlier test of the same worker.
   - Item 3: the component tests pass (551, with two expected failures, 367 s), and so does `uv run just docs`.
 - **Decided:** By the session. `tests/conftest.py`'s notice on deselected slow tests has a `filterwarnings` entry of its own, and
   one test, which starts a detached server, lets that server's warning through. The Outcomes in the plan say the rest.
