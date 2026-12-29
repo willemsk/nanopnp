@@ -658,8 +658,8 @@ def test_ver117_j_a_supplied_outline_says_density_and_outline_do_not_run(edited:
 # -- VER-107: what each tool's views and forms hold ----------------------------------------------
 
 
-def _text(edited: Edited, value: float | None, unit: str = "") -> str:
-    return edited.bench.context().look.text(value, unit)
+def _text(edited: Edited, value: float | None, unit: str = "", *, exact: bool = False) -> str:
+    return edited.bench.context().look.text(value, unit, exact=exact)
 
 
 def _model(edited: Edited) -> MesoModel:
@@ -949,7 +949,7 @@ def test_ver107_g_conservation_leads_the_form_and_says_each_leg_and_figure(
         (
             leg.name,
             [
-                f"{_text(charged, leg.value)} against {_text(charged, leg.tolerance)}: "
+                f"{_text(charged, leg.value)} against {_text(charged, leg.tolerance, exact=True)}: "
                 f"{leg.glyph} {leg.word}"
                 if leg.value is not None
                 else leg.word,
@@ -1205,8 +1205,8 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
         written.write_text(case.dumps(), encoding="utf-8")
         store = str(edited.bench.root / STORE_FOLDER)
         answer = assess(AssessRequest(case=str(written), store=store, vertices=loop))
-    text = edited.bench.context().look.text
-    worded = [said(failure.refusal(), text) for failure in answer.failures]
+    look = edited.bench.context().look
+    worded = [said(failure.refusal(), look) for failure in answer.failures]
     count = len(worded)
     assert count >= 1
     assert all(each is not None for each in worded)
@@ -1281,7 +1281,7 @@ def test_ver107_l_a_blocked_outline_is_said_with_its_numbers_linked_to_its_value
     assert note["verdict"] is True
     assert note["title"] == "Nothing of the map reaches the isolevel"
     for name in ("isolevel", "largest"):
-        assert _text(dense, float(numbers[name])) in words, name
+        assert _text(dense, float(numbers[name]), exact=name == "isolevel") in words, name
     assert note["detail"] == [str(above).replace(f"{dense.root}/", "")]
     assert ISOLEVEL in [each["field"] for each in note["actions"]]
 
@@ -1291,7 +1291,7 @@ def test_ver107_l_a_blocked_outline_is_said_with_its_numbers_linked_to_its_value
     assert inside.criterion == "radius profile"
     assert note["title"] == "The outline cuts into the atoms"
     for name in ("inside_nm", "probe_nm", "h_c_nm", "r_nm", "z_nm"):
-        assert _text(dense, float(numbers[name]), "nm") in words, name
+        assert _text(dense, float(numbers[name]), "nm", exact=name == "h_c_nm") in words, name
     marked, names = _marked(dense)
     assert marked == _as_drawn([(numbers["r_nm"], numbers["z_nm"])])
     assert names == ["The outline cuts into the atoms"]
@@ -1500,7 +1500,7 @@ def test_ver125_c_mesos_record_lists_density_and_its_reduction_each_under_its_ow
     assert stored["density"].hash != stored["symmetry"].hash
     grid: Any = stored["density"].summary["grid"]
     assert density["density"]["grid, shape zyx"] == ", ".join(map(str, grid["shape_zyx"]))
-    assert density["density"]["grid, spacing"] == f"50{gap}pm"
+    assert density["density"]["grid, spacing"] == f"50.0{gap}pm"
     assert density["symmetry"]["maximum, cn variance, r"].endswith(f"{gap}nm")
     outline = rows("outline", "contour")["contour"]
     # The radius profile, of hundreds of values, is one row of its count and its ends.

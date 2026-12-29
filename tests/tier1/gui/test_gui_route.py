@@ -258,8 +258,8 @@ def test_ver126_i_a_finished_run_leads_to_its_conductance_until_the_study_change
     assert record is not None
     conductance = record.quantities["conductance_S"]
     assert isinstance(conductance, float)
-    shown = f"{conductance * 1e9:.3g}"
-    assert _said(last["lines"][0]) == f"The conductance is {shown} nS, at 50 mV."
+    shown = f"{conductance * 1e9:#.3g}"
+    assert _said(last["lines"][0]) == f"The conductance is {shown} nS, at 50.0 mV."
     assert all(step["done"] for step in found["steps"][:-1])
     # A model from a PQR file has no button to build with, but the field that the file sets.
     model = "molecular/charged-tube"
@@ -421,8 +421,8 @@ def test_ver126_k_the_route_leads_from_a_clean_project_to_its_runs_conductance(
         conductance = record.quantities["conductance_S"]
         assert isinstance(conductance, float)
         assert math.isfinite(conductance) and conductance > 0
-        shown = f"{conductance * 1e9:.4g}"
-        assert _said(last["lines"][0]) == f"The conductance is {shown} nS, at 50 mV."
+        shown = f"{conductance * 1e9:#.4g}"
+        assert _said(last["lines"][0]) == f"The conductance is {shown} nS, at 50.00 mV."
 
 
 def test_ver126_i_a_project_of_models_and_no_study_leads_to_new_study(clean: Route) -> None:

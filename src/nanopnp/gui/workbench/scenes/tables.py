@@ -8,7 +8,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.web.chart import Chart, Series
+from nanopnp.gui.web.chart import Axis, Chart, Series
 from nanopnp.gui.workbench.forms import Action
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.scenes.models import (
@@ -44,10 +44,10 @@ def _finite(value: object, where: str) -> None:
 
 
 def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
-    def cell(value: float | None) -> Cell:
+    def cell(value: float | None, axis: Axis) -> Cell:
         if value is None or not math.isfinite(value):
             return Cell(value=None, text="")
-        return Cell(value=value, text=look.text(value, ""))
+        return Cell(value=value, text=look.text(value, "", exact=axis.exact))
 
     def kept(each: Series) -> int:
         # A stepped series' last x only closes its last interval: the table has a row per interval.
@@ -60,14 +60,18 @@ def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
     if shared:
         columns = [chart.panels[series[0].panel].x.label, *(each.label for each in series)]
         rows = [
-            [cell(x), *(cell(each.y[k]) for each in series)]
+            [
+                cell(x, chart.panels[series[0].panel].x),
+                *(cell(each.y[k], chart.panels[each.panel].y) for each in series),
+            ]
             for k, x in enumerate(series[0].x[: kept(series[0])])
         ]
         return columns, rows
     columns = ["Series", "x", "y"]
     rows = [
-        [Cell(value=None, text=each.label), cell(x), cell(y)]
+        [Cell(value=None, text=each.label), cell(x, panel.x), cell(y, panel.y)]
         for each in series
+        for panel in (chart.panels[each.panel],)
         for x, y in zip(each.x[: kept(each)], each.y[: kept(each)], strict=True)
     ]
     return columns, rows

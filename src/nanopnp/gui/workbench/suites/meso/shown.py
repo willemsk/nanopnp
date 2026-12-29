@@ -231,10 +231,10 @@ class _MesoShown:
         shown = self._read.model(context, model)
         with shown.keyed_once():
             look = self._read.look(context, shown)
-            drawn = meso.plane(shown, look, context.look.text)
+            drawn = meso.plane(shown, look, context.look)
             if look.tool == "charge" and shown.artefacts().get("charge") is None:
                 drawn = dataclasses.replace(drawn, notes=(meso.plane_note(shown),))
-            places = meso.places(shown, look, drawn, context.look.text)
+            places = meso.places(shown, look, drawn, context.look)
             return scenes.from_plane(
                 drawn,
                 look=context.look,

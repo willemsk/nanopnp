@@ -2,7 +2,7 @@
  "title": "Runs",
  "columns": ["Run", "State", "Bias", "Current", "Conductance"],
  "rows": [
-  ["Run 1, 28 Dec 00:08", "solved", "50 mV", "1.712 nA", "34.23 nS"],
+  ["Run 1, 28 Dec 00:08", "solved", "50.00 mV", "1.712 nA", "34.23 nS"],
   ["Sweep over bias, 28 Dec 00:08", "2 solved", "", "", ""]
  ],
  "notes": [],

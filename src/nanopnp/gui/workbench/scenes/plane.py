@@ -42,6 +42,10 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.plane import Plane
 
 
+WHOLE = (0.0, 1.0)
+"""The range of a quality or a fraction, whose ends no field gives."""
+
+
 def _stops_table(stops: Sequence[str]) -> np.ndarray:
     """Return a colour table of 256 entries through a colour map's stops, each ``#rrggbb``."""
     import numpy as np
@@ -169,7 +173,7 @@ def _plane_layer(
             colours=layer.get("colours"),
         )
     if kind == "label":
-        text = f"{layer['name']}: {look.text(layer['value'], layer['unit'])}"
+        text = f"{layer['name']}: {look.text(layer['value'], layer['unit'], exact=True)}"
         anchor = layer["anchor_nm"]
         return LabelsLayer(
             **common, labels=[Label(text=text, at_nm=(float(anchor[0]), float(anchor[1])))]
@@ -221,6 +225,7 @@ def _plane_layer(
             look=look,
             arrays=arrays,
             reversed_=chosen.reversed,
+            exact=chosen.typed is not None or tuple(layer["scale"]) == WHOLE,
         )
         return CellsLayer(
             **common,
@@ -259,6 +264,7 @@ def _plane_layer(
             look=look,
             arrays=arrays,
             reversed_=chosen.reversed,
+            exact=chosen.typed is not None,
         )
         return GridLayer(
             **common,

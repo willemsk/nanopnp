@@ -1602,7 +1602,8 @@ def test_ver106_b_the_deposited_build_is_blocked_by_the_orientation_check_with_i
     assert note["verdict"] is True
     assert note["title"] == "The structure is tilted from the z axis"
     for name in ("tilt_deg", "limit_deg"):
-        assert text(float(numbers[name]), "\N{DEGREE SIGN}") in said, name
+        exact = name == "limit_deg"
+        assert text(float(numbers[name]), "\N{DEGREE SIGN}", exact=exact) in said, name
     assert note["detail"] == [error.message.replace(f"{bench.root}/", "")]
     assert SOURCE in [each["field"] for each in note["actions"]]
 
@@ -1943,10 +1944,10 @@ def test_ver125_c_moleculars_record_holds_every_figure_and_reads_an_angstrom_as_
         assert states[f"molecular:{tool}"]["tip"] == f"built, {stored[stage].short_hash}"
         if stage == "structure":
             assert rows["atoms"] == str(stored[stage].summary["atoms"])
-            assert rows["gates, spacing, limit"] == "7.5°"
+            assert rows["gates, spacing, limit"] == "7.50°"
             assert rows["axis, checked"] == "yes"
         else:
-            assert rows["registration, tolerance"] == "1\N{NARROW NO-BREAK SPACE}pm"
+            assert rows["registration, tolerance"] == "1.00\N{NARROW NO-BREAK SPACE}pm"
             summary: Any = stored[stage].summary
             net = summary["q_net_e"][0]
             assert rows["q net"] == f"\N{MINUS SIGN}{-net}\N{NARROW NO-BREAK SPACE}e"

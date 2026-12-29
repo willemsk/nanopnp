@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import copy
 import typing
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
-from typing import Any, ClassVar, Literal, cast
+from typing import Any, ClassVar, Literal, Protocol, cast
 
 from nanopnp.api.project import BUILD_UPTO
 from nanopnp.core.errors import InvalidValueError, NanopnpError
@@ -105,8 +105,15 @@ STAGED_HELD = (
 )
 """Why a build waits while edits are staged on a model that is no variant."""
 
-Shown = Callable[[object, str], str]
-"""A number as a shell shows it, its unit a symbol after it, as ``Look.text`` writes it."""
+
+class Shown(Protocol):
+    """A number as a shell shows it, its unit a symbol after it, as ``Look.text`` writes it."""
+
+    def __call__(self, value: object, unit: str, *, exact: bool = False) -> str:
+        """Return the number's text, without trailing zeros where it is ``exact``."""
+        ...
+
+
 Opens = Literal["groups", "unapplied", "warnings", "differences"]
 """What a readout row opens: the titratable groups, the states left unapplied, the warnings, the
 chains' differences."""
@@ -494,7 +501,7 @@ class MolecularModel(BuiltModel):
                         (
                             "Straightness",
                             f"{text(measured.get('measured_nm'), 'nm')}, warned above "
-                            f"{text(measured.get('limit_nm'), 'nm')}",
+                            f"{text(measured.get('limit_nm'), 'nm', exact=True)}",
                             None,
                         )
                     )
@@ -563,7 +570,7 @@ class MolecularModel(BuiltModel):
             return []
         membrane, study = self.membrane()
         whose = f"study {study}'s membrane" if study is not None else "the default membrane"
-        centre = text(membrane.centre_z_nm, "nm")
+        centre = text(membrane.centre_z_nm, "nm", exact=True)
         if record.height == "file" and placed_in_membrane(Path(record.source.name)):
             if abs(membrane.centre_z_nm) <= MEMBRANE_OFF_NM:
                 return []
@@ -595,8 +602,8 @@ class MolecularModel(BuiltModel):
         """Say whose membrane the leaflets drawn are, and its centre and thickness."""
         membrane, study = self.membrane()
         shape = (
-            f"centred at {text(membrane.centre_z_nm, 'nm')}, "
-            f"{text(membrane.thickness_nm, 'nm')} thick"
+            f"centred at {text(membrane.centre_z_nm, 'nm', exact=True)}, "
+            f"{text(membrane.thickness_nm, 'nm', exact=True)} thick"
         )
         if study is not None:
             return (
@@ -830,7 +837,7 @@ def _gate_text(gate: Mapping[str, Any], text: Shown) -> str:
     measured = next((v for k, v in gate.items() if k.startswith("measured")), None)
     limit = next((v for k, v in gate.items() if k.startswith(("limit", "budget"))), None)
     unit = "°" if any(key.endswith("_deg") for key in gate) else "nm"
-    return f"{text(measured, unit)} of {text(limit, unit)} allowed"
+    return f"{text(measured, unit)} of {text(limit, unit, exact=True)} allowed"
 
 
 def _angles_of(axis: tuple[float, float, float]) -> tuple[float, float]:

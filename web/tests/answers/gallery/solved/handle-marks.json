@@ -9,7 +9,7 @@
    "axis": "z",
    "at_nm": 2.0,
    "span_nm": [0.0, 6.0],
-   "text": "Face, z = 2 nm",
+   "text": "Face, z = 2.000 nm",
    "relative": false
   },
   {
@@ -18,7 +18,7 @@
    "axis": "r",
    "at_nm": 6.0,
    "span_nm": [-2.0, 2.0],
-   "text": "Edge, r = 6 nm",
+   "text": "Edge, r = 6.000 nm",
    "relative": false
   }
  ],

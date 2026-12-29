@@ -131,7 +131,7 @@ class _Form:
         self.fork = fork_of(context.look, model.project, "molecular", model.name, found)
         self.problem = model.problem()
         self.refusal = model.refusal()
-        self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
+        self.said = None if self.refusal is None else said(self.refusal[1], self.context.look)
         self.usable = self.loads and self.problem is None
         self.unusable = self.unloaded or f"{MODEL_BLOCKED}. Correct it first."
         self.structure = self.usable and model.has_structure()
@@ -139,10 +139,10 @@ class _Form:
         # A new model that names neither a structure nor a PQR file takes its structure first.
         self.empty = self.usable and not self.structure and not self.pqr
 
-    def text(self, value: object, unit: str = "") -> str:
+    def text(self, value: object, unit: str = "", *, exact: bool = False) -> str:
         if not isinstance(value, int | float) or isinstance(value, bool):
             return "unknown"
-        return self.context.look.text(float(value), unit)
+        return self.context.look.text(value, unit, exact=exact)
 
     def held(self, *, path: str | None = None) -> str | None:
         """Return why the tool's values cannot be set: the file, or a PQR model.

@@ -557,7 +557,7 @@ class _Steps:
 
     def salt_lines(self) -> list[str]:
         value = self.value(SALT)
-        now = "" if value is None else self.look.text(value, path_symbol(SALT))
+        now = "" if value is None else self.look.text(value, path_symbol(SALT), exact=True)
         kept = f"The study takes {now}. Keep it, or type another." if now else "Type a value."
         return [f"{kept} The corrections hold for {self.salt_range()}."]
 
@@ -570,7 +570,7 @@ class _Steps:
             return _Held(f"{why} Set {self.salt_range()}.")
         if value > 0 and value >= low and (high is None or value <= high):
             return _Held()
-        said = self.look.text(value, path_symbol(SALT))
+        said = self.look.text(value, path_symbol(SALT), exact=True)
         return _Held(f"{said} is outside the range of the corrections. Set {self.salt_range()}.")
 
     def bias_held(self) -> _Held:

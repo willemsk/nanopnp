@@ -6,6 +6,7 @@ import math
 import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -551,7 +552,8 @@ def test_ver118_g_a_set_added_from_a_file_is_copied_into_the_inputs_and_chosen(
 def test_ver118_h_the_sets_summary_holds_the_files_values_in_the_servers_text(
     bench: Bench,
 ) -> None:
-    look = Look()
+    # A set gives its numbers, so none is written with zeros the file does not hold.
+    text = partial(Look().text, exact=True)
     document = load_corrections(SHIPPED)
     table = _table(bench.pane("electrolyte"), "parameter-set")
     assert (table["folds"], table["folded"]) == (True, True)
@@ -559,24 +561,24 @@ def test_ver118_h_the_sets_summary_holds_the_files_values_in_the_servers_text(
     sodium = document.species["Na+"]
     assert rows["species-Na+"] == [
         "z = +1",
-        f"D\u2070 = {look.text(sodium.diffusivity.D0, 'm\u00b2/s')}",
-        f"\u03bc\u2070 = {look.text(sodium.mobility.mu0, 'm\u00b2/(V s)')}",
-        f"Steric diameter = {look.text(sodium.steric_diameter_nm, 'nm')}",
+        f"D\u2070 = {text(sodium.diffusivity.D0, 'm\u00b2/s')}",
+        f"\u03bc\u2070 = {text(sodium.mobility.mu0, 'm\u00b2/(V s)')}",
+        f"Steric diameter = {text(sodium.steric_diameter_nm, 'nm')}",
     ]
     assert rows["species-Cl-"][0] == "z = \u22121"
     solvent = document.solvent
     assert rows["solvent"] == [
-        f"\u03b7\u2070 = {look.text(solvent.viscosity.eta0, 'Pa s')}",
-        f"\u03c1\u2070 = {look.text(solvent.density.rho0, 'kg/m\u00b3')}",
-        f"\u03b5\u1d63\u2070 = {look.text(solvent.permittivity.eps_r0, '')}",
-        f"Steric diameter = {look.text(solvent.water_steric_diameter_nm, 'nm')}",
+        f"\u03b7\u2070 = {text(solvent.viscosity.eta0, 'Pa s')}",
+        f"\u03c1\u2070 = {text(solvent.density.rho0, 'kg/m\u00b3')}",
+        f"\u03b5\u1d63\u2070 = {text(solvent.permittivity.eps_r0, '')}",
+        f"Steric diameter = {text(solvent.water_steric_diameter_nm, 'nm')}",
     ]
-    assert rows["temperature"] == [look.text(document.temperature_K, "K")]
+    assert rows["temperature"] == [text(document.temperature_K, "K")]
     low, high = document.concentration_validity_M
-    assert rows["range"] == [f"{look.text(low, 'M')} to {look.text(high, 'M')}"]
+    assert rows["range"] == [f"{text(low, 'M')} to {text(high, 'M')}"]
     assert rows["solids"] == [
-        f"protein {look.text(document.dielectrics.protein, '')}",
-        f"membrane {look.text(document.dielectrics.membrane, '')}",
+        f"protein {text(document.dielectrics.protein, '')}",
+        f"membrane {text(document.dielectrics.membrane, '')}",
     ]
 
 

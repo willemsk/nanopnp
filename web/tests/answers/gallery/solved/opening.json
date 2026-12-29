@@ -2,14 +2,14 @@
  "title": "Runs and sweeps",
  "columns": ["Run", "Current"],
  "rows": [
-  ["Run 1", "4 nA"],
-  ["Run 2", "9 nA"],
-  ["Sweep A", "2 nA"],
-  ["Sweep B", "7 nA"],
-  ["Point 0 in brine", "10 nA"],
-  ["Point 1 in brine", "8 nA"],
-  ["Point 2 in brine", "9 nA"],
-  ["Sweep C", "5 nA"]
+  ["Run 1", "4.000 nA"],
+  ["Run 2", "9.000 nA"],
+  ["Sweep A", "2.000 nA"],
+  ["Sweep B", "7.000 nA"],
+  ["Point 0 in brine", "10.00 nA"],
+  ["Point 1 in brine", "8.000 nA"],
+  ["Point 2 in brine", "9.000 nA"],
+  ["Sweep C", "5.000 nA"]
  ],
  "notes": [],
  "topics": ["gallery:marks"],

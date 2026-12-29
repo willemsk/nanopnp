@@ -15,9 +15,9 @@ from nanopnp.gui.charge import ConservationView, Leg
 from nanopnp.gui.web.builds import MODEL_BLOCKED
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.layers import components
+from nanopnp.gui.web.look import Look
 from nanopnp.gui.web.meso.atoms import (
     MesoLook,
-    _plain,
     annotation,
     colouring,
     held_atoms,
@@ -89,6 +89,8 @@ class Scene:
     colourings: tuple[str, ...] = ()
 
 
+_LOOK = Look()
+"""The numbers of a check as the workbench opens, where no user's settings are at hand."""
 Address = Callable[[str, Mapping[str, str]], str]
 """Where a shell serves one of a scene's files: ``structure``, ``annotation`` or ``volume``,
 with its query."""
@@ -170,9 +172,7 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
 # -- the map --------------------------------------------------------------------------------------
 
 
-def failed_places(
-    model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = _plain
-) -> tuple[Failed, ...]:
+def failed_places(model: MesoModel, look: MesoLook, own: Look = _LOOK) -> tuple[Failed, ...]:
     """Return the places where a check of the tool's stage failed, each with its title.
 
     The last build's refusal at the outline, for Density and Outline, or at the charge, and the
@@ -186,7 +186,7 @@ def failed_places(
         refusals.append(found[1])
     places = []
     for refusal in refusals:
-        worded = said(refusal, text)
+        worded = said(refusal, own)
         numbers = dict(refusal.numbers)
         if worded is None or "z_nm" not in numbers:
             continue
@@ -209,9 +209,7 @@ class Place:
     window_nm: tuple[float, float, float, float]
 
 
-def places(
-    model: MesoModel, look: MesoLook, drawn: Plane, text: Callable[[float, str], str] = _plain
-) -> tuple[Place, ...]:
+def places(model: MesoModel, look: MesoLook, drawn: Plane, own: Look = _LOOK) -> tuple[Place, ...]:
     """Return the places *Zoom to* lists on a Meso tool's map, each with its window.
 
     Outline's first is *Constriction*: the shown outline's vertex of least r, from the axis to
@@ -235,23 +233,23 @@ def places(
             each.title,
             (each.r_nm - margin, each.r_nm + margin, each.z_nm - margin, each.z_nm + margin),
         )
-        for k, each in enumerate(failed_places(model, look, text))
+        for k, each in enumerate(failed_places(model, look, own))
     ]
     return tuple(found)
 
 
-def plane(model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = _plain) -> Plane:
+def plane(model: MesoModel, look: MesoLook, own: Look = _LOOK) -> Plane:
     """Return what a Meso tool's map draws, the residue picked marked and each failed check's place.
 
     Density and Outline draw in stage 1's frame; Charge map draws the lattice or the deployed
-    charge in the model's frame. ``text`` shows a number in a check's title.
+    charge in the model's frame. ``own`` is how the user has the numbers of a check shown.
 
     Raises
     ------
     InvalidValueError
         If the picture is not one the tool draws.
     """
-    failed = failed_places(model, look, text)
+    failed = failed_places(model, look, own)
     if look.tool != "charge":
         if look.picture not in (STAGE_THREE if look.tool == "outline" else IMAGES):
             raise InvalidValueError(

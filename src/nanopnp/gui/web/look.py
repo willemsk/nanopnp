@@ -69,15 +69,19 @@ class Look:
         ends = (typeset(f"{self.converted(end, symbol):g}") for end in (low, high))
         return f"{' to '.join(ends)} {self.unit(symbol)[0]}".rstrip()
 
-    def text(self, value: float | None, unit: str) -> str:
+    def text(self, value: float | None, unit: str, *, exact: bool = False) -> str:
         """Return a number as the workbench shows it, ``unit`` a symbol after it; "" for none.
 
-        A value that is not finite is shown as "" too: a scene that holds one is refused.
+        A value that is not finite is shown as "" too: a scene that holds one is refused. A number
+        keeps its trailing zeros unless it is ``exact``, as one that the user typed is, or whole,
+        as a count is.
         """
         if value is None or not math.isfinite(value):
             return ""
-        return self.words(float(value), unit)
+        return self.words(float(value), unit, exact=exact or isinstance(value, int))
 
-    def words(self, value: object, unit: str | None) -> str:
+    def words(self, value: object, unit: str | None, *, exact: bool = False) -> str:
         """Return any value as the workbench shows it: a number as :meth:`text`, None as unset."""
-        return shown(value, unit, figures=self.figures, style=self.style, units=self.units)
+        return shown(
+            value, unit, figures=self.figures, style=self.style, units=self.units, exact=exact
+        )

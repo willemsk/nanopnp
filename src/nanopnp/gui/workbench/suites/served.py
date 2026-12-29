@@ -652,7 +652,7 @@ def value_text(look: Look, symbol: str, value: object) -> str:
     if value is None:
         return "unset"
     if isinstance(value, int | float) and not isinstance(value, bool):
-        return look.text(look.converted(float(value), symbol), "")
+        return look.text(look.converted(float(value), symbol), "", exact=True)
     return str(value)
 
 

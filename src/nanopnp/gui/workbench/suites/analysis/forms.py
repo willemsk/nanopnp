@@ -90,7 +90,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 TERMS = {
     "data": ["data-node"],
     "group": ["plot-group"],
-    "deviations": ["switch"],
+    "deviations": ["changed-setting"],
 }
 """The glossary's terms each part of the forms names."""
 SCALES = {"linear": "Linear", "log": "Log", "symlog": "Symmetric log"}

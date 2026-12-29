@@ -139,6 +139,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
         look=look,
         arrays=arrays,
         reversed_=chosen.reversed,
+        exact=chosen.typed is not None,
     )
     layers: list[Any] = [
         SurfaceLayer(
@@ -295,7 +296,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         reach = float(np.percentile(np.abs(finite), RELATIVE_PERCENTILE)) if finite.size else 0.0
         typed = chosen.typed or ((-reach, reach) if reach > 0.0 else None)
         name = f"{field_title(quantity, names)}, second less first over first"
-        floor_text = look.text(used * factor, unit)
+        floor_text = look.text(used * factor, unit, exact=floor is not None)
         unit = "%"
         notes.append(
             RELATIVE_NONE
@@ -330,6 +331,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         look=look,
         arrays=arrays,
         reversed_=chosen.reversed,
+        exact=chosen.typed is not None,
         scales=CENTRED_KINDS,
     )
     if chosen.typed is None and bar.clipped:

@@ -44,12 +44,16 @@ class Axis:
     ticks
         The values ticked, in place of the chart's own choice; kept only while the axis keeps
         its scale and range.
+    exact
+        Whether its values are counts or round steps, which the chart's table writes without
+        trailing zeros.
     """
 
     label: str
     scale: Scale = "linear"
     range: tuple[float, float] | None = None
     ticks: tuple[float, ...] = ()
+    exact: bool = False
 
     def json(self) -> dict[str, Any]:
         """Return the axis as the chart reads it."""

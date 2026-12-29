@@ -71,8 +71,8 @@ def _bar(positive: str, text: Any) -> dict[str, Any]:  # noqa: ANN401 - the look
     stops = [colours[round(k * last / (BAR_STOPS - 1))] for k in range(BAR_STOPS)]
     return {
         "title": "Residue charge",
-        "low": f"\N{LESS-THAN OR EQUAL TO} {text(-1.0, 'e')}",
-        "high": f"\N{GREATER-THAN OR EQUAL TO} +{text(1.0, 'e')}",
+        "low": f"\N{LESS-THAN OR EQUAL TO} {text(-1.0, 'e', exact=True)}",
+        "high": f"\N{GREATER-THAN OR EQUAL TO} +{text(1.0, 'e', exact=True)}",
         "stops": [f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}" for c in stops],
     }
 

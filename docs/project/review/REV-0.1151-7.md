@@ -3,7 +3,7 @@ id: REV-0.1151-7
 title: "A shown number drops its trailing zeros, and the glossary explains *Switch* as a changed setting"
 area: workbench
 severity: low
-status: open
+status: fixed
 ruling: 'none; what is left of REV-267, found by WP0.1151''s item 43, 29 December 2026. RUL-0.1151-14: both are changed as recommended; WP0.1151''s item 57'
 ---
 
@@ -25,3 +25,6 @@ typed. In the glossary, name the entry *Changed setting*, the words of the line 
 
 **Ruled** (RUL-0.1151-14, 29 December 2026): a computed or recorded value keeps its zeros, a typed one
 stays as typed, and the entry is *Changed setting*. WP0.1151's part 10 does it (item 57).
+
+**Fixed** on 29 December 2026 (WP0.1151, item 57). `48.00 pA` stands beside `47.99 pA`, in both number styles, and a value of a
+case is written as before. The glossary's entry is *Changed setting*.

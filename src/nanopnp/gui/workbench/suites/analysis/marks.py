@@ -297,7 +297,11 @@ class _AnalysisMarks:
         ]
         look = context.look
         rows = [
-            [probe.label or probe.id, *(look.text(value, "") for value in row[1:])]
+            [
+                probe.label or probe.id,
+                *(look.text(value, "", exact=True) for value in row[1:3]),
+                *(look.text(value, "") for value in row[3:]),
+            ]
             for probe, row in zip(results.probes, values, strict=True)
         ]
         return scenes.table(

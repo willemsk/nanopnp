@@ -378,7 +378,7 @@ class _MesoForm(_Form):
             ]
         lines = []
         for failure in answer.failures:
-            worded = said(failure.refusal(), self.context.look.text)
+            worded = said(failure.refusal(), self.context.look)
             if worded is None:
                 lines.append(f"{failure.criterion}: {plain(failure.message, self.context.look)}")
             else:
@@ -428,8 +428,8 @@ class _MesoForm(_Form):
                     label=leg.name,
                     lines=[
                         (
-                            f"{self.text(leg.value)} against {self.text(leg.tolerance)}: "
-                            f"{leg.glyph} {leg.word}"
+                            f"{self.text(leg.value)} against "
+                            f"{self.text(leg.tolerance, exact=True)}: {leg.glyph} {leg.word}"
                             if leg.value is not None
                             else leg.word
                         ),
@@ -598,9 +598,9 @@ class _MesoForm(_Form):
                     ],
                 )
             )
+        least = self.text(OVERLAY_SMOOTHING_NM, "nm", exact=True)
         lines = [
-            f"Each charged atom smoothed to at least {self.text(OVERLAY_SMOOTHING_NM, 'nm')}, "
-            "drawn at plus and minus a level."
+            f"Each charged atom smoothed to at least {least}, drawn at plus and minus a level."
         ]
         return FormSection(
             title="Overlay",

@@ -360,7 +360,9 @@ def test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_valu
     powers = [k for k in range(-30, 30) if low <= 10.0**k <= high]
     assert [tick["at"] for tick in bar["ticks"]] == [float(k) for k in powers]
     unit = bar["unit"]
-    assert [tick["text"] for tick in bar["ticks"]] == [look.text(10.0**k, unit) for k in powers]
+    assert [tick["text"] for tick in bar["ticks"]] == [
+        look.text(10.0**k, unit, exact=True) for k in powers
+    ]
     contours = scene.head["layers"][0]["contours"]
     assert contours["texts"] == [look.text(10.0**level, unit) for level in contours["levels"]]
 
@@ -381,7 +383,9 @@ def test_scenes_a_linear_bar_numbers_round_ticks_zero_among_them_and_notes_the_v
     assert steps == pytest.approx(steps[0], rel=1e-9)
     mantissa = steps[0] / 10.0 ** math.floor(math.log10(steps[0]) + 1e-9)
     assert min(abs(mantissa - k) for k in (1.0, 2.0, 5.0)) < 1e-9
-    assert [tick["text"] for tick in bar["ticks"]] == [look.text(v, bar["unit"]) for v in at]
+    assert [tick["text"] for tick in bar["ticks"]] == [
+        look.text(v, bar["unit"], exact=True) for v in at
+    ]
     least, most = (look.text(float(end), bar["unit"]) for end in (shown.min(), shown.max()))
     assert (least, most) != (bar["low_text"], bar["high_text"])
     assert f"Whole field: {least} to {most}." in scene.head["notes"]
@@ -390,7 +394,7 @@ def test_scenes_a_linear_bar_numbers_round_ticks_zero_among_them_and_notes_the_v
     ticks = field(fields, "c_Na+_mol_m3", look=look, colours=narrow).head["bars"]["field"]["ticks"]
     at_log = [math.log10(value) for value in (0.2, 0.4, 0.6, 0.8)]
     assert [tick["at"] for tick in ticks] == pytest.approx(at_log)
-    assert ticks[0]["text"] == look.text(0.2, "M")
+    assert ticks[0]["text"] == look.text(0.2, "M", exact=True)
 
 
 def test_scenes_a_symmetric_log_bar_spreads_both_signs_about_its_linear_width(
@@ -649,18 +653,18 @@ _TIMES = f"{_THIN}\N{MULTIPLICATION SIGN}{_THIN}"
 @pytest.mark.parametrize(
     ("value", "unit", "style", "expected"),
     [
-        (-0.02, "volt", "prefixes", f"\N{MINUS SIGN}20{_GAP}mV"),
-        (-0.02, "volt", "powers", f"\N{MINUS SIGN}2{_TIMES}10⁻²{_GAP}V"),
+        (-0.02, "volt", "prefixes", f"\N{MINUS SIGN}20.0{_GAP}mV"),
+        (-0.02, "volt", "powers", f"\N{MINUS SIGN}2.00{_TIMES}10⁻²{_GAP}V"),
         (1.024e-16, "dimensionless", "prefixes", f"1.02{_TIMES}10⁻¹⁶"),
         (1.024e-16, "dimensionless", "powers", f"1.02{_TIMES}10⁻¹⁶"),
-        (-4.2e-5, "dimensionless", "prefixes", f"\N{MINUS SIGN}4.2{_TIMES}10⁻⁵"),
+        (-4.2e-5, "dimensionless", "prefixes", f"\N{MINUS SIGN}4.20{_TIMES}10⁻⁵"),
         (1e9, "dimensionless", "prefixes", "10⁹"),
         (-3, "dimensionless", "prefixes", "\N{MINUS SIGN}3"),
-        (-0.5, "dimensionless", "prefixes", "\N{MINUS SIGN}0.5"),
+        (-0.5, "dimensionless", "prefixes", "\N{MINUS SIGN}0.500"),
         # Under 1 fm no prefix fits a length: a and z are a charge's alone.
         (2.42e-6, "nanometer", "prefixes", f"2.42{_GAP}fm"),
         (8.11e-7, "nanometer", "prefixes", f"8.11{_TIMES}10⁻¹⁶{_GAP}m"),
-        (-2.2e-9, "nanometer", "prefixes", f"\N{MINUS SIGN}2.2{_TIMES}10⁻¹⁸{_GAP}m"),
+        (-2.2e-9, "nanometer", "prefixes", f"\N{MINUS SIGN}2.20{_TIMES}10⁻¹⁸{_GAP}m"),
     ],
 )
 def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(
@@ -672,19 +676,51 @@ def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(
 
 
 @pytest.mark.parametrize(
+    ("value", "unit", "style", "computed", "typed"),
+    [
+        (48.0e-12, "ampere", "prefixes", f"48.00{_GAP}pA", f"48{_GAP}pA"),
+        (47.99e-12, "ampere", "prefixes", f"47.99{_GAP}pA", f"47.99{_GAP}pA"),
+        (48.0e-12, "ampere", "powers", f"4.800{_TIMES}10⁻¹¹{_GAP}A", f"4.8{_TIMES}10⁻¹¹{_GAP}A"),
+        (0.15, "M", "prefixes", f"0.1500{_GAP}M", f"0.15{_GAP}M"),
+        (0.15, "molar", "prefixes", f"150.0{_GAP}mM", f"150{_GAP}mM"),
+        (0.0, "ampere", "prefixes", f"0{_GAP}A", f"0{_GAP}A"),
+        (12345.0, "", "prefixes", "12340", "12340"),
+        # Rounding that carries adds no figure, at a decade and at a prefix.
+        (9.99996, "nm", "prefixes", f"10.00{_GAP}nm", f"10{_GAP}nm"),
+        (999.96, "nanometer", "prefixes", f"1.000{_GAP}µm", f"1{_GAP}µm"),
+        (
+            [0.15, None, 2.0],
+            "M",
+            "prefixes",
+            f"0.1500{_GAP}M, not set, 2.000{_GAP}M",
+            f"0.15{_GAP}M, not set, 2{_GAP}M",
+        ),
+    ],
+)
+def test_a_computed_number_keeps_its_zeros_and_one_that_was_typed_gains_none(
+    value: object, unit: str, style: Style, computed: str, typed: str
+) -> None:
+    # 48 pA beside 47.99 pA reads as a number of less precision, and 0.1500 M as one that the user
+    # did not type.
+    look = Look(figures=4, style=style)
+    assert look.words(value, unit) == computed
+    assert look.words(value, unit, exact=True) == typed
+
+
+@pytest.mark.parametrize(
     ("value", "unit", "style", "expected"),
     [
         (0.15, "molar", "prefixes", f"150{_GAP}mol m⁻³"),
-        (0.07, "M", "prefixes", f"70{_GAP}mol m⁻³"),
+        (0.07, "M", "prefixes", f"70.0{_GAP}mol m⁻³"),
         (-12, "elementary_charge", "prefixes", f"\N{MINUS SIGN}1.92{_GAP}aC"),
         (-12.0, "e", "powers", f"\N{MINUS SIGN}1.92{_TIMES}10⁻¹⁸{_GAP}C"),
         (1.0, "e", "prefixes", f"160{_GAP}zC"),
         (0.0, "e", "prefixes", f"0{_GAP}C"),
-        (0.001, "e", "prefixes", f"1.6{_TIMES}10⁻²²{_GAP}C"),
+        (0.001, "e", "prefixes", f"1.60{_TIMES}10⁻²²{_GAP}C"),
         (8.11e-7, "nanometer", "prefixes", f"8.11{_TIMES}10⁻¹⁶{_GAP}m"),
         (0.5, "e nm⁻³", "prefixes", f"8.01{_TIMES}10⁷{_GAP}C m⁻³"),
-        (2.8, "nanometer", "prefixes", f"2.8{_GAP}nm"),
-        (0.02, "coulomb / meter ** 2", "prefixes", f"0.02{_GAP}C m⁻²"),
+        (2.8, "nanometer", "prefixes", f"2.80{_GAP}nm"),
+        (0.02, "coulomb / meter ** 2", "prefixes", f"0.0200{_GAP}C m⁻²"),
     ],
 )
 def test_ver125_f_under_si_a_concentration_or_a_charge_off_by_its_factor_reads_plausibly(

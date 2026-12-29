@@ -395,7 +395,7 @@
       {"id": "18", "label": "forcefield", "lines": ["CHARMM"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "19", "label": "frames, count", "lines": ["1"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "20", "label": "frames, indices", "lines": ["0"], "fields": [], "pressed": null, "actions": [], "group": null},
-      {"id": "21", "label": "ph", "lines": ["7.5"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "21", "label": "ph", "lines": ["7.500"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "22", "label": "q net", "lines": ["−24 e"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "23", "label": "q net residual", "lines": ["0 e"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "24", "label": "radii, compared", "lines": ["6036"], "fields": [], "pressed": null, "actions": [], "group": null},
@@ -486,7 +486,7 @@
       {
        "id": "37",
        "label": "registration, tolerance",
-       "lines": ["1 pm"],
+       "lines": ["1.000 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -504,7 +504,7 @@
       {
        "id": "39",
        "label": "registration, worst residual",
-       "lines": ["81 fm"],
+       "lines": ["81.00 fm"],
        "fields": [],
        "pressed": null,
        "actions": [],

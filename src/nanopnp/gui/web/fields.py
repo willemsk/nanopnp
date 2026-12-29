@@ -314,10 +314,12 @@ def _in_units(text: str, look: Look) -> str:
         own = keeps_unit(found["path"]) or found["path"].startswith("variables.")
         if named is None or si_unit(named.symbol) is None or own:
             return found[0]
-        return f"{found['path']} is {look.text(float(found['value']), named.symbol)}"
+        return f"{found['path']} is {look.text(float(found['value']), named.symbol, exact=True)}"
 
     text = _VALUE_AT.sub(at, text)
-    text = _WITH_UNIT.sub(lambda found: look.text(float(found["value"]), found["unit"]), text)
+    text = _WITH_UNIT.sub(
+        lambda found: look.text(float(found["value"]), found["unit"], exact=True), text
+    )
     return _IN_UNIT.sub(lambda found: f"in {look.unit(found['unit'])[0]}", text)
 
 

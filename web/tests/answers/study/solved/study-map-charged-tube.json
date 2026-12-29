@@ -9,7 +9,7 @@
   {"id": "results", "title": "Results"}
  ],
  "columns": [
-  {"study": "charged-tube", "headline": "1.712 nA", "tip": "The current at a bias of 50 mV, of the newest finished run."}
+  {"study": "charged-tube", "headline": "1.712 nA", "tip": "The current at a bias of 50.00 mV, of the newest finished run."}
  ],
  "cells": [
   {
