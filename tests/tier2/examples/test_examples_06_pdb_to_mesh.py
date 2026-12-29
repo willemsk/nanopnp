@@ -17,7 +17,7 @@ from nanopnp.core.hashing import decode_floats
 from nanopnp.geometry.profile import PIPELINE_SOURCE, load_profile
 from nanopnp.pipeline.case import load_case
 from nanopnp.structure.axis import ORIENTATION_LIMIT_DEG
-from nanopnp.validation.examples import CommandResult, copy_example, run_tagged
+from nanopnp_dev.examples import CommandResult, copy_example, run_tagged
 from tests import REPOSITORY
 
 if TYPE_CHECKING:

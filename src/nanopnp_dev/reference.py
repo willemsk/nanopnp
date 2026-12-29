@@ -36,8 +36,8 @@ from nanopnp.io.switches import governing
 from nanopnp.physics.coupled import STABILISATION
 from nanopnp.physics.registry import TERMS, Control, composes, controls
 from nanopnp.pipeline.checks import options_at, registered_terms
-from nanopnp.validation.errors import error_classes
-from nanopnp.validation.ledger import (
+from nanopnp_dev.errors import error_classes
+from nanopnp_dev.ledger import (
     CORRECTION_CASES,
     STERIC_CASES,
     LedgerFile,
@@ -198,7 +198,7 @@ def render_case_reference() -> str:
     lines = [
         "# Case-file reference",
         "",
-        f"Generated from the `{SCHEMA}` schema by `nanopnp.cli.reference`; every",
+        f"Generated from the `{SCHEMA}` schema by `nanopnp_dev.reference`; every",
         "editable field is listed, and nothing here is written by hand. A path written",
         f"`a.{SEQUENCE_INDEX}.b` names field `b` of each element of the list `a`.",
         "",
@@ -266,7 +266,7 @@ def render_field_reference() -> str:
     lines = [
         "# Field-document reference",
         "",
-        f"Generated from the `{FIELD_SCHEMA}` models by `nanopnp.cli.reference`; every key of",
+        f"Generated from the `{FIELD_SCHEMA}` models by `nanopnp_dev.reference`; every key of",
         "a supplied field's header document is listed, and nothing here is written by hand.",
         "A header names a data file or an analytic form, never both. A case file refers to it",
         "from `inputs.charge` or `inputs.eps_r` (see the [case-file reference](case-file.md)).",

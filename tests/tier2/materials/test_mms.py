@@ -19,7 +19,7 @@ from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
 from nanopnp.numerics.measures import Measures
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM, NondimensionalCoefficients
 from nanopnp.physics.coupled_model import CoupledModel
-from nanopnp.validation.mms import (
+from nanopnp_dev.mms import (
     AXIAL,
     DENSITY,
     PERMITTIVITY,

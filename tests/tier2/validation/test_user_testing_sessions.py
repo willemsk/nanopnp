@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.examples import (
+from nanopnp_dev.examples import (
     copy_example,
     run_tagged,
     tagged_commands,

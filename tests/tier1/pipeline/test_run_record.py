@@ -20,7 +20,7 @@ from nanopnp.io.runs import (
     write_record,
 )
 from nanopnp.io.store import Store
-from nanopnp.validation.modularity import RECORD_USE_EXEMPT, record_uses
+from nanopnp_dev.modularity import RECORD_USE_EXEMPT, record_uses
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -208,6 +208,7 @@ def test_ver89_a_use_of_the_record_name_outside_its_reader_is_found_at_its_funct
     tmp_path: Path,
 ) -> None:
     sources = {"allowed.py": ALLOWED, "forbidden.py": FORBIDDEN, "io/runs.py": READER}
+    sources["nanopnp_dev/tool.py"] = FORBIDDEN
     found = record_uses(
         tmp_path,
         sources,
@@ -219,13 +220,19 @@ def test_ver89_a_use_of_the_record_name_outside_its_reader_is_found_at_its_funct
         "forbidden.py:opened",
         "forbidden.py:parsed",
         "forbidden.py:via",
+        "nanopnp_dev/tool.py:<module>",
+        "nanopnp_dev/tool.py:joined",
+        "nanopnp_dev/tool.py:opened",
+        "nanopnp_dev/tool.py:parsed",
+        "nanopnp_dev/tool.py:renamed",
+        "nanopnp_dev/tool.py:via",
     )
     assert found.stale == ("gone.py:nothing",)
 
 
 # VER-89 (c)
 def test_ver89_only_the_reader_opens_the_run_record_by_name() -> None:
-    found = record_uses()
+    found = record_uses(tools=True)
     assert not found.uses, "\n".join(found.uses)
     assert not found.stale
     assert all(reason.strip() for reason in RECORD_USE_EXEMPT.values())

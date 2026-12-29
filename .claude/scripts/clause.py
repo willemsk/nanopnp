@@ -32,7 +32,7 @@ from pathlib import Path
 
 import yaml
 
-from nanopnp.validation.findings import ITEM_ID
+from nanopnp_dev.findings import ITEM_ID
 
 BUNDLE = Path(__file__).resolve().parents[2] / "specification"
 # A ruling row's first cell is its letter alone or the letter and an italic annotation

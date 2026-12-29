@@ -29,7 +29,7 @@ from nanopnp.mesh.reference import ReferenceGeometry
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.pipeline.run import RunResult
 from nanopnp.post.qoi import transport_number
-from nanopnp.validation.charge import AreaComparison, compare_areal, reference_construction
+from nanopnp_dev.charge import AreaComparison, compare_areal, reference_construction
 
 logger = logging.getLogger(__name__)
 

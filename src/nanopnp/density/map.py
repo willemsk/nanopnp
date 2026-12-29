@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from nanopnp.core.errors import worded
 from nanopnp.core.hashing import Canonicalisable, content_hash
-from nanopnp.density.grid import GridFormatError, _grid_data_module
+from nanopnp.density.grid import ANGSTROM_PER_NM, GridFormatError, _grid_data_module
 from nanopnp.density.union import DensityGrid
 from nanopnp.io.artefact import DENSITY_SCHEMA
 
@@ -20,9 +20,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 PAYLOAD_NAME = "density"
 
 _INTERCHANGE: Mapping[str, str] = {".dx": "DX", ".ccp4": "MRC", ".mrc": "MRC", ".map": "MRC"}
-
-# The interchange files' length unit.
-ANGSTROM_PER_NM = 10.0
 
 # FR-04's density grid spacing, 0.25-0.5 Å (SPECIFICATION.md section 5.3.1 NOTE).
 GRID_SPACING_RANGE_NM: tuple[float, float] = (0.025, 0.05)

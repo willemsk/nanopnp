@@ -73,3 +73,11 @@ before adding an import across subpackages.
 NOTE (the module table; §8.2.36 AL6): the site's *Architecture* page is generated from the tree at
 each build. VER-79 holds this table's module rows equal to the subpackages; the responsibilities
 are written here.
+
+NOTE (the development tools; RUL-0.1151-3): `src/nanopnp_dev/` holds the tools that only this
+repository's tests, scripts and documentation use: the measure of the code's structure, the timing
+of the solver, and the comparisons with the paper, with APBS and with exact solutions. No wheel or
+source archive carries it, and no module of `src/nanopnp/` may import it or name it in a string
+(VER-134 (c)), so it has no row in the table above and no place in the layer order. The checks of a
+source file read it as they read the library (VER-61's search for cycles, VER-70, VER-72, VER-88,
+VER-89 (c), VER-134 (a)).

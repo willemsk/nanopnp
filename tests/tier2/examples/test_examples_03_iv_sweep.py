@@ -14,7 +14,7 @@ from nanopnp.core.hashing import decode_floats
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 from nanopnp.sweep.collect import collect
 from nanopnp.sweep.plan import read_plan
-from nanopnp.validation.examples import CommandResult, copy_example, run_tagged
+from nanopnp_dev.examples import CommandResult, copy_example, run_tagged
 from tests import REPOSITORY
 
 if TYPE_CHECKING:

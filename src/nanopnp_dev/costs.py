@@ -358,7 +358,7 @@ def environment_record(repository: Path | None = None) -> dict[str, object]:
 
 
 def _repository() -> Path:
-    return Path(__file__).resolve().parents[3]
+    return Path(__file__).resolve().parents[2]
 
 
 def _git(repository: Path, *arguments: str) -> str | None:
@@ -388,7 +388,7 @@ def peak_rss_mb() -> float:
 def run_child(
     arguments: Sequence[str],
     *,
-    module: str = "nanopnp.validation.costs",
+    module: str = "nanopnp_dev.costs",
     environment: Mapping[str, str] | None = None,
     timeout_s: float | None = None,
 ) -> dict[str, object]:
@@ -612,7 +612,7 @@ def measure_walks(  # pragma: no cover - runs the quick-start and 2WCD walks; th
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run a leg of the cost study and write the record."""
-    parser = argparse.ArgumentParser(prog="python -m nanopnp.validation.costs")
+    parser = argparse.ArgumentParser(prog="python -m nanopnp_dev.costs")
     parser.add_argument("leg", choices=["a1", "a8", "a16", "walks", "all", "_a1", "_walk"])
     parser.add_argument("rest", nargs="*")
     parser.add_argument("--repository", type=Path, default=_repository())

@@ -27,7 +27,7 @@ from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 from nanopnp.post.mesh_error import FLOOR_TIMES_RTOL, MeshErrorEstimate, estimate
-from nanopnp.validation.mms import AXIAL, RADIAL, ManufacturedSolution
+from nanopnp_dev.mms import AXIAL, RADIAL, ManufacturedSolution
 from tests.tier2.api import test_reversal_potential as reversal
 from tests.tier2.materials import test_mms as mms
 from tests.tier2.physics import test_electroosmosis as electroosmosis

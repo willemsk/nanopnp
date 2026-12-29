@@ -144,7 +144,7 @@ records:
 # Print a folder's full listing: its index.md's lines, then each file it does not list yet, which a
 # phase's close adds (SPECIFICATION.md §8.2.67 BQ9)
 listing folder:
-    uv run python -m nanopnp.validation.okf {{folder}}
+    uv run python -m nanopnp_dev.okf {{folder}}
 
 # Check the records: the holds files' entries and the review items, numbers two items share, links
 check-records:

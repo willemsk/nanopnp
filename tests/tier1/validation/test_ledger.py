@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from nanopnp.validation.ledger import (
+from nanopnp_dev.ledger import (
     LEDGER_SCHEMA,
     RECORD_COMMAND,
     LedgerFile,

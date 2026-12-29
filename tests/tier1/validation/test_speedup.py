@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation import speedup
+from nanopnp_dev import speedup
 
 HERE = {"processor": "Xeon", "cores": 4, "memory_gib": 15.7}
 THERE = {"processor": "Ryzen", "cores": 24, "memory_gib": 15.6}

@@ -11,7 +11,7 @@ from functools import cache
 from pathlib import Path
 
 from nanopnp.core import errors as core_errors
-from nanopnp.validation.modularity import Module, parse_package
+from nanopnp_dev.modularity import Module, parse_package, source_place
 
 BASE = (core_errors.__name__, core_errors.NanopnpError.__name__)
 
@@ -73,7 +73,7 @@ _ABSTRACT_METHOD = (
 )
 
 _MEASUREMENT = (
-    "validation/modularity.py adds no import edge of its own (VER-61), so it cannot import the "
+    "nanopnp_dev/modularity.py adds no import edge of its own (VER-61), so it cannot import the "
     "package's error classes and refuses a malformed record or argument with a built-in class"
 )
 
@@ -132,24 +132,24 @@ BUILTIN_RAISES: dict[str, str] = {
     "post/forces.py:_density: RuntimeError": "a term was registered with no force density and "
     "the assembler asked it for one, a programmer's broken wiring that no case or caller "
     "value reaches",
-    "validation/modularity.py:_rows: ValueError": _MEASUREMENT,
-    "validation/modularity.py:accepted_relation: ValueError": _MEASUREMENT,
-    "validation/modularity.py:_refuse_unplaced: ValueError": _MEASUREMENT,
-    "validation/modularity.py:accepted_upward: ValueError": _MEASUREMENT,
-    "validation/modularity.py:function_literals: KeyError": _MEASUREMENT,
-    "validation/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
-    "validation/modularity.py:accepted_term_modules: ValueError": _MEASUREMENT,
+    "nanopnp_dev/modularity.py:_rows: ValueError": _MEASUREMENT,
+    "nanopnp_dev/modularity.py:accepted_relation: ValueError": _MEASUREMENT,
+    "nanopnp_dev/modularity.py:_refuse_unplaced: ValueError": _MEASUREMENT,
+    "nanopnp_dev/modularity.py:accepted_upward: ValueError": _MEASUREMENT,
+    "nanopnp_dev/modularity.py:function_literals: KeyError": _MEASUREMENT,
+    "nanopnp_dev/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
+    "nanopnp_dev/modularity.py:accepted_term_modules: ValueError": _MEASUREMENT,
     "io/case.py:_names_are_names: ValueError": "the AfterValidator on the type of "
     "Physics.names, where Pydantic turns a ValueError into its ValidationError and lets any "
     "other class through",
     "validation/probe.py:_check_disjoint: ValueError": "a helper of the model validator of "
     "ProbeDocument, where Pydantic turns a ValueError into its ValidationError and lets any "
     "other class through",
-    "validation/costs.py:<module>: SystemExit": "the cost-study script's exit through Python's "
+    "nanopnp_dev/costs.py:<module>: SystemExit": "the cost-study script's exit through Python's "
     "process protocol, which reads the code main returns and a bare SystemExit's class",
-    "validation/speedup.py:<module>: SystemExit": "the speed-up script's exit through Python's "
+    "nanopnp_dev/speedup.py:<module>: SystemExit": "the speed-up script's exit through Python's "
     "process protocol, which reads the code main returns and a bare SystemExit's class",
-    "validation/paper.py:<module>: SystemExit": "the comparison script's exit through Python's "
+    "nanopnp_dev/paper.py:<module>: SystemExit": "the comparison script's exit through Python's "
     "process protocol, which reads the code main returns and a bare SystemExit's class",
     "physics/kernel.py:variables: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:coefficients: RuntimeError": _UNWIRED_TERM,
@@ -226,7 +226,7 @@ class ErrorFinding:
 
     def __str__(self) -> str:
         """Return the finding as ``path:line: where: what``."""
-        return f"src/nanopnp/{self.path}:{self.line}: {self.where}: {self.what} (VER-88)"
+        return f"{source_place(self.path)}:{self.line}: {self.where}: {self.what} (VER-88)"
 
 
 @dataclass(frozen=True)
@@ -331,12 +331,12 @@ class _Index:
 
 
 @cache
-def _index(root: Path | None, sources: tuple[tuple[str, str], ...]) -> _Index:
-    return _Index(parse_package(root, dict(sources)))
+def _index(root: Path | None, sources: tuple[tuple[str, str], ...], tools: bool) -> _Index:
+    return _Index(parse_package(root, dict(sources), tools=tools))
 
 
-def _index_of(root: Path | None, sources: Mapping[str, str] | None) -> _Index:
-    return _index(root, tuple(sorted((sources or {}).items())))
+def _index_of(root: Path | None, sources: Mapping[str, str] | None, tools: bool) -> _Index:
+    return _index(root, tuple(sorted((sources or {}).items())), tools)
 
 
 def _declared_code(node: ast.ClassDef, index: _Index, module: str) -> int | None:
@@ -363,7 +363,7 @@ def _reason(node: ast.ClassDef) -> str | None:
 
 
 def error_classes(
-    root: Path | None = None, sources: Mapping[str, str] | None = None
+    root: Path | None = None, sources: Mapping[str, str] | None = None, *, tools: bool = False
 ) -> tuple[ErrorClass, ...]:
     """Return every exception class of the package under ``root``, its exit code resolved.
 
@@ -371,8 +371,10 @@ def error_classes(
     ----------
     sources
         ``{relative path: text}`` substituted for, or added to, the files on disk.
+    tools
+        Whether to read the development tools too, as ``modularity.parse_package`` does.
     """
-    index = _index_of(root, sources)
+    index = _index_of(root, sources, tools)
     bases: dict[Key, tuple[Key | str | None, ...]] = {
         key: tuple(index.resolve(base, key[0]) for base in node.bases)
         for key, node in index.classes.items()
@@ -427,21 +429,21 @@ def error_classes(
 
 
 def gate_classes(
-    root: Path | None = None, sources: Mapping[str, str] | None = None
+    root: Path | None = None, sources: Mapping[str, str] | None = None, *, tools: bool = False
 ) -> frozenset[str]:
     """Return the names of the package's exception classes whose exit code is the gate's."""
     return frozenset(
         error.name
-        for error in error_classes(root, sources)
+        for error in error_classes(root, sources, tools=tools)
         if error.exit_code == core_errors.EXIT_GATE
     )
 
 
 def class_findings(
-    root: Path | None = None, sources: Mapping[str, str] | None = None
+    root: Path | None = None, sources: Mapping[str, str] | None = None, *, tools: bool = False
 ) -> tuple[ErrorFinding, ...]:
     """Return each class off the base, on a built-in class, with no exit code or no reason."""
-    classes = error_classes(root, sources)
+    classes = error_classes(root, sources, tools=tools)
     by_key = {error.key: error for error in classes}
     base = f"{BASE[0]}:{BASE[1]}"
     found: list[ErrorFinding] = []
@@ -556,6 +558,7 @@ def raise_findings(
     sources: Mapping[str, str] | None = None,
     *,
     listed: Mapping[str, str] | None = None,
+    tools: bool = False,
 ) -> RaiseFindings:
     """Return each raise that names no class of the package's and is not listed, and stale rows.
 
@@ -564,8 +567,8 @@ def raise_findings(
     row of ``listed`` (``BUILTIN_RAISES`` where it is not given).
     """
     table = BUILTIN_RAISES if listed is None else listed
-    index = _index_of(root, sources)
-    errors = {(error.module, error.name) for error in error_classes(root, sources)}
+    index = _index_of(root, sources, tools)
+    errors = {(error.module, error.name) for error in error_classes(root, sources, tools=tools)}
     found: list[ErrorFinding] = []
     matched: set[str] = set()
     for site in _raises(index):
@@ -630,6 +633,8 @@ def case_path_findings(
     paths: Iterable[str],
     root: Path | None = None,
     sources: Mapping[str, str] | None = None,
+    *,
+    tools: bool = False,
 ) -> tuple[ErrorFinding, ...]:
     """Return each raise of the package's class whose literal text names a case path it omits.
 
@@ -640,8 +645,8 @@ def case_path_findings(
         block that holds one, below the top level, is a path too.
     """
     pattern = _leaf_pattern(paths)
-    index = _index_of(root, sources)
-    errors = {(error.module, error.name) for error in error_classes(root, sources)}
+    index = _index_of(root, sources, tools)
+    errors = {(error.module, error.name) for error in error_classes(root, sources, tools=tools)}
     found: list[ErrorFinding] = []
     for site in _raises(index):
         call = site.node.exc
@@ -655,14 +660,8 @@ def case_path_findings(
             continue
         if any(keyword.arg in ("case_paths", None) for keyword in call.keywords):
             continue
-        found.append(
-            ErrorFinding(
-                site.path,
-                site.node.lineno,
-                site.function,
-                f"names the case path {named.group(1)} and passes no case_paths",
-            )
-        )
+        what = f"names the case path {named.group(1)} and passes no case_paths"
+        found.append(ErrorFinding(site.path, site.node.lineno, site.function, what))
     return tuple(sorted(found, key=_place))
 
 
@@ -966,6 +965,7 @@ def text_findings(
     *,
     exempt: Mapping[str, str] | None = None,
     listed: Mapping[str, str] | None = None,
+    tools: bool = False,
 ) -> RaiseFindings:
     """Return each message text that breaks a counted rule of the plain style, and stale rows.
 
@@ -983,8 +983,8 @@ def text_findings(
     constant, a variable or a position is read too, and no text there quotes a value with ``!r``.
     """
     table = STYLE_EXEMPT if exempt is None else exempt
-    index = _index_of(root, sources)
-    errors = {(error.module, error.name) for error in error_classes(root, sources)}
+    index = _index_of(root, sources, tools)
+    errors = {(error.module, error.name) for error in error_classes(root, sources, tools=tools)}
     found: list[ErrorFinding] = []
     matched: set[str] = set()
     skipped = BUILTIN_RAISES if listed is None else listed

@@ -28,7 +28,7 @@ from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.post import qoi
 from nanopnp.solve.continuation import LadderResult, default_ladder, run_ladder
-from nanopnp.validation.mms import (
+from nanopnp_dev.mms import (
     ManufacturedSolution,
     convergence_rates,
     weighted_l2_error,

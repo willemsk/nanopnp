@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
-from nanopnp.validation.findings import (
+from nanopnp_dev.findings import (
     COLUMNS,
     FRONT_MATTER,
     ITEM_FIELDS,

@@ -24,6 +24,7 @@ from nanopnp.core.errors import (
     NanopnpError,
     worded,
 )
+from nanopnp.density.grid import dx_text
 from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.post.export import sample_at
 
@@ -59,7 +60,6 @@ __all__ = [
     "check_box",
     "check_report",
     "dielectric_maps",
-    "dx_text",
     "face_map",
     "face_map_3d",
     "fit_grid",
@@ -654,39 +654,6 @@ def write_dx(path: Path, values: np.ndarray, origin_nm: Sequence[float], spacing
     """Write ``values[ix, iy, iz]`` as an OpenDX scalar map in angstroms."""
     path.write_text(dx_text(values, origin_nm, spacing_nm), encoding="ascii")
     return path
-
-
-def dx_text(
-    values: np.ndarray, origin_nm: Sequence[float], spacing_nm: float, *, digits: int = 10
-) -> str:
-    """Return ``values[ix, iy, iz]`` as OpenDX text in angstroms, to ``digits`` decimal places."""
-    import numpy as np
-
-    counts = " ".join(str(n) for n in values.shape)
-    origin = " ".join(f"{value * NM_TO_ANGSTROM:.10e}" for value in origin_nm)
-    step = spacing_nm * NM_TO_ANGSTROM
-    flat = np.ascontiguousarray(values, dtype=np.float64).reshape(-1)
-    whole = flat.size - flat.size % 3
-    lines = [
-        f"object 1 class gridpositions counts {counts}",
-        f"origin {origin}",
-        f"delta {step:.10e} 0.0 0.0",
-        f"delta 0.0 {step:.10e} 0.0",
-        f"delta 0.0 0.0 {step:.10e}",
-        f"object 2 class gridconnections counts {counts}",
-        f"object 3 class array type double rank 0 items {flat.size} data follows",
-    ]
-    one = f"%.{digits}e"
-    body = (f"{one} {one} {one}\n" * (whole // 3)) % tuple(flat[:whole].tolist())
-    rest = " ".join(f"{value:.{digits}e}" for value in flat[whole:].tolist())
-    tail = [
-        'attribute "dep" string "positions"',
-        'object "regular positions regular connections" class field',
-        'component "positions" value 1',
-        'component "connections" value 2',
-        'component "data" value 3',
-    ]
-    return "\n".join(lines) + "\n" + body + (rest + "\n" if rest else "") + "\n".join(tail) + "\n"
 
 
 def read_dx(path: Path) -> tuple[np.ndarray, tuple[float, float, float], float]:

@@ -25,7 +25,7 @@ from nanopnp.core.errors import listed
 from nanopnp.io.case import CaseDocument, FieldValue, dump_case
 from nanopnp.io.case_paths import substitute
 from nanopnp.io.models import read_case
-from nanopnp.validation.costs import (
+from nanopnp_dev.costs import (
     SOLVE_RUN,
     THREAD_VARIABLES,
     CategoryTimer,
@@ -110,7 +110,7 @@ REV171: dict[str, list[str]] = {
     "corrections": ["nanopnp.materials.corrections.load_corrections"],
 }
 
-_MODULE = "nanopnp.validation.speedup"
+_MODULE = "nanopnp_dev.speedup"
 _STAGE_TOTAL_GROUP = "stage-total"
 _LINEAR = "nanopnp.numerics.linear.UmfpackSolver.solve"
 _TASK_MANAGER = "nanopnp.solve.stage._task_manager"
@@ -131,7 +131,7 @@ def _plain_environment() -> dict[str, str]:
 
 
 def _repository() -> Path:
-    return Path(__file__).resolve().parents[3]
+    return Path(__file__).resolve().parents[2]
 
 
 def _emit(result: Mapping[str, object]) -> None:

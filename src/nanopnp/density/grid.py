@@ -31,6 +31,9 @@ _SUFFIXES: dict[str, GridFormat] = {
 
 NM2_TO_M2 = 1e-18
 
+# The interchange files' length unit.
+ANGSTROM_PER_NM = 10.0
+
 # Round-off on a table written in metres to ten figures
 # (knowledge/07-software-stack/02-structure-trajectory-and-density.md).
 UNIFORM_TOL_NM = 1e-9
@@ -507,6 +510,39 @@ def _write_griddata(grid: RadialGrid, path: Path, chosen: GridFormat) -> Path:
     )
     data.export(str(path), file_format=_GRIDDATA_EXPORTERS[chosen])
     return path
+
+
+def dx_text(
+    values: np.ndarray, origin_nm: Sequence[float], spacing_nm: float, *, digits: int = 10
+) -> str:
+    """Return ``values[ix, iy, iz]`` as OpenDX text in angstroms, to ``digits`` decimal places."""
+    import numpy as np
+
+    counts = " ".join(str(n) for n in values.shape)
+    origin = " ".join(f"{value * ANGSTROM_PER_NM:.10e}" for value in origin_nm)
+    step = spacing_nm * ANGSTROM_PER_NM
+    flat = np.ascontiguousarray(values, dtype=np.float64).reshape(-1)
+    whole = flat.size - flat.size % 3
+    lines = [
+        f"object 1 class gridpositions counts {counts}",
+        f"origin {origin}",
+        f"delta {step:.10e} 0.0 0.0",
+        f"delta 0.0 {step:.10e} 0.0",
+        f"delta 0.0 0.0 {step:.10e}",
+        f"object 2 class gridconnections counts {counts}",
+        f"object 3 class array type double rank 0 items {flat.size} data follows",
+    ]
+    one = f"%.{digits}e"
+    body = (f"{one} {one} {one}\n" * (whole // 3)) % tuple(flat[:whole].tolist())
+    rest = " ".join(f"{value:.{digits}e}" for value in flat[whole:].tolist())
+    tail = [
+        'attribute "dep" string "positions"',
+        'object "regular positions regular connections" class field',
+        'component "positions" value 1',
+        'component "connections" value 2',
+        'component "data" value 3',
+    ]
+    return "\n".join(lines) + "\n" + body + (rest + "\n" if rest else "") + "\n".join(tail) + "\n"
 
 
 COMSOL_GRID_HEADER = "%Grid"

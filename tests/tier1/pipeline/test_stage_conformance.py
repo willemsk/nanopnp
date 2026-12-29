@@ -26,7 +26,7 @@ from nanopnp.pipeline.run import (
     offered,
     selected_stages,
 )
-from nanopnp.validation.modularity import (
+from nanopnp_dev.modularity import (
     STAGE_KEY,
     STAGE_RUN,
     stage_conformance,

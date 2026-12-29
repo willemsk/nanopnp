@@ -55,7 +55,7 @@ from nanopnp.post import outputs
 from nanopnp.solve.continuation import reads_wall
 from nanopnp.structure.stage import structure_parameters
 from nanopnp.sweep import forecast as forecast_module
-from nanopnp.validation.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
+from nanopnp_dev.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
 from tests import REPOSITORY, TESTS
 
 PACKAGE = "nanopnp-test-ext"

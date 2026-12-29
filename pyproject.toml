@@ -148,7 +148,7 @@ packages = ["src/nanopnp"]
 # adds this file, README.md and LICENSE itself. A new folder that the build reads goes here.
 [tool.hatch.build.targets.sdist]
 only-include = ["src", "data", "web", "docs/design/tokens.css", "CHANGELOG.md", "CITATION.cff"]
-exclude = ["web/tests"]
+exclude = ["web/tests", "src/nanopnp_dev"]
 
 # The correction parameter files live at the repository root (SPECIFICATION.md
 # section 11) but must travel inside the wheel; core/paths.py resolves either
@@ -178,7 +178,7 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "NPY", "RUF", "D", "ANN", "C901"
 ignore = [
     "D203",   # incompatible with D211
     "D213",   # incompatible with D212
-    "D104",   # SPECIFICATION.md 8.2.11 L4: D101-D103 and D106 hold in src/nanopnp only
+    "D104",   # SPECIFICATION.md 8.2.11 L4: D101-D103 and D106 hold in src/ only
     "D105",
     "D107",
     "D417",   # parameters are documented only where the name and type do not say
@@ -205,7 +205,7 @@ max-args = 8
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D100", "D103", "ANN201", "ANN001", "C901", "PLR0913"]
-"!src/nanopnp/**" = ["D101", "D102", "D103", "D106"]
+"!src/{nanopnp,nanopnp_dev}/**" = ["D101", "D102", "D103", "D106"]
 # The fixed-wait ban holds in the browser suite and Tier 1's GUI tests alone.
 "!tests/{gui,tier1/gui}/**/*.py" = ["TID251"]
 # The equations are written in section 4's symbols, Greek letters and the minus sign among them.

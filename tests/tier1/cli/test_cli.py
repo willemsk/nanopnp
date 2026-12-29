@@ -28,7 +28,7 @@ from nanopnp.mesh.defaults import DEFAULT_CYLINDER_WALL_H_NM, DEFAULT_MAXH_NM
 from nanopnp.pipeline.run import (
     RUN_RECORD_FILENAME,
 )
-from nanopnp.validation.errors import error_classes
+from nanopnp_dev.errors import error_classes
 from tests.gui.gui_server import require_front_end
 from tests.tier1.api.test_project_results import _Solved, solved
 from tests.tier1.structure.test_structure_axis import _tilted_ring_pdb, assembly_cif, opm_pdb

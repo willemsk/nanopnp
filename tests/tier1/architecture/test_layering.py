@@ -1,19 +1,22 @@
-"""VER-61: the subpackage import relation matches the modularity report in both directions."""
+"""VER-61, the subpackage import relation, and VER-134 (c), that no module names the tools."""
 
 from __future__ import annotations
 
+import ast
+import tomllib
 from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.findings import ITEM_ID, REPOSITORY
-from nanopnp.validation.logs import parse_log, read_items
-from nanopnp.validation.modularity import (
+from nanopnp_dev.findings import ITEM_ID, REPOSITORY
+from nanopnp_dev.logs import parse_log, read_items
+from nanopnp_dev.modularity import (
     DEFERRED_UPWARD,
     LAYER_ORDER,
     PACKAGE,
     RATCHETS,
     REVIEW_ROW,
+    TOOLS,
     UPWARD,
     AcceptedEdge,
     ImportEdge,
@@ -57,8 +60,9 @@ def test_ver61_every_ratchet_row_names_its_finding() -> None:
 
 
 def test_ver61_the_measurement_adds_no_edge_of_its_own() -> None:
-    own = {"validation/modularity.py", "validation/findings.py"}
-    assert [edge for edge in import_edges() if edge.path in own] == []
+    own = {"nanopnp_dev/modularity.py", "nanopnp_dev/findings.py"}
+    assert own <= {module.path for module in parse_package(tools=True)}
+    assert [edge for edge in import_edges(tools=True) if edge.path in own] == []
 
 
 def test_ver61_the_measurement_names_a_review_item_as_the_register_does() -> None:
@@ -169,9 +173,23 @@ def test_ver61_accepted_upward_refuses_a_repeated_row(tmp_path: Path) -> None:
 
 
 def test_ver61_top_level_module_imports_are_acyclic() -> None:
-    graph = module_graph(import_edges(), {"top"}, packages=True)
-    assert components(graph) == ()
+    edges = import_edges(tools=True)
+    assert any(edge.source.startswith(f"{TOOLS}.") for edge in edges)
+    assert components(module_graph(edges, {"top"}, packages=True)) == ()
     assert components(node_graph(subpackage_relation(import_edges(), {"top"}))) == ()
+
+
+def test_ver61_a_cycle_between_two_development_tools_is_found() -> None:
+    sources = {
+        f"{TOOLS}/one.py": "from nanopnp_dev.two import b\n",
+        f"{TOOLS}/two.py": "import nanopnp.core.constants\nfrom nanopnp_dev import one\n",
+    }
+    edges = import_edges(sources=sources, tools=True)
+    assert (
+        ImportEdge(f"{TOOLS}.two", "nanopnp.core.constants", "top", 1, f"{TOOLS}/two.py") in edges
+    )
+    graph = module_graph(edges, {"top"}, packages=True)
+    assert components(graph) == ((f"{TOOLS}.one", f"{TOOLS}.two"),)
 
 
 def test_ver61_top_subpackage_cycle_is_detected_naming_components() -> None:
@@ -295,3 +313,54 @@ def test_ver61_components_match_a_graph_solved_by_hand() -> None:
         ("c", "a", 1),
         ("a", "b", 2),
     )
+
+
+def _named_tools(text: str) -> list[int]:
+    """Return the line of each import of ``nanopnp_dev`` and of each string that names it."""
+    lines = []
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            named = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            named = [node.module or ""]
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            named = [node.value]
+        else:
+            continue
+        lines += [node.lineno for name in named if TOOLS in name]
+    return lines
+
+
+def test_ver134_c_no_module_of_the_library_names_the_development_tools() -> None:
+    sources = sorted(PACKAGE.rglob("*.py"))
+    assert len(sources) > 200
+    found = {
+        path.relative_to(PACKAGE).as_posix(): lines
+        for path in sources
+        if (lines := _named_tools(path.read_text(encoding="utf-8")))
+    }
+    assert found == {}
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        "from nanopnp_dev.modularity import surface",
+        "import nanopnp_dev.modularity",
+        "from nanopnp_dev import modularity",
+        "def late():\n    import nanopnp_dev",
+        'TARGET = "nanopnp_dev.modularity:surface"',
+        'WHERE = f"src/nanopnp_dev/{TARGET}"',
+    ],
+    ids=["from", "import", "package", "deferred", "string", "f-string"],
+)
+def test_ver134_c_an_import_or_a_string_naming_the_tools_is_found(added: str) -> None:
+    text = CONSTANTS.read_text(encoding="utf-8")
+    assert _named_tools(f"{text}{added}\n") == [len(text.splitlines()) + len(added.splitlines())]
+
+
+def test_ver134_c_no_archive_carries_the_development_tools() -> None:
+    config = tomllib.loads((REPOSITORY / "pyproject.toml").read_text(encoding="utf-8"))
+    targets = config["tool"]["hatch"]["build"]["targets"]
+    assert targets["wheel"]["packages"] == ["src/nanopnp"]
+    assert f"src/{TOOLS}" in targets["sdist"]["exclude"]

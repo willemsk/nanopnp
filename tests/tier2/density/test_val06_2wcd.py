@@ -18,7 +18,7 @@ from nanopnp import Case, Session
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.pipeline.run import RunResult
-from nanopnp.validation.apbs import (
+from nanopnp_dev.apbs import (
     TOLERANCE,
     ApbsProblem,
     CubicGrid,
