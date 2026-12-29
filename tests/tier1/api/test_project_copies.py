@@ -252,7 +252,7 @@ def test_fr32_a_measured_file_whose_entry_is_not_written_leaves_only_a_copy_that
         raise OSError("no space left")
 
     with monkeypatch.context() as patch:
-        patch.setattr("nanopnp.api.project.results.write_results", full)
+        patch.setattr("nanopnp.api.project.results.results.write_results", full)
         with pytest.raises(OSError, match="no space"):
             action()
     assert copy.is_file() is held
