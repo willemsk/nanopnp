@@ -16,7 +16,10 @@
 #    `chore: log the measures`, amending a head that is such a commit not yet pushed; a failure of
 #    the log is named and the land goes on (RUL-p771-1). 5. Runs the push gate, and waits for both,
 #    so that one land names the failures of both. It pushes only the commit that was checked.
-#    6. Pushes, retrying after 2, 4, 8 and 16 s.
+#    6. Pushes, retrying after 2, 4, 8 and 16 s, and then pushes the pictures that a design round stored
+#    on the branch `design-rounds` (`.claude/scripts/gui/rounds.sh push`), which does nothing where none
+#    waits. Where origin refuses the pictures, the session's branch is pushed all the same, and the land
+#    fails at `the design rounds' pictures`.
 #
 # `--lease <sha>` is for a branch rewritten on `main` (`land.md`, step 7): it skips the rebase and
 # pushes with `--force-with-lease=<branch>:<sha>`.
@@ -276,7 +279,14 @@ args=(-u origin "$branch")
 for wait in 0 2 4 8 16; do
     sleep "$wait"
     if git push "${args[@]}"; then
-        echo "land: pushed $(git rev-parse --short HEAD)"
+        pushed=$(git rev-parse --short HEAD)
+        .claude/scripts/gui/rounds.sh push || {
+            # Not through `fail`, whose hint to land with a lease is wrong once the branch is pushed.
+            echo "land: the branch is pushed at $pushed, and the design rounds' pictures are not: land once more, and if this step fails again, start no fixer and tell the author"
+            echo "land: failed at the design rounds' pictures"
+            exit 1
+        }
+        echo "land: pushed $pushed"
         exit 0
     fi
 done

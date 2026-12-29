@@ -88,6 +88,7 @@ Serve each `HANDBACK`, then start a fresh helper of the same agent with the answ
 **A failed land:** Where no next builder was started, or when the rules above send you here:
 
 - If it failed at `the push` itself (not at `the push gate`), retry at once, with the arguments that the log names where it names any; a second failure there is `BLOCKED`.
+- If it failed at `the design rounds' pictures`, the session's branch is pushed and the pictures wait on the local branch `design-rounds`. Land once more, without a lease. If that step fails again, start no fixer: it is `BLOCKED`, and the author chooses what happens to the pictures (RUL-0.1173-2).
 - Otherwise, keep the pending hand-back, start a fresh `np-builder` with the prompt below, land its commits with the arguments that the failed land's log names, or as the kept hand-back's `land:` says where it names none, and then serve the kept hand-back.
 - If `git status --porcelain` is not empty after the failure, start the fixer in this checkout, with no worktree and no base line, so that it can inspect and clean what the land left.
 
