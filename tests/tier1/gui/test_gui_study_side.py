@@ -75,6 +75,9 @@ from nanopnp.gui.web.study import (
     text_of,
     written_axes,
 )
+from nanopnp.gui.web.study import model as study_model
+from nanopnp.gui.web.study import plans as study_plans
+from nanopnp.gui.web.study import runs as study_runs
 from nanopnp.gui.web.turn import TURN, Turn
 from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.app import register_own
@@ -100,10 +103,10 @@ from nanopnp.gui.workbench.suites.study import (
     run_state,
     study_label,
 )
-from nanopnp.io.case_paths import case_fields
+from nanopnp.io.case_paths import case_fields, value_at
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import PROJECT_FILENAME, SWEEPS_FOLDER
-from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
+from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, record_stamp, write_record
 from nanopnp.io.stamps import Pauses, Stamped
 from nanopnp.physics.registry import TERMS_PATH, declaration
 from nanopnp.pipeline.checks import options_at
@@ -201,7 +204,7 @@ def _far() -> float:
 @pytest.fixture(autouse=True)
 def _waits_for_the_plan(monkeypatch: pytest.MonkeyPatch) -> None:
     # A read answers without a sweep's plan where it is slow: a test of that sets its own wait.
-    monkeypatch.setattr(study_logic, "WAIT_S", 60.0)
+    monkeypatch.setattr(study_plans, "WAIT_S", 60.0)
 
 
 @pytest.fixture(scope="module")
@@ -602,7 +605,7 @@ def test_study_side_a_point_that_ends_while_its_sweep_is_read_is_not_said_to_be_
 
     with monkeypatch.context() as patched:
         # A point is labelled between the read of its file and that of its entry.
-        _ends_after(patched, study_logic, "sweep_label", end)
+        _ends_after(patched, study_runs, "sweep_label", end)
         assert word() == "running"
     assert entry.ended
     assert word() == "solved"
@@ -924,7 +927,7 @@ def test_ver123_j_a_sample_stands_with_its_ranges_and_a_new_seed_changes_the_see
 ) -> None:
     _crossed(bench, "0.05, 0.2, 0.1")
     bench.set("sweep", field="sweep-add", value="electrolyte.concentration_M")
-    fixed = float(study_logic.value_at(bench.model().case() or {}, "electrolyte.concentration_M"))
+    fixed = float(value_at(bench.model().case() or {}, "electrolyte.concentration_M"))
     bench.set("sweep", field="sweep-mode", value="sampled")
     ranges = {
         BIAS: {"min": 0.05, "max": 0.2},
@@ -1299,9 +1302,9 @@ def test_ver123_l_a_slurm_jobs_limit_holds_a_full_ladder_on_one_thread(
     times = StageTimes(seconds={}, warm=(60.0,), cold=(1800.0,), runs=2)
     timed = replace(times, seconds=dict.fromkeys(walk_order(), (0.0,)))
     monkeypatch.setattr(ProjectRuns, "stage_times", lambda *_args, **_given: timed)
-    study_logic._TIMES.drop(bench.model())
+    study_plans._TIMES.drop(bench.model())
     bench.set("sweep", action="write-script")
-    study_logic._TIMES.drop(bench.model())
+    study_plans._TIMES.drop(bench.model())
     plan = study_logic.planned(bench.model()).plan
     assert plan is not None
     folder = bench.project.session().store.sweep_directory(plan.name, plan.hash)
@@ -1773,13 +1776,13 @@ def test_study_side_counts_the_queues_places_again_only_where_a_studys_runs_move
     # A queue read each pump tick must not read every record, nor keep a place gone stale.
     queue = bench.opened.bench.queue
     counted: list[str] = []
-    listing = study_logic.listed_runs
+    listing = study_runs.listed_runs
 
     def counting(model: StudyModel, held: Queue) -> list[Listed]:
         counted.append(model.name)
         return listing(model, held)
 
-    monkeypatch.setattr(study_logic, "listed_runs", counting)
+    monkeypatch.setattr(study_runs, "listed_runs", counting)
     places = QueuePlaces()
     first = bench.entry()
     assert places(bench.project, queue) == {first.number: 2}
@@ -2055,7 +2058,7 @@ def many(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> Iterator[Counter[Path
             seen[self.parent] += 1
         return read_text(self, *args, **kwargs)
 
-    monkeypatch.setattr(study_logic, "_RECORDS", Stamped(study_logic.record_stamp))
+    monkeypatch.setattr(study_model, "_RECORDS", Stamped(record_stamp))
     monkeypatch.setattr(project_runs, "_RECORDED", Stamped(project_runs._run_stamp))
     monkeypatch.setattr(bench.opened, "outdated", SimpleNamespace(of=lambda *_: {}))
     monkeypatch.setattr(Path, "read_text", counted)
@@ -2170,7 +2173,7 @@ def test_ver124_l_a_record_that_did_not_open_is_read_again_after_a_pause_that_do
 ) -> None:
     # A record that a passing fault kept shut stayed out of every list until it was written again.
     now = [0.0]
-    monkeypatch.setattr(study_logic, "_UNREAD", Pauses(lambda: now[0]))
+    monkeypatch.setattr(study_model, "_UNREAD", Pauses(lambda: now[0]))
     run = tmp_path / "run"
     shutil.copytree(bench.model().records()[0], run)
     record = run / RUN_RECORD_FILENAME
@@ -2182,13 +2185,12 @@ def test_ver124_l_a_record_that_did_not_open_is_read_again_after_a_pause_that_do
         os.utime(record, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + seconds * 1_000_000_000))
 
     opened: list[float] = []
-    read_record = study_logic.read_record
 
     def counted(directory: Path) -> object:
         opened.append(now[0])
         return read_record(directory)
 
-    monkeypatch.setattr(study_logic, "read_record", counted)
+    monkeypatch.setattr(study_model, "read_record", counted)
     written(b"{")
     for tenth in range(2000):
         now[0] = tenth / 10
@@ -2298,7 +2300,7 @@ def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showin
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     made: list[str] = []
-    checked, forecasted = study_logic._checked, study_logic._forecasted
+    checked, forecasted = study_plans._checked, study_plans._forecasted
 
     def check(*given: Any) -> Any:  # noqa: ANN401 - a Planned
         made.append("plan")
@@ -2308,8 +2310,8 @@ def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showin
         made.append("forecast")
         return forecasted(*given)
 
-    monkeypatch.setattr(study_logic, "_checked", check)
-    monkeypatch.setattr(study_logic, "_forecasted", foresee)
+    monkeypatch.setattr(study_plans, "_checked", check)
+    monkeypatch.setattr(study_plans, "_forecasted", foresee)
     study_logic.forget(bench.model())
     bench.pane("sweep")
     bench.side.points(bench.context(), bench.name)
@@ -2336,7 +2338,7 @@ def test_ver124_n_reads_of_one_plan_at_once_work_it_out_once(
     # A saved layout's *Points*, its form and its script each planned a sample of 5,000 points.
     made: list[str] = []
     asked: list[int] = []
-    texts, checked = study_logic._texts, study_logic._checked
+    texts, checked = study_plans._texts, study_plans._checked
 
     def stamped(model: StudyModel) -> tuple[str, ...]:
         asked.append(1)
@@ -2348,8 +2350,8 @@ def test_ver124_n_reads_of_one_plan_at_once_work_it_out_once(
         made.append(model.name)
         return checked(model, *given)
 
-    monkeypatch.setattr(study_logic, "_texts", stamped)
-    monkeypatch.setattr(study_logic, "_checked", slow)
+    monkeypatch.setattr(study_plans, "_texts", stamped)
+    monkeypatch.setattr(study_plans, "_checked", slow)
     model = bench.model()
     study_logic.forget(model)
     with ThreadPoolExecutor(3) as pool:
@@ -2433,7 +2435,7 @@ class Held:
         self.go = threading.Event()
         self.ended: list[object] = []
         self.began: list[object] = []
-        work = getattr(study_logic, what)
+        work = getattr(study_plans, what)
 
         def held(model: StudyModel, given: Any, step: Callable[[], None]) -> Any:  # noqa: ANN401
             self.began.append(given)
@@ -2443,8 +2445,8 @@ class Held:
             finally:
                 self.ended.append(given)
 
-        monkeypatch.setattr(study_logic, what, held)
-        monkeypatch.setattr(study_logic, "WAIT_S", 0.0)
+        monkeypatch.setattr(study_plans, what, held)
+        monkeypatch.setattr(study_plans, "WAIT_S", 0.0)
         study_logic.forget(bench.model())
 
     def points(self) -> dict[str, Any]:

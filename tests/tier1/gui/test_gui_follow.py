@@ -19,6 +19,7 @@ from nanopnp.gui.web import builds
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.study import StudyModel
+from nanopnp.gui.web.study import plans as study_plans
 from nanopnp.gui.workbench import follow
 from nanopnp.gui.workbench.follow import STORE_FOLLOW_S, TOPICS_OF, Follow
 from nanopnp.gui.workbench.interface import Context
@@ -442,7 +443,7 @@ class Ticks:
 @pytest.fixture(autouse=True)
 def _waits_for_the_plan(monkeypatch: pytest.MonkeyPatch) -> None:
     # A read answers without a sweep's plan where it is slow.
-    monkeypatch.setattr(study_logic, "WAIT_S", 60.0)
+    monkeypatch.setattr(study_plans, "WAIT_S", 60.0)
 
 
 @pytest.fixture
