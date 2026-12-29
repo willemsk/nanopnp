@@ -310,9 +310,9 @@ def test_ver71_no_solve_leaf_is_accepted_and_inert(model: str, meshes: dict[str,
 def test_ver71_the_unread_leaves_are_inert_and_the_rest_are_not(
     model: str, meshes: dict[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from nanopnp.pipeline import checks
+    from nanopnp.pipeline.checks import blocks
 
-    monkeypatch.setattr(checks, "_check_unread", lambda document: None)
+    monkeypatch.setattr(blocks, "_check_unread", lambda document: None)
     reference = fingerprint(base(model, meshes))
     wrong = []
     for path, value, document in probes(model, meshes):
