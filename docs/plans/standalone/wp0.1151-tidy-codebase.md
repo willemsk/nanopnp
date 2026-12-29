@@ -1,6 +1,6 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: being built, part 1 of 8, 28 December 2026.** Next: the first unticked item of *Work items*, with
+**Status: being built, part 1 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
 `/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
 against the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it;
 a fresh helper on the same model applied [the review's findings](../../code_reviews/wp0.1151.md). It inherits WP38's split
@@ -456,8 +456,13 @@ Part 1, the checks and what they find:
   > `geometry.py:ImageModel.{display, rgba, colour_index}` with no caller, so they went too. `gui/web/analysis.py` is then 943 lines
   > long, within the limit. Item 32 still splits it, as the scope says.
 - [x] 5. `tests/tier1/architecture/test_file_sizes.py`: VER-134 (a), with its list of each file then over the limit, 34 Python and seven TypeScript files at `2bc7764`, in place of `SPLIT_BOUND` and its test in `test_layering.py` (D3). Done when `tests/tier1/architecture/test_file_sizes.py` and `tests/tier1/architecture/test_layering.py` pass. **Executor:** main
-- [ ] 6. `.claude/scripts/same_tree.py --moved`, tried on a copy of one module cut in two by hand, whole and with one number changed, and its line in the script's docstring (D2). Done when the code and review say so. **Executor:** main
-- [ ] 7. Close part 1 (D9); done when it lands and its pull request is open. **Executor:** main
+- [x] 6. `.claude/scripts/same_tree.py --moved`, tried on a copy of one module cut in two by hand, whole and with one number changed, and its line in the script's docstring (D2). Done when the code and review say so. **Executor:** main
+
+  > **Outcome — the comparison also reads the imports.** They were the one thing it passed over, and a part that took a name from
+  > another module would have changed a result with no line of code changed. A name of the old module that a part now imports from
+  > elsewhere is printed. `charge/fields.py`, cut in two by hand, gives 83 statements the same; with one tolerance changed, one
+  > registration removed and one import moved, each is named.
+- [x] 7. Close part 1 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 2, the old formats:
 
