@@ -274,7 +274,8 @@ filterwarnings = [
     # pytest-playwright's own base_url fixture.
     'ignore:Session-scoped fixtures defined as instance methods:pytest.PytestRemovedIn10Warning',
     # NumPy: CI and the push gate cap its SIMD dispatch with x86 names, and a wheel that dispatches none
-    # of them (macOS arm64, Windows) warns as it is imported. There is nothing to cap there.
+    # of them (macOS arm64, Windows) warns as it is imported. There is nothing to cap there. On
+    # x86-64 Linux, where the cap must work, tests/tier1/validation/test_stability_golden.py checks its names.
     "ignore:During parsing environment variable. .NPY_DISABLE_CPU_FEATURES:ImportWarning",
 ]
 markers = [

@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import importlib
+import platform
+import re
+import sys
+
 import pytest
 
 from nanopnp_dev.stability import (
@@ -15,6 +20,7 @@ from nanopnp_dev.stability import (
     fold,
     pin_drift,
 )
+from tests import REPOSITORY
 
 MESH_A = "a" * 64
 MESH_B = "b" * 64
@@ -205,3 +211,20 @@ def test_ver62_a_bounded_update_refuses_a_drift_past_the_bound_and_keeps_one_mes
     ).walks["walk"]
     assert walk.reference_mesh == MESH_B and set(walk.meshes) == {MESH_B}
     assert walk.moved_tolerance is None
+
+
+@pytest.mark.skipif(
+    f"{sys.platform}-{platform.machine()}" != REFERENCE_ENVIRONMENT.partition("/")[0],
+    reason="the cap sets the mesh of the reference environment's platform alone",
+)
+def test_ver62_ci_caps_numpy_at_the_reference_level_under_the_names_it_dispatches() -> None:
+    workflow = (REPOSITORY / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    [names] = re.findall(r'^  NPY_DISABLE_CPU_FEATURES: "(.+)"$', workflow, re.MULTILINE)
+    cap = names.split()
+    umath = importlib.import_module("numpy._core._multiarray_umath")
+    # NumPy only warns of a name it does not dispatch, and pyproject.toml lets that warning through.
+    assert set(cap) <= set(umath.__cpu_dispatch__)
+    left = [
+        level for level in (*umath.__cpu_baseline__, *umath.__cpu_dispatch__) if level not in cap
+    ]
+    assert left[-1] == REFERENCE_ENVIRONMENT.partition("/")[2]
