@@ -8,6 +8,7 @@ paths:
   - "src/nanopnp/charge/**"
   - "src/nanopnp/mesh/**"
   - "src/nanopnp/validation/**"
+  - "src/nanopnp_dev/**"
   - "data/corrections/**"
   - "tests/tier2/**"
   - "tests/tier3/**"

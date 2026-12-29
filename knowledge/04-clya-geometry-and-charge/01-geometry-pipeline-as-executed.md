@@ -135,7 +135,7 @@ it for ClyA.
 | Density | The union of §1, `sigma=0.93`, radii from the PQR, on a Cartesian grid over `[−L, L]` at h | The model of `SPECIFICATION.md` §5.2 stage 2 |
 | Radial average | `np.histogram` of the node radii, at bin width `w = (x_max − x_min + 1)/N_x` | `w/h = (2L + 1)/(2L + h)`, not 1: the `+1` is in nm, where one spacing was meant. It is 1.0316 at L = 15 nm and 1.0701 at L = 6.75 nm **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_pqr2grid_bin_width_and_coordinate_shift]** |
 | Contour | `find_contours(D, 0.25)`, then `contours[0]` | The first contour in scan order, not the largest |
-| Coordinates | `r = col·h`, `z = row·h + z_min` | Bin j's centre is `(j + ½)w`, so a feature at true radius r is written at `r_a = (r/w − ½)h`. At L = 15, 1.65 nm reads 1.5744 nm and 5.66 nm reads 5.4615 nm **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_pqr2grid_bin_width_and_coordinate_shift]** **[tested: tests/tier1/geometry/test_val05_geometry.py::test_val05_pqr2grid_radius_check_values]** (`validation/geometry.py`, `pqr2grid_radius`) |
+| Coordinates | `r = col·h`, `z = row·h + z_min` | Bin j's centre is `(j + ½)w`, so a feature at true radius r is written at `r_a = (r/w − ½)h`. At L = 15, 1.65 nm reads 1.5744 nm and 5.66 nm reads 5.4615 nm **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_pqr2grid_bin_width_and_coordinate_shift]** **[tested: tests/tier1/geometry/test_val05_geometry.py::test_val05_pqr2grid_radius_check_values]** (`nanopnp_dev/geometry.py`, `pqr2grid_radius`) |
 | Simplify | `Polygon.simplify(0.1)`, topology preserved | Douglas–Peucker ([Douglas & Peucker (1973)][douglas1973]), with no smoothing, no spacing step and no gate |
 | Output | A z offset (PlyAB: −0.5 nm), then `savetxt(fmt='%.2f')` | Vertices rounded to 0.01 nm |
 
@@ -204,7 +204,7 @@ Source: `geometry/probe.py`, WP20 plan Design §5.
 ### 1.4 2WCD against the reference polygon, and the isolevel lever **[tested: tests/tier2/geometry/test_val05_2wcd.py::test_val05_2wcd_against_the_reference_polygon]** **[tested: tests/tier2/geometry/test_val05_2wcd.py::test_val05_2wcd_isolevel_sweep_is_strictly_increasing]** **[tested: tests/tier2/geometry/test_val05_2wcd.py::test_val05_2wcd_frozen_case_conductance]** **[tested: tests/tier2/geometry/test_val05_2wcd.py::test_val05_2wcd_mesh_against_the_reference_figures]** **[verified][^wp22-plan]** {#14-2wcd-against-the-reference-polygon-and-the-isolevel-lever}
 
 Measured by the WP22 plan's prototype (Design §4) and by the implementation,
-`nanopnp.validation.geometry` through `tests/tier2/geometry/test_val05_2wcd.py`, and re-measured at the
+`nanopnp_dev.geometry` through `tests/tier2/geometry/test_val05_2wcd.py`, and re-measured at the
 corrected `Z_MD` on 30 September 2026. The prepared vendored 2WCD (chains A–L) ran through stages
 1–5 at the defaults. Stage 5's model-frame polygon was compared with the delivered table on the 282
 mid-planes `z = −1.85 + (k + ½)0.05` nm, lumen radius taken as the innermost crossing.

@@ -32,7 +32,7 @@ verified:
 ## The speed-up, where a solve's time goes (WP7.16)
 
 A solve's stage spends its time in three places: assembling the Jacobian, assembling the residual and the linear
-solve. `python -m nanopnp.validation.speedup` times each in a fresh child process, wrapping the callables from outside,
+solve. `python -m nanopnp_dev.speedup` times each in a fresh child process, wrapping the callables from outside,
 so that no timer sits in production code.[^plan]
 
 ### Building the equations is no longer the cost

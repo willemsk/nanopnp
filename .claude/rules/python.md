@@ -47,7 +47,7 @@ paths:
   prose and identifiers (`normalise`, `analyse`).
 - **Standard library and formatting.** Use `pathlib.Path` rather than `os.path`. Use f-strings
   rather than `%` or `.format()` (exceptions: a single `%` formatting pass over a numeric array, as
-  in `validation/apbs.py`'s `write_dx`, and lazy `logging` arguments).
+  in `density/grid.py`'s `dx_text`, and lazy `logging` arguments).
 - **Boundaries and logging.** Use Pydantic models at every serialisation boundary—never pass raw
   dicts across stage boundaries. Use `logging`, never `print()`, outside the CLI's own output. Never
   use `import *`.

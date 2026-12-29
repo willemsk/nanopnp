@@ -87,7 +87,7 @@ needed.
 | QR-04 | VER-11, VER-40 (the route disagreement as a resolution gate), VER-42 (the identity under a stabilisation mode); VER-130 (each term's current by the NUM-24 indicator form, adding up to the run's, from WP0.1127) |
 | QR-05 | VAL-07, VAL-08, VAL-09 |
 | QR-06 | VER-39 (measured, recorded, not gated) |
-| QR-07 | The speed-up harness's `whole` leg, `nanopnp.validation.speedup` (measured, recorded in `docs/project/speed-up.json`, not gated; WP7.16; RUL-7.16-2) |
+| QR-07 | The speed-up harness's `whole` leg, `nanopnp_dev.speedup` (measured, recorded in `docs/project/speed-up.json`, not gated; WP7.16; RUL-7.16-2) |
 | QR-08 | VER-26 for manifest sufficiency; VER-34, VER-35 for QoI reproduction, a route agreement's gap compared by how far it moved (`tests/tier2/api/test_reproducibility.py`, RUL-p888-1); VER-53 (a regenerated mesh's content hash against the recorded one); VER-89 (b) (a run record reads back equal, a NaN among its quantities, from WP7.03); VER-94 (e) (a reproduction reports an extension of another version and refuses one not installed, from WP7.08); `test_qr08_a_key_a_counter_alone_moved_gives_the_counters_recorded_value`, `test_qr08_a_run_older_than_two_counters_reproduces_by_its_numbers` (a moved revision counter, REV-p1033-1, from WP8.19) |
 | QR-09 | VER-47 (the declared interpreter range agrees with §2.5); the wheel-only install itself is exercised by the §7.6 matrix, not asserted by a test |
 | QR-10 | None yet; observed by a person on v1.0's release candidate (§8.2.6 F5; §8.2.47 AW2) |
