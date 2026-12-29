@@ -75,8 +75,8 @@ def counted(monkeypatch: pytest.MonkeyPatch) -> Iterator[Counter[str]]:
         resolved[document.name] += 1
         return original(document, **kwargs)
 
-    for module in ("nanopnp.sweep.plan", "nanopnp.pipeline.run", "nanopnp.api.sweep"):
-        monkeypatch.setattr(f"{module}.resolve", counting)
+    for module in ("sweep.plan.plan", "pipeline.run.reopen", "pipeline.run.walk", "api.sweep"):
+        monkeypatch.setattr(f"nanopnp.{module}.resolve", counting)
     yield resolved
 
 
