@@ -681,7 +681,7 @@ STYLE_EXEMPT: dict[str, str] = {
     "gui/web/glossary.py:<module>: code": _SOURCE,
     "gui/web/glossary.py:<module>: semicolon": _SOURCE,
     "gui/workbench/server.py:with_cookie: semicolon": "an HTTP header, parted by semicolons",
-    "gui/web/study.py:_unread_words: repr": "the library's own words, found to be taken out",
+    "gui/web/study/sweeps.py:_unread_words: repr": "the library's own words, found to be taken out",
     "gui/workbench/selftest.py:_exercise_mesh: capital": _PAYLOAD_NAME,
     "gui/workbench/selftest.py:_exercise_mesh: stop": _PAYLOAD_NAME,
     "io/expressions.py:_admit: capital": _REFUSE_FRAGMENT,
