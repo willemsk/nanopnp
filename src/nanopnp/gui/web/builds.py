@@ -50,7 +50,6 @@ __all__ = [
     "RecordRow",
     "StageState",
     "cancel_builds",
-    "covering",
     "dismiss_held",
     "move_held",
     "record_leaves",
@@ -221,22 +220,6 @@ def record_leaves(
             yield from record_leaves(entry, f"{name}, {place}", unit, factor)
     else:
         yield name, _scaled(value, factor), unit
-
-
-def covering(tools: Sequence[Tool], running: str | None) -> str | None:
-    """Return the stage of a suite's tools a running stage builds toward, or None.
-
-    A walk runs the stages before a tool's own, such as a continuum model's molecular stages,
-    under the first tool whose stage comes at or after the one running.
-    """
-    if running is None:
-        return None
-    order = walk_order()
-    if running not in order:
-        return None
-    built = [BUILDS[tool.id][0] for tool in tools]
-    later = [s for s in built if s is not None and order.index(s) >= order.index(running)]
-    return min(later, key=order.index) if later else None
 
 
 def tool_states(

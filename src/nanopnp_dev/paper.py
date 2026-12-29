@@ -138,7 +138,6 @@ MEASURED_HEADER = (
     "Conductance SD (nS)",
 )
 
-RELATIVE = ("current_A", "conductance_S", "eof_m3_s")
 QUANTITIES = ("current_A", "conductance_S", "transport_number", "eof_m3_s")
 
 Key = tuple[float, float]

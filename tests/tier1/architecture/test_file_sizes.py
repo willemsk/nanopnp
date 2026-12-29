@@ -20,16 +20,6 @@ SOURCES = {
 """Each folder whose files the limit holds, with their suffixes."""
 
 OVER = {
-    "src/nanopnp/gui/web/meso.py": 1475,
-    "src/nanopnp/gui/web/molview.py": 1239,
-    "src/nanopnp/gui/web/physics.py": 1133,
-    "src/nanopnp/gui/web/plane.py": 2123,
-    "src/nanopnp/gui/workbench/frame.py": 1594,
-    "src/nanopnp/gui/workbench/suites/continuum.py": 1123,
-    "src/nanopnp/gui/workbench/suites/library.py": 1025,
-    "src/nanopnp/gui/workbench/suites/meso.py": 2247,
-    "src/nanopnp/gui/workbench/suites/molecular.py": 2369,
-    "src/nanopnp/gui/workbench/suites/physics.py": 1707,
     "src/nanopnp_dev/apbs.py": 1454,
     "src/nanopnp_dev/errors.py": 1004,
     "src/nanopnp_dev/modularity.py": 1732,
@@ -42,7 +32,8 @@ OVER = {
     "web/src/frame/commands.ts": 1114,
 }
 """Each file over the limit with its count of lines. A file may shrink, and its count here follows
-it; none is added, and one that moves is listed at its new path."""
+it; none is added, and one that moves is listed at its new path. No file of the installed library
+is over it."""
 
 
 def line_counts(root: Path) -> dict[str, int]:
@@ -84,6 +75,10 @@ def test_ver134_a_no_source_file_passes_the_limit_or_outgrows_its_count() -> Non
     assert unread == []
     faults = size_faults(counts, OVER)
     assert faults == [], "\n".join(faults)
+
+
+def test_ver134_a_no_file_of_the_installed_library_is_listed() -> None:
+    assert [path for path in OVER if path.startswith("src/nanopnp/")] == []
 
 
 def _write(root: Path, path: str, lines: int) -> None:

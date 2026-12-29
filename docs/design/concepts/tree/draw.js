@@ -27,7 +27,7 @@
     accent: css("--accent") || "#5b3fd6",
     font: css("--font-ui") || "system-ui, sans-serif",
   });
-  // The shell's series colours (gui/web/plane.py:SERIES), not the status colours.
+  // The shell's series colours (gui/web/plane/drawing.py:SERIES), not the status colours.
   const SERIES = ["#2a78d6", "#d95926", "#199e70", "#c98500"];
   // Positive blue, negative red, through a light middle (WB-39); a dark middle on the dark theme (WB-49).
   const dark = () => matchMedia("(prefers-color-scheme: dark)").matches || document.documentElement.dataset.theme === "dark";

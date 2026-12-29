@@ -40,7 +40,7 @@ plan's D1).[^plan] [verified]
 
 ### The served form
 
-- **One logic, one place.** What the first shell's pane decided without NiceGUI moved to `gui/web/physics.py`,
+- **One logic, one place.** What the first shell's pane decided without NiceGUI moved to `gui/web/physics/`,
   which the served side calls, and the labels to `gui/web/fields.py`; the first shell itself left at WP8.13.[^plan]
   [verified]
 - **What is shown is the server's, by tab.** *Shown in*, the pick and *Show mesh* are kept by project, model and
