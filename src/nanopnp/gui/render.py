@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import logging
-import multiprocessing
-import queue as queue_module
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, ClassVar, TypeAlias
 
 from nanopnp.core.errors import MissingFileError
+from nanopnp.gui.processes import OneShotProcess
 from nanopnp.post.deployed import (
     ChargeQuantity,
     DeployedCoefficient,
@@ -19,7 +18,6 @@ from nanopnp.post.deployed import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from multiprocessing.process import BaseProcess
     from multiprocessing.queues import Queue
 
     from nanopnp.io.artefact import Artefact
@@ -237,68 +235,11 @@ def _worker(request: ChargeRequest, events: Queue[RenderEvent]) -> None:
         events.put(RenderFailed(error=type(error).__qualname__, message=str(error)))
 
 
-@dataclass
-class RenderProcess:
+class RenderProcess(OneShotProcess[ChargeRequest, RenderEvent]):
     """One background render: start it, then drain what it posted."""
 
-    request: ChargeRequest
-    _process: BaseProcess | None = field(default=None, repr=False)
-    _events: Queue[RenderEvent] | None = field(default=None, repr=False)
-    # The child always ends by posting its drawing or its failure, after its steps, so an exit
-    # before either was drained means it died unanswered.
-    answered: bool = field(default=False, repr=False)
+    steps: ClassVar[tuple[type, ...]] = (RenderStep,)
 
-    def start(self) -> None:
-        """Spawn the child and begin the render; raise RuntimeError if already started."""
-        if self._process is not None:
-            raise RuntimeError(
-                "This RenderProcess has already been started. Construct another one rather than "
-                "restarting it, which drains its first render's events into the second."
-            )
-        context = multiprocessing.get_context("spawn")
-        self._events = context.Queue()
-        self._process = context.Process(
-            target=_worker,
-            args=(self.request, self._events),
-            name=f"nanopnp-render-{self.request.quantity}-{Path(self.request.run).name}",
-            daemon=True,
-        )
-        self._process.start()
-
-    def drain(self) -> tuple[RenderEvent, ...]:
-        """Return every event posted since the last call, oldest first."""
-        if self._events is None:
-            return ()
-        found: list[RenderEvent] = []
-        while True:
-            try:
-                found.append(self._events.get_nowait())
-            except queue_module.Empty:
-                self.answered = self.answered or any(
-                    isinstance(event, RenderedElements | RenderFailed) for event in found
-                )
-                return tuple(found)
-
-    @property
-    def running(self) -> bool:
-        """Whether the child is alive."""
-        return self._process is not None and self._process.is_alive()
-
-    def terminate(self, timeout: float = 1.0) -> None:
-        """Stop the child and wait for it to go, killing it after ``timeout`` seconds.
-
-        A superseded render must stop before a new one sweeps the shared ``viewer/`` directory.
-        """
-        if self._process is None:
-            return
-        if self._process.is_alive():
-            self._process.terminate()
-        self._process.join(timeout)
-        if self._process.is_alive():
-            self._process.kill()
-            self._process.join(timeout)
-
-    def join(self, timeout: float | None = None) -> None:
-        """Wait for the child to exit."""
-        if self._process is not None:
-            self._process.join(timeout)
+    def _child(self) -> tuple[Callable[[ChargeRequest, Queue[RenderEvent]], None], str]:
+        run = Path(self.request.run).name
+        return _worker, f"nanopnp-render-{self.request.quantity}-{run}"

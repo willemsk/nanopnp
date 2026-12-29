@@ -136,7 +136,6 @@ BUILTIN_RAISES: dict[str, str] = {
     "nanopnp_dev/modularity.py:accepted_relation: ValueError": _MEASUREMENT,
     "nanopnp_dev/modularity.py:_refuse_unplaced: ValueError": _MEASUREMENT,
     "nanopnp_dev/modularity.py:accepted_upward: ValueError": _MEASUREMENT,
-    "nanopnp_dev/modularity.py:function_literals: KeyError": _MEASUREMENT,
     "nanopnp_dev/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
     "nanopnp_dev/modularity.py:accepted_term_modules: ValueError": _MEASUREMENT,
     "io/case/solve.py:_names_are_names: ValueError": "the AfterValidator on the type of "
@@ -160,8 +159,7 @@ BUILTIN_RAISES: dict[str, str] = {
     "no value, so the line after it is unreachable: a programmer's broken invariant",
     "cli/workbench.py:_size: AssertionError": _UNREACHABLE,
     "gui/web/numbers.py:size_text: AssertionError": _UNREACHABLE,
-    "gui/assess.py:start: RuntimeError": _ONE_SHOT,
-    "gui/render.py:start: RuntimeError": _ONE_SHOT,
+    "gui/processes.py:start: RuntimeError": _ONE_SHOT,
     "gui/solver.py:start: RuntimeError": _ONE_SHOT,
     "gui/workbench/selftest.py:_ready_address: RuntimeError": "the self-test's server printed no "
     "ready line in time, a failure of a process the self-test started, which its caller wraps "

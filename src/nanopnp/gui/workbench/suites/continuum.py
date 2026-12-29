@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
-from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED, STAGE_TITLES
+from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import (
     DOMAIN_FIELDS,
@@ -20,7 +20,7 @@ from nanopnp.gui.web.continuum import (
     WALL,
     ContinuumModel,
 )
-from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.fields import FIELDS, value_in
 from nanopnp.gui.web.plane import (
     CENTRE,
     COLOURINGS,
@@ -55,17 +55,19 @@ from nanopnp.gui.workbench.forms import (
     FormTable,
     ServedForm,
     TableRow,
-    ToolEntry,
 )
 from nanopnp.gui.workbench.held import forget_folder, rekey
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
     ITEM_TOPICS,
     Exposing,
+    blocked_note,
     default,
-    every_state,
+    end_build,
+    field_refusal,
     file_changed,
     fork_of,
+    item_states,
     misread_field,
     point_nm,
     problem_words,
@@ -73,8 +75,10 @@ from nanopnp.gui.workbench.suites.served import (
     recorded,
     refused,
     shown_default,
+    start_build,
     states_of,
     to_build,
+    tool_entries,
     typed,
     unloaded,
     write_value,
@@ -85,7 +89,6 @@ from nanopnp.mesh.sizing import SIZES
 from nanopnp.pipeline.checks import options_at
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.core.errors import Refusal
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context, Look
@@ -210,15 +213,7 @@ class ContinuumSide:
 
     def tools(self, context: Context) -> object:
         """Return Continuum's tools in their order, each with its title, case paths and topics."""
-        return [
-            ToolEntry(
-                id=f"{NAME}:{tool.id}",
-                title=tool.title,
-                paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=list(SCENE_TOPICS),
-            ).model_dump(mode="json")
-            for tool in _suite_tools()
-        ]
+        return tool_entries(NAME, _suite_tools(), SCENE_TOPICS)
 
     def pane(self, context: Context, item: str, tool: str) -> object:
         """Return the form of ``tool`` for the continuum model ``item``."""
@@ -233,10 +228,9 @@ class ContinuumSide:
 
         With no item, each continuum model's, by item.
         """
-        if not item:
-            return every_state(context, NAME, lambda each: self.states(context, each))
-        if not item.startswith(f"{NAME}/"):
-            return {}
+        return item_states(context, NAME, item, lambda each: self._states(context, each))
+
+    def _states(self, context: Context, item: str) -> object:
         return states_of(self.model(context, item), NAME, _suite_tools())
 
     def region(self, context: Context, model: str, **view: str) -> object:
@@ -579,20 +573,9 @@ class ContinuumSide:
         verb, _, what = action.partition(":")
         stage = BUILDS.get(tool.id, (None, "", ""))[0]
         if verb == "build" and stage is not None:
-            held = model.build_held()
-            if held is not None:
-                raise InvalidValueError(held)
-            model.build(stage)
-            context.changed(TOPIC)
-            context.changed("frame:queue")
-        elif verb == "cancel":
-            model.cancel()
-            context.changed(TOPIC)
-            context.changed("frame:queue")
-        elif verb == "dismiss":
-            model.dismiss()
-            context.changed(TOPIC)
-            context.changed("frame:problems")
+            start_build(context, model, stage, model.build_held(), TOPIC)
+        elif verb in ("cancel", "dismiss"):
+            end_build(context, model, verb, TOPIC)
         elif verb == "pick" and what:
             self._pick(context, model, tool.id, what)
         elif verb == "band" and what:
@@ -652,7 +635,7 @@ class ContinuumSide:
         elif field in _paths():
             if model.held(field):
                 raise InvalidValueError(_held_reason(model, field))
-            if value is None and _value_of(model.written(), field) is None:
+            if value is None and value_in(model.written(), field) is None:
                 return
             write_value(
                 model.project, "continuum", model.name, field, typed(field, value, context.look)
@@ -762,31 +745,8 @@ class _Form:
                 )
             )
         if self.refusal is not None:
-            notes.append(self.blocked(*self.refusal))
+            notes.append(blocked_note(self.model, self.refusal, self.said, self.context.look))
         return FormSection(notes=notes, actions=self.actions(progress is not None))
-
-    def blocked(self, stage: str, refusal: Refusal) -> FormNote:
-        # A check the workbench words keeps the library's message one click away (RUL-8.07-3).
-        message = plain(refusal.message, self.context.look, refusal.case_paths)
-        worded = self.said
-        if worded is None:
-            title = f"The build of the {STAGE_TITLES.get(stage, stage).lower()} stopped"
-            lines, detail = [message], None
-            field = self.model.refused_path(refusal)
-        else:
-            title, lines, detail, field = worded.title, list(worded.lines), [message], worded.field
-        links = (
-            [] if field not in FIELDS else [Action(id="show", label=label_of(field), field=field)]
-        )
-        return FormNote(
-            id="refusal",
-            tone="error",
-            title=title,
-            lines=lines,
-            detail=detail,
-            actions=[*links, Action(id="dismiss", label="Dismiss")],
-            verdict=True,
-        )
 
     def gate(self) -> FormNote:
         found = self.model.gate() if self.usable else None
@@ -833,7 +793,7 @@ class _Form:
 
     def field(self, path: str, *, label: str | None = None, hint: str | None = None) -> FormField:
         spec = FIELDS[path]
-        own = _value_of(self.body, path)
+        own = value_in(self.body, path)
         shown = own if own is not None else default(path)
         options = [str(option) for option in options_at(path) or ()]
         value: Any
@@ -869,23 +829,11 @@ class _Form:
             help=spec.help or None,
             held=held,
             resets=own is not None,
-            **self.refused_at(path),
+            **field_refusal(path, self.body, self.problem, self.refusal, self.said),
         )
         if self.fork is not None:
             field = self.fork.field(field)
         return field.model_copy(update=misread_field(self.model, path, self.context.look))
-
-    def refused_at(self, path: str) -> dict[str, Any]:
-        """Return the field's refusal and its tone where the file's problem or a build names it."""
-        named = [
-            *(() if self.problem is None else self.problem.case_paths),
-            *(() if self.refusal is None else self.refusal[1].case_paths),
-            *(() if self.said is None or self.said.field is None else (self.said.field,)),
-        ]
-        if path not in named:
-            return {}
-        unset = _value_of(self.body, path) is None and default(path) is None
-        return {"refusal": "Type a value." if unset else "Change this value.", "tone": "blocks"}
 
     def built(self) -> FormSection:
         rows = [
@@ -1155,15 +1103,6 @@ def _option_held(path: str, option: str) -> str | None:
 
 def _symbol(unit: str) -> str:
     return "" if unit == "dimensionless" else unit
-
-
-def _value_of(body: object, path: str) -> object:
-    cursor = body
-    for part in path.split("."):
-        if not isinstance(cursor, dict) or part not in cursor:
-            return None
-        cursor = cursor[part]
-    return cursor
 
 
 def _suite_tools() -> tuple[Tool, ...]:
