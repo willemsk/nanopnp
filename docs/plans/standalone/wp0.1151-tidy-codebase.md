@@ -1,9 +1,11 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: delivered, 29 December 2026.** Written by Opus 5.6 at `xhigh`, for speed, the author's choice against the
-recommended Fable, and built as a stack of eight pull requests (#1153, #1154 and #1156 to #1160, with part 8 above them).
+**Status: being built, parts 1 to 8 of 10 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
+`/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice against the
+recommended Fable, and built as a stack of ten pull requests (#1153, #1154 and #1156 to #1161, with parts 9 and 10 above
+them, which the author added on 29 December 2026: RUL-0.1151-7 to RUL-0.1151-14).
 
-The library's 31 Python files over 1,000 lines are packages of the same name, whose largest part has 956 lines. Files of
+What parts 1 to 8 delivered: the library's 31 Python files over 1,000 lines are packages of the same name, whose largest part has 956 lines. Files of
 earlier releases are refused with the lines to edit. 18 development tools are in `src/nanopnp_dev/`, which is not installed. It
 discharges VER-134, amends VER-47, VER-93, VER-109, VER-112, VER-115 and VER-133, and keeps every stored number: the walks of
 VER-62 and VER-80 passed with a largest drift of 1.8 × 10⁻¹⁵ (item 26).
@@ -16,39 +18,40 @@ Phase 16.
 Evidence: the Outcomes under *Work items* and the reviews of [the plan](../../code_reviews/wp0.1151.md) and of parts
 [1](../../code_reviews/wp0.1151-2.md), [2](../../code_reviews/wp0.1151-3.md), [3](../../code_reviews/wp0.1151-4.md),
 [4](../../code_reviews/wp0.1151-5.md), [5](../../code_reviews/wp0.1151-6.md), [6](../../code_reviews/wp0.1151-7.md) and
-[7](../../code_reviews/wp0.1151-8.md). Open: REV-0.1151-1 to REV-0.1151-7 under `docs/project/review/`.
+[7](../../code_reviews/wp0.1151-8.md). Open under `docs/project/review/`: REV-0.1151-1, -3, -5, -6 and
+-7, which part 10 fixes, and REV-0.1151-2, which the package for the screen items takes.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
-([RUL-0.1151-1 to RUL-0.1151-6](../../../specification/history/wp0.1151-tidy-codebase.md)). `SPECIFICATION.md` governs;
+([RUL-0.1151-1 to RUL-0.1151-14](../../../specification/history/wp0.1151-tidy-codebase.md)). `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
 ## In brief
 
-**What changes.** Your screens and results stay as they are. The library's 31 Python files over 1,000 lines are split. New
-checks stop a change that adds a warning, unused front-end code or an oversized file. The tools that only this repository
-uses are no longer installed. As you decided, cases, models and projects made with version 0.9.0 or earlier no longer
-open, and neither do projects made with 0.10.0-alpha.1. The program refuses each, leaves it unchanged and names the lines to
-edit. That includes your saved model library. Runs solved in them open only in the version that solved them.
+**What changes.** Your results stay as they are. The library's 31 Python files over 1,000 lines are split, and now, as you
+asked, the seven long files of the browser's code. New checks stop a change that adds a warning, unused front-end code or an
+oversized file. Tools that only this repository uses are no longer installed. Cases, models and projects made with version
+0.9.0 or earlier no longer open, and neither do projects made with 0.10.0-alpha.1, your saved model library included. The
+program names the lines to edit. Runs solved in them open only in the version that solved them. The last part fixes the five
+open items you chose. You will see 48.00 pA beside 47.99 pA, a clearer glossary entry, and a model library that cannot be read
+named when you ask for updates.
 
-**Cost.** About 4 sessions, 21 to 31 agent hours and 25 of your touches, in eight linked pull requests. The last package built
-this way took 12.7 agent hours for five. One free development tool is added.
+**Cost.** The first eight parts took about 10 agent hours. The two you added should take 2 to 3 more, since a part has taken
+0.6 to 1.2. One free development tool is added.
 
-**What could go wrong.** A moved line could change a number. Each moved function is compared with its original, and the stored
-reference runs are solved again, so a failed check would show it. The code behind your results moves just
-before validation starts, so that phase builds only after the fifth pull request. A library update may bring a warning that
-stops a change.
+**What could go wrong.** Moved code could behave differently: a wrong button, map or form would show it. A script compares
+every moved piece with its original. Density maps will be read by another library, which could place one wrongly. The new
+reader is checked against the present one on every kind of file that it reads. Phase 12 builds only after the fifth pull
+request.
 
-**Your call.** I told you that no file would stay over the limit. I was wrong: I had counted the library's Python only.
-Seven front-end files, three development tools and 14 test files are over it too. You were away, so the session took the
-cautious option: they stay whole. The check stops the first ten growing. Splitting the seven would add about three agent
-hours; say so if you want it.
+**Your call.** Nothing waits for you. You settled the seven open items on 29 December 2026: five are fixed here, one stays as
+it is, and the times of runs change later, with the other screen items.
 
 ## Scope
 
-*Ruled by the author (RUL-0.1151-1).* Behaviour, results and every stored number stay as they are. Each gain is held by an
-automatic check.
+*Ruled by the author (RUL-0.1151-1, RUL-0.1151-7 to RUL-0.1151-14).* Results and every stored number stay as they are, and
+behaviour too but for part 2's refusals and part 10's fixes. Each gain is held by an automatic check.
 
-**It delivers**, as one stack of eight linked pull requests, from the bottom up:
+**It delivers**, as one stack of ten linked pull requests, from the bottom up:
 
 1. **Checks, and what they find.** New checks fail on a new problem (D4), a size limit stops files growing (D3), and dead
    code goes.
@@ -59,7 +62,10 @@ automatic check.
 5. **The library's charge, geometry, figures and explainers split**: eight modules (D8).
 6. **The workbench's layers.** `gui/web/` imports nothing of `gui/workbench/` (D7), and the scenes' module is split.
 7. **Analysis and Study split**, each with its view-model (D8).
-8. **The other suites, the frame and their view-models split**, then the package's records.
+8. **The other suites, the frame and their view-models split**, then the records of parts 1 to 8.
+9. **The seven long TypeScript files split**, with no change in what the screens do (D11).
+10. **Five open items fixed**: maps read with gemmi, a refused library named by `nanopnp model updates`, the zeros of computed
+    values and the glossary's *Changed setting*, and two repairs of the repository's own tools (D12).
 
 **It leaves out** what *Out of scope* lists with its owner.
 
@@ -67,13 +73,16 @@ automatic check.
 
 1. No Python file under `src/nanopnp/` is over 1,000 lines, and the size test names no exception among them (VER-134 (a)).
 2. A warning that no filter names fails a test run, and unused front-end code fails the front end's build (code and review;
-   the gate and CI run both).
+   the gate and CI run both). No TypeScript file is over 1,000 lines, and the size test's list names the three of
+   `src/nanopnp_dev/` alone (VER-134 (a)).
 3. No code under `src/nanopnp/` converts, moves or looks for a file of an earlier release (VER-47, VER-109; code and review).
 4. No installed module serves only this repository's own tests, scripts or documentation, the explainers' two packages and
    `explainer_index.py` apart, which wait for Phase 16 (VER-134 (c); code and review).
 5. No module of `gui/web/` imports `gui/workbench/` (VER-134 (b)).
-6. The recorded answers of the component tests are unchanged by parts 3 to 8, the stored walks of VER-62 and VER-80 pass with no
+6. The recorded answers of the component tests are unchanged by parts 3 to 9, the stored walks of VER-62 and VER-80 pass with no
    number recorded again, and each moved definition is its original but for the differences its pull request lists (D2).
+7. A CCP4 or MRC map reads with gemmi as it read before, on every origin and axis layout (VER-49), and REV-0.1151-1, -3, -5,
+   -6 and -7 are closed.
 
 **Why it is neither a chore nor a phase's work.** It held decisions for the author and takes several sessions, so it is more
 than a chore. No phase needs it, and it changes no phase's scope and no completion criterion, only when the builds of Phases
@@ -89,7 +98,7 @@ than a chore. No phase needs it, and it changes no phase's scope and no completi
 | Phase 15, the agent interface | `api/project/`, the workbench's plugins | Its build starts after part 6. |
 | Phase 16, figures and explainers | `validation/explainer*`, `plot/data`, the views | After this package. It takes the explainers' code up (D6). |
 | Phase 17, the conversions of v1.0 | None: they start from v1.0's own formats (IF-01; RUL-p1150-17) | None. |
-| The screen items (RUL-p1150-18) | `gui/workbench/suites/`, `web/src/frame/` | After this package. If the author starts it first, it merges first, and parts 6 to 8 begin after it. |
+| The screen items (RUL-p1150-18) | `gui/workbench/suites/`, `web/src/frame/` | After this package. It also writes a run's time in one form on both screens (RUL-0.1151-10). |
 | The development records (RUL-p1150-19; REV-p1132-1) | `justfile`, `pyproject.toml`'s source-archive lists, `docs/scripts/` | Either order, and the later one rebases. This package moves Python tools and no record. |
 | The trial of Dockview (RUL-p1150-22) | `web/src/platform/`, in part 1 alone | After part 1. |
 
@@ -108,14 +117,16 @@ with its entry in Appendix A, and adds the package to §8.1's NOTE on the order 
 |---|---|---|
 | D1. Scope and how far the split goes | The *Scope* above: all 31 Python modules over the limit are split, 15 of the workbench and 16 of the library | The author's answer, against the recommendation, which held the library's 16 at their size; ruled by the author (RUL-0.1151-1) |
 | D2. No visible change | A split changes no statement but imports, `self` references, the methods that hand a call on (D8) and a merged duplicate, and a log line names the module it named before (*How each split is made*, step 7). `.claude/scripts/same_tree.py` gains `--moved`, which compares each moved definition, and every other statement of the module, with its original and lists every difference, and the pull request gives that list | VER-122 (c) compares an answer's outline and not its values, so the recorded answers alone would miss a changed number. The script already compares syntax trees; decided by the plan |
-| D3. The size limit | 1,000 lines a file, for the `.py` files of `src/nanopnp/` and `src/nanopnp_dev/` and the `.ts` and `.tsx` files of `web/src/` and `web/plugins/`. A test names each file over it with its count: the file may shrink, which its count follows, and may not grow, and one now within the limit leaves the list. A file that moves is listed at its new path with the count that the move leaves. Each split shortens the list, and part 8 leaves ten files on it: the seven TypeScript files and `modularity.py`, `apbs.py` and `errors.py` of `src/nanopnp_dev/`. The tests' files are outside the limit | 1,000 is pylint's default (`max-module-lines`), the practice the author asked for; ruled by the author (RUL-0.1151-2, RUL-0.1151-6) |
+| D3. The size limit | 1,000 lines a file, for the `.py` files of `src/nanopnp/` and `src/nanopnp_dev/` and the `.ts` and `.tsx` files of `web/src/` and `web/plugins/`. A test names each file over it with its count: the file may shrink, which its count follows, and may not grow, and one now within the limit leaves the list. A file that moves is listed at its new path with the count that the move leaves. Each split shortens the list. Part 8 leaves ten files on it, and part 9 three: `modularity.py`, `apbs.py` and `errors.py` of `src/nanopnp_dev/`. The tests' files are outside the limit | 1,000 is pylint's default (`max-module-lines`), the practice the author asked for; ruled by the author (RUL-0.1151-2, RUL-0.1151-6) |
 | D4. The checks that join | A warning that no filter names fails a test; `knip`, a development dependency, fails on unused front-end code; ruff gains `C4`, `DTZ`, `FLY`, `FURB`, `G`, `LOG`, `PERF`, `PGH`, `PIE`, `PLE`, `PLW`, `PTH`, `RSE` and `SLOT`; mypy gains `redundant-expr`, `truthy-bool`, `ignore-without-code` and `deprecated`; and D3's limit | "Stop on new problems". Left out, because they report noise here: `TRY`, `TC`, `FBT`, `ARG`, `SLF`, `PT018`, `S`, `ERA`, `PLC0415` (VER-72 holds it) and mypy's `possibly-undefined`; ruled by the author (RUL-0.1151-2) |
 | D5. Old formats | Remove what converts, moves or looks for a file of an earlier release. The project file loses its `comparisons` key and becomes `nanopnp/project/v0.10`. A case, a physics model or a project under an earlier identifier is refused with the lines to change (*The refusals*), as `nanopnp/case/v0.5` is today, and no byte of it changes. The user's own library is such a project, and is refused in the same words, not converted. A run solved under an earlier identifier is refused for the case it records, and no longer stands for its study. A last project that the workbench would reopen at its start, and that is refused, is said in the log, and the workbench starts with none. Tracked files under an old identifier, the shipped models' project file among them, are rewritten to the present one | "No", to whether such files must still open. A removed key moves an identifier (§5.3.1's NOTE on the case schema). The identifier `v0.9` was also written by builds after 0.9.0, so no one release opens every such file, and the refusal says what to edit; ruled by the author (RUL-0.1151-5), the refusals' words and the library's decided by the session (the ruling record's NOTE) |
 | D6. The development tools | 17 modules of `validation/` and `cli/reference.py`, 10,320 lines, move to `src/nanopnp_dev/`, which no wheel or source distribution carries; the explainers' three stay until Phase 16. The checks of a source file read the new folder too: the size limit, the import guard, the error base, the NaN gates, the run record's guard and the search for import cycles. The layering record and the backend's list describe the installed library alone | No installed command, public name or screen reaches them, but for `dx_text`, which stays. A move must not take 10,320 lines out of the checks they pass today, while a folder that nothing installed may import (VER-134 (c)) needs no place in the layer order; ruled by the author (RUL-0.1151-3), the checks decided by the plan |
 | D7. The workbench's layers | `server.py`, `background.py`, `selftest.py` and `states.py` move to `gui/workbench/`; `forms.py` and `jobs.py` move to `gui/web/`, and `Look` to `gui/web/look.py`, while `gui/workbench/{forms,interface}.py` still export every name that a plugin imports; `to_field` and `to_study` move to `gui/web/blocked.py`. `gui/web/` keeps its name | §5.1's row already puts the server in `gui/workbench/`. A rename would touch 172 files for no gain; decided by the plan |
 | D8. How a module is split | It becomes a package of the same name, and every name that another module, test, guide or registry imports stays importable from it. A class over the limit keeps its name, its state and each method that other code calls, and hands its work to parts, each a class given one shared reader. No mixins | No importer, `PUBLIC` entry, registry string or installed plugin changes, and two lanes can move files side by side. Composition keeps each part testable alone, where a mixin would leave one class of 94 methods in more files; decided by the plan |
-| D9. Delivery | A stack: part 1 (items 1 to 7: the checks and the dead code), part 2 (items 8 to 11: the old formats), part 3 (items 12 to 14: the development tools), part 4 (items 15 to 20: the library's formats, pipeline and project), part 5 (items 45 and 21 to 27: its charge, geometry, figures and explainers), part 6 (items 28 to 31: the workbench's layers), part 7 (items 32 to 37: Analysis and Study), part 8 (items 38 to 44: the other screens and the records), bottom to top | Each part passes the gate alone and is reviewed alone. The library comes before the workbench, so that Phase 12 can start building sooner; ruled by the author (RUL-p986-1, RUL-0.1151-4) |
-| D10. Lanes | Serial in parts 1 to 3 and 6. Lanes A and B in part 4 (items 15 and 16; 17 and 18), part 5 (21 and 22; 23 and 24), part 7 (32 and 33; 34 and 35) and part 8 (38 and 39; 40 and 41), each joined A then B | Each split saves 33 to 41% of its part, 80 to 200 minutes (*The lanes*). Parts 1 to 3 and 6 fail *Disjoint files*: their items edit the same files; ruled by the author (RUL-p722-1) and decided by the plan |
+| D9. Delivery | A stack: part 1 (items 1 to 7: the checks and the dead code), part 2 (items 8 to 11: the old formats), part 3 (items 12 to 14: the development tools), part 4 (items 15 to 20: the library's formats, pipeline and project), part 5 (items 45 and 21 to 27: its charge, geometry, figures and explainers), part 6 (items 28 to 31: the workbench's layers), part 7 (items 32 to 37: Analysis and Study), part 8 (items 38 to 44: the other screens and the records), part 9 (items 46 to 52: the front end's seven long files), part 10 (items 53 to 58: the open items), bottom to top | Each part passes the gate alone and is reviewed alone. The library comes before the workbench, so that Phase 12 can start building sooner. Part 9 comes before part 10, which changes what a screen shows, so that part 9 is held to the answers recorded before it; ruled by the author (RUL-p986-1, RUL-0.1151-4; parts 9 and 10 RUL-0.1151-7, RUL-0.1151-9 and RUL-0.1151-11 to RUL-0.1151-14), the order decided by the session |
+| D10. Lanes | Serial in parts 1 to 3, 6 and 10. Lanes A and B in part 4 (items 15 and 16; 17 and 18), part 5 (21 and 22; 23 and 24), part 7 (32 and 33; 34 and 35), part 8 (38 and 39; 40 and 41) and part 9 (47 and 48; 49 and 50), each joined A then B | By the plan's estimates each split saves 30 to 41% of its part, 80 to 200 minutes (*The lanes*). Parts 1 to 3 and 6 fail *Disjoint files*: their items edit the same files. Part 10 is five small fixes, a part of a kind that took 0.6 to 0.7 agent hours, so lanes cannot save 30 minutes; ruled by the author (RUL-p722-1), decided by the plan, and for parts 9 and 10 by the session |
+| D11. How a TypeScript module is split | Its parts are files beside it, and the file keeps its path and what gives it its name: `mount`, `Furniture`, `FormView` and `registerHostCommands`. Every importer names the part that now holds the name, and no file re-exports one. The map's `mount`, one function of 1,777 lines, hands its variables to a class `MapState` and its functions to parts that take that class. `.claude/scripts/same_tree.mjs`, beside the script for Python, compares each moved declaration with its original | The compiler resolves every import and `just web` fails on a missed one, so the reasons that a Python package exports its old names (D8) do not hold here: no string, patch or plugin names these files, but for `map/view` and its like in `plugins/views/index.ts`, which keep their address. `same_tree.py` reads Python alone. Decided by the session within the author's "with no change in what the screens do" (RUL-0.1151-7) |
+| D12. The open items | Maps are read with gemmi and still written through GridDataFormats, with no bound on NumPy. `nanopnp model updates` names a refused library as `nanopnp model list` does. A computed or recorded value keeps its trailing zeros, and a value that the user typed stays as typed. The glossary's *Switch* becomes *Changed setting*. `kit.cjs` loses its three unused phases. The test of a worker's early end waits for the end it is about. A renamed model and an embedded input still write into a refused file | Ruled by the author: RUL-0.1151-8, RUL-0.1151-9 and RUL-0.1151-11 to RUL-0.1151-14 |
 
 ### Grounding
 
@@ -305,6 +316,43 @@ Read and measured at `2bc7764`, and again for the wider scope at `66ac68d`, whic
   `errors.py`, `tests/gui/gui_server.py`, `tools/qa-agent/qa.py`, `.claude/scripts/gui/render_workbench.py`, `CONTRIBUTING.md` and
   seven rows of §7.2. `server.py`'s two paths from its own place stay right, `gui/workbench/` being as deep as `gui/web/`.
 
+**D11 (the TypeScript files, read at `1e37677`)**
+
+- `web/` installs TypeScript 7.0.2, whose package holds no `ts.createSourceFile`. Its interface to programs is
+  `typescript/unstable/sync`, which starts the compiler and gives syntax trees and resolved names. "Unstable" is its own word:
+  an update of TypeScript may ask for a change of the script.
+- Six of the seven files are split by moving whole declarations. `mount` stays whole in `table/view.ts` (813 lines),
+  `molecule/view.ts` (907) and `plot/view.ts` (535), and so does the class `Furniture` (755).
+- `map/view.ts` cannot be: its `mount` sets 36 variables of its own, which its 61 functions share. The compiler's names
+  give the parts of *The TypeScript parts* one direction, but for `reread`, which reads the source that `mount` makes last.
+- With `target` ES2022, a class field with a value is set before the constructor's parameters are. A field that needs a
+  parameter is declared with its type and given its value in the constructor, which the script reads as one declaration.
+- A variable of `mount` moved to a file's top level would be shared by every open map. The script names such a move.
+- `commands.ts` sets `aimed`, `opening` and `layingOut` again after their declaration, or fills them. No other module can set
+  an imported variable, so each stays in the part with every function that sets it.
+- No test reads one of the seven files as text. `web/tests/frame/robust.test.ts` imports `FieldRow` from `Form`.
+
+**D12 (the open items, read at `1e37677`)**
+
+- Only reading warns: mrcfile sets an array's `dtype` as it parses a header, and not as it writes. Maps are read at
+  `density/map.py:_read_interchange` and `density/grid.py:_read_griddata`, both through gridData, which also reads OpenDX.
+- gridData's origin is the header's ORIGIN words plus NSTART times the voxel size. NSTART stands in the file's order (column,
+  row, section), and `mapc`, `mapr` and `maps` say which axis each is. gridData returns `[x, y, z]` whatever the file's order,
+  and `gemmi.read_ccp4_map` the file's order until it is reordered. gridData refuses a map that is no volume and a cell that is
+  not orthorhombic, which the new reader must still do.
+- **gemmi 0.7.5 misreads some big-endian files.** Tried on 48 headers for each data mode (six axis orders, with and without
+  NSTART and ORIGIN, both byte orders), it gave gridData's values, origin and spacing for every little-endian file of modes 0,
+  1, 2, 6 and 12, and for big-endian files of mode 2. For big-endian files of modes 0, 1, 6 and 12 its values are wrong, with no
+  error. It refuses mode 4, complex numbers, whose imaginary part the present reader drops.
+- `tests/` read maps through gridData as a second opinion, in `test_density.py`, `test_library_behaviour.py` and
+  `test_examples_06_pdb_to_mesh.py`.
+- `api/project/library.py:_listed` passes over any refusal of a model's source, so `cli/models.py:_model_updates` cannot say it.
+  `_model_list` names a refused library under `refused`.
+- `gui/web/numbers.py:shown` words every number. `gui/web/look.py:Look.text` (52 calls) hands it computed and recorded values, and
+  `Look.words` (4 calls) any value, a case's among them. `_figures` and `_power` both drop the zeros.
+- A glossary term's id is its name's slug, and `suites/physics/form.py` and `suites/analysis/forms.py` name the id `switch`.
+- `kit.cjs` is 1,620 lines long. `render_workbench.py --kit` runs its phase `frame` alone.
+
 ### Implementation details
 
 **The checks' settings (items 1 and 3).** The filters were run as written, and so was `web/knip.json`:
@@ -449,6 +497,38 @@ The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** eac
 | `FrameSide` | **views** the Pydantic models and functions before the class; **shown** `_once, _problems, _refused, _listed, project, tree, marks, route, problems, changes, queue, log, listed_settings, chosen_theme, store, saved_workspace, glossary, folders, history`; **items** `new_study, first_study, clone_study, delete_study, fork_for_study, _study_new, _study_made, open_item, new_model, clone_model, rename_model, delete_model, _move_plugin_held, _model_changed`; **projects** `open_project, new_project, _created, import_case, open_library, switched, export, clean_store, clear_deleted`; **settings** the rest; **side** the class itself, with `register` |
 | `ProjectModels`, a public class that keeps every public method with its docstring | **records** the classes before it; **helpers** the functions after it; **read** `_naming, _namings, _users, _held, _reaching, molecular_for, _layers_over, _build_case, _shown_continuum`; **writing** `set_value, set_values, _edited, _put_default, _cover, _checked_write, _check_forks, _check_file, _staged, _linked_to, name_structure, set_exposed, fork, fork_for_study, save_variant, derive, _copy, send_back, _remove`; **users** `used_by, studies_of, studies_by_model, _layers_with, impact, impacts, unused, tidy, delete, built_on, rename`; **cases** the rest; **models** the class itself |
 
+**How each TypeScript split is made (items 47 to 50).**
+
+1. A declaration moves with its comments, and its text does not change, but for `export` before it. A file's opening comment
+   is shared out: each part opens with the lines that are about it.
+2. A part imports from the parts before it in *The TypeScript parts* and never from the file it came from. An importer
+   elsewhere, a test among them, names the part that holds the name.
+3. In the map, `MapState` holds the variables of `mount` and the functions that the table gives it, each an arrow function in a
+   field, because a method would lose `this` where it is handed on. A variable that `mount` declares with `const` is `readonly`.
+   Every other part is a function `f(on: MapState, …)` with the body it had, `on.` before each name of the state. No part copies
+   a variable of the state into one of its own, which would go stale, and none declares a variable outside its functions.
+4. `node .claude/scripts/same_tree.mjs <base> <old file>=<each file that now holds a part>` runs before the commit, with
+   `--cut mount` for the map. Give one `<old>=<new>,…` for each file that the comparison reaches: once items 47 and 48 are both
+   built, the map's two together. The commit's body names each finding with its reason. For a file that is not cut open, it
+   finds nothing.
+5. `uv run just web` passes, which runs Biome, Knip and the type check, and `git status web/tests/answers` is empty.
+
+**The TypeScript parts,** lowest first, as *The parts*; the old file comes last and holds the rest. The sizes are of the
+declarations alone.
+
+| File | Parts |
+|---|---|
+| `web/plugins/views/map/furniture.ts` | **layout** `Chosen..leaderTo` (380); **paint** `LINE_EM..paintTexts` (205); **furniture** the class (755) |
+| `web/plugins/views/map/view.ts` | **words** `MOST_REFITS..MapSource` (265); **state** `MapState`, with the variables of `mount`, `remeasure..gestured`, `command, setTool, movesMarks, selectedCount, markTools, places, write, cameraMoved, panBy, panShare, zoomAbout` (310); **finding** `isPicked..announce` but `listenMarks` and `readMarks`, `nearestProbe, hitAt, edgeAt, hasLayer` (180); **acts** `pickTo, pressTool, pasteClipboard, link, savePicture, measure, clearMarks, readValue, bringIn, act` (385); **tools** `holdTools, refreshStrip` (120); **reading** `listenMarks, readMarks` (70); **pointer** `onDouble, stopGestures, reshape, reshaped` (290); **properties** `setShown, reread, properties, over, dropRanges` (185); **view** `mount` (200) |
+| `web/plugins/views/table/view.ts` | **look** `RING_PX, WIDTHS, RULES, tables` (170); **sheet** the other declarations (325); **view** `mount` |
+| `web/plugins/views/molecule/view.ts` | **molstar** `Vec3..POSTPROCESSING` (115); **camera** `TURN_RAD..MOVE_MS, FRONT_A, FRONT_GRID, cameraKey, vec..cameraOf` (55); **canvas** `RULES, canvasesSeen, blobOf, once..heard` (85); **view** `mount`, which leaves about 90 lines for its imports and comments |
+| `web/plugins/views/plot/view.ts` | **axes** `MARGIN..suffix` (195); **figure** `Drawn..shown` (340); **view** `CHART_KEYS, PICK_KEYS, plots, mount` |
+| `web/src/frame/Form.tsx` | **FormAction** `refusalOf, IconButton, CopyButton, COPIED_MS, runAction, Actions` (155); **FormControl** `FileControl, shownNumber..TypedControl` (630); **Form** the rest (405) |
+| `web/src/frame/commands.ts` | **selecting** `useSuites..shownAgain, hasProject, frame` (310); **layouts** `layingOut..layOutDefault` (105); **commands** the rest (615) |
+
+Where a part would pass the limit or need a name of a later one, the lane moves the declaration to a part that fits, and its
+commit names it.
+
 **The lanes.** Estimates in minutes; *serial* is the part's items one after another, with its closing item.
 
 | Part | Lane | Items | Files it writes, beside its packages | Tests it runs | Minutes |
@@ -461,6 +541,8 @@ The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** eac
 | 7 | B | 34, 35 | `src/nanopnp_dev/errors.py`, `test_gui_study_side.py`, `test_gui_follow.py` | those of items 34 and 35 | 160 |
 | 8 | A | 38, 39 | `test_gui_{molecular,meso,continuum}_side.py`, `test_meso_charge.py` | those of items 38 and 39 | 255 |
 | 8 | B | 40, 41 | `test_gui_{physics,library,frame}_side.py` | those of items 40 and 41 | 215 |
+| 9 | A | 47, 48 | every file of `web/plugins/views/map/` | those of items 47 and 48 | 105 |
+| 9 | B | 49, 50 | the files of `web/plugins/views/{table,molecule,plot}/`; those of `web/src/frame/` and `web/src/main.tsx` that import `Form` or `commands`; `web/tests/frame/robust.test.ts` | those of items 49 and 50 | 145 |
 
 | Part | Serial | With lanes (start 5, join 10) | Saved |
 |---|---|---|---|
@@ -468,11 +550,19 @@ The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** eac
 | 5 | 240 | 160 | 80 (33%) |
 | 7 | 310 | 185 | 125 (40%) |
 | 8 | 530 | 330 | 200 (38%) |
+| 9 | 305 | 215 | 90 (30%) |
 
 A lane reads modules that the other splits, and each keeps the address and names it is read by (D8), so neither lane needs the
 other's commits. Each lane's Tier 1 and 2 tests, run together at `66ac68d`, took 28 to 66 s, and `test_gui_answers.py` 33 s more; in parts 7
 and 8 a lane runs `uv run just web` once first, without which that file skips. The size test's list,
 `docs/project/modularity-layering.yaml`, the specification and the knowledge notes belong to the join. Parts 1, 2, 3 and 6 are estimated at 205, 175, 130 and 195 minutes.
+
+Part 9 is estimated at part 7's rate, 24 to 31 minutes for each 1,000 lines, with 45 minutes for item 46. Measured, the lanes
+of parts 7 and 8 took 14 to 19 minutes each against the 140 to 255 estimated, so the estimates serve to compare a serial build
+with lanes and are no forecast: measured so, part 9's lanes save nearer 10 minutes than 90, less than RUL-p722-2 asks for. The
+main session set the lanes. The forecast in *In brief* comes from the log of measures (`usage.py --summary`) after each part's
+land: 4.0 agent hours after part 1 with the plan, then 4.6, 5.2, 6.2, 7.4, 8.1, 9.2 and 10.1 after part 8. So a part took 0.6
+to 1.2, before what its review adds later. Parts 9 and 10 together are taken as 2 to 3.
 
 ### Work items
 
@@ -675,11 +765,30 @@ Part 8, the other screens and the records:
   > are no longer installed, and `adopt-runs`, which has to run in 0.9.0 if it is still needed. `.claude/rules/python.md` gains the
   > steps of a split, because they outlive this plan.
 
+Part 9, the front end's long files:
+
+- [ ] 46. `.claude/scripts/same_tree.mjs`, which compares each declaration of a split TypeScript module with its original by the compiler that `web/` installs, and with `--cut` each statement of one long function (D11); §8.4.5's list of scripts. Done when it finds nothing on the seven files as they stand, and names each deliberate change made in a small module cut up by hand: a number changed, a line dropped, a statement gone, a declaration held twice, a name taken from another module, a stale copy of a variable, two statements in another order, a function made a method, and a variable made common to every call. **Executor:** main
+- [ ] 47. `web/plugins/views/map/furniture.ts` split into **layout**, **paint** and itself (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web` and `uv run just web-test tests/views/map.test.ts tests/views/linked.test.ts` pass. **Executor:** np-builder, lane A
+- [ ] 48. `web/plugins/views/map/view.ts` split, `mount` cut open over `MapState` (D11). Done when `same_tree.mjs --cut mount` finds nothing missing, held twice, moved or out of order that the commit does not explain; `uv run just web` and `uv run just web-test tests/views/map.test.ts tests/views/linked.test.ts tests/suites/continuum.test.ts tests/suites/physics.test.ts` pass; and so does `tests/gui/views/test_gui_views_map.py` with `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** np-builder, lane A
+- [ ] 49. `web/plugins/views/{table,molecule,plot}/view.ts` split (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web`, `uv run just web-test tests/views/table.test.ts tests/views/molecule.test.ts tests/views/plot.test.ts` and `tests/gui/views/test_gui_views_others.py`, with `NANOPNP_REQUIRE_BROWSER=1`, pass. **Executor:** np-builder, lane B
+- [ ] 50. `web/src/frame/Form.tsx` and `web/src/frame/commands.ts` split, and their importers naming the parts (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web` and `uv run just web-test tests/frame/form.test.ts tests/frame/robust.test.ts tests/frame/tools.test.ts tests/frame/layout.test.ts tests/frame/undo.test.ts tests/frame/route.test.ts` pass. **Executor:** np-builder, lane B
+- [ ] 51. Join lanes A and B (D10), with the size test's list seven files shorter and an assertion that it names no file outside `src/nanopnp_dev/`; VER-134 (a); the knowledge notes that name a split file (`a-click-while-mol-star-reads-its-pick-buffer.md`, `a-box-that-filters-its-choices-in-react-aria.md`), a dated record left as it is. Done when both lanes' commits are on the branch; `same_tree.mjs` gives the lanes' findings again on the joined tree; `tests/tier1/architecture/test_file_sizes.py`, `uv run just web`, all of `uv run just web-test` and `uv run just docs` pass; `git diff <base> -- web/tests/answers` is empty; and `tests/gui/views/`, `tests/gui/suites/` and `tests/gui/frame/test_gui_{frame,frame_undo,frame_robust,plugins,tree,first_study}.py` pass with `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
+- [ ] 52. Close part 9 (D9); done when it lands and its pull request is open. **Executor:** main
+
+Part 10, the open items:
+
+- [ ] 53. CCP4 and MRC maps read with gemmi in one function that `density/map.py:_read_interchange` and `density/grid.py:_read_griddata` both call, OpenDX still through gridData (D12). It returns `[x, y, z]` values, the origin (ORIGIN plus NSTART times the voxel size) and the spacing as gridData gives them, and refuses in words what gridData refused. A big-endian file of mode 0, 1, 6 or 12 has its values read from its data block with NumPy, because gemmi misreads them. A file that opens today and would not then, such as one of complex numbers, or one compressed under a plain suffix, is refused in words and listed in the pull request. The filter for mrcfile's warning leaves `pyproject.toml`, and each test that reads a map through gridData on purpose carries it as a mark, so that a read of nanopnp's own through mrcfile fails its test. VER-29 and VER-49; IF-05's NOTE and §2.6's rows on gemmi and GridDataFormats; the density note of `knowledge/07-software-stack/`, with gemmi's misreading; REV-0.1151-1 fixed. Done when a test in `tests/tier1/density/test_density.py` compares the two readers over ORIGIN alone, NSTART alone and both, the six axis orders, both byte orders and every data mode that gridData reads, on a map with three different sizes and spacings, and `tests/tier1/density/`, `tests/tier1/charge/test_{charge_fields,library_behaviour}.py` and `tests/tier2/examples/test_examples_06_pdb_to_mesh.py` pass. **Executor:** main
+- [ ] 54. `.claude/scripts/gui/kit.cjs` without its phases `base`, `full` and `failcheck`, what they alone use, and what the script's header, its usage line and `.claude/skills/np-gui/render.md` say of them; REV-0.1151-3 fixed (D12). Done when `render_workbench.py --kit` gives the same marks before and after on `frame.states.json` and on `gallery/views.states.json`, whose measures use code that the phases share. **Executor:** general-purpose on Sonnet at high
+- [ ] 55. `nanopnp model updates` names a refused library: in the text, and under `refused` with `--json`, and "no update is offered" only where every library was read; the same for a single source that is refused, if the code shows that it is passed over too. §5.3.5, `docs/guide/workbench/library.md` where it describes the command, and REV-0.1151-5 fixed (D12). Done when a case in `tests/tier1/cli/test_cli.py` with a user's library under `nanopnp/project/v0.9` passes, and `tests/tier1/api/test_project_library.py`. **Executor:** main
+- [ ] 56. `tests/tier1/architecture/test_worker_ended.py`: `test_waits` waits for a file that `ENDS_AT_A_STEAL` writes before it ends the worker, and does not end by itself after that; both assertions stay; REV-0.1151-6 fixed (D12). Done when the file passes 20 times running, five of them beside a load on every processor. **Executor:** main
+- [ ] 57. `gui/web/numbers.py` keeps the trailing zeros of a computed or recorded value, in both styles, and a value that the user typed stays as typed: each call of `Look.text` and `Look.words` is read for which it hands on. The glossary's *Switch* becomes *Changed setting*, in its place in the order, with the two forms that name its id. `docs/design/workbench.md` and the guide where they show such a number, the recorded answers recorded again, and REV-0.1151-7 fixed (D12). Done when a test in `tests/tier1/gui/` shows 48.00 pA beside 47.99 pA and a typed 0.15 M as 0.15 M; every changed line of `web/tests/answers/` differs in the zeros of a number or in the entry's name alone; and `tests/tier1/gui/`, `uv run just web-test` and the browser files that read such a number pass. **Executor:** main
+- [ ] 58. The records: `changelog.d/wp0.1151.md` on what a user sees of items 53, 55 and 57, on the front end's files and in its first lines on RUL-0.1151-7 to RUL-0.1151-14; `.claude/rules/python.md` or its like on splitting a TypeScript module; the holds lines of the new rulings; and this plan's status and summary. Done when `uv run just docs` and the land's push gate pass. **Executor:** main
+
 ### Verification
 
 | Tests | Tier | Identifiers | Oracle and tolerance |
 |---|---|---|---|
-| `tests/tier1/architecture/test_file_sizes.py`, new | 1 | VER-134 (a); RUL-0.1151-1, RUL-0.1151-2 | Each file's lines against 1,000 or its listed count, exactly. Over a copy in `tmp_path`: a listed file grown, shrunk, back within the limit or gone, and an unlisted one over it, each fail naming the file. From item 42 on, the list holds no path under `src/nanopnp/` |
+| `tests/tier1/architecture/test_file_sizes.py`, new | 1 | VER-134 (a); RUL-0.1151-1, RUL-0.1151-2 | Each file's lines against 1,000 or its listed count, exactly. Over a copy in `tmp_path`: a listed file grown, shrunk, back within the limit or gone, and an unlisted one over it, each fail naming the file. From item 42 on, the list holds no path under `src/nanopnp/`, and from item 51 on none outside `src/nanopnp_dev/` |
 | `tests/tier1/architecture/test_layering.py` | 1 | VER-134 (b), (c); VER-61 | `modularity.py:import_edges` of the tree, which reads each file's syntax. A module's source with an import of `gui/workbench/` of each of the three kinds added is found. For (c), a walk of each file's syntax tree, because `import_edges` keeps to `nanopnp`'s own modules: an import and a string naming `nanopnp_dev`, added to a source, are each found. `pyproject.toml`, read as TOML, lists `src/nanopnp` alone for the wheel and excludes `src/nanopnp_dev` from the source archive. The search for cycles reads both folders, and finds one written between two sources of `nanopnp_dev` |
 | `tests/tier1/validation/test_source_conventions.py`, `test_error_base.py`, `test_nan_gates.py` | 1 | VER-70, VER-72, VER-88 | Their present rules, over both folders. For each, a violation written into a source under `nanopnp_dev/` is found and named at `src/nanopnp_dev/`; a row of `BUILTIN_RAISES` or `RECORD_USE_EXEMPT` that names no code fails, as today |
 | `tests/tier1/mesh/test_case_schema.py`, `tests/tier1/post/test_names.py`, `tests/tier1/physics/test_migration_term.py` | 1 | VER-47, VER-93 (e), VER-133 (d); IF-03 | A case and a physics model under each earlier identifier are refused before any structural check, naming that identifier, the present one and what to change; the 14 rewritten cases keep their hashes, compared at the commit that rewrites them. A physics model that holds an origin has both lists named |
@@ -688,31 +797,33 @@ Part 8, the other screens and the records:
 | `tests/tier1/api/test_project_results.py` | 1 | VER-112 (a), (b) | A `comparisons/` folder beside a `v0.10` project is neither read nor changed. A results file's entry `shown` that is no run is still renamed, with its groups |
 | `tests/tier1/gui/test_gui_follow.py` | 1 | VER-115 (d) | A read that writes the tree's defaults and a run's fields file, with no comparison file, is named by no catch-up |
 | `tests/tier1/cli/test_cli.py` | 1 | FR-32; IF-02 | With a last project under `v0.9` recorded, the workbench's launch is given no project and the log holds the refusal; the same folder named on the command line is refused |
-| `tests/tier1/gui/test_gui_answers.py` | 1 | VER-122 | The recorded answers, which parts 3 to 8 do not record again, against a live server's |
+| `tests/tier1/gui/test_gui_answers.py` | 1 | VER-122 | The recorded answers, which parts 3 to 9 do not record again, against a live server's |
 | Each split module's own tests, as its item names them | 1, 2 | D2; QR-13 | Their present oracles and tolerances, none of them edited: a test changes an import, a patch's address or the object a method is called on, and no expected value |
 | `tests/tier1/validation/test_explainers.py` | 1 | VER-132 | A changed part of `explainer_export/` changes the solver's digest, over the small tree the file already builds |
 | `tests/tier1/gui/test_gui_history.py`, `test_gui_follow.py` through `tests/gui/gui_named.py` | 1 | VER-126 | A part that holds a dictionary or set fails the walk, shown on a side given one |
 | `tests/tier2/solve/test_guard_numbers.py`, `tests/tier2/examples/` with `--nightly`, item 26 | 2 | VER-62, VER-80; VER-46 | The recorded numbers, each within 10⁻⁸ relative on a recorded mesh, or that walk's own tolerance. None is recorded again |
+| `web/tests/`, `tests/gui/` as items 47 to 51 name them | components, browser | D11; VER-103, VER-122 | Their present assertions, none of them edited but for an import's path |
+| `tests/tier1/density/test_density.py` | 1 | VER-49, VER-29; IF-05; RUL-0.1151-13 | gemmi's reading against gridData's on the same file: the values exactly, the origin and the spacing within float32's rounding of the header. The files are written with their header words set by hand, so that neither reader made them, and one node of known position is asserted as a third route |
+| `tests/tier1/cli/test_cli.py`; `tests/tier1/gui/` for numbers and the glossary | 1 | RUL-0.1151-9, RUL-0.1151-14; IF-02 | The refused library's name and reason in the text and under `refused`; the words of a computed and of a typed value |
 | `uv run just web`; every test run | the gate, CI | D4 | `knip` and `filterwarnings` themselves: exit status |
 
-`same_tree.py --moved` is no test: it is run once for each split, and the review reads its output (D2).
+`same_tree.py --moved` and `same_tree.mjs` are no tests: each is run once for each split, and the review reads its output (D2, D11).
 
 ### Out of scope
 
 | Deferred | Owner |
 |---|---|
-| The seven TypeScript files over the limit, which the list holds at their size | The author, who may add a part (*Your call*): about three agent hours, sharing no file with parts 2 to 8 |
 | `modularity.py`, `apbs.py` and `errors.py` of `src/nanopnp_dev/`, which the list holds at their size | Not planned: they are not installed, and the list stops them growing |
 | The 14 test files over the limit, and any limit on tests | Not planned: RUL-0.1151-1 and RUL-0.1151-2 are about the library and the front end |
 | The explainers' three modules leaving the installed library | Phase 16 (RUL-0.1151-3) |
-| mrcfile's deprecated setting, and a bound on NumPy | REV-0.1151-1, to the next update of a dependency |
-| One zone for the times that Study and Analysis show | REV-0.1151-2, to the package for the screen items (RUL-p1150-18) |
-| Trailing zeros of a shown number, and the glossary's *Switch*, which item 43 found left of REV-267 | REV-0.1151-7, to the same package |
+| A bound on NumPy | None: the author prefers none (RUL-0.1151-13) |
+| Writing maps through GridDataFormats and mrcfile | Not planned: writing does not use the setting that NumPy drops |
+| One form for the times that Study and Analysis show, local with its offset | REV-0.1151-2, to the package for the screen items (RUL-0.1151-10; RUL-p1150-18) |
+| A renamed model or an embedded input writing into a file of an earlier release | Left as it is (RUL-0.1151-8) |
 | Names that only tests use | None is to go: they check physics, numerics or a guard |
 | The development records apart from the source | Its own package (RUL-p1150-19; REV-p1132-1) |
 | mypy over the tests and scripts, and an import linter in `modularity.py`'s place | Not planned: import-linter reports a part of what VER-61 does ([the note](../../../knowledge/07-software-stack/25-complexity-and-import-contract-tools.md)) |
 
 ### Open questions
 
-None blocks the build. *Your call* reports a choice that the session made while the author was away, and the author may still
-add a part.
+None. The author settled the seven open items on 29 December 2026 (RUL-0.1151-8 to RUL-0.1151-14).
