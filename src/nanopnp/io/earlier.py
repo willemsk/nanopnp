@@ -68,8 +68,8 @@ def project_lines_to_edit(body: Mapping[str, Any], schema: str) -> str:
     ]
     deleted = f", and delete {' and '.join(gone)}" if gone else ""
     first = (
-        "To keep its comparisons, first open the project's results once in the version that "
-        "wrote it; this version leaves their files in comparisons/, unread. "
+        "To keep its comparisons, first open the project's results once in version 0.9.0, which "
+        "moves them into results.yaml; this version leaves their files in comparisons/, unread. "
         if held.get("comparisons")
         else ""
     )

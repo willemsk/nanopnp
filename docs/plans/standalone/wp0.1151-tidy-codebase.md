@@ -328,7 +328,7 @@ edit, and says that the file is unchanged:
 | A case | Declare the present identifier. Where `physics.terms` names Nernst–Planck and not Migration, add Migration after it. A `v0.5` case keeps the words of its refusal today |
 | A physics model | The same, and the same in `origin.values.physics.terms` where the file holds that list |
 | A project, the user's library among them | Copy the folder first. Declare `nanopnp/project/v0.10`, and delete each of `library.comparisons` and `layout` that the file holds. The message also says that a case or model in it under an earlier identifier is refused with its own edits, and that a run solved under one opens only in the version that solved it |
-| A project whose `library.comparisons` names any | The same, after one more sentence: to keep those comparisons, first open the project's results once in the version that wrote it. The files in `comparisons/` stay where they are, unread |
+| A project whose `library.comparisons` names any | The same, after one more sentence: to keep those comparisons, first open the project's results once in version 0.9.0, which reads both identifiers and moves them. The files in `comparisons/` stay where they are, unread |
 
 **The tools under the checks (item 12).** `parse_package` takes `tools`, false by default, by which it also parses
 `src/nanopnp_dev/`: each module is named `nanopnp_dev.<module>`, its path is `nanopnp_dev/<file>`, imports of either package are
@@ -479,8 +479,8 @@ Part 2, the old formats:
 
   > **Outcome — one more key to name.** A project file may hold a comparison among its open and current items, which the
   > workbench would refuse later, so the refusal names those too. `io/earlier.py` holds its words. A copy that a killed program
-  > left in `inputs/` under a name without a token is no longer cleared. No recorded answer changed, for none holds the project
-  > file's identifier. `api/project/runs.py` is now 1,225 lines long and `results.py` 1,044.
+  > left in `inputs/` under a name without a token is no longer cleared, and an export takes it. No recorded answer changed, for
+  > none holds the project file's identifier. `api/project/runs.py` is now 1,225 lines long and `results.py` 1,044.
 - [x] 10. `docs/guide/{case-files,python,sweeps,running}.md` and `docs/guide/workbench/library.md`: what is refused and what to do, for a case, a model, a project, the reader's own library and a finished run, and `adopt-runs` gone (D5). Done when `uv run just docs` passes and the code and review say so. **Executor:** main
 - [x] 11. Close part 2 (D9); done when it lands and its pull request is open. **Executor:** main
 

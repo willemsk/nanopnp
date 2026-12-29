@@ -13,11 +13,10 @@ from pathlib import Path
 from typing import Any, Concatenate, Protocol
 
 import yaml
-from pydantic import ValidationError
 
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
-from nanopnp.io.case import CaseValidationError, said
+from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.project import (
     FOLDERS,
@@ -436,15 +435,6 @@ def _changing[S: _Part, **P, R](
 
 def _dumped(file: ProjectFile) -> dict[str, Any]:
     return file.model_dump(by_alias=True, mode="json")
-
-
-def _first_error(error: Exception) -> str:
-    if isinstance(error, ValidationError):
-        first = error.errors()[0]
-        where = ".".join(str(part) for part in first["loc"])
-        message = said(first)
-        return f"{where}: {message}" if where else message
-    return str(error)
 
 
 def _json_object(path: Path) -> dict[str, Any]:

@@ -17,6 +17,8 @@ from nanopnp.core.errors import EXIT_GATE, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, content_hash, decode_floats, file_hash
 from nanopnp.core.stages import StageName, describe, walk_order
 from nanopnp.io.artefact import FIELD_NORMS
+from nanopnp.io.case import SCHEMA, CaseValidationError, EarlierSchemaError
+from nanopnp.io.earlier import solved_earlier
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, environment
 from nanopnp.io.manifest import read as read_manifest
 from nanopnp.io.runs import RunRecord, read_record
@@ -643,7 +645,11 @@ def reproduce(
     with tempfile.TemporaryDirectory(prefix="nanopnp-reproduce-") as scratch:
         target = store if store is not None else Store(Path(scratch) / "store")
         session = Session(target, write=False, workspace=Path(scratch) / "work")
-        case = Case.load(case_path, base=_recorded_directory(manifest))
+        try:
+            case = Case.load(case_path, base=_recorded_directory(manifest))
+        except EarlierSchemaError as error:
+            said = solved_earlier(error.declared, SCHEMA)
+            raise CaseValidationError(said, file=str(case_path)) from None
         result = session._walk(
             case,
             case_text=case.source.text,
