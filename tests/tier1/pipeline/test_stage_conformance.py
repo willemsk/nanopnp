@@ -348,10 +348,10 @@ def test_ver64_each_optional_member_a_stage_defines_has_its_protocols_signature(
         for member, protocol in protocols.items():
             assert isinstance(stage, protocol) == (member in found[name]), (name, member)
 
-    text = (ROOT / "src/nanopnp/charge/stage.py").read_text(encoding="utf-8")
+    text = (ROOT / "src/nanopnp/charge/stage/stage.py").read_text(encoding="utf-8")
     current = "def deviations(self, inputs: StageInputs)"
     assert text.count(current) == 1
-    sources = {"charge/stage.py": text.replace(current, "def deviations(self)")}
+    sources = {"charge/stage/stage.py": text.replace(current, "def deviations(self)")}
     broken = {stage.name: stage for stage in stage_conformance(sources=sources)}
     assert not broken["charge"].conforms
     assert broken["mesh"].conforms

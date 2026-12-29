@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.charge import protonation
+from nanopnp.charge.protonation import driver
 from nanopnp.cli import main as cli_main
 from nanopnp.core.paths import LICENCE_NOTICE
 from nanopnp.gui.web import selftest
@@ -209,7 +209,7 @@ def test_ver60_the_selftest_protonates_the_fragment_at_both_ph_values() -> None:
 def test_ver60_charges_that_ignore_the_ph_fail_naming_propka(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    arguments = protonation.pdb2pqr_arguments
+    arguments = driver.pdb2pqr_arguments
 
     def untitrated(settings: ResolvedProtonation) -> tuple[str, ...]:
         return tuple(
@@ -218,7 +218,7 @@ def test_ver60_charges_that_ignore_the_ph_fail_naming_propka(
             if not flag.startswith(("--with-ph", "--titration-state-method"))
         )
 
-    monkeypatch.setattr(protonation, "pdb2pqr_arguments", untitrated)
+    monkeypatch.setattr(driver, "pdb2pqr_arguments", untitrated)
     with pytest.raises(PayloadError) as failed:
         exercise_payloads({"pdb2pqr"})
     assert failed.value.payload == "propka"

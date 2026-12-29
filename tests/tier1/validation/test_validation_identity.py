@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 import yaml
 
-from nanopnp.charge import protonation as protonation_module
+from nanopnp.charge.protonation import base as protonation_base
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.paths import correction_file
@@ -301,9 +301,9 @@ def test_val03_identity_ignores_the_protonation_gate_tolerances(
     identity: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     default = identity()
-    monkeypatch.setattr(protonation_module, "Q_NET_TOLERANCE_E", 1e-9)
-    monkeypatch.setattr(protonation_module, "REGISTRATION_TOLERANCE_A", 1e-9)
-    monkeypatch.setattr(protonation_module, "MINIMUM_CALPHA", 1)
+    monkeypatch.setattr(protonation_base, "Q_NET_TOLERANCE_E", 1e-9)
+    monkeypatch.setattr(protonation_base, "REGISTRATION_TOLERANCE_A", 1e-9)
+    monkeypatch.setattr(protonation_base, "MINIMUM_CALPHA", 1)
     assert identity() == default
     assert identity(_charge(ph=5.0)) != default
 
