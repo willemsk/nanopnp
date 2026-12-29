@@ -264,19 +264,25 @@ def test_ver64_a_stage_whose_module_is_a_package_is_read_in_its_parts() -> None:
             "        return _mesh(inputs)\n"
         ),
         "density/stage/base.py": (
-            "class Base:\n    def describe(self): ...\n\n    def key(self, inputs): ...\n"
+            f"from {package}.read import _solve\n\n\n"
+            "class Base:\n"
+            "    def describe(self): ...\n\n"
+            "    def key(self, inputs):\n"
+            '        return _solve(inputs), inputs.require("materials")\n'
         ),
-        "density/stage/read.py": 'def _mesh(inputs):\n    return inputs.require("mesh")\n',
+        "density/stage/read.py": (
+            'def _mesh(inputs):\n    return inputs.require("mesh")\n\n\n'
+            'def _solve(inputs):\n    return inputs.require("solve")\n'
+        ),
     }
     found = {stage.name: stage for stage in stage_conformance(sources=sources)}
     assert found["density"].conforms
-    (read,) = undeclared_reads(sources=sources)
-    assert (read.stage, read.name, read.path, read.line) == (
-        "density",
-        "mesh",
-        "density/stage/read.py",
-        2,
-    )
+    reads = undeclared_reads(sources=sources)
+    assert {(read.stage, read.name, read.path, read.line) for read in reads} == {
+        ("density", "mesh", "density/stage/read.py", 2),
+        ("density", "materials", "density/stage/base.py", 8),
+        ("density", "solve", "density/stage/read.py", 6),
+    }
 
 
 def test_ver64_each_stage_is_handed_exactly_its_declared_inputs() -> None:
