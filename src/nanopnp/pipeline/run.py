@@ -67,7 +67,9 @@ from nanopnp.io.artefact import (
     figure_html,
     summary_html,
 )
+from nanopnp.io.case import SCHEMA, CaseDocument, CaseValidationError, EarlierSchemaError
 from nanopnp.io.case_paths import moved_inputs
+from nanopnp.io.earlier import solved_earlier
 from nanopnp.io.manifest import (
     CASE_FILENAME,
     MANIFEST_FILENAME,
@@ -127,7 +129,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
 
-    from nanopnp.io.case import CaseDocument
     from nanopnp.io.defaults import ContributedDeviation
     from nanopnp.io.resolved import ResolvedCase
 
@@ -648,6 +649,8 @@ def read_run(
     ManifestHashError
         The manifest does not reproduce its hash, the run record names another manifest, or
         ``case.yaml`` is not the case the manifest embeds.
+    CaseValidationError
+        The run's case is of an earlier release.
     """
     source = Path(directory)
     manifest, record = check_run(
@@ -655,14 +658,12 @@ def read_run(
     )
     root = _project_of(source) if project is None else project.resolve()
     earlier = [] if root is None else moved_from(root, source, manifest, record)
-    return RecordedRun(
-        directory=source,
-        document=_moved_case(
-            manifest.case_text, earlier, root or source, str(source / CASE_FILENAME)
-        ),
-        manifest=manifest,
-        record=record,
-    )
+    name = str(source / CASE_FILENAME)
+    try:
+        document = _moved_case(manifest.case_text, earlier, root or source, name)
+    except EarlierSchemaError as error:
+        raise CaseValidationError(solved_earlier(error.declared, SCHEMA), file=name) from None
+    return RecordedRun(directory=source, document=document, manifest=manifest, record=record)
 
 
 def check_run(
@@ -711,9 +712,8 @@ def check_run(
 
 
 def _moved_case(text: str, earlier: Sequence[Path], project: Path, name: str) -> CaseDocument:
-    # Each input under a folder that the project stood in earlier, as the case names it, is taken
-    # from the project, where the file is there. An input beside the project, outside, is read
-    # where the case names it.
+    # Each input that the case names in a folder where the project stood earlier is taken from the
+    # project, where it holds the file. Any other input is read where the case names it.
     if not earlier:
         return loads_case(text, source=name)
     try:

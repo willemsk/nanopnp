@@ -21,8 +21,7 @@ from nanopnp.io.case import (
     CaseDocument,
     CaseValidationError,
     FieldValue,
-    current,
-    upgraded,
+    refuse_earlier,
     validate_mapping,
 )
 from nanopnp.io.case_paths import (
@@ -38,6 +37,7 @@ from nanopnp.io.case_paths import (
     schema_default,
     value_at,
 )
+from nanopnp.io.earlier import MODEL_SCHEMAS
 from nanopnp.io.variables import (
     Resolution,
     Variable,
@@ -53,11 +53,6 @@ MOLECULAR_SCHEMA = "nanopnp/molecular-model/v0.6"
 CONTINUUM_SCHEMA = "nanopnp/continuum-model/v0.6"
 
 PHYSICS_SCHEMA = "nanopnp/physics-model/v0.10"
-
-# A model file under an earlier identifier reads as its upgrade.
-EARLIER_MODEL_SCHEMAS: dict[str, tuple[str, ...]] = {
-    "physics": ("nanopnp/physics-model/v0.6", "nanopnp/physics-model/v0.8")
-}
 
 ModelKind = Literal["molecular", "continuum", "physics"]
 
@@ -126,23 +121,15 @@ METADATA_KEYS = frozenset({*HEADER_KEYS, "models"})
 Override = tuple[FieldValue, FieldValue]
 
 
-def upgraded_model(kind: ModelKind, body: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a model file's mapping as its upgrade to its kind's present identifier.
-
-    The values its ``origin`` records, taken under the same identifier, are upgraded with it.
-    """
-    earlier = EARLIER_MODEL_SCHEMAS.get(kind, ())
-    found = upgraded(body, earlier=earlier, schema=SCHEMAS[kind])
-    origin = body.get("origin")
-    if body.get("schema") not in earlier or not isinstance(origin, Mapping):
-        return found
-    values = origin.get("values")
-    if isinstance(values, Mapping):
-        whole = {**values, "schema": body["schema"]}
-        taken = upgraded(whole, earlier=earlier, schema=SCHEMAS[kind])
-        del taken["schema"]
-        found["origin"] = {**origin, "values": taken}
-    return found
+def refuse_earlier_model(kind: ModelKind, body: Mapping[str, Any], source: str) -> None:
+    """Refuse a model file of an earlier release, naming the lines of ``source`` to edit."""
+    refuse_earlier(
+        body,
+        source,
+        earlier=MODEL_SCHEMAS.get(kind, ()),
+        schema=SCHEMAS[kind],
+        lists=("physics.terms", "origin.values.physics.terms"),
+    )
 
 
 def owner_of(path: str) -> Kind:
@@ -793,7 +780,7 @@ def read_mapping[D: CaseDocument](
     if (
         not isinstance(resolved, Mapping)
         or "models" not in resolved
-        or current(resolved.get("schema")) != SCHEMA
+        or resolved.get("schema") != SCHEMA
     ):
         document = validate_mapping(resolved, source, model)
         assert isinstance(document, model)
@@ -921,13 +908,13 @@ def _model_mapping(kind: ModelKind, location: Path, source: str | None) -> Mappi
         ) from None
     if not isinstance(raw, Mapping):
         raise CaseValidationError(f"The {kind} model must be a YAML mapping.", file=str(location))
-    found = upgraded_model(kind, raw)
-    if found.get("schema") != SCHEMAS[kind]:
+    refuse_earlier_model(kind, raw, str(location))
+    if raw.get("schema") != SCHEMAS[kind]:
         raise CaseValidationError(
             f"The schema must be {SCHEMAS[kind]!r}. It is {raw.get('schema')!r}.",
             file=str(location),
         )
-    return found
+    return raw
 
 
 def _read_model_file(

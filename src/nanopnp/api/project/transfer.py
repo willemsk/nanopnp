@@ -30,7 +30,7 @@ from nanopnp.api.project.runs import ProjectRuns, rename_members
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import file_hash
-from nanopnp.io.case import SCHEMA, upgraded
+from nanopnp.io.case import SCHEMA
 from nanopnp.io.case_paths import input_paths, moved_inputs, rewrite_inputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, Manifest
 from nanopnp.io.models import (
@@ -240,7 +240,7 @@ class _Importer:
     def split(self, case: Case, label: str) -> Path:
         base = _base(case)
         layers = split_case_layers(
-            upgraded(_raw(case)),
+            _raw(case),
             pinned=frozenset(case.expressions),
             resolved=case.model_dump(by_alias=True, mode="json"),
         )

@@ -312,25 +312,25 @@ def test_ver119_h_an_update_lists_and_takes_only_what_the_source_changed(
     assert WARM not in values, "a value the source dropped is dropped"
 
 
-def test_ver133_a_model_taken_before_migration_was_a_term_shows_no_update_of_its_terms(
+def test_ver133_a_taken_model_edited_as_its_refusal_says_shows_no_update_of_its_terms(
     tmp_path: Path, shelf: Path
 ) -> None:
-    # The source's list alone read with Migration, taking the update would undo an edit here.
+    # Were the list that its origin records not named too, the source would seem to have changed.
     _saved(tmp_path / "a")
     listed = [term.name for term in declaration("pnp-ns").terms if term.name != "Advection"]
     Project.open(shelf).models.set_value("physics", TUBE, "physics.terms", listed)
     project = Project.create(tmp_path / "b")
     project.library.take("user", "physics", TUBE)
-    for file in (shelf / "models" / "physics" / f"{TUBE}.yaml", project.path("physics", TUBE)):
-        text = file.read_text("utf-8").replace("nanopnp/physics-model/v0.10", EARLIER)
-        lines = [line for line in text.splitlines() if line.strip() != "- Migration"]
-        file.write_text("\n".join(lines) + "\n", "utf-8")
-    held = _body(project, "physics", TUBE)
-    assert "Migration" not in held["origin"]["values"]["physics"]["terms"]
-    assert project.library.update("physics", TUBE) is None
-    # An edit moves the file's identifier, by which the recorded list was read.
-    project.models.set_value("physics", TUBE, BIAS, 0.2)
-    assert _body(project, "physics", TUBE)["schema"] != EARLIER
+    file = project.path("physics", TUBE)
+    today = file.read_text("utf-8")
+    text = today.replace("nanopnp/physics-model/v0.10", EARLIER)
+    lines = [line for line in text.splitlines() if line.strip() != "- Migration"]
+    file.write_text("\n".join(lines) + "\n", "utf-8")
+    held = file.read_bytes()
+    with pytest.raises(CaseValidationError, match=r"origin\.values\.physics\.terms") as refused:
+        project.library.update("physics", TUBE)
+    assert refused.value.file == str(file) and file.read_bytes() == held
+    file.write_text(today, "utf-8")
     assert project.library.update("physics", TUBE) is None
 
 

@@ -50,7 +50,7 @@ from nanopnp.io.models import (
     merge_layers,
     owner_of,
     read_model_file,
-    upgraded_model,
+    refuse_earlier_model,
 )
 from nanopnp.io.project import MAX_LAYERS, Layer, item_reference
 from nanopnp.io.runs import RunRecord, held_record
@@ -386,7 +386,7 @@ class ProjectModels:
         """
         declared = declaration(model)
         location = self._folder.path("physics", name)
-        held = upgraded_model("physics", _body(location))
+        held = _body(location)
         own = dict(leaves(read_model_file("physics", location, rebase=False).body))
         wanted: dict[str, FieldValue | None] = {"physics.model": model}
         for record in SWITCHES:
@@ -718,7 +718,7 @@ class ProjectModels:
         found: dict[tuple[ModelKind, str], Mapping[str, Any]] = {(kind, name): layer}
         for fork in forks:
             beside = self._folder.path(kind, fork)
-            held = upgraded_model(kind, _body(beside))
+            held = _body(beside)
             found[kind, fork] = merge_layers([layer, _own_layer(held, beside)])
         return found
 
@@ -917,7 +917,7 @@ class ProjectModels:
         # The model's file, or ``body`` in its place, with the values set and nothing written. A
         # linked variant keeps no value equal to its source's.
         if body is None:
-            body = upgraded_model(kind, _body(self._folder.path(kind, name)))
+            body = _body(self._folder.path(kind, name))
         resets = tuple(resets)
         defaults = (*defaults, *resets)
         for path in (*values, *defaults):
@@ -1113,7 +1113,7 @@ class ProjectModels:
         folder.free_name(kind, name)
         self._held(kind, source)
         body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
-        held = upgraded_model(kind, _body(folder.path(kind, source)))
+        held = _body(folder.path(kind, source))
         if _linked(held):
             own = _without_header(held)
             if "exposes" in held:
@@ -1178,7 +1178,7 @@ class ProjectModels:
         self._held(kind, name)
         folder = self._folder
         location = folder.path(kind, name)
-        body = upgraded_model(kind, _body(location))
+        body = _body(location)
         if not _linked(body):
             raise ProjectError(
                 f"{kind} {name!r} is no fork. Only a fork sends its values back to its source."
@@ -1191,7 +1191,7 @@ class ProjectModels:
         own = _without_header(body)
         if not own:
             return SentBack()
-        held = upgraded_model(kind, _body(beside))
+        held = _body(beside)
         merged = {**held, **merge_layers([_without_header(held), own])}
         exposed_values(kind, merged, str(beside))
         self._check_forks(kind, source, merged)
@@ -1479,9 +1479,9 @@ class ProjectModels:
         # reads as a model and, for a kind built alone, as a case, or where the paths ``edited``
         # put right one refused value of several. Returns it and its place.
         location = self._folder.path(kind, name)
+        if location.is_file():
+            refuse_earlier_model(kind, _body(location), str(location))
         location.parent.mkdir(parents=True, exist_ok=True)
-        # Written under the identifier whose keys it may now hold.
-        body = upgraded_model(kind, body)
         staged = location.with_name(f".{location.name}.staged")
         staged.write_bytes(_text(body).encode("utf-8"))
         try:

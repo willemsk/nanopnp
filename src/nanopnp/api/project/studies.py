@@ -26,7 +26,7 @@ from nanopnp.api.project.runs import DeletedStudy, ProjectRuns
 from nanopnp.api.project.window import ProjectWindow
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
-from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, upgraded
+from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, refuse_earlier
 from nanopnp.io.case_paths import (
     SEQUENCE_INDEX,
     UnknownCasePathError,
@@ -284,7 +284,7 @@ class ProjectStudies:
             raise ProjectError(
                 f"{path} is the study file's own. It is not a value to set.", case_paths=(path,)
             )
-        body = upgraded(_body(self._folder.path("study", name)))
+        body = _body(self._folder.path("study", name))
         if path.startswith("models.") and value is not None:
             kind = next((k for k in MODEL_KINDS if f"models.{k}" == path), None)
             if kind is None:
@@ -353,7 +353,7 @@ class ProjectStudies:
             raise ProjectError(
                 f"{variable} takes a value or an expression, not both. Give one of the two."
             )
-        body = upgraded(_body(self._folder.path("study", name)))
+        body = _body(self._folder.path("study", name))
         defined = body.get("variables")
         block: dict[str, Any] = dict(defined) if isinstance(defined, dict) else {}
         if value is None and expression is None:
@@ -473,9 +473,9 @@ class ProjectStudies:
         # With ``new_physics``, a study that sets no continuation takes the one its physics model
         # admits.
         location = self._folder.path("study", name)
+        if location.is_file():
+            refuse_earlier(_body(location), str(location))
         location.parent.mkdir(parents=True, exist_ok=True)
-        # Written under the identifier whose keys it may now hold.
-        body = upgraded(body)
         if new_physics and _needs_none(body, location):
             switched = copy.deepcopy(dict(body))
             _put(switched, _CONTINUATION, "none")

@@ -118,7 +118,7 @@ def _model_users(args: argparse.Namespace) -> int:
 
 
 def _stale_lines(found: Staleness) -> list[str]:
-    lines: list[str] = []
+    lines = [f"  {found.unread}"] if found.unread else []
     for kind, model, path, recorded, now in found.changes:
         # A file that no longer reads, or models refused at no one path, give their sentence.
         told = not path or path.endswith(".yaml")
