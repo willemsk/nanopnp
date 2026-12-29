@@ -55,7 +55,7 @@ exact route from the sampled one.
 ### Why a section beyond a face is refused
 
 The argument needs `ψ` to be exactly 1 on the whole cis boundary and 0 on the whole trans boundary. Both
-`geometry/pore.py` and `geometry/region.py` name a reservoir's whole outer boundary `cis` or `trans`, so a band
+`geometry/pore.py` and `geometry/region/faces.py` name a reservoir's whole outer boundary `cis` or `trans`, so a band
 in a reservoir puts `∇ψ` on a boundary carrying the electrode's condition, and `post.indicator.check_indicator`
 refuses it. A band at 3.5 to 4.5 nm, beyond the upper face, unchecked, gave a total
 9.8% off the recorded current [verified][^wp824-plan]. A section at a face or beyond it is refused, naming the

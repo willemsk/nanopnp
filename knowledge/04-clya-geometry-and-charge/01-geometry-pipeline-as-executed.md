@@ -195,7 +195,7 @@ frame, whose bilayer centre is z = 0 (G9) (WP20 plan, Design §6).
 Taubin's umbrella operator ([Taubin (1995)][taubin1995]) on a closed loop is circulant: mode `k = 1 - cos θ` is scaled by
 `(1 - λk)(1 - μk)` per pass, with λ = 0.5, μ = -0.53, N = 10. The pass band is wavelengths above 13.08
 samples (0.33 nm at h/2 spacing), and the grid-scale staircase (k = 1) keeps 0.069 of its amplitude
-[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_taubin_circulant_pass_band_and_staircase_attenuation]. Source: `geometry/contour.py` (`taubin`), WP20 plan Design §3.
+[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_taubin_circulant_pass_band_and_staircase_attenuation]. Source: `geometry/contour/outline.py` (`taubin`), WP20 plan Design §3.
 
 The probe-radius profile costs frames x atoms x planes distances, 7.8e8 for the 50-frame ClyA-AS
 ensemble, a few seconds, batched per frame and bounded by `CHUNK_ELEMENTS` (32 MB of float64) **[tested: tests/tier1/geometry/test_contour.py::test_ver51_probe_ring_closed_form]** **[verified][^wp20-plan]**.

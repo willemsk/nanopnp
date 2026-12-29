@@ -76,7 +76,7 @@ comprehension condition, and scores a nested function apart from its parent. So:
   `selected_stages` (37), `solve/continuation.py` `default_ladder` (29), `pipeline/checks/blocks.py`
   `require_runnable` (27), `cli/running.py` `_inspect` and `_plot` (27 each), `numerics/newton.py`
   `damped_newton` (25).
-- 13 pass ruff at 15, among them `charge/protonation.py` `_assemble` (radon 39, McCabe 12) and
+- 13 pass ruff at 15, among them `charge/protonation/assembly.py` `_assemble` (radon 39, McCabe 12) and
   `nanopnp_dev/modularity.py` `surface` (radon 21, McCabe 5).
 - 2 of ruff's suppressions pass xenon: `gui/web/pages.py` `install` (radon 3, its closures scored
   apart) and `io/variables.py` `_admit` (radon 20, rank C).

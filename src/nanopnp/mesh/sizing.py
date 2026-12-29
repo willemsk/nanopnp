@@ -322,7 +322,7 @@ EXCLUSION_WALL_DIVISION = 1.1
 """On netgen, a shell's ``wall`` edge is cut into ``ceil(L / (1.1 wall_h))`` equal segments.
 
 The shell's outer surface is a ring of straight edges ``L`` = 1.05-1.15 ``h_c``
-long (:data:`nanopnp.geometry.region.EXCLUSION_RESAMPLE`), and netgen must keep
+long (:data:`nanopnp.geometry.region.faces.EXCLUSION_RESAMPLE`), and netgen must keep
 a node at each of their ends. Given only ``maxh = wall_h``, it cuts an edge into
 about ``floor(L / wall_h + 0.4)`` segments [tested], so a wall target a little
 under ``L``, or under ``L/2``, leaves segments up to 1.6 times it, and the

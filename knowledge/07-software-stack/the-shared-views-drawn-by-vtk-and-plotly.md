@@ -50,7 +50,7 @@ first view of its kind (ADR-004's *Renderers*; WP8.05's D1, D8, D9).
   draws its axes and marks at the new camera, and draws again 150 ms after the gesture rests: C2's median fell to
   29.4 ms and its p95 to 46.8 ms.[^plan][^measures] [verified]
 - **A mark's value is the library's.** A probe's, a cut's and a table's values are the server's, read through
-  `post/fields.py:field_at` and `plot/data.py:axial_cutline`; at 20 probes and along three cuts they differ from
+  `post/fields.py:field_at` and `plot/data/fields.py:axial_cutline`; at 20 probes and along three cuts they differ from
   the library's by 0 (C3).[^measures] [verified]
 
 [^plan]: WP8.05's plan, `docs/plans/phase-8/wp8.05-the-shared-views.md`: *Grounding*, D1 and D9, and the Outcomes

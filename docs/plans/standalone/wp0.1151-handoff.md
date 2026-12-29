@@ -1,26 +1,30 @@
 # WP0.1151 hand-off
 
-- **Step:** Implement. Parts 1 to 4 of 8 are built and landed; part 4 is pull request #1157, above #1156, and is in review. Part 5
-  is started on `claude/serene-volta-6tp9jg-part5`: its seam (item 45) is built, and its two lanes come next.
-- **Done:** `356b278` test: read a stage in the parts of its package (WP0.1151 item 45), and this note's commit, which also
-  corrects part 5's rows in the plan.
-- **Measured:** `modularity.py:undeclared_reads`, with every stage's declaration emptied, finds 36 upstream reads before item 45
-  and the same 36 after it. The three test files of item 45 take 87 s together. `modularity.py` is 1,749 lines.
-- **Decided:** By the session, none of it a ruling of the author's:
-  - Item 45 is new. Both lanes split a stage, and VER-64's walks read a stage in one file, so the walk of undeclared reads
-    would have passed without reading any.
-  - The plan's rows for part 5 were checked on the syntax tree and stand. *The patches of part 5* in the plan now names the
-    part for each name that a test replaces, and lane A also writes `tests/tier2/mesh/test_axis_weight_order.py`.
-  - `speedup.py:REV171` needs no change, because the timer replaces a function in every module that holds it.
-- **Open:** Nothing blocks. REV-0.1151-3 waits for the author to start its chore.
+- **Step:** Implement. Parts 1 to 4 of 8 are built; part 4 is pull request #1157. In part 5, on
+  `claude/serene-volta-6tp9jg-part5`, items 45 and 21 to 25 are built: both lanes are joined. Items 26 and 27 are left.
+- **Done:** The lanes' four commits, `chore: split …` (WP0.1151 items 21, 22, 23 and 24), and
+  `docs: join lanes A and B (WP0.1151 item 25)`, taken without a conflict. The lanes' worktrees are removed.
+- **Measured:**
+  - `same_tree.py --moved` against `1136660`, functions and statements the same: `charge/protonation` 75, `charge/fields` 83,
+    `charge/stage` 73 with `logger` held twice, `validation/explainers` 81, `validation/explainer_export` 71,
+    `geometry/region` 81, `geometry/contour` 54, `plot/data` 165. None is missing, new or different.
+  - On the joined tree, the lanes' own test files with `tests/tier1/architecture/` and `test_public_api.py`: 802 passed in 102 s.
+    The callers that neither lane ran against the other's split, `test_gui_answers.py` and the workbench's sides among them: 558
+    passed in 105 s. `uv run just docs` passes.
+  - The lanes: estimated at 240 minutes serial and 160 with lanes. The last lane commit came 14 minutes after the base's.
+  - `errors.py` is 1,006 lines and `modularity.py` 1,749, both unchanged. The largest new part is
+    `validation/explainer_export/index.py`, at 775.
+- **Decided:** By the session, none of it a ruling of the author's: the review items under `docs/project/review/` and the dated
+  surveys keep the paths they were written with, as in item 19.
+- **Open:** Nothing blocks. The browser suite was not run on the joined tree; the part's early run does that.
 - **Next:**
-  1. Once part 4's review has closed and its fixes are carried up, the main session starts lanes A (items 21 and 22) and B
-     (items 23 and 24) as *The fan-out* in `.claude/workflow/lanes.md` says. Their base is then the head of
-     `claude/serene-volta-6tp9jg-part5`, and both prompts name it.
-  2. A fresh `np-builder`, given both replies, takes *The join* (item 25). It removes the eight files from `OVER` in
-     `tests/tier1/architecture/test_file_sizes.py`, sets the counts of `src/nanopnp_dev/errors.py` (1,006) and `modularity.py`
-     (1,749) if they shrank, and updates the documents that item 25 names. `docs/project/architecture-survey.md`,
-     `docs/project/modularity.md` and `docs/project/ground-up-review/` are dated surveys and stay.
-  3. Item 26 is then handed back as a `RUN`.
-  4. For browser tests in this container, Playwright's own browser is absent. Set `NANOPNP_CHROMIUM` to
+  1. Item 26 is with the main session as a `RUN`. Its log is `/home/user/nanopnp/.git/np-wp0.1151-item26.log`. Read its summary: it
+     passes where pytest reports no failure and no skipped walk. A number outside its tolerance is this package's defect: find the
+     moved line, and record no number again. Compare with the base `1136660` before looking for the line.
+  2. Tick item 26 with the walks' count and time as its Outcome, then item 27, and set the plan's **Status** to parts 1 to 5 built.
+  3. Write part 5's pull request as `.claude/workflow/stack.md` and `pr.md` say: the title to `np-pr-title`, the body to `np-pr.md`
+     and the base `claude/serene-volta-6tp9jg-part4` to `np-pr-base`, all in the git common directory. Its **Measured** section
+     takes the numbers above. The parts below are #1153, #1154, #1156 and #1157.
+  4. Hand back `DONE` with `land: yes`. Part 6 starts at item 28, which is serial.
+  5. For browser tests in this container, set `NANOPNP_CHROMIUM` to
      `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
