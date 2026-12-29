@@ -606,7 +606,7 @@ def _criteria() -> tuple[list[tuple[str, str]], list[str]]:
     found: list[tuple[str, str]] = []
     named: list[str] = []
     source = REPOSITORY / "src" / "nanopnp"
-    for path in sorted([*source.glob("geometry/*.py"), *source.glob("mesh/*.py")]):
+    for path in sorted([*source.glob("geometry/**/*.py"), *source.glob("mesh/**/*.py")]):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not (
                 isinstance(node, ast.Call)
