@@ -37,7 +37,7 @@ from nanopnp.gui.solver import RunRequest
 from nanopnp.gui.web.behind import Behind, SupersededError
 from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
 from nanopnp.gui.web.changes import unit_of as path_unit
-from nanopnp.gui.web.fields import FIELDS, UNITS, keeps_unit
+from nanopnp.gui.web.fields import UNITS, keeps_unit
 from nanopnp.gui.web.library import composition_words
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
@@ -150,7 +150,6 @@ __all__ = [
     "parsed",
     "path_symbol",
     "physics_rows",
-    "picked_run",
     "planned",
     "planned_so_far",
     "point_rows",
@@ -174,7 +173,6 @@ __all__ = [
     "text_of",
     "unit_at",
     "value_at_box",
-    "value_label",
     "value_mark",
     "written_axes",
     "written_values",
@@ -1052,15 +1050,6 @@ def case_rows(model: StudyModel, case: Case, *, whole: bool) -> list[tuple[str, 
     return rows
 
 
-def value_label(value: StudyValue) -> str:
-    """Return the label a study's value is listed under: its exposed name, its field's, its leaf."""
-    if value.name != value.path:
-        return value.name
-    if value.path in FIELDS:
-        return FIELDS[value.path].label
-    return value.path.rpartition(".")[2].replace("_", " ")
-
-
 def value_mark(value: StudyValue) -> Literal["value", "override"] | None:
     """Return a value's changed mark: an override of a model's, a value away from its default."""
     default = default_of(value.path)
@@ -1527,15 +1516,6 @@ def study_entries(model: StudyModel, queue: Queue, *, every: bool = False) -> li
         entry for entry in queue.snapshot() if entry.run is not None and entry.study == model.name
     ]
     return found if every else found[-RUNS_LISTED:]
-
-
-def picked_run(model: StudyModel, queue: Queue, shown: int | None) -> Entry | None:
-    """Return the queued run shown: the one numbered ``shown``, else the study's last."""
-    entries = study_entries(model, queue, every=True)
-    for entry in entries:
-        if entry.number == shown:
-            return entry
-    return entries[-1] if entries else None
 
 
 @dataclass(frozen=True)

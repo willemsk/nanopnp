@@ -32,7 +32,8 @@ tested_with:
 A page's frame times on a graphics card are measured by a headless Chrome on a Colab T4, which a
 session drives from the cloud host with Google's `colab` command (WP8.01's D8; REV-258). The kept
 scripts are `.claude/scripts/gui/colab.sh`, which runs on the host, and `colab_t4.py`, which runs on
-the VM. WP8.01's run of 5 December 2026 is the evidence. [verified][^run]
+the VM. WP8.01's run of 5 December 2026 is the evidence. It measured the trial's static build by a mode of
+`colab.sh` that has since been removed; `colab.sh --workbench` is the one that remains. [verified][^run]
 
 ### The tool and the login
 

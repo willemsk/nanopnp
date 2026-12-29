@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeVar, cast
 
 from nanopnp.api.project import Problem, Project
 from nanopnp.core.errors import (
@@ -49,7 +49,6 @@ __all__ = [
     "BuiltModel",
     "RecordRow",
     "StageState",
-    "ToolModel",
     "cancel_builds",
     "covering",
     "dismiss_held",
@@ -222,41 +221,6 @@ def record_leaves(
             yield from record_leaves(entry, f"{name}, {place}", unit, factor)
     else:
         yield name, _scaled(value, factor), unit
-
-
-class ToolModel(Protocol):
-    """What a suite's tools ask of the model they build: its stages' states and its build."""
-
-    kind: ItemKind
-    name: str
-    project: Project
-
-    def states(self) -> dict[str, StageState]:
-        """Return each of the model's stages the walk runs, and its state."""
-
-    def build(self, upto: str) -> None:
-        """Start the walk that builds the model up to a stage, unless one is running."""
-
-    def cancel(self) -> None:
-        """Ask a running build to stop at its next check."""
-
-    def refusal(self) -> tuple[str, Refusal] | None:
-        """Return the stage the last build was refused at and its refusal, or None."""
-
-    def problem(self) -> Refusal | None:
-        """Return why the model's file forms no case, or None where it does."""
-
-    def running_stage(self) -> str | None:
-        """Return the stage a running build is at, or None where none runs."""
-
-    def dismiss(self) -> None:
-        """Forget the last build's refusal, as a value's change does."""
-
-    def refused_path(self, refusal: Refusal) -> str | None:
-        """Return the case path a refusal is about that the model holds, or None."""
-
-    def unbuilt(self, tool: str) -> str | None:
-        """Return why a tool's stage does not run for this model, its state's word, or None."""
 
 
 def covering(tools: Sequence[Tool], running: str | None) -> str | None:

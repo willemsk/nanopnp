@@ -17,11 +17,10 @@ from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.quantities import UNITS, ion_label, unit_of
 from nanopnp.core.quantities import quantity as catalogue_quantity
-from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.numbers import MINUS, science, typeset, with_unit
-from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
+from nanopnp.gui.web.plane import SERIES
 from nanopnp.gui.web.study import text_of
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.results import Cut
@@ -29,11 +28,8 @@ from nanopnp.io.runs import RunRecord
 from nanopnp.io.stamps import KEPT_RUNS, Stamped, stamp_of
 from nanopnp.io.variables import unit_symbol
 from nanopnp.plot.data import (
-    MAP_PERCENTILE,
     axial_cutline,
-    colour_scale,
     cut_samples,
-    map_scale,
     qoi_rows,
     radial_cutline,
     section_heights_nm,
@@ -47,11 +43,7 @@ from nanopnp.post.fields import (
     FIELD_ALIASES,
     FIELDS_FILENAME,
     Window,
-    field_difference,
-    field_grid,
     field_unit,
-    field_values,
-    joint_range,
     quantity_name,
 )
 from nanopnp.post.sections import section_values
@@ -59,8 +51,6 @@ from nanopnp.sweep.collect import SweepCollectionError, read_members
 from nanopnp.sweep.plan import PLAN_FILENAME, read_plan
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    import numpy as np
-
     from nanopnp.gui.workbench.interface import Look
     from nanopnp.post.fields import SolutionFields
     from nanopnp.post.sections import SectionCurrents
@@ -68,7 +58,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "MAP_CELLS",
     "AnalysisModel",
-    "FieldMap",
     "GlobalDataset",
     "GlobalRun",
     "GlobalSweep",
@@ -77,22 +66,16 @@ __all__ = [
     "cut_chart",
     "cut_extremes",
     "dark_palette",
-    "difference_map",
-    "field_map",
     "field_title",
     "global_chart",
     "group_words",
     "iv_chart",
-    "map_drawing",
     "map_palette",
-    "mirrored_map",
-    "pair_maps",
     "point_chart",
     "probe_quantities",
     "quantities_of",
     "recorded_name",
     "row_name",
-    "scene_field",
     "section_chart",
     "section_current_chart",
     "stacked",
@@ -105,8 +88,6 @@ MAP_CELLS = 250_000
 answers a pick at once."""
 
 _KEPT_FIELDS = 4
-
-_MAP_AXES = ("r (nm)", "z (nm)")
 
 _BIAS = "boundary_conditions.bias_V"
 
@@ -133,46 +114,6 @@ class RunChoice:
     sweep: str = ""
     status: str = "ok"
     conductance_S: float | None = None
-
-
-@dataclass(frozen=True)
-class FieldMap:
-    """One quantity on a uniform ``[z, r]`` grid, with the scale and colour map it is drawn in."""
-
-    quantity: str
-    unit: str
-    r_nm: np.ndarray
-    z_nm: np.ndarray
-    values: np.ndarray
-    scale: tuple[float, float]
-    palette: str
-    note: str = ""
-
-    def image(self) -> ImageModel:
-        """Return the map as the (r, z) view's picture model."""
-        return ImageModel(
-            values=self.values,
-            x_nm=self.r_nm,
-            z_nm=self.z_nm,
-            scale=self.scale,
-            title=self.quantity,
-            x_label="r (nm)",
-            frame="model",
-            palette=self.palette,
-        )
-
-    def png(self) -> bytes:
-        """Return the map as a PNG, NaN transparent."""
-        picture = self.image()
-        return png(picture.rgba(), picture.width, picture.height)
-
-    def extent_nm(self) -> tuple[float, float, float, float]:
-        """Return ``(r0, r1, z0, z1)`` the picture covers: its samples are the cells' centres."""
-        r_low, r_high = float(self.r_nm[0]), float(self.r_nm[-1])
-        z_low, z_high = float(self.z_nm[0]), float(self.z_nm[-1])
-        half_r = 0.5 * (r_high - r_low) / max(len(self.r_nm) - 1, 1)
-        half_z = 0.5 * (z_high - z_low) / max(len(self.z_nm) - 1, 1)
-        return (r_low - half_r, r_high + half_r, z_low - half_z, z_high + half_z)
 
 
 def _number(value: object) -> float | None:
@@ -352,10 +293,6 @@ class AnalysisModel:
                 self._fields.pop(next(iter(self._fields)))
         return fields
 
-    def run_path(self, run: str) -> Path:
-        """Return a run folder named relative to the project."""
-        return self.project.root / run
-
 
 def _stamped(path: Path, solve: str) -> tuple[Path, int, str] | None:
     # A fields file is kept by its time and the solve it is of; None while it is not written.
@@ -381,11 +318,6 @@ def quantities_of(fields: SolutionFields) -> tuple[str, ...]:
     return tuple(found)
 
 
-def scene_field(quantity: str) -> str:
-    """Return the attribute a 3D scene draws for a quantity: a component's vector whole."""
-    return FIELD_ALIASES.get(quantity, (quantity, None))[0]
-
-
 Positive = Literal["blue", "red"]
 
 
@@ -404,227 +336,6 @@ def map_palette(signed: bool, palette: str | None, positive: Positive) -> str:
 def dark_palette(palette: str) -> str:
     """Return the colour map a dark canvas draws in place of one: the diverging map's dark pair."""
     return {"diverging": "diverging_dark", "diverging_r": "diverging_dark_r"}.get(palette, palette)
-
-
-def field_map(
-    fields: SolutionFields,
-    quantity: str,
-    *,
-    palette: str | None = None,
-    colour_range: tuple[float, float] | None = None,
-    window_nm: Window | None = None,
-    positive: Positive = "blue",
-    cells: int = MAP_CELLS,
-) -> FieldMap:
-    """Return one run's map of a quantity over its field's box, cut to ``window_nm``.
-
-    Its scale is the typed range, else the values' own, centred on zero where they and the
-    field's nodal values cross it, where the colour ``positive`` names takes the positive side.
-    """
-    import numpy as np
-
-    r_nm, z_nm, values = field_grid(fields, quantity, window_nm=window_nm, cells=cells)
-    nodal = field_values(fields, quantity)[2]
-    found = map_scale(
-        values, (float(np.nanmin(nodal)), float(np.nanmax(nodal))), typed=colour_range
-    )
-    scale, signed = found.ends, found.signed
-    unit = field_unit(quantity)
-    note = (
-        f"Colours to ±{scale[1]:.3g}{f' {unit}' if unit else ''}, the {MAP_PERCENTILE:g}th "
-        "percentile of |values|. A value beyond takes the end's colour."
-        if found.clipped
-        else ""
-    )
-    return FieldMap(
-        quantity_name(quantity),
-        unit,
-        r_nm,
-        z_nm,
-        values,
-        scale,
-        map_palette(signed, palette, positive),
-        note,
-    )
-
-
-def difference_map(
-    first: SolutionFields,
-    second: SolutionFields,
-    quantity: str,
-    *,
-    palette: str | None = None,
-    colour_range: tuple[float, float] | None = None,
-    window_nm: Window | None = None,
-    positive: Positive = "blue",
-    cells: int = MAP_CELLS,
-) -> FieldMap:
-    """Return the second run less the first on their fluids' overlap, its scale symmetric."""
-    found = field_difference(first, second, quantity, window_nm=window_nm, cells=cells)
-    if colour_range is None:
-        colour_range = colour_scale(found.difference).full()
-    return FieldMap(
-        f"{quantity_name(quantity)}, second less first",
-        found.unit,
-        found.r_nm,
-        found.z_nm,
-        found.difference,
-        colour_range,
-        palette or _diverging(positive),
-    )
-
-
-def pair_maps(
-    first: SolutionFields,
-    second: SolutionFields,
-    quantity: str,
-    *,
-    palette: str | None = None,
-    colour_range: tuple[float, float] | None = None,
-    window_nm: Window | None = None,
-    positive: Positive = "blue",
-    cells: int = MAP_CELLS,
-) -> tuple[FieldMap, FieldMap]:
-    """Return the two runs' maps on the difference's grid, on one scale over what both draw."""
-    import numpy as np
-
-    found = field_difference(first, second, quantity, window_nm=window_nm, cells=cells)
-    # The scale is the fluid's both maps draw, centred on zero where it spans it.
-    joint = map_scale(
-        np.concatenate([found.first, found.second]),
-        joint_range(first, second, quantity),
-        typed=colour_range,
-    )
-    scale, signed = joint.ends, joint.signed
-    shown, name = map_palette(signed, palette, positive), quantity_name(quantity)
-    return (
-        FieldMap(name, found.unit, found.r_nm, found.z_nm, found.first, scale, shown),
-        FieldMap(name, found.unit, found.r_nm, found.z_nm, found.second, scale, shown),
-    )
-
-
-def mirrored_map(first: FieldMap, second: FieldMap) -> FieldMap:
-    """Return a pair's two maps as one: the first reflected to negative r, the second beside it.
-
-    Both are on one grid and one scale, as ``pair_maps`` gives them.
-    """
-    import numpy as np
-
-    return FieldMap(
-        first.quantity,
-        first.unit,
-        np.concatenate([-first.r_nm[::-1], second.r_nm]),
-        first.z_nm,
-        np.concatenate([first.values[:, ::-1], second.values], axis=1),
-        first.scale,
-        first.palette,
-        first.note,
-    )
-
-
-def map_drawing(
-    shown: FieldMap,
-    image_url: str,
-    *,
-    cut_r_nm: float | None = None,
-    probes: tuple[tuple[float, float], ...] = (),
-    note: str = "",
-    outline_nm: tuple[np.ndarray, ...] = (),
-    mirrored: bool = False,
-    backdrop: tuple[FieldMap, str] | None = None,
-) -> Plane:
-    """Return a map as the (r, z) view draws it: the picture, the cut's line and the probes.
-
-    A click on it asks about the point, which places the cut or a probe. Each of ``outline_nm``,
-    rows ``(r0, z0, r1, z1)``, is drawn over it; a ``mirrored`` map draws the cut and the probes
-    on both sides of the axis. ``backdrop``, a map of the whole domain on ``shown``'s scale and
-    its picture's URL, is drawn beneath, so the field fills the view past the close-up.
-    """
-    import numpy as np
-
-    extent = shown.extent_nm()
-    stops = palette_stops(shown.palette)
-    layers: list[dict[str, Any]] = []
-    if backdrop is not None:
-        whole, whole_url = backdrop
-        under: dict[str, Any] = {
-            "id": "field-whole",
-            "kind": "image",
-            "url": whole_url,
-            "extent_nm": [round(value, 6) for value in whole.extent_nm()],
-            "scale": list(whole.scale),
-        }
-        if dark_palette(whole.palette) != whole.palette:
-            under["dark"] = {"url": f"{whole_url}&dark=1"}
-        layers.append(under)
-    layers.append(
-        {
-            "id": "field",
-            "kind": "image",
-            "url": image_url,
-            "extent_nm": [round(value, 6) for value in extent],
-            "scale": list(shown.scale),
-            "title": shown.quantity,
-            "bar": {
-                "quantity": shown.quantity,
-                "unit": shown.unit,
-                "low": shown.scale[0],
-                "high": shown.scale[1],
-                "palette": stops,
-            },
-        }
-    )
-    dark = dark_palette(shown.palette)
-    if dark != shown.palette:
-        # A dark canvas takes the diverging map through a dark middle, the picture and its bar.
-        layers[-1]["dark"] = {"url": f"{image_url}&dark=1", "bar": palette_stops(dark)}
-    for index, segments in enumerate(outline_nm):
-        if len(segments):
-            layers.append(
-                {
-                    "id": f"outline-{index}",
-                    "kind": "line",
-                    "role": "outline",
-                    "segments": True,
-                    "points_nm": [round(float(value), 4) for value in segments.ravel()],
-                    "title": "Outline",
-                }
-            )
-    sides = (1.0, -1.0) if mirrored else (1.0,)
-    if cut_r_nm is not None:
-        cut = [
-            v for side in sides for v in (side * cut_r_nm, extent[2], side * cut_r_nm, extent[3])
-        ]
-        layers.append(
-            {
-                "id": "cut",
-                "kind": "line",
-                "role": "probe",
-                "segments": mirrored,
-                "points_nm": cut,
-                "title": f"Axial cut, r = {cut_r_nm:.3g} nm",
-            }
-        )
-    if probes:
-        shown_probes = [(side * r, z) for side in sides for r, z in probes]
-        layers.append(
-            {
-                "id": "probes",
-                "kind": "points",
-                "points_nm": [value for point in shown_probes for value in point],
-                "colours": [
-                    SERIES[(k + 2) % len(SERIES)] for _ in sides for k in range(len(probes))
-                ],
-                "title": "Probes",
-            }
-        )
-    finite = bool(np.isfinite(shown.values).any())
-    notes = tuple(
-        text
-        for text in (note, shown.note, "" if finite else "The quantity is nowhere defined here.")
-        if text
-    )
-    return Plane("model", _MAP_AXES, extent, tuple(layers), notes, point_pick=True)
 
 
 def field_title(quantity: str, names: Mapping[str, str] | None = None) -> str:

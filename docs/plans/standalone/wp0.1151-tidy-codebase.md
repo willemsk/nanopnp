@@ -450,7 +450,11 @@ Part 1, the checks and what they find:
 
   > **Outcome — nothing to delete.** Each of the 27 exports and five types is used in its own file, so each lost its `export`
   > alone. The lock gains Knip and what it needs, all MIT, ISC or BSD-3, and moves no other package.
-- [ ] 4. The dead names that *Grounding* lists removed; `kit.sh` and `colab.sh`'s first mode removed, with what `.claude/skills/np-gui/render.md`, `kit.cjs`, `colab_t4.py` and the note on the Colab browser say of them (D1). Done when `tests/tier1/gui/test_gui_{analysis,study,meso,physics}_side.py`, `tests/tier1/gui/test_gui_console.py`, `tests/tier1/mesh/test_mesh_generate.py`, `tests/tier1/post/test_field_export.py` and the land's push gate pass. **Executor:** general-purpose on Sonnet at high
+- [x] 4. The dead names that *Grounding* lists removed; `kit.sh` and `colab.sh`'s first mode removed, with what `.claude/skills/np-gui/render.md`, `kit.cjs`, `colab_t4.py` and the note on the Colab browser say of them (D1). Done when `tests/tier1/gui/test_gui_{analysis,study,meso,physics}_side.py`, `tests/tier1/gui/test_gui_console.py`, `tests/tier1/mesh/test_mesh_generate.py`, `tests/tier1/post/test_field_export.py` and the land's push gate pass. **Executor:** general-purpose on Sonnet at high
+
+  > **Outcome — six more names went.** The removals left `analysis.py:FieldMap`, `plane.py:{png, palette_stops}` and
+  > `geometry.py:ImageModel.{display, rgba, colour_index}` with no caller, so they went too. `gui/web/analysis.py` is then 943 lines
+  > long, within the limit. Item 32 still splits it, as the scope says.
 - [ ] 5. `tests/tier1/architecture/test_file_sizes.py`: VER-134 (a), with its list of each file then over the limit, 34 Python and seven TypeScript files at `2bc7764`, in place of `SPLIT_BOUND` and its test in `test_layering.py` (D3). Done when `tests/tier1/architecture/test_file_sizes.py` and `tests/tier1/architecture/test_layering.py` pass. **Executor:** main
 - [ ] 6. `.claude/scripts/same_tree.py --moved`, tried on a copy of one module cut in two by hand, whole and with one number changed, and its line in the script's docstring (D2). Done when the code and review say so. **Executor:** main
 - [ ] 7. Close part 1 (D9); done when it lands and its pull request is open. **Executor:** main
