@@ -189,16 +189,39 @@ def test_tests_sent_to_a_worker_that_ends_between_two_sends_run_once(tmp_path: P
     assert "1 failed, 7 passed" in ran.stdout, ran.stdout
 
 
-# Ends the worker between the scheduler's look at its queue and its asking for tests back.
+# Runs until its worker is ended, once it has said that it runs.
+WAITS_TO_BE_ENDED = """
+from pathlib import Path
+from threading import Event
+
+
+def test_waits():
+    Path(__file__).with_name("waiting").touch()
+    assert Event().wait(60.0), "its worker was not ended"
+"""
+
+# Ends the worker between the scheduler's look at its queue and its asking for tests back, once
+# `test_waits` runs in it: a worker ended before that is blamed on no test, and `test_waits` would
+# run again elsewhere. Another ask, as the replacement's, ends no worker.
 ENDS_AT_A_STEAL = """
+import time
+
 from xdist.workermanage import WorkerController
 
+WAITING = Path(__file__).with_name("waiting")
+ENDED = Path(__file__).with_name("ended")
 send = WorkerController.send_steal
 
 
 def send_once_the_worker_ended(node, indices):
-    node.gateway._io.popen.kill()
-    node.gateway._io.popen.wait(60.0)
+    if not ENDED.exists():
+        deadline = time.monotonic() + 60.0
+        while not WAITING.exists():
+            assert time.monotonic() < deadline
+            time.sleep(0.05)  # noqa: TID251 - a poll that ends on its condition or its deadline
+        node.gateway._io.popen.kill()
+        node.gateway._io.popen.wait(60.0)
+        ENDED.touch()
     send(node, indices)
 
 
@@ -209,9 +232,9 @@ WorkerController.send_steal = send_once_the_worker_ended
 def test_a_worker_that_ends_as_tests_are_asked_back_leaves_no_other_test_unrun(
     tmp_path: Path,
 ) -> None:
-    # The first worker's first test runs until its replacement starts, so the second worker asks for
-    # the first one's tests, and the ask's error stopped the run.
-    files = {"test_a.py": WAITS_FOR_THE_REPLACEMENT + "\n\n" + _passing(9)}
+    # The first worker's first test runs until its worker ends, so the second worker asks for the
+    # first one's tests, and the ask's error stopped the run.
+    files = {"test_a.py": WAITS_TO_BE_ENDED + "\n\n" + _passing(9)}
     files |= {"conftest.py": CONFTEST + ENDS_AT_A_STEAL}
     ran = _run(tmp_path, files, "worksteal")
     assert ran.returncode == 1, ran.stdout + ran.stderr
