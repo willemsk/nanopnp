@@ -1,8 +1,8 @@
 # Refuses a pull request whose author is not the repository's owner where it
 # changes a protected path (SPECIFICATION.md section 7.6; section 8.2.67 BQ1,
 # BQ2; the concurrent-development plan's D11). The paths are the ones that
-# steer the agents, the checks, the dependencies, the plans and the
-# specification; the same paths are named in .github/CODEOWNERS. Claude Code
+# steer the agents, the checks, the dependencies, the development records and
+# the specification; the same paths are named in .github/CODEOWNERS. Claude Code
 # also loads a CLAUDE.md, a CLAUDE.local.md and a .claude/ folder's skills
 # below the root, so those three and AGENTS.md are matched at any depth.
 # .mcp.json names the servers a session may start, and .devcontainer/ or a

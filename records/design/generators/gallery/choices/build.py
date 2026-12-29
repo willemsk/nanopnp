@@ -16,6 +16,8 @@ for d in ("shots", "choices"):
     (HERE / d).mkdir()
 for f in REPO.joinpath("choices").glob("*"):
     shutil.copy(f, HERE / "choices" / f.name)
+css = HERE / "choices" / "choices.css"  # the gallery holds its own copy of the tokens
+css.write_text(css.read_text().replace("../../../docs/design/tokens.css", "../tokens.css"))
 shutil.copy(REPO.parents[1] / "docs" / "design" / "tokens.css", HERE / "tokens.css")
 
 out = []

@@ -1,6 +1,6 @@
 # WP0.1173 — Separate the development records from the source
 
-**Status: delivered, 29 December 2026.** Drafted and written by Opus 5.6 at high effort, one helper resumed with the
+**Status: delivered, 29 December 2026; the merge takes `v0.10.0-alpha.3` where no other package merges first.** Drafted and written by Opus 5.6 at high effort, one helper resumed with the
 author's answers; the model and effort are the author's choice when they launched the package ("Launch as an np-carry
 sub-session Opus Opus High."). Reviewed in a fresh context, and its 15 findings fixed by Fable 5.2 at high effort, the author's
 choice for that follow-up ([`wp0.1173.md`](../../code_reviews/wp0.1173.md)).
@@ -215,6 +215,11 @@ branch, such as `frame/round-5/shots`. The script takes only `*.png`, subfolders
 - **`push`** lays what this clone added since `base` over origin's tip wherever that tip is not an ancestor of the local
   branch, whatever a remote-tracking ref says.
 
+> **Outcome — the build's review changed three of these** ([`wp0.1173-2.md`](../../code_reviews/wp0.1173-2.md)). `push` moves
+> `base` to the tip that it lays the pictures on, before it pushes, so a retry cannot take another session's pictures for this
+> clone's. `get` reads origin's folder unless this clone changed that folder since `base`, and says where origin could not be
+> read. A commit that cannot be made, or a tree that cannot be read, stops the command.
+
 `land.sh` runs `.claude/scripts/gui/rounds.sh push` once step 6 has pushed the session's branch, before it prints `land: pushed
 <sha>`, and its header says so. Where that fails, it prints `land: the branch is pushed at <sha>, and the design rounds'
 pictures are not: land once more, and if this step fails again, start no fixer and tell the author`, then `land: failed at the
@@ -326,6 +331,19 @@ git grep -hoE '\b(docs|records)/(plans|code_reviews|superpowers|project|design)[
 - The site's folder fell from 197 to 144 MB.
 - The build took about 28 minutes from the first helper's start to the last item, the land between the two helpers included,
   where D8 estimated about 70 minutes serial.
+
+> **Outcome — the review and the cost.** The review of the build confirmed the hunt's nine findings, added two minor ones and
+> fixed all eleven; it left nothing open ([`wp0.1173-2.md`](../../code_reviews/wp0.1173-2.md)). The early CI run on
+> `a410bbc`, before those fixes, passed. Against the *In brief*'s estimate of one session, 2 to 3 agent hours and about 5
+> touches, `usage.py --summary` gave, when the review was recorded:
+>
+> Measured (plan/separate-development-records): 1 session, 6 sub-agents, 1.8 agent hours, 5 touches; claude-fable-5-2 0.10 M
+> out, 9 M cached, claude-opus-5-6 0.22 M out, 25 M cached, claude-sonnet-5-6 0.01 M out, 0 M cached
+> By step: plan: claude-fable-5-2 0.10 M out, 9 M cached, claude-opus-5-6 0.10 M out, 10 M cached; build: claude-opus-5-6
+> 0.07 M out, 9 M cached; review: claude-opus-5-6 0.04 M out, 3 M cached; ship: claude-opus-5-6 0.00 M out, 0 M cached,
+> claude-sonnet-5-6 0.01 M out, 0 M cached; other: claude-opus-5-6 0.01 M out, 2 M cached
+> Reading: agent-ae1b7325e04014392, np-implement wp 0.1173: 13,185 words; agent-af2b8df67826874b5, np-implement wp 0.1173:
+> 10,779 words over the 10,000-word limit
 
 ### Out of scope
 

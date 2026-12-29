@@ -466,6 +466,11 @@ def build(picks_path: str, sources: list[str], out: Path) -> int:
         for path in old.glob("*.png") if old.is_dir() else []:
             if path.name not in drawn and path.stem.rsplit("-", 1)[-1] in CROPS:
                 path.unlink()
+        # An earlier round's shots too: `rounds.sh put` stores the whole folder as this round's.
+        shown = {path.name for path in (stage / "shots").glob("*.png")}
+        for path in (out / "shots").glob("*.png"):
+            if path.name not in shown:
+                path.unlink()
         shutil.copytree(stage, out, dirs_exist_ok=True)
     for card in spec["picks"]:
         card["members"] = members[card["id"]]
