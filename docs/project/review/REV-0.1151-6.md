@@ -3,7 +3,7 @@ id: REV-0.1151-6
 title: "A test of a worker's early end names the wrong test as the one it ended on, on a busy machine"
 area: tests
 severity: low
-status: open
+status: fixed
 ruling: 'none; found while part 6 of WP0.1151 was built, 29 December 2026. RUL-0.1151-12: it is fixed in the stack; WP0.1151''s item 56'
 ---
 
@@ -21,3 +21,8 @@ replacement worker has started, so on a busy machine the first worker can be pas
 worker, so that the worker is always ended inside it. Keep both assertions.
 
 **Ruled** (RUL-0.1151-12, 29 December 2026): it is fixed in this stack. WP0.1151's part 10 does it (item 56).
+
+**Fixed** on 29 December 2026 (WP0.1151, item 56), with another cause than the one given above. On a busy machine the first
+worker was ended before it was heard to have started `test_waits`, so that test ran again elsewhere and a second ask ended
+another worker inside another test. The worker is now ended only once `test_waits` runs in it, and no second worker is. Both
+assertions stay.
