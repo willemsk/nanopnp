@@ -25,6 +25,10 @@
 # bibliography/references.bib): .claude/scripts/bibliography.py --check runs on
 # every change in the gate and CI's docs job.
 #
+# So are the development records, everything under records/, the design rounds' boards,
+# scripts and measures among them: only the `records` tests and the scripts that write
+# the site's record pages read the folder.
+#
 # So is the workflow, everything under .claude/, except the four scripts that
 # tests load (section 8.2.56 BF11): tests/tier1/architecture/test_written_architecture.py
 # loads .claude/scripts/decisions.py, and tests/tier1/validation/test_bibliography.py
@@ -40,7 +44,7 @@ while IFS= read -r path; do
     case $path in
         src/* | data/* | examples/*) exit 1 ;;
         .claude/scripts/decisions.py | .claude/scripts/bibliography.py | .claude/scripts/links.py | .claude/scripts/user_docs_lint.py) exit 1 ;;
-        .claude/*) ;;
+        .claude/* | records/*) ;;
         *.md | specification/history/holds-now.yaml | specification/history/*.holds.yaml | bibliography/references.yaml | bibliography/references.bib) ;;
         *) exit 1 ;;
     esac

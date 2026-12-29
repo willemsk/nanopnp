@@ -77,6 +77,14 @@ def test_ver79_a_review_item_without_its_status_fails_the_check(tmp_path: Path) 
     assert problems == [f"{item}: the front matter must hold {', '.join(ITEM_FIELDS)}"]
 
 
+@pytest.mark.parametrize("name", ["empty", "absent"])
+def test_ver79_a_register_folder_without_an_item_fails_the_check(tmp_path: Path, name: str) -> None:
+    (tmp_path / "empty").mkdir()
+    folder = tmp_path / name
+    problems = decisions.item_problems(folder)
+    assert problems == [f"{folder}: the review register's folder holds no item"]
+
+
 def test_ver79_a_unit_ruling_without_its_own_holds_line_fails_the_check(tmp_path: Path) -> None:
     (tmp_path / "01-lettered.md").write_text("#### 8.2.1 A, agreed 1 May 2026\n\n| A1 | a |\n")
     (tmp_path / "holds-now.yaml").write_text("A1: 'spent'\n")

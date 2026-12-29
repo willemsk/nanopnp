@@ -31,7 +31,7 @@ gh api "repos/{owner}/{repo}/commits/<head>/check-runs" \
 
 Inspect the changed paths and list findings across these three checks:
 
-- **The guard**: Report the `protected paths` check-run conclusion and every changed path matching `.claude/`, `CLAUDE.md`, `CLAUDE.local.md`, or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, or any path under `.devcontainer/`, `.github/`, `.githooks/`, `data/corrections/`, `records/plans/`, or `specification/`, as well as `justfile`, `pyproject.toml`, `uv.lock`, `SPECIFICATION.md`, or any `changelog.d/wp*` file (`.github/workflows/guard.yml`). Any change to these paths belongs in an issue instead.
+- **The guard**: Report the `protected paths` check-run conclusion and every changed path matching `.claude/`, `CLAUDE.md`, `CLAUDE.local.md`, or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, or any path under `.devcontainer/`, `.github/`, `.githooks/`, `data/corrections/`, `records/`, or `specification/`, as well as `justfile`, `pyproject.toml`, `uv.lock`, `SPECIFICATION.md`, or any `changelog.d/wp*` file (`.github/workflows/guard.yml`). Any change to these paths belongs in an issue instead.
 - **The records**: List any changed path under `records/`, any edit to `CHANGELOG.md` or `knowledge/log.md`, and any numbered requirement identifier, review item, or ruling added by the diff. Name any required record in the review so that this session adds it during a take-over.
 - **The note**: Confirm that the PR adds exactly one `changelog.d/<name>.md` file whose name is not `wp<n>.md` and is free on `main`.
 

@@ -60,9 +60,9 @@ To protect both users and automated tooling, the repository enforces several con
   modify sensitive files: agent configuration (`.claude/`, `CLAUDE.md`, `CLAUDE.local.md`,
   `AGENTS.md`, `.mcp.json`), development environments (`.devcontainer.json`, `.devcontainer/`), CI
   and automation (`.github/`, `.githooks/`, `justfile`), dependency definitions (`pyproject.toml`,
-  `uv.lock`), fitted electrolyte parameters (`data/corrections/`), specifications and plans
-  (`SPECIFICATION.md`, `specification/`, `records/plans/`), or work-package changelog notes
-  (`changelog.d/wp*`). This check runs strictly from the base branch without checking out untrusted
+  `uv.lock`), fitted electrolyte parameters (`data/corrections/`), the specification and the
+  development records (`SPECIFICATION.md`, `specification/`, `records/`), or work-package changelog
+  notes (`changelog.d/wp*`). This check runs strictly from the base branch without checking out untrusted
   pull-request code. The one exception is Dependabot's monthly update of the locked actions (see
   below), which may change only `.github/workflows/` and `.github/actions/`.
 - **Secret scanning.** [Betterleaks](https://github.com/betterleaks/betterleaks) looks for passwords,
