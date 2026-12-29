@@ -396,6 +396,34 @@ def test_gui_with_no_page_built_leaves_no_project_behind(
     assert last_project() is None
 
 
+# FR-32, IF-02
+def test_gui_starts_with_no_project_where_the_last_one_is_of_an_earlier_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Reopened by a setting that is on, the refused project kept the workbench from starting.
+    from nanopnp.api.project import Project
+    from nanopnp.core.paths import remember_project
+
+    monkeypatch.setenv("NANOPNP_CONFIG", str(tmp_path / "config"))
+    monkeypatch.setattr("nanopnp.gui.workbench.app.require_built", lambda: None)
+    started: list[object] = []
+    monkeypatch.setattr(
+        "nanopnp.gui.web.server.serve", lambda **given: started.append(given["project"]) or 0
+    )
+    project = Project.create(tmp_path / "old")
+    remember_project(project.root)
+    assert main(["gui", "--no-browser"]) == EXIT_OK
+    assert started == [project.root]
+    file = project.root / "nanopnp-project.yaml"
+    earlier = file.read_text("utf-8").replace("project/v0.10", "project/v0.9")
+    file.write_text(earlier, "utf-8")
+    assert main(["gui", "--no-browser"]) == EXIT_OK
+    assert started == [project.root, None]
+    assert f"{file}: The schema is 'nanopnp/project/v0.9'" in capsys.readouterr().err
+    assert main(["gui", "--no-browser", str(project.root)]) == EXIT_CASE
+    assert len(started) == 2 and file.read_text("utf-8") == earlier
+
+
 GUI_ENTRY = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
 
 

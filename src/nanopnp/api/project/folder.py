@@ -330,7 +330,7 @@ class ProjectFolder:
             raise ProjectError(f"{name!r} is not an item name. {NAME_HINT}")
         if name in self.file.names(kind) or self.path(kind, name).exists():
             if noun is None:
-                noun = kind if kind in ("study", "comparison") else f"{kind} model"
+                noun = kind if kind == "study" else f"{kind} model"
             raise ProjectError(
                 f"The project already holds a {noun} named {name}. Choose another name."
             )
@@ -359,8 +359,7 @@ def create_folder(root: Path, name: str) -> ProjectFolder:
     existed = root.is_dir()
     try:
         root.mkdir(parents=True, exist_ok=True)
-        # Comparisons are kept in the results file; a new project has no folder for them.
-        for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
+        for sub in (*FOLDERS.values(), INPUTS_FOLDER):
             (root / sub).mkdir(parents=True, exist_ok=True)
         file = ProjectFile(name=name, identity=new_identity())
         write_project(root, file)

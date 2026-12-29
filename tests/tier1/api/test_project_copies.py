@@ -15,20 +15,15 @@ from typing import Any
 import pytest
 import yaml
 
-from nanopnp import Case, Project, Session
+from nanopnp import Case, Project
 from nanopnp.api.project import ProjectError
 from nanopnp.api.project import inputs as inputs_module
-from nanopnp.api.project import runs as runs_module
-from nanopnp.api.project.runs import AdoptedRuns
 from nanopnp.core.paths import correction_file
 from nanopnp.geometry.profile import load_profile, write_profile
 from nanopnp.io.case import PROFILE_FORMAT
 from nanopnp.io.project import read_project
 from nanopnp.io.results import Column
-from nanopnp.io.runs import read_record
-from nanopnp.io.store import Store
-from nanopnp.pipeline.run import read_run
-from nanopnp.sweep.plan import ID_LENGTH, plan_from_document
+from nanopnp.sweep.plan import plan_from_document
 
 SET = "electrolyte.parameters"
 SALT = "salt.yaml"
@@ -103,20 +98,6 @@ def _embed(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
     return project, lambda: project.inputs.embed(folder / "source" / SALT), []
 
 
-def _strayed(folder: Path) -> Project:
-    # A project with one run that an earlier parallel sweep left in its store.
-    project = Project.create(folder / "project")
-    case = _case(folder / "source").with_({"name": f"tube-{'a' * ID_LENGTH}"})
-    Session(Store(project.root / "store")).run(case, upto="materials")
-    assert len(project.runs.strays()) == 1
-    return project
-
-
-def _adopt(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
-    project = _strayed(folder)
-    return project, project.runs.adopt, []
-
-
 VOLTS = Column(column="V", key="bias_V", unit="mV")
 AMPERES = Column(column="I", key="current_A", unit="pA")
 
@@ -127,26 +108,19 @@ def _measure(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
     return project, lambda: project.results.add_dataset(folder / "iv.csv", x=VOLTS, y=AMPERES), []
 
 
-@pytest.mark.parametrize("prepare", [_import, _take, _save, _update, _embed, _adopt, _measure])
+@pytest.mark.parametrize("prepare", [_import, _take, _save, _update, _embed, _measure])
 def test_fr32_another_program_saves_to_a_project_while_a_copy_into_it_goes_on(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prepare: Callable[[Path], Any]
 ) -> None:
     """Copied under the project's lock, a long file refused each save made meanwhile."""
     project, action, others = prepare(tmp_path)
-    monkeypatch.setattr(runs_module, "_other_disk", lambda run, place: True)
-    copyfile, copytree = shutil.copyfile, shutil.copytree
+    copyfile = shutil.copyfile
     begun, go_on = threading.Event(), threading.Event()
 
     def held_up(source: Path, target: Path, *, follow_symlinks: bool = True) -> Path:
         begun.set()
         assert go_on.wait(120)
         return copyfile(source, target, follow_symlinks=follow_symlinks)
-
-    def tree_held_up(*given: Any, **named: Any) -> Path:  # noqa: ANN401
-        # On Windows a tree's files are copied by the system, past copyfile.
-        begun.set()
-        assert go_on.wait(120)
-        return copytree(*given, **named)
 
     raised: list[BaseException] = []
 
@@ -157,7 +131,6 @@ def test_fr32_another_program_saves_to_a_project_while_a_copy_into_it_goes_on(
             raised.append(error)
 
     monkeypatch.setattr(shutil, "copyfile", held_up)
-    monkeypatch.setattr(shutil, "copytree", tree_held_up)
     copying = threading.Thread(target=act)
     copying.start()
     try:
@@ -179,9 +152,7 @@ def test_fr32_another_program_saves_to_a_project_while_a_copy_into_it_goes_on(
     for root in saved:
         assert read_project(root).settings == {"significant_figures": 4}
         assert not list(root.rglob("*.partial"))
-    if prepare is _adopt:
-        assert project.runs.strays() == ()
-    elif prepare is _measure:
+    if prepare is _measure:
         assert [entry.id for entry in project.results.read().data] == ["iv"]
         assert (project.root / "inputs" / "iv.csv").read_bytes() == (
             tmp_path / "iv.csv"
@@ -237,7 +208,7 @@ def test_fr32_a_copy_a_killed_import_left_is_no_input_and_the_next_import_clears
 ) -> None:
     project = Project.create(tmp_path / "project")
     kept = project.root / "inputs"
-    left, under_way = kept / ".old.pdb.41.partial", kept / ".new.pdb.42.89abcdef.partial"
+    left, under_way = kept / ".old.pdb.41.0a1b2c3d.partial", kept / ".new.pdb.42.89abcdef.partial"
     own = kept / ".notes.partial"
     for path in (left, under_way, own):
         path.write_bytes(b"half")
@@ -265,52 +236,6 @@ def test_fr32_an_input_changed_since_its_copy_was_made_is_compared_again(tmp_pat
             copies.place(source)
         held.unlink()
         assert copies.place(source).read_bytes() == source.read_bytes()
-
-
-def test_fr32_a_run_changed_since_it_was_copied_is_copied_again(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Moved as it was copied, the run lost what another program wrote to it before the lock."""
-    project = _strayed(tmp_path)
-    (run,) = project.runs.strays()
-    rename, copied = Path.rename, runs_module._copied
-
-    def across(self: Path, target: Path) -> Path:
-        if self == run and not Path(target).is_relative_to(run.parent):
-            raise OSError(runs_module.errno.EXDEV, "Invalid cross-device link")
-        return rename(self, target)
-
-    made: list[Path] = []
-
-    def then_changed(source: Path, place: Path) -> Path:
-        found = copied(source, place)
-        if not made:
-            assert project.runs.of(place.parent.name) == (), "a run under way is listed"
-            (source / "note.txt").write_text("written meanwhile", "utf-8")
-        made.append(found)
-        return found
-
-    monkeypatch.setattr(runs_module, "_other_disk", lambda run, place: True)
-    monkeypatch.setattr(runs_module, "_copied", then_changed)
-    monkeypatch.setattr(Path, "rename", across)
-    adopted: AdoptedRuns = project.runs.adopt()
-    (moved,) = adopted.moved
-    assert len(made) == 2
-    assert (moved / "note.txt").is_file()
-    assert read_run(moved).directory == moved
-    assert read_record(moved).directory == str(moved)
-    assert [path.name for path in moved.parent.iterdir()] == [moved.name]
-
-
-def test_fr32_an_adoption_refused_after_its_copies_leaves_none(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    project = _strayed(tmp_path)
-    monkeypatch.setattr(runs_module, "_other_disk", lambda run, place: True)
-    before = _bytes(project.root)
-    with project.session().store.using(), pytest.raises(ProjectError, match="another program"):
-        project.runs.adopt()
-    assert _bytes(project.root) == before
 
 
 @pytest.mark.parametrize("held", [False, True])

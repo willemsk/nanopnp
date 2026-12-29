@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import logging
 import os
 import platform
 import webbrowser
@@ -39,6 +40,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.cli.common import Subparsers
     from nanopnp.core.hashing import Canonicalisable
+
+_LOG = logging.getLogger(__name__)
 
 
 def _environment() -> dict[str, Canonicalisable]:
@@ -137,13 +140,28 @@ def _env(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _last_that_reads() -> Path | None:
+    from nanopnp.io.project import ProjectFormatError, read_project
+
+    folder = last_project()
+    if folder is None:
+        return None
+    try:
+        read_project(folder)
+    except (ProjectFormatError, OSError) as error:
+        # Nobody named it, so its refusal is no reason to refuse the workbench.
+        _LOG.warning("The workbench starts with no project. The last one is refused: %s", error)
+        return None
+    return folder
+
+
 def _project_to_open(args: argparse.Namespace, *, open_last: bool = True) -> Path | None:
     from nanopnp.api.project import Project
     from nanopnp.io.project import PROJECT_FILENAME
 
     folder: Path | None = args.project
     if folder is None:
-        return last_project() if open_last else None
+        return _last_that_reads() if open_last else None
     if folder.is_file():
         if folder.name == PROJECT_FILENAME:
             _refuse(args, f"{folder} is a project file. Give its folder, {folder.parent}.")
@@ -395,25 +413,6 @@ def _project_export(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-def _project_adopt_runs(args: argparse.Namespace) -> int:
-    from nanopnp.api.project import Project
-
-    adopted = Project.open(args.project).runs.adopt()
-    payload: dict[str, Canonicalisable] = {
-        "moved": [str(run) for run in adopted.moved],
-        "without_results": [str(run) for run in adopted.without_results],
-        "skipped": [str(run) for run in adopted.skipped],
-    }
-    lines = [f"moved {run}" for run in adopted.moved]
-    lines += [
-        f"its results are gone from the store. Run the sweep again to rebuild them: {run}"
-        for run in adopted.without_results
-    ]
-    lines += [f"left, because the project already holds this run: {run}" for run in adopted.skipped]
-    _emit(payload, lines or ["no run to move"], as_json=_as_json(args))
-    return EXIT_OK
-
-
 def _store_prune(args: argparse.Namespace) -> int:
     from nanopnp.io.store import Store
 
@@ -575,18 +574,6 @@ def _register_project(subparsers: Subparsers) -> None:
         "--with-store", action="store_true", help="Copy the artefact store in as well."
     )
     export.set_defaults(handler=_project_export)
-
-    adopt = _common(
-        actions.add_parser(
-            "adopt-runs",
-            help="Move the runs an earlier parallel sweep left in the store into the project.",
-            description="Earlier versions saved the runs of a parallel sweep in store/runs, "
-            "where the project does not list or export them. Move them into runs/ and correct "
-            "the sweeps and results that name them. A run the project already holds is left.",
-        )
-    )
-    adopt.add_argument("project", type=Path, help="The project folder.")
-    adopt.set_defaults(handler=_project_adopt_runs)
 
     figure = _common(
         actions.add_parser(

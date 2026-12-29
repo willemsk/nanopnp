@@ -410,7 +410,7 @@ class BuiltModel:
             return None
         location = self._location()
         try:
-            read_model_file(cast("ModelKind", self.kind), location, rebase=False)
+            read_model_file(self.kind, location, rebase=False)
         except REFUSED as error:
             paths = getattr(error, "case_paths", ())
         else:

@@ -6,8 +6,6 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
-
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.api.session import Session
@@ -27,15 +25,10 @@ from nanopnp.gui.web.runs import write_sweep
 from nanopnp.gui.web.study import StudyModel, named_model
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
-    COMPARISON_SCHEMA,
-    FOLDERS,
     STORE_FOLDER,
-    ComparisonFile,
-    project_lock,
-    read_project,
-    write_project,
 )
-from nanopnp.io.store import StaleEntry, Store, StoreError, atomic_write_bytes
+from nanopnp.io.results import ComparisonNode, MapGroup, ResultsFile
+from nanopnp.io.store import StaleEntry, Store, StoreError
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import selected_stages
 from nanopnp.sweep.collect import collect
@@ -52,7 +45,6 @@ __all__ = [
     "boot_case",
     "boot_project",
     "cap_store",
-    "legacy_comparison",
     "opening_stage",
     "share",
 ]
@@ -247,7 +239,17 @@ def _solve(project: Project) -> None:
         if member.assignments.get(_BIAS) == -0.05 and member.directory is not None
     )
     assert minus.directory is not None
-    legacy_comparison(project, "tube-bias", run.directory, Path(minus.directory))
+    # One id for the entry and its group, as the files recorded of this state name them.
+    first, second = (
+        Path(folder).resolve().relative_to(project.root.resolve()).as_posix()
+        for folder in (run.directory, minus.directory)
+    )
+    project.results.write(
+        ResultsFile(
+            data=[ComparisonNode(id="tube-bias", runs=(first, second))],
+            plot_groups=[MapGroup(id="tube-bias", data="tube-bias", view="difference")],
+        )
+    )
 
 
 def share(project: Project) -> None:
@@ -268,32 +270,3 @@ def share(project: Project) -> None:
     project.models.fork("physics", physics, "nacl-fork", {salt: held / 2})
     project.studies.new("third", molecular, continuum, "nacl-fork")
     project.models.new("physics", "spare")
-
-
-def legacy_comparison(
-    project: Project, name: str, first: Path, second: Path, **values: object
-) -> Path:
-    """Write a comparison of two runs into a project as an earlier release did; return its file.
-
-    No release writes one now: a project that holds one has its results moved at their first
-    read. ``first`` and ``second`` are run folders under the project; ``values`` sets the file's
-    other keys, such as ``view`` or ``range``.
-    """
-    root = project.root
-    runs = tuple(
-        Path(run).resolve().relative_to(root.resolve()).as_posix() for run in (first, second)
-    )
-    document = ComparisonFile.model_validate(
-        {"schema": COMPARISON_SCHEMA, "name": name, "runs": runs, **values}
-    )
-    location = root / FOLDERS["comparison"] / f"{name}.yaml"
-    location.parent.mkdir(parents=True, exist_ok=True)
-    text = yaml.safe_dump(document.model_dump(by_alias=True, mode="json"), sort_keys=False)
-    atomic_write_bytes(location, text.encode("utf-8"))
-    with project_lock(root):
-        file = read_project(root)
-        if name not in file.library.comparisons:
-            file.library.comparisons.append(name)
-            write_project(root, file)
-    project.reload()
-    return location

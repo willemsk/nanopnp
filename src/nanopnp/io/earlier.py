@@ -13,6 +13,9 @@ MODEL_SCHEMAS: Mapping[str, tuple[str, ...]] = {
 }
 """The schemas of earlier releases for each kind of model whose schema has changed."""
 
+PROJECT_SCHEMAS: tuple[str, ...] = ("nanopnp/project/v0.6", "nanopnp/project/v0.9")
+"""The project file's schemas of earlier releases."""
+
 # Under an earlier schema the first term held the drift that the second holds now.
 _NERNST_PLANCK, _MIGRATION = "Nernst\N{EN DASH}Planck", "Migration"
 
@@ -42,6 +45,39 @@ def solved_earlier(declared: str, schema: str) -> str:
         f"The run was solved from a case under {declared!r}, of an earlier release. This version "
         f"reads {schema!r}. Open the run in the version that solved it, or solve its study "
         "again. The run is unchanged."
+    )
+
+
+def project_lines_to_edit(body: Mapping[str, Any], schema: str) -> str:
+    """Return the refusal of a project file of an earlier release, naming each key to delete.
+
+    ``schema`` is the one this version reads.
+    """
+    library = body.get("library")
+    held: Mapping[str, Any] = library if isinstance(library, Mapping) else {}
+    opened = body.get("open")
+    items = [*(opened if isinstance(opened, list) else ()), body.get("current")]
+    gone = [
+        *(["library.comparisons"] if "comparisons" in held else []),
+        *(["layout"] if "layout" in body else []),
+        *(
+            ["each comparison in open and current"]
+            if any(str(item).startswith("comparison/") for item in items)
+            else []
+        ),
+    ]
+    deleted = f", and delete {' and '.join(gone)}" if gone else ""
+    first = (
+        "To keep its comparisons, first open the project's results once in the version that "
+        "wrote it; this version leaves their files in comparisons/, unread. "
+        if held.get("comparisons")
+        else ""
+    )
+    return (
+        f"The schema is {body['schema']!r}, of an earlier release. This version reads {schema!r}. "
+        f"{first}To open the project, copy its folder, then declare {schema!r}{deleted}. A case or "
+        "a model in it of an earlier release is refused with its own edits, and a run solved under "
+        "one opens only in the version that solved it. The file is unchanged."
     )
 
 
