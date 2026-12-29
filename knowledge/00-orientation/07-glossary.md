@@ -148,7 +148,7 @@ generated:
 
 * **refusal vs failure**. Exit codes are a contract (IF-02). A refusal is a clean, diagnostic abort: exit code 3 for a case rejected by validation or schema, exit code 4 for a numerical gate abort of the QR-12 family. Exit code 5 is nonlinear non-convergence, an expected result at the corners of a sweep envelope. A failure is exit code 1, an unexpected exception, the only class whose traceback is worth keeping. **[verified][^spec]**
 
-* **test tiers 1-4**. The four-tier verification and validation hierarchy. Tier 1 executes unit and property tests in seconds on every push. Tier 2 executes analytic benchmarks in minutes on every push and nightly. Tier 3 executes cross-implementation comparisons against reference COMSOL simulations. Tier 4 executes experimental reproduction benchmarks to gate releases.
+* **test tiers 1-4**. The four-tier verification and validation hierarchy. Tier 1 executes unit and property tests in seconds on every push. Tier 2 executes analytic benchmarks in minutes on every push and nightly. Tier 3 executes cross-implementation comparisons against reference COMSOL simulations. Tier 4 compares with measured currents, which set the range where a run counts as validated; VAL-10 alone of its benchmarks gates a release (RUL-P12.1-7).
 
 [^spec]: SPECIFICATION.md: NUM-05, NUM-16, NUM-17, NUM-18, NUM-26, PHY-05, PHY-11, VER-17 and its NOTE, VER-44, IF-02.
 [^code]: `selected_stages()` in `src/nanopnp/pipeline/run/walk.py`.

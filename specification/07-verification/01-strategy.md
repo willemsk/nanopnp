@@ -67,5 +67,7 @@ archive, so the push gate is unaffected by whether it is present.
 NOTE (the reference files that are committed; RUL-P12.1-2; from WP12.02): the paper's tables, the measured currents and
 one charge file made from the 50 charge frames are small, and SHALL be kept in the repository with their source, unit
 and sign, so that VAL-07, VAL-08, VAL-10 and the gated legs of VAL-16 and VAL-17 run on any machine and never skip for a
-missing file. The charge file SHALL be shown, once, to give the charge and the current that the frames give, within bounds
-registered before the comparison. The frames, the trajectory and the reference model's full maps stay in the archive.
+missing file. The charge file SHALL be shown, once, to give the charge and the current that the frames give, within
+bounds registered before the comparison. The frames, the trajectory and the reference model's full maps stay in the
+archive. From WP12.05 PlyAB's small files are kept the same way: its measured currents, the reference model's currents
+and outline, and one charge file for each variant (RUL-P12.1-11). Its atomic structures stay in the archive.

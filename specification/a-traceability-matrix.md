@@ -101,7 +101,7 @@ needed.
 | CON-02 | VER-20, VER-22 |
 | CON-03 | None yet |
 | CON-04 | VER-50 (axisymmetric inputs read no variance, and a Cₙ turn leaves the reduction unchanged) |
-| CON-05 | VAL-07 (residual discrepancy below 0.05 M) |
+| CON-05 | VAL-07 at 0.05 M, the lowest measured salt, from WP12.03; below it no current was measured, so the discrepancy is documented (`knowledge/04-clya-geometry-and-charge/07-stated-limitations-and-caveats.md`) and not tested |
 | CON-06 | None yet |
 | CON-07 | None yet; from Phase 14, the test that holds FR-55's NumPy kernel and an optional accelerator together from one seed (CON-07's NOTE) |
 | CON-08 | §6.6 measurement table (§8.2 criterion 3, discharged) |

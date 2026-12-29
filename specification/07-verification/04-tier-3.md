@@ -78,8 +78,9 @@ in-pore average the difference between the two versions of the reference model j
 come from version 6 and the currents from version 8. WP12.03 registers how the parts are added and over which points,
 before any run. The verdict SHALL be taken on salts and biases that no earlier comparison covered; the 27 points of
 WP7.17 stand beside it and decide nothing. Where the reference's settings do not converge on the pore, the tolerances are
-2 % for the current, the conductance and the rectification, 5 % for the water flow, 0.01 for the transport number and
-10 % for an in-pore average. The published
+2 % for the current, the conductance and the rectification, 5 % for the water flow, 0.01 for the transport number,
+10 % for an in-pore average, 10 % or 0.5 mV, whichever is larger, for the peak averaged potential, and 10 % or 1 e,
+whichever is larger, for the mobile charge and each of its two parts (RUL-P12.1-12). The published
 correction-ablation percentages (`knowledge/04-clya-geometry-and-charge/06-validation-targets.md#65-correction-ablation-targets-t-sectransportcomparison_corrections`) are recorded beside the verdict. A
 discrepancy that appears under one correction family alone localises to it, which recovers part of
 what a field comparison would have localised.
