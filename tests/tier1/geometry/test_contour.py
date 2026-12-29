@@ -35,6 +35,7 @@ from nanopnp.geometry.contour import (
     snap_to_lines,
     taubin,
 )
+from nanopnp.geometry.contour import stage as contour_stage
 from nanopnp.geometry.probe import probe_radius_profile
 from nanopnp.geometry.profile import (
     PIPELINE_SOURCE,
@@ -769,7 +770,7 @@ def test_ver51_artefact_and_key(
     assert parameters["feature"]["factor"] == contour.FEATURE_FACTOR  # type: ignore[index]
     for name in contour.KEY_CONSTANTS:
         changed = {**contour.KEY_CONSTANTS, name: "changed"}
-        monkeypatch.setattr(contour, "KEY_CONSTANTS", changed)
+        monkeypatch.setattr(contour_stage, "KEY_CONSTANTS", changed)
         assert _key(case) != base, name
     monkeypatch.undo()
 
