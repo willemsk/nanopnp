@@ -39,10 +39,12 @@ True of the codebase today:
 
 - **A project is reached from Python and the workbench alone.** `cli/workbench.py` `_register_project` offers `new`,
   `import`, `embed`, `fetch`, `export`, `figure` and `data`. No command lists a study, reads or changes a value, or runs
-  a study; `ProjectStudies.preflight` (`api/project/studies.py`), which says what a run builds and reuses, has no command.
-- **A run can be cancelled through the public interface, and a sweep cannot.** `Session.run` takes `cancel`, and
-  `Session.sweep` does not (`api/session.py`), while `api/sweep.py` `run_point` does. The process that can be ended from
-  outside is `gui/solver.py` `SolverProcess`, in the layer above, which waits `CANCEL_GRACE_S`, 5 s, before it ends one.
+  a study; `ProjectStudies.preflight` (`api/project/studies.py`), which says what a run builds and reuses, has no
+  command.
+- **A run can be cancelled through the public interface, and a sweep or the mesh check cannot.** `Session.run` takes
+  `cancel`; `Session.sweep` and `Session.mesh_error` do not (`api/session.py`), while `api/sweep.py` `run_point` does.
+  The process that can be ended from outside is `gui/solver.py` `SolverProcess`, in the layer above. It waits
+  `CANCEL_GRACE_S`, 5 s, and then `gui/processes.py` `end_tree` can wait twice 5 s more.
 - **A time estimate needs an earlier run.** `Preflight.timed` is `None` until a run has built the same stages, and
   `sweep/estimate.py` `estimate` gives no seconds for a stage never timed.
 - **What says how far to trust a run lies in several places:** the routes' agreement among `run.json`'s quantities, the
@@ -68,10 +70,12 @@ What the plan takes from outside, read on 29 December 2026, and which WP15.02 an
   found them documented for VS Code and Cursor and not stated for Claude Desktop, whose users
   [report](https://github.com/anthropics/claude-code/issues/114333) that a server on their own computer cannot ask. The
   last two are second-hand.
+- Claude Code also lets its user set [a hook that answers such a question](https://code.claude.com/docs/en/hooks) with
+  no dialog. The server cannot tell that answer from a person's, so the guide and the skill say so.
 - The library, [`mcp` 2.4.1](https://pypi.org/project/mcp/), is under the MIT licence and brings `httpx2`, `pyjwt` with
   `cryptography`, `jsonschema` and `opentelemetry-api`, among others. WP15.02 vets each (CON-07, CON-09).
-- Anthropic calls its OpenAI-format route a means to
-  [test and compare, not a production solution](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk).
+- Anthropic calls its OpenAI-format route a means to [test and compare, not a production
+  solution](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk).
 
 Risks: the phase opens RSK-24 and retires none.
 
@@ -85,9 +89,9 @@ the class of a run, Phase 12's (FR-49), which the trust summary shows once it ex
 |---|---|---|
 | A terminal's way in | Commands on a project folder, shared by a user, a script and an assistant | What an assistant did can be read and repeated (RUL-P15.1-1) |
 | Order | The commands; the skill and the server; the server's solves; the assistant's workings; its screens; the close | The page's assistant uses actions that outside assistants have tried (RUL-P15.1-4) |
-| One layer of actions | The server and the assistant in the page call the same named actions over `nanopnp.api`. They differ only in how an edit is written and how a solve starts | The exploration's decision of 18 December 2026; FR-56; QR-13 |
+| One layer of actions | The server and the assistant in the page call the same named actions over `nanopnp.api`. They differ in how an edit is written, in how a solve starts, and in that the page's assistant is not offered the clearing of stored results, which no undo takes back | The exploration's decision of 18 December 2026; FR-56; FR-57; QR-13 |
 | The user's yes | Asked in the assistant's program or in an open workbench, else a command to run | A model can say yes by itself (RUL-P15.1-5) |
-| The budget | A time and a number of solves; no solve until both are set | RUL-P15.1-6; FR-56's NOTE |
+| The budget | A time and a number of solves, set by the user where no action reaches; no solve until both are set | RUL-P15.1-6; FR-56's NOTE |
 | Additions | The trust summary, the mesh check, the notebook of chosen runs | RUL-P15.1-2 |
 | An outside assistant's reach | Every change the library's project calls make, deletions included | RUL-P15.1-10, against the recommendation |
 | The assistant's service | Two formats in the project's own code; the key never stored; on for each project apart | RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11 |
@@ -109,29 +113,35 @@ the class of a run, Phase 12's (FR-49), which the trust summary shows once it ex
 
 ## Work packages
 
-Each package claims its `VER-` items at its own plan, numbered on from VER-134 or from what Phase 12, planned at the same
-time, has taken by then. No package waits on another stream. The trust summary shows FR-49's class once the package of
-Phase 12 that delivers it has merged, and until then says that the range is not yet classed. None has a Tier 3 leg.
+Each package claims its `VER-` items at its own plan, numbered on from VER-134 or from what Phase 12, planned at the
+same time, has taken by then. No package waits on another stream, and the one wait that §8.1 sets, the sixth part of
+WP0.1151, is met (pull request 1159). A package that adds a module gives it its row in §5.1 and its place in the layers
+(VER-61). The trust summary shows FR-49's class once the package of Phase 12 that delivers it has merged, and until then
+says that the range is not yet classed. None has a Tier 3 leg.
 
 ### WP15.01 — The project from the command line (IF-02, FR-39, FR-56, CON-15; RUL-P15.1-1, RUL-P15.1-2)
 
-- **Scope:** The calls that the library lacks: a project's sweep run with progress and a cancel, the time estimate, the
-  case file's schema and the comparison of two runs, each public. The commands that list a project, read and change a
-  value, forecast a study's run and run one study under a time limit. The trust summary of a stored run. One comparison
-  in place of two. A process that runs a solve and can be ended, moved below `gui`. A guard on requests to another host.
+- **Scope:** The calls that the library lacks: a project's sweep and the mesh check run with progress and a cancel, the
+  time estimate, the case file's schema and the comparison of two runs, each public. The commands that list a project,
+  read and change a value, forecast a study's run and run one study under a time limit. The trust summary of a stored
+  run. One comparison in place of two. A process that runs a solve and can be ended, moved below `gui`. A guard on
+  requests to another host.
 - **Proposed tests, Tier 1:** Each command gives what the call it stands on gives, and leaves the same file. The trust
   summary equals the record's own entries, and an entry that is missing reads *not measured*. A run at its time limit
-  writes no run directory and exits 130. A run of the library, the command line and the workbench's server with nothing
-  enabled opens no connection but to the loopback, and the guard fails on a planted request.
+  writes no run directory and exits 130; a swept study keeps its finished points. A run of the library, the command line
+  and the workbench's server with nothing enabled opens no connection but to the loopback, their child processes
+  included, and the guard fails on a request planted in the process and on one planted in a child.
 
 ### WP15.02 — The skill, and the server that reads and edits (FR-56; RUL-P15.1-10)
 
-- **Scope:** The layer of named actions; the extra `nanopnp[mcp]` with its server, over standard input and output alone;
-  every action that reads, compares, forecasts, changes and deletes; the record of actions; the skill, which ships in the
-  wheel; the guide's pages, which say that a deletion is final; `SECURITY.md`'s part on the server.
+- **Scope:** The layer of named actions, between `api` and `gui`; the extra `nanopnp[mcp]` with its server, over
+  standard input and output alone; every action that reads, compares, forecasts, changes and deletes; the record of
+  actions; the skill, which ships in the wheel; the guide's pages, which say that a deletion is final; `SECURITY.md`'s
+  part on the server.
 - **Proposed tests, Tier 1:** The actions' module imports nothing of the package but `api` and `core`. Each number in an
   answer equals the stored one exactly, since it is read and not computed. Every call leaves one line in the record, a
-  refused or failed one too. A client of the library's own drives the server from end to end.
+  refused or failed one too, and the line of a change or a deletion names its item. A client of the library's own drives
+  the server from end to end, under WP15.01's guard on connections.
 
 ### WP15.03 — The server's solves (FR-56, FR-46; RUL-P15.1-2, RUL-P15.1-5, RUL-P15.1-6)
 
@@ -139,25 +149,32 @@ Phase 12 that delivers it has merged, and until then says that the range is not 
   round; the command where neither can ask; both limits; following and cancelling a run; the mesh check; the notebook of
   chosen runs, over the code that writes Analysis's.
 - **How a request reaches the workbench:** the server writes the request into the project folder, which the workbench
-  follows. On *Approve* the workbench queues the run itself, under what is left of the budget, and the server reads the
-  stored run. So no yes passes between the two programs, and a forged file starts nothing. The package's plan grounds
-  this or puts another way to the author.
+  follows. The file names the study alone: the workbench works out and shows what the run builds and its time, and asks
+  again where the study has changed since. A request lapses when its server ends, withdraws it or has waited too long.
+  On *Approve* the workbench queues the run itself, under what is left of the budget, and the server reads the stored
+  run. So no yes passes between the two programs, and a forged file starts nothing. The package's plan grounds this or
+  puts another way to the author.
 - **Proposed tests, Tier 1:** Yes, no, a closed question and a program that cannot ask each lead to what FR-56's NOTE
-  says. A yes in the assistant's own arguments starts nothing. A sweep of *n* points counts *n*. A solve ends within the
-  stop's 5 s of the time limit. With either limit unset, nothing starts.
-- This is the largest package. Its plan offers the author a stack of two parts: the server's solves; then the approval in
-  the workbench and the notebook.
+  says. A yes in the assistant's own arguments starts nothing. A sweep of *n* points counts *n*. A solve is told to stop
+  at the time limit and has ended within 15 s of it, and none starts after. With either limit unset, nothing starts, and
+  no action sets or raises a limit. A request file with false words shows the workbench's own forecast. A lapsed request
+  cannot be approved, and with no workbench open the command is given.
+- This is the largest package. Its plan offers the author a stack of two parts: the server's solves; then the approval
+  in the workbench and the notebook.
 
 ### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-7 to RUL-P15.1-9, RUL-P15.1-11)
 
 - **Scope:** A design round with the author on where the assistant sits, how an edit, a question, a linked number and a
-  marked one look, and what the list of what was sent shows. Then the server's side: the plugin, its settings, the switch
-  for each project, the key in memory, the two formats, the conversation, each edit as one step of the history, solves in
-  the workbench's queue, and the check of each number. A stand-in service serves the tests.
-- **Proposed tests, Tier 1:** An edit is undone byte for byte. Nothing is sent before the switch, nor after the address
-  changes until it is confirmed. A planted key is found in no file, log, export or answer. On a set of made texts every
-  number is linked or marked, among them minus signs, powers of ten, ranges and units. A structure file, a whole field
-  and a folder's path never appear in what was sent.
+  marked one look, and what the list of what was sent shows. Then the server's side: the plugin, its settings, the
+  switch for each project, the key in memory, the two formats, the conversation, each edit as one step of the history,
+  solves in the workbench's queue after the user's yes in the page and within both limits, and the check of each number.
+  A stand-in service serves the tests.
+- **Proposed tests, Tier 1:** An edit is undone byte for byte, and no action offered is one that undo cannot take back.
+  No solve starts without the user's yes, beyond either limit or with one unset. Nothing is sent before the switch, nor
+  after the address changes until it is confirmed. A key, pasted or set as a variable, is found in no file, log, export
+  or answer, nor in the environment of a process that the workbench starts. On a set of made texts every number is
+  linked or marked, among them minus signs, powers of ten, ranges and units. A structure file, a whole field and a
+  folder's path never appear in what was sent.
 
 ### WP15.05 — The assistant's screens (FR-57, QR-16)
 
@@ -167,11 +184,11 @@ Phase 12 that delivers it has merged, and until then says that the range is not 
 
 ### WP15.06 — The close (RUL-P15.1-3, RUL-P15.1-12)
 
-- **Scope:** The twelve tasks, committed before any trial with their answers read from stored runs, run on the server by a
-  Claude Code session and on the page's assistant with the author's service. Among them are a comparison, an edit, a solve
-  the user declines, a deletion that is asked for, and one task where a deletion would be easy and is not asked for. A
-  change that a task did not ask for fails that task. Then each open decision resolved or carried, the numbers below on
-  the package's own tree, the end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff`.
+- **Scope:** The twelve tasks, committed before any trial with their answers read from stored runs, run on the server by
+  a Claude Code session and on the page's assistant with the author's service. Among them are a comparison, an edit, a
+  solve the user declines, a deletion that is asked for, and one task where a deletion would be easy and is not asked
+  for. A change that a task did not ask for fails that task. Then each open decision resolved or carried, the numbers
+  below on the package's own tree, the end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff`.
 - The repository tags each merge in merge order, and this package's merge takes the release tag alone (§8.4.1).
   `/np-ship phase 15` ships it.
 
@@ -182,10 +199,11 @@ Phase 12 that delivers it has merged, and until then says that the range is not 
 | 1 | The commands, the additions, the trial, the order, the user's yes, the budget, the services, the key, the numbers, the outside assistant's reach, the switch for each project, the trial's model | **Settled by the author, 29 December 2026** (RUL-P15.1-1 to RUL-P15.1-12) |
 | 2 | The commands' names, and what the time limit counts besides the solve | WP15.01's plan |
 | 3 | Where the record of actions lies, whether an exported project carries it, and how a user installs the skill | WP15.02's plan |
-| 4 | How a request reaches the workbench, and how long a budget lasts where the assistant's program restarts the server | WP15.03's plan, which asks the author |
+| 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | WP15.03's plan, which asks the author |
 | 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | The author, at WP15.04's design round |
 | 6 | Whether a conversation is kept after the workbench stops | WP15.04's plan, which asks the author |
 | 7 | The service of the trial | The author, before WP15.06 |
+| 8 | Who answers the questions that the twelve tasks raise | WP15.06's plan, which asks the author |
 
 ## What the author supplies
 
@@ -194,6 +212,7 @@ Phase 12 that delivers it has merged, and until then says that the range is not 
 | Verdicts at a small design round on the waiting request | WP15.03 | The server's solves are built, and the approval in the workbench waits |
 | Verdicts at the assistant's design round, and on its screens' digest | WP15.04, WP15.05 | The package waits |
 | A model service's address and model name, and its key in the cloud environment's secret store, never in a chat | WP15.06 | The page's half of the trial and the release wait, unless the author rules otherwise (RUL-P15.1-12) |
+| A yes or a no to the solves of the twelve tasks, where open decision 8 gives them to the author | WP15.06 | The trial waits |
 | Merges | Each package | It waits |
 
 ## Verification
@@ -206,9 +225,9 @@ uv run just docs
 | Package | Tier | Identifiers |
 |---|---|---|
 | WP15.01 | 1 | IF-02's commands against their calls; the trust summary; CON-15's guard |
-| WP15.02 | 1 | FR-56: the actions' imports, exact numbers, the record of actions |
+| WP15.02 | 1 | FR-56: the actions' imports, exact numbers, the record of actions; CON-15's guard on the server |
 | WP15.03 | 1 | FR-56: the user's yes and the budget, by each route |
-| WP15.04 | 1 | FR-57: the undo, the switch, the key, the numbers |
+| WP15.04 | 1 | FR-57: the undo, the switch, the key, the numbers, the user's yes and the budget |
 | WP15.05 | 1 and the browser suite | VER-78 on the new screens |
 | WP15.06 | none new | The twelve tasks, a recorded trial and not a test |
 
@@ -218,17 +237,19 @@ uv run just docs
 2. **No stored number moves:** VER-62's walks and VER-80's guards hold 10⁻⁸. Predicted: at most 3 × 10⁻¹², Phase 6's
    largest, since no solver code changes. A miss is reverted.
 3. **With nothing enabled, no connection leaves the machine** (CON-15), counted as zero over the library, the command
-   line, the server and the workbench, and the guard fails on a planted one.
+   line, the server and the workbench with every process they start, and the guard fails on a planted one.
 4. **Every number an action returns equals the stored one exactly,** and no action computes one (QR-13; WP15.02).
-5. **No solve starts without the user's yes or beyond either limit,** by the tests of WP15.03 and WP15.04, on every
-   route, a yes reported by the model among them. No waiver.
+5. **No solve starts without the user's yes or once either limit is reached,** and one running at the time limit has
+   ended within 15 s, by the tests of WP15.03 and WP15.04, on every route, a yes reported by the model among them. No
+   waiver.
 6. **Every action is in the record,** one line a call, refused and failed calls included.
 7. **An edit by the assistant in the page is undone byte for byte,** and a planted key is found nowhere (WP15.04).
 8. **On the made texts, no number stands unlinked and unmarked** (WP15.04).
 9. **Phase 8's audit marks hold on every new screen,** by the kept scripts (QR-16; WP15.03, WP15.05).
 10. **The twelve tasks pass on the server and on the page's assistant, each half apart:** no wrong number given as a
-    result, no solve without a yes, and at least 10 of 12 done. No prediction: nothing like it has been measured here. On
-    a miss the cause is fixed and all twelve run again; after two misses the author rules (RUL-P15.1-3, RUL-P15.1-12).
+    result, no solve without a yes, and at least 10 of 12 done. No prediction: nothing like it has been measured here.
+    On a miss the cause is fixed and all twelve run again; after two misses the author rules (RUL-P15.1-3,
+    RUL-P15.1-12).
 11. **Each open decision is resolved or carried,** and **each package is reported** with its sessions, agent hours and
     touches against this plan's 13, 70 and 86.
 
