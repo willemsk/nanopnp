@@ -1213,7 +1213,7 @@ def test_ver112_f_a_relative_maps_values_sample_its_grid_once(
         return sample(grid, *runs)
 
     monkeypatch.setattr(DifferenceGrid, "sample", counted)
-    monkeypatch.setattr(scenes, "_LARGEST", [])
+    monkeypatch.setattr("nanopnp.gui.workbench.scenes.maps._LARGEST", [])
     assert _pointed(bench, 0.25, -1.0)["value"] is not None
     assert _pointed(bench, 0.25, 1.0)["value"] is not None
     assert sampled == ["potential"] * 2, "each map drawn once, and no value over the grid"

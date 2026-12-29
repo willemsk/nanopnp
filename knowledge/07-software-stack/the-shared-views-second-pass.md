@@ -124,7 +124,7 @@ read in flight and only the newest waiting; a value shows only while it names th
 error 0 (C3).[^measures] [tested: test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after_r_and_z]
 
 A colour bar's colours are its read's parameters `<bar>.palette`, `.scale`, `.low` with `.high`, and `.width`
-(`scenes.py:colours_of`). The server sends the values, the contour levels and the ticks in the bar's coordinate as
+(`scenes/scales.py:colours_of`). The server sends the values, the contour levels and the ticks in the bar's coordinate as
 WB-111 defines it, the levels evenly spaced in it and each text the value's, so the page draws a log or symmetric log
 scale as it draws a linear one. A log scale asked of a bar with no value above zero is drawn linear, and the scene
 says so. [tested: test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value] and

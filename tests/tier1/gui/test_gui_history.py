@@ -25,6 +25,7 @@ from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step, value_changed
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.states import Workbench, boot
+from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
@@ -46,7 +47,7 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.validation.charged_tube import write_charged_tube
-from tests.gui.gui_named import Named
+from tests.gui.gui_named import Named, held_by_parts
 from tests.gui.gui_server import fixture_project
 
 NAME = "charged-tube"
@@ -872,6 +873,21 @@ def test_ver126_h_an_imported_case_shows_nothing_of_earlier_items_of_its_names(
     for kind in (*MODEL_KINDS, "study"):
         assert "other" in bench.project.items(kind)
         assert named.held(bench.root, kind, "other") == set(), kind
+
+
+def test_ver126_h_a_table_that_a_sides_part_holds_is_found_as_one_no_write_forgets(
+    bench: Bench,
+) -> None:
+    class Part:
+        __module__ = f"{AnalysisSide.__module__}.shown"
+
+        def __init__(self, **held: object) -> None:
+            vars(self).update(held)
+
+    side = AnalysisSide(bench.opened)
+    assert held_by_parts(side) == set()
+    vars(side)["shown"] = Part(side=side, kept={}, lower=Part(seen=set()))
+    assert held_by_parts(side) == {"Part.kept", "Part.seen"}
 
 
 @pytest.mark.parametrize("kind", [*MODEL_KINDS, "study"])

@@ -26,7 +26,6 @@ OVER = {
     "src/nanopnp/gui/web/plane.py": 2123,
     "src/nanopnp/gui/web/study.py": 1886,
     "src/nanopnp/gui/workbench/frame.py": 1594,
-    "src/nanopnp/gui/workbench/scenes.py": 2539,
     "src/nanopnp/gui/workbench/suites/analysis.py": 4640,
     "src/nanopnp/gui/workbench/suites/continuum.py": 1184,
     "src/nanopnp/gui/workbench/suites/library.py": 1025,
