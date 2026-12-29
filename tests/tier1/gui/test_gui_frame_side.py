@@ -33,6 +33,7 @@ from nanopnp.gui.workbench import opened as opened_module
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.frame import FrameSide
+from nanopnp.gui.workbench.frame import shown as frame_shown
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Context, Upload
 from nanopnp.gui.workbench.opened import Opened, pump
@@ -151,7 +152,7 @@ def test_ver124_l_reads_of_one_answer_at_once_work_it_out_once(
     # A page's start asks for the marks three times at once, and each read every run's record.
     worked: list[int] = []
     asked: list[int] = []
-    stamps = frame._stamps
+    stamps = frame_shown._stamps
 
     def stamped(project: Project) -> object:
         asked.append(1)
@@ -163,8 +164,8 @@ def test_ver124_l_reads_of_one_answer_at_once_work_it_out_once(
         worked.append(1)
         return MarksView(models={}, studies={})
 
-    monkeypatch.setattr(frame, "_stamps", stamped)
-    monkeypatch.setattr(frame, "marks", slow)
+    monkeypatch.setattr(frame_shown, "_stamps", stamped)
+    monkeypatch.setattr(frame_shown, "marks", slow)
     side = FrameSide(opened, _idle, Events())
     with ThreadPoolExecutor(3) as pool:
         found = list(pool.map(lambda _: side.marks(_context(opened)), range(3)))
@@ -179,16 +180,16 @@ def test_ver124_q_the_item_shown_leaves_the_problems_as_they_were_and_an_items_n
     assert project is not None
     items = project.items("study")
     project.window.open_item(f"study/{items[0]}")
-    before = frame._stamps(project)
+    before = frame_shown._stamps(project)
     file = project.root / PROJECT_FILENAME
     was = file.read_bytes()
     project.window.open_item(f"physics/{project.items('physics')[0]}")
     assert file.read_bytes() != was
-    assert frame._stamps(project) == before
+    assert frame_shown._stamps(project) == before
     file.write_text(file.read_text("utf-8").replace("name: ", "name: other ", 1), "utf-8")
-    assert frame._stamps(project) != before, "the rest of the file counts"
+    assert frame_shown._stamps(project) != before, "the rest of the file counts"
     file.write_text("name: [", "utf-8")
-    assert frame._stamps(project) != before
+    assert frame_shown._stamps(project) != before
 
 
 def test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once(
@@ -205,10 +206,12 @@ def test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once(
 
         return counted
 
-    monkeypatch.setattr(frame, "_problems", counting("problems", frame._problems))
-    monkeypatch.setattr(frame, "listed_changes", counting("changes", frame.listed_changes))
+    monkeypatch.setattr(frame_shown, "_problems", counting("problems", frame_shown._problems))
+    monkeypatch.setattr(
+        frame_shown, "listed_changes", counting("changes", frame_shown.listed_changes)
+    )
     now = [0.0]
-    monkeypatch.setattr(frame, "_clock", lambda: now[0])
+    monkeypatch.setattr(frame_shown, "_clock", lambda: now[0])
     events = Events()
     side = FrameSide(opened, _idle, events)
     project = opened.project
@@ -234,10 +237,10 @@ def test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once(
     assert calls["problems"] == 3, "a file changed with no event is read again"
     # A file the stamps do not cover, such as a structure under `inputs/` replaced before a page
     # reload, is read again once the kept answer is a few seconds old.
-    now[0] += frame._KEPT_S / 2
+    now[0] += frame_shown._KEPT_S / 2
     side.problems(_context(opened))
     assert calls["problems"] == 3, "kept within its window"
-    now[0] += frame._KEPT_S
+    now[0] += frame_shown._KEPT_S
     side.problems(_context(opened))
     assert calls["problems"] == 4, "no event and no file changed: worked out again after its window"
 
@@ -256,7 +259,7 @@ def test_ver110_f_cleared_runs_stay_in_runs_a_retry_queues_anew_and_a_run_names_
     failed = queue_run(queue, project, study)
     queue.set(failed, "failed", "refused")
 
-    side.clear_finished(_context(opened))
+    side._settings.clear_finished(_context(opened))
     shown = side.queue(_context(opened))
     assert isinstance(shown, dict)
     assert all(row["number"] != failed.number for row in shown["entries"])
@@ -305,7 +308,7 @@ def configured(opened: Opened, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
 
 def _theme(side: FrameSide) -> dict[str, Any] | None:
-    found = side.chosen_theme(_context(side.opened))
+    found = side._shown.chosen_theme(_context(side.opened))
     return None if found is None else dict(cast("dict[str, Any]", found))
 
 
@@ -314,7 +317,7 @@ def test_ver102_x_a_duplicated_theme_is_chosen_listed_as_the_users_and_reads_its
 ) -> None:
     context = _context(configured.opened)
     assert _theme(configured) is None, "the system's choice reads no theme"
-    name = configured.duplicate_theme(context, "dark")
+    name = configured._settings.duplicate_theme(context, "dark")
     chosen = _theme(configured)
     listed = {
         each["id"]: each
@@ -334,8 +337,8 @@ def test_ver102_x_a_colour_set_stands_in_the_theme_file_and_its_rule(
     configured: FrameSide,
 ) -> None:
     context = _context(configured.opened)
-    name = configured.duplicate_theme(context, "light")
-    configured.theme_colour(context, name, "accent", "#123456")
+    name = configured._settings.duplicate_theme(context, "light")
+    configured._settings.theme_colour(context, name, "accent", "#123456")
     written = yaml.safe_load((config_root() / "themes" / f"{name}.yaml").read_text())
     chosen = _theme(configured)
     assert written["colours"]["accent"] == "#123456"
@@ -352,28 +355,28 @@ def test_ver102_x_a_shipped_theme_reads_no_rule_and_takes_no_colour(
     assert chosen is not None
     assert (chosen["editable"], chosen["css"]) == (False, "")
     with pytest.raises(InvalidValueError, match="not a theme of your own"):
-        configured.theme_colour(context, "light", "accent", "#123456")
+        configured._settings.theme_colour(context, "light", "accent", "#123456")
 
 
 def test_ver102_x_a_colour_not_rrggbb_or_not_a_token_is_refused(configured: FrameSide) -> None:
     context = _context(configured.opened)
-    name = configured.duplicate_theme(context, "light")
+    name = configured._settings.duplicate_theme(context, "light")
     with pytest.raises(InvalidValueError, match="#rrggbb"):
-        configured.theme_colour(context, name, "accent", "blue")
+        configured._settings.theme_colour(context, name, "accent", "blue")
     with pytest.raises(InvalidValueError, match="not a colour of a theme"):
-        configured.theme_colour(context, name, "no-such-token", "#123456")
+        configured._settings.theme_colour(context, name, "no-such-token", "#123456")
 
 
 def test_ver102_x_a_deleted_theme_reads_none_and_refuses_its_colours(
     configured: FrameSide,
 ) -> None:
     context = _context(configured.opened)
-    name = configured.duplicate_theme(context, "dark")
+    name = configured._settings.duplicate_theme(context, "dark")
     (config_root() / "themes" / f"{name}.yaml").unlink()
     assert configured.opened.reload_settings().theme == name
     assert _theme(configured) is None
     with pytest.raises(InvalidValueError, match="not a theme of your own"):
-        configured.theme_colour(context, name, "accent", "#123456")
+        configured._settings.theme_colour(context, name, "accent", "#123456")
 
 
 def _root(side: FrameSide) -> str:
@@ -421,7 +424,7 @@ def test_ver102_m_a_folder_lists_its_files_and_its_folders_apart(
     (folder / "inner").mkdir(parents=True)
     for name in ("a.pdb", "b.txt", ".hidden"):
         (folder / name).write_text("text\n", encoding="utf-8")
-    found = FrameSide(opened, stop=lambda: None).folders(_context(opened), str(folder))
+    found = FrameSide(opened, stop=lambda: None)._shown.folders(_context(opened), str(folder))
     listed = cast("dict[str, Any]", found)
     assert (listed["path"], listed["parent"]) == (str(folder.resolve()), str(tmp_path.resolve()))
     assert (listed["files"], listed["folders"]) == (["a.pdb", "b.txt"], ["inner"])
@@ -508,7 +511,7 @@ def test_gui_a_run_that_ends_while_the_queue_is_read_is_shown_in_one_state(
     queue = opened.bench.queue
     entry = queue.add("again run", "running", run=RunModel())
     entry.study = "again"
-    real = frame._progress
+    real = frame_shown._progress
 
     def ends(shown: Entry) -> str:
         found = real(shown)
@@ -520,7 +523,7 @@ def test_gui_a_run_that_ends_while_the_queue_is_read_is_shown_in_one_state(
 
     side = FrameSide(opened, stop=lambda: None)
     with monkeypatch.context() as patched:
-        patched.setattr(frame, "_progress", ends)
+        patched.setattr(frame_shown, "_progress", ends)
         shown = side.queue(_context(opened))
     assert isinstance(shown, dict)
     assert entry.ended
@@ -591,7 +594,7 @@ def test_ver126_p_a_project_made_where_an_earlier_one_was_keeps_nothing_held_for
     marks.append(side.project(_context(opened)).get("made"))
     shutil.rmtree(root)
     cleaned = opened.cleaned
-    side.new_project(_context(opened), str(root), case=str(case))
+    side._projects.new_project(_context(opened), str(root), case=str(case))
     marks.append(side.project(_context(opened)).get("made"))
     assert marks[:2] == [None, None]
     assert marks[2]
@@ -634,10 +637,10 @@ def test_ver126_p_a_project_waits_for_the_solves_of_the_earlier_one_of_its_folde
 
     entry.poll = poll
     with pytest.raises(ProjectError, match="is not empty"):
-        side.new_project(_context(opened), str(root))
+        side._projects.new_project(_context(opened), str(root))
     assert (asked, entry.status) == ([], "running"), "a project that stands keeps its solves"
     shutil.rmtree(root)
-    side.new_project(_context(opened), str(root))
+    side._projects.new_project(_context(opened), str(root))
     assert (asked, made) == ([True], [False] * 3)
 
     # One that does not end refuses the project, and nothing is made beside it.
@@ -646,7 +649,7 @@ def test_ver126_p_a_project_waits_for_the_solves_of_the_earlier_one_of_its_folde
     opened.bench.queue.pump()
     shutil.rmtree(root)
     with pytest.raises(InvalidValueError, match="has not stopped yet"):
-        side.new_project(_context(opened), str(root))
+        side._projects.new_project(_context(opened), str(root))
     assert not root.exists()
 
 
@@ -676,11 +679,11 @@ def test_ver126_p_a_project_another_program_made_keeps_nothing_held_for_the_earl
     entry.poll = poll
     held = filled()
     # The same project opened again keeps what is held for it.
-    side.open_project(_context(opened), str(root))
+    side._projects.open_project(_context(opened), str(root))
     assert (named.of_folder(root), asked, opened.bench.queue) == (held, [], queue)
     shutil.rmtree(root)
     made = Project.create(root)
-    side.open_project(_context(opened), str(root))
+    side._projects.open_project(_context(opened), str(root))
     assert (asked, len(polled), entry.status) == ([True], 3, "failed")
     assert named.of_folder(root) == set() and not opened.bench.queue.entries
     assert opened.project is not None and opened.project.identity == made.identity
@@ -692,7 +695,7 @@ def test_ver126_p_a_project_another_program_made_keeps_nothing_held_for_the_earl
     shutil.rmtree(root)
     Project.create(root)
     with pytest.raises(InvalidValueError, match="no project is made or opened there"):
-        side.open_project(_context(opened), str(root))
+        side._projects.open_project(_context(opened), str(root))
 
     # A file without an identity, as an earlier build wrote, is taken for the project held.
     path = root / PROJECT_FILENAME
@@ -700,7 +703,7 @@ def test_ver126_p_a_project_another_program_made_keeps_nothing_held_for_the_earl
     del body["identity"]
     path.write_text(yaml.safe_dump(body), encoding="utf-8")
     held = filled()
-    side.open_project(_context(opened), str(root))
+    side._projects.open_project(_context(opened), str(root))
     assert named.of_folder(root) == held and opened.bench.queue.entries
 
 
@@ -747,8 +750,8 @@ def test_ver126_p_a_write_of_the_queue_names_the_project_whose_queue_its_page_sh
     writes: list[Callable[[str], object]] = [
         lambda root: side.drop(_context(opened), waiting.number, root),
         lambda root: side.retry(_context(opened), failed.number, root),
-        lambda root: side.cancel_all(_context(opened), root),
-        lambda root: side.clear_finished(_context(opened), root),
+        lambda root: side._settings.cancel_all(_context(opened), root),
+        lambda root: side._settings.clear_finished(_context(opened), root),
     ]
     for write in writes:
         with pytest.raises(InvalidValueError, match="shows another project"):
