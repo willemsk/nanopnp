@@ -27,7 +27,7 @@ not. The validated range is the salts and voltages that pass, and WP12.03 regist
 around points of which some miss. A miss is reported with its size, takes its condition out of the range and gates no
 release. The model is not tuned to lessen one.
 
-NOTE (a second pore; §8.2.53 BC19; RUL-P12.1-4; from WP12.05): PlyAB is solved in the validated configuration on the
+NOTE (a second pore; §8.2.53 BC19; RUL-P12.1-4, RUL-P12.1-11; from WP12.05): PlyAB is solved in the validated configuration on the
 author's structures of its E2 and R variants and set beside their measured currents in NaCl, at 1 M for both and at 0.3 M
 for R, on the same marks, or on 5 % alone where no standard deviation was given, gating nothing. Whether its result makes
 it a checked pore of FR-49, and at which salts, is ruled by the author on that result.

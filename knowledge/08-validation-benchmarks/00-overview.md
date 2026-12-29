@@ -12,7 +12,8 @@ generated:
 
 # Validation and verification — the benchmark ladder
 
-Four tiers, cheapest first. Tiers 1–2 run on every push; Tier 3 nightly; Tier 4 gates releases.
+Four tiers, cheapest first. Tiers 1–2 run on every push; Tier 3 nightly; Tier 4 runs before a release and sets the
+validated range, VAL-10 alone gating (RUL-P12.1-7).
 `SPECIFICATION.md` §7 states each benchmark, its oracle and its tolerance; these notes point to
 those rows and keep what the specification lacks, checked where marked `[tested: <test>]` or
 `[verified]`. The measured values and why each tolerance is set are in the test-evidence notes:

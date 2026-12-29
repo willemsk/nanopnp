@@ -1,6 +1,6 @@
 # Phase 12: where the stream stands
 
-**Status: planned, 29 December 2026; no package started.**
+**Status: planned and reviewed, 29 December 2026; no package started.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 12's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -20,11 +20,10 @@ the release and comes to you. A missed measurement narrows the range called vali
 
 ## Position
 
-- **Phase 12** ([the plan](phase-12-validation-of-the-published-model.md);
-  [RUL-P12.1-1 to RUL-P12.1-9](../../../specification/history/phase-12.1-validation-of-the-published-model-planned.md)),
-  `v0.10`.
+- **Phase 12** ([the plan](phase-12-validation-of-the-published-model.md); [RUL-P12.1-1 to
+  RUL-P12.1-12](../../../specification/history/phase-12.1-validation-of-the-published-model-planned.md)), `v0.10`.
 - **Merged:** none.
-- **Next:** `/np-plan phase 12 review`; once the author has merged the plan's pull request, `/np-plan wp 12.01`.
+- **Next:** `/np-plan wp 12.01`, once the author has merged the plan's pull request.
 - **From another stream:** nothing is waited for. Phase 15's trust summary shows a run's class once WP12.06 has merged.
-- **Waiting on the author:** the two salts of a PlyAB measurement, before WP12.05; one session on the computer that holds the charge frames,
-  for WP12.02.
+- **Waiting on the author:** one session on the computer that holds the charge frames, for WP12.02, and one for WP12.04;
+  before WP12.05, the two salts of a PlyAB measurement.

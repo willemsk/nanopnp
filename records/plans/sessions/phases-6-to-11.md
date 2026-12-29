@@ -84,7 +84,7 @@ calcium chloride with the ion friction.
 ## Phase 12 — validation of the published model (`v0.10`), first
 
 **Planned on 29 December 2026** ([the plan](../phase-12/phase-12-validation-of-the-published-model.md); RUL-P12.1-1 to
-RUL-P12.1-9): seven packages and a close. The text below is the round's input as it stood.
+RUL-P12.1-12): seven packages and a close. The text below is the round's input as it stood.
 
 The validation runs (REV-46, REV-61, REV-64); V&V in CI (REV-91); Tier 3 against the published results (VAL-16,
 VAL-17), with AM2's measurement of the three gaps, E1's carried numbers and E4's decision on NUM-07; Tier 4 (VAL-07 to

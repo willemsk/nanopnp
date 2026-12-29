@@ -343,14 +343,15 @@ for sodium at the wall sizes above, and 5.1%, 1.7% and 0.72% for chloride (VER-9
 | **FR-59** | SHALL accept a pore that no structure defines, with a surface charge density on its wall given as an expression of the position along it, and SHALL class each of its runs outside the validated range (FR-49). | v0.17, Phase 10 (RUL-p1150-20) |
 | **FR-60** | SHALL provide an installer for Windows, macOS and Linux that installs the workbench without a terminal and compiles nothing on the user's machine (CON-07), beside the one documented command of §8.2.17 S12, which stays. | v0.18, Phase 17 (RUL-p1150-20) |
 
-NOTE (FR-49, the three classes; RUL-P12.1-6, RUL-P12.1-7): a run is *validated* where it solves the validated default
-physics with no deviation (FR-25), in NaCl at 298.15 K, with each reservoir's salt and the bias inside the validated range
-of §7.5, on a pore whose measured currents set that range. It is *extrapolated* where the physics and the salt are the
-same and the pore is another one, or the condition lies beyond the validated range and no further than the solves that
-match the published simulation (VAL-16). It is *outside* in every other case, a switch set away from the default and
-another salt among them. The reason SHALL name what was compared at the nearest checked condition, or what took the run
-out of the class above. The range is data, read from the comparison's record and written in no code. A stored run keeps
-the class it was given, with the range that gave it.
+NOTE (FR-49, the three classes; RUL-P12.1-6, RUL-P12.1-7, RUL-P12.1-10): a run is *validated* where it solves the
+validated default physics with no deviation (FR-25), in NaCl at 298.15 K, with the salt and the bias inside the
+validated range of §7.5, on a pore whose measured currents set that range. It is *extrapolated* where the physics and
+the salt are the same, the condition lies no further than the solves that match the published simulation (VAL-16), and
+either the pore is another one or the condition lies beyond the validated range. It is *outside* in every other case, on
+any pore: a switch set away from the default, unequal reservoirs (FR-48), another salt, or a concentration or a bias
+beyond every compared one. The reason SHALL name what was compared at the nearest checked condition, or what took the
+run out of the class above. The range is data, read from the comparison's record and written in no code. A stored run
+keeps the class it was given, with the range that gave it.
 
 NOTE (FR-56, the user's yes and the budget; RUL-P15.1-1, RUL-P15.1-5, RUL-P15.1-6): the user's confirmation is an
 answer that the user gives to a question naming the study, what the run would build and its estimated time, or that no

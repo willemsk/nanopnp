@@ -575,7 +575,7 @@ nav:
               - "Tier 1 — Unit and property tests (seconds)": _generated/model/knowledge/08-validation-benchmarks/01-tier-1-unit-and-property-tests-seconds.md
               - "Tier 2 — Analytic benchmarks (minutes)": _generated/model/knowledge/08-validation-benchmarks/02-tier-2-analytic-benchmarks-minutes.md
               - "Tier 3 — COMSOL differential tests (hours, nightly)": _generated/model/knowledge/08-validation-benchmarks/03-tier-3-comsol-differential-tests-hours.md
-              - "Tier 4 — Experimental reproduction (release gate)": _generated/model/knowledge/08-validation-benchmarks/04-tier-4-experimental-reproduction.md
+              - "Tier 4 — Experimental reproduction (the validated range)": _generated/model/knowledge/08-validation-benchmarks/04-tier-4-experimental-reproduction.md
               - "Continuous integration": _generated/model/knowledge/08-validation-benchmarks/05-continuous-integration.md
               - "Tier-1 test evidence: APBS maps, golden archives and the density cap": _generated/model/knowledge/08-validation-benchmarks/06-tier-1-test-evidence-apbs-maps-golden.md
               - "Tier-3 test evidence: run times of the archive and seed fixtures": _generated/model/knowledge/08-validation-benchmarks/07-tier-3-test-evidence-run-times-of-the.md

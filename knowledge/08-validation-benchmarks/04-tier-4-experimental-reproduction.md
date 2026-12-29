@@ -1,7 +1,7 @@
 ---
 type: Benchmark
-title: Tier 4 — Experimental reproduction (release gate)
-description: Tier 4, experimental reproduction, the release gate.
+title: Tier 4 — Experimental reproduction (the validated range)
+description: Tier 4, experimental reproduction, which sets the validated range; VAL-10 alone gates a release.
 tags:
 - validation
 - benchmark
@@ -17,7 +17,7 @@ generated:
   at: '2026-10-14T00:00:00Z'
 ---
 
-## Tier 4 — Experimental reproduction (release gate)
+## Tier 4 — Experimental reproduction (the validated range)
 
 VAL-07 to VAL-10 state the targets from [Willems et al. (2020)][willems2020] and
 [Willems (2021)][willems2021thesis], the ±200 mV envelope and the acceptance, and require the
