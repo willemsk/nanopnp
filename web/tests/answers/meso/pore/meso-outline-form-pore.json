@@ -359,7 +359,7 @@
       {
        "id": "2",
        "label": "band, high, threshold",
-       "lines": ["1.5 nm"],
+       "lines": ["1.500 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -386,7 +386,7 @@
       {
        "id": "5",
        "label": "band, low, threshold",
-       "lines": ["−50 pm"],
+       "lines": ["−50.00 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -401,7 +401,15 @@
        "actions": [],
        "group": null
       },
-      {"id": "7", "label": "band, low, z", "lines": ["−375 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "7",
+       "label": "band, low, z",
+       "lines": ["−375.0 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
       {
        "id": "8",
        "label": "conditioning, holes filled, area",
@@ -432,7 +440,7 @@
       {
        "id": "11",
        "label": "conditioning, lumen change, at constriction",
-       "lines": ["788 fm"],
+       "lines": ["788.0 fm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -621,7 +629,7 @@
       {
        "id": "32",
        "label": "gate, axis clearance, threshold",
-       "lines": ["50 pm"],
+       "lines": ["50.00 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -648,7 +656,7 @@
       {
        "id": "35",
        "label": "gate, band, high, threshold",
-       "lines": ["1.5 nm"],
+       "lines": ["1.500 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -675,7 +683,7 @@
       {
        "id": "38",
        "label": "gate, band, low, threshold",
-       "lines": ["−50 pm"],
+       "lines": ["−50.00 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -693,7 +701,7 @@
       {
        "id": "40",
        "label": "gate, band, low, z",
-       "lines": ["−375 pm"],
+       "lines": ["−375.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -720,7 +728,7 @@
       {
        "id": "43",
        "label": "gate, feature size, r",
-       "lines": ["3.3 nm"],
+       "lines": ["3.300 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -729,7 +737,7 @@
       {
        "id": "44",
        "label": "gate, feature size, threshold",
-       "lines": ["100 pm"],
+       "lines": ["100.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -753,11 +761,11 @@
        "actions": [],
        "group": null
       },
-      {"id": "47", "label": "gate, h c", "lines": ["50 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "47", "label": "gate, h c", "lines": ["50.00 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "48",
        "label": "gate, radius profile, lumen",
-       "lines": ["86 values, 2.814 nm to 3.78 nm"],
+       "lines": ["86 values, 2.814 nm to 3.780 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -793,7 +801,7 @@
       {
        "id": "52",
        "label": "gate, vertex spacing, threshold",
-       "lines": ["50 pm"],
+       "lines": ["50.00 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -817,7 +825,7 @@
        "actions": [],
        "group": null
       },
-      {"id": "55", "label": "h c", "lines": ["50 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "55", "label": "h c", "lines": ["50.00 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "56",
        "label": "holes filled, area",
@@ -845,7 +853,7 @@
        "actions": [],
        "group": null
       },
-      {"id": "59", "label": "isolevel", "lines": ["0.25"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "59", "label": "isolevel", "lines": ["0.2500"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "60",
        "label": "min feature size",
@@ -900,7 +908,15 @@
        "actions": [],
        "group": null
       },
-      {"id": "66", "label": "simplify tol", "lines": ["20 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "66",
+       "label": "simplify tol",
+       "lines": ["20.00 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
       {"id": "67", "label": "smoothing", "lines": ["taubin"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "68", "label": "vertex count", "lines": ["54"], "fields": [], "pressed": null, "actions": [], "group": null}
      ],

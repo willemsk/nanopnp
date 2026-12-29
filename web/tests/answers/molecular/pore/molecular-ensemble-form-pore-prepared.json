@@ -163,7 +163,7 @@
       {
        "id": "4",
        "label": "axis, file frame, angle",
-       "lines": ["30°"],
+       "lines": ["30.00°"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -172,7 +172,7 @@
       {
        "id": "5",
        "label": "axis, file frame, axis",
-       "lines": ["0.001224, −9.382 × 10⁻⁴, 1"],
+       "lines": ["0.001224, −9.382 × 10⁻⁴, 1.000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -235,7 +235,7 @@
       {
        "id": "12",
        "label": "axis, file frame, spacings",
-       "lines": ["30.2°, 30.03°, 30.08°, 30.1°, 29.69°, 29.77°, 30.29°, 30.19°, 29.96°, 30.06°, 29.74°, 29.88°"],
+       "lines": ["30.20°, 30.03°, 30.08°, 30.10°, 29.69°, 29.77°, 30.29°, 30.19°, 29.96°, 30.06°, 29.74°, 29.88°"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -273,7 +273,7 @@
       {
        "id": "18",
        "label": "axis, rotation",
-       "lines": ["−0.195, −0.9808, −6.816 × 10⁻⁴, 0.9808, −0.195, −0.001383, 0.001224, −9.382 × 10⁻⁴, 1"],
+       "lines": ["−0.1950, −0.9808, −6.816 × 10⁻⁴, 0.9808, −0.1950, −0.001383, 0.001224, −9.382 × 10⁻⁴, 1.000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -316,7 +316,7 @@
       {
        "id": "29",
        "label": "frames, interval",
-       "lines": ["1 ps"],
+       "lines": ["1.000 ps"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -326,7 +326,7 @@
       {
        "id": "31",
        "label": "gates, angle, limit",
-       "lines": ["1°"],
+       "lines": ["1.000°"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -344,7 +344,7 @@
       {
        "id": "33",
        "label": "gates, orientation, limit",
-       "lines": ["10°"],
+       "lines": ["10.00°"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -362,7 +362,7 @@
       {
        "id": "35",
        "label": "gates, spacing, limit",
-       "lines": ["7.5°"],
+       "lines": ["7.500°"],
        "fields": [],
        "pressed": null,
        "actions": [],

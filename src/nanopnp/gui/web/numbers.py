@@ -117,22 +117,26 @@ def with_unit(text: str, unit: str) -> str:
     return f"{text}{'' if not unit or unit in _CLOSE else _GAP}{unit}"
 
 
-def _figures(value: float, figures: int) -> str:
-    if value == 0:
-        return "0"
-    places = figures - 1 - math.floor(math.log10(abs(value)))
-    text = f"{round(value, places):.{max(places, 0)}f}"
+def _stripped(text: str) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
-def _power(value: float, figures: int) -> str:
-    # As science writes it, the mantissa's trailing zeros stripped.
-    if value == 0:
-        return "0"
+def _figures(value: float, figures: int, *, exact: bool = False) -> str:
+    # The places are counted on the rounded value: 9.9996 is 10.00 to four figures, not 10.000.
+    for _ in range(2):
+        if value == 0:
+            return "0"
+        places = figures - 1 - math.floor(math.log10(abs(value)))
+        value = round(value, places)
+    text = f"{value:.{max(places, 0)}f}"
+    return _stripped(text) if exact else text
+
+
+def _power(value: float, figures: int, *, exact: bool = False) -> str:
+    if value == 0 or not exact:
+        return science(value, figures)
     mantissa, exponent = f"{value:.{figures - 1}e}".split("e")
-    if "." in mantissa:
-        mantissa = mantissa.rstrip("0").rstrip(".")
-    return _raised(mantissa, int(exponent))
+    return _raised(_stripped(mantissa), int(exponent))
 
 
 def si_unit(unit: str) -> tuple[str, float] | None:
@@ -150,7 +154,13 @@ def known(unit: str) -> bool:
 
 
 def shown(
-    value: object, unit: str | None, *, figures: int, style: Style, units: Units = "natural"
+    value: object,
+    unit: str | None,
+    *,
+    figures: int,
+    style: Style,
+    units: Units = "natural",
+    exact: bool = False,
 ) -> str:
     """Return ``value`` as the workbench shows it, its unit after it where it has one.
 
@@ -159,18 +169,22 @@ def shown(
     a whole number is shown with its minus so, and a value that is not a number as it is; None
     reads "not set". A mapping lists each key with its value, a list its values, and an empty
     one reads "none". Under ``si`` a concentration is written in mol m⁻³ and a charge in C.
+
+    A computed or a recorded number keeps its trailing zeros, so that 48.00 pA stands beside
+    47.99 pA. An ``exact`` one is written without them: a value that the user typed, a limit, and
+    a round step of a scale, none of which has a precision to show.
     """
     if value is None:
         return "not set"
+
+    def each(entry: object) -> str:
+        return shown(entry, unit, figures=figures, style=style, units=units, exact=exact)
+
     if isinstance(value, Mapping):
-        named = (
-            f"{key} {shown(entry, unit, figures=figures, style=style, units=units)}"
-            for key, entry in value.items()
-        )
+        named = (f"{key} {each(entry)}" for key, entry in value.items())
         return ", ".join(named) or "none"
     if isinstance(value, list | tuple):
-        listed = (shown(entry, unit, figures=figures, style=style, units=units) for entry in value)
-        return ", ".join(listed) or "none"
+        return ", ".join(each(entry) for entry in value) or "none"
     if isinstance(value, bool) or not isinstance(value, int | float) or unit is None:
         return str(value)
     converted = si_unit(unit) if units == "si" else None
@@ -183,23 +197,23 @@ def shown(
         least = _LEAST if coulombs is None else min(_PREFIXES)
         # No prefix fits a number below the unit's least one.
         if style == "powers" or 0 < abs(base) < 10.0**least:
-            return f"{_power(base, figures)}{_GAP}{symbol}"
+            return f"{_power(base, figures, exact=exact)}{_GAP}{symbol}"
         if base == 0:
             return f"0{_GAP}{symbol}"
         power = min(max(3 * math.floor(math.log10(abs(base)) / 3), least), max(_PREFIXES))
-        text = _figures(base / 10**power, figures)
+        text = _figures(base / 10**power, figures, exact=exact)
         # Rounding can carry the figures to 1000 (999.96 nm at four), which is the next prefix's 1.
         if power < max(_PREFIXES) and abs(float(text)) >= 1000:
             power += 3
-            text = _figures(base / 10**power, figures)
+            text = _figures(base / 10**power, figures, exact=exact)
         return f"{text.replace('-', MINUS)}{_GAP}{_PREFIXES[power]}{symbol}"
     symbol = _SYMBOL.get(unit, unit)
     if isinstance(value, int):
         text = str(value)
     elif style == "powers" or not (value == 0 or _PLAIN[0] <= abs(value) < _PLAIN[1]):
-        text = _power(float(value), figures)
+        text = _power(float(value), figures, exact=exact)
     else:
-        text = _figures(float(value), figures)
+        text = _figures(float(value), figures, exact=exact)
     text = text.replace("-", MINUS)
     return with_unit(text, symbol)
 
@@ -209,6 +223,6 @@ def size_text(size_bytes: int) -> str:
     value = float(size_bytes)
     for unit in ("B", "kB", "MB", "GB"):
         if value < 1000 or unit == "GB":
-            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.3g} {unit}"
+            return f"{value:.0f} {unit}" if unit == "B" else f"{_figures(value, 3)} {unit}"
         value /= 1000
     raise AssertionError("unreachable")

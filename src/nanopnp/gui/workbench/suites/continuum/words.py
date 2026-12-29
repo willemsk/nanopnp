@@ -37,7 +37,7 @@ def _handle_mark(model: ContinuumModel, handle: Any, look: Look) -> dict[str, ob
     # The grip's text names its place and the value it sets: a face's thickness 2|z|, the
     # centre's z in the file, an edge's or a wall's radius.
     _, value = handle_value(model, handle.id, handle.at_nm)
-    place = look.text(handle.at_nm, "nm")
+    place = look.text(handle.at_nm, "nm", exact=True)
     return {
         "id": handle.id,
         "label": handle.label,
@@ -45,7 +45,7 @@ def _handle_mark(model: ContinuumModel, handle: Any, look: Look) -> dict[str, ob
         "at_nm": handle.at_nm,
         "span_nm": list(handle.span_nm),
         "text": f"{handle.label} at {handle.axis} = {place}: {SETS[handle.path]} "
-        f"{look.text(value, 'nm')}",
+        f"{look.text(value, 'nm', exact=True)}",
         # The centre stands at z = 0 whatever its value, so a move gives the centre plus its step.
         "relative": handle.path == CENTRE,
     }

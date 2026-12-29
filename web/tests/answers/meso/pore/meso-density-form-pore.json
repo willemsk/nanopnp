@@ -439,7 +439,7 @@
       {
        "id": "13",
        "label": "grid, origin",
-       "lines": ["−6.3 nm, −6.3 nm, −3.15 nm"],
+       "lines": ["−6.300 nm, −6.300 nm, −3.150 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -454,7 +454,15 @@
        "actions": [],
        "group": null
       },
-      {"id": "15", "label": "grid, spacing", "lines": ["50 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "15",
+       "label": "grid, spacing",
+       "lines": ["50.00 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
       {"id": "16", "label": "grid, z first", "lines": ["−63"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "17", "label": "hydrogens", "lines": ["3060"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "18", "label": "kernel", "lines": ["gaussian_vdw"], "fields": [], "pressed": null, "actions": [], "group": null},
@@ -486,7 +494,7 @@
        "actions": [],
        "group": null
       },
-      {"id": "23", "label": "sharpness", "lines": ["0.93"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "23", "label": "sharpness", "lines": ["0.9300"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "24",
        "label": "structure payload digest",
@@ -531,7 +539,7 @@
       {
        "id": "5",
        "label": "maximum, cn variance, r",
-       "lines": ["4.75 nm"],
+       "lines": ["4.750 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -549,7 +557,7 @@
       {
        "id": "7",
        "label": "maximum, cn variance, z",
-       "lines": ["800 pm"],
+       "lines": ["800.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -558,7 +566,7 @@
       {
        "id": "8",
        "label": "maximum, non cn variance, r",
-       "lines": ["3.05 nm"],
+       "lines": ["3.050 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -567,7 +575,7 @@
       {
        "id": "9",
        "label": "maximum, non cn variance, value",
-       "lines": ["0.00757"],
+       "lines": ["0.007570"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -576,7 +584,7 @@
       {
        "id": "10",
        "label": "maximum, non cn variance, z",
-       "lines": ["−350 pm"],
+       "lines": ["−350.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -585,7 +593,7 @@
       {
        "id": "11",
        "label": "maximum, raw variance, r",
-       "lines": ["4.75 nm"],
+       "lines": ["4.750 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -603,7 +611,7 @@
       {
        "id": "13",
        "label": "maximum, raw variance, z",
-       "lines": ["800 pm"],
+       "lines": ["800.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -619,11 +627,11 @@
        "actions": [],
        "group": null
       },
-      {"id": "16", "label": "spacing", "lines": ["50 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "16", "label": "spacing", "lines": ["50.00 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "17",
        "label": "unresolved radius",
-       "lines": ["191 pm"],
+       "lines": ["191.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],

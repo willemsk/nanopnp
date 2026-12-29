@@ -413,16 +413,17 @@ def test_ver118_each_grips_text_names_its_place_and_the_value_it_sets(bench: Ben
     look = bench.context().look
     thickness = float(bench.body()["geometry"].get("membrane", {}).get("thickness_nm", 2.8))
     half = thickness / 2
+    # A grip gives a value of the case, which has no zeros that nobody typed.
+    said = look.text(thickness, "nm", exact=True)
     assert text["thickness:cis"] == (
-        f"Cis face at z = {look.text(half, 'nm')}: thickness {look.text(thickness, 'nm')}"
+        f"Cis face at z = {look.text(half, 'nm', exact=True)}: thickness {said}"
     )
     assert text["thickness:trans"] == (
-        f"Trans face at z = {look.text(-half, 'nm')}: thickness {look.text(thickness, 'nm')}"
+        f"Trans face at z = {look.text(-half, 'nm', exact=True)}: thickness {said}"
     )
     assert text["centre"].startswith(f"Membrane centre at z = {look.text(0.0, 'nm')}: centre ")
-    assert text["reservoir"] == (
-        f"Reservoir edge at r = {look.text(30.0, 'nm')}: radius {look.text(30.0, 'nm')}"
-    )
+    edge = look.text(30.0, "nm", exact=True)
+    assert text["reservoir"] == f"Reservoir edge at r = {edge}: radius {edge}"
 
 
 def test_ver118_the_centre_grip_alone_steps_from_its_drawn_place(bench: Bench) -> None:

@@ -10,11 +10,9 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.errors import Refusal
+    from nanopnp.gui.web.look import Look
 
 __all__ = ["CHECKS", "Said", "said"]
-
-Text = Callable[[float, str], str]
-"""How the workbench shows a number, rounded, a unit's symbol after it."""
 
 CENTRE = "geometry.membrane.centre_z_nm"
 THICKNESS = "geometry.membrane.thickness_nm"
@@ -58,19 +56,46 @@ class Said:
     field: str | None = None
 
 
+_GIVEN = frozenset(
+    {
+        "bound",
+        "bound_nm",
+        "budget_nm",
+        "factor",
+        "h_c_nm",
+        "isolevel",
+        "limit_deg",
+        "limit_e",
+        "minimum",
+        "needed_nm",
+        "nominal_deg",
+        "offset_nm",
+        "radius_nm",
+        "spacing_nm",
+        "target_nm",
+        "tolerance",
+        "tolerance_nm",
+    }
+)
+"""The numbers of a check that nothing measured: a value the user typed, a limit, a spacing."""
+
+
 class _Facts:
     """What a check measured, each number as the workbench shows it."""
 
-    def __init__(self, refusal: Refusal, text: Text, named: dict[str, str]) -> None:
+    def __init__(self, refusal: Refusal, look: Look, named: dict[str, str]) -> None:
         self.numbers = dict(refusal.numbers)
-        self.text = text
+        self.text = look.text
         self.named = named
 
     def __getitem__(self, name: str) -> float:
         return self.numbers[name]
 
+    def shown(self, name: str, unit: str) -> str:
+        return self.text(self.numbers[name], unit, exact=name in _GIVEN)
+
     def nm(self, name: str) -> str:
-        return self.text(self.numbers[name], "nm")
+        return self.shown(name, "nm")
 
     def times(self, name: str) -> str:
         count = round(self.numbers[name])
@@ -87,19 +112,19 @@ class _Facts:
         return f"(r, z) = ({self.nm('r_nm')}, {self.nm('z_nm')})"
 
     def deg(self, name: str) -> str:
-        return self.text(self.numbers[name], "°")
+        return self.shown(name, "°")
 
     def plain(self, name: str) -> str:
-        return self.text(self.numbers[name], "")
+        return self.shown(name, "")
 
     def e(self, name: str) -> str:
-        return self.text(self.numbers[name], "e")
+        return self.shown(name, "e")
 
     def share(self, name: str) -> str:
-        return self.text(100.0 * self.numbers[name], "%")
+        return self.text(100.0 * self.numbers[name], "%", exact=name in _GIVEN)
 
     def area(self, name: str) -> str:
-        return self.text(self.numbers[name], "nm²")
+        return self.shown(name, "nm²")
 
     def has(self, name: str) -> bool:
         return name in self.numbers
@@ -286,7 +311,7 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
                 lambda f: (
                     f"Along the protein the file's z axis passes {f.nm('displacement_nm')} from "
                     f"the pore's axis: a tilt of {f.deg('tilt_deg')} and an offset of "
-                    f"{f.nm('offset_nm')}. At most {f.nm('budget_nm')} is allowed."
+                    f"{f.text(f['offset_nm'], 'nm')}. At most {f.nm('budget_nm')} is allowed."
                 ),
                 "Set the axis to auto, so that the pore's own axis is used, and build again.",
             ),
@@ -677,8 +702,8 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
             _say(
                 lambda f: (
                     f"The {f.named['which']} side of its elements on the wall is "
-                    f"{f.nm('length_nm')}, {f.text(f['ratio'], '')} times the {f.nm('target_nm')} "
-                    f"asked for. At most {f.text(f['bound'], '')} times is allowed."
+                    f"{f.nm('length_nm')}, {f.plain('ratio')} times the {f.nm('target_nm')} "
+                    f"asked for. At most {f.plain('bound')} times is allowed."
                 ),
                 "Make the global size smaller, so that the mesher can follow the wall's size, and "
                 "build again.",
@@ -908,14 +933,14 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
 what is wrong and what to change, and the value to change."""
 
 
-def said(refusal: Refusal, text: Text) -> Said | None:
+def said(refusal: Refusal, look: Look) -> Said | None:
     """Return a refusal in the workbench's words, or None where no check of :data:`CHECKS` is it."""
     held = dict(refusal.numbers)
     for kind, pattern, check in CHECKS:
         found = re.fullmatch(pattern, refusal.criterion) if refusal.kind == kind else None
         if found is None or (check.carries and check.carries not in held):
             continue
-        facts = _Facts(refusal, text, found.groupdict())
+        facts = _Facts(refusal, look, found.groupdict())
         try:
             lines = tuple(line(facts) for line in check.lines)
         except KeyError:

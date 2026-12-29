@@ -297,7 +297,8 @@ def test_ver116_o_the_dielectric_on_the_mesh_is_the_continuum_models_own_build(d
     (materials,) = view["tables"]
     rows = [(row["label"], row["lines"][0]) for row in materials["rows"]]
     assert rows == [
-        (DOMAINS[entry["material"]], f"{entry['mean']:.3g}") for entry in record["material_means"]
+        (DOMAINS[entry["material"]], Look().text(entry["mean"], ""))
+        for entry in record["material_means"]
     ]
     assert {entry["material"] for entry in record["material_means"]} >= {"protein", "membrane"}
 

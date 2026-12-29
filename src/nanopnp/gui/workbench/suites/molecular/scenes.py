@@ -482,7 +482,7 @@ class _MolecularScenes:
             notes.append(STEADY_UNTITRATED)
         if isinstance(case_ph, int | float) and not isinstance(case_ph, bool):
             at = float(case_ph)
-            rules.append(Rule("ph", at, f"The case's pH, {context.look.text(at, '')}"))
+            rules.append(Rule("ph", at, f"The case's pH, {context.look.text(at, '', exact=True)}"))
             series.append(
                 Series(
                     "at-ph",
@@ -553,7 +553,7 @@ class _MolecularScenes:
         chart = Chart(
             (
                 Panel(
-                    Axis("frame", ticks=ticks),
+                    Axis("frame", ticks=ticks, exact=True),
                     Axis(rmsd_label, range=_rmsd_range(recorded.rmsd_nm)),
                 ),
             ),

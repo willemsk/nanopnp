@@ -226,7 +226,7 @@ class _FrameSettings:
                 return "on" if value else "off"
             if isinstance(value, str):
                 return f"“{value}”"
-            return replace(own, figures=places).words(value, unit)
+            return replace(own, figures=places).words(value, unit, exact=True)
 
         # Two values that round to one text take the figures that tell them apart.
         texts = next(

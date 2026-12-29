@@ -9,7 +9,7 @@
   "physics/spare": {"studies": [], "runs": 0}
  },
  "studies": {
-  "charged-tube": {"stale": 0, "headline": "1.712 nA", "tip": "The current at a bias of 50 mV, of the newest finished run."},
+  "charged-tube": {"stale": 0, "headline": "1.712 nA", "tip": "The current at a bias of 50.00 mV, of the newest finished run."},
   "second": {"stale": 0, "headline": null, "tip": "No finished run."},
   "third": {"stale": 0, "headline": null, "tip": "No finished run."}
  }

@@ -222,12 +222,14 @@ def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
     arrays: dict[str, Any],
     reversed_: bool = False,
     scales: tuple[ScaleKind, ...] = SCALE_KINDS,
+    exact: bool = False,
 ) -> Bar:
+    # `exact` ends are those of a range that the user typed, or of a quantity's whole range.
     # A range typed from its greater end runs the colour map from its last colour.
     light, dark = (table[::-1].copy() for table in tables) if reversed_ else tables
     arrays[f"bar.{name}.light"], arrays[f"bar.{name}.dark"] = light, dark
     ticks = [
-        {"at": float(scale.coordinate(value)), "text": look.text(value, unit)}
+        {"at": float(scale.coordinate(value)), "text": look.text(value, unit, exact=True)}
         for value in _tick_values(scale)
     ]
     return _checked(
@@ -236,8 +238,8 @@ def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
         unit=unit,
         low=scale.low,
         high=scale.high,
-        low_text=look.text(scale.low, unit),
-        high_text=look.text(scale.high, unit),
+        low_text=look.text(scale.low, unit, exact=exact),
+        high_text=look.text(scale.high, unit, exact=exact),
         clipped=any(clipped),
         clipped_ends=clipped,
         scale=scale.kind,

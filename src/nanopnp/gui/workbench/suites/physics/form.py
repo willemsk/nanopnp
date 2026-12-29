@@ -89,7 +89,7 @@ TERMS = {
     MODEL: ["physics-model"],
     SHOWN_IN: ["study"],
     EXPOSE: ["exposed-value"],
-    **{record.path: ["switch"] for record in SWITCHES},
+    **{record.path: ["changed-setting"] for record in SWITCHES},
 }
 """The glossary's terms each field names."""
 

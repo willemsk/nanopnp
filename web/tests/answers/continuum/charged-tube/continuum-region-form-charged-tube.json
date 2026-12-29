@@ -149,7 +149,7 @@
       {
        "id": "Area, protein",
        "label": "Area, protein",
-       "lines": ["6 nm²"],
+       "lines": ["6.000 nm²"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -197,13 +197,13 @@
       {
        "id": "2",
        "label": "axis split",
-       "lines": ["−3 nm, 3 nm"],
+       "lines": ["−3.000 nm, 3.000 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
        "group": null
       },
-      {"id": "3", "label": "chord, cis", "lines": ["4.7 nm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "3", "label": "chord, cis", "lines": ["4.700 nm"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "4",
        "label": "chord, clearance",
@@ -213,7 +213,7 @@
        "actions": [],
        "group": null
       },
-      {"id": "5", "label": "chord, trans", "lines": ["3.3 nm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "5", "label": "chord, trans", "lines": ["3.300 nm"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "6", "label": "edge counts, axis", "lines": ["3"], "fields": [], "pressed": null, "actions": [], "group": null},
       {"id": "7", "label": "edge counts, cis", "lines": ["1"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
@@ -266,18 +266,26 @@
       {
        "id": "15",
        "label": "face areas, protein",
-       "lines": ["6 nm²"],
+       "lines": ["6.000 nm²"],
        "fields": [],
        "pressed": null,
        "actions": [],
        "group": null
       },
       {"id": "16", "label": "frame shift", "lines": ["0 m"], "fields": [], "pressed": null, "actions": [], "group": null},
-      {"id": "17", "label": "junction, cis", "lines": ["5.2 nm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "17",
+       "label": "junction, cis",
+       "lines": ["5.200 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
       {
        "id": "18",
        "label": "junction, trans",
-       "lines": ["3.8 nm"],
+       "lines": ["3.800 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -287,13 +295,13 @@
       {
        "id": "20",
        "label": "reservoir radius",
-       "lines": ["30 nm"],
+       "lines": ["30.00 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
        "group": null
       },
-      {"id": "21", "label": "thickness", "lines": ["2.8 nm"], "fields": [], "pressed": null, "actions": [], "group": null}
+      {"id": "21", "label": "thickness", "lines": ["2.800 nm"], "fields": [], "pressed": null, "actions": [], "group": null}
      ],
      "empty": null,
      "next": null,

@@ -333,7 +333,7 @@ def test_study_side_overview_names_the_models_and_each_physics_value_with_who_se
     for path, label, value, owner in rows:
         if isinstance(value, int | float) and not isinstance(value, bool):
             unit = unit_of(path.rpartition(".")[2])
-            text = look.text(float(value), "" if unit is None else unit.pint)
+            text = look.text(float(value), "" if unit is None else unit.pint, exact=True)
         else:
             text = text_of(value)
         assert shown[path]["label"] == label.partition(",")[0]
@@ -1738,7 +1738,7 @@ def test_ver121_g_differences_lists_what_the_librarys_reads_say_differs_and_no_e
     ]
     assert [cells[0] for cells in listed["Numbers"]] == [each.key for each in moved]
     look = Look()
-    volts = [look.text(bias, "volt") for bias in (0.05, -0.05)]
+    volts = [look.text(bias, "volt", exact=True) for bias in (0.05, -0.05)]
     assert next(cells for cells in listed["Case"] if cells[0] == BIAS)[1:] == volts
     (current,) = (each for each in moved if each.key == "current_A")
     amperes = [look.text(value, "ampere") for value in (current.first, current.second)]

@@ -20,7 +20,7 @@
      "title": "7 changed settings",
      "lines": [],
      "list": null,
-     "terms": ["switch"],
+     "terms": ["changed-setting"],
      "actions": [
       {"id": "deviations", "label": "Show list", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
      ],

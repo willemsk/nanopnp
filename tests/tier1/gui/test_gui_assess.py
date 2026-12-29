@@ -77,7 +77,7 @@ def test_ver55_a_failed_measure_carries_each_checks_numbers_and_place(tube_store
         assert numbers, failure.criterion
         if failure.location_nm is not None:
             assert (numbers["r_nm"], numbers["z_nm"]) == failure.location_nm
-        worded = said(failure.refusal(), Look().text)
+        worded = said(failure.refusal(), Look())
         assert worded is not None, failure.criterion
     clearance = next(f for f in measured.failures if "clearance_nm" in dict(f.numbers))
     assert dict(clearance.numbers)["clearance_nm"] == measured.record["axis_clearance"]["value_nm"]

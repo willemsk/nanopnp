@@ -195,7 +195,7 @@ def _reason(refusal: Refusal, path: str | None, look: Look) -> str:
     found = re.match(rf"{re.escape(path)} is (-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)(?=[.,]? )", line)
     if found is not None:
         own = replace(look, units="natural") if keeps_unit(path) else look
-        value = own.text(float(found[1]), unit_of(path) or "")
+        value = own.text(float(found[1]), unit_of(path) or "", exact=True)
         line = f"{path} is {value}{line[found.end() :]}"
     return typeset(labelled(line, (*refusal.case_paths, path)))
 

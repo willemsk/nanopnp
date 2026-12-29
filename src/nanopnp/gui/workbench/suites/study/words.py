@@ -522,7 +522,7 @@ def _outputs_of(model: StudyModel) -> list[str] | None:
 def _plain_value(look: Look, path: str, value: object) -> str:
     if isinstance(value, int | float) and not isinstance(value, bool):
         unit = unit_of(path.rpartition(".")[2])
-        return look.text(float(value), "" if unit is None else unit.pint)
+        return look.text(float(value), "" if unit is None else unit.pint, exact=True)
     return text_of(value)
 
 

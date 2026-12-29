@@ -58,6 +58,11 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-28",
     ),
     Term(
+        "Changed setting",
+        "A setting away from its validated default, recorded in every result's manifest.",
+        "FR-25",
+    ),
+    Term(
         "Cis and trans",
         "The two sides of the membrane: cis the side the +z axis points to, trans the other. A "
         "prepared structure names which end of the pore faces cis.",
@@ -251,11 +256,6 @@ GLOSSARY: tuple[Term, ...] = (
         "A study run over lists of values. Each point sets one value or more of the study and "
         "is a run of its own in the queue.",
         "WB-46",
-    ),
-    Term(
-        "Switch",
-        "A setting away from its validated default, recorded in every result's manifest.",
-        "FR-25",
     ),
     Term(
         "Titration",

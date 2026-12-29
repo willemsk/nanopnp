@@ -181,8 +181,8 @@ class _FrameShown:
                         path=change.path,
                         kind=change.kind,
                         owner=change.owner,
-                        value=context.look.words(change.value, unit),
-                        default=context.look.words(was, unit),
+                        value=context.look.words(change.value, unit, exact=True),
+                        default=context.look.words(was, unit, exact=True),
                         label=label_of(change.path),
                         target=_target(
                             current, item, change.path, override=change.kind == "override"

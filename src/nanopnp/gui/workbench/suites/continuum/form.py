@@ -104,14 +104,14 @@ class _Form:
         self.fork = fork_of(context.look, model.project, "continuum", model.name, listed)
         self.problem = model.problem()
         self.refusal = model.refusal()
-        self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
+        self.said = None if self.refusal is None else said(self.refusal[1], self.context.look)
         self.usable = self.loads and self.problem is None
         self.unusable = self.unloaded or f"{MODEL_BLOCKED}. Correct it first."
 
-    def text(self, value: object, unit: str = "") -> str:
+    def text(self, value: object, unit: str = "", *, exact: bool = False) -> str:
         if not isinstance(value, int | float) or isinstance(value, bool):
             return "unknown"
-        return self.context.look.text(float(value), unit)
+        return self.context.look.text(value, unit, exact=exact)
 
     def sections(self) -> list[FormSection]:
         """Return the form: what it is built over, its build, the tool's own, its record."""
@@ -199,7 +199,7 @@ class _Form:
             title="Quality gate passed",
             lines=[
                 f"Least SICN {self.text(sicn)}, least gamma {self.text(gamma)}. Each is above "
-                f"{self.text(floor)}."
+                f"{self.text(floor, exact=True)}."
             ],
         )
 
@@ -355,7 +355,7 @@ class _Form:
             elif base is None:
                 size = self.text(wall_used, "nm") if wall_used is not None else "auto"
             else:
-                size = self.text(table.get(row or "", base * scale), "nm")
+                size = self.text(table.get(row or "", base * scale), "nm", exact=True)
             lines = [f"{size}, {SOURCES.get(source, source)}" if source else size]
             fields = []
             if part == "membrane":
@@ -384,7 +384,7 @@ class _Form:
         notes = []
         case = model.case() if usable else None
         if case is not None and case.electrolyte is not None:
-            salt = self.text(case.electrolyte.concentration_M, "M")
+            salt = self.text(case.electrolyte.concentration_M, "M", exact=True)
             notes.append(
                 FormNote(
                     id="salt",

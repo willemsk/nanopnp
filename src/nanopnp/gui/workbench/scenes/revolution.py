@@ -193,6 +193,7 @@ def revolved(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         look=look,
         arrays=arrays,
         reversed_=chosen.reversed,
+        exact=chosen.typed is not None,
     )
     head = _checked(
         RevolvedHead,

@@ -92,10 +92,6 @@ class MesoLook:
         return self.image or ("density" if self.tool == "density" else "mean")
 
 
-def _plain(value: float, unit: str) -> str:
-    return f"{value:.3g}\u2009{unit}".strip()
-
-
 # -- the atoms the molecule draws -----------------------------------------------------------------
 
 

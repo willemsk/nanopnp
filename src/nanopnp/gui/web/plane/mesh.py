@@ -150,7 +150,7 @@ def quality_chart(model: ContinuumModel) -> Chart:
     and each bar a marker at its centre that :func:`quality_picks` keys; a mesh not built draws
     none and says why.
     """
-    x_axis = Axis("Quality", range=(0.0, 1.0))
+    x_axis = Axis("Quality", range=(0.0, 1.0), exact=True)
     found = {measure: mesh_quality(model, measure) for measure in QUALITY_MEASURES}
     if any(quality is None for quality in found.values()):
         note = "The mesh is not built yet: build it to see its quality."
@@ -194,7 +194,7 @@ def quality_chart(model: ContinuumModel) -> Chart:
             f"the floor."
         )
     floor = Rule("floor", QUALITY_FLOOR, f"Quality floor, {QUALITY_FLOOR:g}")
-    panel = Panel(x_axis, Axis("Elements", range=(0.0, highest * 1.05)))
+    panel = Panel(x_axis, Axis("Elements", range=(0.0, highest * 1.05), exact=True))
     return Chart(
         (panel,),
         tuple(series),

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -495,17 +496,18 @@ def _summary(rows: list[TableRow], empty: str | None = None) -> FormTable:
     )
 
 
-# Each row of a set's summary, its numbers in the user's figures.
+# Each row of a set's summary, its numbers in the user's figures and as exact as the set gives them.
 def _summary_rows(document: CorrectionDocument, look: Look) -> list[TableRow]:
+    text = partial(look.text, exact=True)
     rows = [
         TableRow(
             id=f"species-{name}",
             label=ion_text(name),
             lines=[
                 f"z = {species.z:+d}".replace("-", "\N{MINUS SIGN}"),
-                f"D\u2070 = {look.text(species.diffusivity.D0, 'm\u00b2/s')}",
-                f"\u03bc\u2070 = {look.text(species.mobility.mu0, 'm\u00b2/(V s)')}",
-                f"Steric diameter = {look.text(species.steric_diameter_nm, 'nm')}",
+                f"D\u2070 = {text(species.diffusivity.D0, 'm\u00b2/s')}",
+                f"\u03bc\u2070 = {text(species.mobility.mu0, 'm\u00b2/(V s)')}",
+                f"Steric diameter = {text(species.steric_diameter_nm, 'nm')}",
             ],
         )
         for name, species in document.species.items()
@@ -516,28 +518,26 @@ def _summary_rows(document: CorrectionDocument, look: Look) -> list[TableRow]:
             id="solvent",
             label="Water",
             lines=[
-                f"\u03b7\u2070 = {look.text(solvent.viscosity.eta0, 'Pa s')}",
-                f"\u03c1\u2070 = {look.text(solvent.density.rho0, 'kg/m\u00b3')}",
-                f"\u03b5\u1d63\u2070 = {look.text(solvent.permittivity.eps_r0, '')}",
-                f"Steric diameter = {look.text(solvent.water_steric_diameter_nm, 'nm')}",
+                f"\u03b7\u2070 = {text(solvent.viscosity.eta0, 'Pa s')}",
+                f"\u03c1\u2070 = {text(solvent.density.rho0, 'kg/m\u00b3')}",
+                f"\u03b5\u1d63\u2070 = {text(solvent.permittivity.eps_r0, '')}",
+                f"Steric diameter = {text(solvent.water_steric_diameter_nm, 'nm')}",
             ],
         )
     )
     low, high = document.concentration_validity_M
     rows += [
-        TableRow(
-            id="temperature", label="Temperature", lines=[look.text(document.temperature_K, "K")]
-        ),
+        TableRow(id="temperature", label="Temperature", lines=[text(document.temperature_K, "K")]),
         TableRow(
             id="range",
             label="Fitted range",
-            lines=[f"{look.text(low, 'M')} to {look.text(high, 'M')}"],
+            lines=[f"{text(low, 'M')} to {text(high, 'M')}"],
         ),
         TableRow(
             id="solids",
             label="Solid permittivities",
             lines=[
-                f"{solid} {look.text(value, '')}"
+                f"{solid} {text(value, '')}"
                 for solid, value in document.dielectrics.model_dump().items()
             ],
         ),

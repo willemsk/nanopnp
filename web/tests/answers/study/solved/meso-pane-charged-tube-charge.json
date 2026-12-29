@@ -80,7 +80,7 @@
       {
        "id": "figure-0",
        "label": "Net charge",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -89,7 +89,7 @@
       {
        "id": "figure-1",
        "label": "On the lattice",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -98,7 +98,7 @@
       {
        "id": "figure-2",
        "label": "On the mesh",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -134,7 +134,7 @@
       {
        "id": "figure-6",
        "label": "In membrane",
-       "lines": ["−2.81 × 10⁻¹⁷ e"],
+       "lines": ["−2.810 × 10⁻¹⁷ e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -143,7 +143,7 @@
       {
        "id": "figure-7",
        "label": "In protein",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -152,7 +152,7 @@
       {
        "id": "figure-8",
        "label": "Charge whose atoms lie in the solid",
-       "lines": ["100 %"],
+       "lines": ["100.0 %"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -514,7 +514,7 @@
       {
        "id": "3",
        "label": "charge, conservation, boundary ring, r",
-       "lines": ["5.2 nm"],
+       "lines": ["5.200 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -541,7 +541,7 @@
       {
        "id": "6",
        "label": "charge, conservation, boundary ring, z",
-       "lines": ["1.5 nm"],
+       "lines": ["1.500 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -559,7 +559,7 @@
       {
        "id": "8",
        "label": "charge, conservation, consumer, tolerance",
-       "lines": ["0.001"],
+       "lines": ["0.001000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -640,7 +640,7 @@
       {
        "id": "17",
        "label": "charge, conservation, per plane, smoothing",
-       "lines": ["500 pm"],
+       "lines": ["500.0 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -649,7 +649,7 @@
       {
        "id": "18",
        "label": "charge, conservation, per plane, tolerance",
-       "lines": ["0.001"],
+       "lines": ["0.001000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -676,7 +676,7 @@
       {
        "id": "21",
        "label": "charge, conservation, producer, tolerance",
-       "lines": ["0.001"],
+       "lines": ["0.001000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -685,7 +685,7 @@
       {
        "id": "22",
        "label": "charge, conservation, q grid",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -694,7 +694,7 @@
       {
        "id": "23",
        "label": "charge, conservation, q mesh",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -703,7 +703,7 @@
       {
        "id": "24",
        "label": "charge, conservation, q net",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -811,7 +811,7 @@
       {
        "id": "36",
        "label": "charge, lattice, absolute charge",
-       "lines": ["3 e"],
+       "lines": ["3.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -856,7 +856,7 @@
       {
        "id": "41",
        "label": "charge, lattice, grid, extent, r",
-       "lines": ["0 m, 5.2 nm"],
+       "lines": ["0 m, 5.200 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -865,7 +865,7 @@
       {
        "id": "42",
        "label": "charge, lattice, grid, extent, z",
-       "lines": ["−1.95 nm, 1.95 nm"],
+       "lines": ["−1.950 nm, 1.950 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -874,7 +874,7 @@
       {
        "id": "43",
        "label": "charge, lattice, grid, origin",
-       "lines": ["0 m, −1.95 nm"],
+       "lines": ["0 m, −1.950 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -892,7 +892,7 @@
       {
        "id": "45",
        "label": "charge, lattice, grid, spacing",
-       "lines": ["5 pm, 5 pm"],
+       "lines": ["5.000 pm, 5.000 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -919,7 +919,7 @@
       {
        "id": "48",
        "label": "charge, lattice, patch half widths",
-       "lines": ["6"],
+       "lines": ["6.000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -928,7 +928,7 @@
       {
        "id": "49",
        "label": "charge, lattice, q net",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -946,7 +946,7 @@
       {
        "id": "51",
        "label": "charge, lattice, renormalisation, largest correction",
-       "lines": ["2.22 × 10⁻¹⁶"],
+       "lines": ["2.220 × 10⁻¹⁶"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -964,7 +964,7 @@
       {
        "id": "53",
        "label": "charge, material charge, membrane",
-       "lines": ["−2.81 × 10⁻¹⁷ e"],
+       "lines": ["−2.810 × 10⁻¹⁷ e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -973,14 +973,22 @@
       {
        "id": "54",
        "label": "charge, material charge, protein",
-       "lines": ["−1 e"],
+       "lines": ["−1.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
        "group": null
       },
       {"id": "55", "label": "charge, order", "lines": ["2"], "fields": [], "pressed": null, "actions": [], "group": null},
-      {"id": "56", "label": "charge, q net", "lines": ["−1 e"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "56",
+       "label": "charge, q net",
+       "lines": ["−1.000 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
       {
        "id": "57",
        "label": "charge, solid share, absolute charge by material, electrolyte",
@@ -1011,7 +1019,7 @@
       {
        "id": "60",
        "label": "charge, solid share, absolute charge by material, protein",
-       "lines": ["3 e"],
+       "lines": ["3.000 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -1020,7 +1028,7 @@
       {
        "id": "61",
        "label": "charge, solid share, minimum",
-       "lines": ["0.5"],
+       "lines": ["0.5000"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -1029,7 +1037,7 @@
       {
        "id": "62",
        "label": "charge, solid share, solid share",
-       "lines": ["1"],
+       "lines": ["1.000"],
        "fields": [],
        "pressed": null,
        "actions": [],
