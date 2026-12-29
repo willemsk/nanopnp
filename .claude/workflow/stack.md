@@ -85,13 +85,13 @@ After the author merges a lower part, GitHub retargets the linked parts above an
 
 ## Merging a stack
 
-The author merges (rule 7). The ordinary merge endpoint does not support stacks, so a stack is merged through the asynchronous merge of a part, which takes in every open part below it. On the top part it brings the whole stack into `main` as one push:
+The author merges (rule 7), so a session gives the author this command and does not run it. The ordinary merge endpoint does not support stacks, so a stack is merged through the asynchronous merge of a part, which takes in every open part below it. On the top part it brings the whole stack into `main` as one push:
 
 ```bash
 gh api -X PUT repos/{owner}/{repo}/pulls/<top>/merge-async -H "X-GitHub-Api-Version: 2026-03-10" -f merge_method=rebase
 ```
 
-The request returns before the merge is done. `gh api repos/{owner}/{repo}/pulls/<top>/merge-async/<uuid>`, with the `uuid` that the request returned, reads its result.
+The request returns before the merge is done. `gh api repos/{owner}/{repo}/pulls/<top>/merge-async/<uuid>`, with the `uuid` that the request returned, reads its result, which is `merged` or `failed` once it is no longer `pending`.
 
 ## Reviewing each part as it is built
 
