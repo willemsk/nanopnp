@@ -1,6 +1,7 @@
 // Measure the trial's marks that are not frame times: K1, K2, K3, K5, K6, K9, K10, K11, C3, P1 and P3
 // of WP8.01's protocols table (D6). It reads the page through window.__nanopnp alone (D7).
-// render_workbench.py --kit runs its phase frame.
+// render_workbench.py --kit runs its phase frame. The other three measure the trial's page, which the
+// repository no longer holds, and no script runs them.
 //
 //   node .claude/scripts/gui/kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3]
 //        [--route <route>] [--points <points.json>] [--only k1,k3,...] [--shots <dir>] [--json]
