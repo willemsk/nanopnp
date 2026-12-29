@@ -31,7 +31,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from nanopnp.validation.findings import ITEM_ID
+from nanopnp_dev.findings import ITEM_ID
 
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE = ROOT / "specification"

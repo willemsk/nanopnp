@@ -14,7 +14,7 @@ import pytest
 from nanopnp.charge.kernel import SourceAtoms, sum_kernel
 from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.density.grid import RadialGrid
-from nanopnp.validation.apbs import (
+from nanopnp_dev.apbs import (
     TOLERANCE,
     ApbsProblem,
     BoxError,
@@ -277,7 +277,7 @@ def test_val06_importing_the_driver_imports_neither_apbs_nor_ngsolve() -> None:
         [
             sys.executable,
             "-c",
-            "import sys, nanopnp.validation.apbs; "
+            "import sys, nanopnp_dev.apbs; "
             "print(sorted(m for m in ('apbs_binary', 'ngsolve', 'scipy') if m in sys.modules))",
         ],
         capture_output=True,

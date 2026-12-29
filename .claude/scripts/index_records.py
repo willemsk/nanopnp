@@ -25,7 +25,7 @@ from pathlib import Path
 
 import yaml
 
-from nanopnp.validation.findings import ITEM_ID, item_order
+from nanopnp_dev.findings import ITEM_ID, item_order
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs/_generated/project"

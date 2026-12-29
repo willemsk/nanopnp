@@ -20,7 +20,7 @@ from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
-from nanopnp.validation.geometry import register_by_centroid
+from nanopnp_dev.geometry import register_by_centroid
 
 pytestmark = pytest.mark.nightly
 

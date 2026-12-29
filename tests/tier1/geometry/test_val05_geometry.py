@@ -1,4 +1,4 @@
-"""VAL-05's harness, nanopnp.validation.geometry, against closed forms (WP22 Verification)."""
+"""VAL-05's harness, nanopnp_dev.geometry, against closed forms (WP22 Verification)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from nanopnp.core.paths import profile_file
 from nanopnp.geometry.contour import innermost_crossings
 from nanopnp.geometry.profile import load_profile
 from nanopnp.geometry.region import to_model_frame
-from nanopnp.validation.geometry import (
+from nanopnp_dev.geometry import (
     CONSTRICTION_WINDOW_NM,
     TOLERANCES,
     GeometryComparisonError,
@@ -290,7 +290,7 @@ def test_val05_a_lax_comparison_is_refused_by_attribution() -> None:
 
 def test_val05_importing_the_harness_imports_no_numpy() -> None:
     script = (
-        "import json, sys; import nanopnp.validation.geometry;"
+        "import json, sys; import nanopnp_dev.geometry;"
         "print(json.dumps([m for m in ('numpy', 'skimage', 'shapely') if m in sys.modules]))"
     )
     completed = subprocess.run(

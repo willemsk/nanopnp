@@ -23,7 +23,7 @@ from nanopnp.core.paths import REFERENCE_DATA_VARIABLE, profile_file, reference_
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.post.qoi import rectification_ratio
-from nanopnp.validation.costs import environment_record
+from nanopnp_dev.costs import environment_record
 
 __all__ = [
     "BIASES_V",
@@ -87,7 +87,7 @@ PROTOMERS = 12
 _CASE_KEYS = ("electrolyte", "boundary_conditions", "physics", "numerics", "outputs")
 _SALT_PATH = "electrolyte.concentration_M"
 _BIAS_PATH = "boundary_conditions.bias_V"
-_MODULE = "nanopnp.validation.paper"
+_MODULE = "nanopnp_dev.paper"
 
 _DIRECTORY = re.compile(r"(?:[A-Za-z]:)?[/\\](?:[^\s/\\'\"]+[/\\])+(?=[^\s/\\'\"]+)")
 # The atom line of the paper's frames, read by whitespace as `charge/pqr.py:_fields` reads it:
@@ -819,7 +819,7 @@ def _bar(case: Path, store: Path) -> dict[str, object]:  # pragma: no cover - so
 
 
 def _repository() -> Path:
-    return Path(__file__).resolve().parents[3]
+    return Path(__file__).resolve().parents[2]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

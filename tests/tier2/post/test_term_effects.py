@@ -21,7 +21,7 @@ from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.qoi import cis_referenced_bias, extract
 from nanopnp.post.stage import membrane_band
 from nanopnp.validation.runs import ReopenedRun, reopen
-from nanopnp.validation.terms import switched
+from nanopnp_dev.terms import switched
 from tests import REPOSITORY
 from tests.tier2.mesh.test_axis_weight_order import _in_pore, _numbers
 

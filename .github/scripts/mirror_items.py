@@ -71,13 +71,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _findings() -> ModuleType:
-    """Load the register's one home, ``nanopnp.validation.findings``, from this checkout by path.
+    """Load the register's one home, ``nanopnp_dev.findings``, from this checkout by path.
 
     The script runs with ``--no-project`` and cannot install the package; the file imports only
     the standard library and ``yaml``. The workflow checks out the default branch, never a pull
     request's, so the file loaded is merged code.
     """
-    path = ROOT / "src/nanopnp/validation/findings.py"
+    path = ROOT / "src/nanopnp_dev/findings.py"
     spec = importlib.util.spec_from_file_location("nanopnp_findings", path)
     if spec is None or spec.loader is None:
         raise SystemExit(f"{path}: cannot be loaded")

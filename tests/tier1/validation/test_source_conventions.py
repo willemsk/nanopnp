@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.modularity import Module, _scoped_imports, parse_package
+from nanopnp_dev.modularity import Module, _scoped_imports, parse_package, source_place
 
 DEFERRABLE: frozenset[str] = frozenset(
     {
@@ -51,7 +51,7 @@ class Violation:
     rule: str
 
     def __str__(self) -> str:
-        return f"src/nanopnp/{self.path}:{self.line}: {self.name} ({self.rule})"
+        return f"{source_place(self.path)}:{self.line}: {self.name} ({self.rule})"
 
 
 def _function_imports(module: Module) -> Iterator[ast.Import | ast.ImportFrom]:
@@ -83,7 +83,7 @@ def _report(violations: list[Violation]) -> str:
 
 
 def test_ver72_functions_import_only_costly_or_optional_packages() -> None:
-    violations = deferred_imports(parse_package())
+    violations = deferred_imports(parse_package(tools=True))
     assert violations == [], _report(violations)
 
 
@@ -115,6 +115,13 @@ def test_ver72_a_function_level_stdlib_import_is_named(
     violations = [v for v in deferred_imports(oracle(source)) if v.path == ORACLE]
     assert [(v.line, v.name) for v in violations] == [(line, name)]
     assert f"src/nanopnp/{ORACLE}:{line}: {name}" in _report(violations)
+
+
+def test_ver72_a_violation_in_a_development_tool_is_named_at_its_file(tmp_path: Path) -> None:
+    tool = "nanopnp_dev/oracle_conventions.py"
+    modules = parse_package(tmp_path, sources={tool: "def f():\n    import json\n"}, tools=True)
+    (violation,) = deferred_imports(modules)
+    assert str(violation).startswith(f"src/{tool}:2: json")
 
 
 def test_ver72_deferrable_and_type_checking_imports_are_admitted(

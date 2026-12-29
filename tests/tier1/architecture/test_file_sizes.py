@@ -48,11 +48,11 @@ OVER = {
     "src/nanopnp/pipeline/run.py": 1898,
     "src/nanopnp/plot/data.py": 2390,
     "src/nanopnp/sweep/plan.py": 1156,
-    "src/nanopnp/validation/apbs.py": 1487,
-    "src/nanopnp/validation/errors.py": 1006,
     "src/nanopnp/validation/explainer_export.py": 1307,
     "src/nanopnp/validation/explainers.py": 1075,
-    "src/nanopnp/validation/modularity.py": 1755,
+    "src/nanopnp_dev/apbs.py": 1454,
+    "src/nanopnp_dev/errors.py": 1006,
+    "src/nanopnp_dev/modularity.py": 1752,
     "web/plugins/views/map/furniture.ts": 1381,
     "web/plugins/views/map/view.ts": 2109,
     "web/plugins/views/molecule/view.ts": 1213,
@@ -99,9 +99,7 @@ def size_faults(counts: dict[str, int], listed: dict[str, int]) -> list[str]:
 def test_ver134_a_no_source_file_passes_the_limit_or_outgrows_its_count() -> None:
     counts = line_counts(REPOSITORY)
     unread = [
-        folder
-        for folder in ("src/nanopnp", "web/src", "web/plugins")
-        if not any(path.startswith(f"{folder}/") for path in counts)
+        folder for folder in SOURCES if not any(path.startswith(f"{folder}/") for path in counts)
     ]
     assert unread == []
     faults = size_faults(counts, OVER)

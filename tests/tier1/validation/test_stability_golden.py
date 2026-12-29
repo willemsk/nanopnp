@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from nanopnp.validation.stability import (
+from nanopnp_dev.stability import (
     CEILING,
     REFERENCE_ENVIRONMENT,
     SAFETY_FACTOR,

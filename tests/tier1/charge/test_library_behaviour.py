@@ -38,7 +38,7 @@ from nanopnp.core import errors, hashing, stages
 from nanopnp.core.paths import radii_file
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore
-from nanopnp.validation import okf
+from nanopnp_dev import okf
 
 
 def test_ngsolve_newton_api() -> None:

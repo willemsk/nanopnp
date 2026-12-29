@@ -10,7 +10,7 @@ import pytest
 
 from nanopnp import Case, Session, Store
 from nanopnp.solve.state import DESCRIPTOR_ENTRY, STATE_KEY
-from nanopnp.validation import stability
+from nanopnp_dev import stability
 from tests import REPOSITORY
 
 if TYPE_CHECKING:

@@ -20,7 +20,7 @@ from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.adapter import from_ngsolve, to_ngsolve
 from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
 from nanopnp.physics.registry import create
-from nanopnp.validation.apbs import (
+from nanopnp_dev.apbs import (
     TOLERANCE,
     ApbsProblem,
     ApbsSolution,

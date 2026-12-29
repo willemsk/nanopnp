@@ -13,7 +13,7 @@ import yaml
 
 from nanopnp.core.errors import InvalidValueError
 
-REPOSITORY = Path(__file__).resolve().parents[3]
+REPOSITORY = Path(__file__).resolve().parents[2]
 
 INDEX_ENTRY = re.compile(r"^\*[ \t]+\[(.+?)\]\(([^)\s#]+)\)(.*)$", re.MULTILINE)
 

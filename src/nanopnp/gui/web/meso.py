@@ -23,6 +23,7 @@ from nanopnp.core.errors import (
     listed,
     refusal_of,
 )
+from nanopnp.density.grid import dx_text
 from nanopnp.gui.charge import ChargeMap, ConservationView, Leg, charge_image
 from nanopnp.gui.render import (
     ELEMENTS_FILENAMES,
@@ -92,7 +93,6 @@ from nanopnp.plot.data import (
 from nanopnp.post.deployed import ChargeQuantity, ElementMeans
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
-from nanopnp.validation.apbs import dx_text
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np

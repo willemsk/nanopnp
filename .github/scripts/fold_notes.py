@@ -15,7 +15,7 @@ The links are rewritten for the file they land in, and the notes are deleted.
 
 The fold then completes the lists: each folder's ``index.md`` of ``knowledge/`` and
 ``specification/`` gains the line of each file it does not list, from the file's front matter
-(:func:`nanopnp.validation.okf.listing`), as no change writes one, and ``mkdocs.yml``'s navigation
+(:func:`nanopnp_dev.okf.listing`), as no change writes one, and ``mkdocs.yml``'s navigation
 is brought up to date from them. The close commits the result.
 
 ``docs/scripts/generate.py`` calls ``preview`` for the site's copies of the two files: the notes not
@@ -31,7 +31,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from nanopnp.validation.okf import complete_index, listed_folders, site_navigation
+from nanopnp_dev.okf import complete_index, listed_folders, site_navigation
 
 ROOT = Path(__file__).resolve().parents[2]
 CHANGELOG = ROOT / "CHANGELOG.md"

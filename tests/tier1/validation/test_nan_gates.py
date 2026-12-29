@@ -11,6 +11,7 @@ from tests import REPOSITORY
 
 ROOT = REPOSITORY
 PACKAGE = ROOT / "src" / "nanopnp"
+TOOLS = ROOT / "src" / "nanopnp_dev"
 
 EXEMPT = {
     "mesh/adapter.py:_insert_physical_names: start < 0",
@@ -101,9 +102,9 @@ class Holder:
 
 
 def test_ver70_the_gate_classes_are_the_classes_that_exit_four() -> None:
-    from nanopnp.validation.errors import gate_classes
+    from nanopnp_dev.errors import gate_classes
 
-    names = gate_classes(PACKAGE)
+    names = gate_classes(PACKAGE, tools=True)
     assert len(names) == 45
     for name in (
         "ComputedValueError",
@@ -126,7 +127,7 @@ def test_ver70_the_gate_classes_are_the_classes_that_exit_four() -> None:
 
 
 def test_ver70_a_nan_permissive_gate_is_found_at_its_line(tmp_path: Path) -> None:
-    from nanopnp.validation.modularity import nan_permissive_gates
+    from nanopnp_dev.modularity import nan_permissive_gates
 
     package = tmp_path / "pkg"
     (package / "gui").mkdir(parents=True)
@@ -163,21 +164,40 @@ def test_ver70_a_nan_permissive_gate_is_found_at_its_line(tmp_path: Path) -> Non
         namespace["negated"](math.nan, 1.0)  # type: ignore[operator]
 
 
-def test_ver70_no_gate_comparison_in_the_package_passes_a_nan() -> None:
-    from nanopnp.validation.errors import gate_classes
-    from nanopnp.validation.modularity import NAN_EXEMPT, nan_permissive_gates
+def test_ver70_a_nan_permissive_gate_of_a_development_tool_is_named_at_its_file(
+    tmp_path: Path,
+) -> None:
+    from nanopnp_dev.modularity import nan_permissive_gates
 
-    gates = gate_classes(PACKAGE)
+    tools = tmp_path / "nanopnp_dev"
+    tools.mkdir()
+    (tools / "gates.py").write_text(SYNTHETIC, encoding="utf-8")
+    exempt = {"nanopnp_dev/gates.py:exempted: value >= tol": "the oracle's exemption"}
+    found = nan_permissive_gates(tools, gates=frozenset({"GateViolationError"}), exempt=exempt)
+    line = SYNTHETIC.splitlines().index("    if value > tol:") + 1
+    assert str(found.violations[0]) == (
+        f"src/nanopnp_dev/gates.py:{line}: bare: if value > tol (VER-70)"
+    )
+    assert found.stale == ()
+
+
+def test_ver70_no_gate_comparison_in_the_package_passes_a_nan() -> None:
+    from nanopnp_dev.errors import gate_classes
+    from nanopnp_dev.modularity import NAN_EXEMPT, nan_permissive_gates
+
+    gates = gate_classes(PACKAGE, tools=True)
     found = nan_permissive_gates(PACKAGE, gates=gates, exempt=NAN_EXEMPT)
-    assert not found.violations, "\n".join(str(gate) for gate in found.violations)
+    of_tools = nan_permissive_gates(TOOLS, gates=gates, exempt={})
+    violations = (*found.violations, *of_tools.violations)
+    assert not violations, "\n".join(str(gate) for gate in violations)
     assert not found.stale
     assert set(NAN_EXEMPT) == EXEMPT
     assert all(reason.strip() for reason in NAN_EXEMPT.values())
 
 
 def test_ver70_stale_exemption_for_missing_file_is_reported() -> None:
-    from nanopnp.validation.errors import gate_classes
-    from nanopnp.validation.modularity import nan_permissive_gates
+    from nanopnp_dev.errors import gate_classes
+    from nanopnp_dev.modularity import nan_permissive_gates
 
     gates = gate_classes(PACKAGE)
     exempt = {"nonexistent/module.py:func: x > 0": "test reason"}

@@ -7,8 +7,8 @@ import math
 import re
 from collections import Counter
 
-from nanopnp.validation import stability
-from nanopnp.validation.stability import StabilityGolden
+from nanopnp_dev import stability
+from nanopnp_dev.stability import StabilityGolden
 from tests import TESTS
 
 GOLDEN = TESTS / "tier2" / "data" / "number_stability.json"

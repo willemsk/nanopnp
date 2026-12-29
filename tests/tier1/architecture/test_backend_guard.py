@@ -10,7 +10,7 @@ from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, PRESSURE_MEAN, VELOCITY
 from nanopnp.physics.coupled import coupled_slots
 from nanopnp.physics.poisson import potential_slots
 from nanopnp.physics.registry import MODELS, declaration
-from nanopnp.validation.modularity import (
+from nanopnp_dev.modularity import (
     PACKAGE,
     BackendImport,
     accepted_backend,

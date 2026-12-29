@@ -1,7 +1,7 @@
 """Render the architecture page of the documentation site from the source tree.
 
 ``docs/scripts/generate.py`` writes the page beside the modularity measurements. It reads
-``src/nanopnp/`` through ``nanopnp.validation.modularity`` (the syntax trees, the import
+``src/nanopnp/`` through ``nanopnp_dev.modularity`` (the syntax trees, the import
 edges and the layer order), ``src/nanopnp/core/stages.py`` for the registered stages and
 ``specification/05-software-design/01-architectural-overview.md`` for the module table of
 section 5.1. The page lists, per subpackage, its modules with their lines, public names and
@@ -21,7 +21,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from nanopnp.validation.modularity import (
+from nanopnp_dev.modularity import (
     LAYER_ORDER,
     STATIC_KINDS,
     Module,
@@ -239,7 +239,7 @@ def render() -> str:
         "# Architecture",
         "",
         "Written by `docs/scripts/architecture.py` from `src/nanopnp/` through "
-        "`nanopnp.validation.modularity`, from the stage registry of `core/stages.py` and "
+        "`nanopnp_dev.modularity`, from the stage registry of `core/stages.py` and "
         "from the module table of the architectural overview, on the tree this site was "
         f"built from. {len(modules)} modules, {sum(m.lines for m in modules):,} lines, "
         f"{len(edges)} module-to-module imports, {len(static)} static subpackage edges and "

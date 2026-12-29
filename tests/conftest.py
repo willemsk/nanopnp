@@ -32,7 +32,7 @@ from nanopnp.validation.charged_tube import (
     write_charged_tube,
     write_parallelogram_profile,
 )
-from nanopnp.validation.ledger import (
+from nanopnp_dev.ledger import (
     LEDGER_SCHEMA,
     RECORD_COMMAND,
     LedgerFile,
@@ -41,7 +41,7 @@ from nanopnp.validation.ledger import (
     read_ledger,
     write_ledger,
 )
-from nanopnp.validation.stability import environment
+from nanopnp_dev.stability import environment
 from tests.ci_selection import Marker, Recorder
 
 if TYPE_CHECKING:
@@ -324,7 +324,7 @@ def gmsh_module() -> ModuleType:
 
 
 def require_apbs() -> None:
-    from nanopnp.validation.apbs import REQUIRE_APBS, apbs_available
+    from nanopnp_dev.apbs import REQUIRE_APBS, apbs_available
 
     reason = apbs_available()
     if reason is None:
@@ -510,7 +510,7 @@ class Seed2WCD:
 
 def register_2wcd(structure_artefact: object) -> float:
     from nanopnp.structure.ensemble import PAYLOAD_NAME, AlignedEnsemble
-    from nanopnp.validation.geometry import register_by_centroid
+    from nanopnp_dev.geometry import register_by_centroid
 
     ensemble = AlignedEnsemble.read(structure_artefact.payload[PAYLOAD_NAME])  # type: ignore[attr-defined]
     return register_by_centroid(
@@ -1143,7 +1143,7 @@ class NumberStability:
         quantities: Mapping[str, object],
         extra: Mapping[str, float] | None = None,
     ) -> None:
-        from nanopnp.validation.stability import StabilityGolden, compare, entry_for, environment
+        from nanopnp_dev.stability import StabilityGolden, compare, entry_for, environment
 
         values = stability_values(quantities, extra)
         where = environment()
@@ -1287,7 +1287,7 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
                 if walk not in largest or drift > largest[walk][0]:
                     largest[walk] = (float(drift), str(mode), str(quantity))
     if largest:
-        from nanopnp.validation.stability import environment
+        from nanopnp_dev.stability import environment
 
         terminalreporter.section(f"number stability on {environment()}")
         for walk, (drift, mode, quantity) in sorted(largest.items()):

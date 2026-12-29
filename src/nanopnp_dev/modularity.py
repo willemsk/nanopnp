@@ -15,7 +15,10 @@ from typing import TypedDict
 
 import yaml
 
-PACKAGE = Path(__file__).resolve().parents[1]
+PACKAGE = Path(__file__).resolve().parents[1] / "nanopnp"
+
+TOOLS = "nanopnp_dev"
+"""The package of development tools beside ``nanopnp``, which nothing installs."""
 
 LAYERING = PACKAGE.parents[1] / "docs" / "project" / "modularity-layering.yaml"
 
@@ -32,7 +35,7 @@ RELATIONS: dict[str, frozenset[str]] = {
     "string": frozenset({"string"}),
 }
 
-MODULE_STRING = re.compile(r"^nanopnp(\.\w+)+(:[\w.]+)?$")
+MODULE_STRING = re.compile(r"^nanopnp(?:_dev)?(\.\w+)+(:[\w.]+)?$")
 
 VERSION_LITERAL = re.compile(r"(?<![\w/.-])v(\d+)\.(\d+)(?!\d)")
 
@@ -111,16 +114,23 @@ def node_of(module: str) -> str:
 
 def _module_name(relative: str) -> tuple[str, bool]:
     parts = relative.removesuffix(".py").split("/")
-    if parts[-1] == "__init__":
-        return ".".join([ROOT_NODE, *parts[:-1]]), True
-    return ".".join([ROOT_NODE, *parts]), False
+    if parts[0] != TOOLS:
+        parts.insert(0, ROOT_NODE)
+    is_package = parts[-1] == "__init__"
+    return ".".join(parts[:-1] if is_package else parts), is_package
+
+
+def source_place(path: str) -> str:
+    """Return a parsed file's place in the repository."""
+    return f"src/{path}" if path.startswith(f"{TOOLS}/") else f"src/nanopnp/{path}"
 
 
 @lru_cache(maxsize=8)
-def _parse(root: Path, sources: tuple[tuple[str, str], ...]) -> tuple[Module, ...]:
+def _parse(root: Path, sources: tuple[tuple[str, str], ...], tools: bool) -> tuple[Module, ...]:
     texts = {
-        path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
-        for path in sorted(root.rglob("*.py"))
+        path.relative_to(base).as_posix(): path.read_text(encoding="utf-8")
+        for folder, base in ((root, root), *([(root.parent / TOOLS, root.parent)] * tools))
+        for path in sorted(folder.rglob("*.py"))
     }
     texts.update(sources)
     modules = []
@@ -132,7 +142,7 @@ def _parse(root: Path, sources: tuple[tuple[str, str], ...]) -> tuple[Module, ..
 
 
 def parse_package(
-    root: Path | None = None, sources: Mapping[str, str] | None = None
+    root: Path | None = None, sources: Mapping[str, str] | None = None, *, tools: bool = False
 ) -> tuple[Module, ...]:
     """Parse every module of the package under ``root``.
 
@@ -140,9 +150,12 @@ def parse_package(
     ----------
     sources
         ``{relative path: text}`` substituted for, or added to, the files on disk.
+    tools
+        Whether to parse the development tools beside ``root`` too, each at
+        ``nanopnp_dev/<file>`` and named ``nanopnp_dev.<module>``.
     """
     base = (root or PACKAGE).resolve()
-    return _parse(base, tuple(sorted((sources or {}).items())))
+    return _parse(base, tuple(sorted((sources or {}).items())), tools)
 
 
 def _docstrings(tree: ast.AST) -> set[int]:
@@ -169,7 +182,7 @@ def _module_strings(module: Module) -> tuple[tuple[str, int], ...]:
 
 @dataclass(frozen=True, order=True)
 class ImportEdge:
-    """One import of one ``nanopnp`` module by another."""
+    """One import of one parsed module by another."""
 
     source: str
     target: str
@@ -212,7 +225,7 @@ def _resolve(
 ) -> list[str]:
     targets: list[str] = []
     if isinstance(node, ast.Import):
-        return [_existing(each.name, known) for each in node.names if _in_package(each.name)]
+        return [_existing(each.name, known) for each in node.names if _in_package(each.name, known)]
     if node.level:
         package = module.name if module.is_package else module.name.rpartition(".")[0]
         for _ in range(node.level - 1):
@@ -220,7 +233,7 @@ def _resolve(
         base = f"{package}.{node.module}" if node.module else package
     else:
         base = node.module or ""
-    if not _in_package(base):
+    if not _in_package(base, known):
         return []
     for alias in node.names:
         candidate = f"{base}.{alias.name}"
@@ -228,8 +241,9 @@ def _resolve(
     return targets
 
 
-def _in_package(name: str) -> bool:
-    return name == ROOT_NODE or name.startswith(f"{ROOT_NODE}.")
+def _in_package(name: str, known: Collection[str]) -> bool:
+    top = name.partition(".")[0]
+    return top == ROOT_NODE or (top == TOOLS and top in known)
 
 
 def _existing(name: str, known: Collection[str]) -> str:
@@ -239,10 +253,10 @@ def _existing(name: str, known: Collection[str]) -> str:
 
 
 def import_edges(
-    root: Path | None = None, sources: Mapping[str, str] | None = None
+    root: Path | None = None, sources: Mapping[str, str] | None = None, *, tools: bool = False
 ) -> tuple[ImportEdge, ...]:
-    """Return every import of a ``nanopnp`` module by another, with its kind."""
-    modules = parse_package(root, sources)
+    """Return every import of a parsed module by another, with its kind."""
+    modules = parse_package(root, sources, tools=tools)
     known = frozenset(module.name for module in modules)
     edges: set[ImportEdge] = set()
     for module in modules:
@@ -647,7 +661,7 @@ def _class_methods(
     imported = {
         alias.asname or alias.name: (node.module, alias.name)
         for node in module.tree.body
-        if isinstance(node, ast.ImportFrom) and node.module and _in_package(node.module)
+        if isinstance(node, ast.ImportFrom) and node.module and _in_package(node.module, modules)
         for alias in node.names
     }
     for base in definition.bases:
@@ -1284,7 +1298,7 @@ def render_measurements(root: Path | None = None) -> str:
     out = [
         "# Modularity measurements",
         "",
-        "Generated by `nanopnp.validation.modularity.render_measurements` from the source tree",
+        "Generated by `nanopnp_dev.modularity.render_measurements` from the source tree",
         "this site was built from. The [modularity report](../../project/modularity.md) quotes",
         "these measurements at a named commit; VER-61 pins the static and string relations.",
         "",
@@ -1439,7 +1453,7 @@ class NanGate:
     test: str
 
     def __str__(self) -> str:
-        return f"src/nanopnp/{self.path}:{self.line}: {self.function}: if {self.test} (VER-70)"
+        return f"{source_place(self.path)}:{self.line}: {self.function}: if {self.test} (VER-70)"
 
 
 @dataclass(frozen=True)
@@ -1577,27 +1591,20 @@ def nan_permissive_gates(
     violations: list[NanGate] = []
     all_matched: set[str] = set()
 
-    py_files = sorted(package.rglob("*.py"))
-    for py_file in py_files:
+    for py_file in sorted(package.rglob("*.py")):
         rel = py_file.relative_to(package)
         if rel.parts[0] == "gui":
             continue
-        rel_path = rel.as_posix()
+        rel_path = f"{TOOLS}/{rel.as_posix()}" if package.name == TOOLS else rel.as_posix()
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=rel_path)
 
         # Every function at any depth: a gate in a closure (``_mean_square`` inside
         # ``check_indicator``), a nested class's method or a def under a module-level
         # ``if``/``try`` is a gate like any other. ``_gate_tests`` stops at a nested
         # def, so each test is judged once, under the function that owns it.
-        funcs = sorted(
-            (
-                node
-                for node in ast.walk(tree)
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            ),
-            key=lambda node: node.lineno,
-        )
-        for func in funcs:
+        nodes = ast.walk(tree)
+        funcs = [node for node in nodes if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)]
+        for func in sorted(funcs, key=lambda node: node.lineno):
             for line, test in _gate_tests(func, gates):
                 if _has_open_ordering(test):
                     test_str = ast.unparse(test)
@@ -1605,20 +1612,9 @@ def nan_permissive_gates(
                     if key in exempt:
                         all_matched.add(key)
                     else:
-                        violations.append(
-                            NanGate(
-                                path=rel_path,
-                                line=line,
-                                function=func.name,
-                                test=test_str,
-                            )
-                        )
+                        violations.append(NanGate(rel_path, line, func.name, test_str))
 
-    stale = tuple(sorted(set(exempt.keys()) - all_matched))
-    return NanGateFindings(
-        violations=tuple(violations),
-        stale=stale,
-    )
+    return NanGateFindings(tuple(violations), tuple(sorted(set(exempt) - all_matched)))
 
 
 RECORD_MODULE = "io/runs.py"
@@ -1632,7 +1628,7 @@ RECORD_USE_EXEMPT: dict[str, str] = {
     "cli/running.py:_inspect": "inspect lists the file a user names as it is written, a record "
     "of another schema among them (IF-02's NOTE on reading), so it finds and parses the record by "
     "its name and reads a run through the one reader only where that reader holds it",
-    "validation/modularity.py:<module>": "the guard names the file name it looks for, and "
+    "nanopnp_dev/modularity.py:<module>": "the guard names the file name it looks for, and "
     "imports no reader's module, which would add an edge of its own to the measurement (VER-61)",
 }
 """Each function that may use the run record's file name otherwise, with its reason."""
@@ -1731,6 +1727,7 @@ def record_uses(
     sources: Mapping[str, str] | None = None,
     *,
     listed: Mapping[str, str] | None = None,
+    tools: bool = False,
 ) -> RecordUses:
     """Return each function that uses the run record's file name but to test, list, time or name it.
 
@@ -1744,7 +1741,7 @@ def record_uses(
     table = RECORD_USE_EXEMPT if listed is None else listed
     found: set[str] = set()
     matched: set[str] = set()
-    for module in parse_package(root, sources):
+    for module in parse_package(root, sources, tools=tools):
         if module.path == RECORD_MODULE:
             continue
         for use in _record_uses_of(module):

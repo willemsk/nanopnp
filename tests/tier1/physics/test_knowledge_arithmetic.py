@@ -34,7 +34,7 @@ from nanopnp.physics.operators import strain
 from nanopnp.physics.registry import create
 from nanopnp.solve.continuation import transfer
 from nanopnp.validation.attribution import Attribution
-from nanopnp.validation.geometry import pqr2grid_radius
+from nanopnp_dev.geometry import pqr2grid_radius
 
 
 def test_permittivity_cap_gavish_and_buchner_at_5_3_m() -> None:

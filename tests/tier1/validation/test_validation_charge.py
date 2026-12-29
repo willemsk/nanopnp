@@ -11,7 +11,7 @@ from nanopnp.charge.kernel import SourceAtoms, sum_kernel
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.density.grid import RadialGrid
-from nanopnp.validation.charge import compare_areal, reference_construction
+from nanopnp_dev.charge import compare_areal, reference_construction
 
 H = 0.005
 

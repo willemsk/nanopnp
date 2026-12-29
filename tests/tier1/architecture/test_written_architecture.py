@@ -12,8 +12,8 @@ from types import ModuleType
 
 import pytest
 
-from nanopnp.validation.findings import ITEM_FIELDS, REPOSITORY
-from nanopnp.validation.modularity import node_of, parse_package
+from nanopnp_dev.findings import ITEM_FIELDS, REPOSITORY
+from nanopnp_dev.modularity import node_of, parse_package
 from tests import TESTS
 
 OVERVIEW = REPOSITORY / "specification" / "05-software-design" / "01-architectural-overview.md"

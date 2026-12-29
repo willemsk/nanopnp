@@ -19,7 +19,7 @@ them to ``docs/_generated/project/`` for a local read. ``--check`` checks the re
 writes nothing: each ruling of the history has one line in its holds file, a unit's ruling is named
 after its record's unit, and each item file of the review register parses with its six fields, its
 id the file's name: ``REV-<n>`` for a serial item, ``REV-<package>-<k>`` or ``REV-p<pr>-<k>`` for a
-later one, and its status one of those ``nanopnp.validation.findings`` holds, which the issue
+later one, and its status one of those ``nanopnp_dev.findings`` holds, which the issue
 mirror knows. Either exits 1, and writes nothing, on a problem.
 """
 
@@ -33,7 +33,7 @@ from pathlib import Path
 
 import yaml
 
-from nanopnp.validation.findings import ITEM_ID, item_order, item_problem
+from nanopnp_dev.findings import ITEM_ID, item_order, item_problem
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs/_generated/project"

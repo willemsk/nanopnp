@@ -17,7 +17,7 @@ from nanopnp.post.export import (
     attribute_name,
     current_density_name,
 )
-from nanopnp.validation.examples import copy_example, run_tagged
+from nanopnp_dev.examples import copy_example, run_tagged
 from tests import REPOSITORY
 
 pytestmark = pytest.mark.nightly
