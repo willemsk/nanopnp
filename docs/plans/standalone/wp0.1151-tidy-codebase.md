@@ -1,6 +1,6 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: being built, parts 1 to 6 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
+**Status: being built, parts 1 to 7 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
 `/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
 against the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it;
 a fresh helper on the same model applied [the review's findings](../../code_reviews/wp0.1151.md). It inherits WP38's split
@@ -364,7 +364,8 @@ classes.
    A part's class takes the opened project, the class that holds the state (imported for types alone) and the lower parts it
    calls, and holds no dictionary, set or list of its own. A method that another module, or another suite's test, calls stays
    on the class as one line that hands the call on. The suite's own test file calls the part.
-6. `same_tree.py --moved` runs before the commit, and the commit's body gives its differences.
+6. `same_tree.py --moved` runs before the commit, and the commit's body gives its differences. It sees no call that reaches the
+   wrong part, which mypy finds where that part has no such method.
 7. A part that logs uses `logging.getLogger(__package__)`, which is the module's old name, so that no log line changes and the
    tests that name a logger stand.
 
@@ -429,7 +430,7 @@ The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** eac
 | Class | Parts, over **words** |
 |---|---|
 | `AnalysisSide` | **read** `project, results, fields, runs, label_of, labels_of, entry_label, group_label, _entry_words, _swept, _study_of_entry, _listed_study, _stale, point_of, _group, _shown_runs, measured`; **segments** the functions `_layered..arrow_segments`; **sets** the functions `_set_said.._set_plotted`; **tree** `tools, tree, _data_nodes, _run_node, _entry_node, _stale_line, _drawn_runs, _dated, choosers`; **maps** `map, pair, difference, revolved, point, _at_probes, _colours`; **charts** `line, global_, _residual_notes, section, _section_currents`; **marks** `marks, value, _drawn_at, _values_at, quantities, probes, cuts`; **saving** `export, _saved_point, python, notebook, notebook_address`; **forms** `pane, _data_form, _run_sections, _deviations_note, _group_form, _materials, _scrubber, _quantities, _vectors` and the functions `_definition_form.._quantities_form`; **writes** the rest, with `_results_held` |
-| `StudySide` | **read** `model, held, stale, rows, picked, _rows, planned, at_once, estimated, _threads, _sweep_held, script`; **shown** `tools, pane, states, _states, case, map, _drawn_map, _unrun, _starts, _preflight, _before, _tool_states, points, _to_points, runs, convergence, rungs, manifest, differences, comparable, other`; **acts** `follow, _signature, _follow, _run_study, _start, _act_on_sweep, _cancel_sweep, _queue_points, _queued, run_unrun`; **sweeps** `_formed, _write_rows, _write_axes, _write_row, _remove_axis, _mode, _add_axis, _axis, _axis_form, _recipe, _origin, _range, _sample, keeps_linked, _import, _copy_points, _write_script, _write_sweep, _act_on_rows`; **writes** the rest |
+| `StudySide` | **read** `model, held, stale, rows, picked, _rows, planned, at_once, estimated, _threads, _sweep_held, script, comparable, other, keeps_linked`, which `_Form` calls; **sweep_form** `_Form`'s sections of a sweep, as a class `_SweepForm`; **form** the rest of `_Form`; **shown** `tools, pane, states, _states, case, map, _drawn_map, _unrun, _starts, _preflight, _before, _tool_states, points, _to_points, runs, convergence, rungs, manifest, differences`; **acts** `follow, _signature, _follow, _run_study, _start, _act_on_sweep, _cancel_sweep, _queue_points, _queued, run_unrun`; **sweeps** `_formed, _write_rows, _write_axes, _write_row, _remove_axis, _mode, _add_axis, _axis, _axis_form, _recipe, _origin, _range, _sample, _import, _copy_points, _write_script, _write_sweep, _act_on_rows`; **writes** the rest |
 | `MolecularSide` | **read** `model, _key, look, _set_look, edit, dismissed_of, _set_edit, background, positive, picked, _picked, _as_edit`; **scenes** `tools, pane, states, _states, scene, placed, colours, drawn, bar, drop, file, groups, titration, _titration_plot, rmsd, exposed`; **writes** the rest |
 | `MesoSide` | **read** `model, _key, held, look, _selected, _reasons`; **shown** `tools, pane, states, _states, scene, bar, file, map, value, marks, residues, vertices`; **outline** `_edited, _step, _reshape, _outline, _assess, _watch_assess, _poll_assess, _traced, _opened_model, vertex, pick_vertex, edit_vertex, choose, select, shift, tool, paste, insert, remove`; **writes** the rest; `_hold_outline` stays on the class |
 | `PhysicsSide`, `ContinuumSide`, `LibrarySide` | Each whole in a part **side** (515, 524 and 717 lines) |
@@ -609,12 +610,25 @@ Part 6, the workbench's layers:
 
 Part 7, Analysis and Study:
 
-- [ ] 32. `gui/web/analysis/`, and the functions of `suites/analysis/`: **words**, **segments** and **sets** (D2, D8). Done when `tests/tier1/gui/test_gui_{analysis_side,notebooks}.py`, `tests/tier1/physics/test_analysis.py` and `tests/tier1/api/test_project_exports.py` pass. **Executor:** np-builder, lane A
-- [ ] 33. `AnalysisSide` cut into its parts, with its own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{analysis_side,notebooks,follow,answers}.py` pass. **Executor:** np-builder, lane A
-- [ ] 34. `gui/web/study/`, with `errors.py`'s entry and the tests' patches (D2, D8). Done when `tests/tier1/gui/test_gui_{study_side,follow,expanded}.py`, `tests/tier1/gui/test_study_runs.py` and `tests/tier1/validation/test_error_base.py` pass. **Executor:** np-builder, lane B
-- [ ] 35. `suites/study/`, with its own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{study_side,follow,history,answers}.py` pass. **Executor:** np-builder, lane B
-- [ ] 36. Join lanes A and B (D10), with the list three files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `tests/gui/suites/test_gui_{analysis,study}.py` pass and it lands. **Executor:** main
-- [ ] 37. Close part 7 (D9); done when it lands and its pull request is open. **Executor:** main
+- [x] 32. `gui/web/analysis/`, and the functions of `suites/analysis/`: **words**, **segments** and **sets** (D2, D8). Done when `tests/tier1/gui/test_gui_{analysis_side,notebooks}.py`, `tests/tier1/physics/test_analysis.py` and `tests/tier1/api/test_project_exports.py` pass. **Executor:** np-builder, lane A
+  > **Outcome — the part `read` came first.** `sets` reads a run's fields through `_AnalysisRead`, so that part was made with this
+  > item: from the side, it would have imported the class that imports it.
+- [x] 33. `AnalysisSide` cut into its parts, with its own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{analysis_side,notebooks,follow,answers}.py` pass. **Executor:** np-builder, lane A
+  > **Outcome — six methods stay on the class.** `tools`, `tree`, `pane`, `map`, `notebook` and `notebook_address` hand their call
+  > on, because other modules or other suites' tests call them. The eight parts lie on the side as `_read` to `_writes`.
+- [x] 34. `gui/web/study/`, with `errors.py`'s entry and the tests' patches (D2, D8). Done when `tests/tier1/gui/test_gui_{study_side,follow,expanded}.py`, `tests/tier1/gui/test_study_runs.py` and `tests/tier1/validation/test_error_base.py` pass. **Executor:** np-builder, lane B
+- [x] 35. `suites/study/`, with its own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{study_side,follow,history,answers}.py` pass. **Executor:** np-builder, lane B
+  > **Outcome — one part more than the table named.** `_Form` passed the limit with its imports, so a sweep's sections are a class
+  > of their own in **sweep_form**, and three methods that the form calls are in **read**, below it; the table now says so. `tools`
+  > and `states` stay on the class beside `pane` and `set`: `tests/gui/gui_heard.py:formed` checks `states` only on a side that has
+  > it, so its move would have dropped that check with no failure.
+- [x] 36. Join lanes A and B (D10), with the list three files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `tests/gui/suites/test_gui_{analysis,study}.py` pass and it lands. **Executor:** main
+  > **Outcome — the comparison missed a change that a lane made.** Lane A wrote `self._side.point` for `self.point` in a class that
+  > was not cut up, and `same_tree.py --moved` passed it; mypy found it. The script now reads a part's attribute as `self` only in a
+  > part and in the class cut up, and names that line. Its findings are unchanged for this part's four splits and for 12 of
+  > those of parts 4 to 6. No test outside the lanes reads one of the four modules by its path. All of `tests/tier1/gui/` and
+  > `tests/tier1/architecture/` passed on the joined tree, not the lanes' files alone.
+- [x] 37. Close part 7 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 8, the other screens and the records:
 
