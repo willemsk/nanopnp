@@ -15,7 +15,6 @@ import yaml
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.paths import correction_file
-from nanopnp.gui.web import physics
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.physics import (
     MODEL,
@@ -25,6 +24,7 @@ from nanopnp.gui.web.physics import (
     SPECIES,
     PhysicsModel,
 )
+from nanopnp.gui.web.physics import model as physics_model
 from nanopnp.gui.web.plane import electrolyte_chart
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.workbench.frame import FrameSide
@@ -400,13 +400,13 @@ def test_physics_side_each_read_resolves_the_shown_case_once(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[Path | None] = []
-    original = physics.resolve
+    original = physics_model.resolve
 
     def counted(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401 - resolve's own
         calls.append(kwargs.get("base"))
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(physics, "resolve", counted)
+    monkeypatch.setattr(physics_model, "resolve", counted)
     context, name = bench.context(), bench.name
     reads: dict[str, Callable[[], object]] = {
         **{f"pane {tool.id}": lambda t=tool.id: bench.pane(t) for tool in TOOLS},
