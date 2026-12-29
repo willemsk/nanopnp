@@ -153,20 +153,33 @@ class Named:
 def held_by_parts(side: object) -> set[str]:
     """Return each dictionary and set that a part of ``side`` holds, as ``<part's class>.<name>``.
 
-    A part is a value of the side, or of another part, whose class lies in the side's own package.
+    A part is a value of the side, or of another part, whose class lies in the side's own package,
+    by itself or in a list or a tuple. A slot is read as an attribute is.
     """
     package = SUITES + type(side).__module__.removeprefix(SUITES).partition(".")[0]
     seen, waiting, found = {id(side)}, [side], set[str]()
     while waiting:
         holder = waiting.pop()
-        for name, value in getattr(holder, "__dict__", {}).items():
+        for name, value in _attributes(holder).items():
             if isinstance(value, dict | set) and holder is not side:
                 found.add(f"{type(holder).__name__}.{name}")
-            module = type(value).__module__
-            if (module == package or module.startswith(f"{package}.")) and id(value) not in seen:
-                seen.add(id(value))
-                waiting.append(value)
+            for each in value if isinstance(value, list | tuple) else (value,):
+                module = type(each).__module__
+                inside = module == package or module.startswith(f"{package}.")
+                if inside and id(each) not in seen:
+                    seen.add(id(each))
+                    waiting.append(each)
     return found
+
+
+def _attributes(holder: object) -> dict[str, object]:
+    slots = {
+        name
+        for each in type(holder).__mro__
+        for name in vars(each).get("__slots__", ())
+        if not name.startswith("__") and hasattr(holder, name)
+    }
+    return {name: getattr(holder, name) for name in slots} | getattr(holder, "__dict__", {})
 
 
 def _in_folder(key: tuple[Any, ...], root: Path) -> bool:
