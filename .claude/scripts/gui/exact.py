@@ -7,7 +7,7 @@
 ``points`` prints the probe points as JSON, ``[{"r": ..., "z": ...}]`` in nm: ``count`` values of
 r uniform on [0, 10), then ``count`` of z uniform on [-10, 15), from
 ``numpy.random.default_rng(801)``.
-``kit.cjs --points`` places a probe at each by command and writes what the page shows.
+``kit.cjs --points`` places a probe at each and writes what the page shows.
 
 ``check`` reads the run's solved fields (``RunData.open(<run dir>).fields()``), the page's
 ``{"points": [...], "values": [...]}`` (``kit.cjs``'s ``c3``), and reads ``potential`` at the same
