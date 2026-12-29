@@ -1,6 +1,6 @@
 # Current work
 
-Updated 28 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 29 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
@@ -8,7 +8,8 @@ Each open stream keeps its own page (§8.4.4).
 
 - Phases 1 to 8 **closed**, `v0.2.0` to `v0.9.0` ([Phase 8's report](phase-8/phase-8-the-workbench-rebuilt.md#end-of-phase-report)).
 - **Re-planned 28 December 2026** ([rulings](../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md)), beside pull request 1144: the author merges one (RUL-p1150-1).
-- **No stream is open.** Next: `/np-plan phase 12`, `/np-plan phase 15` beside it, and four spikes before Phase 13 (RUL-p1150-14).
+- **Phase 15,** the agent interface, `v0.11`: [its page](phase-15/current.md).
+- Next: `/np-plan phase 12`, and four spikes before Phase 13 (RUL-p1150-14).
 
 ## Not to be re-decided
 

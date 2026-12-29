@@ -45,16 +45,16 @@ is set for the author's touches, and each package reports its own (§8.2.62 BL10
 | Phase 9, the structural mutator: about six packages, without fractional protonation and the sensitivity (§8.2.17 S7; §8.2.51 BA1) | 10 | 49 | 70 |
 | Phase 10, the sketcher: about seven packages, two of them the pore that no structure defines (§8.2.53 BC14; RUL-p1150-20) | 12 | 57 | 81 |
 | Phase 17, the last validation: about six packages, two of them the installers (RUL-p1150-6, RUL-p1150-20), and the machine time of its runs; then the release package that takes v1.0, 2 sessions, 8 agent hours and 12 touches, with QR-10's trial (RUL-p1150-21) | 12 | 57 | 82 |
-| Phase 15, the agent interface, in the side lane: about six packages, three of them the assistant inside the workbench, a design round among them (RUL-p1150-16) | 10 | 49 | 70 |
+| Phase 15, the agent interface, in the side lane, estimated again at its plan on 29 December 2026 (RUL-P15.1-4): six packages at Phase 8's rate, 10 sessions, 49 agent hours and 70 touches; and what the round's rulings add, by the session's judgement: the notebook 1, 5 and 6 (RUL-P15.1-2), the trial of twelve tasks 1, 5 and 2 (RUL-P15.1-3), the approval in the workbench 1, 5 and 8 (RUL-P15.1-5), and about 6 agent hours for the second limit, the second format, the list of what was sent and the deletions (RUL-P15.1-6, RUL-P15.1-7, RUL-P15.1-10, RUL-P15.1-11) | 13 | 70 | 86 |
 | Phase 16, figures and explainers, in the side lane: about eight packages, one of them the publishing of a sweep (RUL-p1150-9, RUL-p1150-20) | 14 | 65 | 93 |
 
-From Phase 9 every row is its package count times the rate Phase 8 measured over its 32 carried packages: 53 sessions, 260
+From Phase 9 every row but Phase 15's is its package count times the rate Phase 8 measured over its 32 carried packages: 53 sessions, 260
 agent hours and 371 touches, which is 1.7 sessions, 8.1 agent hours and 11.6 touches a package (its end-of-phase report).
 No row is a measure of its own kind of work, and each phase's round estimates it again. The two lanes hold about 63
 packages to v1.0, 49 in the main line with the release package and 14 in the side lane: 107 sessions,
-510 agent hours and 731 touches at that rate, where the rows, each rounded, sum to 108, 513 and 733. The nine phase rounds
-add about 72 agent hours and 144 touches, each at twice an amendment's measured 4 agent hours and 8 touches, for the round
-and its review. Three standalone packages belong to no phase (§8.1's NOTE on the order): the screen items, the
+510 agent hours and 731 touches at that rate, where the rows, each rounded and Phase 15's with its additions, sum to
+111, 534 and 749. The nine phase rounds add about 72 agent hours and 144 touches, each at twice an amendment's measured
+4 agent hours and 8 touches, for the round and its review. Three standalone packages belong to no phase (§8.1's NOTE on the order): the screen items, the
 development records and the trial of Dockview, 3 to 4 packages, 5 to 7 sessions, 24 to 32 agent hours and 35 to 46
 touches. WP0.1151 stands beside them: 4 sessions, 21 to 31 agent hours and 25 touches, from WP0.1127's measured
 12.7 agent hours for a stack of five parts. The four spikes of RUL-p1150-14 are not estimated, no spike's cost having

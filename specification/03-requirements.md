@@ -13,7 +13,7 @@ The subject of each requirement is the product unless stated otherwise.
 | ID | Requirement |
 |---|---|
 | **IF-01** | SHALL expose a Python API through which every pipeline stage is separately invocable and introspectable, stable from v1.0 onward; from v1.0 the case file, the run record and the project folder (§5.3.5) are stable with it, and a later change of any of them SHALL ship its conversion (§8.2.53 BC20; RUL-p1150-17). |
-| **IF-02** | SHALL provide a CLI over the same interface, able to execute a case file, run one stage, and dispatch a sweep. |
+| **IF-02** | SHALL provide a CLI over the same interface, able to execute a case file, run one stage, and dispatch a sweep; and, from v0.11, to list a project folder, read and change a value of it, forecast a study's run and run one study (RUL-P15.1-1). |
 | **IF-03** | SHALL accept one declarative YAML case file, identified by `schema: nanopnp/case/v0.10`, as the complete run specification, rejecting unknown keys with a diagnostic naming the key (§5.3.1). |
 | **IF-04** | SHALL read structures in PDB and mmCIF, and trajectories in DCD, XTC, TRR and NetCDF. |
 | **IF-05** | SHALL read and write volumetric density and charge grids in OpenDX and CCP4. |
@@ -97,6 +97,12 @@ lives in the case file (IF-03). A flag duplicating a case-file setting would mak
 describe one of two disagreeing sources of truth. `nanopnp mesh-error` (FR-46; §5.3.1's NOTE on `outputs`)
 therefore takes no flag for its ladder: another ladder is a sweep file's axis over
 `numerics.mesh.size_scale`, or the arguments of `Session.mesh_error` (RUL-7.13-1).
+
+NOTE (IF-02, a project; from v0.11; RUL-P15.1-1): the commands on a project folder call what the workbench and the
+console call (IF-01; QR-13), so a change made by one is checked, refused and written as theirs is. Changing a value
+writes the model's or the study's file, which is where the value lives, so the configuration NOTE above is not
+breached. The time limit of a study's run selects how long the command may work and changes no number: a run that
+reaches it is cancelled, writes no run directory and exits `130`.
 
 NOTE (IF-02, generators): an idealised pore is geometry a case declares
 (`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the
@@ -331,11 +337,43 @@ for sodium at the wall sizes above, and 5.1%, 1.7% and 0.72% for chloride (VER-9
 | **FR-53** | SHALL accept an electrolyte of any number of species with each reservoir declaring its own composition, electroneutral by a check of the case, and SHALL read a correction file that holds more than one salt. The concentration that drives a mixture's properties (PHY-01) and the reservoirs' boundary data (PHY-09) are written into §4 with its library package, at whose plan the author rules the driver; the validated default, NaCl between equal reservoirs under PHY-01's mean, does not change. | v0.13, Phase 13 (RUL-p1150-2) |
 | **FR-54** | SHALL provide, as registered models beside `epnp-ns`, which stays the validated default (FR-18): a model whose fluxes and body forces derive from one free energy, so that the fluid is at rest where every species is in equilibrium; and that model with the friction between the ions of the main salt, its coefficients from the measured conductivity, transport number, salt diffusivity and activity where measurements exist. Its physics is written into §4 with its library package. | v0.13, Phase 13 (RUL-p1150-2, RUL-p1150-15) |
 | **FR-55** | SHALL compute an analyte's overdamped trajectories through the pore from the forces, the drag and the currents that a series of steady solves tabulates over its positions (FR-22), and SHALL report rankings and trends with voltage and pH, with a band on every absolute dwell time and on any current trace reconstructed from a trajectory; an estimate from the open pore's fields alone is a preview and SHALL say so. | v0.15, Phase 14 (RUL-p1150-5) |
-| **FR-56** | SHALL provide an agent interface over the Python API, a command-line skill and a server that an assistant connects to, which inspects, checks, forecasts and compares runs, edits a project's files through `nanopnp.api` as the workbench's console does, and starts a solve only after the user confirms it and within a budget the user sets; SHALL record every action it takes; SHALL compute no physical number of its own (QR-13); and SHALL open no route into the workbench's server. | v0.11, Phase 15 (RUL-p1150-16) |
-| **FR-57** | SHALL offer an assistant inside the workbench as a plugin that is off until the user enables it, that reaches only the model endpoint the user names, a local one or an organisation's own among them (CON-15), that makes each edit through the workbench, so that the session's undo takes it back, and that shows a number only as read from a stored run. | v0.11, Phase 15 (RUL-p1150-16) |
+| **FR-56** | SHALL provide an agent interface over the Python API, a command-line skill and a server that an assistant connects to, which inspects, checks, forecasts and compares runs, states with each run what its record says of how far to trust it, edits a project's files and deletes in it through `nanopnp.api` as the workbench's console does, and starts a solve only after the user confirms it and within a budget the user sets, a time and a number of solves; SHALL write on request a notebook that opens chosen stored runs; SHALL record every action it takes; SHALL compute no physical number of its own (QR-13); and SHALL open no route into the workbench's server. | v0.11, Phase 15 (RUL-p1150-16; RUL-P15.1-2, RUL-P15.1-5, RUL-P15.1-6, RUL-P15.1-10) |
+| **FR-57** | SHALL offer an assistant inside the workbench as a plugin that is off until the user enables it for the open project, that reaches only the model endpoint the user names, a local one or an organisation's own among them (CON-15), that makes each edit through the workbench, so that the session's undo takes it back, and that shows a number as a result only as read from a stored run, marking every number that neither a run nor the project's settings hold. | v0.11, Phase 15 (RUL-p1150-16; RUL-P15.1-9, RUL-P15.1-11) |
 | **FR-58** | SHALL let a user set each aspect of a plot group's figure, its axes, scales, ranges, colours, lines, labels and key among them, kept with the project's results; SHALL export a figure of the 3D revolution with the figures of FR-44; and SHALL publish a sweep of a project as a self-contained interactive page that fetches nothing from another host. | v0.12, Phase 16 (RUL-p1150-9, RUL-p1150-20) |
 | **FR-59** | SHALL accept a pore that no structure defines, with a surface charge density on its wall given as an expression of the position along it, and SHALL class each of its runs outside the validated range (FR-49). | v0.17, Phase 10 (RUL-p1150-20) |
 | **FR-60** | SHALL provide an installer for Windows, macOS and Linux that installs the workbench without a terminal and compiles nothing on the user's machine (CON-07), beside the one documented command of §8.2.17 S12, which stays. | v0.18, Phase 17 (RUL-p1150-20) |
+
+NOTE (FR-56, the user's yes and the budget; RUL-P15.1-1, RUL-P15.1-5, RUL-P15.1-6): the user's confirmation is an
+answer that the user gives to a question naming the study, what the run would build and its estimated time, or that no
+estimate exists. It is given in the assistant's own program where that program can show a server's question, or by
+*Approve* in a workbench that has the project open. Where neither can ask, the server SHALL start nothing and SHALL
+give the command that runs the study. A yes that the assistant reports SHALL start nothing. The budget is a time and a
+number of solves, whichever is reached first, and until the user has set both no solve starts. The time of solves that
+run at once is added up. A sweep, and the ladder of FR-46, asks once and counts each of its points. A solve that
+reaches the time SHALL be stopped, and a request beyond the number SHALL be refused before it starts. These rules bind
+the server and the assistant of FR-57. They cannot bind a command typed in a terminal: the skill tells an assistant to
+state the forecast, ask the user and pass a time limit, and the permission of the program that holds the terminal
+stays the guard there.
+
+NOTE (FR-56, what the server reads and changes; RUL-P15.1-2, RUL-P15.1-10): what is said of a run's trustworthiness is
+read from its record: the agreement of the two current routes (FR-23), the charge's conservation (FR-14), the
+azimuthal variance (FR-06), the switches set away from the validated default (FR-25), the terms with no analytic case
+(FR-45), the mesh error where it was estimated (FR-46) and the run's class (FR-49). What the record does not hold is
+said to be not measured. The server's changes are those that the library's project calls make, the deletion of studies
+and models and the clearing of stored results among them, and it offers no way to run code. They are outside the
+workbench's undo history (ADR-004), so a deletion is final; the record of actions names what was changed or deleted.
+
+NOTE (FR-57, what leaves the computer, and the key; RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11): the user enables the
+assistant for each project apart. Before that, nothing is sent. The setting shows the address that will be reached, and
+a changed address asks again. A list shows all that was sent. A structure file, a whole field and a folder's path SHALL
+NOT be sent. The workbench's server reaches the endpoint and the page never does (ADR-004), in one of two formats, the
+chat format of OpenAI and the message format of Anthropic, both written by the project. A key is held in the server's
+memory or read from an environment variable. It SHALL be written to no file, log, export or answer to the page.
+
+NOTE (FR-57, numbers and solves; RUL-P15.1-6, RUL-P15.1-9): a number read from a stored run, or from the project's
+settings, is written by the workbench as the library gives it and linked to where it was read. Any other number in the
+assistant's text SHALL carry a mark that says it is not from the project. A solve that the assistant asks for takes the
+user's yes in the page and the budget of FR-56, and then runs in the workbench's own queue.
 
 Rationale (FR-23): continuous-Galerkin fluxes are not pointwise conservative, so a current obtained
 by integrating flux over an interior cross-section varies between cross-sections by amounts that

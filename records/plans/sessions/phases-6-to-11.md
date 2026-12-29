@@ -158,6 +158,9 @@ asks for the pH series of PlyAB and FraC with their buffers and concentrations, 
 
 ## Phase 15 — the agent interface (`v0.11`), in the side lane
 
+**Planned on 29 December 2026** ([the plan](../phase-15/phase-15-the-agent-interface.md); RUL-P15.1-1 to RUL-P15.1-12):
+five packages and a close. The text below is the round's input as it stood.
+
 About six packages, beside Phase 12 (RUL-p1150-8, RUL-p1150-16): the command-line skill; the server, with its
 confirmation and budget for a solve and its action log (FR-56); the assistant inside the workbench, a plugin, after a
 design round (FR-57); CON-15's test. [The agentic note](future-directions/agentic-ai.md) is its input. The server

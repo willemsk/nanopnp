@@ -242,7 +242,8 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   the project keeps as a file and sends upstream; a file under the LGPL or the MPL stays unmodified.
 - **Not precluded, and not built before the author asks:** a server on another machine and several
   people on one server, so the front end SHALL reach its server through one interface;
-  a script or an assistant that drives the workbench, so every action SHALL be a named command; a view
+  a script that drives the workbench, so every action SHALL be a named command, which the assistant that Phase 15
+  builds inside the page uses too (FR-57; RUL-p1150-16); a view
   hosted in a Jupyter notebook; the desktop wrapper of its NOTE; the exchange of files with other tools;
   and 3D views with animation, which wait for a 3D case the library solves for a user (N4).
 - **Built in Phase 8, on the author's ask (RUL-P8.4-1, RUL-P8.4-10):** a Python console beside the workbench and
