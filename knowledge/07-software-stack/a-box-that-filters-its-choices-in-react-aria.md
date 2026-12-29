@@ -11,7 +11,7 @@ sources:
   resource: docs/project/review/REV-8.19-7.md
   title: A residue typed in Charge edit was once taken as another one
 - id: form
-  resource: web/src/frame/Form.tsx
+  resource: web/src/frame/FormControl.tsx
   title: The forms' controls, SearchControl among them
 generated:
   by: claude-code/0.9.0-alpha.30

@@ -197,7 +197,7 @@ class Side {
       else if (each.kind === K.Identifier) out.push(this.labels.get(each) ?? each.text);
       else if (each.kind === K.Parameter && this.takesAdded(each)) out.push(DROPPED);
       else if (each.kind === K.PropertyAccessExpression && this.isShared(each.expression)) emit(each.name);
-      else if (each.kind === K.ParenthesizedExpression && JSX.has(each.expression.kind)) emit(each.expression);
+      else if (isLaidOut(each)) emit(each.expression);
       else if (each.kind === K.ShorthandPropertyAssignment)
         out.push(each.name.text, ":", this.labels.get(each.name) ?? each.name.text);
       else if (each.kind === K.JsxText) {
@@ -379,6 +379,13 @@ class Side {
   }
 }
 
+/** Whether a pair of parentheses is the formatter's: round JSX, or round what an arrow function returns. */
+function isLaidOut(node) {
+  if (node.kind !== K.ParenthesizedExpression) return false;
+  if (JSX.has(node.expression.kind)) return true;
+  return node.parent.kind === K.ArrowFunction && node.expression.operatorToken?.kind !== K.CommaToken;
+}
+
 /** Tokens without what only the layout needs: a trailing comma, a union's leading bar, a last semicolon. */
 function tidy(tokens) {
   const out = [];
@@ -420,7 +427,7 @@ function difference(a, b) {
   return lines.filter((_, k) => near(k)).map((line) => `    ${line}`);
 }
 
-function compare(old, now) {
+function compare(old, now, added) {
   const counts = { "the same": 0, missing: 0, different: 0, new: 0, "held twice": 0, moved: 0, "out of order": 0 };
   const report = [];
   const left = [...now];
@@ -462,11 +469,14 @@ function compare(old, now) {
     report.push(`${twice ? "held twice" : "new"}: ${each.name}, in ${each.file}`);
     report.push(...each.text.split("\n").map((line) => `      ${line}`));
   }
-  // The order in which the body's statements run: the class's fields and constructor, then what is left of the
-  // function, with a part's statements where the part is called.
+  // The order in which the body's statements run: what is left of the function, with the class's fields and
+  // constructor where the class is made, and a part's statements where the part is called.
   const bodies = now.filter((each) => each.place === "body");
   const isLeft = new Set(now.filter((each) => each.group === each.file && each.place === "body"));
-  const flow = [...bodies.filter((each) => !isLeft.has(each)), ...isLeft].flatMap((each) => [
+  const rest = [...isLeft];
+  const made = rest.findIndex((each) => [...added].some((name) => each.text.includes(`new @${name} (`)));
+  rest.splice(Math.max(made, 0), 0, ...bodies.filter((each) => !isLeft.has(each)));
+  const flow = rest.flatMap((each) => [
     ...now.filter((part) => part.place.startsWith("in ") && each.text.includes(`@${part.place.slice(3)} (`)),
     each,
   ]);
@@ -501,7 +511,7 @@ try {
   );
   if (twice.length > 0) throw new Error(`two declarations of one name: ${twice.map((each) => each.name)}`);
   const now = new Side(ROOT, false, { classes: old.classes, names });
-  const { counts, report } = compare(before, now.units());
+  const { counts, report } = compare(before, now.units(), now.added);
   const [was, is] = [old.directives(), now.directives()];
   for (const said of new Set([...was.keys(), ...is.keys()]))
     if (was.get(said) !== is.get(said))

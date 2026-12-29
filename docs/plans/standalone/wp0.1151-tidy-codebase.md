@@ -1,6 +1,6 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: being built, parts 1 to 8 of 10 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
+**Status: being built, parts 1 to 9 of 10 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
 `/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice against the
 recommended Fable, and built as a stack of ten pull requests (#1153, #1154 and #1156 to #1161, with parts 9 and 10 above
 them, which the author added on 29 December 2026: RUL-0.1151-7 to RUL-0.1151-14).
@@ -8,7 +8,8 @@ them, which the author added on 29 December 2026: RUL-0.1151-7 to RUL-0.1151-14)
 What parts 1 to 8 delivered: the library's 31 Python files over 1,000 lines are packages of the same name, whose largest part has 956 lines. Files of
 earlier releases are refused with the lines to edit. 18 development tools are in `src/nanopnp_dev/`, which is not installed. It
 discharges VER-134, amends VER-47, VER-93, VER-109, VER-112, VER-115 and VER-133, and keeps every stored number: the walks of
-VER-62 and VER-80 passed with a largest drift of 1.8 × 10⁻¹⁵ (item 26).
+VER-62 and VER-80 passed with a largest drift of 1.8 × 10⁻¹⁵ (item 26). Part 9 split the front end's seven files over
+1,000 lines into 28 (items 46 to 51).
 
 Live constraints for later packages: a source file holds at most 1,000 lines, and the list of longer ones may only shrink; a
 warning that no filter names fails its test; `gui/web/` imports nothing of `gui/workbench/`; nothing installed imports
@@ -17,9 +18,10 @@ Phase 16.
 
 Evidence: the Outcomes under *Work items* and the reviews of [the plan](../../code_reviews/wp0.1151.md) and of parts
 [1](../../code_reviews/wp0.1151-2.md), [2](../../code_reviews/wp0.1151-3.md), [3](../../code_reviews/wp0.1151-4.md),
-[4](../../code_reviews/wp0.1151-5.md), [5](../../code_reviews/wp0.1151-6.md), [6](../../code_reviews/wp0.1151-7.md) and
-[7](../../code_reviews/wp0.1151-8.md). Open under `docs/project/review/`: REV-0.1151-1, -3, -5, -6 and
--7, which part 10 fixes, and REV-0.1151-2, which the package for the screen items takes.
+[4](../../code_reviews/wp0.1151-5.md), [5](../../code_reviews/wp0.1151-6.md), [6](../../code_reviews/wp0.1151-7.md),
+[7](../../code_reviews/wp0.1151-8.md) and [8](../../code_reviews/wp0.1151-9.md). Open under
+`docs/project/review/`: REV-0.1151-1, -3, -5, -6 and -7, which part 10 fixes, and REV-0.1151-2, which the package for the
+screen items takes.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
 ([RUL-0.1151-1 to RUL-0.1151-14](../../../specification/history/wp0.1151-tidy-codebase.md)). `SPECIFICATION.md` governs;
@@ -774,12 +776,30 @@ Part 9, the front end's long files:
   > its constructor, a call that hands on. A trial split of `plot/view.ts` and of `Form.tsx`, undone afterwards, moved 80 more
   > without a finding but one: Biome's unsafe fix had renamed the plot's `fit` to `it`, which step 5 now forbids. A comparison
   > takes about a second.
-- [ ] 47. `web/plugins/views/map/furniture.ts` split into **layout**, **paint** and itself (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web` and `uv run just web-test tests/views/map.test.ts tests/views/linked.test.ts` pass. **Executor:** np-builder, lane A
-- [ ] 48. `web/plugins/views/map/view.ts` split, `mount` cut open over `MapState` (D11). Done when `same_tree.mjs --cut mount` finds nothing missing, held twice, moved or out of order that the commit does not explain; `uv run just web` and `uv run just web-test tests/views/map.test.ts tests/views/linked.test.ts tests/suites/continuum.test.ts tests/suites/physics.test.ts` pass; and so does `tests/gui/views/test_gui_views_map.py` with `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** np-builder, lane A
-- [ ] 49. `web/plugins/views/{table,molecule,plot}/view.ts` split (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web`, `uv run just web-test tests/views/table.test.ts tests/views/molecule.test.ts tests/views/plot.test.ts` and `tests/gui/views/test_gui_views_others.py`, with `NANOPNP_REQUIRE_BROWSER=1`, pass. **Executor:** np-builder, lane B
-- [ ] 50. `web/src/frame/Form.tsx` and `web/src/frame/commands.ts` split, and their importers naming the parts (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web` and `uv run just web-test tests/frame/form.test.ts tests/frame/robust.test.ts tests/frame/tools.test.ts tests/frame/layout.test.ts tests/frame/undo.test.ts tests/frame/route.test.ts` pass. **Executor:** np-builder, lane B
-- [ ] 51. Join lanes A and B (D10), with the size test's list seven files shorter and an assertion that it names no file outside `src/nanopnp_dev/`; VER-134 (a); the knowledge notes that name a split file (`a-click-while-mol-star-reads-its-pick-buffer.md`, `a-box-that-filters-its-choices-in-react-aria.md`), a dated record left as it is. Done when both lanes' commits are on the branch; `same_tree.mjs` gives the lanes' findings again on the joined tree; `tests/tier1/architecture/test_file_sizes.py`, `uv run just web`, all of `uv run just web-test` and `uv run just docs` pass; `git diff <base> -- web/tests/answers` is empty; and `tests/gui/views/`, `tests/gui/suites/` and `tests/gui/frame/test_gui_{frame,frame_undo,frame_robust,plugins,tree,first_study}.py` pass with `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
-- [ ] 52. Close part 9 (D9); done when it lands and its pull request is open. **Executor:** main
+- [x] 47. `web/plugins/views/map/furniture.ts` split into **layout**, **paint** and itself (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web` and `uv run just web-test tests/views/map.test.ts tests/views/linked.test.ts` pass. **Executor:** np-builder, lane A
+- [x] 48. `web/plugins/views/map/view.ts` split, `mount` cut open over `MapState` (D11). Done when `same_tree.mjs --cut mount` finds nothing missing, held twice, moved or out of order that the commit does not explain; `uv run just web` and `uv run just web-test tests/views/map.test.ts tests/views/linked.test.ts tests/suites/continuum.test.ts tests/suites/physics.test.ts` pass; and so does `tests/gui/views/test_gui_views_map.py` with `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** np-builder, lane A
+  > **Outcome — 256 statements and declarations are the same, and 22 findings are wiring.** They are the types of the fields that
+  > the constructor sets, the functions handed on with the state, and the wiring itself. `reread` and `properties` take the source
+  > as a parameter, because `mount` makes it last. The commit names each, and two more that were faults of the script (item 51).
+  > `view.ts` has 216 lines, and the map's largest part is `furniture.ts` with 813.
+- [x] 49. `web/plugins/views/{table,molecule,plot}/view.ts` split (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web`, `uv run just web-test tests/views/table.test.ts tests/views/molecule.test.ts tests/views/plot.test.ts` and `tests/gui/views/test_gui_views_others.py`, with `NANOPNP_REQUIRE_BROWSER=1`, pass. **Executor:** np-builder, lane B
+  > **Outcome — nothing found, and two variables stay in `view.ts`.** `tables` and `canvasesSeen` are set by `mount`, and no module
+  > can set a variable that it imports. The largest file is the molecule's `view.ts`, with 967 lines.
+- [x] 50. `web/src/frame/Form.tsx` and `web/src/frame/commands.ts` split, and their importers naming the parts (D11). Done when `same_tree.mjs` finds nothing, and `uv run just web` and `uv run just web-test tests/frame/form.test.ts tests/frame/robust.test.ts tests/frame/tools.test.ts tests/frame/layout.test.ts tests/frame/undo.test.ts tests/frame/route.test.ts` pass. **Executor:** np-builder, lane B
+  > **Outcome — nothing found, and the order in which modules load had to be kept by hand.** `listed`, `read`, the
+  > `store.subscribe` that sets them and `forgetItem` stay in `commands.ts`. `places.ts` imports `selecting.ts` and subscribes too as
+  > it loads, so from `selecting.ts` the subscription would have run before that of `places.ts`, where it runs after it today.
+  > `same_tree.mjs` does not compare that order. `Notices.tsx` now loads before `pointer.ts`: the one listens to the notices and the
+  > other to the window, so neither can see it.
+- [x] 51. Join lanes A and B (D10), with the size test's list seven files shorter and an assertion that it names no file outside `src/nanopnp_dev/`; VER-134 (a); the knowledge notes that name a split file (`a-click-while-mol-star-reads-its-pick-buffer.md`, `a-box-that-filters-its-choices-in-react-aria.md`), a dated record left as it is. Done when both lanes' commits are on the branch; `same_tree.mjs` gives the lanes' findings again on the joined tree; `tests/tier1/architecture/test_file_sizes.py`, `uv run just web`, all of `uv run just web-test` and `uv run just docs` pass; `git diff <base> -- web/tests/answers` is empty; and `tests/gui/views/`, `tests/gui/suites/` and `tests/gui/frame/test_gui_{frame,frame_undo,frame_robust,plugins,tree,first_study}.py` pass with `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
+  > **Outcome — no conflict between the lanes, and the joined tree passes.** `same_tree.mjs` gives the lanes' findings again, but
+  > for two faults of its own that the map showed and that are mended here. It took every statement of the added class before all
+  > those left in the function, so it called `frame(…)` out of order, which still runs first; and it read the formatter's
+  > parentheses round what an arrow function returns as a change. Moving `frame(…)` or `refreshStrip(on)` in `mount` by hand is
+  > still named. All of `web/tests/` passed (551 tests in 375 s, with the 2 that are expected to fail) and so did the named browser
+  > files (72 tests in 133 s). No recorded answer changed. The note on Mol*'s pick buffer still names the right file, because
+  > `lociAt` stayed in `molecule/view.ts`.
+- [x] 52. Close part 9 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 10, the open items:
 
