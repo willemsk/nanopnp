@@ -14,7 +14,6 @@ from nanopnp.density.radii import resolve_protonated_radii, resolve_radii
 from nanopnp.gui.geometry import ProfileEditor
 from nanopnp.gui.web.molview import Isosurfaces, first_frame_pdb, overlaid, scene, wedge_planes
 from nanopnp.io.case import Density
-from nanopnp.plot import data
 from nanopnp.plot.data import (
     REACH_WIDTHS,
     DensityAtoms,
@@ -24,6 +23,7 @@ from nanopnp.plot.data import (
     charge_volumes,
     inside_outline,
 )
+from nanopnp.plot.data import residues as residues_part
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
 from nanopnp.structure.protonated import ProtonationTable
@@ -133,7 +133,7 @@ def test_ver60_a_points_residues_take_one_call_of_the_kernel(
         calls.append(1)
         return volume_density(*args)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(data, "volume_density", counted)
+    monkeypatch.setattr(residues_part, "volume_density", counted)
     after = charges.at(3.0, 0.3)
     assert len(calls) == 1
     assert after == before
