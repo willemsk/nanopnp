@@ -491,7 +491,7 @@ def test_ver124_f_a_store_another_object_cleaned_is_named_once_and_what_was_kept
     model = StudyModel(stored.project, name)
 
     def told() -> tuple[tuple[str, ...], dict[str, int]]:
-        before = side._preflight(model)
+        before = side._shown._preflight(model)
         planned = study_logic.planned(model, 0, opened.cleaned)
         assert not isinstance(before, str) and planned.forecast is not None
         return before.builds, dict(planned.forecast.builds)
