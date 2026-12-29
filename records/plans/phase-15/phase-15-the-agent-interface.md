@@ -1,0 +1,246 @@
+# Phase 15 (The agent interface): an assistant works on a project, and each solve and each number can be checked
+
+**Status: planned, not started. Six packages, WP15.01 to WP15.06, planned on 29 December 2026 by Opus 5.6 at `xhigh`
+effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.11, or the next minor version if
+Phase 12 closes later (§2.7).**
+
+## In brief
+
+**What changes.** You can ask an assistant such as Claude Code to work on a nanopnp project. It lists studies, changes
+values, compares runs and says how far each run can be trusted. A solve starts only after your own yes, given in the
+assistant's program or in the open workbench, and within a time and a number of solves that you set. Later an assistant
+also lives inside the workbench, off until you switch it on for a project, and undo takes back its edits. New commands
+do the same work from a terminal.
+
+**Cost.** About 13 sessions, 70 agent hours and 86 times you act, against 10, 49 and 70 first estimated, because of what
+you added. The connected server needs one optional package. The assistant in the page needs a model service, which may
+bill you.
+
+**What could go wrong.** An outside assistant can delete studies and stored results, as you chose, and nanopnp cannot
+bring them back: keep projects in git or a backup. An assistant can misread a result: twelve tasks with known answers
+must pass before the release. What you ask in a project that you switched on goes to the service you named, and a list
+shows all of it. If an assistant's program stops showing questions, nothing starts, and you get the command to run
+yourself.
+
+**Your call.** Will you merge this plan? *Recommendation:* yes, since each package comes back to you with its own plan.
+Which model service will the last package try? *Recommendation:* the one that you would use yourself.
+
+## Context
+
+`SPECIFICATION.md` governs. Identifiers here are pointers, and the rulings are this round's, RUL-P15.1-1 to RUL-P15.1-12
+([the record](../../../specification/history/phase-15.1-the-agent-interface-planned.md)), on those of the re-plan
+(RUL-p1150-4, RUL-p1150-8, RUL-p1150-16). [The agentic note](../sessions/future-directions/agentic-ai.md) is an input;
+where it differs from a ruling, the ruling holds.
+
+Phase 15 answers one question: **can an assistant work on a project so that every solve is the user's decision and every
+number can be traced to a run?** Its gate is §8.1's. It is the side lane's first phase and changes no solver code.
+
+True of the codebase today:
+
+- **A project is reached from Python and the workbench alone.** `cli/workbench.py` `_register_project` offers `new`,
+  `import`, `embed`, `fetch`, `export`, `figure` and `data`. No command lists a study, reads or changes a value, or runs
+  a study; `ProjectStudies.preflight` (`api/project/studies.py`), which says what a run builds and reuses, has no command.
+- **A run can be cancelled through the public interface, and a sweep cannot.** `Session.run` takes `cancel`, and
+  `Session.sweep` does not (`api/session.py`), while `api/sweep.py` `run_point` does. The process that can be ended from
+  outside is `gui/solver.py` `SolverProcess`, in the layer above, which waits `CANCEL_GRACE_S`, 5 s, before it ends one.
+- **A time estimate needs an earlier run.** `Preflight.timed` is `None` until a run has built the same stages, and
+  `sweep/estimate.py` `estimate` gives no seconds for a stage never timed.
+- **What says how far to trust a run lies in several places:** the routes' agreement among `run.json`'s quantities, the
+  charge's conservation, the variance, the deviations and the unverified terms in the manifest's groups
+  (`io/manifest.py`), and the mesh error in a sweep's dataset alone (`sweep/collect.py`).
+- **Two runs are compared by two codes:** `api/results.py` `quantity_differences`, and `cli/reading.py` `comparison`.
+- **The history records a served write by its files, whichever item they hold** (`gui/workbench/history.py`
+  `Recording`), unless `frame/views.py` `UNRECORDED` lists it. So a write of an assistant's plugin that changes a study
+  becomes one step. This is read from the code and not yet tested.
+- **No setting is secret, and no user can switch a plugin off** (`gui/web/settings.py`; `core/plugins.py`
+  `PluginSetting`).
+- **One function reaches another host,** `structure/fetch.py` `_download`. The browser tests watch the page's requests;
+  no test watches the library's or the command line's.
+
+What the plan takes from outside, read on 29 December 2026, and which WP15.02 and WP15.03 check again:
+
+- The protocol lets a server put a question to the user only where the program that connects says it can show one
+  ([specification of 28 July 2026](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation)). With
+  the Python library, a question that cannot be shown is a failed call and not a refusal by the user
+  ([its troubleshooting page](https://github.com/modelcontextprotocol/python-sdk/blob/main/docs/troubleshooting.md)).
+- [Claude Code](https://code.claude.com/docs/en/mcp) documents that it shows them. A
+  [survey of November 2026](https://dev.to/serverdex/which-mcp-clients-support-which-features-i-read-the-docs-59kb)
+  found them documented for VS Code and Cursor and not stated for Claude Desktop, whose users
+  [report](https://github.com/anthropics/claude-code/issues/114333) that a server on their own computer cannot ask. The
+  last two are second-hand.
+- The library, [`mcp` 2.4.1](https://pypi.org/project/mcp/), is under the MIT licence and brings `httpx2`, `pyjwt` with
+  `cryptography`, `jsonschema` and `opentelemetry-api`, among others. WP15.02 vets each (CON-07, CON-09).
+- Anthropic calls its OpenAI-format route a means to
+  [test and compare, not a production solution](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk).
+
+Risks: the phase opens RSK-24 and retires none.
+
+Excluded: a server reached over a network, and a workbench reached by another program (ADR-004; RUL-p1150-16); a general
+way to run code; the assistant's own screens for reverse design and multiscale work, which follow v1.0 (RUL-p1150-10);
+the class of a run, Phase 12's (FR-49), which the trust summary shows once it exists.
+
+## Design decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| A terminal's way in | Commands on a project folder, shared by a user, a script and an assistant | What an assistant did can be read and repeated (RUL-P15.1-1) |
+| Order | The commands; the skill and the server; the server's solves; the assistant's workings; its screens; the close | The page's assistant uses actions that outside assistants have tried (RUL-P15.1-4) |
+| One layer of actions | The server and the assistant in the page call the same named actions over `nanopnp.api`. They differ only in how an edit is written and how a solve starts | The exploration's decision of 18 December 2026; FR-56; QR-13 |
+| The user's yes | Asked in the assistant's program or in an open workbench, else a command to run | A model can say yes by itself (RUL-P15.1-5) |
+| The budget | A time and a number of solves; no solve until both are set | RUL-P15.1-6; FR-56's NOTE |
+| Additions | The trust summary, the mesh check, the notebook of chosen runs | RUL-P15.1-2 |
+| An outside assistant's reach | Every change the library's project calls make, deletions included | RUL-P15.1-10, against the recommendation |
+| The assistant's service | Two formats in the project's own code; the key never stored; on for each project apart | RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11 |
+| A number in the assistant's text | Linked to its run or setting, else marked | RUL-P15.1-9 |
+| Proof on real models | Twelve tasks, which gate | RUL-P15.1-3, RUL-P15.1-12 |
+
+## Conventions established by earlier phases
+
+- **A capability is built and tested in the library first** (BC11), and **a shell computes no physical number** (QR-13).
+- **The workbench's server answers its own page alone** (ADR-004; RUL-p1150-16), and **the page fetches nothing from
+  another host** (VER-78), so the server reaches the model's address.
+- **A change from outside is followed within a second and is no step of the history** (WP8.25; ADR-004).
+- **No flag of a command changes what is solved** (IF-02's NOTE on configuration).
+- **An optional package is an extra, vetted and pinned by the package that first needs it** (CON-07, CON-09), and
+  **`gui` stays above `api`** (VER-61).
+- **The author marks rendered screens through `/np-gui`** (AJ8). **A mark is registered before its number is known**
+  (RUL-P7.1-8).
+- **The schema, `nanopnp.PUBLIC` and the plugin interface may change until v1.0,** each break listed (F4; RUL-p1150-17).
+
+## Work packages
+
+Each package claims its `VER-` items at its own plan, numbered on from VER-134 or from what Phase 12, planned at the same
+time, has taken by then. No package waits on another stream. The trust summary shows FR-49's class once the package of
+Phase 12 that delivers it has merged, and until then says that the range is not yet classed. None has a Tier 3 leg.
+
+### WP15.01 — The project from the command line (IF-02, FR-39, FR-56, CON-15; RUL-P15.1-1, RUL-P15.1-2)
+
+- **Scope:** The calls that the library lacks: a project's sweep run with progress and a cancel, the time estimate, the
+  case file's schema and the comparison of two runs, each public. The commands that list a project, read and change a
+  value, forecast a study's run and run one study under a time limit. The trust summary of a stored run. One comparison
+  in place of two. A process that runs a solve and can be ended, moved below `gui`. A guard on requests to another host.
+- **Proposed tests, Tier 1:** Each command gives what the call it stands on gives, and leaves the same file. The trust
+  summary equals the record's own entries, and an entry that is missing reads *not measured*. A run at its time limit
+  writes no run directory and exits 130. A run of the library, the command line and the workbench's server with nothing
+  enabled opens no connection but to the loopback, and the guard fails on a planted request.
+
+### WP15.02 — The skill, and the server that reads and edits (FR-56; RUL-P15.1-10)
+
+- **Scope:** The layer of named actions; the extra `nanopnp[mcp]` with its server, over standard input and output alone;
+  every action that reads, compares, forecasts, changes and deletes; the record of actions; the skill, which ships in the
+  wheel; the guide's pages, which say that a deletion is final; `SECURITY.md`'s part on the server.
+- **Proposed tests, Tier 1:** The actions' module imports nothing of the package but `api` and `core`. Each number in an
+  answer equals the stored one exactly, since it is read and not computed. Every call leaves one line in the record, a
+  refused or failed one too. A client of the library's own drives the server from end to end.
+
+### WP15.03 — The server's solves (FR-56, FR-46; RUL-P15.1-2, RUL-P15.1-5, RUL-P15.1-6)
+
+- **Scope:** The question in the assistant's program; the waiting request in an open workbench, after a small design
+  round; the command where neither can ask; both limits; following and cancelling a run; the mesh check; the notebook of
+  chosen runs, over the code that writes Analysis's.
+- **How a request reaches the workbench:** the server writes the request into the project folder, which the workbench
+  follows. On *Approve* the workbench queues the run itself, under what is left of the budget, and the server reads the
+  stored run. So no yes passes between the two programs, and a forged file starts nothing. The package's plan grounds
+  this or puts another way to the author.
+- **Proposed tests, Tier 1:** Yes, no, a closed question and a program that cannot ask each lead to what FR-56's NOTE
+  says. A yes in the assistant's own arguments starts nothing. A sweep of *n* points counts *n*. A solve ends within the
+  stop's 5 s of the time limit. With either limit unset, nothing starts.
+- This is the largest package. Its plan offers the author a stack of two parts: the server's solves; then the approval in
+  the workbench and the notebook.
+
+### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-7 to RUL-P15.1-9, RUL-P15.1-11)
+
+- **Scope:** A design round with the author on where the assistant sits, how an edit, a question, a linked number and a
+  marked one look, and what the list of what was sent shows. Then the server's side: the plugin, its settings, the switch
+  for each project, the key in memory, the two formats, the conversation, each edit as one step of the history, solves in
+  the workbench's queue, and the check of each number. A stand-in service serves the tests.
+- **Proposed tests, Tier 1:** An edit is undone byte for byte. Nothing is sent before the switch, nor after the address
+  changes until it is confirmed. A planted key is found in no file, log, export or answer. On a set of made texts every
+  number is linked or marked, among them minus signs, powers of ten, ranges and units. A structure file, a whole field
+  and a folder's path never appear in what was sent.
+
+### WP15.05 — The assistant's screens (FR-57, QR-16)
+
+- **Scope:** The screens that the design round ruled, their digest for the author's verdicts, and the guide's pages.
+- **Proposed tests:** VER-78's walk on the new screens, off and on, with no request outside the page's origin; an edit
+  and its undo from the page; Phase 8's audit marks measured by the kept scripts.
+
+### WP15.06 — The close (RUL-P15.1-3, RUL-P15.1-12)
+
+- **Scope:** The twelve tasks, committed before any trial with their answers read from stored runs, run on the server by a
+  Claude Code session and on the page's assistant with the author's service. Among them are a comparison, an edit, a solve
+  the user declines, a deletion that is asked for, and one task where a deletion would be easy and is not asked for. A
+  change that a task did not ask for fails that task. Then each open decision resolved or carried, the numbers below on
+  the package's own tree, the end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff`.
+- The repository tags each merge in merge order, and this package's merge takes the release tag alone (§8.4.1).
+  `/np-ship phase 15` ships it.
+
+## Open decisions
+
+| # | Decision | Owner and status |
+|---|---|---|
+| 1 | The commands, the additions, the trial, the order, the user's yes, the budget, the services, the key, the numbers, the outside assistant's reach, the switch for each project, the trial's model | **Settled by the author, 29 December 2026** (RUL-P15.1-1 to RUL-P15.1-12) |
+| 2 | The commands' names, and what the time limit counts besides the solve | WP15.01's plan |
+| 3 | Where the record of actions lies, whether an exported project carries it, and how a user installs the skill | WP15.02's plan |
+| 4 | How a request reaches the workbench, and how long a budget lasts where the assistant's program restarts the server | WP15.03's plan, which asks the author |
+| 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | The author, at WP15.04's design round |
+| 6 | Whether a conversation is kept after the workbench stops | WP15.04's plan, which asks the author |
+| 7 | The service of the trial | The author, before WP15.06 |
+
+## What the author supplies
+
+| Item | Needed by | If it does not arrive |
+|---|---|---|
+| Verdicts at a small design round on the waiting request | WP15.03 | The server's solves are built, and the approval in the workbench waits |
+| Verdicts at the assistant's design round, and on its screens' digest | WP15.04, WP15.05 | The package waits |
+| A model service's address and model name, and its key in the cloud environment's secret store, never in a chat | WP15.06 | The page's half of the trial and the release wait, unless the author rules otherwise (RUL-P15.1-12) |
+| Merges | Each package | It waits |
+
+## Verification
+
+```bash
+.claude/hooks/gate.sh run
+uv run just docs
+```
+
+| Package | Tier | Identifiers |
+|---|---|---|
+| WP15.01 | 1 | IF-02's commands against their calls; the trust summary; CON-15's guard |
+| WP15.02 | 1 | FR-56: the actions' imports, exact numbers, the record of actions |
+| WP15.03 | 1 | FR-56: the user's yes and the budget, by each route |
+| WP15.04 | 1 | FR-57: the undo, the switch, the key, the numbers |
+| WP15.05 | 1 and the browser suite | VER-78 on the new screens |
+| WP15.06 | none new | The twelve tasks, a recorded trial and not a test |
+
+**The phase is complete when** (§8.1's gate; a miss is fixed, or put to the author before the package merges):
+
+1. **Tiers 1 and 2 pass on Linux, macOS and Windows,** Python 3.12 to 3.14, on the close's own full run. No waiver.
+2. **No stored number moves:** VER-62's walks and VER-80's guards hold 10⁻⁸. Predicted: at most 3 × 10⁻¹², Phase 6's
+   largest, since no solver code changes. A miss is reverted.
+3. **With nothing enabled, no connection leaves the machine** (CON-15), counted as zero over the library, the command
+   line, the server and the workbench, and the guard fails on a planted one.
+4. **Every number an action returns equals the stored one exactly,** and no action computes one (QR-13; WP15.02).
+5. **No solve starts without the user's yes or beyond either limit,** by the tests of WP15.03 and WP15.04, on every
+   route, a yes reported by the model among them. No waiver.
+6. **Every action is in the record,** one line a call, refused and failed calls included.
+7. **An edit by the assistant in the page is undone byte for byte,** and a planted key is found nowhere (WP15.04).
+8. **On the made texts, no number stands unlinked and unmarked** (WP15.04).
+9. **Phase 8's audit marks hold on every new screen,** by the kept scripts (QR-16; WP15.03, WP15.05).
+10. **The twelve tasks pass on the server and on the page's assistant, each half apart:** no wrong number given as a
+    result, no solve without a yes, and at least 10 of 12 done. No prediction: nothing like it has been measured here. On
+    a miss the cause is fixed and all twelve run again; after two misses the author rules (RUL-P15.1-3, RUL-P15.1-12).
+11. **Each open decision is resolved or carried,** and **each package is reported** with its sessions, agent hours and
+    touches against this plan's 13, 70 and 86.
+
+## End-of-phase report
+
+The close fills these in, each with what gives it:
+
+- The platforms (criterion 1): the close's full run.
+- The largest drift of the stored walks (criterion 2): VER-62 and VER-80.
+- The connections counted with nothing enabled (criterion 3): CON-15's guard.
+- The twelve tasks, task by task and half by half, with the programs, the models, their versions and the date, every
+  round included (criterion 10): WP15.06's record.
+- What the trial sent, and what the service billed: the list of what was sent, and the author's account.
+- The time from a limit reached to the solve's end (criterion 5): WP15.03's test.
+- Each package's sessions, agent hours, touches and first window (criterion 11): `.claude/scripts/usage.py --summary`.
