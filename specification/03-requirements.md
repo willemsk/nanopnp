@@ -90,6 +90,9 @@ is of another schema, which a comparison of two runs and every other command ref
 on the run record). Two run directories given together
 are compared: the case fields that differ, the deviations of each run, and each quantity of either
 side by side with their relative difference. A comparison exits `0`, being a reading and not a test.
+From v0.11 the reading of a run ends with its trust summary (FR-56's NOTE on what the server reads), after
+`nanopnp run`, `nanopnp inspect` and a project's run alike, and `nanopnp inspect --section trust` prints the summary
+alone, as JSON too; `--json` with no section stays the record as written (RUL-15.01-2).
 
 NOTE (IF-02, configuration): no command-line flag SHALL change what is solved. Flags select where
 output is written, which stages run and how much is logged; every quantity that changes a number
@@ -98,11 +101,16 @@ describe one of two disagreeing sources of truth. `nanopnp mesh-error` (FR-46; ย
 therefore takes no flag for its ladder: another ladder is a sweep file's axis over
 `numerics.mesh.size_scale`, or the arguments of `Session.mesh_error` (RUL-7.13-1).
 
-NOTE (IF-02, a project; from v0.11; RUL-P15.1-1): the commands on a project folder call what the workbench and the
-console call (IF-01; QR-13), so a change made by one is checked, refused and written as theirs is. Changing a value
-writes the model's or the study's file, which is where the value lives, so the configuration NOTE above is not
-breached. The time limit of a study's run selects how long the command may work and changes no number: a run that
-reaches it is cancelled, writes no run directory and exits `130`; a study with a sweep keeps the points that finished.
+NOTE (IF-02, a project; from v0.11; RUL-P15.1-1; RUL-15.01-1, RUL-15.01-3): the commands on a project folder call
+what the workbench and the console call (IF-01; QR-13), so a change made by one is checked, refused and written as
+theirs is. Changing a value writes the model's or the study's file, which is where the value lives, so the
+configuration NOTE above is not breached. The time limit of a study's run selects how long the command may work and
+changes no number. It counts all of the command's work on the study from its start, by the wall clock: the reading,
+every stage that builds, the solve and the writing. A run that reaches it is cancelled, has ended within 15 s, writes
+no run directory and exits `130`, and a run directory that it still wrote after the cancel is removed; the stages that
+finished stay in the store, and a study with a sweep keeps the points that finished, in a dataset collected once the
+run has ended. The same command runs FR-46's ladder on a study, into the project's sweeps and under the same
+limit; the ladder takes no flag, as `nanopnp mesh-error` takes none.
 
 NOTE (IF-02, generators): an idealised pore is geometry a case declares
 (`geometry.pore`, ยง5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the
