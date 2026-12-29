@@ -146,7 +146,7 @@ instance, and `nanopnp_dev.stability` the mechanism a later golden reuses.
 
 NOTE (the source archives; RUL-p1132-1, RUL-p1132-2): a release offers two archives of the source, and
 each stays under 15,000,000 bytes. The source distribution holds what builds the wheel and the sources of
-what it redistributes (CON-09): `src/`, `data/`, `web/` less its tests, the design tokens and the
+what it redistributes (CON-09): `src/nanopnp/`, `data/`, `web/` less its tests, the design tokens and the
 top-level files that `pyproject.toml` names. GitHub's "Source code" download, which `git archive` also
 makes, holds the repository less the tests, the plans, the code reviews, the workflow under `.claude/` and
 the folders of `docs/design/`, as the `export-ignore` lines of `.gitattributes` say; so it keeps the

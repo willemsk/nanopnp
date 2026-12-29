@@ -13,8 +13,8 @@ GUI test (`test_gui_*`) goes to `gui/`; the layering, backend, written-architect
 guards to `architecture/`; Tier 2's `test_examples_*` to `examples/`; a file whose name, less
 `test_`, is or begins with a subpackage's name and `_` to that subpackage; otherwise the subpackage
 its `nanopnp.<sub>` imports name most (`nanopnp.case` counts as `io`, `from nanopnp import` as
-`api`; `core` and `io` only when nothing else is named; ties by §5.1's order). Each folder holds an
-`__init__.py`, and no two test modules share a name (VER-79). Every folder under `tests/` is a
+`api`, `nanopnp_dev` as `validation`; `core` and `io` only when nothing else is named; ties by
+§5.1's order). Each folder holds an `__init__.py`, and no two test modules share a name (VER-79). Every folder under `tests/` is a
 package: import another test module or helper absolutely (`from tests.gui.gui_server import until`),
 and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never through
 `Path(__file__).parents[k]`.
