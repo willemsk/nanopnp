@@ -8,9 +8,9 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { toolbox } from "../platform/tools";
 import type { Action, Field, Form, Note, Row, Section, Sending, Table, Tool } from "../workbench-api";
-import { onShownAgain, selectItem, takeEntry } from "./commands";
-import { refusalOf } from "./Form";
+import { refusalOf } from "./FormAction";
 import { onceReleased } from "./pointer";
+import { onShownAgain, selectItem, takeEntry } from "./selecting";
 import { store } from "./store";
 
 /** The topic a change of the significant figures, the number style or the units names, which every form hears. */

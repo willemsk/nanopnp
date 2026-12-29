@@ -7,8 +7,9 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { Button, Separator, Toolbar, Tooltip, TooltipTrigger } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { countWords, suitebox } from "../platform/suites";
-import { ariaChordOf, chordOf, useSuites } from "./commands";
+import { ariaChordOf, chordOf } from "./commands";
 import { Icon } from "./icons";
+import { useSuites } from "./selecting";
 import { folds, setFrame, store, useFrame } from "./store";
 
 /** The tree's branch a suite's icon shows while the tree is folded: its kind's, with its words for one and more. */

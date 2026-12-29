@@ -36,10 +36,10 @@ import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { BottomTab as PluginTab } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
-import { selectItem } from "./commands";
-import { CopyButton, IconButton } from "./Form";
+import { CopyButton, IconButton } from "./FormAction";
 import { Icon } from "./icons";
 import { NoticeLink, useNotices } from "./Notices";
+import { selectItem } from "./selecting";
 import {
   type ChangedItem,
   type Entry,

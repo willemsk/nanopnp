@@ -10,7 +10,8 @@ import { commands } from "../platform/commands";
 import { suitebox } from "../platform/suites";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
-import { chordOf, layoutCommandsOf } from "./commands";
+import { chordOf } from "./commands";
+import { layoutCommandsOf } from "./layouts";
 import { type HistoryView, setFrame, useFrame } from "./store";
 
 // Each menu's commands in order, by the name a plugin's command gives it; `-` a separator.
