@@ -26,7 +26,7 @@ from nanopnp.core.errors import (
 )
 from nanopnp.geometry.contour import ContourGateError
 from nanopnp.geometry.region import RegionGateError
-from nanopnp.gui.web.selftest import PayloadError
+from nanopnp.gui.workbench.selftest import PayloadError
 from nanopnp.io.case import CaseValidationError, case_refusal
 from nanopnp.io.store import StoreBusy
 from nanopnp.mesh.generate import WallSizeGateError

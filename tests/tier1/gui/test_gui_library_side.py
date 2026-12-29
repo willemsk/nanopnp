@@ -14,10 +14,10 @@ from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import PRESETS_DIR, library_root
 from nanopnp.gui.web.runs import sweep_file
-from nanopnp.gui.web.states import SHARED, Workbench
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import SHARED, Workbench
 from nanopnp.gui.workbench.suites.library import FORM_TOPICS, TOPICS, LibrarySide
 from nanopnp.gui.workbench.suites.molecular import NO_STRUCTURE, PQR_HELD, SOURCE, MolecularSide
 from nanopnp.gui.workbench.suites.study import StudySide

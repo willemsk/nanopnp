@@ -3,8 +3,8 @@
     uv run python .claude/scripts/gui/solved.py <folder>
 
 ``build(folder)`` writes into ``folder``, a missing or empty folder, the project the workbench's
-state ``solved`` boots (``nanopnp.gui.web.states.boot``): the charged tube's study solved at its
-0.05 V, a sweep of its bias over -0.05 and 0.05 V, and the comparison ``tube-bias``. It returns
+state ``solved`` boots (``nanopnp.gui.workbench.states.boot``): the charged tube's study solved at
+its 0.05 V, a sweep of its bias over -0.05 and 0.05 V, and the comparison ``tube-bias``. It returns
 the project's root, in about 10 s. ``render_workbench.py`` builds one for each server of a states
 file that names ``{"project": "solved"}``, so that the project outlives its server and
 ``exact.py analysis`` reads the run the page showed.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project
-from nanopnp.gui.web import states
+from nanopnp.gui.workbench import states
 from nanopnp.validation.charged_tube import write_charged_tube
 
 

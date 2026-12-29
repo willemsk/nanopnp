@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from nanopnp.gui.web.changes import unit_of
 from nanopnp.gui.web.fields import keeps_unit, label_of, labelled, uncited
+from nanopnp.gui.web.forms import Action
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.study import (
@@ -19,14 +20,22 @@ from nanopnp.gui.web.study import (
     own_path,
 )
 from nanopnp.io.case_paths import input_paths
-from nanopnp.io.models import owner_of
+from nanopnp.io.models import MODEL_KINDS, owner_of
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.core.errors import Refusal
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
 
-__all__ = ["SETUP_TOOL", "Blocked", "blocked_by", "setup_tool", "study_blocked"]
+__all__ = [
+    "SETUP_TOOL",
+    "Blocked",
+    "blocked_by",
+    "setup_tool",
+    "study_blocked",
+    "to_field",
+    "to_study",
+]
 
 SETUP_TOOL = "study:setup"
 """The tool whose form holds the values a study sets itself."""
@@ -106,6 +115,30 @@ def blocked_by(model: StudyModel, refusal: Refusal, look: Look) -> Blocked:
     if wrong is None:
         return place.blocked(_reason(refusal, path, look))
     return place.blocked(wrong.at_field(look) if place.item else wrong.said(look))
+
+
+def to_field(blocked: Blocked) -> list[Action]:
+    """Return the link that shows a refused value in the form that holds it, or none."""
+    if blocked.path is None or not blocked.item:
+        return []
+    args = {"item": blocked.item, "path": blocked.path}
+    if blocked.tool is not None:
+        args["tool"] = blocked.tool
+    return [
+        Action(
+            id="to-field",
+            label=f"Go to {label_of(blocked.path)}",
+            command="app:show-field",
+            args=args,
+        )
+    ]
+
+
+def to_study(project: Project) -> Action:
+    """Return the button that makes a study: from a structure where the project holds nothing."""
+    if any(project.items(kind) for kind in (*MODEL_KINDS, "study")):
+        return Action(id="new-study", label="New study…", command="app:new-study")
+    return Action(id="first-study", label="Start from a structure", command="app:first-study")
 
 
 # Where a refused value is changed: the study where it sets the path, else the model that owns it.

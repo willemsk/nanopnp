@@ -86,7 +86,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 from PIL import Image
 from playwright.sync_api import Page, Response, sync_playwright
 
-from nanopnp.gui.web import server
+from nanopnp.gui.workbench import server
 from nanopnp.gui.workbench.app import STATIC
 from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE
 from nanopnp.io.project import Workspace
@@ -357,7 +357,7 @@ def start(
         [
             sys.executable,
             "-m",
-            "nanopnp.gui.web.server",
+            "nanopnp.gui.workbench.server",
             "--no-browser",
             *opened,
         ],

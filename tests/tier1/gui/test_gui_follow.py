@@ -18,11 +18,11 @@ from nanopnp.core.errors import InvalidValueError, Refusal, refusal_of
 from nanopnp.gui.web import builds
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.continuum import ContinuumModel
-from nanopnp.gui.web.states import SOLVED
 from nanopnp.gui.web.study import StudyModel
 from nanopnp.gui.workbench import follow
 from nanopnp.gui.workbench.follow import STORE_FOLLOW_S, TOPICS_OF, Follow
 from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.states import SOLVED
 from nanopnp.gui.workbench.suites import analysis, continuum, meso, molecular, physics, study
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.meso import MesoSide

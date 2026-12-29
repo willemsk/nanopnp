@@ -49,7 +49,7 @@ __all__ = [
     "share",
 ]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("nanopnp.gui.web.states")
 
 STATES: tuple[str, ...] = ("empty", "charged-tube", "uncharged", "refused")
 """The names ``--state`` takes: no case, a case walked to its charge, one walked to a stage 7 that

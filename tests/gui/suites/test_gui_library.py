@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import Locator, expect
 
 from nanopnp.api.project import Project
-from nanopnp.gui.web.states import SHARED
+from nanopnp.gui.workbench.states import SHARED
 from tests.gui.gui_physics import served
 from tests.gui.gui_server import reset, until
 from tests.gui.gui_views import opened

@@ -35,7 +35,7 @@ generated:
 
 Physics is the first suite in the rebuilt workbench. Its five tools are served: each names a read and a write of
 the plugin's Python side, `physics/pane` and `physics/set`, and the host draws the form the read returns as plain
-data (`gui/workbench/forms.py`), so the suite's front end only registers its tools (ADR-004's *Plugins*; QR-13; the
+data (`gui/web/forms.py`), so the suite's front end only registers its tools (ADR-004's *Plugins*; QR-13; the
 plan's D1).[^plan] [verified]
 
 ### The served form

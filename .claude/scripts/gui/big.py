@@ -27,8 +27,8 @@ from pathlib import Path
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.api.sweep import run_plan
-from nanopnp.gui.web import states
 from nanopnp.gui.web.runs import write_sweep
+from nanopnp.gui.workbench import states
 from nanopnp.sweep.collect import collect
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.generate import Linear, Range, Sample

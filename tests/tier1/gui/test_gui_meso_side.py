@@ -35,10 +35,10 @@ from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import held_edits
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import ROUND_NM
-from nanopnp.gui.web.states import Workbench
 from nanopnp.gui.workbench.held import move_model
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.states import Workbench
 from nanopnp.gui.workbench.suites import meso as meso_suite
 from nanopnp.gui.workbench.suites.meso import LOOK, ONE_RUN, TOPIC, MesoSide
 from nanopnp.io.project import STORE_FOLDER

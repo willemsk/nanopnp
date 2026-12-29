@@ -51,7 +51,7 @@ from nanopnp.sweep.collect import SweepCollectionError, read_members
 from nanopnp.sweep.plan import PLAN_FILENAME, read_plan
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
     from nanopnp.post.fields import SolutionFields
     from nanopnp.post.sections import SectionCurrents
 

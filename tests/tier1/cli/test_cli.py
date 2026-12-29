@@ -408,7 +408,7 @@ def test_gui_starts_with_no_project_where_the_last_one_is_of_an_earlier_release(
     monkeypatch.setattr("nanopnp.gui.workbench.app.require_built", lambda: None)
     started: list[object] = []
     monkeypatch.setattr(
-        "nanopnp.gui.web.server.serve", lambda **given: started.append(given["project"]) or 0
+        "nanopnp.gui.workbench.server.serve", lambda **given: started.append(given["project"]) or 0
     )
     project = Project.create(tmp_path / "old")
     remember_project(project.root)

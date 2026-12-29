@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from nanopnp.gui.web import server
+from nanopnp.gui.workbench import server
 from tests import REPOSITORY
 from tests.gui.gui_server import (
     CLI,

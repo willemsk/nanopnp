@@ -16,7 +16,7 @@ import pytest
 from pydantic import JsonValue
 
 from nanopnp.core.plugins import Handler
-from nanopnp.gui.web.states import SHARED, SOLVED
+from nanopnp.gui.workbench.states import SHARED, SOLVED
 from tests.conftest import RECORD_ANSWERS
 from tests.gui.gui_answers import (
     ANSWERS,

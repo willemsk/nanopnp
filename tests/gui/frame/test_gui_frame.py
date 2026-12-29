@@ -17,7 +17,7 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import expect
 
 from nanopnp.gui.web.settings import SETTINGS_FILENAME
-from nanopnp.gui.web.states import STATES
+from nanopnp.gui.workbench.states import STATES
 from nanopnp.io.project import PROJECT_FILENAME
 from tests.gui.gui_frame import (
     OPEN_DIALOG,

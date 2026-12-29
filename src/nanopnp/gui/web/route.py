@@ -12,10 +12,18 @@ from pydantic import BaseModel, ConfigDict
 
 from nanopnp.api.project.studies import Preflight
 from nanopnp.core.quantities import unit_of
-from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, blocked_by, study_blocked
+from nanopnp.gui.web.blocked import (
+    SETUP_TOOL,
+    Blocked,
+    blocked_by,
+    study_blocked,
+    to_field,
+    to_study,
+)
 from nanopnp.gui.web.builds import REFUSED, BuiltModel
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.fields import label_of, plain
+from nanopnp.gui.web.forms import Action
 from nanopnp.gui.web.molecular import MolecularModel, pore_atoms
 from nanopnp.gui.web.study import (
     StudyModel,
@@ -26,16 +34,14 @@ from nanopnp.gui.web.study import (
     preflight,
     record_of,
 )
-from nanopnp.gui.workbench.forms import Action
-from nanopnp.gui.workbench.suites.served import to_field, to_study
 from nanopnp.io.case_paths import value_at
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.structure.orient import placement
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
+    from nanopnp.gui.web.look import Look
     from nanopnp.gui.web.queue import Entry, Queue
-    from nanopnp.gui.workbench.interface import Look
 
 __all__ = ["BIAS", "SALT", "STEPS", "RouteStep", "RouteTarget", "RouteView", "StepId", "route"]
 

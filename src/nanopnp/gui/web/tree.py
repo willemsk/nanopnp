@@ -20,7 +20,7 @@ from nanopnp.io.models import MODEL_KINDS, ModelKind
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
-    from nanopnp.gui.workbench.interface import Look
+    from nanopnp.gui.web.look import Look
 
 __all__ = [
     "MarksView",

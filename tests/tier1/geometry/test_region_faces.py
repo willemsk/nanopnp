@@ -11,7 +11,7 @@ from nanopnp.geometry.outlines import Stage5Region
 from nanopnp.geometry.region import GRAPH_AREA_RTOL, build_region, derive_idealised_region
 from nanopnp.geometry.shapes import EDGE_SAMPLES, edge_points
 from nanopnp.gui.web.continuum import ContinuumModel
-from nanopnp.gui.web.states import boot
+from nanopnp.gui.workbench.states import boot
 from nanopnp.io.case import Membrane, Pore, Reservoir
 from nanopnp.mesh.ingest import FLUID_MATERIALS
 from nanopnp.plot.data import region_drawing, region_faces

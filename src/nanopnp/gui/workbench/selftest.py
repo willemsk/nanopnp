@@ -72,7 +72,7 @@ CONSOLE = "IPython"
 CONSOLE_TIMEOUT_S = 60.0
 """How long the console's shell has to run its one source."""
 
-SERVER_MODULE = "nanopnp.gui.web.server"
+SERVER_MODULE = "nanopnp.gui.workbench.server"
 """The module the self-test starts as a child, to ask it for the built workbench's files."""
 
 SERVER_TIMEOUT_S = 60.0
@@ -306,7 +306,7 @@ def _exercise_mesh() -> str:
 
 def _ready_address(child: subprocess.Popen[str]) -> str:
     # Imported here: the server's module loads its web framework, which no other payload needs.
-    from nanopnp.gui.web.server import READY
+    from nanopnp.gui.workbench.server import READY
 
     assert child.stdout is not None
     stream = child.stdout

@@ -30,10 +30,10 @@ from nanopnp.gui.render import (
 from nanopnp.gui.web import meso
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import DOMAINS, NO_SOLID_FRACTION, charge_plane, deployed_layer
-from nanopnp.gui.web.states import Workbench
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.scenes import from_plane, grid_of
+from nanopnp.gui.workbench.states import Workbench
 from nanopnp.gui.workbench.suites.meso import STOPPED, MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.io.store import Store

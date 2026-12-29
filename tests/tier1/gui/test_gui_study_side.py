@@ -60,7 +60,6 @@ from nanopnp.gui.web.runs import (
     sweep_label,
     write_sweep,
 )
-from nanopnp.gui.web.states import SHARED, Workbench, boot
 from nanopnp.gui.web.study import (
     NOT_KNOWN,
     AxisRow,
@@ -85,6 +84,7 @@ from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.outdated import STALE_TOPIC
+from nanopnp.gui.workbench.states import SHARED, Workbench, boot
 from nanopnp.gui.workbench.suites import study as study_suite
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.served import Exposing

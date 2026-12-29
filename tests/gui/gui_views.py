@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from nanopnp.gui.web.states import SOLVED
+from nanopnp.gui.workbench.states import SOLVED
 from tests.gui.gui_server import GALLERY_SITE, Served, Servers, post, quiet, reset
 
 if TYPE_CHECKING:
