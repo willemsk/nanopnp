@@ -196,7 +196,7 @@ def test_ver24_the_model_and_the_case_agree_on_the_switches_they_share() -> None
     # The validated default carries charge: and geometry: blocks so that every switch path reads
     # off it; resolve() refuses them beside its supplied mesh, and their absence reads as the same
     # defaults.
-    # The NUM-18 ladder drops the continuation deviation (pipeline/checks.py), so one rung is
+    # The NUM-18 ladder drops the continuation deviation (pipeline/checks/), so one rung is
     # built directly.
     document = _assigned(
         VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None}),

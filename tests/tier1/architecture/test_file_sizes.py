@@ -20,9 +20,6 @@ SOURCES = {
 """Each folder whose files the limit holds, with their suffixes."""
 
 OVER = {
-    "src/nanopnp/api/project/models.py": 1662,
-    "src/nanopnp/api/project/results.py": 1044,
-    "src/nanopnp/api/project/runs.py": 1225,
     "src/nanopnp/charge/fields.py": 1226,
     "src/nanopnp/charge/protonation.py": 1500,
     "src/nanopnp/charge/stage.py": 1294,
@@ -42,12 +39,7 @@ OVER = {
     "src/nanopnp/gui/workbench/suites/molecular.py": 2429,
     "src/nanopnp/gui/workbench/suites/physics.py": 1715,
     "src/nanopnp/gui/workbench/suites/study.py": 3241,
-    "src/nanopnp/io/case.py": 1230,
-    "src/nanopnp/io/models.py": 1283,
-    "src/nanopnp/pipeline/checks.py": 1266,
-    "src/nanopnp/pipeline/run.py": 1898,
     "src/nanopnp/plot/data.py": 2390,
-    "src/nanopnp/sweep/plan.py": 1156,
     "src/nanopnp/validation/explainer_export.py": 1307,
     "src/nanopnp/validation/explainers.py": 1075,
     "src/nanopnp_dev/apbs.py": 1454,

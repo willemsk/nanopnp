@@ -19,7 +19,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.cli.common import Subparsers
     from nanopnp.core.hashing import Canonicalisable
 
-# Written out, as `io/models.py` lists them, so that building the parser imports no reader.
+# Written out, as `io/models/` lists them, so that building the parser imports no reader.
 _KINDS = ("molecular", "continuum", "physics")
 _LIBRARIES = ("user", "presets")
 _SOURCES: tuple[ModelSource, ...] = ("project", "user", "presets")

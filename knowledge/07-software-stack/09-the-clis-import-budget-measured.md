@@ -58,9 +58,9 @@ PyYAML building the case model tree (`nanopnp/case/v1` then, `nanopnp/case/v0.6`
 
 So a caller can enumerate, display and validate an entire case document without the solver — which
 is what lets a schema-generated editor stay near the CLI's 56 ms stage-introspection budget in
-spirit, with NGSolve imported only in whatever process actually solves. `io/case.py` imports only
+spirit, with NGSolve imported only in whatever process actually solves. `io/case/` imports only
 `core` at run time: the registry checks that need `materials` and `physics` live in
-`pipeline/checks.py`. After `import nanopnp.io.case` the only `nanopnp` subpackages in
+`pipeline/checks/`. After `import nanopnp.io.case` the only `nanopnp` subpackages in
 `sys.modules` are `core` and `io` **[tested: tests/tier1/charge/test_library_behaviour.py::test_cli_deferred_imports_and_hashing_duck_typing]**, 6 October 2026. `import nanopnp.pipeline.case`,
 which holds the case loader and the resolver that `Case.load` and `Session.run` call, also loads `charge`, `density`, `geometry`, `materials`,
 `mesh`, `numerics` and `physics`, and still leaves `ngsolve` and `numpy` out of `sys.modules`; that
@@ -79,7 +79,7 @@ Measured 20 September 2026, best of three on an idle container, warm cache, not 
 |---|---|---|
 | `nanopnp.io.case` | 253 ms | pydantic and PyYAML building the case model tree (`nanopnp/case/v1` then, `nanopnp/case/v0.6` now) |
 | `nanopnp.gui.case_model` | 251 ms | the above, and about a millisecond of its own |
-| `nanopnp.gui.run_model` | 273 ms | the above, plus `io/manifest.py` and `pipeline/run.py` |
+| `nanopnp.gui.run_model` | 273 ms | the above, plus `io/manifest.py` and `pipeline/run/` |
 | `nanopnp.gui.solver` | 73 ms | `core/errors.py` and `multiprocessing`; everything else is deferred into the child |
 | `nanopnp.gui.probe` | 59 ms | `core/paths.py` only — every payload is deferred |
 | `nanopnp.cli` | 62 ms | the comparison, and the budget the deferred-import rule protects |

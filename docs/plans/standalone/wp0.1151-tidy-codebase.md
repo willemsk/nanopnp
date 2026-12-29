@@ -1,6 +1,6 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: being built, parts 1 to 3 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
+**Status: being built, parts 1 to 4 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
 `/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
 against the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it;
 a fresh helper on the same model applied [the review's findings](../../code_reviews/wp0.1151.md). It inherits WP38's split
@@ -404,7 +404,7 @@ The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** eac
 | `MesoSide` | **read** `model, _key, held, look, _selected, _reasons`; **shown** `tools, pane, states, scene, bar, file, map, value, marks, residues, vertices`; **outline** `_edited, _step, _reshape, _outline, _assess, _watch_assess, _poll_assess, _traced, _opened_model, vertex, pick_vertex, edit_vertex, choose, select, shift, tool, paste, insert, remove`; **writes** the rest; `_hold_outline` stays on the class |
 | `PhysicsSide`, `ContinuumSide`, `LibrarySide` | Each whole in a part **side** (515, 524 and 717 lines) |
 | `FrameSide` | **views** the Pydantic models and functions before the class; **shown** `_once, _problems, _refused, _listed, project, tree, marks, route, problems, changes, queue, log, listed_settings, chosen_theme, store, saved_workspace, glossary, folders, history`; **items** `new_study, first_study, clone_study, delete_study, fork_for_study, _study_new, _study_made, open_item, new_model, clone_model, rename_model, delete_model, _move_plugin_held, _model_changed`; **projects** `open_project, new_project, _created, import_case, open_library, switched, export, clean_store, clear_deleted`; **settings** the rest |
-| `ProjectModels`, a public class that keeps every public method with its docstring | **records** the classes before it; **helpers** the functions after it; **read** `_naming, _namings, _users, _held, _reaching, molecular_for, _layers_over, _build_case, _shown_continuum`; **writing** `set_value, set_values, _edited, _put_default, _cover, _checked_write, _check_forks, _check_file, _staged, _linked_to, name_structure, set_exposed, fork, fork_for_study, save_variant, derive, _copy, send_back, _remove`; **users** `used_by, studies_of, studies_by_model, _layers_with, impact, impacts, unused, tidy, delete, built_on, rename`; **cases** the rest |
+| `ProjectModels`, a public class that keeps every public method with its docstring | **records** the classes before it; **helpers** the functions after it; **read** `_naming, _namings, _users, _held, _reaching, molecular_for, _layers_over, _build_case, _shown_continuum`; **writing** `set_value, set_values, _edited, _put_default, _cover, _checked_write, _check_forks, _check_file, _staged, _linked_to, name_structure, set_exposed, fork, fork_for_study, save_variant, derive, _copy, send_back, _remove`; **users** `used_by, studies_of, studies_by_model, _layers_with, impact, impacts, unused, tidy, delete, built_on, rename`; **cases** the rest; **models** the class itself |
 
 **The lanes.** Estimates in minutes; *serial* is the part's items one after another, with its closing item.
 
@@ -504,12 +504,25 @@ Part 3, the development tools:
 
 Part 4, the formats, the pipeline and the project folder:
 
-- [ ] 15. `io/case/` and `io/models/`, with `errors.py`'s two entries and `test_model_interface.py`'s path (D2, D8). Done when `tests/tier1/mesh/test_case_schema.py`, `tests/tier1/pipeline/test_case_{fields,leaves,terms}.py`, `tests/tier1/api/test_{case,models,expanded_documents}.py`, `tests/tier1/physics/test_model_interface.py` and `tests/tier1/validation/test_error_base.py` pass. **Executor:** np-builder, lane A
-- [ ] 16. `pipeline/run/` and `pipeline/checks/`, with `modularity.py`'s two defaults and the tests' patches (D2, D8). Done when `tests/tier1/pipeline/test_{run,run_record,run_inputs,run_corrections,extensions,stage_conformance,case_leaves}.py`, `tests/tier1/physics/test_model_interface.py` and `tests/tier1/api/test_store.py` pass. **Executor:** np-builder, lane A
-- [ ] 17. `sweep/plan/` and `api/project/models/` (D2, D8). Done when `tests/tier1/sweep/`, `tests/tier1/api/test_project_{forks,first,library}.py` and `tests/tier1/api/test_models.py` pass. **Executor:** np-builder, lane B
-- [ ] 18. `api/project/runs/` and `api/project/results/`, with the tests' patches (D2, D8). Done when `tests/tier1/api/test_project{,_copies,_deleted,_exports,_results,_stale,_sweep_points}.py` and `tests/tier1/gui/test_gui_study_side.py` pass. **Executor:** np-builder, lane B
-- [ ] 19. Join lanes A and B (D10), the size test's list eight files shorter, the live specification and knowledge notes that name a split file by path brought up to date; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `uv run just docs` passes and it lands. **Executor:** main
-- [ ] 20. Close part 4 (D9); done when it lands and its pull request is open. **Executor:** main
+- [x] 15. `io/case/` and `io/models/`, with `errors.py`'s two entries and `test_model_interface.py`'s path (D2, D8). Done when `tests/tier1/mesh/test_case_schema.py`, `tests/tier1/pipeline/test_case_{fields,leaves,terms}.py`, `tests/tier1/api/test_{case,models,expanded_documents}.py`, `tests/tier1/physics/test_model_interface.py` and `tests/tier1/validation/test_error_base.py` pass. **Executor:** np-builder, lane A
+  > **Outcome — VER-88's scan stopped at a package's exports.** It looked for a function in the module that the import names, so
+  > three valid raises that go through `stored_artefact_refused` and `case_refusal` were reported. `errors.py:_Index.function` now
+  > follows an export to the part that defines it.
+- [x] 16. `pipeline/run/` and `pipeline/checks/`, with `modularity.py`'s two defaults and the tests' patches (D2, D8). Done when `tests/tier1/pipeline/test_{run,run_record,run_inputs,run_corrections,extensions,stage_conformance,case_leaves}.py`, `tests/tier1/physics/test_model_interface.py` and `tests/tier1/api/test_store.py` pass. **Executor:** np-builder, lane A
+  > **Outcome — the walk's guard reads the folder.** `modularity.py`'s `stage_sets` and `function_literals` take a `folder`, read
+  > every part in it and fail where it holds none, so that the test cannot pass by reading nothing. The site's page names a set
+  > by its part and line.
+- [x] 17. `sweep/plan/` and `api/project/models/` (D2, D8). Done when `tests/tier1/sweep/`, `tests/tier1/api/test_project_{forks,first,library}.py` and `tests/tier1/api/test_models.py` pass. **Executor:** np-builder, lane B
+  > **Outcome — a part for `ProjectModels` itself.** The class, its public methods and the three private ones that
+  > `library.py` calls, is a part **models**; the plan named only what it hands work to. `same_tree.py --moved` names 39 new
+  > statements: the four parts' classes, their constructors and the methods that hand a call on.
+- [x] 18. `api/project/runs/` and `api/project/results/`, with the tests' patches (D2, D8). Done when `tests/tier1/api/test_project{,_copies,_deleted,_exports,_results,_stale,_sweep_points}.py` and `tests/tier1/gui/test_gui_study_side.py` pass. **Executor:** np-builder, lane B
+- [x] 19. Join lanes A and B (D10), the size test's list eight files shorter, the live specification and knowledge notes that name a split file by path brought up to date; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `uv run just docs` passes and it lands. **Executor:** main
+  > **Outcome — a test that neither lane listed.** `test_forecast.py` replaces `resolve` on each module of a list, both
+  > `sweep.plan` and `pipeline.run` among them, and a search for a patch by its full address misses it. Lane B therefore left
+  > `sweep/plan/` to the join, which committed it with that line. The note on a stage's workspace also named a function that is
+  > gone, and now names the one that makes the folder.
+- [x] 20. Close part 4 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 5, the charge, the geometry, the figures and the explainers:
 

@@ -226,7 +226,7 @@ the project's own store or run folder, at its place under the one the record nam
 one held nowhere is left out with a warning that names it. The copied run's case
 names each input under the project's folder at its place in the copy, in its `case.yaml` and in the case its manifest
 embeds alike; the manifest's hash covers neither and is unchanged, and its Inputs group keeps the original's paths
-and hashes (RUL-8.12-8). A run read where its record was not written (`pipeline/run.py:read_run`) takes each input its
+and hashes (RUL-8.12-8). A run read where its record was not written (`pipeline/run/reopen.py:read_run`) takes each input its
 case names under the folder its record names, less the run's place there, from the folder the run stands in, where
 the file is there, so a moved project's run reads the inputs copied into it; an input found only where the case
 names it is read there. The folder where the project stood is read from the paths of the store and the

@@ -1375,8 +1375,8 @@ def render_measurements(root: Path | None = None) -> str:
         )
     out += ["", "Stage sets written into `pipeline/run/`, measured by `stage_sets`:", ""]
     written = stage_sets(root)
-    for stage_set in written:
-        out.append(f"- `{stage_set.name}` (line {stage_set.line}): {len(stage_set.members)} stages")
+    for one in written:
+        out.append(f"- `{one.name}` ({one.path}:{one.line}): {len(one.members)} stages")
     if not written:
         out.append("- none")
     out += [

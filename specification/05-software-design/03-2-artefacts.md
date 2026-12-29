@@ -91,7 +91,7 @@ SHALL refuse a correction file named by path whose content is not the one the ru
 which the store no longer holds that artefact, naming the file (QR-12; RUL-p957-7). So that an old run is always
 calculated with its own coefficients, a run SHALL keep a copy of each such file, with the bytes it read, in its folder
 as `corrections/<file name>`: the names are distinct, since stage 8 refuses two files of one name. Every reader of a
-finished run (`pipeline/run.py:resolve_recorded`) takes the file from the copy, and from the path the case names only
+finished run (`pipeline/run/reopen.py:resolve_recorded`) takes the file from the copy, and from the path the case names only
 where the run holds none, as a run of an earlier version does. The copy stands in the run folder and not in the store,
 so that it outlives a clean-up of the store and goes with a run that is moved or exported, and no key covers
 it. Whether a run is out of date (§5.3.5) SHALL still be read from the user's own file.
