@@ -10,16 +10,19 @@
 //
 // Every identifier is resolved by the compiler and compared by what it names: `@x` is a name of the split module,
 // `x‹m›` one imported from `m`, and any other is written as it stands. So a part that takes a name from another
-// module, or that reads a local of the same name, differs. Comments, layout, `export`, import lines and the order
-// of a module's own statements are not compared. Directive comments are, by their number.
+// module, or that reads a local of the same name, differs. Comments, layout, `export` and the names an import line
+// takes are not compared. Directive comments are, by their number. What runs as a module loads, or as a class makes
+// its fields, is compared by its order within one file, and a load's statement that another file now holds is named.
+// The order in which the files themselves load is not compared: read the import lines for it.
 //
 // `--cut <function>` is for one long function whose body is shared out. Each statement of its body is then looked for
 // by itself, in what is left of the function, in a class that the split adds and in functions that take that class.
 // `this.x` and `<parameter>.x` of such a class are read as the variable `x` of the old body, and the parameter that
 // hands the class on is passed over. A function of the body may be an arrow function in one place and a declaration
 // in another, but no method of an added class, which would lose `this` where it is handed on. The statements that
-// run as the function is entered are also compared by their order, and a variable of the body that a file now holds
-// outside every function is named, because every call would then share it.
+// run as the function is entered are also compared by their order, and one in a part that nothing calls there is named.
+// So is a variable or a statement of the body that a file now holds outside every function, because every call would
+// then share it.
 
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
@@ -56,14 +59,7 @@ const { SyntaxKind: K } = await load("typescript/unstable/ast");
 const DIRECTIVE = /(?:biome-ignore|@ts-|@vite-ignore)[^\n*]*/g;
 const FUNCTIONS = new Set([K.FunctionDeclaration, K.ArrowFunction, K.FunctionExpression]);
 const TYPES = new Set([K.InterfaceDeclaration, K.TypeAliasDeclaration]);
-const LITERALS = new Set([
-  K.NumericLiteral,
-  K.StringLiteral,
-  K.NullKeyword,
-  K.TrueKeyword,
-  K.FalseKeyword,
-  K.Identifier,
-]);
+const LITERALS = new Set([K.NumericLiteral, K.StringLiteral, K.NullKeyword, K.TrueKeyword, K.FalseKeyword]);
 const JSX = new Set([K.JsxElement, K.JsxSelfClosingElement, K.JsxFragment]);
 const DROPPED = Symbol("a parameter that hands the shared class on");
 
@@ -114,6 +110,7 @@ class Side {
     return (
       !this.isOld &&
       node?.kind === K.FunctionDeclaration &&
+      node.body !== undefined &&
       node.parent.kind === K.SourceFile &&
       !this.before.names.has(node.name.text) &&
       node.parameters.some((each) => this.takesAdded(each))
@@ -121,7 +118,8 @@ class Side {
   }
 
   isCut(node) {
-    return node?.kind === K.FunctionDeclaration && node.parent.kind === K.SourceFile && node.name.text === CUT;
+    if (node?.kind !== K.FunctionDeclaration || node.body === undefined) return false;
+    return node.parent.kind === K.SourceFile && node.name.text === CUT;
   }
 
   /** The module a file imports from, as the old module's path where it is one of the split's files. */
@@ -239,7 +237,7 @@ class Side {
     const body =
       node.body.kind === K.Block
         ? this.tokens(node.body, file)
-        : ["{", "return", ...this.tokens(node.body, file), ";", "}"];
+        : ["{", "return", ...this.tokens(unwrapped(node.body), file), ";", "}"];
     const isAsync = node.modifiers?.some((each) => each.kind === K.AsyncKeyword) ? ["async"] : [];
     const star = node.asteriskToken ? ["*"] : [];
     return tidy([
@@ -269,7 +267,16 @@ class Side {
       runs: false,
       ...more,
     });
-    if (statement.kind === K.ImportDeclaration) return [];
+    if (statement.kind === K.ImportDeclaration) {
+      if (statement.importClause !== undefined) return [];
+      const from = this.source(file, statement.moduleSpecifier.text);
+      return [unit(`import "${from}"`, ["import", from], { runs: true })];
+    }
+    // An overload's signature has no body, and is told from the others by its whole text.
+    if (statement.kind === K.FunctionDeclaration && statement.body === undefined) {
+      const text = laid(this.tokens(statement, file)).replace(/^export /, "");
+      return [{ name: text, text, file: held.name, place, runs: false }];
+    }
     if (statement.kind === K.FunctionDeclaration)
       return [unit(statement.name.text, this.functionTokens(statement.name.text, statement, file))];
     if (statement.kind === K.VariableStatement) {
@@ -294,7 +301,13 @@ class Side {
     const type = each.type === undefined ? [] : [":", ...this.tokens(each.type, file)];
     const made = value === undefined ? [] : ["=", ...this.tokens(value, file)];
     const text = laid(tidy([kind, name, ...type, ...made, ";"]));
-    return { name, text, file: held.name, place, runs: value !== undefined && !LITERALS.has(value.kind), holds: true };
+    return { name, text, file: held.name, place, runs: this.reads(value), holds: true };
+  }
+
+  /** Whether a value depends on when it is taken: a literal does not, nor a name that another module gives. */
+  reads(value) {
+    if (value === undefined || LITERALS.has(value.kind)) return false;
+    return value.kind !== K.Identifier || !(value.text === "undefined" || this.labels.get(value)?.includes("‹"));
   }
 
   members(statement, held, place) {
@@ -317,7 +330,10 @@ class Side {
         .filter((each) => each.initializer === undefined && given.has(each.name.text))
         .map((each) => [each.name.text, each]),
     );
-    for (const member of statement.members) {
+    // A class makes its fields before its constructor's body runs, wherever the constructor is written.
+    const isMade = (each) => each.kind === K.Constructor;
+    const members = [...statement.members.filter((each) => !isMade(each)), ...statement.members.filter(isMade)];
+    for (const member of members) {
       if (isAdded && member.kind === K.PropertyDeclaration) {
         if (!fields.has(member.name.text))
           found.push(this.variable(member, isFixed(member) ? "const" : "let", held, "body"));
@@ -337,9 +353,12 @@ class Side {
           else found.push(this.variable(field, isFixed(field) ? "const" : "let", held, "body", set.right));
         }
       } else {
-        const name = `${owner}.${member.name?.text ?? "constructor"}`;
         const text = laid(this.tokens(member, file));
-        found.push({ name, text, file: held.name, place, runs: false });
+        const accessor = member.kind === K.GetAccessor ? "get " : member.kind === K.SetAccessor ? "set " : "";
+        const isSignature = [K.MethodDeclaration, K.Constructor].includes(member.kind) && member.body === undefined;
+        const name = `${owner}.${isSignature ? text : `${accessor}${member.name?.text ?? "constructor"}`}`;
+        const runs = member.kind === K.PropertyDeclaration && this.reads(member.initializer);
+        found.push({ name, text, file: held.name, place, runs, owner });
       }
     }
     return found;
@@ -379,10 +398,17 @@ class Side {
   }
 }
 
-/** Whether a pair of parentheses is the formatter's: round JSX, or round what an arrow function returns. */
+/** What an arrow function returns, without the parentheses round it. */
+const unwrapped = (body) => (body.kind === K.ParenthesizedExpression ? body.expression : body);
+
+/**
+ * Whether a pair of parentheses is the formatter's: round JSX, or round what an arrow function returns. An object
+ * keeps its own, since without them an empty one reads as an empty body.
+ */
 function isLaidOut(node) {
   if (node.kind !== K.ParenthesizedExpression) return false;
   if (JSX.has(node.expression.kind)) return true;
+  if (node.expression.kind === K.ObjectLiteralExpression) return false;
   return node.parent.kind === K.ArrowFunction && node.expression.operatorToken?.kind !== K.CommaToken;
 }
 
@@ -428,18 +454,22 @@ function difference(a, b) {
 }
 
 function compare(old, now, added) {
-  const counts = { "the same": 0, missing: 0, different: 0, new: 0, "held twice": 0, moved: 0, "out of order": 0 };
+  const counts = { "the same": 0, missing: 0, different: 0, new: 0, "held twice": 0, moved: 0 };
+  Object.assign(counts, { "out of order": 0, "not run": 0 });
   const report = [];
   const left = [...now];
   const matched = new Map();
   const take = (one, found) => {
     left.splice(left.indexOf(found), 1);
     matched.set(found, one);
-    // A variable of the body that a part holds outside every function would be one for all calls, and the reverse.
-    if (one.holds && (one.place === "module") !== (found.place === "module")) {
+    // What the body holds or runs would, outside every function, be one for all calls, and the reverse.
+    if ((one.holds || one.runs) && (one.place === "module") !== (found.place === "module")) {
       counts.moved += 1;
       const now = found.place === "module" ? "one for every call" : "one for each call";
       report.push(`moved: ${one.name}, in ${found.file}, is now ${now} of ${CUT}`);
+    } else if (one.runs && !one.holds && !one.owner && one.place === "module" && one.file !== found.file) {
+      counts.moved += 1;
+      report.push(`moved: ${one.name}, of ${one.file}, now runs as ${found.file} loads`);
     }
   };
   const like = (one) => left.filter((each) => each.name === one.name && each.group === one.group);
@@ -480,16 +510,29 @@ function compare(old, now, added) {
     ...now.filter((part) => part.place.startsWith("in ") && each.text.includes(`@${part.place.slice(3)} (`)),
     each,
   ]);
-  let last = -1;
-  for (const each of flow) {
-    const one = matched.get(each);
-    if (one === undefined || !one.runs) continue;
-    const at = old.indexOf(one);
-    if (at < last) {
-      counts["out of order"] += 1;
-      report.push(`out of order: ${each.name}, in ${each.file}, now runs after ${old[last].name}`);
-    } else last = at;
+  // A file's own statements run in their order as it loads, and a class's fields as each object is made.
+  const loads = Map.groupBy(
+    now.filter((each) => each.place === "module"),
+    (each) => `${each.file} ${each.owner ?? ""}`,
+  );
+  for (const run of [flow, ...loads.values()]) {
+    let last = -1;
+    for (const each of run) {
+      const one = matched.get(each);
+      if (one === undefined || !one.runs) continue;
+      const at = old.indexOf(one);
+      if (at < last) {
+        counts["out of order"] += 1;
+        report.push(`out of order: ${each.name}, in ${each.file}, now runs after ${old[last].name}`);
+      } else last = at;
+    }
   }
+  const isRun = new Set(flow);
+  for (const [each, one] of matched)
+    if (one.runs && each.place !== "module" && !isRun.has(each)) {
+      counts["not run"] += 1;
+      report.push(`not run: ${each.name}, in ${each.file}, whose function ${CUT} does not call as it is entered`);
+    }
   return { counts, report };
 }
 
