@@ -422,6 +422,7 @@ def test_ver78_nanopnp_gui_opens_or_creates_a_project(
     finally:
         process.stdin.close()
         process.wait(30)
+        process.stdout.close()
     recent = (tmp_path / "config" / "recent-projects").read_text(encoding="utf-8")
     assert recent.splitlines()[0] == str(folder.resolve())
 
