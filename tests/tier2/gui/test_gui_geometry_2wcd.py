@@ -11,11 +11,11 @@ import numpy as np
 import pytest
 
 from nanopnp import Case, Session
+from nanopnp.api.solver import Cancelled, Failed, Finished, Produced, RunRequest, SolverProcess
 from nanopnp.geometry.profile import load_profile
 from nanopnp.geometry.region import read_region
 from nanopnp.gui.assess import AssessRequest, assess
 from nanopnp.gui.geometry import ProfileEditor
-from nanopnp.gui.solver import Cancelled, Failed, Finished, Produced, RunRequest, SolverProcess
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
@@ -26,7 +26,7 @@ pytestmark = pytest.mark.nightly
 
 if TYPE_CHECKING:
     from conftest import Prepared2WCD
-    from nanopnp.gui.solver import RunEvent
+    from nanopnp.api.solver import RunEvent
     from nanopnp.pipeline.run import RunResult
 
 logger = logging.getLogger(__name__)

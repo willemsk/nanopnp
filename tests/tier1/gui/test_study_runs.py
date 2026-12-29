@@ -12,9 +12,9 @@ import pytest
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.api.solver import Finished, Iteration, RunEvent, Rung, Stage, Started
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.run_model import RunModel
-from nanopnp.gui.solver import Finished, Iteration, RunEvent, Rung, Stage, Started
 from nanopnp.gui.web.chart import placeable
 from nanopnp.gui.web.runs import (
     OTHER_SOLVE_NOTE,

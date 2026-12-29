@@ -159,8 +159,8 @@ BUILTIN_RAISES: dict[str, str] = {
     "no value, so the line after it is unreachable: a programmer's broken invariant",
     "cli/workbench.py:_size: AssertionError": _UNREACHABLE,
     "gui/web/numbers.py:size_text: AssertionError": _UNREACHABLE,
-    "gui/processes.py:start: RuntimeError": _ONE_SHOT,
-    "gui/solver.py:start: RuntimeError": _ONE_SHOT,
+    "api/processes.py:start: RuntimeError": _ONE_SHOT,
+    "api/solver.py:start: RuntimeError": _ONE_SHOT,
     "gui/workbench/selftest.py:_ready_address: RuntimeError": "the self-test's server printed no "
     "ready line in time, a failure of a process the self-test started, which its caller wraps "
     "into the payload's PayloadError and which no case or caller value reaches",

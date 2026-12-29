@@ -32,9 +32,9 @@ import uvicorn
 from fastapi import FastAPI
 from uvicorn.supervisors.watchfilesreload import WatchFilesReload
 
+from nanopnp.api.processes import end_tree
 from nanopnp.api.project import Project
 from nanopnp.core.public import __version__
-from nanopnp.gui.processes import end_tree
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.builds import cancel_builds
 from nanopnp.gui.workbench import app as rebuilt_app
@@ -58,7 +58,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-    from nanopnp.gui.solver import SolverProcess
+    from nanopnp.api.solver import SolverProcess
 
 __all__ = [
     "COOKIE",

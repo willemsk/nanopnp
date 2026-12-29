@@ -9,9 +9,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from nanopnp.api.solver import Produced
 from nanopnp.charge.protonation import ProtonationStage, ProtonationTable
 from nanopnp.gui.charge import load_protonation
-from nanopnp.gui.solver import Produced
 from nanopnp.io.artefact import StageInputs, StructureArtefact
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import loads_case, resolve

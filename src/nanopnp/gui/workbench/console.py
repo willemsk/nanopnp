@@ -10,8 +10,8 @@ from collections import deque
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from nanopnp.api.processes import end_tree
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.processes import end_tree
 from nanopnp.gui.workbench import console_worker
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only

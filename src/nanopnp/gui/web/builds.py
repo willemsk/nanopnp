@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeVar, cast
 
 from nanopnp.api.project import Problem, Project
+from nanopnp.api.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
 from nanopnp.core.errors import (
     EXIT_UNEXPECTED,
     InvalidValueError,
@@ -23,7 +24,6 @@ from nanopnp.core.errors import (
 from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import UNITS, Unit, unit_of
 from nanopnp.core.stages import describe, walk_order
-from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
 from nanopnp.gui.web.misread import Misread, misread_at, written_body
 from nanopnp.gui.web.queue import LOCK, Entry, Queue, cause_of
 from nanopnp.gui.web.screens import Tool

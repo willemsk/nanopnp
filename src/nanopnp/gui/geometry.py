@@ -35,7 +35,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     import numpy as np
 
-    from nanopnp.gui.solver import Produced
+    from nanopnp.api.solver import Produced
     from nanopnp.io.artefact import Artefact
 
 __all__ = [

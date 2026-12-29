@@ -27,8 +27,8 @@ from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, Literal, cast
 
+from nanopnp.api.processes import end_own_tree, own_group
 from nanopnp.api.project import Project, ProjectError
-from nanopnp.gui.processes import end_own_tree, own_group
 from nanopnp.io.project import PROJECT_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only

@@ -30,6 +30,7 @@ from nanopnp.api.results import (
     manifest_differences,
     quantity_differences,
 )
+from nanopnp.api.solver import Failed, Rung, Stage, Started
 from nanopnp.core import paths
 from nanopnp.core.errors import (
     EXIT_CASE,
@@ -44,7 +45,6 @@ from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.run_model import RunModel
-from nanopnp.gui.solver import Failed, Rung, Stage, Started
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.blocked import blocked_by
 from nanopnp.gui.web.fields import label_of, output_label, plain

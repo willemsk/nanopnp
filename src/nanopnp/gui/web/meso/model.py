@@ -36,7 +36,7 @@ from nanopnp.post.deployed import ChargeQuantity, ElementMeans
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
-    from nanopnp.gui.solver import RunRequest
+    from nanopnp.api.solver import RunRequest
     from nanopnp.io.resolved import ResolvedCase
 
 # What a stored charge draws, by the hashes of the artefacts it is read from: reading them parses
