@@ -102,8 +102,8 @@ with its entry in Appendix A, and adds the package to §8.1's NOTE on the order 
 | D6. The development tools | 17 modules of `validation/` and `cli/reference.py`, 10,320 lines, move to `src/nanopnp_dev/`, which no wheel or source distribution carries; the explainers' three stay until Phase 16. The checks of a source file read the new folder too: the size limit, the import guard, the error base, the NaN gates, the run record's guard and the search for import cycles. The layering record and the backend's list describe the installed library alone | No installed command, public name or screen reaches them, but for `dx_text`, which stays. A move must not take 10,320 lines out of the checks they pass today, while a folder that nothing installed may import (VER-134 (c)) needs no place in the layer order; ruled by the author (RUL-0.1151-3), the checks decided by the plan |
 | D7. The workbench's layers | `server.py`, `background.py`, `selftest.py` and `states.py` move to `gui/workbench/`; `forms.py` and `jobs.py` move to `gui/web/`, and `Look` to `gui/web/look.py`, while `gui/workbench/{forms,interface}.py` still export every name that a plugin imports; `to_field` and `to_study` move to `gui/web/blocked.py`. `gui/web/` keeps its name | §5.1's row already puts the server in `gui/workbench/`. A rename would touch 172 files for no gain; decided by the plan |
 | D8. How a module is split | It becomes a package of the same name, and every name that another module, test, guide or registry imports stays importable from it. A class over the limit keeps its name, its state and each method that other code calls, and hands its work to parts, each a class given one shared reader. No mixins | No importer, `PUBLIC` entry, registry string or installed plugin changes, and two lanes can move files side by side. Composition keeps each part testable alone, where a mixin would leave one class of 94 methods in more files; decided by the plan |
-| D9. Delivery | A stack: part 1 (items 1 to 7: the checks and the dead code), part 2 (items 8 to 11: the old formats), part 3 (items 12 to 14: the development tools), part 4 (items 15 to 20: the library's formats, pipeline and project), part 5 (items 21 to 27: its charge, geometry, figures and explainers), part 6 (items 28 to 31: the workbench's layers), part 7 (items 32 to 37: Analysis and Study), part 8 (items 38 to 44: the other screens and the records), bottom to top | Each part passes the gate alone and is reviewed alone. The library comes before the workbench, so that Phase 12 can start building sooner; ruled by the author (RUL-p986-1, RUL-0.1151-4) |
-| D10. Lanes | Serial in parts 1 to 3 and 6. Lanes A and B in part 4 (items 15 and 16; 17 and 18), part 5 (21 and 22; 23 and 24), part 7 (32 and 33; 34 and 35) and part 8 (38 and 39; 40 and 41), each joined A then B | Each split saves 35 to 41% of its part, 80 to 200 minutes (*The lanes*). Parts 1 to 3 and 6 fail *Disjoint files*: their items edit the same files; ruled by the author (RUL-p722-1) and decided by the plan |
+| D9. Delivery | A stack: part 1 (items 1 to 7: the checks and the dead code), part 2 (items 8 to 11: the old formats), part 3 (items 12 to 14: the development tools), part 4 (items 15 to 20: the library's formats, pipeline and project), part 5 (items 45 and 21 to 27: its charge, geometry, figures and explainers), part 6 (items 28 to 31: the workbench's layers), part 7 (items 32 to 37: Analysis and Study), part 8 (items 38 to 44: the other screens and the records), bottom to top | Each part passes the gate alone and is reviewed alone. The library comes before the workbench, so that Phase 12 can start building sooner; ruled by the author (RUL-p986-1, RUL-0.1151-4) |
+| D10. Lanes | Serial in parts 1 to 3 and 6. Lanes A and B in part 4 (items 15 and 16; 17 and 18), part 5 (21 and 22; 23 and 24), part 7 (32 and 33; 34 and 35) and part 8 (38 and 39; 40 and 41), each joined A then B | Each split saves 33 to 41% of its part, 80 to 200 minutes (*The lanes*). Parts 1 to 3 and 6 fail *Disjoint files*: their items edit the same files; ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
@@ -139,18 +139,20 @@ Read and measured at `2bc7764`, and again for the wider scope at `66ac68d`, whic
   with `python -m`, and nothing stored holds a class's module.
 - Files keyed by a path that a split changes: `modularity.py` (`pipeline/run.py`, the default of `stage_sets` and
   `function_literals`; `charge/fields.py`, a registry point), `errors.py`'s lists of allowed raises (`io/case.py`,
-  `charge/protonation.py`, `gui/web/study.py`), `speedup.py:REV171`, which replaces `enforce_spacing` in the module that owns
-  it, `tests/tier1/physics/test_model_interface.py` (`io/case.py`) and `test_stage_conformance.py` (`charge/stage.py`).
-  `costs.py` replaces a name in every module that holds it, so an export suffices there. `stage_sets` reads one file, and
+  `charge/protonation.py`, `gui/web/study.py`), `tests/tier1/physics/test_model_interface.py` (`io/case.py`) and `test_stage_conformance.py` (`charge/stage.py`).
+  `costs.py:instrument` replaces a name in every module that holds it, so an export suffices for its own lists and for
+  `speedup.py:REV171`, which names `enforce_spacing` at `geometry.contour`. `stage_sets` reads one file, and
   `test_stage_conformance.py` asserts that it finds nothing, so after the split it must read every part of `pipeline/run/`, or
   the test passes without looking at the others.
 - `explainer_index.py:solver_digest` takes the explainers' own files by `glob("explainer*.py")`, which misses a package's
   parts. It must also read `explainer*/`, or the digest stops noticing a change of the exporter.
 - 54 lines of 20 test files replace a name of these modules with `monkeypatch`. On a package such a line would replace the
   exported name alone, which no part reads, and the test would pass without testing. Each must name the part that uses it.
+  *The patches of part 5* gives those of its modules.
 - Every split under *The parts* was checked on the syntax tree: each part is under 1,000 lines and the parts of a module
   import each other in one direction. `ProjectModels` holds no state but its folder. Checked again for part 4's eight modules
-  at `539b6d1`, after parts 1 to 3: `study_layer` of `io/models.py` takes a `ModelRecord` and moved to that part.
+  at `539b6d1`, after parts 1 to 3: `study_layer` of `io/models.py` takes a `ModelRecord` and moved to that part. Checked
+  again for part 5's eight modules at `e257c43`, and no row changed.
 - `suites/__init__.py:SIDES` maps a plugin's folder to its class, and `app.py` calls a handler by its key in `reads()` or
   `writes()`, so a method's class and module are free to change. `web/tests/writes.json` holds each write's name and arguments.
 - `AnalysisSide` holds five attributes: `opened`, `lock`, `unfolded`, `scrubbed` and `columns`. Its methods meet in a small core of
@@ -394,6 +396,30 @@ order, less any that another part names.
 | `gui/web/analysis.py` | **model** `RunChoice.._stamped`; **maps** what part 1 leaves of `quantities_of..field_title`; **charts** `probe_quantities..iv_chart` |
 | `gui/web/physics.py` | **chosen** the rest; **model** `PhysicsModel` |
 
+Five names of part 5 are used by no part of their own module, so they go where their subject is: `SICN_FLOOR` to **domain** of
+`plot/data/`, `FIELD_FORMAT` and `Quantity` to **document** of `charge/fields/`, `STUDY_SCHEMA` to **study** of
+`validation/explainers/`, and `MEMBRANE_OVERSHOOT`, which `KEY_CONSTANTS` alone reads, to **stage** of `geometry/region/` with it.
+
+**The patches of part 5,** each at the part that reads the name:
+
+| Test | Name | Part |
+|---|---|---|
+| `test_protonation.py` | `run_pdb2pqr`, `_versions` | `charge.protonation.stage` |
+| `test_protonation.py` | `_pinned` | `charge.protonation.driver` |
+| `test_gui_selftest.py` | `pdb2pqr_arguments` | `charge.protonation.driver` |
+| `test_validation_identity.py` | `Q_NET_TOLERANCE_E`, `REGISTRATION_TOLERANCE_A`, `MINIMUM_CALPHA` | `charge.protonation.base`, whose `_gate_parameters` puts them in a key. At any other address the test passes without testing |
+| `test_field_frame.py` | `read_region` | `charge.stage.resolved` |
+| `tests/tier2/mesh/test_axis_weight_order.py` | `AXISYMMETRIC`, on each module of the list `STAGE_MODULES` | `charge.stage.resolved` and `charge.stage.stage`, both in the list in place of `charge.stage`. The file is `slow`, so the lane checks that each listed module binds the name, and does not run it |
+| `test_stage_conformance.py` | the source it replaces | `charge/stage/stage.py` |
+| `test_exclusion_shell.py` | `EXCLUSION_QUAD_SEGS` | `geometry.region.faces` |
+| `test_extensions.py` | `CYLINDER_REVISION` | `geometry.region.stage` |
+| `test_contour.py` | `KEY_CONSTANTS` | `geometry.contour.stage` |
+| `test_meso.py` | `volume_density` | `plot.data.residues` |
+
+A package also exports the names that a string or a module's attribute reaches, which a search for imports misses: `costs.py`
+names `ProtonationTable` at `charge.protonation` and `read_region` and `write_region` at `geometry.region`, and the figures and
+tests read `data.<name>`, `contour.<name>`, `region.<name>` and `protonation.<name>`, `plot.data.DISPLAY` among them.
+
 The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** each, and a suite's other functions its part **words**.
 
 | Class | Parts, over **words** |
@@ -412,8 +438,8 @@ The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** eac
 |---|---|---|---|---|---|
 | 4 | A | 15, 16 | `src/nanopnp_dev/{modularity,errors}.py`, `test_model_interface.py`, `test_case_leaves.py` | those of items 15 and 16 | 120 |
 | 4 | B | 17, 18 | `test_variables.py`, `test_project{,_copies,_stale}.py`, `test_gui_study_side.py` | those of items 17 and 18 | 115 |
-| 5 | A | 21, 22 | `src/nanopnp_dev/{modularity,errors}.py`, `validation/explainer_index.py`, `test_protonation.py`, `test_field_frame.py`, `test_stage_conformance.py`, `test_gui_selftest.py`, `test_validation_identity.py`, `test_explainers.py` | those of items 21 and 22 | 120 |
-| 5 | B | 23, 24 | `src/nanopnp_dev/speedup.py`, `test_exclusion_shell.py`, `test_extensions.py`, `test_contour.py`, `test_meso.py` | those of items 23 and 24 | 95 |
+| 5 | A | 21, 22 | `src/nanopnp_dev/{modularity,errors}.py`, `validation/explainer_index.py`, `test_protonation.py`, `test_field_frame.py`, `test_stage_conformance.py`, `test_gui_selftest.py`, `test_validation_identity.py`, `test_explainers.py`, `tests/tier2/mesh/test_axis_weight_order.py` | those of items 21 and 22 | 120 |
+| 5 | B | 23, 24 | `test_exclusion_shell.py`, `test_extensions.py`, `test_contour.py`, `test_meso.py` | those of items 23 and 24 | 95 |
 | 7 | A | 32, 33 | `test_gui_analysis_side.py` | those of items 32 and 33 | 140 |
 | 7 | B | 34, 35 | `src/nanopnp_dev/errors.py`, `test_gui_study_side.py`, `test_gui_follow.py` | those of items 34 and 35 | 160 |
 | 8 | A | 38, 39 | `test_gui_{molecular,meso,continuum}_side.py`, `test_meso_charge.py` | those of items 38 and 39 | 255 |
@@ -422,7 +448,7 @@ The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** eac
 | Part | Serial | With lanes (start 5, join 10) | Saved |
 |---|---|---|---|
 | 4 | 245 | 145 | 100 (41%) |
-| 5 | 230 | 150 | 80 (35%) |
+| 5 | 240 | 160 | 80 (33%) |
 | 7 | 310 | 185 | 125 (40%) |
 | 8 | 530 | 330 | 200 (38%) |
 
@@ -526,11 +552,16 @@ Part 4, the formats, the pipeline and the project folder:
 
 Part 5, the charge, the geometry, the figures and the explainers:
 
-- [ ] 21. `charge/protonation/`, `charge/stage/` and `charge/fields/`, with `errors.py`'s entry, `modularity.py`'s registry point at the part **forms**, which holds the registrations, and the tests' patches (D2, D8). Done when `tests/tier1/charge/`, `tests/tier1/pipeline/test_stage_conformance.py`, `tests/tier1/gui/test_gui_selftest.py`, `tests/tier1/validation/test_validation_identity.py` and `tests/tier2/charge/test_charge_conservation.py` pass. **Executor:** np-builder, lane A
+- [x] 45. `modularity.py:stage_conformance` and `undeclared_reads` follow a stage whose module is a package to the part that defines its class, and from there to the functions of its other parts, before either lane splits a stage; VER-64 (D2, D8). Done when `tests/tier1/pipeline/test_stage_conformance.py` and `tests/tier1/architecture/test_{layering,file_sizes}.py` pass, and the upstream reads found in the present stages are the same before and after. **Executor:** main
+
+  > **Outcome — a seam that both lanes need, added when the build reached part 5.** Both walks looked for the class and its
+  > helpers in the one file that the registry names. Behind a package's exports the first would have failed, and the second
+  > would have passed by reading nothing. All 36 upstream reads of the present stages are still found, each at its line.
+- [ ] 21. `charge/protonation/`, `charge/stage/` and `charge/fields/`, with `errors.py`'s entry, which must not lengthen that file, `modularity.py`'s registry point at the part **forms**, which holds the registrations, and the tests' patches (D2, D8). Done when `tests/tier1/charge/`, `tests/tier1/pipeline/test_stage_conformance.py`, `tests/tier1/gui/test_gui_selftest.py`, `tests/tier1/validation/test_{validation_identity,error_base}.py` and `tests/tier2/charge/test_charge_conservation.py` pass, and each module of `STAGE_MODULES` binds `AXISYMMETRIC`. **Executor:** np-builder, lane A
 - [ ] 22. `validation/explainers/` and `validation/explainer_export/`, `solver_digest` reading the parts, and a case in `test_explainers.py` that changes a part and sees the digest change (D2, D8). Done when `tests/tier1/validation/test_explainers.py` and `tests/tier1/validation/test_explainer_figure.py` pass. **Executor:** np-builder, lane A
-- [ ] 23. `geometry/region/` and `geometry/contour/`, with `speedup.py:REV171` and the tests' patches (D2, D8). Done when `tests/tier1/geometry/`, `tests/tier1/mesh/test_exclusion_shell.py`, `tests/tier1/pipeline/test_extensions.py`, `tests/tier1/validation/test_speedup.py` and `tests/tier2/geometry/test_region_reference.py` pass. **Executor:** np-builder, lane B
+- [ ] 23. `geometry/region/` and `geometry/contour/`, with the tests' patches (D2, D8). Done when `tests/tier1/geometry/`, `tests/tier1/mesh/test_exclusion_shell.py`, `tests/tier1/pipeline/test_{extensions,stage_conformance}.py`, `tests/tier1/validation/test_speedup.py` and `tests/tier2/geometry/test_region_reference.py` pass. **Executor:** np-builder, lane B
 - [ ] 24. `plot/data/`, with the test's patch (D2, D8). Done when `tests/tier1/plot/test_figures.py`, `tests/tier1/structure/test_meso.py`, `tests/tier1/post/test_sections.py`, `tests/tier1/physics/test_analysis.py` and `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** np-builder, lane B
-- [ ] 25. Join lanes A and B (D10), with the list eight files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `uv run just docs` passes and it lands. **Executor:** main
+- [ ] 25. Join lanes A and B (D10), with the list eight files shorter and the documents as in item 19: §4's NOTE on the group types, §5.5's charge forms, VER-55 and VER-125 where they name a file, `docs/design/workbench.md`, `docs/design/generators/tree/extract.py` and the knowledge notes that `git grep` finds, one of which holds a `resource` path; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `uv run just docs` passes and it lands. **Executor:** main
 - [ ] 26. The stored walks solved again, handed back as a `RUN`: `uv run pytest --nightly tests/tier2/solve/test_guard_numbers.py tests/tier2/examples` (VER-62, VER-80). A number outside its tolerance is this package's defect: find the moved line, and record no number again (D2). Done when `tests/tier2/solve/test_guard_numbers.py` and `tests/tier2/examples/` pass. **Executor:** main
 - [ ] 27. Close part 5 (D9); done when it lands and its pull request is open. **Executor:** main
 

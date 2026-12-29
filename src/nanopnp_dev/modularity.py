@@ -642,37 +642,35 @@ def _called(node: ast.Call) -> str:
     return ""
 
 
+def _definition(
+    modules: Mapping[str, Module], module_name: str, name: str
+) -> tuple[Module, ast.stmt] | None:
+    # A name that the module imports, as a package does from its parts, is followed to its home.
+    if module_name not in modules:
+        return None
+    for node in modules[module_name].tree.body:
+        if isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+            if node.name == name:
+                return modules[module_name], node
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                if name == (alias.asname or alias.name) and _in_package(node.module, modules):
+                    return _definition(modules, node.module, alias.name)
+    return None
+
+
 def _class_methods(
-    modules: Mapping[str, Module], module_name: str, class_name: str, seen: set[str] | None = None
+    modules: Mapping[str, Module], module_name: str, class_name: str, seen: set[int] | None = None
 ) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
     seen = seen if seen is not None else set()
-    module = modules.get(module_name)
-    if module is None or f"{module_name}:{class_name}" in seen:
+    module, definition = _definition(modules, module_name, class_name) or (None, None)
+    if module is None or not isinstance(definition, ast.ClassDef) or id(definition) in seen:
         return {}
-    seen.add(f"{module_name}:{class_name}")
-    definition = next(
-        (
-            node
-            for node in module.tree.body
-            if isinstance(node, ast.ClassDef) and node.name == class_name
-        ),
-        None,
-    )
-    if definition is None:
-        return {}
+    seen.add(id(definition))
     methods: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
-    # Local name -> (home module, the name the home defines): a base imported
-    # ``as`` another name is looked up under its own.
-    imported = {
-        alias.asname or alias.name: (node.module, alias.name)
-        for node in module.tree.body
-        if isinstance(node, ast.ImportFrom) and node.module and _in_package(node.module, modules)
-        for alias in node.names
-    }
     for base in definition.bases:
         if isinstance(base, ast.Name):
-            home, defined = imported.get(base.id, (module_name, base.id))
-            methods.update(_class_methods(modules, home, defined, seen))
+            methods.update(_class_methods(modules, module.name, base.id, seen))
     for node in definition.body:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             methods[node.name] = node
@@ -749,14 +747,9 @@ def undeclared_reads(
     found: list[UndeclaredRead] = []
     for name, target, declared in _registered_inputs(stages):
         module_name, _, class_name = target.partition(":")
-        module = modules.get(module_name)
-        if module is None:
-            continue
-        for literal, line in _reads_reaching(
-            module, _class_methods(modules, module_name, class_name)
-        ):
+        for literal, path, line in _reads_reaching(modules, module_name, class_name):
             if literal not in declared and literal != name:
-                found.append(UndeclaredRead(name, literal, module.path, line))
+                found.append(UndeclaredRead(name, literal, path, line))
     return tuple(sorted(found, key=lambda read: (read.stage, read.path, read.line)))
 
 
@@ -777,36 +770,40 @@ def _registered_inputs(stages: Module) -> list[tuple[str, str, frozenset[str]]]:
 
 
 def _reads_reaching(
-    module: Module, methods: Mapping[str, ast.FunctionDef | ast.AsyncFunctionDef]
-) -> list[tuple[str, int]]:
-    functions = {
-        node.name: node
-        for node in module.tree.body
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
-    }
-    pending: list[ast.AST] = list(methods.values())
+    modules: Mapping[str, Module], stage_module: str, class_name: str
+) -> list[tuple[str, str, int]]:
+    # The functions followed are those of the stage's module, or of any part where it is a package.
+    methods = _class_methods(modules, stage_module, class_name)
+    home, _ = _definition(modules, stage_module, class_name) or (None, None)
+    pending: list[tuple[Module, ast.AST]] = [(home, m) for m in methods.values() if home]
     visited: set[int] = set()
-    reads: list[tuple[str, int]] = []
+    reads: list[tuple[str, str, int]] = []
     while pending:
-        body = pending.pop()
+        module, body = pending.pop()
         if id(body) in visited:
             continue
         visited.add(id(body))
         for node in ast.walk(body):
             literal = _upstream_literal(node)
             if literal is not None:
-                reads.append((literal, getattr(node, "lineno", 0)))
+                reads.append((literal, module.path, getattr(node, "lineno", 0)))
             if isinstance(node, ast.Call):
                 callee = node.func
-                if isinstance(callee, ast.Name) and callee.id in functions:
-                    pending.append(functions[callee.id])
+                if isinstance(callee, ast.Name):
+                    found = _definition(modules, module.name, callee.id)
+                    if (
+                        found
+                        and not isinstance(found[1], ast.ClassDef)
+                        and f"{found[0].name}.".startswith(f"{stage_module}.")
+                    ):
+                        pending.append(found)
                 elif (
                     isinstance(callee, ast.Attribute)
                     and isinstance(callee.value, ast.Name)
                     and callee.value.id == "self"
                     and callee.attr in methods
                 ):
-                    pending.append(methods[callee.attr])
+                    pending.append((module, methods[callee.attr]))
     return reads
 
 

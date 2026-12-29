@@ -252,6 +252,33 @@ def test_ver64_a_read_reached_through_a_module_function_is_seen() -> None:
     assert named == {("qoi", "mesh"), ("qoi", "charge")}
 
 
+def test_ver64_a_stage_whose_module_is_a_package_is_read_in_its_parts() -> None:
+    package = "nanopnp.density.stage"
+    sources = {
+        "density/stage/__init__.py": f"from {package}.whole import DensityStage\n",
+        "density/stage/whole.py": (
+            f"from {package}.read import _mesh\n"
+            f"from {package}.base import Base\n\n\n"
+            "class DensityStage(Base):\n"
+            "    def run(self, inputs, *, progress, cancel):\n"
+            "        return _mesh(inputs)\n"
+        ),
+        "density/stage/base.py": (
+            "class Base:\n    def describe(self): ...\n\n    def key(self, inputs): ...\n"
+        ),
+        "density/stage/read.py": 'def _mesh(inputs):\n    return inputs.require("mesh")\n',
+    }
+    found = {stage.name: stage for stage in stage_conformance(sources=sources)}
+    assert found["density"].conforms
+    (read,) = undeclared_reads(sources=sources)
+    assert (read.stage, read.name, read.path, read.line) == (
+        "density",
+        "mesh",
+        "density/stage/read.py",
+        2,
+    )
+
+
 def test_ver64_each_stage_is_handed_exactly_its_declared_inputs() -> None:
     produced = {name: object() for name in walk_order()}
     for name in walk_order():

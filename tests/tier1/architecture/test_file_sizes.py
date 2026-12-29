@@ -44,7 +44,7 @@ OVER = {
     "src/nanopnp/validation/explainers.py": 1075,
     "src/nanopnp_dev/apbs.py": 1454,
     "src/nanopnp_dev/errors.py": 1006,
-    "src/nanopnp_dev/modularity.py": 1752,
+    "src/nanopnp_dev/modularity.py": 1749,
     "web/plugins/views/map/furniture.ts": 1381,
     "web/plugins/views/map/view.ts": 2109,
     "web/plugins/views/molecule/view.ts": 1213,
