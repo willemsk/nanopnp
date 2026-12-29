@@ -661,19 +661,20 @@ def _definition(
 
 def _class_methods(
     modules: Mapping[str, Module], module_name: str, class_name: str, seen: set[int] | None = None
-) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
+) -> dict[str, tuple[Module, ast.FunctionDef | ast.AsyncFunctionDef]]:
+    # Each method with the module that defines it, whose names its body reads.
     seen = seen if seen is not None else set()
     module, definition = _definition(modules, module_name, class_name) or (None, None)
     if module is None or not isinstance(definition, ast.ClassDef) or id(definition) in seen:
         return {}
     seen.add(id(definition))
-    methods: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+    methods: dict[str, tuple[Module, ast.FunctionDef | ast.AsyncFunctionDef]] = {}
     for base in definition.bases:
         if isinstance(base, ast.Name):
             methods.update(_class_methods(modules, module.name, base.id, seen))
     for node in definition.body:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            methods[node.name] = node
+            methods[node.name] = module, node
     return methods
 
 
@@ -707,10 +708,10 @@ def stage_conformance(
                 name=name,
                 target=target,
                 has_describe="describe" in methods,
-                run_signature=None if run is None else _signature(run),
-                key_signature=None if key is None else _signature(key),
+                run_signature=None if run is None else _signature(run[1]),
+                key_signature=None if key is None else _signature(key[1]),
                 optional=tuple(
-                    (member, _signature(methods[member]))
+                    (member, _signature(methods[member][1]))
                     for member in OPTIONAL_MEMBERS
                     if member in methods
                 ),
@@ -774,8 +775,7 @@ def _reads_reaching(
 ) -> list[tuple[str, str, int]]:
     # The functions followed are those of the stage's module, or of any part where it is a package.
     methods = _class_methods(modules, stage_module, class_name)
-    home, _ = _definition(modules, stage_module, class_name) or (None, None)
-    pending: list[tuple[Module, ast.AST]] = [(home, m) for m in methods.values() if home]
+    pending: list[tuple[Module, ast.AST]] = list(methods.values())
     visited: set[int] = set()
     reads: list[tuple[str, str, int]] = []
     while pending:
@@ -803,7 +803,7 @@ def _reads_reaching(
                     and callee.value.id == "self"
                     and callee.attr in methods
                 ):
-                    pending.append((module, methods[callee.attr]))
+                    pending.append(methods[callee.attr])
     return reads
 
 
