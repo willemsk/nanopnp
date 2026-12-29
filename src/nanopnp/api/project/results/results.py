@@ -1,13 +1,11 @@
-"""A project's results: the results file, the runs each entry reads, and what is wrong with it."""
+"""A project's results: its entries, their data, and what is exported of them."""
 
 from __future__ import annotations
 
 import logging
-import re
 import threading
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
@@ -16,13 +14,26 @@ from pydantic import ValidationError
 from nanopnp.api.project import exports, scripts
 from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.api.project.inputs import staging
+from nanopnp.api.project.results.helpers import (
+    SHOWN,
+    FileStamp,
+    _closure,
+    _default_groups,
+    _entry_named,
+    _extended,
+    _free_id,
+    _id_of,
+    _quantified,
+    _renamed,
+    _shown_taken,
+    _stamp,
+    _written,
+)
+from nanopnp.api.project.results.records import DatasetResiduals, ResultsProblem
 from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import MissingFileError, NanopnpError, UnknownNameError
-from nanopnp.io.project import (
-    INPUTS_FOLDER,
-    valid_name,
-)
+from nanopnp.io.project import INPUTS_FOLDER, valid_name
 from nanopnp.io.results import (
     RESULTS_FILENAME,
     Column,
@@ -32,9 +43,6 @@ from nanopnp.io.results import (
     DatasetNode,
     ErrorColumn,
     GlobalGroup,
-    LineGroup,
-    MapGroup,
-    MapLayers,
     PlotGroup,
     ResultsFile,
     ResultsFormatError,
@@ -44,14 +52,12 @@ from nanopnp.io.results import (
     read_results,
     write_results,
 )
-from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.io.runs import held_record
 from nanopnp.io.variables import Variable
-from nanopnp.physics.registry import declaration
 from nanopnp.plot.data import sweep_curves, sweep_lines
-from nanopnp.post.datasets import Dataset, Residuals, read_dataset, residuals
+from nanopnp.post.datasets import Dataset, read_dataset, residuals
 from nanopnp.post.definitions import DefinitionError, Definitions, check_written, reads
 from nanopnp.post.fields import field_values
-from nanopnp.post.outputs import OUTPUTS, provided
 from nanopnp.solve.state import LostRecordError
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 from nanopnp.sweep.plan import PLAN_FILENAME
@@ -65,15 +71,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.post.fields import SolutionFields
     from nanopnp.post.sections import SectionCurrents
 
-__all__ = ["SHOWN", "DatasetResiduals", "ProjectResults", "ResultsProblem"]
+_LOG = logging.getLogger(__package__)
 
-_LOG = logging.getLogger(__name__)
-
-FileStamp = tuple[int, int]
-# A file's time in ns and its size in bytes.
-
-SHOWN = "shown"
-"""The id of the run entry Analysis shows: a project's defaults follow the project's newest run."""
 
 _BIAS = "boundary_conditions.bias_V"
 
@@ -84,32 +83,6 @@ _KEPT_SCALES = 64
 
 _SWEPT = {"bias_V": _BIAS}
 """The sweep's axis a measured file's ``x`` key stands for, where one does."""
-
-
-@dataclass(frozen=True)
-class ResultsProblem:
-    """One thing wrong with the results: an entry's id or a definition's name, and what."""
-
-    where: str
-    message: str
-
-
-@dataclass(frozen=True)
-class DatasetResiduals:
-    """A measured file's residuals against one line of a sweep a global group draws.
-
-    Parameters
-    ----------
-    dataset, sweep
-        The ids of the dataset entry and the sweep entry.
-    line
-        The line's values of the sweep's other axes, as the plot labels it; empty for the one.
-    """
-
-    dataset: str
-    sweep: str
-    line: str
-    residuals: Residuals
 
 
 class ProjectResults:
@@ -938,107 +911,3 @@ class ProjectResults:
         if isinstance(node, DatasetNode):
             return ()
         return self._runs_of(results, node.of)
-
-
-def _extended(results: ResultsFile, data: list[DataNode], groups: list[PlotGroup]) -> ResultsFile:
-    # The whole file with its two lists replaced, checked as a file read is: its probes and cuts
-    # are what its line and point groups name.
-    return ResultsFile.model_validate(
-        {
-            **results.model_dump(by_alias=True),
-            "data": [node.model_dump() for node in data],
-            "plot_groups": [group.model_dump() for group in groups],
-        }
-    )
-
-
-def _shown_taken(results: ResultsFile | None) -> DataNode | None:
-    # The entry that holds the shown run's id and is no run.
-    held = None if results is None else _entry_named(results.data, SHOWN)
-    return None if isinstance(held, RunNode) else held
-
-
-def _entry_named(data: list[DataNode], name: str) -> DataNode | None:
-    return next((node for node in data if node.id == name), None)
-
-
-def _free_id(data: list[DataNode], groups: list[PlotGroup], first: str) -> str:
-    # The first of first, first-2, first-3, … that neither an entry nor a group holds.
-    held = {node.id for node in data} | {group.id for group in groups}
-    count = 1
-    while (name := first if count == 1 else f"{first}-{count}") in held:
-        count += 1
-    return name
-
-
-def _renamed(group: PlotGroup, old: str, new: str) -> PlotGroup:
-    # A group naming an entry renamed names it by its new id; a map of the entry's own id takes
-    # the new id too, as a comparison's group does.
-    update: dict[str, object] = {}
-    if isinstance(group.data, list):
-        if old in group.data:
-            update["data"] = [new if each == old else each for each in group.data]
-    elif group.data == old:
-        update["data"] = new
-        if group.id == old and isinstance(group, MapGroup):
-            update["id"] = new
-    return group.model_copy(update=update) if update else group
-
-
-def _default_groups(fields: SolutionFields, biased: list[str]) -> list[PlotGroup]:
-    # A map of each field the run's model declares, the line along the axis, and the current
-    # against the bias where a sweep varies it.
-    try:
-        offered = [OUTPUTS.get(name).needs for name in provided(declaration(fields.model))]
-    except NanopnpError:
-        # A model no longer registered, its plugin gone, still has its potential drawn.
-        offered = []
-    groups: list[PlotGroup] = [MapGroup(id="potential", data=SHOWN, quantity="potential")]
-    if any("transport" in needs for needs in offered):
-        groups += [MapGroup(id=_id_of(key), data=SHOWN, quantity=key) for key in fields.bulk_mol_m3]
-    if any("flow" in needs for needs in offered) and "u_m_s" in fields.fluid[2]:
-        groups.append(
-            MapGroup(id="u_z", data=SHOWN, quantity="u_z", layers=MapLayers(arrows="u_m_s"))
-        )
-    groups.append(LineGroup(id="axial", data=SHOWN, cut="axis"))
-    if biased:
-        groups.append(GlobalGroup(id="current-bias", data=biased))
-    return groups
-
-
-def _id_of(key: str) -> str:
-    # A quantity's key as an id: each character a name cannot hold made '-'.
-    return re.sub(r"[^A-Za-z0-9._-]", "-", key)[:64]
-
-
-def _stamp(path: Path) -> FileStamp | None:
-    try:
-        stat = path.stat()
-    except OSError:
-        return None
-    return stat.st_mtime_ns, stat.st_size
-
-
-def _written(run: Path) -> float:
-    try:
-        return (run / RUN_RECORD_FILENAME).stat().st_mtime
-    except OSError:
-        return 0.0
-
-
-def _quantified(run: Path) -> bool:
-    # A walk stopped before its quantities holds no fields to evaluate.
-    record = held_record(run)
-    return record is not None and any(stage.name == "qoi" for stage in record.stages)
-
-
-def _closure(name: str, uses: Mapping[str, frozenset[str]]) -> set[str]:
-    # The name and every name it reads, directly or through another.
-    found = {name}
-    waiting = [name]
-    while waiting:
-        for used in uses.get(waiting.pop(), frozenset()):
-            if used not in found:
-                found.add(used)
-                waiting.append(used)
-    return found

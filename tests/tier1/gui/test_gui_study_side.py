@@ -22,8 +22,8 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
-from nanopnp.api.project import runs as project_runs
 from nanopnp.api.project.runs import ProjectRuns, Staleness
+from nanopnp.api.project.runs import read as project_runs
 from nanopnp.api.results import (
     RunData,
     differences,

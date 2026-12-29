@@ -17,8 +17,8 @@ import yaml
 
 from nanopnp import Project
 from nanopnp.api.case import Case
-from nanopnp.api.project import runs as project_runs
 from nanopnp.api.project.runs import ProjectRuns, Staleness
+from nanopnp.api.project.runs import read as project_runs
 from nanopnp.api.results import RunData
 from nanopnp.api.session import Session
 from nanopnp.cli import main
