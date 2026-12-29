@@ -1,27 +1,26 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: being built, parts 1 to 9 of 10 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
-`/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice against the
-recommended Fable, and built as a stack of ten pull requests (#1153, #1154 and #1156 to #1161, with parts 9 and 10 above
-them, which the author added on 29 December 2026: RUL-0.1151-7 to RUL-0.1151-14).
+**Status: delivered, 29 December 2026.** Written by Opus 5.6 at `xhigh`, for speed, the author's choice against the
+recommended Fable, and built as a stack of ten pull requests (#1153, #1154, #1156 to #1162 and part 10's above them), of which
+the author added parts 9 and 10 on 29 December 2026 (RUL-0.1151-7 to RUL-0.1151-15).
 
-What parts 1 to 8 delivered: the library's 31 Python files over 1,000 lines are packages of the same name, whose largest part has 956 lines. Files of
-earlier releases are refused with the lines to edit. 18 development tools are in `src/nanopnp_dev/`, which is not installed. It
-discharges VER-134, amends VER-47, VER-93, VER-109, VER-112, VER-115 and VER-133, and keeps every stored number: the walks of
-VER-62 and VER-80 passed with a largest drift of 1.8 × 10⁻¹⁵ (item 26). Part 9 split the front end's seven files over
-1,000 lines into 28 (items 46 to 51).
+The library's 31 Python files over 1,000 lines are packages of the same name, and the front end's seven are 28 files. Files of
+earlier releases are refused with the lines to edit. 18 development tools are in `src/nanopnp_dev/`, which is not installed.
+Part 10 settled the open items: maps are read with gemmi, `nanopnp model updates` names what it could not read, and a computed
+number keeps its zeros. The package discharges VER-134, amends VER-29, VER-47, VER-49, VER-93, VER-109, VER-112, VER-115 and
+VER-133, and keeps every stored number: the walks of VER-62 and VER-80 passed with a largest drift of 1.8 × 10⁻¹⁵ (item 26).
 
 Live constraints for later packages: a source file holds at most 1,000 lines, and the list of longer ones may only shrink; a
 warning that no filter names fails its test; `gui/web/` imports nothing of `gui/workbench/`; nothing installed imports
-`nanopnp_dev`; a split follows *Splitting a module* in `.claude/rules/python.md`; and the explainers' three modules wait for
+`nanopnp_dev`; a split follows *Splitting a module* or *Splitting a TypeScript module* in `.claude/rules/python.md`; a number
+that the workbench shows is `exact` only where nothing computed or recorded it; and the explainers' three modules wait for
 Phase 16.
 
 Evidence: the Outcomes under *Work items* and the reviews of [the plan](../../code_reviews/wp0.1151.md) and of parts
 [1](../../code_reviews/wp0.1151-2.md), [2](../../code_reviews/wp0.1151-3.md), [3](../../code_reviews/wp0.1151-4.md),
 [4](../../code_reviews/wp0.1151-5.md), [5](../../code_reviews/wp0.1151-6.md), [6](../../code_reviews/wp0.1151-7.md),
-[7](../../code_reviews/wp0.1151-8.md) and [8](../../code_reviews/wp0.1151-9.md). Open under
-`docs/project/review/`: REV-0.1151-1, -3, -5, -6 and -7, which part 10 fixes, and REV-0.1151-2, which the package for the
-screen items takes.
+[7](../../code_reviews/wp0.1151-8.md), [8](../../code_reviews/wp0.1151-9.md) and [9](../../code_reviews/wp0.1151-10.md). Open
+under `docs/project/review/`: REV-0.1151-2 alone, which the package for the screen items takes.
 
 This plan has no phase plan above it: the author's request and rulings set its scope
 ([RUL-0.1151-1 to RUL-0.1151-15](../../../specification/history/wp0.1151-tidy-codebase.md)). `SPECIFICATION.md` governs;
@@ -29,24 +28,23 @@ every identifier here is a pointer into it, and where they disagree the plan is 
 
 ## In brief
 
-**What changes.** Your results stay as they are. The library's 31 Python files over 1,000 lines are split, and now, as you
-asked, the seven long files of the browser's code. New checks stop a change that adds a warning, unused front-end code or an
-oversized file. Tools that only this repository uses are no longer installed. Cases, models and projects made with version
-0.9.0 or earlier no longer open, and neither do projects made with 0.10.0-alpha.1, your saved model library included. The
-program names the lines to edit. Runs solved in them open only in the version that solved them. The last part fixes the five
-open items you chose. You will see 48.00 pA beside 47.99 pA, a clearer glossary entry, and a model library that cannot be read
-named when you ask for updates.
+**What changes.** Your results stay as they are. The long files of the library and of the browser's code are split. New checks
+stop a change that adds a warning, unused front-end code or an oversized file. Tools that only this repository uses are no
+longer installed. Cases, models and projects made with version 0.9.0 or earlier no longer open, and neither do projects made
+with 0.10.0-alpha.1, your saved model library included. The program names the lines to edit. Runs solved in them open only in
+the version that solved them. The last part fixes the five open items you chose and two faults of the map. You will see
+48.00 pA beside 47.99 pA, a clearer glossary entry, and a model library that cannot be read named when you ask for updates.
+Six rare kinds of density map no longer open, each with its reason.
 
-**Cost.** The first eight parts took about 10 agent hours. The two you added should take 2 to 3 more, since a part has taken
-0.6 to 1.2. One free development tool is added.
+**Cost.** The first eight parts took about 10 agent hours, and the two you added were expected to take 2 to 3 more. One free
+development tool is added.
 
-**What could go wrong.** Moved code could behave differently: a wrong button, map or form would show it. A script compares
-every moved piece with its original. Density maps will be read by another library, which could place one wrongly. The new
-reader is checked against the present one on every kind of file that it reads. Phase 12 builds only after the fifth pull
-request.
+**What could go wrong.** Moved code could behave differently: a wrong button, map or form would show it. A script compared
+every moved piece with its original. Density maps are read by another library, which could place one wrongly. The new reader was
+checked against the old one on every kind of file that it reads.
 
-**Your call.** Nothing waits for you. You settled the seven open items on 29 December 2026: five are fixed here, one stays as
-it is, and the times of runs change later, with the other screen items.
+**Your call.** Nothing waits for you. You settled the seven open items and the two faults on 29 December 2026: seven are fixed
+here, one stays as it is, and the times of runs change later, with the other screen items.
 
 ## Scope
 
@@ -791,7 +789,8 @@ Part 9, the front end's long files:
   > **Outcome — nothing found, and the order in which modules load had to be kept by hand.** `listed`, `read`, the
   > `store.subscribe` that sets them and `forgetItem` stay in `commands.ts`. `places.ts` imports `selecting.ts` and subscribes too as
   > it loads, so from `selecting.ts` the subscription would have run before that of `places.ts`, where it runs after it today.
-  > `same_tree.mjs` does not compare that order. `Notices.tsx` now loads before `pointer.ts`: the one listens to the notices and the
+  > `same_tree.mjs` does not compare the order in which files load; since the part's review it names a statement that another file
+  > now runs as it loads. `Notices.tsx` now loads before `pointer.ts`: the one listens to the notices and the
   > other to the window, so neither can see it.
 - [x] 51. Join lanes A and B (D10), with the size test's list seven files shorter and an assertion that it names no file outside `src/nanopnp_dev/`; VER-134 (a); the knowledge notes that name a split file (`a-click-while-mol-star-reads-its-pick-buffer.md`, `a-box-that-filters-its-choices-in-react-aria.md`), a dated record left as it is. Done when both lanes' commits are on the branch; `same_tree.mjs` gives the lanes' findings again on the joined tree; `tests/tier1/architecture/test_file_sizes.py`, `uv run just web`, all of `uv run just web-test` and `uv run just docs` pass; `git diff <base> -- web/tests/answers` is empty; and `tests/gui/views/`, `tests/gui/suites/` and `tests/gui/frame/test_gui_{frame,frame_undo,frame_robust,plugins,tree,first_study}.py` pass with `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
   > **Outcome — no conflict between the lanes, and the joined tree passes.** `same_tree.mjs` gives the lanes' findings again, but
@@ -840,7 +839,7 @@ Part 10, the open items:
   > differ: a new recording also moved times, hashes and the last digits of a solve, and a script put those back to what they
   > were.
 - [x] 59. The map's two faults that the review of part 9 left open (D12): `web/plugins/views/map/view.ts`'s probe gives the box that a Shift and a drag draws under `box`, where it gave the plot's rectangle; and `reading.ts:readMarks` passes over the refusal of a read of the marks that a newer read has followed, as it does an answer. Done when `web/tests/suites/meso.test.ts` reads the box during such a drag, a case in `web/tests/views/map.test.ts` refuses an older read after a newer answer, and `uv run just web` and those of both files that reach the map pass. **Executor:** main
-- [ ] 58. The records: `changelog.d/wp0.1151.md` on what a user sees of items 53, 55 and 57, on the front end's files and in its first lines on RUL-0.1151-7 to RUL-0.1151-14; a rule on splitting a TypeScript module, beside *Splitting a module* in `.claude/rules/python.md`; a knowledge note on TypeScript 7's interface to programs and Biome's unsafe fix; the holds lines of the new rulings; and this plan's status and summary. Done when `uv run just docs` and the land's push gate pass. **Executor:** main
+- [x] 58. The records: `changelog.d/wp0.1151.md` on what a user sees of items 53, 55 and 57, on the front end's files and in its first lines on RUL-0.1151-7 to RUL-0.1151-14; a rule on splitting a TypeScript module, beside *Splitting a module* in `.claude/rules/python.md`; a knowledge note on TypeScript 7's interface to programs and Biome's unsafe fix; the holds lines of the new rulings; and this plan's status and summary. Done when `uv run just docs` and the land's push gate pass. **Executor:** main
 
 ### Verification
 
@@ -862,7 +861,8 @@ Part 10, the open items:
 | `tests/tier2/solve/test_guard_numbers.py`, `tests/tier2/examples/` with `--nightly`, item 26 | 2 | VER-62, VER-80; VER-46 | The recorded numbers, each within 10⁻⁸ relative on a recorded mesh, or that walk's own tolerance. None is recorded again |
 | `web/tests/`, `tests/gui/` as items 47 to 51 name them | components, browser | D11; VER-103, VER-122 | Their present assertions, none of them edited but for an import's path |
 | `tests/tier1/density/test_density.py` | 1 | VER-49, VER-29; IF-05; RUL-0.1151-13 | gemmi's reading against gridData's on the same file: the values exactly, the origin and the spacing within float32's rounding of the header. The files are written with their header words set by hand, so that neither reader made them, and one node of known position is asserted as a third route |
-| `tests/tier1/cli/test_cli.py`; `tests/tier1/gui/` for numbers and the glossary | 1 | RUL-0.1151-9, RUL-0.1151-14; IF-02 | The refused library's name and reason in the text and under `refused`; the words of a computed and of a typed value |
+| `tests/tier1/cli/test_cli.py`, `tests/tier1/api/test_project_library.py`; `tests/tier1/gui/` for numbers and the glossary | 1 | RUL-0.1151-9, RUL-0.1151-14; IF-02 | The refused library's name and reason in the text and under `refused`; the words of a computed and of a typed value |
+| `web/tests/views/map.test.ts`, `web/tests/suites/meso.test.ts` | components | VER-103 (e), VER-117 (k); RUL-0.1151-15 | An older read of the marks refused after a newer answer leaves the readout, and the newest one's refusal is said; the box in pixels, within 1, during a Shift-drag |
 | `uv run just web`; every test run | the gate, CI | D4 | `knip` and `filterwarnings` themselves: exit status |
 
 `same_tree.py --moved` and `same_tree.mjs` are no tests: each is run once for each split, and the review reads its output (D2, D11).
@@ -884,4 +884,5 @@ Part 10, the open items:
 
 ### Open questions
 
-None. The author settled the seven open items on 29 December 2026 (RUL-0.1151-8 to RUL-0.1151-14).
+None. The author settled the seven open items on 29 December 2026 (RUL-0.1151-8 to RUL-0.1151-14), and the two findings that
+the review of part 9 left open (RUL-0.1151-15).
