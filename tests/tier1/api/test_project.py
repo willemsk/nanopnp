@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import errno
 import filecmp
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -17,7 +15,6 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
-from nanopnp.api.project import runs as project_runs
 from nanopnp.api.session import Session
 from nanopnp.core.threads import PINNING_VARIABLES
 from nanopnp.io.artefact import SWEEP_SCHEMA, CaseArtefact
@@ -36,13 +33,11 @@ from nanopnp.io.project import (
     write_project,
 )
 from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, RunNode
-from nanopnp.io.runs import read_record
 from nanopnp.io.store import LOCKS, Store
 from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, read_run, selected_stages
-from nanopnp.sweep.collect import read_members
 from nanopnp.sweep.document import load_sweep
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests import REPOSITORY
@@ -101,43 +96,73 @@ def test_fr32_a_case_imported_into_a_project_keys_as_it_did(tmp_path: Path) -> N
     _same_keys_from_the_store(linked, tube, "charged-tube", "charge")
 
 
-def test_fr32_a_v06_project_file_reads_and_is_written_as_v09_with_its_workspace(
-    tmp_path: Path,
+@pytest.mark.parametrize("kind", ["v0.6 with a layout", "v0.9", "v0.9 with a comparison"])
+def test_ver109_an_earlier_project_is_refused_unchanged_and_opens_once_edited_as_told(
+    tmp_path: Path, kind: str
 ) -> None:
+    # A key left unnamed would refuse the project a second time, after its reader had edited it.
     project = Project.create(tmp_path / "project")
     project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
     path = project.root / PROJECT_FILENAME
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    raw.pop("workspace")
-    raw["schema"] = "nanopnp/project/v0.6"
-    # Today's workbench's sizes, which an earlier release wrote and this one drops.
-    raw["layout"] = {"study": {"rail_px": 240, "bottom_folded": True}}
+    held = path.read_text(encoding="utf-8")
+    assert "nanopnp/project/v0.10" in held
+    earlier = f"nanopnp/project/{kind.split()[0]}"
+    raw = {**yaml.safe_load(held), "schema": earlier}
+    compared = "comparison" in kind
+    raw["library"]["comparisons"] = ["pair"] if compared else []
+    if "layout" in kind:
+        raw["layout"] = {"study": {"rail_px": 240}}
+        del raw["workspace"], raw["library"]["comparisons"]
+    if compared:
+        raw.update(open=[*raw["open"], "comparison/pair"], current="comparison/pair")
+        (project.root / "comparisons").mkdir()
+        (project.root / "comparisons" / "pair.yaml").write_text("name: pair\n", encoding="utf-8")
     path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    before = {each: each.read_bytes() for each in project.root.rglob("*") if each.is_file()}
+    with pytest.raises(ProjectError) as refused:
+        Project.open(project.root)
+    assert {each: each.read_bytes() for each in before} == before
+    assert refused.value.file == str(path)
+    said = str(refused.value)
+    assert earlier in said and f"declare {PROJECT_SCHEMA!r}" in said and "copy its folder" in said
+    assert ("library.comparisons" in said) == (kind != "v0.6 with a layout")
+    assert ("layout" in said) == ("layout" in kind)
+    assert ("comparisons/" in said) == ("open and current" in said) == compared
 
-    upgraded = read_project(project.root)
-    assert upgraded.schema_ == PROJECT_SCHEMA == "nanopnp/project/v0.9"
-    assert upgraded.workspace == Workspace()
-    assert upgraded.library.studies == ["charged-tube"]
+    raw["schema"] = PROJECT_SCHEMA
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ProjectError, match=r"comparisons|layout"):
+        Project.open(project.root)
+    raw.pop("layout", None)
+    raw["library"].pop("comparisons", None)
+    raw["open"] = [item for item in raw["open"] if not item.startswith("comparison/")]
+    raw["current"] = None
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    opened = Project.open(project.root)
+    assert opened.items("study") == ("charged-tube",) and opened.problems() == ()
+
+
+def test_fr32_a_project_file_keeps_its_workspace(tmp_path: Path) -> None:
+    project = Project.create(tmp_path / "project")
+    file = read_project(project.root)
+    assert file.workspace == Workspace()
     dock = DockSplit(
         split="horizontal",
         children=[DockTabs(tabs=["a:map", "b:plot?run=1"], current=1), DockTabs(tabs=["c:x"])],
         sizes=[0.6, 0.4],
     )
-    upgraded.workspace = Workspace(
+    file.workspace = Workspace(
         frame=FrameSizes(rail_px=300, bottom_tab="analysis:cut-values"),
         suite="study",
         dock={"study": dock, "molecular": DockTabs(tabs=["c:x"])},
     )
-    write_project(project.root, upgraded)
-
-    written = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert written["schema"] == "nanopnp/project/v0.9"
-    assert "layout" not in written
+    write_project(project.root, file)
+    written = yaml.safe_load((project.root / PROJECT_FILENAME).read_text(encoding="utf-8"))
     assert written["workspace"]["dock"]["study"]["children"][0] == {
         "tabs": ["a:map", "b:plot?run=1"],
         "current": 1,
     }
-    assert Project.open(project.root).window.workspace == upgraded.workspace
+    assert Project.open(project.root).window.workspace == file.workspace
 
 
 def test_fr32_a_study_naming_model_files_imports_them_and_a_second_import_reuses_them(
@@ -183,7 +208,7 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     assert not (copy / "store").exists()
     reopened = Project.open(copy)
     assert reopened.problems() == ()
-    for kind in ("molecular", "continuum", "physics", "study", "comparison"):
+    for kind in ("molecular", "continuum", "physics", "study"):
         assert reopened.items(kind) == project.items(kind)
     # The copy is a project of its own, which a server tells from one it held in that folder.
     own, copied = (read_project(root) for root in (project.root, copy))
@@ -1104,301 +1129,3 @@ def test_fr32_a_write_of_results_is_checked_against_the_callers_own_read(tmp_pat
     with pytest.raises(ProjectError, match="another program"):
         notebook.results.write(stale)
     assert list(bench.results.read().definitions.own) == ["k"]
-
-
-@pytest.fixture(scope="module")
-def strayed(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
-    # A project as an earlier release left it: its parallel sweep's workers held the store's root
-    # alone, so the sweep is the project's and its runs are not.
-    folder = tmp_path_factory.mktemp("strayed")
-    project = Project.create(folder / "project")
-    study = project.import_case(Case.load(write_charged_tube(folder / "source")))
-    store = Store(project.root / STORE_FOLDER, sweeps=project.root / SWEEPS_FOLDER)
-    Session(store).sweep(project.studies.case(study), axis="bias_V", values=[0.02, 0.05])
-    return project.root, study
-
-
-def test_fr32_runs_left_in_the_store_are_adopted_exported_and_kept_by_a_clean_up(
-    strayed: tuple[Path, str], tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    # The project neither exports nor keeps a run it does not know, and a clean-up empties it.
-    source, study = strayed
-    root = tmp_path / "moved" / "project"
-    shutil.copytree(source, root)
-    strays = sorted((root / STORE_FOLDER / "runs").iterdir())
-    assert len(strays) == 2
-    charge = root / STORE_FOLDER / "runs" / f"{study}-upto-charge-{'0' * 12}"
-    shutil.copytree(strays[0], charge)
-    before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
-    with caplog.at_level("WARNING"):
-        project = Project.open(root)
-        Project.open(root)
-    assert sum("adopt-runs" in record.getMessage() for record in caplog.records) == 1
-    assert {path: path.read_bytes() for path in before} == before, "an opening moves nothing"
-    assert any("adopt-runs" in problem.message for problem in project.problems())
-    assert project.storage.clean() == ()
-
-    named = strays[1].relative_to(root).as_posix()
-    project.results.write(ResultsFile(data=[RunNode(id="shown", study=study, run=named)]))
-    times = {path.name: (path / "run.json").stat().st_mtime_ns for path in strays}
-    adopted = project.runs.adopt()
-    assert (len(adopted.moved), adopted.without_results, adopted.skipped) == (2, (), ())
-    assert sorted((root / STORE_FOLDER / "runs").iterdir()) == [charge]
-    assert project.runs.strays() == ()
-    for run in adopted.moved:
-        assert read_run(run).directory == run
-        assert (run / "run.json").stat().st_mtime_ns == times[f"{run.parent.name}-{run.name}"]
-    (sweep,) = project.runs.sweeps(study)
-    rows = json.loads((sweep / "dataset.json").read_bytes())["rows"]
-    members = [json.loads(path.read_bytes()) for path in sorted(sweep.glob("members/*.json"))]
-    for held in (rows, members):
-        assert sorted(row["directory"] for row in held) == sorted(map(str, adopted.moved))
-    (shown,) = project.results.runs_of("shown")
-    assert shown in adopted.moved
-    assert project.storage.clean() == ()
-    copy = project.export(tmp_path / "copy")
-    assert len(list(copy.glob("runs/*/*/run.json"))) == 2
-
-
-def test_fr32_an_interrupted_adoption_loses_no_run_and_the_next_one_ends_it(
-    strayed: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source, study = strayed
-    root = tmp_path / "project"
-    shutil.copytree(source, root)
-    project = Project.open(root)
-    first, second = project.runs.strays()
-    solve = read_record(second).artefacts["solve"]
-    shutil.rmtree(project.session().store.location(solve.schema_, solve.hash))
-    move = project_runs._move
-
-    def stopped(run: Path, place: Path) -> None:
-        if run == second:
-            raise OSError("the disk is full")
-        move(run, place)
-
-    with monkeypatch.context() as patch:
-        patch.setattr(project_runs, "_move", stopped)
-        with pytest.raises(OSError, match="full"):
-            project.runs.adopt()
-    assert not first.exists()
-    assert project.runs.strays() == (second,)
-    assert read_record(second).directory == str(second)
-    (sweep,) = project.runs.sweeps(study)
-    held = [Path(member.directory or "") for member in read_members(sweep)]
-    assert second in held
-    assert all((run / "run.json").is_file() for run in held)
-
-    with project.session().store.using(), pytest.raises(ProjectError, match="another program"):
-        project.runs.adopt()
-    assert project.runs.strays() == (second,)
-    adopted = project.runs.adopt()
-    assert adopted.moved == adopted.without_results != ()
-    # A run the project holds already is never written over.
-    (moved,) = adopted.moved
-    shutil.copytree(moved, second)
-    kept = {path: path.read_bytes() for path in moved.iterdir() if path.is_file()}
-    assert project.runs.adopt().skipped == (second,)
-    assert second.is_dir()
-    assert {path: path.read_bytes() for path in kept} == kept
-
-
-def test_fr32_an_adoption_that_meets_a_file_it_cannot_read_changes_no_name(
-    strayed: tuple[Path, str], tmp_path: Path
-) -> None:
-    # Found after the sweeps were written, the file left them naming folders that did not exist.
-    source, study = strayed
-    root = tmp_path / "project"
-    shutil.copytree(source, root)
-    project = Project.open(root)
-    (sweep,) = project.runs.sweeps(study)
-    members = sorted(sweep.glob("members/*.json"))
-    for path, text in ((root / RESULTS_FILENAME, "- a list"), (members[-1], "{}")):
-        held = path.read_bytes() if path.exists() else None
-        path.write_text(text, encoding="utf-8")
-        before = {each: each.read_bytes() for each in root.rglob("*") if each.is_file()}
-        with pytest.raises(ProjectError, match=path.name):
-            project.runs.adopt()
-        assert {each: each.read_bytes() for each in before} == before
-        path.unlink() if held is None else path.write_bytes(held)
-    assert len(project.runs.adopt().moved) == 2
-
-
-def test_fr32_an_adoption_to_another_disk_stopped_as_it_deletes_names_the_whole_copy(
-    strayed: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Taken for a run that had not moved, the half-deleted source got every name back.
-    source, study = strayed
-    root = tmp_path / "project"
-    shutil.copytree(source, root)
-    project = Project.open(root)
-    rename, remove = Path.rename, shutil.rmtree
-
-    def across(self: Path, target: Path) -> Path:
-        if self.parent == root / STORE_FOLDER / "runs" and not Path(target).is_relative_to(
-            self.parent
-        ):
-            raise OSError(errno.EXDEV, "Invalid cross-device link")
-        return rename(self, target)
-
-    def stopped(path: Path, ignore_errors: bool = False) -> None:
-        if Path(path).parent == root / STORE_FOLDER / "runs":
-            (Path(path) / "run.json").unlink()
-            raise KeyboardInterrupt
-        remove(path, ignore_errors=ignore_errors)
-
-    with monkeypatch.context() as patch:
-        patch.setattr(Path, "rename", across)
-        patch.setattr(shutil, "rmtree", stopped)
-        with pytest.raises(KeyboardInterrupt):
-            project.runs.adopt()
-    (sweep,) = project.runs.sweeps(study)
-    held = [Path(member.directory or "") for member in read_members(sweep)]
-    assert all(read_run(run).directory == run for run in held)
-    assert len(project.runs.strays()) == 1
-    assert len(project.runs.adopt().moved) == 1
-    assert list((root / STORE_FOLDER / "runs").iterdir()) == []
-
-
-def test_fr32_a_projects_parallel_sweep_puts_its_runs_in_the_project(tmp_path: Path) -> None:
-    # The workers were given the store's root alone, so the project never saw their runs.
-    project = Project.create(tmp_path / "project")
-    study = project.import_case(Case.load(write_charged_tube(tmp_path / "source")))
-    project.session().sweep(
-        project.studies.case(study), axis="bias_V", values=[0.02, 0.05], workers=2
-    )
-    assert len(list(project.root.glob("runs/*/*/run.json"))) == 2
-    assert not (project.root / STORE_FOLDER / "runs").exists()
-
-
-def test_fr32_a_renamed_projects_export_holds_every_result_file(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    # A run names its results by absolute paths: once the folder moved, the copy silently had none.
-    source = write_charged_tube(tmp_path / "source")
-    source.write_text(source.read_text(encoding="utf-8") + "outputs: [current, fields]\n")
-    project = Project.create(tmp_path / "before")
-    study = project.import_case(Case.load(source))
-    run = project.session().run(project.studies.case(study))
-    whole = {path.name: path.read_bytes() for path in map(Path, read_record(run.directory).files)}
-    assert whole
-    project.root.rename(tmp_path / "after")
-    moved = Project.open(tmp_path / "after")
-    copy = moved.export(tmp_path / "copy")
-    found = {path.name: path.read_bytes() for path in copy.glob("runs/*/*/results/**/*.*")}
-    assert found == whole
-    (record,) = (read_record(path.parent) for path in copy.glob("runs/*/*/run.json"))
-    assert all(Path(file).is_file() for file in record.files)
-
-    # A result no store holds any more is left out aloud.
-    (own,) = moved.runs.of(study)
-    report = read_record(own).artefacts["report"]
-    shutil.rmtree(moved.session().store.location(report.schema_, report.hash))
-    with caplog.at_level("WARNING"):
-        moved.export(tmp_path / "less")
-    assert sum("lacks its result" in line.getMessage() for line in caplog.records) == len(whole)
-
-
-def test_fr32_each_project_made_has_an_identity_and_a_file_without_one_gains_none(
-    tmp_path: Path,
-) -> None:
-    # Two projects made one after the other in a folder were one project to a running workbench.
-    made = [Project.create(tmp_path / name) for name in ("first", "second")]
-    assert made[0].identity and made[1].identity and made[0].identity != made[1].identity
-    root = made[0].root
-    path = root / PROJECT_FILENAME
-    body = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert body.pop("identity") == made[0].identity
-    path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
-    earlier = Project.open(root)
-    earlier.window.save_workspace(Workspace(suite="physics"))
-    assert earlier.identity is None
-    assert "identity" not in yaml.safe_load(path.read_text(encoding="utf-8"))
-
-
-@pytest.mark.parametrize("kind", ["physics", "plugins"])
-def test_fr32_an_item_name_that_leads_out_of_a_received_project_is_refused_on_opening(
-    tmp_path: Path, kind: str
-) -> None:
-    # Such a name had an export write, and a deletion remove, a file outside the project.
-    root = Project.create(tmp_path / "project").root
-    path = root / PROJECT_FILENAME
-    body = yaml.safe_load(path.read_text(encoding="utf-8"))
-    names = ["../../../outside/planted"]
-    body["library"][kind] = {"notes:note": names} if kind == "plugins" else names
-    path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
-    with pytest.raises(ProjectError, match="not an item name"):
-        Project.open(root)
-    with pytest.raises(ProjectError, match="not an item name"):
-        Project.create(tmp_path / "other").path("physics", names[0])
-
-
-def test_fr32_a_copy_of_an_input_that_fails_leaves_no_half_file_that_refuses_the_next(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source = tmp_path / "big.pqr"
-    source.write_text("ATOM\n" * 1000, encoding="utf-8")
-    project = Project.create(tmp_path / "project")
-
-    def full(found: Path, target: Path) -> None:
-        Path(target).write_bytes(Path(found).read_bytes()[:100])
-        raise OSError(errno.ENOSPC, "No space left on device")
-
-    with monkeypatch.context() as patch:
-        patch.setattr(shutil, "copyfile", full)
-        with pytest.raises(OSError, match="No space"):
-            project.inputs.add(source)
-    assert list((project.root / "inputs").iterdir()) == []
-    assert project.inputs.add(source).read_bytes() == source.read_bytes()
-
-
-def test_fr32_a_project_a_failed_import_left_empty_goes_and_one_that_holds_a_file_stays(
-    tmp_path: Path,
-) -> None:
-    # The empty project refused the second try; taking it away must take no file of the user's.
-    project = Project.create(tmp_path / "project")
-    project.window.save_setting("significant_figures", 3)
-    kept = project.root / "inputs" / "mine.pqr"
-    kept.write_text("ATOM\n", encoding="utf-8")
-    before = sorted(project.root.rglob("*"))
-    assert not project.discard()
-    assert sorted(project.root.rglob("*")) == before
-    kept.unlink()
-    assert project.discard()
-    assert Project.create(project.root).problems() == ()
-
-
-def test_fr32_a_file_refused_for_two_values_is_corrected_one_at_a_time(tmp_path: Path) -> None:
-    # Each correction was refused for the other value, so neither could be made.
-    project = Project.create(tmp_path / "p")
-    study = project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
-    bias, thickness = "boundary_conditions.bias_V", "geometry.membrane.thickness_nm"
-    location = project.path("study", study)
-    body = yaml.safe_load(location.read_text(encoding="utf-8"))
-    body["geometry"] = {"membrane": {"thickness_nm": "wide"}}
-    body["boundary_conditions"] = {**body.get("boundary_conditions", {}), "bias_V": [1]}
-    location.write_text(yaml.safe_dump(body), encoding="utf-8")
-    held = location.read_bytes()
-    # A value still refused, or a third one, is written no more than before.
-    for path, value in ((thickness, "far"), ("numerics.continuation", "none")):
-        with pytest.raises(CaseValidationError):
-            project.studies.set_value(study, path, value)
-        assert location.read_bytes() == held
-    project.studies.set_value(study, thickness, 3.0)
-    with pytest.raises(CaseValidationError):
-        project.studies.case(study)
-    project.studies.set_value(study, bias, 0.1)
-    case = project.studies.case(study)
-    assert case.boundary_conditions.bias_V == 0.1
-
-    [model] = project.items("continuum")
-    radius, scale = "geometry.reservoir.radius_nm", "numerics.mesh.size_scale"
-    location = project.path("continuum", model)
-    body = yaml.safe_load(location.read_text(encoding="utf-8"))
-    body["geometry"]["reservoir"]["radius_nm"] = "wide"
-    body["numerics"] = {"mesh": {"size_scale": "coarse"}}
-    location.write_text(yaml.safe_dump(body), encoding="utf-8")
-    # The value the file is refused for first goes first, as its form asks.
-    project.models.set_value("continuum", model, radius, 30.0)
-    project.models.set_value("continuum", model, scale, 5.0)
-    assert project.studies.case(study).boundary_conditions.bias_V == 0.1

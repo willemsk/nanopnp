@@ -31,7 +31,6 @@ from nanopnp.io.project import (
     ITEM_KINDS,
     PLUGINS_FOLDER,
     PROJECT_FILENAME,
-    RETIRED_KEYS,
     SWEEPS_FOLDER,
     ProjectFile,
     is_own_kind,
@@ -571,10 +570,7 @@ class History:
     def _keys(self) -> dict[str, object]:
         document = self.root / PROJECT_FILENAME
         raw = load_yaml(document.read_text(encoding="utf-8")) if document.is_file() else {}
-        if not isinstance(raw, dict):
-            return {}
-        # As read_project drops them, so a step's write never carries a key the file refuses.
-        return {key: value for key, value in raw.items() if key not in RETIRED_KEYS}
+        return dict(raw) if isinstance(raw, dict) else {}
 
     def _check(
         self, step: Step, keys: Mapping[str, object], context: Context | None, *, back: bool
@@ -696,7 +692,7 @@ def _words(item: str) -> str:
         added = plugin_kinds().get(kind)
         noun = added.one if added is not None else kind.partition(":")[2]
     else:
-        noun = kind if kind in ("study", "comparison") else f"{kind} model"
+        noun = kind if kind == "study" else f"{kind} model"
     return f"{noun} {name}"
 
 

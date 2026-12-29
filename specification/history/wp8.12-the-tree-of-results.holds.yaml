@@ -10,7 +10,7 @@ RUL-8.12-9: 'WB-117; ADR-004; VER-112 (j)'
 RUL-8.12-10: 'WB-61; ADR-004; VER-112 (l)'
 RUL-8.12-11: superseded by RUL-8.12-14
 RUL-8.12-12: '§5.3.5; VER-112 (e)'
-RUL-8.12-13: '§5.3.5; VER-112 (b)'
+RUL-8.12-13: '§5.3.5; VER-112 (b); its part on a comparison file replaced by RUL-0.1151-5'
 RUL-8.12-14: 'WB-107; ADR-004; VER-112 (h)'
 RUL-8.12-15: WB-21
 RUL-8.12-16: spent

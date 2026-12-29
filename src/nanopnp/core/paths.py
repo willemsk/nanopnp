@@ -176,8 +176,6 @@ def store_root() -> Path:
 
 CONFIG_VARIABLE = "NANOPNP_CONFIG"
 
-LAST_PROJECT_FILENAME = "last-project"
-
 
 def config_root() -> Path:
     """Return the per-user configuration directory: ``$NANOPNP_CONFIG``, else the platform's."""
@@ -238,16 +236,8 @@ def _recorded() -> list[Path]:
     try:
         text = (config_root() / RECENT_PROJECTS_FILENAME).read_text(encoding="utf-8")
     except OSError:
-        text = ""
-    found = [Path(line) for line in text.splitlines() if line.strip()]
-    if not found:
-        # The single-entry file an earlier release wrote.
-        try:
-            older = (config_root() / LAST_PROJECT_FILENAME).read_text(encoding="utf-8").strip()
-        except OSError:
-            older = ""
-        found = [Path(older)] if older else []
-    return found
+        return []
+    return [Path(line) for line in text.splitlines() if line.strip()]
 
 
 def recent_projects(limit: int = RECENT_PROJECTS_KEPT) -> tuple[Path, ...]:

@@ -11,20 +11,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-import yaml
 from pydantic import ValidationError
 
 from nanopnp.api.project import exports, scripts
-from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body
+from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.api.project.inputs import staging
 from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import MissingFileError, NanopnpError, UnknownNameError
 from nanopnp.io.project import (
-    FOLDERS,
     INPUTS_FOLDER,
-    ComparisonFile,
-    item_reference,
     valid_name,
 )
 from nanopnp.io.results import (
@@ -39,7 +35,6 @@ from nanopnp.io.results import (
     LineGroup,
     MapGroup,
     MapLayers,
-    MapView,
     PlotGroup,
     ResultsFile,
     ResultsFormatError,
@@ -76,14 +71,6 @@ _LOG = logging.getLogger(__name__)
 
 FileStamp = tuple[int, int]
 # A file's time in ns and its size in bytes.
-
-_VIEWS: dict[str, tuple[MapView, bool]] = {
-    "difference": ("difference", False),
-    "maps": ("side_by_side", False),
-    "mirrored": ("mirrored", False),
-    "mesh": ("mirrored", True),
-}
-"""A comparison's view as a map group's view, and whether the mesh is drawn over it."""
 
 SHOWN = "shown"
 """The id of the run entry Analysis shows: a project's defaults follow the project's newest run."""
@@ -152,10 +139,6 @@ class ProjectResults:
     def read(self) -> ResultsFile:
         """Return the results file; an empty one where the project holds none.
 
-        Each comparison file of the project is read into the results first, as a comparison
-        entry and a map group, and removed; one its reader refuses stays where it is, and all
-        stay while the project's folder cannot be written.
-
         Raises
         ------
         ProjectError
@@ -170,14 +153,6 @@ class ProjectResults:
         # What a method reads for its own use: a write is checked against the caller's own read.
         try:
             try:
-                self._move_comparisons()
-            except OSError as error:
-                _LOG.warning(
-                    "The comparisons stay in their files: %s cannot be written (%s).",
-                    error.filename,
-                    error.strerror,
-                )
-            try:
                 self._reserve_shown()
             except OSError as error:
                 _LOG.warning(
@@ -191,58 +166,9 @@ class ProjectResults:
             raise ProjectError(error.message, file=error.file, rule=error.rule) from None
         return ResultsFile() if found is None else found
 
-    def _move_comparisons(self) -> None:
-        folder = self._folder.root / FOLDERS["comparison"]
-        if folder.is_dir() and any(folder.glob("*.yaml")):
-            with self._folder.changing():
-                self._move_waiting(folder)
-
-    def _move_waiting(self, folder: Path) -> None:
-        files = sorted(folder.glob("*.yaml")) if folder.is_dir() else []
-        results = read_results(self._folder.root) or ResultsFile()
-        data: list[DataNode] = list(results.data)
-        groups: list[PlotGroup] = list(results.plot_groups)
-        moved: list[Path] = []
-        for path in files:
-            try:
-                comparison = ComparisonFile.model_validate(_body(path))
-            except (ProjectError, ValidationError, ValueError, OSError, yaml.YAMLError):
-                continue
-            if not valid_name(path.stem):
-                continue
-            try:
-                taken = _taken(data, groups, path.stem, comparison)
-                if taken is not None:
-                    # A comparison the results file refuses stays an item, not a refused file.
-                    _extended(results, [*data, taken[0]], [*groups, taken[1]])
-            except ValidationError:
-                continue
-            if taken is not None:
-                data.append(taken[0])
-                groups.append(taken[1])
-                if path.stem == SHOWN:
-                    _LOG.warning(
-                        "The comparison %s is read in as %s: %s is the run Analysis shows.",
-                        path.stem,
-                        taken[0].id,
-                        SHOWN,
-                    )
-            moved.append(path)
-        if not moved:
-            return
-        if len(data) != len(results.data):
-            # Written before any file goes, and the index before the files: a stop between any two
-            # steps leaves files the next opening indexes and the next read finds held, equal.
-            self._save(results.model_copy(update={"data": data, "plot_groups": groups}))
-        self._forget({path.stem for path in moved})
-        for path in moved:
-            path.unlink()
-        if not any(folder.iterdir()):
-            folder.rmdir()
-
     def _reserve_shown(self) -> None:
-        # An entry shown that is no run, as a comparison read in before shown was reserved, takes
-        # the id a comparison file of that name is read in as, its group and their readers with it.
+        # An entry shown that is no run, which a caller may write, takes another id, its group and
+        # their readers with it.
         if _shown_taken(read_results(self._folder.root)) is None:
             return
         with self.changing():
@@ -250,7 +176,7 @@ class ProjectResults:
             held = _shown_taken(results)
             if results is None or held is None:
                 return
-            free = _free_id(results.data, results.plot_groups, _stem(SHOWN))
+            free = _free_id(results.data, results.plot_groups, f"{SHOWN}-comparison")
             data = [
                 node.model_copy(update={"id": free}) if node is held else node
                 for node in results.data
@@ -264,15 +190,6 @@ class ProjectResults:
                 free,
                 SHOWN,
             )
-
-    def _forget(self, names: set[str]) -> None:
-        references = {item_reference("comparison", name) for name in names}
-        with self._folder.changing() as file:
-            indexed = file.names("comparison")
-            indexed[:] = [name for name in indexed if name not in names]
-            file.open[:] = [reference for reference in file.open if reference not in references]
-            if file.current in references:
-                file.current = None
 
     @contextmanager
     def changing(self) -> Iterator[None]:
@@ -291,9 +208,6 @@ class ProjectResults:
 
     def write(self, results: ResultsFile) -> Path:
         """Write the results file once it reads back as ``results``; return its path.
-
-        A comparison file still waiting is not read in by a write, so ``results`` cannot drop it:
-        the next :meth:`read` takes it in.
 
         Raises
         ------
@@ -1036,40 +950,6 @@ def _extended(results: ResultsFile, data: list[DataNode], groups: list[PlotGroup
             "plot_groups": [group.model_dump() for group in groups],
         }
     )
-
-
-def _taken(
-    data: list[DataNode], groups: list[PlotGroup], stem: str, comparison: ComparisonFile
-) -> tuple[ComparisonNode, MapGroup] | None:
-    # The entry and group a comparison becomes, under the first id free in both lists; None where
-    # an id already holds the two, equal.
-    view, mesh = _VIEWS[comparison.view]
-    held_data = {node.id: node for node in data}
-    held_groups = {group.id: group for group in groups}
-    first = _stem(stem)
-    count = 1
-    while True:
-        name = first if count == 1 else f"{first}-{count}"
-        node = ComparisonNode(id=name, runs=comparison.runs)
-        group = MapGroup(
-            id=name,
-            data=name,
-            quantity=comparison.quantity,
-            view=view,
-            colour_map=comparison.colour_map,
-            range=comparison.range,
-            mesh=mesh,
-        )
-        if held_data.get(name) == node and held_groups.get(name) == group:
-            return None
-        if name not in held_data and name not in held_groups:
-            return node, group
-        count += 1
-
-
-def _stem(stem: str) -> str:
-    # The first id a comparison of this file stem takes: shown is the shown run's.
-    return f"{SHOWN}-comparison" if stem == SHOWN else stem
 
 
 def _shown_taken(results: ResultsFile | None) -> DataNode | None:

@@ -93,7 +93,7 @@ calculated with its own coefficients, a run SHALL keep a copy of each such file,
 as `corrections/<file name>`: the names are distinct, since stage 8 refuses two files of one name. Every reader of a
 finished run (`pipeline/run.py:resolve_recorded`) takes the file from the copy, and from the path the case names only
 where the run holds none, as a run of an earlier version does. The copy stands in the run folder and not in the store,
-so that it outlives a clean-up of the store and goes with a run that is moved, adopted or exported, and no key covers
+so that it outlives a clean-up of the store and goes with a run that is moved or exported, and no key covers
 it. Whether a run is out of date (§5.3.5) SHALL still be read from the user's own file.
 That digest is deliberately not the case document's own hash: `name:` and `outputs:` move the
 document hash and move no field, so a gate keyed on it would refuse a converged state to a run

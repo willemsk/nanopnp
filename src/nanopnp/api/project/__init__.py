@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import logging
-import shlex
 from pathlib import Path
 
 from nanopnp.api.case import Case
@@ -22,7 +20,7 @@ from nanopnp.api.project.models import BUILD_UPTO, ProjectModels, own_outline
 from nanopnp.api.project.plugins import ProjectPluginItems
 from nanopnp.api.project.problems import Problem
 from nanopnp.api.project.results import ProjectResults, ResultsProblem
-from nanopnp.api.project.runs import AdoptedRuns, ProjectRuns, RunState
+from nanopnp.api.project.runs import ProjectRuns, RunState
 from nanopnp.api.project.storage import ProjectStorage
 from nanopnp.api.project.studies import Preflight, ProjectStudies, StudyValue
 from nanopnp.api.project.window import ProjectWindow
@@ -36,11 +34,8 @@ from nanopnp.io.project import (
     read_project,
 )
 
-logger = logging.getLogger(__name__)
-
 __all__ = [
     "BUILD_UPTO",
-    "AdoptedRuns",
     "LibraryModel",
     "Preflight",
     "Problem",
@@ -63,10 +58,6 @@ __all__ = [
 ]
 
 
-_SAID: set[Path] = set()
-# The projects whose stray runs this program has named in its log.
-
-
 class Project:
     """A project folder, open: its items, inputs, runs and the store beside them.
 
@@ -87,7 +78,7 @@ class Project:
         self.library = ProjectLibrary(self._folder, self.inputs, self.models, self.studies)
         """The models the project may use: its own, the user's library's and the shipped ones."""
         self.runs = ProjectRuns(self._folder)
-        """The runs and sweeps the studies recorded, and the comparisons between runs."""
+        """The runs and sweeps the studies recorded."""
         self.results = ProjectResults(self._folder, self.runs)
         """The results file: the data the tree of results shows, its definitions and plots."""
         self.storage = ProjectStorage(self._folder, self.models)
@@ -145,21 +136,7 @@ class Project:
         root = Path(folder).expanduser().resolve()
         project = cls(root, read_file(root))
         project._folder.index()
-        project._say_strays()
         return project
-
-    def _say_strays(self) -> None:
-        if self.root in _SAID:
-            return
-        strays = len(self.runs.strays())
-        if strays:
-            _SAID.add(self.root)
-            logger.warning(
-                "%s Move them with: nanopnp project adopt-runs %s",
-                _problems.said_strays(strays),
-                shlex.quote(str(self.root)),
-                extra={"rule": ("FR-32",)},
-            )
 
     def reload(self) -> None:
         """Read the project file again, after it was written outside this object.
@@ -252,7 +229,7 @@ class Project:
 
     def problems(self) -> tuple[Problem, ...]:
         """Return each missing file, mismatched name, refused item and missing input."""
-        return _problems.problems(self._folder, self.studies, len(self.runs.strays()))
+        return _problems.problems(self._folder, self.studies)
 
     def changes(self, kind: ItemKind, name: str) -> tuple[Change, ...]:
         """Return each value of an item away from its default, and each override of a study.

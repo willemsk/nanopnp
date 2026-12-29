@@ -27,7 +27,7 @@ from nanopnp.gui.workbench.suites import analysis, continuum, meso, molecular, p
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.io.artefact import SWEEP_SCHEMA
-from nanopnp.io.project import COMPARISON_SCHEMA, PROJECT_FILENAME, ItemKind, read_project
+from nanopnp.io.project import PROJECT_FILENAME, ItemKind, read_project
 from nanopnp.io.results import RESULTS_FILENAME, Cut, ResultsFile, write_results
 from nanopnp.io.store import Store
 from nanopnp.post.fields import FIELDS_FILENAME
@@ -217,7 +217,7 @@ PATHS: dict[str, tuple[str, str]] = {
 def test_ver115_c_a_copy_under_way_is_named_only_once_it_has_its_name(
     bench: Bench, under_way: str
 ) -> None:
-    """A long copy of an input or an adopted run stands under a hidden name until it is whole."""
+    """A long copy of an input stands under a hidden name until it is whole."""
     kind = "run" if under_way == "run" else "input"
     if kind == "run":
         copy = bench.root / f"runs/{NAME}/.elsewhere.41.0a1b2c3d.partial"
@@ -362,7 +362,7 @@ def solved(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return fixture_project(tmp_path_factory, SOLVED)
 
 
-def test_ver115_d_a_read_that_writes_the_defaults_a_comparison_and_fields_is_named_by_none(
+def test_ver115_d_a_read_that_writes_the_defaults_and_fields_is_named_by_none(
     solved: Path, tmp_path: Path
 ) -> None:
     root = tmp_path / "solved"
@@ -371,12 +371,6 @@ def test_ver115_d_a_read_that_writes_the_defaults_a_comparison_and_fields_is_nam
     runs = sorted(path.parent for path in root.glob("runs/*/*/run.json"))
     for run in runs:
         (run / FIELDS_FILENAME).unlink(missing_ok=True)
-    pair = [run.relative_to(root).as_posix() for run in (runs[0], runs[-1])]
-    (root / "comparisons").mkdir(exist_ok=True)
-    (root / "comparisons" / "pair.yaml").write_text(
-        yaml.safe_dump({"schema": COMPARISON_SCHEMA, "name": "pair", "runs": pair}),
-        encoding="utf-8",
-    )
     bench = Bench(root, SOLVED)
     follow = bench.opened.follow
     assert follow.catch_up(bench.opened) == ()
@@ -384,7 +378,6 @@ def test_ver115_d_a_read_that_writes_the_defaults_a_comparison_and_fields_is_nam
     with follow.reading(bench.opened):
         analysis.tree(Context(project=bench.opened.project))
     assert (root / RESULTS_FILENAME).is_file()
-    assert not (root / "comparisons" / "pair.yaml").exists()
     results = bench.project.results.read()
     group = next(each.id for each in results.plot_groups if each.data == "shown")
     with follow.reading(bench.opened):

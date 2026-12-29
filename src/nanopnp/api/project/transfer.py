@@ -445,9 +445,6 @@ def _export_plan(folder: ProjectFolder) -> _Plan:
             relative = str(location.relative_to(folder.root))
             if not location.is_file():
                 raise ProjectError(f"{location} is indexed, but the file does not exist.")
-            if kind == "comparison":
-                items[relative] = None
-                continue
             body = _body(location)
             changed = rewrite_inputs(body, _gathering(folder, kind, name, places, inputs))
             items[relative] = body if changed else None

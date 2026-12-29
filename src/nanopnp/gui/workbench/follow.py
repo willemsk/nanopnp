@@ -63,7 +63,6 @@ TOPICS_OF: Mapping[str, tuple[str, ...]] = {
     "continuum": (CONTINUUM, *FILE_TOPICS),
     "physics": (PHYSICS, *FILE_TOPICS),
     "study": (STUDY, *FILE_TOPICS),
-    "comparison": (RESULTS,),
     "plugin": FILE_TOPICS,
     "sweep-file": (STUDY,),
     "input": (*FILE_TOPICS, MOLECULAR),
@@ -129,10 +128,9 @@ def _read(root: Path) -> Stamps:
 
 
 def _read_own(root: Path) -> Stamps:
-    # The files a served read may write and its end takes: the project file, the results file and
-    # the comparisons. A look at every file costs each read some 30 ms on a project of 1,000 runs.
+    # The files a served read may write and its end takes: the project file and the results file.
+    # A look at every file costs each read some 30 ms on a project of 1,000 runs.
     paths = [(_PROJECT, root / PROJECT_FILENAME), (_RESULTS, root / RESULTS_FILENAME)]
-    paths += [("comparison", path) for path in (root / FOLDERS["comparison"]).glob("*.yaml")]
     stamps = ((path, _stamp(kind, path)) for kind, path in paths)
     return {path: stamp for path, stamp in stamps if stamp is not None}
 
@@ -404,9 +402,8 @@ class Follow:
         """Run a served read, then take what it wrote of the open project.
 
         Of what moved between entry and exit, the results file is taken where the server's
-        project alone wrote it, the project file where it reads as the server holds it, and a
-        comparison file's removal where the server's project no longer indexes it. A path another
-        process changed, before the read or during it, stays for the next catch-up.
+        project alone wrote it, and the project file where it reads as the server holds it. A
+        path another process changed, before the read or during it, stays for the next catch-up.
         """
         project = opened.project
         if project is None:
@@ -429,17 +426,9 @@ class Follow:
                             continue
                         kind = (after.get(path) or before[path])[0]
                         if (
-                            (
-                                kind == _RESULTS
-                                and _own_results(project, before.get(path), after.get(path))
-                            )
-                            or (kind == _PROJECT and project.reads_back())
-                            or (
-                                kind == "comparison"
-                                and path not in after
-                                and path.stem not in project.items("comparison")
-                            )
-                        ):
+                            kind == _RESULTS
+                            and _own_results(project, before.get(path), after.get(path))
+                        ) or (kind == _PROJECT and project.reads_back()):
                             _take(held, after, path)
 
     def poll(self, opened: Opened) -> tuple[str, ...]:
