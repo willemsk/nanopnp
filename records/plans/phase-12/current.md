@@ -16,8 +16,8 @@ program draws itself; PlyAB; the class of each run; the tutorials, PyPI and the 
 **What could go wrong.** Correcting the water may move stored numbers, which you approve. A miss against the paper holds
 the release and comes to you. A missed measurement narrows the range called validated and holds nothing.
 
-**Your call.** The merge of the plan, and the word that the PlyAB files are complete. Then the plan of the first package,
-the water at rest.
+**Your call.** The merge of the plan, and which of two files has the voltage of PlyAB's E2 variant the right way round.
+Then the plan of the first package, the water at rest.
 
 ## Position
 
@@ -27,5 +27,5 @@ the water at rest.
 - **Merged:** none.
 - **Next:** `/np-plan phase 12 review`; once the author has merged the plan's pull request, `/np-plan wp 12.01`.
 - **From another stream:** nothing is waited for. Phase 15's trust summary shows a run's class once WP12.06 has merged.
-- **Waiting on the author:** PlyAB's files, before WP12.05; one session on the computer that holds the charge frames,
+- **Waiting on the author:** the sign of E2's voltage and two salts, before WP12.05; one session on the computer that holds the charge frames,
   for WP12.02.

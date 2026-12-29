@@ -28,8 +28,9 @@ around points of which some miss. A miss is reported with its size, takes its co
 release. The model is not tuned to lessen one.
 
 NOTE (a second pore; §8.2.53 BC19; RUL-P12.1-4; from WP12.05): PlyAB is solved in the validated configuration on the
-author's structures and set beside its measured currents, on the same marks, gating nothing. Whether its result makes it
-a checked pore of FR-49 is ruled by the author once it is known what its measurements cover.
+author's structures of its E2 and R variants and set beside their measured currents in NaCl, at 1 M for both and at 0.3 M
+for R, on the same marks, or on 5 % alone where no standard deviation was given, gating nothing. Whether its result makes
+it a checked pore of FR-49, and at which salts, is ruled by the author on that result.
 
 Rationale (VAL-08): a ±150 mV envelope would drop the highest-|V| quarter, where rectification is
 largest and Newton convergence hardest, so VAL-16 compares up to ±200 mV with the paper where no current was measured.
