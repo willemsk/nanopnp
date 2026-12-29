@@ -2451,6 +2451,8 @@ def test_ver125_g_a_swept_variable_reads_in_the_unit_its_sweeps_case_declares(
         )
         # The sweep's first path by name is the axis.
         chart, _ = global_chart((GlobalSweep("S", rows, (), units),), (), "current_A", look=look)
+        # The values swept were typed, so the chart's table adds no zeros to them.
+        assert chart.panels[0].x.exact
         return chart.panels[0].x.label, chart.series[0].x, chart.series[0].label
 
     molar = "mol m\u207b\u00b3"

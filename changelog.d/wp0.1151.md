@@ -23,7 +23,9 @@ two faults of the map fixed. No equation, stored result or computed number chang
     extended header over 4 MB, a compressed file whose name does not end in `.gz`, and a field document's data file whose
     `format` is not what the file holds. Maps are written as before.
   - The workbench keeps the trailing zeros of a number that a build or a run computed or recorded: a current of 48.00 pA stands
-    beside 47.99 pA, where it read 48 pA. A value that you typed is shown as before.
+    beside 47.99 pA, where it read 48 pA. A value that you typed is shown as before in the forms, and
+    a run's own record of one, such as its bias, keeps the zeros too. A plugin's `look.text` and `look.words` keep the zeros
+    too, unless it passes `exact=True`.
   - The glossary's *Switch* is now *Changed setting*, with the same meaning. A plugin that names the term's id writes
     `changed-setting` in place of `switch`.
   - `nanopnp model updates` names each library and each model that it could not read, also under `refused` with `--json`, and

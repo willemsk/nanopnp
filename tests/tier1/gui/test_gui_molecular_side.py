@@ -1148,6 +1148,13 @@ def test_ver116_m_net_charge_against_ph_draws_averaged_net_charge_and_its_marker
     titrated = titrated_groups(table)
     assert 0 < len(titrated) <= len(table.group_type)
     assert drawn["groups"]["x"] == [mean for _, mean, _, _ in titrated]
+    # The table's pH is a round step, written without zeros, and a pKa is computed.
+    text = bench.context().look.text
+    rows = scene["table"]["rows"]
+    assert [row[1]["text"] for row in rows[: len(ph)]] == [text(at, "", exact=True) for at in ph]
+    assert [row[1]["text"] for row in rows if row[0]["text"] == "Groups' pKa"] == [
+        text(mean, "") for _, mean, _, _ in titrated
+    ]
     on_curve = averaged_net_charge(table, [mean for _, mean, _, _ in titrated]).mean(axis=0)
     np.testing.assert_allclose(drawn["groups"]["y"], on_curve, rtol=0, atol=1e-12)
     model = MolecularModel(bench.project, FRAMES)

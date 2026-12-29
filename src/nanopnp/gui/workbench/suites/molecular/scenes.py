@@ -508,10 +508,11 @@ class _MolecularScenes:
                     SERIES[4],
                     marks=True,
                     joined=False,
+                    computed=True,
                 )
             )
         chart = Chart(
-            (Panel(Axis(labels[0], range=PH_RANGE), Axis(labels[1])),),
+            (Panel(Axis(labels[0], range=PH_RANGE, exact=True), Axis(labels[1])),),
             series=tuple(series),
             rules=tuple(rules),
             notes=tuple(notes),

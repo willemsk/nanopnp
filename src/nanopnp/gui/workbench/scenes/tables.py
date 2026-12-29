@@ -44,10 +44,10 @@ def _finite(value: object, where: str) -> None:
 
 
 def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
-    def cell(value: float | None, axis: Axis) -> Cell:
+    def cell(value: float | None, axis: Axis, *, computed: bool = False) -> Cell:
         if value is None or not math.isfinite(value):
             return Cell(value=None, text="")
-        return Cell(value=value, text=look.text(value, "", exact=axis.exact))
+        return Cell(value=value, text=look.text(value, "", exact=axis.exact and not computed))
 
     def kept(each: Series) -> int:
         # A stepped series' last x only closes its last interval: the table has a row per interval.
@@ -61,7 +61,7 @@ def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
         columns = [chart.panels[series[0].panel].x.label, *(each.label for each in series)]
         rows = [
             [
-                cell(x, chart.panels[series[0].panel].x),
+                cell(x, chart.panels[series[0].panel].x, computed=series[0].computed),
                 *(cell(each.y[k], chart.panels[each.panel].y) for each in series),
             ]
             for k, x in enumerate(series[0].x[: kept(series[0])])
@@ -69,7 +69,11 @@ def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
         return columns, rows
     columns = ["Series", "x", "y"]
     rows = [
-        [Cell(value=None, text=each.label), cell(x, panel.x), cell(y, panel.y)]
+        [
+            Cell(value=None, text=each.label),
+            cell(x, panel.x, computed=each.computed),
+            cell(y, panel.y),
+        ]
         for each in series
         for panel in (chart.panels[each.panel],)
         for x, y in zip(each.x[: kept(each)], each.y[: kept(each)], strict=True)
