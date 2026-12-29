@@ -536,7 +536,8 @@ async function viewsP2(browser, spec, errors) {
     return { drew: false, met: false };
   }
   await page.waitForTimeout(500);
-  // The map takes a press within this many pixels of a vertex as one on it (HIT_VERTEX_PX, views/map/view.ts).
+  // The farthest from a vertex, in pixels, that the map takes a press as one on it (VERTEX_MOST_PX and
+  // VERTEX_REACH_PX together, views/map/layout.ts).
   const hit = 8;
   // The square is chosen and its centre read in one evaluation: the marks are drawn anew on each read of
   // them, and a square found first and measured after may be detached by then.

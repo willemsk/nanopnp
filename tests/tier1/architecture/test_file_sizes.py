@@ -23,17 +23,10 @@ OVER = {
     "src/nanopnp_dev/apbs.py": 1454,
     "src/nanopnp_dev/errors.py": 1004,
     "src/nanopnp_dev/modularity.py": 1732,
-    "web/plugins/views/map/furniture.ts": 1381,
-    "web/plugins/views/map/view.ts": 2109,
-    "web/plugins/views/molecule/view.ts": 1213,
-    "web/plugins/views/plot/view.ts": 1146,
-    "web/plugins/views/table/view.ts": 1384,
-    "web/src/frame/Form.tsx": 1264,
-    "web/src/frame/commands.ts": 1114,
 }
 """Each file over the limit with its count of lines. A file may shrink, and its count here follows
-it; none is added, and one that moves is listed at its new path. No file of the installed library
-is over it."""
+it; none is added, and one that moves is listed at its new path. Only development tools, which are
+not installed, are over it."""
 
 
 def line_counts(root: Path) -> dict[str, int]:
@@ -77,8 +70,8 @@ def test_ver134_a_no_source_file_passes_the_limit_or_outgrows_its_count() -> Non
     assert faults == [], "\n".join(faults)
 
 
-def test_ver134_a_no_file_of_the_installed_library_is_listed() -> None:
-    assert [path for path in OVER if path.startswith("src/nanopnp/")] == []
+def test_ver134_a_no_file_but_a_development_tool_is_listed() -> None:
+    assert [path for path in OVER if not path.startswith("src/nanopnp_dev/")] == []
 
 
 def _write(root: Path, path: str, lines: int) -> None:
