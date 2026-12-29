@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The GUI trial's fixture: example 07's 2WCD case twice, `trial` (trial.case.yaml beside this script, about
 # 110,000 triangles) into run/ and `coarse` (the example's own case) into coarse/, on one store in
-# <git common dir>/wp8.01/fixture, which kit.sh and a trial's server read. It writes each run's fields.npz.
+# <git common dir>/wp8.01/fixture, which render_workbench.py and gallery/gallery.py read. It writes each run's
+# fields.npz.
 #
 #   .claude/scripts/gui/fixture.sh [--solve] [--pack] [--publish]
 #

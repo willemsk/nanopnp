@@ -34,13 +34,10 @@ from nanopnp.io.project import PROJECT_FILENAME
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.connection import Connection
 
-__all__ = ["PROMPTS", "Prompt", "main", "shell"]
+__all__ = ["Prompt", "main", "shell"]
 
 Prompt = Literal["auto", "python"]
 """Which prompt a console asks for: IPython's where it imports, or the plain one, never IPython."""
-
-PROMPTS: tuple[str, ...] = ("auto", "python")
-"""Every :data:`Prompt` a console may ask for."""
 
 _READ_BYTES = 65_536
 

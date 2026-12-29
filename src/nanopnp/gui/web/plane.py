@@ -6,9 +6,7 @@ import hashlib
 import itertools
 import math
 import re
-import struct
 import threading
-import zlib
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
@@ -97,7 +95,6 @@ __all__ = [
     "deployed_layer",
     "electrolyte_chart",
     "handle_value",
-    "image_png",
     "ion_text",
     "material_names",
     "mesh_element_at",
@@ -105,12 +102,10 @@ __all__ = [
     "mesh_quality",
     "mesh_stored",
     "mesh_worst",
-    "palette_stops",
     "parse_band",
     "physics_chart",
     "physics_plane",
     "plane",
-    "png",
     "quality_chart",
     "quality_picks",
     "region_handles",
@@ -292,22 +287,6 @@ class Plane:
         }
 
 
-def png(rgba: bytes, width: int, height: int) -> bytes:
-    """Return a PNG of tightly packed RGBA8888 rows, top row first."""
-
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        body = kind + data
-        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
-
-    rows = b"".join(b"\x00" + rgba[y * width * 4 : (y + 1) * width * 4] for y in range(height))
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(rows))
-        + chunk(b"IEND", b"")
-    )
-
-
 @dataclass(frozen=True)
 class Failed:
     """A place where a check failed, marked on the map with the title the workbench gives it."""
@@ -404,11 +383,6 @@ def _extent(
     return low, r1 + pad, z0 - pad, z1 + pad
 
 
-def palette_stops(palette: str) -> list[str]:
-    """Return a colour map's stops as the (r, z) view's colour bar draws them."""
-    return _stops(lookup_table(palette))
-
-
 def _stops(table: np.ndarray) -> list[str]:
     import numpy as np
 
@@ -450,18 +424,6 @@ def _picture(artefact: Artefact, layer: str) -> ImageModel:
             f"The symmetry stage's artefact {artefact.hash[:12]} holds no map."
         )
     return reduced_image(reduced.r_nm, reduced.z_nm, getattr(reduced, layer), quantity=layer)
-
-
-def image_png(model: ContinuumModel, layer: str) -> bytes | None:
-    """Return one picture of the model's built stages as a PNG, or None where it is not built."""
-    if layer not in IMAGES:
-        raise InvalidValueError(f"The layer {layer} is not one of {', '.join(IMAGES)}.")
-    held = model.artefacts()
-    stage = "density" if layer == "density" else "symmetry"
-    if stage not in held:
-        return None
-    picture = _picture(held[stage], layer)
-    return png(picture.rgba(), picture.width, picture.height)
 
 
 def _membrane(

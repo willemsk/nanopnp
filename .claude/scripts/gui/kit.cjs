@@ -1,5 +1,6 @@
 // Measure the trial's marks that are not frame times: K1, K2, K3, K5, K6, K9, K10, K11, C3, P1 and P3
-// of WP8.01's protocols table (D6). It reads the page through window.__nanopnp alone (D7); kit.sh runs it.
+// of WP8.01's protocols table (D6). It reads the page through window.__nanopnp alone (D7).
+// render_workbench.py --kit runs its phase frame.
 //
 //   node .claude/scripts/gui/kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3]
 //        [--route <route>] [--points <points.json>] [--only k1,k3,...] [--shots <dir>] [--json]
@@ -78,7 +79,7 @@ const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : nul
 const phase = flag("--phase");
 const url = phase === "frame" ? null : argv[0];
 const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
-// The page under measure supplies K3's keys: kit.sh passes its trial's keyboard.json.
+// The page under measure supplies K3's keys, in the file that --keys names.
 if (phase === "frame" ? !flag("--states") : !url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase) || (phase === "full" && (!only || only.has("k3")) && !flag("--keys"))) {
   console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3] [--route <route>] [--points <points.json>] [--only k1,...] [--shots <dir>] [--json]");
   console.error("       kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,cut,words,k3,k11,c3,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]");

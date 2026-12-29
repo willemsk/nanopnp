@@ -108,12 +108,10 @@ __all__ = [
     "IMAGE_TITLES",
     "LAYERS",
     "LAYER_QUANTITIES",
-    "MOVED_LISTED",
     "NEAR_LISTED",
     "NO_CONTOUR",
     "NO_DENSITY",
     "OVERLAY_TITLES",
-    "PORE_TOOLS",
     "PROBE_COLUMNS",
     "PROBE_LISTED",
     "TOOLS",
@@ -439,8 +437,6 @@ class MesoModel(ContinuumModel):
 
 TOOLS: tuple[str, ...] = ("density", "outline", "charge")
 """Meso's tools, in their order."""
-PORE_TOOLS: tuple[str, ...] = ("density", "outline")
-"""The tools of stages 2 to 4, which a supplied outline leaves unbuilt."""
 LAYERS: tuple[str, ...] = ("lattice", "deployed", "dielectric")
 """The charge map's layers: the stored lattice, the charge per element of the mesh, and the
 solid fraction per element, which the dielectric blends the permittivities by."""
@@ -458,8 +454,6 @@ IMAGE_TITLES = {
 """Each picture Density and Outline draw, as a form names it."""
 NEAR_LISTED = 5
 """The residues a point of the density names, the nearest first."""
-MOVED_LISTED = 12
-"""The residues each side of an edit a short list names, the most atoms first."""
 OVERLAY_TITLES = {"full": "Charge in 3D", "revolved": "Azimuthal mean"}
 """The overlay's two volumes, as a form names them."""
 MOVED_TITLES = {"out": "Into the water", "in": "Into the protein"}
