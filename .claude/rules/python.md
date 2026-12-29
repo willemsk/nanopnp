@@ -20,6 +20,27 @@ paths:
   - **Moved import edge:** update `modularity-layering.yaml`.
   - **PR note:** name the refactor in the pull request description.
   - **No-code plans:** if a work-package plan specifies no code changes, do not modify code.
+- **File size (VER-134 (a); RUL-0.1151-2).** A `.py` file of `src/` holds at most 1,000 lines, and so
+  does a `.ts` or `.tsx` file of `web/src/` or `web/plugins/`. The list `OVER` in
+  `tests/tier1/architecture/test_file_sizes.py` holds the older files over the limit. Never add a
+  file to it or raise a count, and lower a file's count when the file shrinks.
+- **Splitting a module (WP0.1151's plan, *How each split is made*).** Follow these steps when a
+  module would pass the limit:
+  - Make it a package of the same name, and move the file with `git mv` to its largest part.
+  - Have `__init__.py` export every name that a file outside the package takes from it, private names
+    included. A part imports its sibling parts directly and never the package, and the parts import
+    each other in one direction.
+  - Keep a long class's name, state, and every method that other code calls. Give the rest to parts,
+    each a class that takes the state's holder, holds no state of its own, and is never a mixin.
+  - Use `logging.getLogger(__package__)` in a part, so that the logger keeps its name.
+  - Point each `monkeypatch` at the part that reads the name, because a patch on the package changes
+    nothing and the test then passes without testing. Search `tests/` for a test that reads the
+    module's source as a file, and have it read every part.
+  - Run `uv run .claude/scripts/same_tree.py <ref> --moved <old file> <new folder>`, and name each
+    difference that it lists in the commit body.
+- **Development tools (VER-134 (c)).** A tool that only this repository's tests, scripts, or
+  documentation use goes in `src/nanopnp_dev/`, which is never installed. No module of
+  `src/nanopnp/` imports or names it.
 - **Typing.** Include `from __future__ import annotations` in every module, add type annotations to
   every function signature, and keep `mypy --strict` clean.
 - **In-code prose (§8.4.2; §8.2.11 L4):**

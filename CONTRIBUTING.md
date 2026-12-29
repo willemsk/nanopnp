@@ -100,6 +100,18 @@ uv run mypy src/
 uv run .claude/scripts/decisions.py --check
 ```
 
+These checks stop any new problem, and three more run with the tests or the front-end build:
+
+- **Warnings fail tests.** If a test shows a warning that your change causes, fix the cause. If a
+  library raises it, add an entry to `filterwarnings` in `pyproject.toml` that matches the
+  library's own text, with a comment that names the library.
+- **Unused front-end code fails the build.** `uv run just web` runs Biome for style and Knip, which
+  reports files, exports, and dependencies that nothing uses.
+- **Source files stay under 1,000 lines.** The limit covers `src/` and the TypeScript code in
+  `web/src/` and `web/plugins/`. `tests/tier1/architecture/test_file_sizes.py` lists the few longer
+  files with their current length. They may shrink but not grow, so split a long file rather than
+  adding it to the list.
+
 Never commit a password, token, or private key. To have git check each commit for secrets before it is
 made, and each push for a passing local gate, enable the repository's hooks once in your clone:
 
@@ -247,8 +259,9 @@ numerical methods, and verification. When contributing code:
 Tests live in `tests/tier{1,2,3,4}/` (the directory sets the tier marker automatically), and the
 browser tests in `tests/gui/` (marked `gui`). The workbench's component tests live in `web/tests/`.
 Inside Tiers 1 and 2, put a test in the folder named after the `nanopnp` subpackage it tests, such
-as `tests/tier1/mesh/`, with the guards in `architecture/` and the worked examples in
-`tests/tier2/examples/`; give it a name no other test file has. Tests import shared helpers
+as `tests/tier1/mesh/`, with the guards in `architecture/`, the tests of the development tools in
+`validation/`, and the worked examples in `tests/tier2/examples/`; give it a name no other test file
+has. Tests import shared helpers
 absolutely, as in `from tests.gui.gui_server import until`. Tests must not access the network or
 require a commercial licence.
 
@@ -280,6 +293,9 @@ Pull requests will be rejected if they introduce any of the following:
 
 ## Code style
 
+- Put code that users install in `src/nanopnp/`. Tools that only this repository's tests, scripts, or
+  documentation use go in `src/nanopnp_dev/`, which is never installed. Installed code must not
+  import it.
 - Start every Python module with `from __future__ import annotations`.
 - Add full type annotations to every signature in `src/` (`mypy --strict` must pass).
 - Write NumPy-style docstrings for all public functions, classes, and methods in `src/` (including
