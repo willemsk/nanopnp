@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterator, Mapping
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from nanopnp.gui.web import builds, continuum, meso, molecular, physics
@@ -137,9 +139,10 @@ class Named:
             if isinstance(table, dict | set)
         }
         for module in (builds, continuum, meso, molecular, physics):
-            for name, table in vars(module).items():
-                if isinstance(table, dict) and name.isupper():
-                    tables[f"{module.__name__}.{name}"] = table
+            for part in _with_parts(module):
+                for name, table in vars(part).items():
+                    if isinstance(table, dict) and name.isupper():
+                        tables[f"{part.__name__}.{name}"] = table
         return {
             where
             for where, table in tables.items()
@@ -148,6 +151,12 @@ class Named:
 
     def _shown(self, root: Path) -> Any:  # noqa: ANN401 - the Library's own record of a tab
         return self.sides[LibrarySide]._shown.setdefault((root, TAB), Shown())
+
+
+def _with_parts(module: ModuleType) -> list[ModuleType]:
+    # A package exports only the tables that a file outside takes, and each part holds its own.
+    inside = f"{module.__name__}."
+    return [module, *(part for name, part in list(sys.modules.items()) if name.startswith(inside))]
 
 
 def held_by_parts(side: object) -> set[str]:

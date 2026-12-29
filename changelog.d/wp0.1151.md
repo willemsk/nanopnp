@@ -1,7 +1,7 @@
 WP0.1151: the code base tidied before the next phases (IF-03, FR-32, QR-13, QR-14; VER-134, new; VER-47, VER-93, VER-109,
 VER-112, VER-115 and VER-133 amended; RUL-0.1151-1 to RUL-0.1151-6). Files of earlier versions are refused and no longer
-converted, the repository's own tools leave the installed package, and every long module is split. No equation, stored result or
-number changes. The [plan](../docs/plans/standalone/wp0.1151-tidy-codebase.md) records the work.
+converted, the repository's own tools leave the installed package, and every long module of the library is split. No equation,
+stored result or number changes. The [plan](../docs/plans/standalone/wp0.1151-tidy-codebase.md) records the work.
 
 - **Added**
   - The refusal of a file from an earlier version names the identifier that the file declares, the present one and the lines to
@@ -10,8 +10,8 @@ number changes. The [plan](../docs/plans/standalone/wp0.1151-tidy-codebase.md) r
   - `Staleness.unread`, the refusal of a run that this version cannot read. `Project.runs.stale` lists such a run as out of
     date, and the other runs of its study still compare.
   - Checks that stop a change to this repository: a warning that no filter names fails its test, unused code fails the front
-    end's build, ruff and mypy report more kinds of fault, and a source file holds at most 1,000 lines. `CONTRIBUTING.md`
-    describes them.
+    end's build, ruff and mypy report more kinds of fault, and a source file holds at most 1,000 lines, except the older files
+    that a list names, which may not grow. `CONTRIBUTING.md` describes them.
 - **Changed**
   - The project file's schema is `nanopnp/project/v0.10`, without the key `library.comparisons`. *Migration*: a project made
     with 0.10.0-alpha.1 or earlier is refused. Copy its folder, set the `schema` line and delete the keys that the refusal

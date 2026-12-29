@@ -100,14 +100,14 @@ uv run mypy src/
 uv run .claude/scripts/decisions.py --check
 ```
 
-These checks stop any new problem, and three more run with the tests or the front-end build:
+Three more checks run with the tests or the front-end build:
 
 - **Warnings fail tests.** If a test shows a warning that your change causes, fix the cause. If a
   library raises it, add an entry to `filterwarnings` in `pyproject.toml` that matches the
   library's own text, with a comment that names the library.
 - **Unused front-end code fails the build.** `uv run just web` runs Biome for style and Knip, which
   reports files, exports, and dependencies that nothing uses.
-- **Source files stay under 1,000 lines.** The limit covers `src/` and the TypeScript code in
+- **Source files hold at most 1,000 lines.** The limit covers `src/` and the TypeScript code in
   `web/src/` and `web/plugins/`. `tests/tier1/architecture/test_file_sizes.py` lists the few longer
   files with their current length. They may shrink but not grow, so split a long file rather than
   adding it to the list.
@@ -261,9 +261,8 @@ browser tests in `tests/gui/` (marked `gui`). The workbench's component tests li
 Inside Tiers 1 and 2, put a test in the folder named after the `nanopnp` subpackage it tests, such
 as `tests/tier1/mesh/`, with the guards in `architecture/`, the tests of the development tools in
 `validation/`, and the worked examples in `tests/tier2/examples/`; give it a name no other test file
-has. Tests import shared helpers
-absolutely, as in `from tests.gui.gui_server import until`. Tests must not access the network or
-require a commercial licence.
+has. Tests import shared helpers absolutely, as in `from tests.gui.gui_server import until`. Tests
+must not access the network or require a commercial licence.
 
 ## Physics guidelines
 
