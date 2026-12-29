@@ -455,7 +455,7 @@ Part 1, the checks and what they find:
   > **Outcome — six more names went.** The removals left `analysis.py:FieldMap`, `plane.py:{png, palette_stops}` and
   > `geometry.py:ImageModel.{display, rgba, colour_index}` with no caller, so they went too. `gui/web/analysis.py` is then 943 lines
   > long, within the limit. Item 32 still splits it, as the scope says.
-- [ ] 5. `tests/tier1/architecture/test_file_sizes.py`: VER-134 (a), with its list of each file then over the limit, 34 Python and seven TypeScript files at `2bc7764`, in place of `SPLIT_BOUND` and its test in `test_layering.py` (D3). Done when `tests/tier1/architecture/test_file_sizes.py` and `tests/tier1/architecture/test_layering.py` pass. **Executor:** main
+- [x] 5. `tests/tier1/architecture/test_file_sizes.py`: VER-134 (a), with its list of each file then over the limit, 34 Python and seven TypeScript files at `2bc7764`, in place of `SPLIT_BOUND` and its test in `test_layering.py` (D3). Done when `tests/tier1/architecture/test_file_sizes.py` and `tests/tier1/architecture/test_layering.py` pass. **Executor:** main
 - [ ] 6. `.claude/scripts/same_tree.py --moved`, tried on a copy of one module cut in two by hand, whole and with one number changed, and its line in the script's docstring (D2). Done when the code and review say so. **Executor:** main
 - [ ] 7. Close part 1 (D9); done when it lands and its pull request is open. **Executor:** main
 
@@ -504,7 +504,7 @@ Part 7, Analysis and Study:
 - [ ] 33. `AnalysisSide` cut into its parts, with its own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{analysis_side,notebooks,follow,answers}.py` pass. **Executor:** np-builder, lane A
 - [ ] 34. `gui/web/study/`, with `errors.py`'s entry and the tests' patches (D2, D8). Done when `tests/tier1/gui/test_gui_{study_side,follow,expanded}.py`, `tests/tier1/gui/test_study_runs.py` and `tests/tier1/validation/test_error_base.py` pass. **Executor:** np-builder, lane B
 - [ ] 35. `suites/study/`, with its own tests' calls (D2, D8). Done when `tests/tier1/gui/test_gui_{study_side,follow,history,answers}.py` pass. **Executor:** np-builder, lane B
-- [ ] 36. Join lanes A and B (D10), with the list four files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `tests/gui/suites/test_gui_{analysis,study}.py` pass and it lands. **Executor:** main
+- [ ] 36. Join lanes A and B (D10), with the list three files shorter and the documents as in item 19; done when both lanes' commits are on the branch, `tests/tier1/architecture/test_file_sizes.py` passes, `tests/gui/suites/test_gui_{analysis,study}.py` pass and it lands. **Executor:** main
 - [ ] 37. Close part 7 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 8, the other screens and the records:

@@ -295,24 +295,3 @@ def test_ver61_components_match_a_graph_solved_by_hand() -> None:
         ("c", "a", 1),
         ("a", "b", 2),
     )
-
-
-SPLIT_BOUND = 1266
-"""``MOD-13``'s bound for the modules WP38's split produces: the smallest module the
-finding names (``cli/__init__.py`` at ``fd4308f``), since the finding states none."""
-
-
-@pytest.mark.parametrize(
-    "path",
-    [
-        "io/case.py",
-        "io/case_paths.py",
-        "io/resolved.py",
-        "io/vocabulary.py",
-        "pipeline/case.py",
-        "pipeline/checks.py",
-    ],
-)
-def test_mod13_no_module_of_the_io_split_exceeds_the_bound(path: str) -> None:
-    lines = len((PACKAGE / path).read_text(encoding="utf-8").splitlines())
-    assert lines <= SPLIT_BOUND, f"{path} has {lines} lines"
