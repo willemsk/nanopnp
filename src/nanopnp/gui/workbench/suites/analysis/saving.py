@@ -87,6 +87,7 @@ class _AnalysisSaving:
         }
 
     def notebook(self, context: Context, root: str, group: str) -> object:
+        """Write a plot group's notebook where none is there, and answer its file."""
         project = project_of(context, root)
         results = self._read.results(project, context.look)
         found = _scripted_group(results, group)
@@ -111,6 +112,7 @@ class _AnalysisSaving:
         return {"file": path.relative_to(project.root).as_posix()}
 
     def notebook_address(self, context: Context, root: str, file: str) -> object:
+        """Return where Marimo serves a notebook, or why it does not, without a wait."""
         project = project_of(context, root)
         address, why = self.opened.notebooks.address(project.root, PurePosixPath(file).name)
         return {"address": address, "refused": why}

@@ -80,6 +80,7 @@ class _AnalysisTree:
         self._read = read
 
     def tools(self, context: Context) -> object:
+        """Return Analysis's tools in their order, each with its title and topics."""
         return [
             ToolEntry(id=f"{NAME}:{noun}", title=title, topics=list(MAP_TOPICS)).model_dump(
                 mode="json"
@@ -88,6 +89,7 @@ class _AnalysisTree:
         ]
 
     def tree(self, context: Context) -> object:
+        """Return the tree of results by its branches, writing its defaults where it has none."""
         project = self._read.project(context)
         with refused(project, context.look):
             project.results.defaults()
