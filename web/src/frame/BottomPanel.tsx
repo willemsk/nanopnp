@@ -101,7 +101,7 @@ const stateOf = (entry: Entry): string =>
 const UNIT_SUFFIX = /_(nm|um|m|mv|v|k|s|ns|ps|mol|mm|molar|deg|kcal|kj|e|pct)$/i;
 
 /** A case path's field as a label: its last two names, the unit's suffix dropped (`Reservoir radius`). */
-export function fieldLabel(path: string): string {
+function fieldLabel(path: string): string {
   const names = path.split(".").map((name) => name.replace(UNIT_SUFFIX, "").replace(/_/g, " "));
   const shown = names.slice(-2).join(" ");
   return shown.charAt(0).toUpperCase() + shown.slice(1);

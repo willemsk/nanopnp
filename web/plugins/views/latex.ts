@@ -150,7 +150,7 @@ function escaped(text: string): string {
  * A sentence as LaTeX's text: its mathematics between `$` signs kept, and outside it every special character escaped
  * and every sign beyond ASCII written as its command. A `$` with no second one is a dollar sign.
  */
-export function latexText(sentence: string): string {
+function latexText(sentence: string): string {
   const parts = sentence.split("$");
   const alone = parts.length % 2 === 0 ? parts.pop() : undefined;
   const written = parts.map((part, index) => (index % 2 === 1 ? `$${part}$` : escaped(part)));

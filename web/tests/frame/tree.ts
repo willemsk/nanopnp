@@ -8,7 +8,7 @@ import { all, button, eventually, found, items, pressed } from "./frame";
 
 export const TREE = "[data-region='rail'] [data-project-tree]";
 export const STUDIES = `${TREE} .np-StudyRow`;
-export const MODELS = ["molecular", "continuum", "physics"] as const;
+const MODELS = ["molecular", "continuum", "physics"] as const;
 export const CHARGE_MAP = "meso:charge";
 const OVERVIEW = "study:overview";
 const OPEN_STUDIES = `${TREE} [role='row'][aria-expanded='true']:has(.np-StudyRow)`;
@@ -27,7 +27,7 @@ export const stands = async (page: OpenPage, suite: string, item: string, tool: 
   eventually(() => placeOf(page)).toEqual({ suite, item, tool });
 export const back = (): Promise<void> => userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
 
-export interface Model {
+interface Model {
   name: string;
   item: string;
   fork: boolean;

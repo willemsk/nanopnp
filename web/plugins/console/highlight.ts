@@ -3,7 +3,7 @@
 // source is shown as typed, and a token it does not know is left plain.
 
 /** A token's kind, the class `np-code-<kind>` that colours it. */
-export type CodeKind = "keyword" | "string" | "number" | "comment" | "builtin" | "name";
+type CodeKind = "keyword" | "string" | "number" | "comment" | "builtin" | "name";
 
 const KEYWORDS = new Set([
   "False",
@@ -111,7 +111,7 @@ const TOKEN = new RegExp(
 );
 
 /** `source` split into its pieces in order: each a text and its kind, null where it is plain. */
-export function tokens(source: string): [string, CodeKind | null][] {
+function tokens(source: string): [string, CodeKind | null][] {
   const pieces: [string, CodeKind | null][] = [];
   let at = 0;
   // A `def` or a `class` names what follows it.

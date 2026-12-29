@@ -1,17 +1,26 @@
 # WP0.1151 hand-off
 
-- **Step:** Plan. It is finished, and its fresh-context review is applied: 44 items in eight parts, none started.
-- **Done:** One commit, `docs: plan WP0.1151: Tidy the code base before the next phases, review fixes`. The report is
-  `docs/code_reviews/wp0.1151.md`: thirteen findings, all fixed.
-- **Measured:** `src/nanopnp_dev/` keeps three files over 1,000 lines (1,759, 1,487 and 1,008), and 14 test files are over it.
-  Nine of the 31 modules to split log under their own name.
-- **Decided:** By the session, under the author's instruction of 28 December 2026 to run autonomously (the ruling record's NOTE):
-  the seven TypeScript files are not split in this package, and the user's own library is refused with the lines to edit rather
-  than converted. By the plan: the checks of a source file read `src/nanopnp_dev/` too, and the workbench starts with no project
-  where the last one is refused.
-- **Open:** Nothing blocks. The author may add a part for the seven TypeScript files, which shares no file with parts 2 to 8.
-- **Next:** The main session lands this, ticks the pull request's *Fresh-context review* box, makes pull request 1151 ready and
-  merges it, as the author allowed. Then `/np-carry wp 0.1151` starts an `np-builder` at item 1:
-  1. Read `.claude/skills/np-implement/SKILL.md` and `.claude/workflow/stack.md`, then the plan, with *The checks' settings*.
-  2. Set `filterwarnings` in `pyproject.toml` as that section gives it, and run the test files that item 1 names.
-  3. Check *The refusals* before items 8 and 9, and *The tools under the checks* before item 12.
+- **Step:** Implement, part 1 of 8. Items 1 to 3 are built and ticked. Item 4 is handed back as a `WORKER`.
+- **Done:**
+  - `ee4d2a8` test: a warning that no filter names fails its test (item 1)
+  - `2c5fbf4` chore: 14 more ruff families and four mypy codes (item 2)
+  - `92ffaca` chore: Knip fails the front end's build on unused code (item 3)
+- **Measured:**
+  - Item 1: the whole browser suite passes under the filters (109 tests, 158 s on three workers, run at `ee4d2a8`), as do
+    Tier 2 and all of Tier 1, the `ci` tests included.
+  - Item 2: example 02's walk repeats its recorded numbers to 3.8e-16 relative. Tier 1 less `cli/`, `density/`, `materials/`
+    and `numerics/` passes, and Tier 2.
+  - Item 3: the component tests pass (551, with two expected failures, 367 s), and so does `uv run just docs`.
+- **Decided:** By the session. `tests/conftest.py`'s notice on deselected slow tests has a `filterwarnings` entry of its own, and
+  one test, which starts a detached server, lets that server's warning through. The Outcomes in the plan say the rest.
+- **Open:** Nothing.
+- **Next:** The worker of item 4 has committed, or its reply says why not.
+  1. Read its commit's list of files, not the files, and run the test files of item 4's done-criterion again, with
+     `uv run just web` once before them. Then tick item 4 in a commit of your own. If they fail, revert the commit and hand back
+     a second `WORKER`.
+  2. Take item 5 (`tests/tier1/architecture/test_file_sizes.py`). Count the files then: items 1 to 4 moved the counts that the plan
+     gives at `2bc7764`.
+  3. Take item 6, then item 7. Write the pull request's title and body as `helper.md` says, with `(part 1 of 8)` and the chain
+     of `stack.md`. `changelog.d/` waits for part 8.
+  4. Browser and component tests need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` in this container,
+     because Playwright's own build is absent. `PYTHONTRACEMALLOC=12` names where a leaked file was opened.

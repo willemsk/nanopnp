@@ -4,7 +4,7 @@
 import { Button } from "react-aria-components";
 
 /** A path on one line that keeps its tail: an ellipsis replaces the start where the line is too narrow. */
-export function PathTail({ path }: { path: string }) {
+function PathTail({ path }: { path: string }) {
   return (
     <span className="np-Path np-Muted" title={path}>
       <bdi>{path}</bdi>

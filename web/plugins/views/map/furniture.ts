@@ -162,7 +162,7 @@ const SVG = "http://www.w3.org/2000/svg";
 const UNIT_SPACE = "\u202f";
 
 /** The width under the plot that a map of `width` CSS pixels gives its key and its notes. */
-export const footWidth = (width: number): number => Math.max(0, width - MARGIN.left - MARGIN.right);
+const footWidth = (width: number): number => Math.max(0, width - MARGIN.left - MARGIN.right);
 
 /**
  * Lay out a map of `width` by `height` CSS pixels over a window of `[across, up]` nm, with a column where it has bars,
@@ -224,7 +224,7 @@ export function toPlane(camera: Camera, plot: Box, x: number, y: number): [numbe
 }
 
 /** Ticks over `[low, high]` about every `count`th of it, at 1, 2 or 5 times a power of ten. */
-export function ticks(low: number, high: number, count: number): { values: number[]; digits: number } {
+function ticks(low: number, high: number, count: number): { values: number[]; digits: number } {
   const span = high - low;
   if (!(span > 0) || !(count >= 1)) return { values: [], digits: 0 };
   const raw = span / count;
@@ -237,7 +237,7 @@ export function ticks(low: number, high: number, count: number): { values: numbe
 }
 
 /** A tick's text: its digits, the minus sign U+2212. */
-export function tickText(value: number, digits: number): string {
+function tickText(value: number, digits: number): string {
   const text = (Math.abs(value) < 10 ** -(digits + 3) ? 0 : value).toFixed(digits);
   return text.replace("-", "−");
 }
@@ -255,7 +255,7 @@ function focused(scene: MapScene, values: string, focus: string): Set<number> {
 }
 
 /** A colour table as a CSS gradient towards `towards`. */
-export function gradient(table: Uint8Array, towards: "top" | "right"): string {
+function gradient(table: Uint8Array, towards: "top" | "right"): string {
   const n = table.length / 4;
   const stops: string[] = [];
   for (let k = 0; k < n; k += 1) {

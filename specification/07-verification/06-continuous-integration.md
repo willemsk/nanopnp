@@ -84,7 +84,9 @@ NOTE (the front end's build; ADR-004's packaging NOTE; RUL-P8.3-3; from WP8.03):
 rebuilt workbench's front end, the example plugin and Comment Mode (ADR-004's NOTE on the front end rebuilt) with
 Node, 22.12 or later, from their locks; from WP8.04 it first runs Biome, pinned in `web/`, as `biome ci` over
 `web/`, `examples/plugin/` and `tools/comment-mode/`, which writes nothing
-and fails on a format, lint or import-order finding. `gate.sh run`, CI's Tier 1 leg and its browser legs run it before pytest;
+and fails on a format, lint or import-order finding, and then Knip, pinned beside it, which fails on a file, an
+export, a type or a dependency of `web/` that nothing uses, and on a package that is used and not declared
+(`web/knip.json`; RUL-0.1151-2). `gate.sh run`, CI's Tier 1 leg and its browser legs run it before pytest;
 the component tests, `uv run just web-test`, need Node and a Chromium but no build, and CI's legs of theirs run none;
 the commit hook does not (RUL-p822-1). The built files and the
 tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-108 skip where the

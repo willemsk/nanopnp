@@ -24,7 +24,7 @@ export const OVERVIEW = "study:overview";
 export const CHARGE_MAP = "meso:charge";
 
 /** Whether the project holds an item, `<kind>/<name>`; a node of a suite's tree is not the project's to list. */
-export function holds(item: string): boolean {
+function holds(item: string): boolean {
   const slash = item.indexOf("/");
   const [kind, name] = [item.slice(0, slash), item.slice(slash + 1)];
   return store.get().project?.items[kind]?.some((each) => each.name === name) ?? false;

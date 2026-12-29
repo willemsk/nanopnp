@@ -183,7 +183,7 @@ const TONE_WORDS: Record<Note["tone"], string> = {
 const spoken = (text: string): string => text.replaceAll("$", "").trim();
 
 /** A note as the pane's status says it: "Error: 3 failed checks. The outline crosses itself: …". */
-export function noteWords(note: Note): string {
+function noteWords(note: Note): string {
   const parts = [note.title, note.lines[0]].filter((each): each is string => Boolean(each)).map(spoken);
   const said = parts.map((each) => (/[.:!?…]$/.test(each) ? each : `${each}.`)).join(" ");
   return `${TONE_WORDS[note.tone] ?? TONE_WORDS.info}: ${said}`;
@@ -233,7 +233,7 @@ function useNotesSaid(found: ReturnType<typeof useToolForm>, of: string): void {
  * The form less what the footer holds: its first `primary` action with the first marked `beside` it, and its notes
  * marked `verdict`. An action to stand beside none stays in the form.
  */
-export function footerOf(form: Form | null): { actions: Action[]; verdicts: Note[]; rest: Form | null } {
+function footerOf(form: Form | null): { actions: Action[]; verdicts: Note[]; rest: Form | null } {
   if (form === null) return { actions: [], verdicts: [], rest: null };
   const every = form.sections.flatMap((section) => section.actions ?? []);
   const primary = every.find((action) => action.primary);

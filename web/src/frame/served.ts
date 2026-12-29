@@ -26,7 +26,7 @@ function present(raw: Raw, keep: readonly string[] = []): Raw {
 }
 
 /** A served form made drawable: each value, reset and action sent through the tool's `served.write`. */
-export function servedForm(raw: unknown, tool: Tool, item: string | null, written: () => void): Form {
+function servedForm(raw: unknown, tool: Tool, item: string | null, written: () => void): Form {
   const served = tool.served;
   if (!served) throw new Error(`the tool ${tool.id} is not served`);
   const owner = toolbox.owner(tool.id) ?? tool.id.split(":")[0];
