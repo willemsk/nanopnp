@@ -86,6 +86,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, field_validator
 
 from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.raises import circular
 
 
 def refusal() -> InvalidValueError:
@@ -113,6 +114,10 @@ def helped():
 
 def unannotated():
     raise loose()
+
+
+def looped():
+    raise circular()
 
 
 def unlisted():
@@ -408,6 +413,8 @@ def test_ver88_an_unlisted_raise_and_a_stale_row_are_found(tmp_path: Path) -> No
             "unannotated",
             "raises what loose returns",
         ),
+        # An import that names itself, as a package's of its own part does, ends the search.
+        ("raises.py", _line(RAISES, "    raise circular()"), "looped", "raises circular"),
         ("raises.py", _line(RAISES, '    raise ValueError("x")'), "unlisted", "raises ValueError"),
         ("raises.py", _line(RAISES, '        raise KeyError("y")'), "check_key", "raises KeyError"),
     ]
