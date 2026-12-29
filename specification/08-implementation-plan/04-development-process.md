@@ -49,6 +49,11 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
   set of data, and each index names the version that computed it. Every phase's close SHALL solve about 30 of its
   states again (`uv run just explainer-confirm`) and report what moved; the author decides whether to compute anew, and
   age alone fails no build. (RUL-0.1127-5, RUL-0.1127-11, RUL-0.1127-14; VER-132)
+* One branch, `design-rounds`, is no line of development. It holds the pictures of the design rounds, shares no
+  commit with `main`, and SHALL NOT be merged or rewritten. Only `.claude/scripts/gui/rounds.sh` writes it: a
+  round's pictures are committed to the local branch, and a land pushes them after the session's own branch, laid
+  on origin's commit where another session has pushed since. A session may push this branch besides its own.
+  (RUL-0.1173-2)
 
 #### 8.4.2 The loop
 
@@ -70,7 +75,9 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
 * The gate refuses with its reason on standard error and one JSON object carrying the deny
   top-level and as `hookSpecificOutput`, exit 0; failing to print it exits 2. Once a
   clone sets `core.hooksPath .githooks`, git's `pre-push` (`gate.sh check-push`) also refuses a push
-  whose tree has no `push` stamp, and its `pre-commit` a staged secret. (§7.6; §8.2.25 AA5; §8.2.26 AB1)
+  whose tree has no `push` stamp, and its `pre-commit` a staged secret. The branch `design-rounds` (§8.4.1)
+  needs no stamp where its tree holds only PNG files and its `README.md`, and its commits are still scanned for
+  secrets. (§7.6; §8.2.25 AA5; §8.2.26 AB1; RUL-0.1173-2)
 * The session-start hook fetches `origin/main` into the primary checkout and fast-forwards a clean
   `main` that is behind it. In any other state it writes nothing and prints a warning. A failed fetch
   or a failed `uv sync` is a warning and never fails the session. (§8.2.16 R7;
@@ -328,6 +335,9 @@ and a change to either changes both in one commit.
   reviewed, publishes them for the author's verdicts, collects the verdicts and runs a design round. A
   package that changes a screen uses it. `nanopnp gui --dev` is the local live loop (`CONTRIBUTING.md`).
   (§8.2.17 S21, S22; `.claude/skills/np-gui/`)
+* A round's pictures live on the branch `design-rounds` (§8.4.1), and its texts, marks and measures on `main`.
+  `.claude/scripts/gui/rounds.sh` stores a folder of pictures (`put`), reads one back (`get`) and pushes them
+  (`push`, which `just land` runs). (RUL-0.1173-2)
 * A render goes to the author as a digest of at most 4 feel cards and at most 12 change cards, each asking
   one plain question; the caps are lifted only where the author asks for the full set, and for mockups,
   concept boards and choice panels, each published whole. A card's verdict holds for the shots it stands

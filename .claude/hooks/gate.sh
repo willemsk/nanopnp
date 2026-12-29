@@ -27,7 +27,9 @@
 #   gate.sh check-push
 #                  git's pre-push hook (.githooks/pre-push), for pushes no agent hook sees: reads
 #                  git's ref lines on stdin and refuses, exit 1, a branch whose tree lacks the
-#                  `push` stamp or whose commits hold a secret. Tags and deletions go through.
+#                  `push` stamp or whose commits hold a secret. Tags and deletions go through. The
+#                  branch `design-rounds` needs no stamp where it holds only pictures and its README.md
+#                  (.claude/scripts/gui/rounds.sh), and is scanned like any other.
 #
 # A refusal in hook mode is the reason on stderr and one JSON object on stdout carrying the deny
 # as `hookSpecificOutput` and top-level, with exit 0; exit 2 if it cannot be printed
@@ -98,6 +100,13 @@ has_stamp() {
         awk -v t="$2" -v s="$3" '$1 == t && $2 == s { f = 1 } END { exit !f }' "$1"
 }
 
+# Whether the commit $1 holds pictures and the README.md alone, as the branch `design-rounds` does.
+only_pictures() {
+    local paths
+    paths=$(git ls-tree -r --full-tree --name-only "$1" 2>/dev/null) && [[ -n $paths ]] &&
+        ! grep -qvE '^README\.md$|\.png"?$' <<<"$paths"
+}
+
 if [[ $mode == check-push ]]; then
     root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
     [[ -f $root/pyproject.toml && -d $root/src/nanopnp ]] || exit 0
@@ -107,7 +116,8 @@ if [[ $mode == check-push ]]; then
         [[ -z ${local_sha:-} || $local_sha =~ $zero ]] && continue
         [[ $local_ref == refs/tags/* || $remote_ref == refs/tags/* ]] && continue
         tree=$(git rev-parse -q --verify "$local_sha^{tree}" 2>/dev/null) || tree=""
-        if ! has_stamp "$stamp_path" "$tree" push; then
+        if ! { [[ $remote_ref == refs/heads/design-rounds ]] && only_pictures "$local_sha"; } &&
+            ! has_stamp "$stamp_path" "$tree" push; then
             printf '%s\n' "The push was not made: no passing push gate for ${local_ref}${tree:+ (tree ${tree:0:12})}." \
                 "Run .claude/hooks/gate.sh run, then push. --no-verify skips this." >&2
             exit 1

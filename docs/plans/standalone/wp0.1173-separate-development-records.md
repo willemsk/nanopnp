@@ -1,10 +1,10 @@
 # WP0.1173 — Separate the development records from the source
 
-**Status: planned, not started, 29 December 2026.** Drafted and written by Opus 5.6 at high effort, one helper resumed with the
+**Status: in progress, items 1 and 2 done, 29 December 2026.** Drafted and written by Opus 5.6 at high effort, one helper resumed with the
 author's answers; the model and effort are the author's choice when they launched the package ("Launch as an np-carry
 sub-session Opus Opus High."). Reviewed in a fresh context, and its 15 findings fixed by Fable 5.2 at high effort, the author's
-choice for that follow-up ([`wp0.1173.md`](../../code_reviews/wp0.1173.md)). Next: `/np-carry wp 0.1173` once the author has
-merged the plan.
+choice for that follow-up ([`wp0.1173.md`](../../code_reviews/wp0.1173.md)). The author has merged the plan. Next: item 3,
+once `design-rounds` is on origin.
 
 It inherits the trimmed source archives of pull request 1132 (RUL-p1132-1, RUL-p1132-2). It has no phase plan above it: the
 author's request and rulings set its scope
@@ -188,108 +188,14 @@ git update-ref refs/heads/design-rounds \
 
 The README says what the branch holds, that `rounds.sh` writes it, and that it is never merged or rewritten.
 
-**`rounds.sh` (item 1).** `<folder>` is a folder of the branch, such as `frame/round-5/shots`. The script takes only `*.png`,
-subfolders included, and never deletes a picture. It exits 1 on a refusal and 2 where origin cannot be read. This is the whole
-script, as the trial ran it:
+**`rounds.sh` (item 1)** is `.claude/scripts/gui/rounds.sh`, whose header states its commands. `<folder>` is a folder of the
+branch, such as `frame/round-5/shots`. The script takes only `*.png`, subfolders included, and never deletes a picture. It exits
+1 on a refusal and 2 where origin cannot be read.
 
-```bash
-#!/usr/bin/env bash
-# rounds.sh put <folder> <dir> | get <folder> <dir> | push
-set -uo pipefail
-branch=design-rounds; local=refs/heads/$branch; base=refs/rounds/base
-zero=0000000000000000000000000000000000000000
-index="$(git rev-parse --path-format=absolute --git-dir)/rounds-index.$$"; trap 'rm -f "$index"' EXIT
-die() { echo "rounds: $1" >&2; exit "${2:-1}"; }
-tip() { git rev-parse -q --verify "$1^{commit}" 2>/dev/null; }
-holds() { [[ -n $1 && $(git cat-file -t "$1:$2" 2>/dev/null) == tree ]]; } # <commit> <folder>
-theirs() { # prints origin's tip, fetched; 1 where origin holds no such branch, 2 where it cannot be read
-    git ls-remote --exit-code origin "$local" >/dev/null 2>&1
-    case $? in 0) ;; 2) return 1 ;; *) return 2 ;; esac
-    local depth=(); [[ $(git rev-parse --is-shallow-repository) == true ]] && depth=(--depth=1)
-    for _ in 1 2 3 4 5; do # another helper's fetch can hold the clone's lock for a moment
-        git fetch -q "${depth[@]}" --refmap= origin "$local" 2>/dev/null && git rev-parse FETCH_HEAD && return 0
-        sleep 1
-    done
-    return 2
-}
-sync() { # where nothing here is unpushed, the local branch and base move to origin's tip; 2 where origin cannot be read
-    local old new
-    old=$(tip "$local")
-    [[ -z $old || $old == "$(tip "$base")" ]] || return 0
-    new=$(theirs); case $? in 0) ;; 1) return 0 ;; *) return 2 ;; esac
-    printf 'update %s %s %s\nupdate %s %s\n' "$local" "$new" "${old:-$zero}" "$base" "$new" |
-        git update-ref --stdin 2>/dev/null || true # another helper moved the branch
-}
-commit() { # <parent> <subject> <old>: the index as a commit on <parent>, onto the local branch where that still is <old>
-    git update-ref "$local" "$(git commit-tree "$(GIT_INDEX_FILE=$index git write-tree)" -p "$1" -m "$2")" "$3" 2>/dev/null
-}
-put() {
-    local folder=${1%/} dir=$2 parent picture pictures
-    [[ -d $dir ]] || die "no folder $dir"
-    mapfile -d '' -t pictures < <(cd "$dir" && find . -type f -name '*.png' -print0 | sort -z)
-    ((${#pictures[@]} > 0)) || die "no picture under $dir"
-    sync || echo "rounds: origin could not be read, so the pictures go on the local branch as it is" >&2
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
-        parent=$(tip "$local") || die "no branch $branch here or on origin"
-        GIT_INDEX_FILE=$index git read-tree "$parent"
-        for picture in "${pictures[@]}"; do
-            printf '100644 blob %s\t%s\n' "$(git hash-object -w --no-filters "$dir/$picture")" "$folder/${picture#./}"
-        done | GIT_INDEX_FILE=$index git update-index --index-info
-        if commit "$parent" "docs: the pictures of $folder" "$parent"; then
-            echo "rounds: stored ${#pictures[@]} pictures under $folder"
-            return 0
-        fi
-        sleep "0.$((RANDOM % 9))" # another helper moved the branch: store on its commit
-    done
-    die "the local branch moved ten times while the pictures were stored"
-}
-get() {
-    local folder=${1%/} dir=$2 read=0 ref
-    sync || read=2
-    ref=$(tip "$local")
-    if ! holds "$ref" "$folder"; then
-        # A local branch with rounds not yet pushed lacks what another session pushed since.
-        ref=""
-        if ((read == 0)); then ref=$(theirs) || { (($? == 2)) && read=2; ref=""; }; fi
-        holds "$ref" "$folder" || ref=""
-    fi
-    if [[ -z $ref ]]; then
-        ((read == 0)) || die "origin could not be read, and the local branch holds no $folder" 2
-        die "no pictures of $folder on $branch"
-    fi
-    mkdir -p "$dir" && git archive "$ref:$folder" | tar -x -C "$dir"
-}
-push() {
-    local mine was new wait
-    for wait in 0 2 4; do
-        sleep "$wait"
-        mine=$(tip "$local"); was=$(tip "$base")
-        [[ -n $mine && $mine != "$was" ]] || return 0
-        new=$(theirs); case $? in
-            0) if ! git merge-base --is-ancestor "$new" "$mine" 2>/dev/null; then
-                   GIT_INDEX_FILE=$index git read-tree "$new"
-                   git diff-tree -r -z --name-only --diff-filter=AM "${was:-$(git hash-object -t tree /dev/null)}" "$mine" |
-                       xargs -0 -r git ls-tree -r "$mine" -- | GIT_INDEX_FILE=$index git update-index --index-info
-                   commit "$new" "docs: the pictures of this session's rounds" "$mine" || continue
-                   mine=$(tip "$local")
-               fi ;;
-            1) ;; # origin holds no such branch yet: the first push
-            *) die "origin could not be read" 2 ;;
-        esac
-        if git push -q origin "$mine:$local" 2>/dev/null; then
-            git update-ref "$base" "$mine"
-            echo "rounds: pushed $branch at ${mine:0:8}"
-            return 0
-        fi
-    done
-    die "the push of $branch was refused; its pictures stay on the local branch"
-}
-case ${1:-} in
-    put | get) (($# == 3)) || die "rounds.sh $1 <folder> <dir>" 2; "$@" ;;
-    push) push ;;
-    *) die "rounds.sh put <folder> <dir> | get <folder> <dir> | push" 2 ;;
-esac
-```
+> **Outcome — the script refuses more than the trial's did.** The plan's trial ran an earlier text of it. Its `put` reported
+> success for a folder that Git passes over, such as `/abs`, and stored nothing; `put` now refuses a folder with a leading slash,
+> an empty part, `.` or `..`, and any failure to write the index. `get` and `push` also work from a subdirectory of the checkout,
+> and a refused push prints what origin said.
 
 - **`base`** is origin's tip as this clone last took or pushed it. The worktrees share it, and this script alone moves it, so
   the local branch holds something unpushed exactly where it differs from `base`.
@@ -358,8 +264,8 @@ git grep -nE '\.png' -- records/design ':!*.md' ':!*.json' ':!*.jsonl'
 
 ### Work items
 
-- [ ] 1. `.claude/scripts/gui/rounds.sh`, the local branch `design-rounds` with the 344 pictures and its README, `.claude/scripts/land.sh`, `.claude/hooks/gate.sh`, and the bullet of `.claude/skills/np-carry/SKILL.md`, *A failed land*; §8.4.1 gains the branch beside the release `explainer-data`, §8.4.2's rule on `pre-push` its exception, and §8.4.4's *Screens* the script (D2, D3). Done when the code and review say so, and criterion 4 has been run against a throwaway remote. **Executor:** main
-- [ ] 2. Compaction checkpoint: this lands, which pushes the session's branch and then `design-rounds`. The main session read its skill before item 1 changed it, so the builder's hand-back and note say what follows a land that ends `land: failed at the design rounds' pictures`: the work is pushed, the main session lands once more, and after a second failure it starts no fixer and stops as on a `BLOCKED`, where the author chooses again between a push of their own and a repository (RUL-0.1173-2). Item 3's builder may start while that land runs, so it checks criterion 2 on origin before it commits the move, and hands back `BLOCKED` where it does not hold. **Executor:** main
+- [x] 1. `.claude/scripts/gui/rounds.sh`, the local branch `design-rounds` with the 344 pictures and its README, `.claude/scripts/land.sh`, `.claude/hooks/gate.sh`, and the bullet of `.claude/skills/np-carry/SKILL.md`, *A failed land*; §8.4.1 gains the branch beside the release `explainer-data`, §8.4.2's rule on `pre-push` its exception, and §8.4.4's *Screens* the script (D2, D3). Done when the code and review say so, and criterion 4 has been run against a throwaway remote. **Executor:** main
+- [x] 2. Compaction checkpoint: this lands, which pushes the session's branch and then `design-rounds`. The main session read its skill before item 1 changed it, so the builder's hand-back and note say what follows a land that ends `land: failed at the design rounds' pictures`: the work is pushed, the main session lands once more, and after a second failure it starts no fixer and stops as on a `BLOCKED`, where the author chooses again between a push of their own and a repository (RUL-0.1173-2). Item 3's builder may start while that land runs, so it checks criterion 2 on origin before it commits the move, and hands back `BLOCKED` where it does not hold. **Executor:** main
 - [ ] 3. The move, in one commit: the files, the links, the paths, the edits of the table, `.gitignore`, and the clauses that name a moved path, with §7.6's NOTE on the source archives, §8.4.4 and §8.4.6 (D1, D4, D5, D6). Done when criteria 1, 3 and 5 hold, the searches of step 4 and the rows of *Verification* on the scripts and on the pictures that are shown give what they name, `uv run just docs` passes, and so do `tests/tier1/architecture/test_layering.py`, `tests/tier1/architecture/test_written_architecture.py` and `tests/tier1/validation/test_bibliography.py`. **Executor:** main
 - [ ] 4. `decisions.py:item_problems` refuses a folder without an item, with its test and VER-79's text; `guard.yml`, its message, `CODEOWNERS` and `SECURITY.md`'s *Protected paths* close `records/`, with §7.6's row; `prose-only.sh` passes `records/*`, with its header, §7.6's row and §8.4.2's rule (D5). Done when `tests/tier1/architecture/test_written_architecture.py` passes. **Executor:** main
 - [ ] 5. `/np-gui`: `publish.md` step 9 commits the two JSON files to `records/design/<topic>/round-<n>/` and gives the build's `shots/` folder to `rounds.sh put <topic>/round-<n>/shots`, going on only where `put` succeeds; its step 4 takes `earlier.render` from a folder that `rounds.sh get <topic>/round-<n>/shots <dir>` fills, which holds the pictures at its top level; its last paragraph, `grill.md`, `collect.md` and `render.md` name the new places; `core.md`, *Gate and push*, and `land.md` say that a land pushes `design-rounds` after the session's branch, and what a failure at that step means (D3). Done when the code and review say so. **Executor:** main
