@@ -239,9 +239,10 @@ paths. Only in-memory cases without a backing file (created via `Case.cylinder()
 
 ## Files from earlier versions {#files-from-earlier-versions}
 
-`nanopnp` opens the cases, physics models, and projects of the current format only. It refuses a file
-made with version 0.9.0 or earlier, leaves it unchanged, and names the lines to edit. Make a copy
-first if you still use the file with the earlier version.
+`nanopnp` opens the cases, physics models, and projects of the current format only. It refuses a case
+or physics model made with version 0.9.0 or earlier, and a project made with version 0.10.0-alpha.1
+or earlier. It leaves the file unchanged and names the lines to edit. Make a copy first if you still
+use the file with the earlier version.
 
 | File | Lines to edit |
 |---|---|
@@ -256,8 +257,8 @@ Molecular and continuum model files need no change.
 
 1. Copy the project folder.
 2. If `library.comparisons` in `nanopnp-project.yaml` names any comparison, open the project's
-   results once in the version that saved it, for example in **Analysis**. That version moves the
-   comparisons into `results.yaml`. The current version does not read the `comparisons/` folder.
+   results once in version 0.9.0, for example in **Analysis**. That version moves the comparisons
+   into `results.yaml`. The current version does not read the `comparisons/` folder.
 3. Edit `nanopnp-project.yaml` as the table says, then open the project.
 4. Edit each study and physics model that the project's list of problems names.
 

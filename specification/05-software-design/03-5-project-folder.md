@@ -20,10 +20,10 @@ whose index holds any other name is refused on reading, since such a name could 
 A project file under `nanopnp/project/v0.6` or `nanopnp/project/v0.9` SHALL be refused, naming the file, that identifier
 and the present one, and what to edit: copy the folder, declare the present identifier, and delete each of
 `library.comparisons`, `layout` and a comparison among the open and the current items that the file holds. Where
-`library.comparisons` names any, the refusal first says to open the project's results once in the version that wrote it,
-which reads them into `results.yaml`; this version neither reads nor changes a `comparisons/` folder. No byte of the
-project changes. The user's own library, below, is such a project and is refused in the same words, the project's models
-and the presets still listed. The workbench, started with no project named, passes over a last project that does not read,
+`library.comparisons` names any, the refusal first says to open the project's results once in version 0.9.0, which reads
+both identifiers and moves the comparisons into `results.yaml`; this version neither reads nor changes a `comparisons/`
+folder. No byte of the project changes. The user's own library, below, is such a project and is refused in the same
+words, the project's models and the presets still listed. The workbench, started with no project named, passes over a last project that does not read,
 gives the refusal in the log and starts with none (RUL-0.1151-5; VER-109).
 `renames.yaml`, beside the project file, lists each rename of a model as `{kind, from, to}`, in the order they were
 made: `Project.models.rename` appends to it, an export copies it, and the history does not track it, so an undone
@@ -71,7 +71,9 @@ input file into `inputs/` under a hidden name (`.<file>.<process>.<token>.partia
 give the copy its name. A file that has the name already is hashed before the lock too, and again under it only where
 its size or modification time changed.
 An import that is refused or stopped removes the copies and the files it placed, and no other program's. A copy that a
-killed program left is no input, no export takes it, and the next import clears it once it is 24 h old.
+killed program left under such a name is no input, no export takes it, and the next import clears it once it is 24 h old.
+One that an earlier release left under a name without a token is not looked for, and is exported as any other file of
+`inputs/` (RUL-0.1151-5).
 A case file **imports** into a project (`Project.import_case`, `nanopnp project import`) split by the
 ownership table of §5.3.1's `models:` NOTE into a molecular model, a continuum model, a physics model and a study, and the
 study resolves to the case it was split from, so every stage's key but the first is the original's.
@@ -211,7 +213,7 @@ The queue's writes name their project too, since an entry's number names another
 A write without a mark, as a script's, names its project by the folder alone.
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
-with `--yes` (QR-13).
+with `--yes`, and `list` names a library that is refused beside the models of the others (QR-13; RUL-0.1151-5).
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, with an identity of its own, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, a sweep's CSV of points copied in as one and its sweep file rewritten,

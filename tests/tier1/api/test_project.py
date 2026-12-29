@@ -128,6 +128,8 @@ def test_ver109_an_earlier_project_is_refused_unchanged_and_opens_once_edited_as
     assert ("library.comparisons" in said) == (kind != "v0.6 with a layout")
     assert ("layout" in said) == ("layout" in kind)
     assert ("comparisons/" in said) == ("open and current" in said) == compared
+    # The version that wrote a v0.6 file may not move its comparisons; 0.9.0 does.
+    assert ("once in version 0.9.0" in said) == compared
 
     raw["schema"] = PROJECT_SCHEMA
     path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
@@ -265,6 +267,7 @@ def test_ver133_no_edit_of_an_earlier_file_writes_it_or_a_file_from_it(tmp_path:
             lambda: models.set_value("physics", tube, "physics.terms", None),
             lambda: models.choose_physics(tube, "epnp-ns"),
             lambda: models.fork("physics", tube, "second"),
+            lambda: project.reset("physics", tube, "boundary_conditions.bias_V"),
             lambda: models.send_back("physics", "fork"),
             lambda: studies.set_value(tube, "numerics.nonlinear.max_iter", 120),
         ),

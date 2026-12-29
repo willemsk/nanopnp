@@ -539,7 +539,19 @@ def test_model_commands_change_a_file_only_where_they_say_they_do(
     def files() -> dict[Path, bytes]:
         return {path: path.read_bytes() for path in root.rglob("*.yaml")}
 
-    assert {model["source"] for model in ran("list")["models"]} == {"project", "presets"}
+    listed = ran("list")
+    assert {model["source"] for model in listed["models"]} == {"project", "presets"}
+    assert listed["refused"] == {}
+    # A library of an earlier release hides itself alone, unless it is the one asked for.
+    shelf = tmp_path / "shelf" / "nanopnp-project.yaml"
+    shelf.parent.mkdir()
+    shelf.write_text("schema: nanopnp/project/v0.9\nname: library\n", "utf-8")
+    beside = ran("list")
+    assert beside["models"] == listed["models"] and set(beside["refused"]) == {"user"}
+    assert "nanopnp/project/v0.9" in beside["refused"]["user"]
+    assert main(["model", "list", str(root), "--source", "user"]) == EXIT_CASE
+    assert "nanopnp/project/v0.9" in capsys.readouterr().err
+    shelf.unlink()
     users = ran("users", "physics", physics)
     assert users["used_by"]["studies"] == [study]
     runs = {solved.relative(solved.first), solved.relative(solved.second)}

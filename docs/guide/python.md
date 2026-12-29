@@ -361,10 +361,10 @@ Exporting or moving a project folder updates sweep run paths automatically so sw
 from the project's own runs. A `results.yaml` written by an incompatible schema version is never
 overwritten; reading it raises an error while leaving the rest of the project openable.
 
-`Project.open()` refuses a project made with version 0.9.0 or earlier and names the lines to edit; see
-[Files from earlier versions](case-files.md#files-from-earlier-versions). A data entry that is not a
-`RunNode` cannot keep the ID `shown`, which is reserved for the active run in **Analysis**: reading
-the results renames it to `shown-comparison` and logs the change.
+`Project.open()` refuses a project made with version 0.10.0-alpha.1 or earlier and names the lines
+to edit; see [Files from earlier versions](case-files.md#files-from-earlier-versions). A data entry
+that is not a `RunNode` cannot keep the ID `shown`, which is reserved for the active run in
+**Analysis**: reading the results renames it to `shown-comparison` and logs the change.
 
 ### Reading plot-group data, figures, and scripts {#a-plot-groups-numbers-and-figure}
 

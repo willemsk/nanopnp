@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import decode_floats
+from nanopnp.io.case import SCHEMA, CaseValidationError, EarlierSchemaError
+from nanopnp.io.earlier import solved_earlier
 from nanopnp.io.manifest import CASE_FILENAME, GROUPS, MANIFEST_FILENAME, ManifestHashError, read
 from nanopnp.io.runs import RunRecord, held_record, read_record
 from nanopnp.io.variables import Variable
@@ -269,7 +271,11 @@ class RunData:
 
     def _case(self) -> CaseDocument:
         path = self._held_file(CASE_FILENAME)
-        return loads_case(path.read_text(encoding="utf-8"), source=str(path))
+        try:
+            return loads_case(path.read_text(encoding="utf-8"), source=str(path))
+        except EarlierSchemaError as error:
+            said = solved_earlier(error.declared, SCHEMA)
+            raise CaseValidationError(said, file=str(path)) from None
 
     def variables(self) -> dict[str, Variable]:
         """Return the study's variables at the values and in the units the run recorded.

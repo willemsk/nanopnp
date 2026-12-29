@@ -23,7 +23,7 @@ from nanopnp.core.plugins import PluginKind, plugin_kinds
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS, Change, mapping_changes
 from nanopnp.io.defaults import changes as case_changes
-from nanopnp.io.models import MODEL_KINDS, leaves, owner_of, read_model_file
+from nanopnp.io.models import MODEL_KINDS, leaves, owner_of, read_model_file, refuse_earlier_model
 from nanopnp.io.project import (
     ITEM_KINDS,
     ITEM_SUITES,
@@ -121,7 +121,7 @@ def reset(
     ProjectError
         If no item sets the path, or a fork reads a value that has no default from its source.
     CaseValidationError
-        If the fork is refused with the default.
+        If the fork is refused with the default, or the model is of an earlier release.
     """
     with folder.changing():
         target_kind, target = kind, name
@@ -133,6 +133,8 @@ def reset(
                 target_kind, target = owner, file.path.stem
         location = folder.path(target_kind, target)
         body = _body(location)
+        if target_kind in MODEL_KINDS:
+            refuse_earlier_model(target_kind, body, str(location))
         forked = _linked(body)
         correction = target_kind == "physics" and path in VALIDATED_CORRECTIONS
         if correction and (kind == "study" or not forked):

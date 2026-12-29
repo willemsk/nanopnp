@@ -7,13 +7,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.cli.common import _common, _emit, _refuse
-from nanopnp.core.errors import EXIT_OK, listed, worded
+from nanopnp.core.errors import EXIT_OK, NanopnpError, listed, worded
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Iterable, Sequence
 
     from nanopnp.api.project import Project
-    from nanopnp.api.project.library import LibraryModel
+    from nanopnp.api.project.library import LibraryModel, ModelSource
     from nanopnp.api.project.models import ModelUsers
     from nanopnp.api.project.runs import Staleness
     from nanopnp.cli.common import Subparsers
@@ -22,6 +22,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 # Written out, as `io/models.py` lists them, so that building the parser imports no reader.
 _KINDS = ("molecular", "continuum", "physics")
 _LIBRARIES = ("user", "presets")
+_SOURCES: tuple[ModelSource, ...] = ("project", "user", "presets")
 
 
 def _open(args: argparse.Namespace) -> Project:
@@ -68,10 +69,20 @@ def _model_list(args: argparse.Namespace) -> int:
     if args.unused and args.source in _LIBRARIES:
         _refuse(args, "--unused lists the project's own models. Leave out --source.")
     project = _open(args)
-    found = project.library.models("project" if args.unused else args.source)
+    source: ModelSource | None = "project" if args.unused else args.source
+    found: list[LibraryModel] = []
+    refused: dict[str, Canonicalisable] = {}
+    for each in _SOURCES if source is None else (source,):
+        try:
+            found += project.library.models(each)
+        except NanopnpError as error:
+            if source is not None:
+                raise
+            # A library that nobody named leaves the other models listed.
+            refused[each] = str(error)
     if args.unused:
         unused = set(project.models.unused())
-        found = tuple(model for model in found if (model.kind, model.name) in unused)
+        found = [model for model in found if (model.kind, model.name) in unused]
     models: list[Canonicalisable] = []
     lines: list[str] = []
     for model in found:
@@ -86,7 +97,8 @@ def _model_list(args: argparse.Namespace) -> int:
                 notes.append("an update is offered")
         models.append(entry)
         lines.append(f"{line}: {'; '.join(notes)}")
-    return _print(args, project, {"models": models}, lines or ["no models"])
+    lines += [f"{each:<8} refused: {said}" for each, said in refused.items()]
+    return _print(args, project, {"models": models, "refused": refused}, lines or ["no models"])
 
 
 def _model_users(args: argparse.Namespace) -> int:

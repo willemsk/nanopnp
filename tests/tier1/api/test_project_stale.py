@@ -19,6 +19,7 @@ from nanopnp import Project
 from nanopnp.api.case import Case
 from nanopnp.api.project import runs as project_runs
 from nanopnp.api.project.runs import ProjectRuns, Staleness
+from nanopnp.api.results import RunData
 from nanopnp.api.session import Session
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_OK
@@ -245,7 +246,11 @@ def test_ver133_a_run_solved_from_an_earlier_case_is_refused_and_never_stands_fo
     record = json.loads((run / "run.json").read_text("utf-8"))
     (run / "run.json").write_text(json.dumps({**record, "manifest": before.hash}), "utf-8")
     assert project.runs.standing(TUBE) is None
-    for read in (read_run, open_run, project.results.fields):
+
+    def named(folder: Path) -> object:
+        return RunData.open(folder).names()
+
+    for read in (read_run, open_run, project.results.fields, named, project.runs.rebuild):
         with pytest.raises(CaseValidationError, match="in the version that solved it") as refused:
             read(run)
         assert earlier in str(refused.value) and CASE_SCHEMA in str(refused.value)

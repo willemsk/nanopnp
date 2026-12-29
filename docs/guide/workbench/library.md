@@ -30,7 +30,7 @@ maps studies against models—click any empty cell to assign that model to that 
   (override via *Settings → Runs and storage → Your library's folder* or `$NANOPNP_LIBRARY`). Click
   *Open my library* to edit your library directly as a project. Undoing *Save to my library*
   reverts only the active project, leaving the library copy intact. A library made with version
-  0.9.0 or earlier is left out, and unchanged, until you
+  0.10.0-alpha.1 or earlier is left out, and unchanged, until you
   [bring it up to date](../case-files.md#files-from-earlier-versions).
 
 ## Swapping a study's model
