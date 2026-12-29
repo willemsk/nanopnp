@@ -1,6 +1,6 @@
 # WP0.1151 — Tidy the code base before the next phases
 
-**Status: being built, parts 1 to 4 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
+**Status: being built, parts 1 to 5 of 8 built, 29 December 2026.** Next: the first unticked item of *Work items*, with
 `/np-carry wp 0.1151`. Written by Opus 5.6 at `xhigh`, for speed, the author's choice
 against the recommended Fable: one helper drafted it, and the same helper, resumed with the author's answers, finished it;
 a fresh helper on the same model applied [the review's findings](../../code_reviews/wp0.1151.md). It inherits WP38's split
@@ -420,6 +420,10 @@ A package also exports the names that a string or a module's attribute reaches, 
 names `ProtonationTable` at `charge.protonation` and `read_region` and `write_region` at `geometry.region`, and the figures and
 tests read `data.<name>`, `contour.<name>`, `region.<name>` and `protonation.<name>`, `plot.data.DISPLAY` among them.
 
+A test may also read a split module's source, as a file and not by a name. Each lane, and each join, searches `tests/` for such
+reads (`__file__`, `getsource`, `glob`, `read_text`), and has the test read every part of the package. Read at the old address,
+the test finds an `__init__.py` with nothing to check, and either fails or passes by reading nothing.
+
 The classes, by method. The forms (`_Form`, `_MesoForm`) are a part **form** each, and a suite's other functions its part **words**.
 
 | Class | Parts, over **words** |
@@ -572,8 +576,17 @@ Part 5, the charge, the geometry, the figures and the explainers:
   > `geometry.region` does not export, and now names its part. A script that patches the net charge's tolerance has to patch it in
   > two parts, which the note on a finite difference of an atomic charge now says. The review items under `docs/project/review/`
   > keep the paths they were written with, as in item 19.
-- [ ] 26. The stored walks solved again, handed back as a `RUN`: `uv run pytest --nightly tests/tier2/solve/test_guard_numbers.py tests/tier2/examples` (VER-62, VER-80). A number outside its tolerance is this package's defect: find the moved line, and record no number again (D2). Done when `tests/tier2/solve/test_guard_numbers.py` and `tests/tier2/examples/` pass. **Executor:** main
-- [ ] 27. Close part 5 (D9); done when it lands and its pull request is open. **Executor:** main
+- [x] 26. The stored walks solved again, handed back as a `RUN`: `uv run pytest --nightly tests/tier2/solve/test_guard_numbers.py tests/tier2/examples` (VER-62, VER-80). A number outside its tolerance is this package's defect: find the moved line, and record no number again (D2). Done when `tests/tier2/solve/test_guard_numbers.py` and `tests/tier2/examples/` pass. **Executor:** main
+  > **Outcome — no number moved.** All 61 tests passed on `fc4e56d` in 201 s, with none skipped. The guard numbers and the
+  > examples were each solved on their recorded mesh, and the largest relative drift is 1.8 × 10⁻¹⁵, in example 3's electro-osmotic
+  > flow, against 10⁻⁸ allowed. The command as written had first passed 54 and skipped the seven guard walks, because their numbers
+  > are recorded for `linux-x86_64/X86_V3` alone and the machine offers AVX-512. The run that counts set CI's own cap,
+  > `NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"`.
+- [x] 27. Close part 5 (D9); done when it lands and its pull request is open. **Executor:** main
+  > **Outcome — two tests that read a split module's source.** The part's first push gate failed. VER-25's walk parsed
+  > `__init__.py` alone for four stages, and VER-118's list of criteria left out `geometry/region/`. The lanes' and the join's
+  > choice of tests had missed both. Each now reads every part, and was seen to fail on a defect put into a part. *Implementation
+  > details* gives the search that later splits make.
 
 Part 6, the workbench's layers:
 
