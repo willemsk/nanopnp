@@ -142,7 +142,7 @@ quantity's physical significance. The mesh's content hash decides which question
 is never the assertion itself, except in one pinned reference environment, where a moved mesh is a
 moved code path and fails. CI and the gate cap NumPy's dispatch at `X86_V3` with
 `NPY_DISABLE_CPU_FEATURES`, so that every x86-64 Linux leg is that environment. VER-62 is the
-instance, and `nanopnp.validation.stability` the mechanism a later golden reuses.
+instance, and `nanopnp_dev.stability` the mechanism a later golden reuses.
 
 NOTE (the source archives; RUL-p1132-1, RUL-p1132-2): a release offers two archives of the source, and
 each stays under 15,000,000 bytes. The source distribution holds what builds the wheel and the sources of

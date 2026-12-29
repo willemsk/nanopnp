@@ -247,7 +247,7 @@ the deck's `temp`.
 
 ### APBS in the VAL-06 driver **[verified][^wp29-plan]**, 1 October 2026 {#apbs-in-the-val-06-driver-1-october-2026}
 
-Measured while implementing WP29 (`src/nanopnp/validation/apbs.py`), in this container with 24
+Measured while implementing WP29 (`src/nanopnp_dev/apbs.py`), in this container with 24
 cores, on `apbs-binary` 3.4.1.1 from the `apbs` dependency group.
 
 - **APBS's log reports its own memory**: `Final memory usage: … MB total, X MB high water`. The
@@ -311,5 +311,5 @@ cores, on `apbs-binary` 3.4.1.1 from the `apbs` dependency group.
 [^wp17-plan]: `docs/plans/phase-2/wp17-case-schema-v2.md` and `uv.lock` (PyPI metadata for `pdb2pqr` 3.7.1 and `propka` 3.5.1).
 [^wp27-plan]: `docs/plans/phase-3/wp27-protonation.md`, Design §1 (PDB2PQR 3.7.1 and PROPKA 3.5.1 as a per-frame driver, measured while planning WP27, and `get_common_string_rep` and `get_pqr_string` read from the 3.7.1 source).
 [^rev175]: `docs/project/review/REV-175.md` (pdb2pqr 3.8.0's `CHARMM.DAT` compared byte for byte with 3.7.1's).
-[^run-apbs]: `src/nanopnp/validation/apbs.py`, `run_apbs` (each map unlinked once APBS has read it); the size measured while planning WP29, `docs/plans/phase-3/wp29-val06-apbs.md`.
+[^run-apbs]: `src/nanopnp_dev/apbs.py`, `run_apbs` (each map unlinked once APBS has read it); the size measured while planning WP29, `docs/plans/phase-3/wp29-val06-apbs.md`.
 [^wp29-plan]: `docs/plans/phase-3/wp29-val06-apbs.md`, Design and Outcomes (APBS 3.4.1 driven by maps, measured while planning and implementing WP29).

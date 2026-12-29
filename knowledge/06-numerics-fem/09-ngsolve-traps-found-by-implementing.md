@@ -569,7 +569,7 @@ no number, so it is the wrong thing to assert. The same mesh across dispatch lev
 not bit for bit, because the solve-side NumPy kernels dispatch too. And only the shell walk, whose
 offset surface adds a geometric construction downstream of the contour, moves materially. VER-62
 uses the hash only to choose its tolerance: 10⁻⁸ on a recorded mesh, and ten times the measured
-spread between meshes on an unseen one (`nanopnp.validation.stability`; SPECIFICATION §7.6 NOTE).
+spread between meshes on an unseen one (`nanopnp_dev.stability`; SPECIFICATION §7.6 NOTE).
 
 **`NPY_DISABLE_CPU_FEATURES` ignores a name the platform does not dispatch** **[tested: tests/tier1/numerics/test_ngsolve_traps.py::test_ngsolve_trap_structured_mesh_cpu_features_sampler_and_gate_constants]**. NumPy
 2.4.6 (Python 3.11) and 2.5.2 (Python 3.12) both start silently with ARM names on x86-64, and both
@@ -770,11 +770,11 @@ Phase-1 headline gate. Recorded for whoever owns it next.
 - On the VER-11 benchmark pore, `Delta_transport` and `stabilisation_currents_A` agree to 1.55e-3 of the
   current: both measure the same physics, but the report prints them under distinct names
   (`validation/attribution.py`).
-- `validation/mms.py` imports `sympy` at module scope (about 150 ms) because nothing on the CLI, GUI or
-  sweep-dispatch path imports `nanopnp.validation`: `import nanopnp.cli` stays at 34 ms and
+- `nanopnp_dev/mms.py` imports `sympy` at module scope (about 150 ms) because nothing on the CLI, GUI or
+  sweep-dispatch path imports `nanopnp_dev`: `import nanopnp.cli` stays at 34 ms and
   `import nanopnp.physics.models` at 28 ms with the module present. WP6.12 split that module into
   `physics.interface`, `coupled_model`, `single_field`, `registry` and `dielectric`, none of which imports
-  `nanopnp.validation` or `sympy`. Revisit if stage introspection reaches it.
+  `nanopnp_dev` or `sympy`. Revisit if stage introspection reaches it.
 
 ### 8.6 Measured: locating the gate sample points costs 100× evaluating on them **[tested: tests/tier1/mesh/test_gates.py::test_sampler_locates_its_points_once]** **[verified][^wp45-numerics-strip]** {#86-measured-locating-the-gate-sample-points-costs-100-evaluating-on-them}
 

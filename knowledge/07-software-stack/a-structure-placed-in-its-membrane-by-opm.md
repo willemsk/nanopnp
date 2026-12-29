@@ -28,7 +28,7 @@ bilayer by calculation ([Lomize et al. (2012)][lomize2012]). `nanopnp project fe
   (2022)][lomize2022]) [verified]. The project's frame puts z = 0 there too, so an OPM file needs no shift in z, and
   *Prepare structure* and `nanopnp prepare --keep-height` keep its height.
 - **The height agrees with ClyA's.** The C-alpha atoms of `2wcd.pdb` have their centroid at z = 5.696 nm, against the
-  validated 5.6553 nm of `validation/geometry.py`: 0.04 nm apart, by two independent routes.[^plan] [verified]
+  validated 5.6553 nm of `nanopnp_dev/geometry.py`: 0.04 nm apart, by two independent routes.[^plan] [verified]
 - **What a file holds.** `2wcd.pdb` holds one dodecamer, chains A to L, with no water, and 3,834 atoms of the residue
   `DUM` in two planes at z = ±15.4 Å, the bilayer's two faces. `1uun.pdb` holds an octamer, 380 waters and planes at
   ±20.35 Å. `select_atoms("protein")` leaves out the dummy atoms and the waters.[^plan] [verified]

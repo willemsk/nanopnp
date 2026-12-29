@@ -492,7 +492,11 @@ Part 3, the development tools:
   > those of the tools, which no command raises. `density/grid.py` also takes `ANGSTROM_PER_NM` from `density/map.py`, which
   > imports it, so that `dx_text` and the CCP4 writer share one factor. `modularity.py` is 1,753 lines long, `apbs.py` 1,454 and
   > `errors.py` 1,006.
-- [ ] 13. The new names in §3's NOTE on QR-07, VER-61, VER-64, VER-65, VER-88, VER-89, §7.6, Appendix A, `.claude/skills/np-ship/phase.md`, `docs/javascripts/import-graph.js` and the knowledge notes that the same search finds, a dated record left as it is; `src/nanopnp_dev/**` in the paths of `.claude/rules/physics-numerics.md`, and `write_dx`'s address in `.claude/rules/python.md` (D6). Done when `tests/tier1/architecture/test_written_architecture.py`, `uv run .claude/scripts/links.py` and `uv run just docs` pass. **Executor:** general-purpose on Sonnet at high
+- [x] 13. The new names in §3's NOTE on QR-07, VER-61, VER-64, VER-65, VER-88, VER-89, §7.6, Appendix A, `.claude/skills/np-ship/phase.md`, `docs/javascripts/import-graph.js` and the knowledge notes that the same search finds, a dated record left as it is; `src/nanopnp_dev/**` in the paths of `.claude/rules/physics-numerics.md`, and `write_dx`'s address in `.claude/rules/python.md` (D6). Done when `tests/tier1/architecture/test_written_architecture.py`, `uv run .claude/scripts/links.py` and `uv run just docs` pass. **Executor:** general-purpose on Sonnet at high
+
+  > **Outcome — the `validation/` row of §5.1.** It still listed the manufactured solutions and the benchmarks, which item 12
+  > moved out, so the row and the package's docstring now say what is left. The footnote of the numerics note that quotes a
+  > commit of WP45 keeps the path of its day.
 - [ ] 14. Close part 3 (D9); done when it lands and its pull request is open. **Executor:** main
 
 Part 4, the formats, the pipeline and the project folder:
