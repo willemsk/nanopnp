@@ -24,285 +24,39 @@ import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
 import { script, sheet } from "./assets";
-
-type Vec3 = [number, number, number];
-
-interface CameraSnapshot {
-  position: ArrayLike<number>;
-  target: ArrayLike<number>;
-  up: ArrayLike<number>;
-  [key: string]: unknown;
-}
-
-interface Stream<T> {
-  subscribe(listener: (value: T) => void): { unsubscribe(): void };
-}
-
-/** A point of the canvas, in px from its top left corner. */
-type Point = [number, number];
-
-interface Canvas3D {
-  /**
-   * Commit the scene's changes, at once where `isSynchronous`. Mol* fits a camera reset asked for only here, so a
-   * reset asked for stands until the next commit.
-   */
-  commit(isSynchronous?: boolean): void;
-  camera: { getSnapshot(): CameraSnapshot; setState(snapshot: Partial<CameraSnapshot>, durationMs?: number): void };
-  props: { camera: { mode: "perspective" | "orthographic"; manualReset?: boolean }; sceneRadiusFactor?: number };
-  boundingSphere: { radius: number };
-  /** What stands at a point of the canvas, in px: nothing while a read that `asyncIdentify` began is under way. */
-  identify(target: Point): { id: unknown } | undefined;
-  asyncIdentify(target: Point): { tryGet(): { id: unknown } | "pending" | undefined } | undefined;
-  getLoci(id: unknown): { loci: unknown };
-  didDraw: Stream<unknown>;
-  setProps(props: Record<string, unknown>): void;
-  requestDraw(force?: boolean): void;
-  requestCameraReset(options?: { durationMs?: number }): void;
-  handleResize(): void;
-}
-
-/** A place in a structure, which Mol*'s properties read. */
-type Location = unknown;
-
-interface Structures {
-  StructureProperties: {
-    atom: {
-      auth_comp_id(location: Location): string;
-      x(location: Location): number;
-      y(location: Location): number;
-      z(location: Location): number;
-    };
-    chain: { auth_asym_id(location: Location): string };
-    residue: { auth_seq_id(location: Location): number; pdbx_PDB_ins_code(location: Location): string };
-  };
-  Queries: {
-    generators: {
-      atoms(test: { residueTest: (context: { element: Location }) => boolean }): (query: unknown) => unknown;
-    };
-  };
-  QueryContext: new (structure: unknown) => unknown;
-  StructureSelection: { toLociWithSourceUnits(selection: unknown): unknown };
-  StructureElement: {
-    Loci: { is(loci: unknown): boolean; isEmpty(loci: unknown): boolean; getFirstLocation(loci: unknown): Location };
-  };
-}
-
-interface Viewer {
-  plugin: {
-    canvas3d?: Canvas3D;
-    layout: { events: { updated: { next(): void } } };
-    behaviors: {
-      state: { isBusy: Stream<boolean> };
-      interaction: {
-        click: Stream<{ current: { loci: unknown }; page?: Point }>;
-        hover: Stream<{ current: { loci: unknown } }>;
-      };
-    };
-    helpers: { viewportScreenshot?: { getImageDataUri(): Promise<string> } };
-    managers: {
-      camera: { focusLoci(loci: unknown, options?: { durationMs?: number }): void };
-      structure: {
-        selection: { fromLoci(mode: "set", loci: unknown): void; clear(): void };
-        hierarchy: {
-          current: {
-            structures: {
-              cell: { obj?: { data: unknown } };
-              components: { cell: { obj?: { data: unknown } }; representations: unknown[] }[];
-            }[];
-          };
-        };
-      };
-    };
-  };
-  loadMvsData(data: string, format: "mvsj", options?: Record<string, unknown>): Promise<void>;
-  dispose(): void;
-}
-
-interface Molstar {
-  Viewer: { create(element: HTMLElement, options: Record<string, unknown>): Promise<Viewer> };
-  lib: { structure: Structures };
-}
-
-/**
- * The viewer's panels and its viewport's buttons, all off: the view is the canvas alone, its tools the
- * strip's. Mol*'s buttons showed no focus and no pressed state, and its controls panel is Mol*'s whole
- * interface (WCAG 2.2 2.4.7, 4.1.2).
- */
-const OPTIONS = {
-  layoutIsExpanded: false,
-  layoutShowControls: false,
-  layoutShowRemoteState: false,
-  layoutShowSequence: false,
-  layoutShowLog: false,
-  layoutShowLeftPanel: false,
-  viewportShowExpand: false,
-  viewportShowSelectionMode: false,
-  viewportShowAnimation: false,
-  viewportShowControls: false,
-  viewportShowSettings: false,
-  viewportShowScreenshotControls: false,
-  viewportShowToggleFullscreen: false,
-  viewportShowReset: false,
-  viewportShowTrajectoryControls: false,
-};
-
-/** Software GL draws a cartoon slowly enough that the ambient occlusion, outline and shadow stay off. */
-const OFF = { name: "off", params: {} };
-const POSTPROCESSING = { postprocessing: { occlusion: OFF, outline: OFF, shadow: OFF } };
-
-const TURN_RAD = (10 * Math.PI) / 180;
-const PAN = 0.1;
-const ZOOM = 0.8;
-const MOVE_MS = 0;
-
-/**
- * Mol* fills its element, which stands positioned and sized. A scene is one snapshot, so the control
- * that steps through snapshots has nothing to step; Mol*'s logo link takes a focus no ring shows. Mol*'s
- * label of the residue under the pointer stood over the canvas at 1.6:1, named the file by its blob's
- * address and went only as the pointer moved: the readout names that residue instead (WCAG 2.2 1.4.3,
- * 1.4.13). The canvas covers the holder, so the holder's focus ring is drawn over it.
- */
-const RULES = `
-.np-views-molecule-holder, .np-views-molecule-viewer { position: absolute; inset: 0; }
-.np-views-molecule-holder:focus { outline: none; }
-.np-views-molecule-holder:focus-visible::after {
-  content: ""; position: absolute; inset: 0; z-index: 10; pointer-events: none;
-  outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
-}
-.np-views-molecule-viewer .msp-viewport-controls,
-.np-views-molecule-viewer .msp-state-snapshot-viewport-controls,
-.np-views-molecule-viewer .msp-logo,
-.np-views-molecule-viewer .msp-logo-link,
-.np-views-molecule-viewer .msp-highlight-toast-wrapper { display: none; }
-.np-views-molecule-bar { display: flex; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
-.np-views-molecule-bar-title { font-weight: 600; }
-.np-views-molecule-bar-ramp {
-  flex: 0 1 12em; min-width: 4em; height: 10px; border: 1px solid var(--canvas-plot-ink); border-radius: 2px;
-}
-.np-views-molecule-keys { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
-.np-views-molecule-key { display: inline-flex; align-items: center; gap: 4px; }
-.np-views-molecule-swatch {
-  width: 10px; height: 10px; border: 1px solid var(--canvas-plot-ink); border-radius: 2px;
-}
-/* A scene with no structure says so in place of the canvas. */
-.np-views-molecule-empty {
-  position: absolute; inset: 0; display: grid; place-content: center; place-items: center; padding: var(--pad);
-  color: var(--muted); text-align: center; background: var(--panel);
-}
-.np-views-molecule-empty p { margin: 0; }
-.np-views-molecule-empty[hidden] { display: none; }
-.np-views-molecule-empty[data-drop] {
-  inset: var(--pad); border: 2px dashed var(--line); border-radius: 4px;
-}
-.np-views-molecule-empty[data-over] {
-  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel));
-}
-`;
-
-/** The side of a plane an atom must stand on, beyond this, to count as in front of the cut, in Å. */
-const FRONT_A = 1.0;
-/** The grid of the canvas's points `front` picks at, a side: fine enough to find a cut molecule's sparse atoms. */
-const FRONT_GRID = 17;
+import {
+  add,
+  cameraKey,
+  cameraOf,
+  cross,
+  dot,
+  FRONT_A,
+  FRONT_GRID,
+  MOVE_MS,
+  PAN,
+  scale,
+  sub,
+  swapped,
+  TURN_RAD,
+  turned,
+  unit,
+  vec,
+  ZOOM,
+} from "./camera";
+import { blobOf, contextOf, givesContext, heard, NO_MEMORY, once, RULES } from "./canvas";
+import {
+  type CameraSnapshot,
+  type Canvas3D,
+  type Location,
+  type Molstar,
+  OPTIONS,
+  POSTPROCESSING,
+  type Point,
+  type Vec3,
+  type Viewer,
+} from "./molstar";
 
 let canvasesSeen = 0;
-
-/** A camera in figures to a millionth of an ångström: two views whose cameras say the same stand alike. */
-const cameraKey = (camera: CameraSnapshot): string =>
-  [...Array.from(camera.position), ...Array.from(camera.target), ...Array.from(camera.up)]
-    .map((value) => value.toFixed(6))
-    .join(",");
-
-/** A data address's bytes as a blob, decoded from base64. */
-function blobOf(address: string): Blob {
-  const comma = address.indexOf(",");
-  const type = address.slice("data:".length, comma).split(";")[0] || "image/png";
-  const text = atob(address.slice(comma + 1));
-  const bytes = new Uint8Array(text.length);
-  for (let k = 0; k < text.length; k += 1) bytes[k] = text.charCodeAt(k);
-  return new Blob([bytes], { type });
-}
-
-const vec = (value: ArrayLike<number>): Vec3 => [value[0], value[1], value[2]];
-const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
-const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-const unit = (a: Vec3): Vec3 => scale(a, 1 / (Math.hypot(...a) || 1));
-
-/** `a` turned by `angle` about the unit axis `axis` (Rodrigues). */
-function turned(a: Vec3, axis: Vec3, angle: number): Vec3 {
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  return add(add(scale(a, cos), scale(cross(axis, a), sin)), scale(axis, dot(axis, a) * (1 - cos)));
-}
-
-/** The document with each string the scene's `files` names swapped for its blob's address. */
-function swapped(document: unknown, addresses: Map<string, string>): unknown {
-  if (typeof document === "string") return addresses.get(document) ?? document;
-  if (Array.isArray(document)) return document.map((each) => swapped(each, addresses));
-  if (document && typeof document === "object") {
-    return Object.fromEntries(Object.entries(document).map(([key, value]) => [key, swapped(value, addresses)]));
-  }
-  return document;
-}
-
-/** The document's own camera, its first `camera` node's parameters, or null where it names none. */
-function cameraOf(document: unknown): unknown {
-  if (Array.isArray(document)) {
-    for (const each of document) {
-      const found = cameraOf(each);
-      if (found !== null) return found;
-    }
-    return null;
-  }
-  if (!document || typeof document !== "object") return null;
-  const node = document as { kind?: unknown; params?: unknown; children?: unknown; root?: unknown };
-  if (node.kind === "camera") return node.params ?? null;
-  return cameraOf(node.children ?? node.root ?? null);
-}
-
-const once = <T>(stream: Stream<T>, test: (value: T) => boolean): Promise<void> =>
-  new Promise((done) => {
-    let fired = false;
-    const subscription = stream.subscribe((value) => {
-      if (fired || !test(value)) return;
-      fired = true;
-      done();
-      setTimeout(() => subscription.unsubscribe(), 0);
-    });
-  });
-
-const contextOf = (canvas: HTMLCanvasElement): WebGLRenderingContext | WebGL2RenderingContext | null =>
-  canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-
-const NO_MEMORY = "The browser gave this view no graphics memory. Close another view, then show this one again.";
-
-/** Whether the browser gives a canvas a context now, asked with one that is given back at once. */
-const givesContext = (): boolean => {
-  const given = contextOf(document.createElement("canvas"));
-  given?.getExtension("WEBGL_lose_context")?.loseContext();
-  return given !== null;
-};
-
-/** How long a canvas may take to lose its context or to get it back, in ms. */
-const CONTEXT_MS = 2000;
-
-/** Wait for an event of a canvas, for `CONTEXT_MS` at most. */
-const heard = (canvas: HTMLCanvasElement, event: string): Promise<void> =>
-  new Promise((done) => {
-    const over = (): void => {
-      clearTimeout(timer);
-      canvas.removeEventListener(event, over);
-      done();
-    };
-    const timer = setTimeout(over, CONTEXT_MS);
-    canvas.addEventListener(event, over);
-  });
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
   const { body, top, bottom } = frame(element, "molecule");
