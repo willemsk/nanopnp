@@ -20,7 +20,7 @@ every provenance manifest records (FR-25). The versions were renumbered on 30 Se
 (`SPECIFICATION.md` §8.2.4 D1): Phase 1's tags were `v0.5.0-alpha.1` to `v0.5.0` and
 Phase 2's were `v0.9.0-alpha.1` to `v0.9.0-alpha.9`, names that Phase 8 takes again (§8.2.49 AY2). A
 manifest written before then records the old version, told from a later one by its `created_at`, and this file's sections carry the new names. Each entry names the requirements it discharges. The
-evidence is in the work package's plan under [docs/plans/](records/plans), not here.
+evidence is in the work package's plan under [records/plans/](records/plans), not here.
 
 ## [Unreleased]
 

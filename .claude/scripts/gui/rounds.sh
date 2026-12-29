@@ -4,7 +4,8 @@
 #
 #   rounds.sh put <folder> <dir>   stores every *.png under <dir>, subfolders included, as <folder> on the
 #                                  local branch. It deletes no picture and pushes nothing.
-#   rounds.sh get <folder> <dir>   writes <folder> of the branch into <dir>
+#   rounds.sh get <folder> <dir>   writes <folder> of the branch into <dir>: origin's, unless this clone holds
+#                                  pictures of that folder that are not pushed
 #   rounds.sh push                 pushes what this clone stored. `just land` runs it, and nobody else.
 #
 # <folder> is a folder of the branch, such as frame/round-5/shots. Exit 1 is a refusal, and 2 an origin that
@@ -40,8 +41,12 @@ sync() { # where nothing here is unpushed, the local branch and base move to ori
     printf 'update %s %s %s\nupdate %s %s\n' "$local" "$new" "${old:-$zero}" "$base" "$new" |
         git update-ref --stdin 2>/dev/null || true # another helper moved the branch
 }
-commit() { # <parent> <subject> <old>: the index as a commit on <parent>, onto the local branch where that still is <old>
-    git update-ref "$local" "$(git commit-tree "$(GIT_INDEX_FILE=$index git write-tree)" -p "$1" -m "$2")" "$3" 2>/dev/null
+commit() { # <parent> <subject> <old> [<base>]: the index as a commit on <parent>, onto the local branch, and base
+    # to <base> with it. 1 where the local branch is no longer <old>, which is the one failure worth another try.
+    local tree new
+    tree=$(GIT_INDEX_FILE=$index git write-tree) && new=$(git commit-tree "$tree" -p "$1" -m "$2") ||
+        die "the pictures could not be committed"
+    { echo "update $local $new $3"; [[ -z ${4:-} ]] || echo "update $base $4"; } | git update-ref --stdin 2>/dev/null
 }
 put() {
     local folder=${1%/} dir=$2 parent picture pictures
@@ -53,7 +58,8 @@ put() {
     sync || echo "rounds: origin could not be read, so the pictures go on the local branch as it is" >&2
     for _ in 1 2 3 4 5 6 7 8 9 10; do
         parent=$(tip "$local") || die "no branch $branch here or on origin"
-        GIT_INDEX_FILE=$index git read-tree "$parent"
+        # From an empty index the commit would drop every other picture.
+        GIT_INDEX_FILE=$index git read-tree "$parent" || die "the local branch could not be read"
         for picture in "${pictures[@]}"; do
             printf '100644 blob %s\t%s\n' "$(git hash-object -w --no-filters "$dir/$picture")" "$folder/${picture#./}"
         done | GIT_INDEX_FILE=$index git update-index --index-info || die "the pictures could not be stored under $folder"
@@ -66,19 +72,22 @@ put() {
     die "the local branch moved ten times while the pictures were stored"
 }
 get() {
-    local folder=${1%/} dir=$2 read=0 ref
+    local folder=${1%/} dir=$2 read=0 ref new
     sync || read=2
     ref=$(tip "$local")
-    if ! holds "$ref" "$folder"; then
-        # A local branch with rounds not yet pushed lacks what another session pushed since.
-        ref=""
-        if ((read == 0)); then ref=$(theirs) || { (($? == 2)) && read=2; ref=""; }; fi
-        holds "$ref" "$folder" || ref=""
+    if ((read == 0)) && [[ $ref != "$(tip "$base")" ]]; then
+        # Pictures not yet pushed keep the local branch from origin's tip, which another session may have moved.
+        new=$(theirs) || { (($? == 2)) && read=2; new=""; }
+        if holds "$new" "$folder" && { ! holds "$ref" "$folder" ||
+            [[ $(git rev-parse "$ref:$folder") == "$(git rev-parse -q --verify "$base:$folder")" ]]; }; then
+            ref=$new
+        fi
     fi
-    if [[ -z $ref ]]; then
+    if ! holds "$ref" "$folder"; then
         ((read == 0)) || die "origin could not be read, and the local branch holds no $folder" 2
         die "no pictures of $folder on $branch"
     fi
+    ((read == 0)) || echo "rounds: origin could not be read, so $folder is as this clone last had it" >&2
     mkdir -p "$dir" && git -C "$top" archive "$ref:$folder" | tar -x -C "$dir"
 }
 push() {
@@ -89,13 +98,16 @@ push() {
         mine=$(tip "$local"); was=$(tip "$base")
         [[ -n $mine && $mine != "$was" ]] || return 0
         new=$(theirs); case $? in
+            # base moves to <new> either way: else a later try would take what <new> added for this clone's own.
             0) if ! git merge-base --is-ancestor "$new" "$mine" 2>/dev/null; then
-                   GIT_INDEX_FILE=$index git read-tree "$new"
+                   GIT_INDEX_FILE=$index git read-tree "$new" || die "origin's commit could not be read"
                    git diff-tree -r -z --name-only --diff-filter=AM "${was:-$(git hash-object -t tree /dev/null)}" "$mine" |
                        xargs -0 -r git ls-tree -r "$mine" -- | GIT_INDEX_FILE=$index git update-index --index-info ||
                        die "the pictures could not be laid on origin's commit; they stay on the local branch"
-                   commit "$new" "docs: the pictures of this session's rounds" "$mine" || continue
+                   commit "$new" "docs: the pictures of this session's rounds" "$mine" "$new" || continue
                    mine=$(tip "$local")
+               else
+                   git update-ref "$base" "$new"
                fi ;;
             1) ;; # origin holds no such branch yet: the first push
             *) die "origin could not be read" 2 ;;
@@ -106,7 +118,8 @@ push() {
             return 0
         fi
     done
-    [[ -z $said ]] || echo "$said" >&2
+    [[ -n $said ]] || die "the local branch moved three times while its pictures were pushed; they stay on it"
+    echo "$said" >&2
     die "the push of $branch was refused; its pictures stay on the local branch"
 }
 case ${1:-} in

@@ -26,7 +26,8 @@ for v in ("a", "b"):
     (HERE / "mockups" / v).mkdir()
     for f in REPO.joinpath("mockups", v).glob("*.html"):
         shutil.copy(f, HERE / "mockups" / v / f.name)
-shutil.copy(REPO / "mockups" / "mockups.css", HERE / "mockups" / "mockups.css")
+css = (REPO / "mockups" / "mockups.css").read_text().replace("../../../docs/design/tokens.css", "../tokens.css")
+(HERE / "mockups" / "mockups.css").write_text(css)  # the gallery holds its own copy of the tokens
 shutil.copy(REPO.parents[1] / "docs" / "design" / "tokens.css", HERE / "tokens.css")
 
 out = []
