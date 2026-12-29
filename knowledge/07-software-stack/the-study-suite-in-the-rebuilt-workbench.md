@@ -26,7 +26,7 @@ generated:
 
 Study is the fifth suite in the rebuilt workbench, served as Meso is
 ([The Meso suite in the rebuilt workbench](the-meso-suite-in-the-rebuilt-workbench.md)): its four tools' forms are
-plain data from `suites/study.py`, which calls the logic today's Study pane calls, `gui/web/study.py`; the server
+plain data from `suites/study/`, which calls the logic today's Study pane calls, `gui/web/study/`; the server
 keeps the whole case shown, the run picked and the adders' typed boxes by project and study.[^plan] [verified]
 
 ### A run followed, and each run listed once

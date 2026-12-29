@@ -170,8 +170,10 @@ def _on_self(node: ast.expr) -> str | None:
     return None
 
 
-def part_attributes(trees: list[ast.Module], old: ast.Module) -> tuple[set[str], set[str]]:
-    """Return the classes that a split adds, and the attributes by which ``self`` reaches them.
+def part_attributes(
+    trees: list[ast.Module], old: ast.Module
+) -> tuple[set[str], set[str], set[str]]:
+    """Return the classes a split adds, those with the cut-up ones, and how ``self`` reaches them.
 
     An attribute that the old module already used is none, so that no change of it is passed over.
     """
@@ -194,14 +196,28 @@ def part_attributes(trees: list[ast.Module], old: ast.Module) -> tuple[set[str],
                 if made or (isinstance(value, ast.Name) and value.id in typed):
                     found |= {_on_self(target) or "" for target in node.targets}
     used = {named for n in ast.walk(old) if isinstance(n, ast.expr) and (named := _on_self(n))}
-    return parts, found - used - {""}
+    return parts, known, found - used - {""}
 
 
 class _AsOne(ast.NodeTransformer):
-    """Read a part's code as the old module's: ``self.<part>.x`` and ``<Part>.x`` as ``self.x``."""
+    """Read a part's code as the old module's: ``self.<part>.x`` and ``<Part>.x`` as ``self.x``.
 
-    def __init__(self, parts: set[str], attributes: set[str], places: dict[str, str]) -> None:
-        self.parts, self.attributes, self.places = parts, attributes, places
+    A class that is neither a part nor cut up (not in ``known``) reaches no part by ``self``, so its
+    ``self.<name>.x`` stays as written and shows as a difference.
+    """
+
+    def __init__(
+        self, parts: set[str], known: set[str], attributes: set[str], places: dict[str, str]
+    ) -> None:
+        self.parts, self.known, self.places = parts, known, places
+        self.attributes = attributes
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> ast.AST:
+        outside = self.attributes
+        self.attributes = outside if node.name in self.known else set()
+        self.generic_visit(node)
+        self.attributes = outside
+        return node
 
     def visit_Attribute(self, node: ast.Attribute) -> ast.AST:
         self.generic_visit(node)
@@ -360,10 +376,10 @@ def moved(root: Path, ref: str, old_file: str, folder: str) -> tuple[Counter[str
     }
     package = ".".join(Path(folder).parts).removeprefix("src.")
     faults = rebound(old, trees, package)
-    added, attributes = part_attributes(list(trees.values()), old)
+    added, known, attributes = part_attributes(list(trees.values()), old)
     this, above = "<the module>", "<the package above>"
     before = held(
-        _AsOne(set(), set(), {"__name__": this, "__package__": above}).visit(old), old_file
+        _AsOne(set(), set(), set(), {"__name__": this, "__package__": above}).visit(old), old_file
     )
     after: list[Held] = []
     for file, tree in trees.items():
@@ -372,7 +388,7 @@ def moved(root: Path, ref: str, old_file: str, folder: str) -> tuple[Counter[str
             places["__name__"] = "<the part>"
         # A folder is one level deeper, so a path taken from the file's place moves.
         places["__file__"] = "<a file one level deeper>"
-        after += held(_AsOne(added, attributes, places).visit(tree), file)
+        after += held(_AsOne(added, known, attributes, places).visit(tree), file)
     count, report = compare_moved(before, after, added)
     count["imported from elsewhere"] = len(faults)
     return count, "\n".join([report, *faults]).strip()
