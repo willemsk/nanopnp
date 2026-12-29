@@ -589,7 +589,7 @@ on 6.2.2606, and a quad's fourth vertex on either.
 
 ### 8.1.7 Two threads restoring solves at once crash the process **[tested: tests/tier1/gui/test_gui_analysis_side.py::test_ver112_f_two_views_read_at_once_write_an_unwritten_runs_fields_without_a_crash]**[^wp812-threads] {#817-two-threads-restoring-solves-at-once-crash-the-process}
 
-`pipeline/run.py:write_fields` restores a run's solve and interpolates its fields with `GridFunction.Set`, which runs
+`pipeline/run/walk.py:write_fields` restores a run's solve and interpolates its fields with `GridFunction.Set`, which runs
 inside NGSolve's task manager. Two Python threads doing this at once end the process with a segmentation fault in
 `ngcomp::SetValues`, with no Python traceback: the workbench's server, which serves each read on a thread of its own,
 dies when two views of one run read at once before the run's fields file is written. One thread alone, any thread,

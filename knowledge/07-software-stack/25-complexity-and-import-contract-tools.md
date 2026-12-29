@@ -72,8 +72,8 @@ more) and on the module `cli/__init__.py` (rank C). With `--max-absolute C` alon
 radon and ruff's McCabe count differently. radon adds one for each boolean operator and each
 comprehension condition, and scores a nested function apart from its parent. So:
 
-- 7 of the 20 already carry `# noqa: C901`: `structure/read.py` `select` (38), `pipeline/run.py`
-  `selected_stages` (37), `solve/continuation.py` `default_ladder` (29), `pipeline/checks.py`
+- 7 of the 20 already carry `# noqa: C901`: `structure/read.py` `select` (38), `pipeline/run/walk.py`
+  `selected_stages` (37), `solve/continuation.py` `default_ladder` (29), `pipeline/checks/blocks.py`
   `require_runnable` (27), `cli/running.py` `_inspect` and `_plot` (27 each), `numerics/newton.py`
   `damped_newton` (25).
 - 13 pass ruff at 15, among them `charge/protonation.py` `_assemble` (radon 39, McCabe 12) and

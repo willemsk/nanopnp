@@ -11,7 +11,7 @@ sources:
   resource: SPECIFICATION.md
   title: The normative specification
 - id: code
-  resource: src/nanopnp/pipeline/run.py
+  resource: src/nanopnp/pipeline/run/walk.py
   title: The pipeline walk (selected_stages)
 generated:
   by: claude-code/0.5.0-alpha.13
@@ -151,4 +151,4 @@ generated:
 * **test tiers 1-4**. The four-tier verification and validation hierarchy. Tier 1 executes unit and property tests in seconds on every push. Tier 2 executes analytic benchmarks in minutes on every push and nightly. Tier 3 executes cross-implementation comparisons against reference COMSOL simulations. Tier 4 executes experimental reproduction benchmarks to gate releases.
 
 [^spec]: SPECIFICATION.md: NUM-05, NUM-16, NUM-17, NUM-18, NUM-26, PHY-05, PHY-11, VER-17 and its NOTE, VER-44, IF-02.
-[^code]: `selected_stages()` in `src/nanopnp/pipeline/run.py`.
+[^code]: `selected_stages()` in `src/nanopnp/pipeline/run/walk.py`.
