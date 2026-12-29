@@ -1,25 +1,23 @@
 # WP0.1151 hand-off
 
-- **Step:** Implement, finished. All 45 items are ticked, and part 8 of 8 is built for the branch
-  `claude/serene-volta-6tp9jg-part8` on the base `claude/serene-volta-6tp9jg-part7`. The parts below are #1153, #1154, #1156,
-  #1157, #1158, #1159 and #1160, each reviewed.
-- **Done:** The lanes' four commits (items 38 to 41), two commits that delete unused code, the join (item 42), the four review
-  items (item 43) and the records (item 44).
-- **Measured:** In the pull request's body, under *Measured* and *Verification*.
+- **Step:** Implement, part 9 of 10, before its two lanes. The branch is `claude/serene-volta-6tp9jg-part9`, on the base
+  `claude/serene-volta-6tp9jg-part8` (#1161, in review). Its pull request is not open: item 52 opens it.
+- **Done:** The amendment of the plan with the author's rulings, `docs: plan parts 9 and 10 of WP0.1151, and record the
+  author's rulings`, and item 46, `chore: compare a split TypeScript module with its original`.
+- **Measured:** `same_tree.mjs` finds the 491 declarations and statements of the seven files the same as themselves, and named
+  each of nine deliberate changes. No test of `web/tests/` or `tests/gui/` ran, since no file of `web/` has changed. The strict
+  documentation build passed on the first commit, and the `records` tests on the second.
 - **Decided:** By the session, none of it a ruling of the author's:
-  - `frame.py:_refused` is deleted, as D1 has dead code go, and with it three more names that a wider search found:
-    `gui/web/builds.py:covering`, `charge/deposit.py:NM_TO_M` and `nanopnp_dev/paper.py:RELATIVE`.
-  - What is left of REV-267 is REV-0.1151-7, with the package for the screen items (RUL-p1150-18) as its owner.
-  - The steps by which a module is split, and what goes in `src/nanopnp_dev/`, are rules in `.claude/rules/python.md`.
-- **Open:** Nothing blocks. REV-0.1151-1 to REV-0.1151-7 are open review items. The author may still ask for the seven
-  TypeScript files to be split.
-- **Next:** The main session lands this and opens part 8's pull request from `np-pr-title`, `np-pr.md` and `np-pr-base`, links it
-  to the stack, and ticks its gate's box. Then `/np-ship wp 0.1151` reviews the top part:
-  1. The review compares each moved definition with its original. `same_tree.py 6129acb --moved` names only the differences that
-     the pull request lists. Parts 6 and 7 were also checked by recording `web/tests/answers/` from both trees and comparing the
-     values, which `test_gui_answers.py` does not do.
-  2. The ship puts the measured cost beside the estimate in the plan's *In brief* and summary, with
-     `uv run .claude/scripts/usage.py --summary`.
-  3. The deletions came after the full run of `tests/tier1/gui/` and `tests/tier1/architecture/`, and only the tests of the files
-     that they touch ran again. The land's push gate runs the rest.
-  4. REV-0.1151-6: `test_worker_ended.py` can fail on a busy machine. Rerun it alone before looking for a cause in the change.
+  - Part 9 comes before part 10. A split TypeScript file keeps its path, and its importers name the parts (D11).
+  - gemmi 0.7.5 misreads big-endian maps of modes 0, 1, 6 and 12 without an error, so item 53 reads their values with NumPy.
+  - By the measured lanes of parts 7 and 8, part 9's lanes save about 10 minutes and not the 90 of the plan's estimate, less
+    than RUL-p722-2 asks for. The main session set them, and D10 says so.
+- **Open:** Nothing blocks.
+- **Next:** The main session starts lanes A (items 47 and 48) and B (items 49 and 50) with the prompts of the hand-back, on this
+  branch's head once part 8's fixes are carried up. A fresh helper then joins them, item 51, by *The join* in
+  `.claude/workflow/lanes.md`: `git cherry-pick <base>..<lane A's branch>`, then lane B's. After that:
+  1. Run `uv run just web`, then `same_tree.mjs` against the lanes' base for all seven files in one call, with `--cut mount` for
+     the map in a call of its own, because `table`, `molecule` and `plot` each have a `mount` that stays whole.
+  2. Run the whole of `uv run just web-test` in the background, and wait on its log in steps under 4 minutes.
+  3. Item 52 writes `np-pr-title`, `np-pr.md` and `np-pr-base` (`claude/serene-volta-6tp9jg-part8`), with the script's findings
+     under *Measured*, and hands back `DONE` with `land: yes`. Part 10 starts at item 53, serially.
