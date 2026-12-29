@@ -1,7 +1,7 @@
 ---
 type: Ruling Record
 title: "8.2 0.1151: Tidy the code base before the next phases, agreed 28 December 2026"
-description: "Records the author's fourteen rulings for WP0.1151: every Python file of the library over 1,000 lines is split, the physics and formats among them; new checks stop a change; the development tools leave the installed library, the explainers' apart; one large package outside the phases arrives as linked pull requests; files of earlier releases no longer open; best practice sets how far the split goes; and, on 29 December 2026, two parts are added, one that splits seven TypeScript files and one that fixes five open items."
+description: "Records the author's fifteen rulings for WP0.1151: every Python file of the library over 1,000 lines is split, the physics and formats among them; new checks stop a change; the development tools leave the installed library, the explainers' apart; one large package outside the phases arrives as linked pull requests; files of earlier releases no longer open; best practice sets how far the split goes; and, on 29 December 2026, two parts are added, one that splits seven TypeScript files and one that fixes five open items and two faults of the map."
 ---
 
 #### 8.2 0.1151: Tidy the code base before the next phases, agreed 28 December 2026
@@ -30,7 +30,8 @@ brief*, with the cost of splitting them too.
 On 29 December 2026 the author, now following the work, had read that the seven TypeScript files stayed whole, and answered
 on them and on the seven review items that the package had opened. The main session put each question and handed the answers
 on in the words that RUL-0.1151-7 to RUL-0.1151-14 quote; what a row says beside the quoted words is this record's. The first
-adds a ninth part to the stack, and the items that the author wanted in it make a tenth.
+adds a ninth part to the stack, and the items that the author wanted in it make a tenth. Later that day the main session put
+to the author the two findings that the review of part 9 had left open, and RUL-0.1151-15 is the answer.
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
@@ -48,6 +49,7 @@ adds a ninth part to the stack, and the items that the author wanted in it make 
 | RUL-0.1151-12 | *Ruled 29 December 2026 (the main session); recorded at the plan's amendment.* **The test of a worker's early end is made steady.** On it (REV-0.1151-6), the author chose "Add to this stack (Recommended)" | Part 10, the plan's item 56 | None: the plan's D12. Open: WP0.1151 |
 | RUL-0.1151-13 | *Ruled 29 December 2026 (the main session); recorded at the plan's amendment.* **CCP4 and MRC maps are read with gemmi, and NumPy gets no upper bound.** On the call that mrcfile makes and NumPy deprecates (REV-0.1151-1), the author, in their own words: "Are there alternative functions we can use? I prefer not to cap if we don't have to.", and then chose "Read with gemmi (Recommended)" | Part 10, the plan's item 53, checked against the present reader on every origin and axis layout. Maps are still written as they are | IF-05's NOTE, §2.6, VER-29 and VER-49, with item 53 |
 | RUL-0.1151-14 | *Ruled 29 December 2026 (the main session); recorded at the plan's amendment.* **A computed value keeps its trailing zeros, and the glossary's *Switch* is *Changed setting*.** On the two points (REV-0.1151-7), the author chose "Add to this stack" | Part 10, the plan's item 57: 48.00 pA beside 47.99 pA, for a computed or a recorded value. A value that the user typed stays as typed | None: the plan's D12. Open: WP0.1151 |
+| RUL-0.1151-15 | *Added 29 December 2026, while part 10 was built.* **The two faults of the map that the review of part 9 left open are fixed in this stack.** Asked what should happen to them, the author, in their own words: "fix both" | Part 10, the plan's item 59. The map's probe, which the tests and the render kit read, gives the box that a Shift-drag draws, where it gave the plot's rectangle. A read of the marks that is refused after a newer one was answered no longer puts its refusal on the map | None: the plan's D12 |
 
 NOTE: *Decided by the main session on 28 December 2026, not ruled by the author, at the review of the plan.* The author had
 left, with the words "Run autonomously from now on. You may merge the plan PR and begin the implementation. I will check

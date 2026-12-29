@@ -136,7 +136,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     // A coloured layer's values are as many as its points, megabytes on a charge map: the probe names the layers.
     measures: { values: () => on.drawing.coloured(), objects: () => on.drawing.objects(), kept: () => on.drawing.kept },
     probe() {
-      const box = on.plot.getBoundingClientRect();
+      const plot = on.plot.getBoundingClientRect();
       return {
         layers: on.scene?.head.layers.map((layer) => layer.id) ?? [],
         shown: on.scene?.head.layers.filter((layer) => on.shown(layer.id)).map((layer) => layer.id) ?? [],
@@ -177,7 +177,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           on.camera === null || !on.marks?.vertices
             ? null
             : vertexHalf(on.marks.vertices.points, on.marks.vertices.closed !== false, on.camera),
-        box,
+        box: on.box,
         places: on.scene?.head.places ?? [],
         tools: on.markTools().map(({ id, held }) => ({ id, held: held ?? null })),
         handles: on.marks?.handles?.map(({ id, axis, at_nm, span_nm }) => ({ id, axis, at_nm, span_nm })) ?? [],
@@ -187,7 +187,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         outline: on.reshaping !== null,
         theme: on.look.theme,
         camera: on.camera,
-        plot: { left: box.left, top: box.top, width: box.width, height: box.height },
+        plot: { left: plot.left, top: plot.top, width: plot.width, height: plot.height },
         pixels: on.drawing.pixels,
         frames: on.drawing.frames,
         shifted: on.drawing.shifted,

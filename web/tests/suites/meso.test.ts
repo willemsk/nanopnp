@@ -246,6 +246,8 @@ interface MapProbe {
   selected: number[];
   vertexHalf: number | null;
   readout: string;
+  /** The box that a Shift-drag draws, its first corner and the pointer in pixels of the plot. */
+  box: [number, number, number, number] | null;
   camera: Camera;
   plot: { left: number; top: number; width: number; height: number };
   canvasCreated: number;
@@ -1074,7 +1076,14 @@ test("test_ver117_k_shift_click_and_shift_drag_select_and_ctrl_z_on_the_map_undo
   const now = await settledMap();
   const from = { x: now.plot.left + 4, y: now.plot.top + 4 };
   const to = { x: now.plot.left + now.plot.width - 4, y: now.plot.top + now.plot.height / 2 };
-  await shifted(() => mouse({ do: "move", ...from }, { do: "down" }, { do: "move", ...to, steps: 10 }, { do: "up" }));
+  expect(map().box).toBeNull();
+  await shifted(async () => {
+    await mouse({ do: "move", ...from }, { do: "down" }, { do: "move", ...to, steps: 10 });
+    const corners = [from.x - now.plot.left, from.y - now.plot.top, to.x - now.plot.left, to.y - now.plot.top];
+    await eventually(() => map().box?.map((each, at) => Math.abs(each - corners[at]) < 1)).toEqual(Array(4).fill(true));
+    await mouse({ do: "up" });
+  });
+  await eventually(() => map().box).toBeNull();
   await eventually(() => sent("select")).toHaveLength(2);
   const [[r0, z1], [r1, z0]] = [plane(now, from), plane(now, to)];
   const box = (sent("select")[1] as { box_nm: number[] }).box_nm;
