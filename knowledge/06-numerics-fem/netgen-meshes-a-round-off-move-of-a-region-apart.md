@@ -8,7 +8,7 @@ tags:
 - reproducibility
 sources:
 - id: wp7.01-plan
-  resource: docs/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md
+  resource: records/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md
   title: WP7.01 plan, D9 and item 10
 - id: spec-5.2.2
   resource: specification/05-software-design/02-pipeline-stages.md
@@ -93,7 +93,7 @@ other walk printed a record. The quantities lie at most 2.2 × 10⁻¹⁴ from t
 10⁻¹⁴, so the three meshes argue a moved tolerance of 10 × 2.2 × 10⁻¹⁴, floored to the same-mesh tolerance
 10⁻⁸ [verified][^shell-fold].
 
-[^wp701-ship]: WP7.01's ship, item 10, 1 December 2026: the hand-off note `docs/plans/phase-7/wp7.01-handoff.md`
+[^wp701-ship]: WP7.01's ship, item 10, 1 December 2026: the hand-off note `records/plans/phase-7/wp7.01-handoff.md`
     at `aa3b13cd`, *Measured*, from the CI logs and the worker's probe of both Netgen wheels.
 [^grid-measure]: Measured at `aa3b13cd` with the change, by re-deriving the two stored regions' profiles with
     `derive_region` and meshing them with `NetgenMesher` (global 40 nm, protein 0.4 nm, electrolyte 11.2 nm,

@@ -12,14 +12,14 @@ This workflow uses the same two turns as `phase.md`: first the ruling round, the
 Do not commit anything during this turn.
 
 1. Read all of the following sources:
-   - `docs/plans/current.md`, every row of §8.1, §2.7 and its Versioning NOTE, §3's Release column,
+   - `records/plans/current.md`, every row of §8.1, §2.7 and its Versioning NOTE, §3's Release column,
      §8.3, and §8.4;
    - `specification/history/holds-now.yaml` along with the history index for the records, reading
      individual records only where a ruling bears on a later phase;
    - §10's open `OPN-` items and §9's `RSK-` register;
    - the phase plan in flight (especially its *Open decisions*) and the end-of-phase report of the
      last closed phase;
-   - every later phase plan or input note under `docs/plans/`.
+   - every later phase plan or input note under `records/plans/`.
 2. Confirm that all version references agree (*Versions agree* in `rulings.md`).
 3. Draft the decisions and put them to the author as `rulings.md` says. Ensure each decision
    names the phases it affects, along with each affected phase's deliverable, gate, estimate, and
@@ -51,7 +51,7 @@ In a single commit titled `docs: re-plan the project (p<number>)`, update all of
   them;
 - every later phase plan or input note affected by the rulings (update the phase in flight only
   through `/np-plan amend`, named as the next step);
-- `docs/plans/current.md`, updating its stream lines, its "not to be re-decided" entries, and its
+- `records/plans/current.md`, updating its stream lines, its "not to be re-decided" entries, and its
   other sections within its *Handoff Rules* (noting which phases run concurrently, up to three at
   most per §8.4.4).
 

@@ -13,7 +13,7 @@ a scratch tree at `6f1bd6e`. The first was answered in prose, and its answer end
 for later updates, which rules nothing: the plan grounded a rule and its bound in VER-62 and asked again, one
 question with three options (`.claude/workflow/author.md`, *When the author asks for more*), whose answer is
 RUL-7.01-4. The plan's six other decisions were decided by the
-plan: they are in [the plan](../../docs/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md), not here.
+plan: they are in [the plan](../../records/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md), not here.
 
 Not asked again, as already ruled: Python 3.12 (§8.2.53 BC22); that the package reviews the CI pipeline and
 updates every dependency where possible (RUL-P7.1-9); and that a pull request's CI tests on Linux (§8.2.50 AZ8).

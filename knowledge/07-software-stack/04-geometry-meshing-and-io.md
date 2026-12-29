@@ -45,7 +45,7 @@ verified:
   at: '2026-10-16T00:00:00Z'
 sources:
 - id: wp23-plan
-  resource: docs/plans/phase-2/wp23-gmsh-backend.md
+  resource: records/plans/phase-2/wp23-gmsh-backend.md
   title: WP23 Gmsh backend plan (ubuntu-latest runtime library packages)
 tested_with:
   scikit-image: 0.26.0
@@ -306,5 +306,5 @@ Outcomes):
     function run on Linux with 16-bit characters; it was not seen on Windows. The search is the Python
     documentation's, `subprocess.Popen`, and `os.get_exec_path`'s source. The `git` failure is CI run
     51020909043, job `nightly tier 1 (windows-latest, py3.12)`, whose log does not show the `PATH`.
-[^wp23-plan]: `docs/plans/phase-2/wp23-gmsh-backend.md`, Design and Outcomes (the Gmsh measurements of 29 September 2026, and CI `ubuntu-latest`'s runtime library prerequisites for `gmsh`).
+[^wp23-plan]: `records/plans/phase-2/wp23-gmsh-backend.md`, Design and Outcomes (the Gmsh measurements of 29 September 2026, and CI `ubuntu-latest`'s runtime library prerequisites for `gmsh`).
 

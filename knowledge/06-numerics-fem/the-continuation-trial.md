@@ -8,7 +8,7 @@ tags:
 - verification
 sources:
 - id: wp7.15-plan
-  resource: docs/plans/phase-7/wp7.15-the-continuation-trial.md
+  resource: records/plans/phase-7/wp7.15-the-continuation-trial.md
   title: WP7.15 plan, D1 to D6 and item 4's Outcome, the corner table
 - id: num-18
   resource: specification/06-numerics.md
@@ -88,5 +88,5 @@ under `--slow -n 4` took 127.5 s.
 
 [^num18]: `SPECIFICATION.md` NUM-18, NOTE on the trial of another path (`specification/06-numerics.md`);
     RUL-7.15-1, RUL-7.15-2; §8.2.53 BC24; REV-283.
-[^plan]: WP7.15 plan, item 4's Outcome (`docs/plans/phase-7/wp7.15-the-continuation-trial.md`), from the records of
+[^plan]: WP7.15 plan, item 4's Outcome (`records/plans/phase-7/wp7.15-the-continuation-trial.md`), from the records of
     `tests/tier2/test_continuation_trial.py`, since withdrawn, on linux-x86_64, one thread per worker.

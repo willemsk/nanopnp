@@ -7,7 +7,7 @@ description: "Records the author's rulings on the items WP59's review left open:
 #### 8.2.29 WP59's review items, agreed 2 November 2026
 
 Rulings by the author on 2 November 2026, during `/np-ship wp 59`, on the items the review of
-[CODE_REVIEW_025](../../docs/code_reviews/CODE_REVIEW_025.md) and its physics pass left open, REV-172 and REV-173, and on
+[CODE_REVIEW_025](../../records/code_reviews/CODE_REVIEW_025.md) and its physics pass left open, REV-172 and REV-173, and on
 the question the package's PR put. Four questions were put through `AskUserQuestion` in one call; the author took the
 recommendation on each and asked that the items be resolved in WP59's PR. The letter series continues at AE. One more question was put on the same day, at WP60's plan, and taken as recommended (AE5).
 

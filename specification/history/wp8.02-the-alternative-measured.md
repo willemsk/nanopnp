@@ -12,7 +12,7 @@ left serial. The draft, committed as `c09b0a5` on the code at `1e815ec`, put two
 its options, their consequences and a preview; the author took both recommendations. A second helper on Opus 5.5
 at high effort, chosen by the author (RUL-p683-1), recorded the rulings and finished the plan. The plan's other
 decisions were decided by the plan: they are in
-[the plan](../../docs/plans/phase-8/wp8.02-the-alternative-measured.md), not here.
+[the plan](../../records/plans/phase-8/wp8.02-the-alternative-measured.md), not here.
 
 Not asked again, as already ruled: that on C2's miss the map is drawn by vtk.js or a canvas of the project's own,
 measured by WP8.01's scripts, and the author then rules WB-57 (RUL-P8.2-12); that K4's miss on the `mesh3d` route is

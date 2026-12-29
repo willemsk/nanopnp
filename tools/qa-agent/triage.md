@@ -31,7 +31,7 @@ Show the user the sorted list, each finding with its door, before you change any
 |---|---|
 | It lies in a work package in flight | That package's plan or build, through its own commands |
 | It is a fix outside every package | `/np-chore <what>`, one for each group that one change settles |
-| It is not to be fixed now | A review item, `docs/project/review/REV-<unit>-<k>.md` (`.claude/workflow/core.md`, *Open items*) |
+| It is not to be fixed now | A review item, `records/project/review/REV-<unit>-<k>.md` (`.claude/workflow/core.md`, *Open items*) |
 | It is a question of design | `/np-gui grill`, for the author |
 | It is no defect, or a duplicate | `dismissed`, with the reason |
 

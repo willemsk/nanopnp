@@ -1,6 +1,6 @@
 """Check every relative link of every tracked Markdown file (SPECIFICATION.md §7.6; §8.2.36 AL28).
 
-Reads ``git ls-files '*.md'``, less the attachments of ``docs/code_reviews/CODE_REVIEW_039/``,
+Reads ``git ls-files '*.md'``, less the attachments of ``records/code_reviews/CODE_REVIEW_039/``,
 which copy links from other folders; writes a Markdown report to standard output: the count of
 relative links, then every broken one as ``file:line target``, then, with ``--anchors``, every
 anchor that names a heading the target file does not have, an in-page link's among them. A link is
@@ -25,7 +25,7 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ATTACHMENTS = "docs/code_reviews/CODE_REVIEW_039/"
+ATTACHMENTS = "records/code_reviews/CODE_REVIEW_039/"
 LINK = re.compile(r"(!?\[[^\]]*\])\((<[^>\n]+>|[^)\s]+)(?:\s+\"[^\"]*\")?\)")
 REF_DEF = re.compile(
     r"^ {0,3}\[(?!\^)([^\]\n]*[^\]\s][^\]\n]*)\]:[ \t]+(<[^>\n]+>|[^ \t\n]+)"
@@ -42,19 +42,19 @@ EXPLICIT = re.compile(r"\{#([^}\s]+)\}\s*$")
 # record's commit.
 KNOWN = frozenset(
     {
-        ("docs/code_reviews/CODE_REVIEW_013.md", "specification/index.md"),
+        ("records/code_reviews/CODE_REVIEW_013.md", "specification/index.md"),
         (
-            "docs/plans/phase-4/wp52-specification-and-plans-split.md",
+            "records/plans/phase-4/wp52-specification-and-plans-split.md",
             "../../history/index.md",
         ),
-        ("docs/code_reviews/CODE_REVIEW_007.md", "../../tests/tier2/test_pnp_benchmarks.py#L17"),
-        ("docs/code_reviews/CODE_REVIEW_008.md", "../../tests/tier1/test_ngsolve_traps.py"),
+        ("records/code_reviews/CODE_REVIEW_007.md", "../../tests/tier2/test_pnp_benchmarks.py#L17"),
+        ("records/code_reviews/CODE_REVIEW_008.md", "../../tests/tier1/test_ngsolve_traps.py"),
         (
-            "docs/plans/phase-3/wp34-phase-3-close.md",
+            "records/plans/phase-3/wp34-phase-3-close.md",
             "../../../tests/tier1/test_validation_identity.py",
         ),
         (
-            "docs/plans/phase-6/wp6.17-the-installed-packages.md",
+            "records/plans/phase-6/wp6.17-the-installed-packages.md",
             "../../../tests/tier2/test_installed_package.py",
         ),
     }

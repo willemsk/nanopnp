@@ -9,16 +9,16 @@ tags:
 - accessibility
 sources:
 - id: wp8.09-plan
-  resource: docs/plans/phase-8/wp8.09-meso.md
+  resource: records/plans/phase-8/wp8.09-meso.md
   title: WP8.09 plan, item 4's Outcome, the cut repaired
 - id: wp8.08-plan
-  resource: docs/plans/phase-8/wp8.08-molecular.md
+  resource: records/plans/phase-8/wp8.08-molecular.md
   title: WP8.08 plan, D3 to D10, and the Outcomes of items 7 and 8
 - id: wp8.08-measures
-  resource: docs/design/audit/wp8.08.json
+  resource: records/design/audit/wp8.08.json
   title: The record of WP8.08's measures, K1 to K4, K11, P1 and C3, REV-241's points and the faults fixed
 - id: wp8.08-walk
-  resource: docs/design/audit/wp8.08-criteria.md
+  resource: records/design/audit/wp8.08-criteria.md
   title: K4's walk of Molecular against WCAG 2.2 A and AA
 generated:
   by: claude-code/0.9.0-alpha.2
@@ -81,10 +81,10 @@ deposited 2WCD file is stopped by the orientation check, its tilt against its li
   folder; `SolverProcess.ended` is true only once the child has an exit code. A cancelled build drops at its
   stage's end: Protonation's, cancelled on the whole pore, 78 s after the build started.[^walk] [verified]
 
-[^plan]: WP8.08's plan, `docs/plans/phase-8/wp8.08-molecular.md`: D3 to D10, *Verification*, and the Outcomes of
+[^plan]: WP8.08's plan, `records/plans/phase-8/wp8.08-molecular.md`: D3 to D10, *Verification*, and the Outcomes of
     items 7 and 8; `225afb8`'s commit for the queue.
-[^measures]: `docs/design/audit/wp8.08.json`, P1 and `faults_fixed`, the measures of item 8.
-[^wp809]: WP8.09's plan, `docs/plans/phase-8/wp8.09-meso.md`, item 4's Outcome; the bundle's `EOt`, which builds a
+[^measures]: `records/design/audit/wp8.08.json`, P1 and `faults_fixed`, the measures of item 8.
+[^wp809]: WP8.09's plan, `records/plans/phase-8/wp8.09-meso.md`, item 4's Outcome; the bundle's `EOt`, which builds a
     clip object from a MolViewSpec `clip` node.
-[^walk]: `docs/design/audit/wp8.08-criteria.md`, K4's walk and REV-241's points, its faults fixed at `e553fe4` and
+[^walk]: `records/design/audit/wp8.08-criteria.md`, K4's walk and REV-241's points, its faults fixed at `e553fe4` and
     `377f75e`.

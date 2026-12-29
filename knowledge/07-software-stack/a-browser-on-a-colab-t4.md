@@ -14,10 +14,10 @@ sources:
   resource: .claude/scripts/gui/colab_t4.py
   title: The VM's side of the T4 run
 - id: t4-results
-  resource: docs/design/trial/results/t4.json
+  resource: records/design/trial/results/t4.json
   title: The T4 run's results
 - id: wp8.15-plan
-  resource: docs/plans/phase-8/wp8.15-the-performance-package.md
+  resource: records/plans/phase-8/wp8.15-the-performance-package.md
   title: WP8.15 plan, D10 and items 13 and 14
 generated:
   by: claude-code/0.8.0-alpha.10
@@ -102,9 +102,9 @@ and 600.00 units before and after. The measured run took about 5 minutes and 0.0
 [^wheel]: WP8.19's item 50, in software with Chromium's build 1243, 40 steps of each kind: `control` and `heard` of
     `.claude/scripts/gui/frames.cjs`; REV-258.
 [^refused]: WP8.15's first attempt and its dry run, 24 December 2026: items 13 and 14 of
-    `docs/plans/phase-8/wp8.15-the-performance-package.md`; REV-258.
+    `records/plans/phase-8/wp8.15-the-performance-package.md`; REV-258.
 [^run]: WP8.01's T4 run of 5 December 2026 from the claude.ai cloud host: `colab.sh
     spikes/wp8.01/host/static` at `84cdc81`, exit 0, its results in
-    `docs/design/trial/results/t4.json` and item 9's Outcome in
-    `docs/plans/phase-8/wp8.01-the-kits-trial.md`. The login's error and the probe of `colab usage`
+    `records/design/trial/results/t4.json` and item 9's Outcome in
+    `records/plans/phase-8/wp8.01-the-kits-trial.md`. The login's error and the probe of `colab usage`
     and a tiny `colab run --gpu T4` were seen in the same session, before the run.

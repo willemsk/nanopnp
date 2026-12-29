@@ -10,7 +10,7 @@ sources:
   resource: specification/04-physics.md
   title: SPECIFICATION.md PHY-04, PHY-05 and PHY-22, NOTE on migration
 - id: wp0.1127-plan
-  resource: docs/plans/standalone/wp0.1127-interactive-explainers.md
+  resource: records/plans/standalone/wp0.1127-interactive-explainers.md
   title: WP0.1127 plan, Eleven switches and its Grounding of D11
 generated:
   by: claude-code

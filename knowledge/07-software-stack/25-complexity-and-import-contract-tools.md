@@ -9,13 +9,13 @@ tags:
 - architecture
 sources:
 - id: wp5.10-plan
-  resource: docs/plans/phase-5/wp5.10-the-written-knowledges-tools-and-rules.md
+  resource: records/plans/phase-5/wp5.10-the-written-knowledges-tools-and-rules.md
   title: WP5.10 plan, D6 and D8
 - id: survey
   resource: .claude/scripts/audit/survey.sh at the git tag copilot-host
   title: The survey script of code review 039, which runs both tools from ephemeral environments; removed by WP6.03
 - id: modularity
-  resource: docs/project/modularity.md
+  resource: records/project/modularity.md
   title: The modularity report, its edge kinds and its layer order
 generated:
   by: claude-code/0.6.0-alpha.9

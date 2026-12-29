@@ -11,7 +11,7 @@ sources:
   resource: specification/08-implementation-plan/04-development-process.md
   title: SPECIFICATION.md §8.4.1, the release explainer-data
 - id: wp0.1127-plan
-  resource: docs/plans/standalone/wp0.1127-interactive-explainers.md
+  resource: records/plans/standalone/wp0.1127-interactive-explainers.md
   title: WP0.1127 plan, D5, D15, Q14, The data's life and Measured after the author's answers
 generated:
   by: claude-code

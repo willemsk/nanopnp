@@ -92,10 +92,8 @@ from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE
 from nanopnp.io.project import Workspace
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
 SHOOT = HERE / "shoot.cjs"
 BOARDS = HERE / "boards"
-MAP_RENDERS = ROOT / "docs" / "design" / "trial" / "map-renders"
 VIEWPORT = [1440, 900]
 SIZES = {"": VIEWPORT, "-2560": [2560, 1440]}
 READY = 'body[data-ready="true"]'
@@ -200,7 +198,7 @@ def install_boards(site: Path, boards: bool = True) -> None:
     front.mkdir()
     shutil.copy(BOARDS / "index.js", front / "index.js")
     for scheme in SCHEMES:
-        with Image.open(MAP_RENDERS / TRIAL_SHOT.format(scheme=scheme)) as shot:
+        with Image.open(BOARDS / TRIAL_SHOT.format(scheme=scheme)) as shot:
             for noun, box in CROPS.items():
                 shot.crop(box).save(front / f"{noun}-{scheme}.png")
     install_gallery(site)

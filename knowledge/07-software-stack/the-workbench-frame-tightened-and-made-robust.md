@@ -9,13 +9,13 @@ tags:
 - accessibility
 sources:
 - id: wp8.20-plan
-  resource: docs/plans/phase-8/wp8.20-the-frame-tightened-and-made-robust.md
+  resource: records/plans/phase-8/wp8.20-the-frame-tightened-and-made-robust.md
   title: WP8.20 plan, D1 to D13, and the Outcomes of items 5 to 11
 - id: wp8.20-measures
-  resource: docs/design/audit/wp8.20.json
+  resource: records/design/audit/wp8.20.json
   title: The record of WP8.20's measures, K1 to K3, K11 and criterion 15's view area
 - id: wp8.20-walk
-  resource: docs/design/audit/wp8.20-criteria.md
+  resource: records/design/audit/wp8.20-criteria.md
   title: K4's walk of the frame tightened against WCAG 2.2 A and AA
 verified:
 - by: process:tests/tier1/sweep/test_variables.py::test_ver110_c_a_number_typed_with_its_unit_is_read_exactly_in_its_fields_unit
@@ -105,6 +105,6 @@ kept by `FrameSide` under a key of the count of published events, the project's 
 topics it changed, and the page reads the tool's form again only where none of them is the tool's own, so a write is
 followed by one read.[^plan] [verified]
 
-[^plan]: `docs/plans/phase-8/wp8.20-the-frame-tightened-and-made-robust.md`, the Grounding of D1, D5, D6, D8 to D10
+[^plan]: `records/plans/phase-8/wp8.20-the-frame-tightened-and-made-robust.md`, the Grounding of D1, D5, D6, D8 to D10
     and the Outcomes of items 5 to 11.
-[^walk]: `docs/design/audit/wp8.20-criteria.md`, the seven faults fixed at `5cfee43`.
+[^walk]: `records/design/audit/wp8.20-criteria.md`, the seven faults fixed at `5cfee43`.

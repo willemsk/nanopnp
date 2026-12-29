@@ -8,7 +8,7 @@ tags:
 - reversal-potential
 sources:
 - id: wp7.10-plan
-  resource: docs/plans/phase-7/wp7.10-unequal-reservoirs.md
+  resource: records/plans/phase-7/wp7.10-unequal-reservoirs.md
   title: WP7.10 plan, D1, D4 to D6 and item 7's Outcome
 generated:
   by: claude-code/0.8.0-alpha.10

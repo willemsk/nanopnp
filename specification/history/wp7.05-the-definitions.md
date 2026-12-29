@@ -14,7 +14,7 @@ which was answered, and a second round put three questions; its first answer ask
 A third round put that question again with the places named, beside the delivery of each ion's current density,
 whose error at a charged wall was measured after the second round: RUL-7.05-4 and RUL-7.05-5. The author chose
 Fable 5.2 at high effort again for the helper that finished the plan. The plan's other decisions were decided by the plan or
-settled by §8.2.31 AG2 and RUL-P7.1-1: they are in [the plan](../../docs/plans/phase-7/wp7.05-the-definitions.md),
+settled by §8.2.31 AG2 and RUL-P7.1-1: they are in [the plan](../../records/plans/phase-7/wp7.05-the-definitions.md),
 not here.
 
 Not asked again, as already ruled: that a variable of the results is picked from a list the library registers or

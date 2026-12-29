@@ -8,7 +8,7 @@ tags:
 - fem
 sources:
 - id: wp7.05-plan
-  resource: docs/plans/phase-7/wp7.05-the-definitions.md
+  resource: records/plans/phase-7/wp7.05-the-definitions.md
   title: WP7.05 plan, D9 and its Grounding
 - id: spec-3.1
   resource: specification/03-requirements.md

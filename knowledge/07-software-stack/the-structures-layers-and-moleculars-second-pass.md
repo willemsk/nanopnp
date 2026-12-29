@@ -9,10 +9,10 @@ tags:
 - structure
 sources:
 - id: wp8.14-plan
-  resource: docs/plans/phase-8/wp8.14-the-structures-layers-and-moleculars-second-pass.md
+  resource: records/plans/phase-8/wp8.14-the-structures-layers-and-moleculars-second-pass.md
   title: WP8.14 plan, its Grounding for D7 and the Outcomes of items 9, 12, 14, 15 to 17 and 21
 - id: wp8.14-measures
-  resource: docs/design/audit/wp8.14.json
+  resource: records/design/audit/wp8.14.json
   title: The record of WP8.14's measures, its faults fixed and the dielectric's state
 - id: mvs-selectors
   resource: https://github.com/molstar/mol-view-spec
@@ -88,6 +88,6 @@ broken keys it ran 351 s, every missed step waiting out its deadline. A refusal 
 runs of eight where the value was typed before the earlier write's reads landed (REV-8.14-2).[^measures] [verified]
 
 [^plan]: WP8.14's plan: the Grounding of D7, and the Outcomes of items 9, 12, 14, 15 to 17 and 21.
-[^measures]: `docs/design/audit/wp8.14.json`, `faults_fixed`, and the hand-off of item 21, `3dcc5e6`.
+[^measures]: `records/design/audit/wp8.14.json`, `faults_fixed`, and the hand-off of item 21, `3dcc5e6`.
 [^mvs]: MolViewSpec's `transform` node, `rotation` a column-major 3 × 3 matrix and `translation` a vector, read
     through Context7 (`/molstar/mol-view-spec`) at the plan.

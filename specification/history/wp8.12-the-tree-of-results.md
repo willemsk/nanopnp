@@ -38,8 +38,8 @@ option for each review item and chose two of the three findings, each as recomme
 (RUL-8.12-7 to RUL-8.12-11). The helper that amended the plan in flight recorded the answers and decided how each is
 built where the answers left only one defensible way, as the plan's D15 to D18 say.
 
-At the ship, on 16 December 2026, after the build's review ([the report](../../docs/code_reviews/wp8.12-2.md)) and
-the review of item 19's pull-in ([the report](../../docs/code_reviews/wp8.12-3.md)), the main session put to the
+At the ship, on 16 December 2026, after the build's review ([the report](../../records/code_reviews/wp8.12-2.md)) and
+the review of item 19's pull-in ([the report](../../records/code_reviews/wp8.12-3.md)), the main session put to the
 author each open review item of the package, each with its recommendation. The author pulled four into the pull
 request, REV-8.12-3 against the earlier choice of RUL-8.12-11, and left REV-8.12-7 a package of its own
 (RUL-8.12-12 to RUL-8.12-16). The helper that amended the plan in flight a second time recorded the answers and

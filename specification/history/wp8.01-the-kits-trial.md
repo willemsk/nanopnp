@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9) and lanes where they pay (RUL-p7
 left serial. The draft, committed as `c4230ef` on the code at `ab7fc30`, put two questions in one call, each with
 its options, their consequences and a preview; the author took both recommendations. A second helper on Opus 5.5
 at high effort, chosen by the author (RUL-p683-1), recorded the rulings and finished the plan. The plan's other
-decisions were decided by the plan: they are in [the plan](../../docs/plans/phase-8/wp8.01-the-kits-trial.md),
+decisions were decided by the plan: they are in [the plan](../../records/plans/phase-8/wp8.01-the-kits-trial.md),
 not here.
 
 Not asked again, as already ruled: that the map's smoothness gates in software, and on a Colab T4 where that

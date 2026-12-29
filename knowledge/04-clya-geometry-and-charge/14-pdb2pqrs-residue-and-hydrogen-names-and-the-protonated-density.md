@@ -8,7 +8,7 @@ tags:
 - test-evidence
 sources:
 - id: wp5.03-plan
-  resource: docs/plans/phase-5/wp5.03-protonation-before-the-density.md
+  resource: records/plans/phase-5/wp5.03-protonation-before-the-density.md
   title: WP5.03 plan, Grounding
 generated:
   by: claude-code/0.6.0-alpha.3
@@ -49,7 +49,7 @@ Stage 2 smears the atoms of the protonation table when `geometry.density.atoms` 
   density took 231 s and its C12 reduction 222 s, against 17 s and 9 s at 0.05 nm; as loaded, 181 s and 209 s.
   **[tested: tests/tier2/density/test_density_2wcd.py::test_ver49_aliased_polar_hydrogens_move_the_2wcd_profile_within_the_simplify_tolerance]**
 
-[^wp503-plan]: `docs/plans/phase-5/wp5.03-protonation-before-the-density.md`, Grounding for D2 (PDB2PQR 3.8 under `--ff=SWANSON` and `PEOEPB` on `data/structures/2wcd-a-18-26.pdb`).
+[^wp503-plan]: `records/plans/phase-5/wp5.03-protonation-before-the-density.md`, Grounding for D2 (PDB2PQR 3.8 under `--ff=SWANSON` and `PEOEPB` on `data/structures/2wcd-a-18-26.pdb`).
 
 <!-- bibliography-refs:start -->
 [best2012]: ../../docs/reference/bibliography.md#best2012

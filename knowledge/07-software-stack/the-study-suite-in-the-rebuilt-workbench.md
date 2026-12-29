@@ -9,13 +9,13 @@ tags:
 - accessibility
 sources:
 - id: wp8.10-plan
-  resource: docs/plans/phase-8/wp8.10-study-and-the-runs.md
+  resource: records/plans/phase-8/wp8.10-study-and-the-runs.md
   title: WP8.10 plan, D1 to D14, and the Outcome of item 7
 - id: wp8.10-measures
-  resource: docs/design/audit/wp8.10.json
+  resource: records/design/audit/wp8.10.json
   title: The record of WP8.10's measures, K1 to K4, K11, C3, REV-261's and REV-275's points and the faults fixed
 - id: wp8.10-walk
-  resource: docs/design/audit/wp8.10-criteria.md
+  resource: records/design/audit/wp8.10-criteria.md
   title: K4's walk of Study against WCAG 2.2 A and AA
 generated:
   by: claude-code/0.9.0-alpha.7
@@ -114,6 +114,6 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
 - **A table that grows while watched talks.** *Rungs*' polite readout says its row count at each rung a followed
   run adds, "4 rows" to "19 rows" in a run of 7 s: the shared table's readout.[^walk] [verified]
 
-[^plan]: WP8.10's plan, `docs/plans/phase-8/wp8.10-study-and-the-runs.md`: *Grounding*, *Implementation details* and the Outcome of item 7.
-[^measures]: `docs/design/audit/wp8.10.json`, `faults_fixed`, the measures of item 7.
-[^walk]: `docs/design/audit/wp8.10-criteria.md`, K4's walk and its faults fixed, `8eb80e6` the last walked.
+[^plan]: WP8.10's plan, `records/plans/phase-8/wp8.10-study-and-the-runs.md`: *Grounding*, *Implementation details* and the Outcome of item 7.
+[^measures]: `records/design/audit/wp8.10.json`, `faults_fixed`, the measures of item 7.
+[^walk]: `records/design/audit/wp8.10-criteria.md`, K4's walk and its faults fixed, `8eb80e6` the last walked.

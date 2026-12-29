@@ -207,7 +207,7 @@ and a change to either changes both in one commit.
   (RUL-p1000-1; `.claude/workflow/core.md`, *Standalone packages*)
   * It is named `WP0.<pr>` after the number of its plan's pull request, such as `WP0.1001`. The command opens
     that pull request first, as a draft that holds the author's request, so GitHub gives the number and no
-    two packages share one. Its plan is `docs/plans/standalone/wp0.<pr>-<slug>.md`, whose status line says
+    two packages share one. Its plan is `records/plans/standalone/wp0.<pr>-<slug>.md`, whose status line says
     where it stands: it has no position page. (RUL-p1000-4)
   * It is no stream, and any number may be open at once. Its scope names each open package and pull request
     whose files it also changes, and which should merge first. (RUL-p1000-2)
@@ -218,8 +218,8 @@ and a change to either changes both in one commit.
   stream may change code. One phase's close is open at a time, as its fold of the notes has one writer.
   The project plan says which phases run together, and a phase plan names what it needs from another
   stream: the clause, stage or interface, and the package that delivers it. Each stream keeps its position
-  on its own page, `docs/plans/phase-<n>/current.md`, which only that stream's packages edit;
-  `docs/plans/current.md` holds one line per open stream, which a phase plan adds and its close removes,
+  on its own page, `records/plans/phase-<n>/current.md`, which only that stream's packages edit;
+  `records/plans/current.md` holds one line per open stream, which a phase plan adds and its close removes,
   and the sections that rarely change. While more than one stream is open, `/np-implement`, `/np-ship` and
   `/np-carry` take `wp <n>`. (§8.2.17 S16; §8.2.67 BQ3)
 * A new review item, review report and ruling record is named after its unit, so two streams cannot take
@@ -227,11 +227,17 @@ and a change to either changes both in one commit.
   that merges second, as it is brought up to date; a chore takes the next number on `origin/main`.
   `.claude/scripts/duplicates.py` checks it, in CI too. (§8.2.67 BQ9)
 * From Phase 5, a work package is named `WP<phase>.<nn>`, numbered from 01 within its phase
-  (`WP5.01`): its plan is `docs/plans/phase-5/wp5.01-<slug>.md`, its pull request `feat: WP5.01 — …`,
+  (`WP5.01`): its plan is `records/plans/phase-5/wp5.01-<slug>.md`, its pull request `feat: WP5.01 — …`,
   and the commands take `wp 5.01`. Phase 4 keeps its flat numbers. (§8.2.17 S16)
-* A plan is written in its phase's folder, `docs/plans/phase-<n>/`, or for a standalone package in
-  `docs/plans/standalone/`, from the commit that adds it, and a standalone brief or review in
-  `docs/plans/sessions/`; `current.md` and `index.md` stay at the top, and a phase close moves nothing.
+* The development records stand in `records/`, apart from the documentation in `docs/`: the plans and session
+  notes (`plans/`), the code reviews (`code_reviews/`), the review items and registers (`project/`), and each
+  design round's texts, boards, scripts and measures (`design/`). A round's pictures stand on the branch
+  `design-rounds` (§8.4.1), never in `records/design/`. The rulings stay in `specification/history/`, and the
+  living design, `docs/design/{workbench,kernel,figures}.md` and `tokens.css`, in `docs/`. The site builds only
+  its record pages from `records/`. (RUL-0.1173-1, RUL-0.1173-2)
+* A plan is written in its phase's folder, `records/plans/phase-<n>/`, or for a standalone package in
+  `records/plans/standalone/`, from the commit that adds it, and a standalone brief or review in
+  `records/plans/sessions/`; `current.md` and `index.md` stay at the top, and a phase close moves nothing.
   (§8.2.36 AL5, AL28; RUL-p1000-4)
 * The decisions pages, the review register and the indexes of the plans, code reviews and design reviews are
   built with the documentation site and are not committed; `uv run just records` writes them to
@@ -479,7 +485,7 @@ and a change to either changes both in one commit.
 
 * An open item of an implementation or a review is one that outlives the session that found it: a
   deferral to a later package, a doubt only the author can settle, or a finding whose fix is more than a
-  small edit. It is a review item, one file `docs/project/review/<id>.md` whose front matter holds
+  small edit. It is a review item, one file `records/project/review/<id>.md` whose front matter holds
   its `id`, `title`, `area`, `severity`, `status` and `ruling`, added in the commit that leaves it open.
   A new item is named after its unit, `REV-<unit>-<k>` with k from 1: the unit is the package's number
   (`REV-6.17-1`), or `p` and the pull request's number for a chore or an adopted change (`REV-p641-1`).
@@ -496,6 +502,6 @@ and a change to either changes both in one commit.
   register stays open. `/np-ship phase` checks it. (§8.2.37 AM4)
 * Findings of a user-testing session come only from the author's sessions. An agent may dry-run a
   script to debug it and records no finding. (§8.2.7 G7; §8.2.13 N4)
-* A review report is named after its unit: `docs/code_reviews/wp6.17.md` for a package, `pr641.md` for a
+* A review report is named after its unit: `records/code_reviews/wp6.17.md` for a package, `pr641.md` for a
   chore or an adopted change; a second report of one unit ends `-2`, a third `-3`. The serial reports,
   `CODE_REVIEW_001` to `CODE_REVIEW_113`, keep their names. (§8.2.67 BQ9; `.claude/agents/np-reviewer.md`)

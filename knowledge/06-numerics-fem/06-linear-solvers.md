@@ -67,7 +67,7 @@ within 2.9 × 10⁻¹³ of UMFPACK's. QR-07's numbers come from the UMFPACK run
 ([the speed-up](the-speed-up.md)).[^speedup]
 
 [^speedup]: `docs/project/speed-up.json`, `whole` and `pardiso`; WP7.16 item 8's Outcome
-    (`docs/plans/phase-7/wp7.16-the-speed-up.md`).
+    (`records/plans/phase-7/wp7.16-the-speed-up.md`).
 
 **Iterative path (required for 3D):** NUM-22's split-preconditioned GMRES, built from the pip wheel's own
 objects (§6.3), not `PCFIELDSPLIT`, which needs NUM-21's source build. FEniCSx-pctools ([Řehoř & Hale (2024)][rehor2024])
@@ -155,15 +155,15 @@ axisymmetric solve.
 thousand to one, it takes 25 to 300 iterations for 1,794 unknowns.
 
 [^wp615-measure]: WP6.15, 29 November 2026: the Outcome of item 3 in
-    `docs/plans/phase-6/wp6.15-the-iterative-solver.md`, its script and log kept outside the tree, and its
+    `records/plans/phase-6/wp6.15-the-iterative-solver.md`, its script and log kept outside the tree, and its
     *Grounding* D3, D4 and D6, measured at `b840708` on NGSolve 6.2.2606.
 
 [^wp616-measure]: WP6.16, 29 November 2026: the Outcome of item 5 in
-    `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md`, the prototype `a63c036` on the branch
+    `records/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md`, the prototype `a63c036` on the branch
     `prototype/wp6.16-flow-3d`, measured on NGSolve 6.2.2606.
 
 [^wp614-measure]: WP6.14, 29 November 2026: the Outcome of item 2 in
-    `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md`, its script and log kept outside the tree.
+    `records/plans/phase-6/wp6.14-the-pores-3d-mesh.md`, its script and log kept outside the tree.
 
 ---
 

@@ -40,7 +40,7 @@ runs each wave through `nanopnp sweep run --wave`; and a row that holds no numbe
 
 At Sweep's digest, round 3 of `study`, the author marked `change` on two cards, each asking for one rule across the
 whole workbench, and asked a question on a third
-([the marks](../../docs/design/reviews/2026-12-23-sweep.md)). The build's helper handed back three questions, and the
+([the marks](../../records/design/reviews/2026-12-23-sweep.md)). The build's helper handed back three questions, and the
 author took the recommendation in each, with its preview as written and no free text (RUL-8.29-5 to RUL-8.29-7).
 
 | # | Decision | Consequence | Clause changed, and when |

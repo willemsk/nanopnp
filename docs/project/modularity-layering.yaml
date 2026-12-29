@@ -6,8 +6,8 @@
 # (an import at module scope, inside a function or under `if TYPE_CHECKING:`) or
 # `string` (a string constant naming the module, as the stage registry and PUBLIC
 # do). `finding` names the MOD-nn of
-# docs/project/modularity-findings.md or the REV-nn of
-# docs/project/review-findings.md, or of its archive review-archive.md, that bears
+# records/project/modularity-findings.md or the REV-nn of
+# records/project/review-findings.md, or of its archive review-archive.md, that bears
 # on the edge, or is null.
 # tests/tier1/architecture/test_layering.py asserts that this list equals the relation
 # nanopnp_dev.modularity measures, in both directions: a commit that adds or

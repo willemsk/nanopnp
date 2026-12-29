@@ -8,10 +8,10 @@ tags:
 - gui
 sources:
 - id: wp8.05-plan
-  resource: docs/plans/phase-8/wp8.05-the-shared-views.md
+  resource: records/plans/phase-8/wp8.05-the-shared-views.md
   title: WP8.05 plan, its Grounding and the Outcomes of items 2 to 8
 - id: wp8.05-measures
-  resource: docs/design/audit/wp8.05.json
+  resource: records/design/audit/wp8.05.json
   title: The record of WP8.05's measures, C1 to C3, K1 to K4, K7, K11, P1 to P3
 generated:
   by: claude-code/0.9.0-alpha.2
@@ -53,6 +53,6 @@ first view of its kind (ADR-004's *Renderers*; WP8.05's D1, D8, D9).
   `post/fields.py:field_at` and `plot/data/fields.py:axial_cutline`; at 20 probes and along three cuts they differ from
   the library's by 0 (C3).[^measures] [verified]
 
-[^plan]: WP8.05's plan, `docs/plans/phase-8/wp8.05-the-shared-views.md`: *Grounding*, D1 and D9, and the Outcomes
+[^plan]: WP8.05's plan, `records/plans/phase-8/wp8.05-the-shared-views.md`: *Grounding*, D1 and D9, and the Outcomes
     of items 2 to 7 and of item 8.
-[^measures]: `docs/design/audit/wp8.05.json`, the measures of item 8 after the walk's fixes.
+[^measures]: `records/design/audit/wp8.05.json`, the measures of item 8 after the walk's fixes.

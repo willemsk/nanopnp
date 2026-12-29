@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `b8ccfcd` on the c
 questions in one call, each with its options, their consequences and a preview. The author took the
 recommendation on each. A second helper on Opus 5.5 at high effort, chosen by the author (RUL-p683-1), recorded the
 rulings and finished the plan. The plan's other decisions were decided by the plan: they are in
-[the plan](../../docs/plans/phase-7/wp7.09-the-models-open-terms.md), not here.
+[the plan](../../records/plans/phase-7/wp7.09-the-models-open-terms.md), not here.
 
 Not asked again, as already ruled: that the package measures PHY-07's density continuity on the quantities VAL-16
 and VAL-17 compare, and adds the term where it moves one of them (§8.2.37 AM2); that it holds the one planned

@@ -52,4 +52,4 @@ verified:
 
 ---
 
-[^wp614-plan]: WP6.14, 29 November 2026: *Grounding* D1 to D3 of `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md`, measured at `0309966` on NGSolve 6.2.2606 and Gmsh 4.15.2.
+[^wp614-plan]: WP6.14, 29 November 2026: *Grounding* D1 to D3 of `records/plans/phase-6/wp6.14-the-pores-3d-mesh.md`, measured at `0309966` on NGSolve 6.2.2606 and Gmsh 4.15.2.

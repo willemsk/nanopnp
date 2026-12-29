@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `a96e086` on the c
 question with three options, their consequences and a preview. The author answered with the recommendation, and
 chose Opus 5.5 at high effort for the helper that finished the plan (RUL-p683-1). The plan's other decisions were
 decided by the plan or settled by the phase entry with §8.2.62 BL8, §8.2.50 AZ3 and §8.2.47 AW11: they are in
-[the plan](../../docs/plans/phase-7/wp7.07-the-librarys-shape.md), not here.
+[the plan](../../records/plans/phase-7/wp7.07-the-librarys-shape.md), not here.
 
 Not asked again, as already settled: that `Project` splits, no stage builds its upstream stages, the registries
 take one shape and the dead code goes (the Phase 7 plan's WP7.07 entry, the architecture survey's steps R6 to R8

@@ -8,7 +8,7 @@ tags:
 - testing
 sources:
 - id: wp830
-  resource: docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
+  resource: records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
   title: WP8.30 plan, D13 and the Outcome of item 17
 generated:
   by: claude-code
@@ -38,6 +38,6 @@ to whichever folder comes first on `sys.path` **[verified][^wp830]**.
 A script that imports a test helper outside pytest must therefore run from the repository's root, or put it first
 on `sys.path` itself.
 
-[^wp830]: [WP8.30's plan](../../docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md), D13's
+[^wp830]: [WP8.30's plan](../../records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md), D13's
     grounding, probed with pytest 9.2.0, and the Outcome of item 17; the two `python` probes run again in
     this container at `4fbf0cf`.

@@ -20,7 +20,7 @@ every provenance manifest records (FR-25). The versions were renumbered on 30 Se
 (`SPECIFICATION.md` §8.2.4 D1): Phase 1's tags were `v0.5.0-alpha.1` to `v0.5.0` and
 Phase 2's were `v0.9.0-alpha.1` to `v0.9.0-alpha.9`, names that Phase 8 takes again (§8.2.49 AY2). A
 manifest written before then records the old version, told from a later one by its `created_at`, and this file's sections carry the new names. Each entry names the requirements it discharges. The
-evidence is in the work package's plan under [docs/plans/](docs/plans), not here.
+evidence is in the work package's plan under [docs/plans/](records/plans), not here.
 
 ## [Unreleased]
 
@@ -32,8 +32,8 @@ change; a phase's close folds them into their sections here (`SPECIFICATION.md` 
 WP8.19: the close of Phase 8 (FR-23, FR-25, FR-31, FR-32; QR-08, QR-13, QR-16; VER-45, VER-48, VER-78 and
 VER-102 to VER-126 where the fixes reach them; RUL-8.19-1 to RUL-8.19-9). It fixes the open review items that no later
 phase or package owns, measures every screen and every speed of the workbench again, and reports the phase. The
-[plan](docs/plans/phase-8/wp8.19-the-close.md) records the work, [the audit](docs/design/audit/wp8.19.json) the
-measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuilt.md) the end-of-phase report.
+[plan](records/plans/phase-8/wp8.19-the-close.md) records the work, [the audit](records/design/audit/wp8.19.json) the
+measures, and [the phase's plan](records/plans/phase-8/phase-8-the-workbench-rebuilt.md) the end-of-phase report.
 
 - **Added**
   - `nanopnp project fetch` and `Project.inputs.fetch` take a biological assembly (`--assembly`) and a file from the
@@ -111,8 +111,8 @@ measures, and [the phase's plan](docs/plans/phase-8/phase-8-the-workbench-rebuil
 
 WP8.18: the composer's tool (FR-40, FR-45, FR-25; VER-127 to VER-129, new; WB-156 to WB-158; the Phase 8 plan's
 criteria 4, 10 and 12; RUL-8.18-1 to RUL-8.18-6). A physics model can be put together from its terms, in a case file
-and in the workbench. The [plan](docs/plans/phase-8/wp8.18-the-composers-tool.md) records the work, and
-[the audit](docs/design/audit/wp8.18.json) the measures.
+and in the workbench. The [plan](records/plans/phase-8/wp8.18-the-composers-tool.md) records the work, and
+[the audit](records/design/audit/wp8.18.json) the measures.
 
 - **Added**
   - The case key `physics.terms`, the names of the terms that a coupled model solves. *Advection* and *Body force* can be
@@ -149,7 +149,7 @@ and in the workbench. The [plan](docs/plans/phase-8/wp8.18-the-composers-tool.md
 WP0.1015: most browser tests moved to fast component tests (VER-122, new; VER-79 (d); VER-102 to VER-108, VER-112,
 VER-115 to VER-118, VER-120, VER-121 (i) to (m) and VER-123 (m), whose claims about the page change their place and not their content;
 §7.1; §7.6; RUL-0.1015-1 to RUL-0.1015-4). The
-[plan](docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md) records the work and its measures.
+[plan](records/plans/standalone/wp0.1015-browser-tests-to-component-tests.md) records the work and its measures.
 
 - **Added**: for contributors, component tests of the workbench's front end in `web/tests/`, run by `uv run just
   web-test`. Each draws one view, or the whole page, in a headless Chromium over answers recorded from the workbench's
@@ -168,8 +168,8 @@ VER-115 to VER-118, VER-120, VER-121 (i) to (m) and VER-123 (m), whose claims ab
   change reaches the workbench; a slower one carries the tag `ci`.
 
 WP8.02: the alternative measured (QR-16; RUL-P8.2-12; RUL-8.02-1, RUL-8.02-2; REV-8.01-1, REV-8.01-2). The
-[plan](docs/plans/phase-8/wp8.02-the-alternative-measured.md) records the work, and
-[the report](docs/design/trial/map-report.md) the map drawn by vtk.js and by a canvas of the project's own beside
+[plan](records/plans/phase-8/wp8.02-the-alternative-measured.md) records the work, and
+[the report](records/design/trial/map-report.md) the map drawn by vtk.js and by a canvas of the project's own beside
 Plotly's three routes.
 
 - **Changed** (development): the kit's measures take the two new routes. `frames.cjs` times `canvas` and `vtk`;
@@ -179,7 +179,7 @@ Plotly's three routes.
   and T4 runs and the renders of the map on three routes in both themes, under `docs/design/trial/`.
 
 WP8.03: the ground of the rebuilt workbench (ADR-004; VER-101; §2.7, §5.5, §7.6; RUL-P8.3-3, RUL-P8.3-6;
-RUL-8.03-1, RUL-8.03-2). The [plan](docs/plans/phase-8/wp8.03-the-ground.md) records the work. No user's
+RUL-8.03-1, RUL-8.03-2). The [plan](records/plans/phase-8/wp8.03-the-ground.md) records the work. No user's
 default changes: the rebuilt workbench opens only by `nanopnp gui --next`, under construction until WP8.04.
 
 - **Added**: the rebuilt workbench's front end, TypeScript in `web/` built by `uv run just web` into the
@@ -199,9 +199,9 @@ default changes: the rebuilt workbench opens only by `nanopnp gui --next`, under
 
 WP8.04: the frame of the rebuilt workbench (ADR-004 and its NOTE on the background server; IF-09, FR-31, FR-34;
 QR-16; §5.3.5; VER-78, VER-101, VER-102; WB-64 to WB-73; RUL-8.04-1 to RUL-8.04-5; REV-235 to REV-237, REV-273,
-REV-275). The [plan](docs/plans/phase-8/wp8.04-the-frame.md) records the work, [the round's
-record](docs/design/reviews/2026-12-07-wp8.04-frame.md) the author's rulings on the layout, and [the
-audit](docs/design/audit/wp8.04-criteria.md) the frame against WCAG 2.2.
+REV-275). The [plan](records/plans/phase-8/wp8.04-the-frame.md) records the work, [the round's
+record](records/design/reviews/2026-12-07-wp8.04-frame.md) the author's rulings on the layout, and [the
+audit](records/design/audit/wp8.04-criteria.md) the frame against WCAG 2.2.
 
 - **Changed** (breaking): `nanopnp gui` opens the rebuilt workbench, which holds the frame and no suite yet; the
   suites move into it from WP8.05. `nanopnp gui --classic` opens today's workbench with its six suites, and
@@ -239,8 +239,8 @@ audit](docs/design/audit/wp8.04-criteria.md) the frame against WCAG 2.2.
 
 WP8.05: the shared views of the rebuilt workbench (ADR-004's *Plugins* and *Renderers*; IF-09; QR-13, QR-16;
 CON-07, CON-09; VER-103; WB-26, WB-57, WB-65, WB-74; RUL-8.05-1, RUL-8.05-2; REV-267, REV-275). The
-[plan](docs/plans/phase-8/wp8.05-the-shared-views.md) records the work, [the record of the
-measures](docs/design/audit/wp8.05.json) each mark, and [the audit](docs/design/audit/wp8.05-criteria.md)
+[plan](records/plans/phase-8/wp8.05-the-shared-views.md) records the work, [the record of the
+measures](records/design/audit/wp8.05.json) each mark, and [the audit](records/design/audit/wp8.05-criteria.md)
 the views against WCAG 2.2.
 
 - **Added** (the plugin interface, version 0; [Plugins](docs/guide/plugins.md), *The shared views*): the
@@ -284,8 +284,8 @@ the views against WCAG 2.2.
 
 WP8.06: Physics, the first suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-34, FR-35;
 QR-13, QR-16; VER-102 (j), (k); VER-104; WB-75 to WB-77; RUL-8.06-1 to RUL-8.06-3; REV-255, REV-262,
-REV-8.05-3). The [plan](docs/plans/phase-8/wp8.06-physics.md) records the work, [the record of the
-measures](docs/design/audit/wp8.06.json) each mark, and [the audit](docs/design/audit/wp8.06-criteria.md)
+REV-8.05-3). The [plan](records/plans/phase-8/wp8.06-physics.md) records the work, [the record of the
+measures](records/design/audit/wp8.06.json) each mark, and [the audit](records/design/audit/wp8.06-criteria.md)
 Physics against WCAG 2.2.
 
 - **Added**: Physics in `nanopnp gui`. Under each physics model the project tree lists its five tools, Equations,
@@ -330,7 +330,7 @@ Physics against WCAG 2.2.
   described by its hint, held reason, aside, help and refusal; the electrolyte plot's operating line names itself
   inside the plot; a map's hint and its keys name only the keys it takes; a switch's default reads on or off; a plot of
   two panels keys each series once in each panel's own key, beside the panel.
-- **Changed** (the author's verdicts on the digest, [the record](docs/design/reviews/2026-12-09-physics.md)): a
+- **Changed** (the author's verdicts on the digest, [the record](records/design/reviews/2026-12-09-physics.md)): a
   form's label stands beside its control where the pane is 220 px wide or more, the words under them across its
   width; a reset is an icon beside its box, named in a tooltip; a table whose rows hold two fields or more lays
   each row out as a small form, its label beside its first field, its other fields after their heads; a row's
@@ -341,8 +341,8 @@ Physics against WCAG 2.2.
 
 WP8.07: Continuum, the second suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-34; QR-13,
 QR-16; VER-102 (l); VER-103 (j), (k); VER-105; WB-87 to WB-89; RUL-8.07-1 to RUL-8.07-3; REV-245, REV-262). The
-[plan](docs/plans/phase-8/wp8.07-continuum.md) records the work, [the record of the
-measures](docs/design/audit/wp8.07.json) each mark, and [the audit](docs/design/audit/wp8.07-criteria.md)
+[plan](records/plans/phase-8/wp8.07-continuum.md) records the work, [the record of the
+measures](records/design/audit/wp8.07.json) each mark, and [the audit](records/design/audit/wp8.07-criteria.md)
 Continuum against WCAG 2.2.
 
 - **Added**: Continuum in `nanopnp gui`. Under each continuum model the project tree lists its three tools, Region,
@@ -392,8 +392,8 @@ Continuum against WCAG 2.2.
 
 WP8.08: Molecular, the third suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-34; QR-13,
 QR-16; VER-102 (m); VER-103 (l), (m); VER-106; WB-90 to WB-92; RUL-8.08-1 to RUL-8.08-3; REV-241, REV-262). The
-[plan](docs/plans/phase-8/wp8.08-molecular.md) records the work, [the record of the
-measures](docs/design/audit/wp8.08.json) each mark, and [the audit](docs/design/audit/wp8.08-criteria.md)
+[plan](records/plans/phase-8/wp8.08-molecular.md) records the work, [the record of the
+measures](records/design/audit/wp8.08.json) each mark, and [the audit](records/design/audit/wp8.08-criteria.md)
 Molecular against WCAG 2.2.
 
 - **Added**: Molecular in `nanopnp gui`. Under each molecular model the project tree lists its six tools, Prepare
@@ -430,8 +430,8 @@ Molecular against WCAG 2.2.
 
 WP8.09: Meso, the fourth suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-33, FR-34; QR-13,
 QR-16; VER-102 (n), (o); VER-103 (n) to (p); VER-106 (m); VER-107; WB-93 to WB-97; RUL-8.09-1 to RUL-8.09-5; REV-266,
-REV-274, REV-8.08-2, REV-8.09-2, REV-8.09-3). The [plan](docs/plans/phase-8/wp8.09-meso.md) records the work, [the
-record of the measures](docs/design/audit/wp8.09.json) each mark, and [the audit](docs/design/audit/wp8.09-criteria.md)
+REV-274, REV-8.08-2, REV-8.09-2, REV-8.09-3). The [plan](records/plans/phase-8/wp8.09-meso.md) records the work, [the
+record of the measures](records/design/audit/wp8.09.json) each mark, and [the audit](records/design/audit/wp8.09-criteria.md)
 Meso against WCAG 2.2.
 
 - **Added**: Meso in `nanopnp gui`. Under each continuum model the project tree lists its three tools, Density,
@@ -474,8 +474,8 @@ Meso against WCAG 2.2.
 
 WP8.10: Study and the runs, the fifth suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-33; QR-13,
 QR-16; VER-44, VER-60; VER-102 (p); VER-108; WB-98 to WB-102; RUL-8.10-1 to RUL-8.10-7; REV-261, REV-262, REV-263,
-REV-275, REV-8.10-1). The [plan](docs/plans/phase-8/wp8.10-study-and-the-runs.md) records the work, [the record of
-the measures](docs/design/audit/wp8.10.json) each mark, and [the audit](docs/design/audit/wp8.10-criteria.md)
+REV-275, REV-8.10-1). The [plan](records/plans/phase-8/wp8.10-study-and-the-runs.md) records the work, [the record of
+the measures](records/design/audit/wp8.10.json) each mark, and [the audit](records/design/audit/wp8.10-criteria.md)
 Study against WCAG 2.2.
 
 - **Added**: Study in `nanopnp gui`. Under each study the project tree lists its four tools, Overview, Study setup,
@@ -518,7 +518,7 @@ Study against WCAG 2.2.
 
 WP8.11: the results file, a library package with no screen (FR-32; §5.3.5; §3.1's NOTE on a definition over a
 solved run; QR-13; VER-109; WB-54, WB-58, WB-60; RUL-P7.1-1, RUL-P8.3-4, RUL-8.11-1; REV-268 in part). The
-[plan](docs/plans/phase-8/wp8.11-the-results-file.md) records the work.
+[plan](records/plans/phase-8/wp8.11-the-results-file.md) records the work.
 
 - **Added**: `results.yaml` under `nanopnp/results/v0.9` beside a project's file, and its facade `Project.results`
   (`ProjectResults`): the data a project's results show (a run, following its study's newest that reached its
@@ -539,9 +539,9 @@ WP8.12: the tree of results, the Analysis suite in the rebuilt workbench (FR-32;
 VER-112, new; VER-103 (m); ADR-004's *Plugins*; WB-21, WB-54 to WB-63, WB-103, WB-107, WB-113 to WB-118;
 RUL-P8.3-4; RUL-8.12-1 to RUL-8.12-10, RUL-8.12-12 to RUL-8.12-15; REV-268, REV-273's point 1, REV-275's point 2,
 REV-7.18-1, REV-8.09-1, REV-8.12-1, REV-8.12-2, REV-8.12-3, REV-8.12-5, REV-8.12-6, REV-267 and REV-8.12-4 in
-part). The [plan](docs/plans/phase-8/wp8.12-the-tree-of-results.md) records the work,
-[the design round](docs/design/reviews/2026-12-15-analysis.md) its layout, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+part). The [plan](records/plans/phase-8/wp8.12-the-tree-of-results.md) records the work,
+[the design round](records/design/reviews/2026-12-15-analysis.md) its layout, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: in `nanopnp gui`, the Analysis suite. A tree of results takes the project tree's place while Analysis is
   shown: *Data* (*Shown run*, each study with its runs and its sweeps' points, comparisons and revolutions),
@@ -591,7 +591,7 @@ part). The [plan](docs/plans/phase-8/wp8.12-the-tree-of-results.md) records the 
 
 WP8.13: today's workbench leaves, the rebuilt workbench alone (FR-34; ADR-004; §2.6; §5.3.5; QR-16; CON-09; VER-43,
 VER-44, VER-78, VER-102 (w) to (y), VER-109; RUL-P8.3-1; RUL-8.11-1; RUL-8.13-1, RUL-8.13-2). The
-[plan](docs/plans/phase-8/wp8.13-todays-workbench-leaves.md) records the work.
+[plan](records/plans/phase-8/wp8.13-todays-workbench-leaves.md) records the work.
 
 - **Removed**: `nanopnp gui --classic` and the first workbench it opened, with its NiceGUI pages, its field viewer
   on NGSolve's `webgui` and its uPlot charts; `nanopnp gui --classic` is now refused as an unknown option.
@@ -628,9 +628,9 @@ VER-44, VER-78, VER-102 (w) to (y), VER-109; RUL-P8.3-1; RUL-8.11-1; RUL-8.13-1,
 WP8.14: the structure's layers and Molecular's second pass (FR-32, FR-37, FR-38, FR-43's display; PHY-16 step 3's
 NOTE on the averaged net charge; PHY-20; IF-04; §5.3.1's owners; §5.3.5; VER-116, new; VER-104 (b); WB-49, WB-109,
 WB-125, WB-126; RUL-8.14-1 to RUL-8.14-6; REV-240's variation view, REV-242's first point, REV-243, REV-265 and
-REV-274's points 1 and 3). The [plan](docs/plans/phase-8/wp8.14-the-structures-layers-and-moleculars-second-pass.md)
-records the work, [the record of the measures](docs/design/audit/wp8.14.json) each mark, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+REV-274's points 1 and 3). The [plan](records/plans/phase-8/wp8.14-the-structures-layers-and-moleculars-second-pass.md)
+records the work, [the record of the measures](records/design/audit/wp8.14.json) each mark, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: in `nanopnp gui`, a + at the head of *Molecular models*, which asks a name and makes an empty model
   that opens on Prepare structure. Its first structure file, browsed, sent from the user's computer, dropped on the
@@ -703,8 +703,8 @@ records the work, [the record of the measures](docs/design/audit/wp8.14.json) ea
 WP8.15: the performance package (FR-27, FR-31; IF-09; QR-13; VER-124, new; WB-23, WB-146, WB-147; the Phase 8 plan's
 criteria 6, 7, 14 and 16; RUL-8.15-1 to RUL-8.15-4; REV-8.15-1, REV-8.28-3). In software every map meets its speed
 lines. The speed on a graphics card is not measured: one attempt was refused, and REV-258 stays open for a later chore. The
-[plan](docs/plans/phase-8/wp8.15-the-performance-package.md) records the work, and
-[the audit](docs/design/audit/wp8.15.json) the measures.
+[plan](records/plans/phase-8/wp8.15-the-performance-package.md) records the work, and
+[the audit](records/design/audit/wp8.15.json) the measures.
 
 - **Added**: to the store, the file `cleaned`, written by each clean-up that removes an entry. `nanopnp gui` reads it
   each second, so that *Before the run*, the project map and every suite's tools follow a store cleaned from a terminal
@@ -732,8 +732,8 @@ lines. The speed on a graphics card is not measured: one attempt was refused, an
 WP8.16: the audit and polish (FR-31, FR-35's NOTE; QR-13, QR-16; VER-125, new, and VER-88 (e); WB-52, WB-78, WB-112,
 WB-148 to WB-150; the Phase 8 plan's criteria 4, 11 and 14; RUL-8.16-1 to RUL-8.16-16). Every text of the workbench is
 read against one set of rules, a *Units* setting shows every number and box in natural units or SI, and every screen is
-measured for accessibility. The [plan](docs/plans/phase-8/wp8.16-the-audit-and-polish.md) records the work, and
-[the audit](docs/design/audit/wp8.16.json) the measures. No `pdflatex` was at hand, so no copied table was compiled.
+measured for accessibility. The [plan](records/plans/phase-8/wp8.16-the-audit-and-polish.md) records the work, and
+[the audit](records/design/audit/wp8.16.json) the measures. No `pdflatex` was at hand, so no copied table was compiled.
 
 - **Added**
   - In `nanopnp gui`, the setting *Units*, under *Units and numbers*: *Natural*, the default, or *SI*, which shows
@@ -798,8 +798,8 @@ measured for accessibility. The [plan](docs/plans/phase-8/wp8.16-the-audit-and-p
 WP8.17: the guided route and the full guide (FR-36, QR-10, FR-25, FR-32, FR-34, FR-35; VER-126, new; VER-48 and VER-102
 (r); WB-139, WB-151 to WB-155; the Phase 8 plan's criteria 10 to 12; RUL-8.17-1 to RUL-8.17-9). An empty project starts
 from a structure, and a route leads from there to a conductance. The
-[plan](docs/plans/phase-8/wp8.17-the-guided-route-and-the-full-guide.md) records the work, and
-[the audit](docs/design/audit/wp8.17.json) the measures.
+[plan](records/plans/phase-8/wp8.17-the-guided-route-and-the-full-guide.md) records the work, and
+[the audit](records/design/audit/wp8.17.json) the measures.
 
 - **Added**
   - In `nanopnp gui`, the *Guided route*, on the start page and in the *Help* menu: eight steps from a structure to a
@@ -840,8 +840,8 @@ from a structure, and a route leads from there to a conductance. The
 WP8.20: the frame tightened and made robust (ADR-004's NOTE on the front end rebuilt and its *Plugins*; FR-31,
 FR-32, FR-34, FR-35; QR-13, QR-16; VER-102 (q), (r); VER-110; WB-103, WB-104, WB-110; RUL-P8.2-9, RUL-P8.4-4 to
 RUL-P8.4-6, RUL-P8.4-12, RUL-P8.4-15; RUL-8.20-1 to RUL-8.20-3; REV-8.07-2, REV-8.10-2). The
-[plan](docs/plans/phase-8/wp8.20-the-frame-tightened-and-made-robust.md) records the work, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+[plan](records/plans/phase-8/wp8.20-the-frame-tightened-and-made-robust.md) records the work, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: `ProjectModels.rename` and `ProjectModels.delete`. A rename follows the model's every name: a study's
   `models`, a variant's `variant_of`, the project file's `built_with`, `open` and `current`, and the saved dock's
@@ -882,8 +882,8 @@ RUL-P8.4-6, RUL-P8.4-12, RUL-P8.4-15; RUL-8.20-1 to RUL-8.20-3; REV-8.07-2, REV-
 WP8.21: the shared views' second pass (ADR-004's NOTE on the front end rebuilt, its *Plugins* and *Renderers*; QR-16;
 VER-102 (s); VER-103 (j), (q) to (x); WB-06, WB-26, WB-85, WB-105, WB-106, WB-111, WB-112; RUL-P8.4-7, RUL-P8.4-8,
 RUL-P8.4-12; RUL-8.21-1 to RUL-8.21-3; REV-8.06-2, REV-8.07-1). The
-[plan](docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md) records the work, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+[plan](records/plans/phase-8/wp8.21-the-shared-views-second-pass.md) records the work, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: in `nanopnp gui`, a map reads out the value under the pointer after r and z, measures with a *Ruler*
   (R), moves the chosen cut, vertex or grip to the next click with *Move* (M), clears its marks, and pans with the
@@ -919,8 +919,8 @@ RUL-P8.4-12; RUL-8.21-1 to RUL-8.21-3; REV-8.06-2, REV-8.07-1). The
 
 WP8.22: undo and redo (ADR-004's *Plugins*; FR-31, FR-32, FR-34; QR-16; VER-102 (t), (u); VER-107 (k); VER-108
 (g); VER-111; WB-107, WB-110; RUL-P8.4-3, RUL-8.20-1; RUL-8.22-1 to RUL-8.22-5). The
-[plan](docs/plans/phase-8/wp8.22-undo-and-redo.md) records the work, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+[plan](records/plans/phase-8/wp8.22-undo-and-redo.md) records the work, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: in `nanopnp gui`, undo and redo. Ctrl+Z takes back the project's last edit and Ctrl+Shift+Z puts it
   back, from the keyboard, a new *Edit* menu after *File* that names the step, and the command palette's *Edit*
@@ -950,7 +950,7 @@ WP8.22: undo and redo (ADR-004's *Plugins*; FR-31, FR-32, FR-34; QR-16; VER-102 
   copied into the project stays after its import is undone.
 
 WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.23-1 to RUL-8.23-3). The
-[plan](docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md) records the work.
+[plan](records/plans/phase-8/wp8.23-the-plugin-interface-opened.md) records the work.
 
 - **Added**: to the plugin interface, still version 0: a plugin's own suites, kinds of item, settings, glossary
   terms and held values, declared by `Registrar.workbench_plugin`; the suite bar, its chords, *Go*, the project
@@ -994,8 +994,8 @@ WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.
 
 WP8.24: the results extended (FR-23, FR-28, FR-32, FR-44; NUM-23, NUM-24, NUM-26; §5.3.5; QR-13; VER-114, new;
 WB-26, WB-56; the Phase 8 plan's criterion 18; RUL-8.24-1 to RUL-8.24-3). The
-[plan](docs/plans/phase-8/wp8.24-the-results-extended.md) records the work, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+[plan](records/plans/phase-8/wp8.24-the-results-extended.md) records the work, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: in `nanopnp gui`, a map group's *Streamlines* of a vector field, beside its arrows: lines traced by the
   library with a fourth-order Runge–Kutta step in arc length, each checked against two half steps, each line
@@ -1043,8 +1043,8 @@ WB-26, WB-56; the Phase 8 plan's criterion 18; RUL-8.24-1 to RUL-8.24-3). The
 
 WP8.25: Python beside the workbench (ADR-004's *Built in Phase 8* and desktop-wrapper NOTEs; §2.6; §5.3.5; FR-28,
 FR-32; CON-07, CON-09; VER-115, new; WB-108, WB-121 to WB-123; the Phase 8 plan's criterion 20; RUL-8.25-1 to
-RUL-8.25-3). The [plan](docs/plans/phase-8/wp8.25-python-beside-the-workbench.md) records the work, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+RUL-8.25-3). The [plan](records/plans/phase-8/wp8.25-python-beside-the-workbench.md) records the work, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: in `nanopnp gui`, *Copy Python* at the end of each Analysis plot group's *Export*, and as a command
   in the palette: a short script on the clipboard that opens the project by its folder, reads
@@ -1082,8 +1082,8 @@ RUL-8.25-3). The [plan](docs/plans/phase-8/wp8.25-python-beside-the-workbench.md
 
 WP8.26: Meso's outline editor and charge probe (FR-07, FR-08, FR-13; §5.2.1; QR-16's NOTE on the keyboard; VER-107 (i);
 VER-117, new; WB-128, WB-129; the Phase 8 plan's criteria 8 and 18; RUL-8.26-1 to RUL-8.26-3). The
-[plan](docs/plans/phase-8/wp8.26-mesos-outline-editor-and-charge-probe.md) records the work, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+[plan](records/plans/phase-8/wp8.26-mesos-outline-editor-and-charge-probe.md) records the work, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: `geometry.contour.smooth_vertices`, a Taubin pass over the selected vertices of a loop alone, with the
   other vertices held and the neighbours weighted by the inverse lengths of their edges, so that an evenly spaced
@@ -1128,8 +1128,8 @@ VER-117, new; WB-128, WB-129; the Phase 8 plan's criteria 8 and 18; RUL-8.26-1 t
 
 WP8.27: Continuum and Physics, a second pass (FR-10, FR-16, FR-39, FR-45; PHY-10; CON-10; §5.3.1's NOTE on a model's
 exposed values; VER-118, new; WB-130, WB-131; the Phase 8 plan's criteria 8 and 18; RUL-8.27-1 to RUL-8.27-3). The
-[plan](docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md) records the work, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it fixes.
+[plan](records/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md) records the work, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it fixes.
 
 - **Added**: `mesh.quality.worst_elements`, the n elements of least min(SICN, gamma), ties by the lower index;
   `plot.data.CorrectionCurves.wall_factor`, each correction's wall factor alone, which reads no concentration; and
@@ -1171,8 +1171,8 @@ exposed values; VER-118, new; WB-130, WB-131; the Phase 8 plan's criteria 8 and 
 
 WP8.28: Study's runs and setup (FR-25, FR-27, FR-31, FR-32; QR-13, QR-16; VER-121, new; VER-102 (o), VER-103 (z) and (aa),
 VER-108 (c) and (h); WB-82, WB-98, WB-102, WB-138, WB-140 to WB-143; the Phase 8 plan's criterion 14; RUL-P8.4-16, RUL-8.28-1
-to RUL-8.28-6; REV-8.10-5, REV-8.28-1). The [plan](docs/plans/phase-8/wp8.28-studys-runs-and-setup.md) records the work, and
-[the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it closes.
+to RUL-8.28-6; REV-8.10-5, REV-8.28-1). The [plan](records/plans/phase-8/wp8.28-studys-runs-and-setup.md) records the work, and
+[the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it closes.
 
 - **Added**: `Project.runs.sweep_points`, a sweep's points as `SweepPoint`, each with its status, its run folder and its
   numbers, read from the sweep's folder, an unreadable member being that point's and no refusal;
@@ -1212,8 +1212,8 @@ to RUL-8.28-6; REV-8.10-5, REV-8.28-1). The [plan](docs/plans/phase-8/wp8.28-stu
 
 WP8.29: the sweep's generators and the cluster script (FR-24, FR-25, FR-31, FR-39; CON-07; QR-13, QR-16; VER-123, new;
 VER-108 (g); WB-46, WB-82, WB-119, WB-144, WB-145; the Phase 8 plan's criteria 14 and 18; RUL-P8.4-12, RUL-8.29-1 to
-RUL-8.29-7). The [plan](docs/plans/phase-8/wp8.29-the-sweeps-generators-and-the-cluster-script.md) records the work,
-and [the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it closes.
+RUL-8.29-7). The [plan](records/plans/phase-8/wp8.29-the-sweeps-generators-and-the-cluster-script.md) records the work,
+and [the audit's ledger](records/plans/phase-8/audit-ledger.md) the findings it closes.
 
 - **Added**: to the sweep file, `generate:` in place of an axis's `values:`, a recipe of linear, logarithmic or
   symmetric steps. An axis with a recipe and no `origin:` starts at its value nearest zero.
@@ -1244,7 +1244,7 @@ and [the audit's ledger](docs/plans/phase-8/audit-ledger.md) the findings it clo
 
 WP8.30: the GUI tests made fast and steady (CON-13; VER-78; VER-79; VER-101 to VER-108; §7.1; §7.6;
 RUL-P8.5-1 to RUL-P8.5-4; RUL-8.30-1 to RUL-8.30-9). The
-[plan](docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md) records the work and its measures.
+[plan](records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md) records the work and its measures.
 
 - **Fixed**: on macOS, a workbench server that a Python process started in the background, and that has ended
   without that process reaping it, is seen to end at once, where a stop used to wait its full 30 s: without `/proc`,
@@ -1267,7 +1267,7 @@ RUL-P8.5-1 to RUL-P8.5-4; RUL-8.30-1 to RUL-8.30-9). The
 
 WP8.31: the library of models, in the library and on the command line (FR-50, FR-25, FR-32, FR-38; QR-13; §5.3.1's NOTE
 on model files; §5.3.5's NOTE on the project; VER-119, new; the Phase 8 plan's criteria 22 and 23; RUL-8.31-1 to
-RUL-8.31-4). The [plan](docs/plans/phase-8/wp8.31-the-library-of-models.md) records the work; its screens are WP8.32's.
+RUL-8.31-4). The [plan](records/plans/phase-8/wp8.31-the-library-of-models.md) records the work; its screens are WP8.32's.
 
 - **Added**: `Project.models.used_by`, `built_on`, `studies_of` and `unused`, which say what uses a model and what it is
   built on, and `tidy`, which deletes the models it is given in one step or refuses them all.
@@ -1294,7 +1294,7 @@ RUL-8.31-4). The [plan](docs/plans/phase-8/wp8.31-the-library-of-models.md) reco
 
 WP8.32: the project tree by study, the project map and the Library (FR-50, FR-31, FR-32; IF-09; QR-13; VER-120, new;
 VER-78 (a), VER-102, VER-106 (h), VER-108 (b) and (f), VER-116 (q); the Phase 8 plan's criterion 24; RUL-8.32-1 to
-RUL-8.32-6). The [plan](docs/plans/phase-8/wp8.32-the-project-tree-the-map-and-the-library.md) records the work.
+RUL-8.32-6). The [plan](records/plans/phase-8/wp8.32-the-project-tree-the-map-and-the-library.md) records the work.
 
 - **Added**: the suite *Library*, `Ctrl+Alt+0`: the project's models, the user's own library's and the shipped ones, in a
   table that says what each model is and in a matrix of models against studies, with every action on a model, *Tidy
@@ -1321,7 +1321,7 @@ RUL-8.32-6). The [plan](docs/plans/phase-8/wp8.32-the-project-tree-the-map-and-t
 - **Removed**: Study setup's graph and its three lists of models, which the map and *Change…* replace.
 
 The 33 findings of a review of half the codebase are fixed, except one that is documented
-([the review](docs/code_reviews/pr957.md); RUL-p957-1 to RUL-p957-6).
+([the review](records/code_reviews/pr957.md); RUL-p957-1 to RUL-p957-6).
 
 - **Fixed**: a run records each input file as it read it. A file edited while the run solved was recorded with its new
   contents, and the next run could replace the first one's results.
@@ -1384,7 +1384,7 @@ A cylindrical pore's electrodes lie on its reservoirs' far edges alone, never ac
   sets it is refused: leave it out.
 
 A file that does not read is refused by its name, and nothing is written over it
-([the review](docs/code_reviews/pr973.md), CR-51, CR-54, CR-57, CR-63 and CR-68 to CR-72).
+([the review](records/code_reviews/pr973.md), CR-51, CR-54, CR-57, CR-63 and CR-68 to CR-72).
 
 - **Changed**: `nanopnp sweep run --index` refuses `--csv`, `--fail-fast` and `--workers` above 1, which had no effect there.
 - **Changed**: the exit code is 141 where the program reading the output stops early, as `head` does. It could be 1, with a
@@ -1501,7 +1501,7 @@ Contributors' push gate leaves its slowest tests to CI.
   list again.
 
 What makes two cases the same, or a finished run readable, is checked where it was assumed
-([the review](docs/code_reviews/pr973.md), CR-39 to CR-43 and CR-59 to CR-61; RUL-p976-1).
+([the review](records/code_reviews/pr973.md), CR-39 to CR-43 and CR-59 to CR-61; RUL-p976-1).
 
 - **Changed**: `nanopnp validate case-hash` gives other hashes than before. The hash now covers the sizes of an idealised
   pore and the contents of a correction file given by its path, and leaves out the revision of this program's solver.
@@ -1563,7 +1563,7 @@ Each stage states its own record in the run's manifest, and a stage of one's own
   keyword arguments. The manifests a run writes are otherwise unchanged.
 
 Mesh and geometry files that gave a wrong result or ended the program without a message are refused
-([the review](docs/code_reviews/pr973.md), CR-34, CR-35, CR-37, CR-38 and CR-58; RUL-p974-1).
+([the review](records/code_reviews/pr973.md), CR-34, CR-35, CR-37, CR-38 and CR-58; RUL-p974-1).
 
 - **Changed**: a mesh given through `inputs.mesh` is refused if a cell is in more than one physical group. The fluid was
   counted once for each group, which doubled the current. A Netgen mesh that repeats a cell is refused too.
@@ -1601,7 +1601,7 @@ Text shown on Windows no longer holds the project folder's full path.
   showed the full path.
 
 The workbench's answers follow what they depend on, and exported figures show what the workbench draws
-([the review](docs/code_reviews/pr973.md), CR-36, CR-44 to CR-50, CR-52, CR-53, CR-55, CR-62 and CR-64 to CR-67).
+([the review](records/code_reviews/pr973.md), CR-36, CR-44 to CR-50, CR-52, CR-53, CR-55, CR-62 and CR-64 to CR-67).
 
 - **Fixed**: *Prepare structure* starts afresh for each structure file. It kept the tilt, the azimuth, the *cis* end and the
   registration residues of the file before, and saved the new structure turned by them.
@@ -1624,8 +1624,8 @@ The workbench's answers follow what they depend on, and exported figures show wh
 ## [0.8.0]
 
 WP7.17: the close of Phase 7 (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.17-5; REV-7.12-1, REV-7.18-3). The
-[plan](docs/plans/phase-7/wp7.17-the-close.md) records the work, and the
-[Phase 7 plan](docs/plans/phase-7/phase-7-library-foundations.md)'s *End-of-phase report* its numbers.
+[plan](records/plans/phase-7/wp7.17-the-close.md) records the work, and the
+[Phase 7 plan](records/plans/phase-7/phase-7-library-foundations.md)'s *End-of-phase report* its numbers.
 
 - **Added** (validation): `python -m nanopnp.validation.paper`, which writes the comparison's cases and sweeps of
   ClyA-AS, reads the paper's COMSOL table and the measured currents in SI and the program's sign, and writes the
@@ -1654,20 +1654,20 @@ The rule that a setting added later keys nothing while unset is written once.
 ## [0.8.0-alpha.18]
 
 WP8.01: the kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13;
-RUL-8.01-1, RUL-8.01-2). The [plan](docs/plans/phase-8/wp8.01-the-kits-trial.md) records the work, and
-[the report](docs/design/trial/report.md) the seventeen marks.
+RUL-8.01-1, RUL-8.01-2). The [plan](records/plans/phase-8/wp8.01-the-kits-trial.md) records the work, and
+[the report](records/design/trial/report.md) the seventeen marks.
 
 - **Added** (development): the kit's measures under `.claude/scripts/gui/`: `kit.sh` and `kit.cjs`, which measure
   the seventeen pass marks on a served build and shoot K1's states (`--shots`), `frames.cjs`, and `colab.sh` with
   `colab_t4.py`, which run the frame measure on a Colab T4 under a stored login. Nothing a user runs changes.
 - **Added** (documentation): the trial's report, its criteria's walk and [the plugin
-  interface](docs/design/trial/plugin-interface.md) as built, under `docs/design/trial/`, with the renders of
+  interface](records/design/trial/plugin-interface.md) as built, under `docs/design/trial/`, with the renders of
   K1's states.
 
 ## [0.8.0-alpha.17]
 
 WP7.16: the speed-up (QR-07; NUM-21; RUL-7.16-1 to RUL-7.16-5; REV-60, REV-156, REV-171, REV-281, REV-282). The
-[plan](docs/plans/phase-7/wp7.16-the-speed-up.md) records the work.
+[plan](records/plans/phase-7/wp7.16-the-speed-up.md) records the work.
 
 - **Changed** (numerics): a solve builds its equations on every core unless `--threads`, a sweep's worker or the
   workbench pins a count, and holds the linear algebra under the direct solver to one thread meanwhile. The direct
@@ -1697,7 +1697,7 @@ The *Modularity measurements* page draws its import relation.
 ## [0.8.0-alpha.16]
 
 WP7.15: the continuation trial (NUM-18; FR-17; VER-62; RUL-7.15-1, RUL-7.15-2; REV-283). The
-[plan](docs/plans/phase-7/wp7.15-the-continuation-trial.md) records the work.
+[plan](records/plans/phase-7/wp7.15-the-continuation-trial.md) records the work.
 
 - **Changed** (specification): NUM-18's ladder stands. The path that sweeps the salt in the classical model and
   switches the corrections on at the target salt was tried at FR-17's four corners and is refused at a strongly
@@ -1709,7 +1709,7 @@ WP7.15: the continuation trial (NUM-18; FR-17; VER-62; RUL-7.15-1, RUL-7.15-2; R
 ## [0.8.0-alpha.15]
 
 WP7.14: the refusals reworded (FR-35; QR-12; VER-88; RUL-7.14-1 to RUL-7.14-3; REV-254). The
-[plan](docs/plans/phase-7/wp7.14-the-refusals-reworded.md) records the work.
+[plan](records/plans/phase-7/wp7.14-the-refusals-reworded.md) records the work.
 
 - **Changed** (messages): every refusal and warning of the library and its tools, the command line's own refusals,
   its help text and the exit codes' meanings are now whole sentences, each with a capital and a full stop. A
@@ -1743,7 +1743,7 @@ WP7.14: the refusals reworded (FR-35; QR-12; VER-88; RUL-7.14-1 to RUL-7.14-3; R
 ## [0.8.0-alpha.14]
 
 WP7.13: the mesh-error estimate (FR-46; NUM-32; VER-100; RUL-7.13-1, RUL-7.13-2; REV-286). The
-[plan](docs/plans/phase-7/wp7.13-the-mesh-error-estimate.md) records the work.
+[plan](records/plans/phase-7/wp7.13-the-mesh-error-estimate.md) records the work.
 
 - **Added** (command): `nanopnp mesh-error <case>` and `Session.mesh_error(case, meshes=4, ratio=1.5)` solve a case on
   its own mesh and on three finer ones and print each reported number with the order at which it converges, an
@@ -1761,7 +1761,7 @@ WP7.13: the mesh-error estimate (FR-46; NUM-32; VER-100; RUL-7.13-1, RUL-7.13-2;
 ## [0.8.0-alpha.13]
 
 WP7.12: the verification ledger (FR-45; PHY-10; PHY-23; NUM-04; VER-18; VER-98; VER-99; RUL-7.12-1 to RUL-7.12-3;
-REV-6.17-2). The [plan](docs/plans/phase-7/wp7.12-the-verification-ledger.md) records the work.
+REV-6.17-2). The [plan](records/plans/phase-7/wp7.12-the-verification-ledger.md) records the work.
 
 - **Added** (documentation): the reference page *Terms, their cases and the verification ledger* lists each
   registered model's terms with their clause and case, each shipped correction's fitted properties and each steric
@@ -1782,7 +1782,7 @@ REV-6.17-2). The [plan](docs/plans/phase-7/wp7.12-the-verification-ledger.md) re
 ## [0.8.0-alpha.12]
 
 WP7.11: the tolerances argued and the exports (FR-28; IF-07; NUM-08; NUM-16; VER-03; VER-96; VER-97; RUL-7.11-1 to
-RUL-7.11-4). The [plan](docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md) records the work.
+RUL-7.11-4). The [plan](records/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md) records the work.
 
 - **Added** (commands): `nanopnp export RUN [--out DIR] [--store S]` and `RunData.export()` write a finished run's
   fields, restored from the store, and the run folder's `case.yaml`, byte for byte, by default into `RUN/export`.
@@ -1813,7 +1813,7 @@ RUL-7.11-4). The [plan](docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-
 ## [0.8.0-alpha.11]
 
 WP7.10: unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; VER-95; RUL-7.10-1 to RUL-7.10-3). The
-[plan](docs/plans/phase-7/wp7.10-unequal-reservoirs.md) records the work.
+[plan](records/plans/phase-7/wp7.10-unequal-reservoirs.md) records the work.
 
 - **Added** (schema): `electrolyte.trans_concentration_M`, none by default, gives the trans reservoir its own bulk
   concentration; `concentration_M` stays cis's. Set, it is a deviation in the manifest and enters the case hash;
@@ -1841,7 +1841,7 @@ WP7.10: unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; VER-95; RUL-7
 
 WP7.09: the model's open terms (PHY-07; PHY-20; PHY-23; NUM-04; NUM-28; VER-18; VER-22; VER-62; VER-80;
 RUL-7.09-1 to RUL-7.09-3; REV-223; REV-224; REV-230; REV-255; REV-257). The
-[plan](docs/plans/phase-7/wp7.09-the-models-open-terms.md) records the work.
+[plan](records/plans/phase-7/wp7.09-the-models-open-terms.md) records the work.
 
 - **Added** (schema): `physics.density_continuity`, off by default, adds PHY-07's `u·∇ϱ` to the flow's continuity
   row, so that it reads `∇·(ϱu) = 0`. It requires `physics.flow` and `physics.variable_density`, is a deviation in
@@ -1865,7 +1865,7 @@ RUL-7.09-1 to RUL-7.09-3; REV-223; REV-224; REV-230; REV-255; REV-257). The
 ## [0.8.0-alpha.9]
 
 WP7.08: the entry points (FR-09; FR-25; FR-27; QR-08; QR-14; VER-94; RUL-7.08-1 to RUL-7.08-4; REV-6.17-1;
-REV-6.17-3). The [plan](docs/plans/phase-7/wp7.08-the-entry-points.md) records the work.
+REV-6.17-3). The [plan](records/plans/phase-7/wp7.08-the-entry-points.md) records the work.
 
 - **Added** (extension interface): four doors on `nanopnp.Registrar`. `pore_shape(name, outline, *, parameters)`
   registers a pore shape by its wall, around which the library draws and names the region;
@@ -1895,7 +1895,7 @@ REV-6.17-3). The [plan](docs/plans/phase-7/wp7.08-the-entry-points.md) records t
 ## [0.8.0-alpha.8]
 
 WP7.07: the library's shape (QR-14; FR-25; FR-27; VER-61; VER-64; VER-66; VER-93; MOD-08; RUL-7.07-1 to
-RUL-7.07-4). The [plan](docs/plans/phase-7/wp7.07-the-librarys-shape.md) records the work. No number, run record
+RUL-7.07-4). The [plan](records/plans/phase-7/wp7.07-the-librarys-shape.md) records the work. No number, run record
 or screen changes.
 
 - **Changed** (RUL-7.07-1): `Project` keeps `create`, `open`, `root`, `name`, `items`, `path`, `session`,
@@ -1960,7 +1960,7 @@ or screen changes.
 ## [0.8.0-alpha.7]
 
 WP7.06: the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1, RUL-7.06-2). The
-[plan](docs/plans/phase-7/wp7.06-the-shells-numbers-into-the-library.md) records the work.
+[plan](records/plans/phase-7/wp7.06-the-shells-numbers-into-the-library.md) records the work.
 
 - **Changed** (RUL-7.06-2): a mesh-quality bar counts exactly the elements a click on it fills. The ten bars' edges
   are `k/10`, each bar closed below and open above and the last closed above; a quality of exactly 0.6 or 0.7,
@@ -1993,7 +1993,7 @@ WP7.06: the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1,
 ## [0.8.0-alpha.6]
 
 WP7.18: a field's name in the physics model (FR-32; FR-39; IF-03; VER-47; VER-71; VER-93; RUL-7.05-4; RUL-P7.2-1;
-RUL-7.18-1, RUL-7.18-2). The [plan](docs/plans/phase-7/wp7.18-a-fields-name-in-the-physics-model.md) records the work.
+RUL-7.18-1, RUL-7.18-2). The [plan](records/plans/phase-7/wp7.18-a-fields-name-in-the-physics-model.md) records the work.
 
 - **Changed** (schema): the case format is `nanopnp/case/v0.8` and a physics model's file
   `nanopnp/physics-model/v0.8`. A `v0.6` file of either reads as its upgrade, unchanged in every value; `v0.5` is
@@ -2029,7 +2029,7 @@ RUL-7.18-1, RUL-7.18-2). The [plan](docs/plans/phase-7/wp7.18-a-fields-name-in-t
 ## [0.8.0-alpha.5]
 
 WP7.05: the definitions (FR-32; FR-39; VER-92; §8.2.31 AG2; RUL-P7.1-1; RUL-7.05-1 to RUL-7.05-5). The
-[plan](docs/plans/phase-7/wp7.05-the-definitions.md) records the work.
+[plan](records/plans/phase-7/wp7.05-the-definitions.md) records the work.
 
 - **Added** (RUL-7.05-1, RUL-7.05-3): a definition over a solved run, a constant with its unit or an expression in the
   grammar of a study's variables, given the unit of its result. It names a field, and a number of the run's record,
@@ -2062,7 +2062,7 @@ WP7.05: the definitions (FR-32; FR-39; VER-92; §8.2.31 AG2; RUL-P7.1-1; RUL-7.0
 ## [0.8.0-alpha.4]
 
 WP7.04: the fields; tag `v0.8.0-alpha.4` once merged (FR-30; FR-32; VER-91; §8.2.50 AZ2, AZ5; RUL-7.04-1;
-REV-270). The [plan](docs/plans/phase-7/wp7.04-the-fields.md) records the work.
+REV-270). The [plan](records/plans/phase-7/wp7.04-the-fields.md) records the work.
 
 - **Changed** (§8.2.50 AZ2): a map, a cut line, a probe, a grid and the difference of two runs read a solved field
   between its nodes by its cell's own basis, six quadratic functions or, at order 3, ten cubic, of `ln c` on the
@@ -2096,7 +2096,7 @@ REV-270). The [plan](docs/plans/phase-7/wp7.04-the-fields.md) records the work.
 
 WP7.03: the run record and the quantity catalogue; tag `v0.8.0-alpha.3` once merged (FR-25; IF-02; VER-89;
 VER-90; §8.2.50 AZ5; RUL-7.03-1). The
-[plan](docs/plans/phase-7/wp7.03-the-run-record-and-the-quantity-catalogue.md) records the work.
+[plan](records/plans/phase-7/wp7.03-the-run-record-and-the-quantity-catalogue.md) records the work.
 
 - **Changed** (breaking; §8.2.50 AZ5): a run's record, `run.json`, has one type, `nanopnp.io.runs.RunRecord`, under
   the schema `nanopnp/run/v0.8`, and one reader, `read_record`, and one writer, `write_record`. Its keys on disk
@@ -2130,7 +2130,7 @@ VER-90; §8.2.50 AZ5; RUL-7.03-1). The
 ## [0.8.0-alpha.2]
 
 WP7.02: the error base; tag `v0.8.0-alpha.2` once merged (IF-02; VER-32; VER-70; VER-88; §8.2.50 AZ3;
-RUL-7.02-1, RUL-7.02-2). The [plan](docs/plans/phase-7/wp7.02-the-error-base.md) records the work.
+RUL-7.02-1, RUL-7.02-2). The [plan](records/plans/phase-7/wp7.02-the-error-base.md) records the work.
 
 - **Added** (§8.2.50 AZ3): `nanopnp.NanopnpError`, the base of every refusal. It carries, beside its message, the
   case fields the refusal is about (`case_paths`, the one to correct first) and the file it read (`file`), and
@@ -2166,7 +2166,7 @@ RUL-7.02-1, RUL-7.02-2). The [plan](docs/plans/phase-7/wp7.02-the-error-base.md)
 
 WP7.01: Python 3.12, the CI pipeline and the dependencies; tag `v0.8.0-alpha.1` once merged (QR-09; VER-62;
 VER-80; §8.2.53 BC22; RUL-P7.1-9; RUL-7.01-1 to RUL-7.01-4). The
-[plan](docs/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md) records the work.
+[plan](records/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md) records the work.
 
 - **Removed** (QR-09; §8.2.53 BC22): Python 3.11. nanopnp needs Python 3.12 to 3.14; a user on 3.11 stays on
   `v0.7.0`, or moves to Python 3.12.
@@ -2217,7 +2217,7 @@ here, and the close's full run checks them on the three platforms. The suite hol
 1 1,844 and Tier 2 209. The review register holds 315 items, none `open`. A fresh package session still reads more
 than the 8,000-word limit at times, carried to Phase 7's plan (REV-p660-1). The end-of-phase report, its numbers
 measured on the close's own tree, is in
-[docs/plans/phase-6/phase-6-library-foundations.md](docs/plans/phase-6/phase-6-library-foundations.md#end-of-phase-report).
+[docs/plans/phase-6/phase-6-library-foundations.md](records/plans/phase-6/phase-6-library-foundations.md#end-of-phase-report).
 
 The release gathers 18 work packages. Package WP6.N is `v0.7.0-alpha.N`; the close is described here and tagged
 `v0.7.0` alone (§8.4.1):
@@ -2244,7 +2244,7 @@ The release gathers 18 work packages. Package WP6.N is `v0.7.0-alpha.N`; the clo
 
 ### Added
 
-- **The end-of-phase report** ([the Phase 6 plan](docs/plans/phase-6/phase-6-library-foundations.md#end-of-phase-report))
+- **The end-of-phase report** ([the Phase 6 plan](records/plans/phase-6/phase-6-library-foundations.md#end-of-phase-report))
   and its seventeen verdicts, each number measured on the close's own tree or named with its record.
 - **REV-p660-1**: a fresh package session's reading against the 8,000-word limit, missed in one of WP6.18's two first
   windows, carried to Phase 7's plan, as the Phase 6 plan's criterion 4 says a miss continues the cleanup.
@@ -2326,7 +2326,7 @@ stored results**.
 ## [0.7.0-alpha.18]
 
 WP6.18: the flow in 3D; tag `v0.7.0-alpha.18` once merged (CON-01; PHY-08; NUM-17; NUM-22; NUM-26; NUM-27; VER-86;
-VER-87; RUL-P6.19-1; RUL-P6.19-3; RUL-6.18-1). The [plan](docs/plans/phase-6/wp6.18-the-flow-in-3d.md) records
+VER-87; RUL-P6.19-1; RUL-P6.19-3; RUL-6.18-1). The [plan](records/plans/phase-6/wp6.18-the-flow-in-3d.md) records
 the work. No file under `src/` changes, and no stored number moves; a user sees no 3D (N4).
 
 - **Added** (Tier 2, VER-86): VER-14's Rice and Whitehead profile on a tetrahedral tube 2 nm in radius and 0.5 nm
@@ -2345,7 +2345,7 @@ the work. No file under `src/` changes, and no stored number moves; a user sees 
 
 WP6.17: the installed packages; tag `v0.7.0-alpha.17` once merged (FR-25; FR-40; FR-45; QR-08; QR-12; QR-14;
 VER-85; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-4). The
-[plan](docs/plans/phase-6/wp6.17-the-installed-packages.md) records the work. No stored number changes, and no
+[plan](records/plans/phase-6/wp6.17-the-installed-packages.md) records the work. No stored number changes, and no
 key of a run without an extension moves; every manifest's Solver group gains `terms`.
 
 - **Added** (extensions, QR-14; FR-40): an installed package registers through one entry point of the group
@@ -2375,7 +2375,7 @@ key of a run without an extension moves; every manifest's Solver group gains `te
 ## [0.7.0-alpha.16]
 
 WP6.16: VER-17 on a 3D mesh, and the flow in 3D priced; tag `v0.7.0-alpha.16` once merged (CON-01; NUM-17;
-NUM-24; NUM-27; QR-12; VER-84; §8.2.62 BL4; §8.2.66 BP1). The [plan](docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md)
+NUM-24; NUM-27; QR-12; VER-84; §8.2.62 BL4; §8.2.66 BP1). The [plan](records/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md)
 records the work. No stored number changes: a 2D mesh's sample points and every axisymmetric quantity are as they
 were, and no case file can ask for 3D.
 
@@ -2399,7 +2399,7 @@ were, and no case file can ask for 3D.
 ## [0.7.0-alpha.15]
 
 WP6.15: NUM-22's iterative solver, measured on the pore's 3D mesh; tag `v0.7.0-alpha.15` once merged (NUM-22;
-CON-07; QR-12; §8.2.64 BN1; §8.2.65 BO1). The [plan](docs/plans/phase-6/wp6.15-the-iterative-solver.md) records
+CON-07; QR-12; §8.2.64 BN1; §8.2.65 BO1). The [plan](records/plans/phase-6/wp6.15-the-iterative-solver.md) records
 the work. No stored number changes: the direct solve stays every case's default, and no case file can choose the
 new solver.
 
@@ -2422,7 +2422,7 @@ new solver.
 ## [0.7.0-alpha.14]
 
 WP6.14: the pore's 3D mesh, its solve measured first; tag `v0.7.0-alpha.14` once merged (CON-01; VER-10; QR-12;
-§8.2.62 BL4; §8.2.64 BN1; REV-301). The [plan](docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md) records the work. No
+§8.2.62 BL4; §8.2.64 BN1; REV-301). The [plan](records/plans/phase-6/wp6.14-the-pores-3d-mesh.md) records the work. No
 stored number changes: no 2D mesh or gate moves, and no case file reaches 3D.
 
 - **Added** (meshing, §5.2.2): `mesh.primitives.mesh_cylinder_pore_3d` and `geometry.pore.CylinderPore.solid`, the
@@ -2440,7 +2440,7 @@ stored number changes: no 2D mesh or gate moves, and no case file reaches 3D.
 ## [0.7.0-alpha.13]
 
 WP6.13: VER-13 on a 3D mesh; tag `v0.7.0-alpha.13` once merged (CON-01; VER-83; §8.2.62 BL4). The
-[plan](docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md) records the work. No stored number changes: no 2D vector
+[plan](records/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md) records the work. No stored number changes: no 2D vector
 moves, and no case file reaches 3D.
 
 - **Added** (verification, §7.3): VER-83, VER-13's charged cylinder solved on three tetrahedral meshes under the
@@ -2459,7 +2459,7 @@ moves, and no case file reaches 3D.
 
 WP6.12: a model as a list of terms, and the full check; tag `v0.7.0-alpha.12` once merged (FR-20; FR-40 in part;
 QR-13; QR-14; VER-56, VER-65; §8.2.62 BL1 to BL3, BL6; MOD-10). The
-[plan](docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md) records the work. No number changes: each model's
+[plan](records/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md) records the work. No number changes: each model's
 residual and Jacobian are equal bit for bit before and after, and the thirteen stored walks hold to 2.9 × 10⁻¹².
 
 - **Changed** (the physics, §5.4.3, §5.4.4): each of the six registered models is a list of kernel terms. `epnp-ns`,
@@ -2496,7 +2496,7 @@ residual and Jacobian are equal bit for bit before and after, and the thirteen s
 
 WP6.11: switches as data and the forces; tag `v0.7.0-alpha.11` once merged (FR-40 in part; FR-25; NUM-02; NUM-28;
 VER-80, VER-81, VER-82; §8.2.62 BL1, BL7; §8.2.63 BM1 to BM3; REV-298). The
-[plan](docs/plans/phase-6/wp6.11-switches-as-data-and-the-forces.md) records the work. At the validated defaults no
+[plan](records/plans/phase-6/wp6.11-switches-as-data-and-the-forces.md) records the work. At the validated defaults no
 number changes: a case file's hash and the solve keys are unchanged, the six guard walks hold to 5.0 × 10⁻¹⁶ and the
 analyte forces to 2.6 × 10⁻¹⁶.
 
@@ -2526,7 +2526,7 @@ analyte forces to 2.6 × 10⁻¹⁶.
 ## [0.7.0-alpha.10]
 
 WP6.10: the composition; tag `v0.7.0-alpha.10` once merged (FR-40 in part; QR-13; VER-65, VER-81; NUM-12, NUM-14;
-§8.2.62 BL1, BL5, BL6; REV-300). The [plan](docs/plans/phase-6/wp6.10-the-composition.md) records the work. At the
+§8.2.62 BL1, BL5, BL6; REV-300). The [plan](records/plans/phase-6/wp6.10-the-composition.md) records the work. At the
 validated defaults nothing changes for a user of the program: the thirteen stored runs repeat to 2.9 × 10⁻¹².
 
 - **Changed** (the physics, §5.4.4):
@@ -2560,7 +2560,7 @@ validated defaults nothing changes for a user of the program: the thirteen store
 ## [0.7.0-alpha.9]
 
 WP6.09: the kernel's design; tag `v0.7.0-alpha.9` once merged (FR-40; §8.2.53 BC2, BC5; §8.2.60 BJ1 to BJ3). The
-[plan](docs/plans/phase-6/wp6.09-the-kernels-design.md) records the work. Nothing changes for a user of the program.
+[plan](records/plans/phase-6/wp6.09-the-kernels-design.md) records the work. Nothing changes for a user of the program.
 
 - **Added** (the documentation):
   - The kernel's design, `docs/design/kernel.md`, in the site's Project section: a physics model built from
@@ -2572,7 +2572,7 @@ WP6.09: the kernel's design; tag `v0.7.0-alpha.9` once merged (FR-40; §8.2.53 B
 ## [0.7.0-alpha.8]
 
 WP6.08: the guard numbers; tag `v0.7.0-alpha.8` once merged (VER-80; §8.2.53 BC3; §8.2.59 BI1, BI2). The
-[plan](docs/plans/phase-6/wp6.08-the-guard-numbers.md) records the work. Nothing changes for a user of the program.
+[plan](records/plans/phase-6/wp6.08-the-guard-numbers.md) records the work. Nothing changes for a user of the program.
 
 - **Added** (the tests, §7.3, §7.6):
   - Stored numbers for six settings off the validated default, each example 02's charged pore with one setting
@@ -2583,7 +2583,7 @@ WP6.08: the guard numbers; tag `v0.7.0-alpha.8` once merged (VER-80; §8.2.53 BC
 ## [0.7.0-alpha.7]
 
 WP6.07: the lean carry; tag `v0.7.0-alpha.7` once merged (§8.2.56 BF1 to BF11; REV-288 to REV-293). The
-[plan](docs/plans/phase-6/wp6.07-the-lean-carry.md) records the work. Nothing changes for a user of the program.
+[plan](records/plans/phase-6/wp6.07-the-lean-carry.md) records the work. Nothing changes for a user of the program.
 
 - **Changed** (the workflow, §8.4.4, §8.4.5):
   - Each role has its model and effort in a project agent: Fable 5.2 at high plans, or Opus 5.5 at xhigh where the
@@ -2607,7 +2607,7 @@ WP6.07: the lean carry; tag `v0.7.0-alpha.7` once merged (§8.2.56 BF1 to BF11; 
 ## [0.7.0-alpha.6]
 
 WP6.06: the channel's axis at a ragged rim; tag `v0.7.0-alpha.6` once merged (§8.2.51 BA8; §8.2.55 BE1, BE2, BE4 to
-BE6; REV-279; VER-48). The [plan](docs/plans/phase-6/wp6.06-the-channel-axis-at-a-ragged-rim.md) records the work.
+BE6; REV-279; VER-48). The [plan](records/plans/phase-6/wp6.06-the-channel-axis-at-a-ragged-rim.md) records the work.
 
 - **Fixed**:
   - A pore's axis found from its channel no longer depends on rounding. Where the atoms of a rim lay exactly in one
@@ -2633,7 +2633,7 @@ BE6; REV-279; VER-48). The [plan](docs/plans/phase-6/wp6.06-the-channel-axis-at-
 
 WP6.05: the orchestrator; tag `v0.7.0-alpha.5` once merged (§8.2.53 BC10, BC15; §8.2.54 BD2 to BD6). A user of the
 program sees no change: the package changes no `src/` and no `tests/`. The
-[plan](docs/plans/phase-6/wp6.05-the-orchestrator.md) records the work.
+[plan](records/plans/phase-6/wp6.05-the-orchestrator.md) records the work.
 
 - **Added**:
   - `/np-carry wp <n>`: one session carries a work package from its plan to the merge, and hands each step to a
@@ -2641,7 +2641,7 @@ program sees no change: the package changes no `src/` and no `tests/`. The
   - `.claude/workflow/helper.md`: what a helper hands back where a level's file names something it cannot do.
   - [What a Claude Code helper can do](knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md), checked
     on Claude Code 2.1.331.
-  - [The browser-path count](docs/plans/sessions/browser-path-count.md): 32 of the last 100 pushes that ran tests
+  - [The browser-path count](records/plans/sessions/browser-path-count.md): 32 of the last 100 pushes that ran tests
     could have left the browser tests out, below the 34 that the rule needed, so the push gate keeps them (BC15).
 - **Changed**:
   - `usage.py` measures a session and its helpers on one timeline, and reports each helper's reading window
@@ -2651,7 +2651,7 @@ program sees no change: the package changes no `src/` and no `tests/`. The
 
 WP6.04: the ground-up review; tag `v0.7.0-alpha.4` once merged (§8.2.51 BA10 to BA13; §8.2.52 BB2 to BB7; REV-280
 to REV-287). A user of the program sees no change: the package changes no code. The
-[plan](docs/plans/phase-6/wp6.04-the-ground-up-review.md) records the work.
+[plan](records/plans/phase-6/wp6.04-the-ground-up-review.md) records the work.
 
 - **Added**:
   - [The ground-up review](docs/project/ground-up-review.md): what the program should become, the design a
@@ -2666,7 +2666,7 @@ to REV-287). A user of the program sees no change: the package changes no code. 
 
 WP6.03: the cleanup's second half, the instructions cut and the Copilot host retired; tag `v0.7.0-alpha.3` once
 merged (§8.2.49 AY5, AY7, AY8; §8.2.50 AZ7, AZ18 to AZ21; REV-166 to REV-168, REV-272, REV-278). A user of the
-program sees no change. The [plan](docs/plans/phase-6/wp6.03-the-cleanup-instructions-copilot-host.md) records the
+program sees no change. The [plan](records/plans/phase-6/wp6.03-the-cleanup-instructions-copilot-host.md) records the
 work.
 
 - **Changed**:
@@ -2690,13 +2690,13 @@ work.
 
 WP6.02: the cleanup's first half, the reading measured, the instructions audited, the records cut; tag
 `v0.7.0-alpha.2` once merged (§8.2.49 AY8; §8.2.50 AZ9 to AZ17; REV-271, REV-272). A user of the program sees no
-change. The [plan](docs/plans/phase-6/wp6.02-the-cleanup-measure-audit-records.md) records the work.
+change. The [plan](records/plans/phase-6/wp6.02-the-cleanup-measure-audit-records.md) records the work.
 
 - **Added**:
   - `usage.py --reading` counts the project text a session's window read before its first edit. The
-    [baseline](docs/plans/sessions/reading-baseline.md) of six packages gives a fresh implementing window a median
+    [baseline](records/plans/sessions/reading-baseline.md) of six packages gives a fresh implementing window a median
     of 8,095 words (AZ9, AZ10).
-  - The [instructions audit](docs/plans/sessions/instructions-audit.md) of `CLAUDE.md` and `.claude/`, with a
+  - The [instructions audit](records/plans/sessions/instructions-audit.md) of `CLAUDE.md` and `.claude/`, with a
     proposed diff for WP6.03 (AY8).
   - `archive_items.py` moves the closed review items to `docs/project/review-archive.md` at a phase's close: 220
     moved, 59 stay (AZ12).
@@ -2713,7 +2713,7 @@ change. The [plan](docs/plans/phase-6/wp6.02-the-cleanup-measure-audit-records.m
 WP6.01: the Windows leg, Phase 6's first package; tag `v0.7.0-alpha.1` once merged (§8.2.49 AY4; §8.2.50 AZ8;
 REV-277, REV-279). The Windows test leg had not finished since 3 November 2026: it now names each failure and passes,
 and each failure is fixed where it arose. A pull request's CI stays on Linux; the three platforms are checked at a
-phase's close. No golden moves and no stored key moves. The [plan](docs/plans/phase-6/wp6.01-the-windows-leg.md)
+phase's close. No golden moves and no stored key moves. The [plan](records/plans/phase-6/wp6.01-the-windows-leg.md)
 records the work.
 
 - **Fixed**:
@@ -2746,7 +2746,7 @@ bounds the number-stability golden records (VER-62) on Linux and macOS. **Window
 test leg has not finished on any run since 10 November 2026 (run 733), and in the close's own run it failed one test
 and met its 40-minute limit; the author released with the gap and carried it to Phase 6's tests in CI (§8.2.48 AX3;
 REV-277). The end-of-phase report, every number measured on the close's own tree, is in
-[docs/plans/phase-5/phase-5-workbench.md](docs/plans/phase-5/phase-5-workbench.md#end-of-phase-report).
+[docs/plans/phase-5/phase-5-workbench.md](records/plans/phase-5/phase-5-workbench.md#end-of-phase-report).
 
 The release gathers 23 work packages. Package WP5.N is `v0.6.0-alpha.N`; the close is described here and tagged
 `v0.6.0` alone (§8.4.1):
@@ -2866,7 +2866,7 @@ WP5.27: Qt's removal and the short guide, Phase 5's twenty-seventh package; tag 
 (§8.2.47 AW1, AW3, AW7, AW9 to AW11; S12, S13, S17; T5; U1; AM15; REV-134, REV-228). The browser workbench is the one
 graphical interface: the Qt desktop shell, its bundle and its packaging probe are removed, after each of their 41
 capabilities was checked in the workbench. No golden moves and no stored key moves. The
-[plan](docs/plans/phase-5/wp5.27-qts-removal-and-the-short-guide.md) records the work.
+[plan](records/plans/phase-5/wp5.27-qts-removal-and-the-short-guide.md) records the work.
 
 - **Added**:
   - `nanopnp gui --selftest`: each compiled payload exercised once in its own process, and a server child asked for
@@ -2878,7 +2878,7 @@ capabilities was checked in the workbench. No golden moves and no stored key mov
     `nanopnp --env` states the GPL-2+ obligation of UMFPACK and the notice's path (CON-11).
   - [The workbench](docs/guide/workbench.md), a short guide: install, start, the window and the six suites, each with
     its picture (AW3).
-  - The capability record, [Q01 to Q41 in the workbench](docs/design/reviews/2026-11-21-qt-capabilities.md): 31 present,
+  - The capability record, [Q01 to Q41 in the workbench](records/design/reviews/2026-11-21-qt-capabilities.md): 31 present,
     one as ruled, nine carried to Phase 6 with REV-274, none missing (AW7, AW11).
 - **Changed**:
   - Study setup's *More values* offers every case path the study's lists do not show, the linear solver among them
@@ -2904,7 +2904,7 @@ capabilities was checked in the workbench. No golden moves and no stored key mov
 WP5.21: the Analysis suite, Phase 5's twenty-first package; tag `v0.6.0-alpha.21` once merged (§8.2.45 AU1 to AU3;
 AG6; AN5; WB-50 to WB-52; REV-28, REV-30, REV-253, REV-260, REV-264, REV-240's colour maps). The sixth suite opens a
 finished run and compares two. No golden moves; a new run's manifest and record carry its fields' norms. The
-[plan](docs/plans/phase-5/wp5.21-the-analysis-suite.md) records the work.
+[plan](records/plans/phase-5/wp5.21-the-analysis-suite.md) records the work.
 
 - **Added**:
   - Analysis, the sixth suite, each tool a page at `/analysis/<tool>` (FR-31; FR-33):
@@ -2940,7 +2940,7 @@ finished run and compares two. No golden moves; a new run's manifest and record 
 WP5.20: the meso suite, Phase 5's twentieth package; tag `v0.6.0-alpha.20` once merged (§8.2.44 AT1 to AT4; WB-43,
 WB-44, WB-49; REV-259, REV-261's charge points; REV-240's overlay; REV-244's suite). A suite between Molecular and
 Continuum draws the pore's shape and charge from the molecule, beside the molecule cut at its axis. No golden moves. The
-[plan](docs/plans/phase-5/wp5.20-the-meso-suite.md) records the work.
+[plan](records/plans/phase-5/wp5.20-the-meso-suite.md) records the work.
 
 - **Added**:
   - Meso, the second Build suite, each tool a page at `/meso/<tool>` beside Mol*, side on and cut at the axis (FR-31;
@@ -2980,7 +2980,7 @@ WP5.19: the Study suite, Phase 5's nineteenth package; tag `v0.6.0-alpha.19` onc
 WB-48; REV-205, REV-206, REV-209, REV-215, REV-247, REV-251, REV-252, REV-256). A study is made, set, swept, checked and
 run in the workbench; a run records its thread count, which keys no result; `reproduce` stops at a stage; and a
 supplied outline's exclusion shell takes the outline's own spacing. No golden moves. The
-[plan](docs/plans/phase-5/wp5.19-the-study-suite.md) records the work.
+[plan](records/plans/phase-5/wp5.19-the-study-suite.md) records the work.
 
 - **Added**:
   - The Study tools, each a page at `/study/<tool>` (FR-39):
@@ -3027,7 +3027,7 @@ supplied outline's exclusion shell takes the outline's own spacing. No golden mo
 WP5.18: the Physics suite, Phase 5's eighteenth package; tag `v0.6.0-alpha.18` once merged (§8.2.41 AQ1, AQ2; WB-42;
 REV-235's and REV-245's Physics points). Each registered model states its equations' terms, a physics model is shown
 inside a study, a change of model sets its switches with an undo, the library's refusals read in ASD-STE100, and the
-workbench gains its Physics tools. No golden moves. The [plan](docs/plans/phase-5/wp5.18-the-physics-suite.md) records
+workbench gains its Physics tools. No golden moves. The [plan](records/plans/phase-5/wp5.18-the-physics-suite.md) records
 the work.
 
 - **Added**:
@@ -3066,7 +3066,7 @@ WP5.17: the Continuum suite, Phase 5's seventeenth package; tag `v0.6.0-alpha.17
 REV-170, REV-39, REV-56's workbench part, REV-242's keying; WB-41). Stage 5's two kinds of region share one interface, a
 supplied outline runs beside its structure's charge, a continuum model builds alone, the generated mesh's parts take
 typed sizes, and the workbench gains its Continuum tools. No golden moves (VER-62). The
-[plan](docs/plans/phase-5/wp5.17-the-continuum-suite.md) records the work.
+[plan](records/plans/phase-5/wp5.17-the-continuum-suite.md) records the work.
 
 - **Added**:
   - The Continuum tools, each a page at `/continuum/<tool>` with the tool list, a pane of the model's values and an
@@ -3098,7 +3098,7 @@ typed sizes, and the workbench gains its Continuum tools. No golden moves (VER-6
 WP5.16: the Molecular suite, Phase 5's sixteenth package; tag `v0.6.0-alpha.16` once merged (§8.2.39 AO1 to AO4;
 REV-121, REV-218, REV-231, REV-234, REV-239, REV-41's `prepare`). A pore's axis is found whatever the pore, a command
 prepares a structure, and the workbench gains its five Molecular tools. No golden moves (VER-62). The
-[plan](docs/plans/phase-5/wp5.16-the-molecular-suite.md) records the work.
+[plan](records/plans/phase-5/wp5.16-the-molecular-suite.md) records the work.
 
 - **Added**:
   - The Molecular tools, each a page at `/molecular/<tool>` with the tool list, a pane of the model's values and
@@ -3140,7 +3140,7 @@ WP5.15: the frame on Quasar's components, Phase 5's fifteenth package; tag `v0.6
 AJ1, AJ2, AJ6 to AJ9; §8.2.38 AN1 to AN8; REV-203's frame part, REV-204, REV-207, REV-208, REV-210 to REV-214). The
 workbench's frame is rebuilt from the components NiceGUI ships through Quasar, its settings become one declared list
 on a page of their own, and the store gains a size cap and two clean-up actions. No artefact key or golden changes
-(VER-62). The [plan](docs/plans/phase-5/wp5.15-the-frame-on-quasars-components.md) records the work.
+(VER-62). The [plan](records/plans/phase-5/wp5.15-the-frame-on-quasars-components.md) records the work.
 
 - **Added**:
   - The settings page, `/settings`: search beside the sections, *User* or *Project*, *Modified only*, and each
@@ -3185,7 +3185,7 @@ WP5.14: sweep planning and the walk's keying, Phase 5's fourteenth package; tag 
 (§8.2.36 AL22; CODE_REVIEW_036's candidates 2 and 6; REV-220, REV-221). A sweep planned in Python resolves each
 member once, and one walk keys the run, the upstream lookup and the forecast. No artefact key, golden, layering edge
 or public name changes (VER-61, VER-62, VER-72). The
-[plan](docs/plans/phase-5/wp5.14-sweep-planning-and-the-walks-keying.md) records the work.
+[plan](records/plans/phase-5/wp5.14-sweep-planning-and-the-walks-keying.md) records the work.
 
 - **Changed**:
   - `pipeline/run.py` holds the one keying walk: `_Walk.keyed` builds a stage to compute its key without a
@@ -3208,7 +3208,7 @@ or public name changes (VER-61, VER-62, VER-72). The
 WP5.13: case and model files, Phase 5's thirteenth package; tag `v0.6.0-alpha.13` once merged (§8.2.36 AL22,
 AL23; CODE_REVIEW_036's candidates 1 and 5; REV-217, REV-219). Reading and editing a case each happen in one place,
 and nothing a user computes moves: no artefact key, golden, layering edge or public name changes (VER-61, VER-62,
-VER-72). The [plan](docs/plans/phase-5/wp5.13-case-and-model-files.md) records the work.
+VER-72). The [plan](records/plans/phase-5/wp5.13-case-and-model-files.md) records the work.
 
 - **Changed**:
   - One case reader pair, `io/models.py:read_case` and `read_case_text`, resolves `models:` and `variables:`;
@@ -3232,7 +3232,7 @@ WP5.12: the knowledge base and the guide, Phase 5's twelfth package; tag `v0.6.0
 AL13, AL15 to AL21; §8.2.37 AM13 to AM18; 163 of CODE_REVIEW_039's findings, AUD-07 among them; REV-226).
 The knowledge base states what was measured and verified and points to the specification for each rule; the
 guide says what v0.6 does. No case schema, public API or result changes. The
-[plan](docs/plans/phase-5/wp5.12-the-knowledge-base-and-the-guide.md) records the work.
+[plan](records/plans/phase-5/wp5.12-the-knowledge-base-and-the-guide.md) records the work.
 
 - **Added**:
   - **REV-227**, the source checklist: the author's verdicts on the six findings that rest on the ESI or the
@@ -3265,7 +3265,7 @@ WP5.11: the specification's text and the agent instructions, Phase 5's eleventh 
 merged (§8.2.36 AL8 to AL12, AL14, AL16 to AL18, AL21; §8.2.37 AM1 to AM12; CODE_REVIEW_039's 148 findings of its
 lists and AUD-67; REV-216, REV-222). The specification and the agents' instructions say what the program does and
 state each rule once. No code, case schema, public API or result changes. The
-[plan](docs/plans/phase-5/wp5.11-the-specifications-text-and-the-agent-instructions.md) records the work.
+[plan](records/plans/phase-5/wp5.11-the-specifications-text-and-the-agent-instructions.md) records the work.
 
 - **Added**:
   - **§5.3.5, the project folder**, `specification/05-software-design/03-5-project-folder.md`, which takes the
@@ -3302,7 +3302,7 @@ WP5.10: the written knowledge's tools and rules, Phase 5's tenth package; tag `v
 (`SPECIFICATION.md` VER-79; §8.2.36 AL3 to AL7, AL14, AL27, AL28; CODE_REVIEW_039's AUD-251 and AUD-382). Scripts and
 checks keep the project's written record level with the tree: every decision on one page, the module table checked
 against the code, every plan in its phase's folder. No case schema, public API or result changes. The
-[plan](docs/plans/phase-5/wp5.10-the-written-knowledges-tools-and-rules.md) records the work.
+[plan](records/plans/phase-5/wp5.10-the-written-knowledges-tools-and-rules.md) records the work.
 
 - **Added**:
   - **The decisions register**, `docs/project/decisions.md`, in the site's Project section: 1,259 rows, one per
@@ -3344,7 +3344,7 @@ against the code, every plan in its phase's folder. No case schema, public API o
 WP5.09: the physics model, Phase 5's ninth package; tag `v0.6.0-alpha.9` once merged (`SPECIFICATION.md` FR-25, FR-32,
 FR-39; §8.2.34 AJ2, AJ3, AJ5; §8.2.35 AK1 to AK3). The equations, the salt and the voltages become a model of their own,
 which a study pairs with a molecule and a pore, so one physics serves many pores and a pore many salts. No key, golden
-number or case written inline changes (VER-62). The [plan](docs/plans/phase-5/wp5.09-the-physics-model.md) records the work.
+number or case written inline changes (VER-62). The [plan](records/plans/phase-5/wp5.09-the-physics-model.md) records the work.
 
 - **Added**:
   - **The physics model** (`nanopnp/physics-model/v0.6`), named by `models.physics`. It owns `physics`, `electrolyte`,
@@ -3382,7 +3382,7 @@ WP5.08: the frame and the project folder, Phase 5's eighth package; tag `v0.6.0-
 AI9 to AI14; REV-32, REV-52, MOD-13). The workbench gets its document, a project folder of plain files, and its window, a frame
 with menus, a palette, the four suites, the queue, the changed and problem lists and the settings. **`nanopnp gui` takes a
 project, not a case**: it opens a folder, creates one in a missing or empty folder, and with none opens the last project. The
-[plan](docs/plans/phase-5/wp5.08-the-frame-and-the-project-folder.md) records the work.
+[plan](records/plans/phase-5/wp5.08-the-frame-and-the-project-folder.md) records the work.
 
 - **Added**:
   - **The project** (`nanopnp.Project`, `nanopnp/project/v0.6`): `nanopnp-project.yaml` with the item index, the open items,
@@ -3419,7 +3419,7 @@ project, not a case**: it opens a folder, creates one in a missing or empty fold
 WP5.07: variables and the rebuild forecast, Phase 5's seventh package; tag `v0.6.0-alpha.7` once merged
 (`SPECIFICATION.md` FR-39, FR-24, FR-25, FR-27, IF-03, VER-24, VER-64, VER-72; §8.2.19 U4, §8.2.31 AG2 to AG5; REV-139). A
 case can name values with their units and write any number as an expression of them, and a sweep says before it runs which
-stages each swept value rebuilds. The [plan](docs/plans/phase-5/wp5.07-variables-and-the-rebuild-forecast.md) records the work.
+stages each swept value rebuilds. The [plan](records/plans/phase-5/wp5.07-variables-and-the-rebuild-forecast.md) records the work.
 
 - **Added**:
   - **`variables:`** in the case (`nanopnp/case/v0.6` is unchanged): a name is `{value, unit}` or `{expression, unit}`, and
@@ -3451,7 +3451,7 @@ stages each swept value rebuilds. The [plan](docs/plans/phase-5/wp5.07-variables
 WP5.06: outputs and steric models as registries, Phase 5's sixth package; tag `v0.6.0-alpha.6` once merged
 (`SPECIFICATION.md` MOD-09, FR-23, QR-04, PHY-05, PHY-22, VER-56; §8.2.18 T4, §8.2.28 AD5, §8.2.32 AH1). A new quantity of
 interest, or a second way of modelling crowded ions, is one registration and needs no edit of the case schema, the
-extraction stage or a physics model. The [plan](docs/plans/phase-5/wp5.06-outputs-and-steric-registries.md) records the work.
+extraction stage or a physics model. The [plan](records/plans/phase-5/wp5.06-outputs-and-steric-registries.md) records the work.
 
 - **Added**:
   - **`post/outputs.py`**: `register_output(name, *, needs, extract, parameters, export, refusal)`, `registered_outputs()`,
@@ -3478,7 +3478,7 @@ extraction stage or a physics model. The [plan](docs/plans/phase-5/wp5.06-output
 WP5.05: named models and study overrides in the case, Phase 5's fifth package; tag `v0.6.0-alpha.5` once merged
 (`SPECIFICATION.md` FR-39, IF-03; §8.2.18 T2, §8.2.31 AG4, AG12, AG13; REV-62). A case can name a molecular model
 and a continuum model, each kept in its own file, and so become a study; the study may override any value of
-them, and resolves to the one complete case its run writes. The [plan](docs/plans/phase-5/wp5.05-named-models-and-study-overrides.md)
+them, and resolves to the one complete case its run writes. The [plan](records/plans/phase-5/wp5.05-named-models-and-study-overrides.md)
 records the work.
 
 - **Added**:
@@ -3518,7 +3518,7 @@ WP5.04: the charge mutator's library step, Phase 5's fourth package; tag `v0.6.0
 (`SPECIFICATION.md` FR-38, PHY-16 step 3; §8.2.17 S4, §8.2.19 U6, §8.2.31 AG9 to AG11). A case's
 `charge.edits` pins a residue's protonation state, changes its charge by an integer on the titratable group,
 or scales its radii; the result is a variant table kept beside its parent, with a `variant_of` record and no
-deviation. The [plan](docs/plans/phase-5/wp5.04-the-charge-mutators-library-step.md) records the work.
+deviation. The [plan](records/plans/phase-5/wp5.04-the-charge-mutators-library-step.md) records the work.
 
 - **Added**:
   - **`charge.edits`**: each entry is a `residue` (`ASP 21`, `HIS 292A`) and one of `state` (`charged` or
@@ -3545,14 +3545,14 @@ deviation. The [plan](docs/plans/phase-5/wp5.04-the-charge-mutators-library-step
     stage-7 note, §5.3.1's NOTE on `charge.edits`, §5.3.3's charge group, and Appendix A's FR-38 row.
   - **Knowledge**: `knowledge/07-software-stack/23-pinning-a-protonation-state-through-apply-pka-values.md`.
   - **Fixed**: REV-184 (stage 4's probe-radius gate ignored a radius scale) and REV-185 (a charge-only edit
-    remeshed), both from the package's review ([code review 029](docs/code_reviews/CODE_REVIEW_029.md)).
+    remeshed), both from the package's review ([code review 029](records/code_reviews/CODE_REVIEW_029.md)).
 
 ## [0.6.0-alpha.3] - 2026-11-03
 
 WP5.03: protonation before the density, Phase 5's third package; tag `v0.6.0-alpha.3` once merged
 (`SPECIFICATION.md` §8.2.19 U2, §8.2.31 AG8; REV-135). Stage 7's protonation walks before stage 2, and stage 2
 smears the protonated atoms of every frame, hydrogens included, so a protonation state moves the density, the
-contour and the mesh. The [plan](docs/plans/phase-5/wp5.03-protonation-before-the-density.md) records the work.
+contour and the mesh. The [plan](records/plans/phase-5/wp5.03-protonation-before-the-density.md) records the work.
 
 - **Added**:
   - **`geometry.density.atoms`**: `protonated` (the default) or `as_loaded`, the reference's way. It is a switch away from
@@ -3579,7 +3579,7 @@ contour and the mesh. The [plan](docs/plans/phase-5/wp5.03-protonation-before-th
 WP5.02: the framework spike and the visual-feedback workflow, Phase 5's second package; tag `v0.6.0-alpha.2`
 once merged (`SPECIFICATION.md` §8.2.30 AF1 to AF4). The hard screen was built in NiceGUI and in React over one
 server and measured; the author ruled NiceGUI, and both trial builds left the tree, their report kept in
-[docs/design/spike/report.md](docs/design/spike/report.md). The [plan](docs/plans/phase-5/wp5.02-framework-spike.md)
+[docs/design/spike/report.md](records/design/spike/report.md). The [plan](records/plans/phase-5/wp5.02-framework-spike.md)
 records the work.
 
 - **Added**:
@@ -3608,7 +3608,7 @@ merges before `v0.5.0` and takes no tag, so its entry waits here (`SPECIFICATION
 S19). It critiques the Qt shell, holds a design round with the author, draws the areas as choice
 panels and two whole-workbench mockups, and writes the design document and its requirements. No
 `src/`, `tests/`, case schema or public API changes (S1). The
-[plan](docs/plans/phase-5/wp5.01-workbench-design-study.md) records the work.
+[plan](records/plans/phase-5/wp5.01-workbench-design-study.md) records the work.
 
 ### Added
 
@@ -3643,7 +3643,7 @@ only what can fail silently, and the development loop is one commit hook and one
 holds 173 rows; 129 are `fixed` and the others each carry a ruling that names their owner. No computed number
 moved beyond the bounds the number-stability golden records (VER-62), which holds on Linux, macOS and Windows.
 The end-of-phase report, with every number measured again on the close's own tree, is in
-[docs/plans/phase-4/phase-4-polish-and-user-testing.md](docs/plans/phase-4/phase-4-polish-and-user-testing.md).
+[docs/plans/phase-4/phase-4-polish-and-user-testing.md](records/plans/phase-4/phase-4-polish-and-user-testing.md).
 
 The release gathers 26 work packages. Package WP(34+N) is `v0.5.0-alpha.N`; the close is described here and
 tagged `v0.5.0` alone (§8.2.5 E5, §8.2.7 G11):
@@ -3846,10 +3846,10 @@ case file written for a release before this one first takes the schema change at
 ## [0.5.0-alpha.25]
 
 WP59: the architecture review's fixes, Phase 4's last-but-one package (`SPECIFICATION.md` §8.2.27 AC1, AC2, AC5;
-§8.2.29 AE1 to AE4, its review's items; the verdicts of [CODE_REVIEW_024](docs/code_reviews/CODE_REVIEW_024.md)). A case owns the record of where it came from, the
+§8.2.29 AE1 to AE4, its review's items; the verdicts of [CODE_REVIEW_024](records/code_reviews/CODE_REVIEW_024.md)). A case owns the record of where it came from, the
 command line checks and reads a run through the same two objects the workbench will use, and a solve that meets an
 invalid number stops. It discharges NUM-16's NOTE on a non-finite trial residual and IF-01's NOTE on the interface.
-No QoI moves (VER-62 holds). The [plan](docs/plans/phase-4/wp59-architecture-review-fixes.md) records the work.
+No QoI moves (VER-62 holds). The [plan](records/plans/phase-4/wp59-architecture-review-fixes.md) records the work.
 
 - **Added**: `Case.source`, the text, file and base directory a run of the case records, as a frozen `CaseSource`;
   `Session.check(case, files=True)`, which checks the files the case names, resolves it and lists the stages a run
@@ -3876,7 +3876,7 @@ WP58: documentation increment 4, Phase 4's penultimate package, a currency and p
 (`SPECIFICATION.md` §8.2.24 Z1 to Z4; §8.2.21 W1, W6; UT-02, UT-05, UT-08, UT-09, UT-11). WP59 gathers its changes
 into `[0.5.0]`. No `src/`, `tests/`, `data/`, case file or tagged block changes, so no case hash and no recorded
 number moves. It claims no identifier. The
-[plan](docs/plans/phase-4/wp58-documentation-increment-4.md) records the work.
+[plan](records/plans/phase-4/wp58-documentation-increment-4.md) records the work.
 
 - **Added**: `docs/guide/python.md`, the narrative of the Python interface (build a case, run it through a session,
   read the result, draw its figures, sweep, a stage of one's own, reopen a run), every snippet run once;
@@ -3898,7 +3898,7 @@ number moves. It claims no identifier. The
 WP57: an idealised pore as geometry, and the Python interface rebuilt on a `Case` and a `Session`
 (`SPECIFICATION.md` §8.2.21 W4, W7; §8.2.22 X1 to X8; §8.2.23 Y1 to Y11; UT-02, UT-10; `MOD-11`; REV-111,
 REV-120, REV-122, REV-144, REV-145, REV-153, REV-155, REV-157). The
-[plan](docs/plans/phase-4/wp57-idealised-pore-and-python-interface.md) records the work.
+[plan](records/plans/phase-4/wp57-idealised-pore-and-python-interface.md) records the work.
 
 ### Added
 
@@ -3956,7 +3956,7 @@ REV-120, REV-122, REV-144, REV-145, REV-153, REV-155, REV-157). The
 - **The nightly walks of examples 06 and 07** (the failure of the `v0.5.0-alpha.22` release run): example 07's
   step 3 reads the manifest's `charge` group with `inspect run --section charge`, since `inspect` prints a
   reading; the tests of examples 06 and 07 compare the absolute path a manifest records.
-- **The review's fixes** ([CODE_REVIEW_021](docs/code_reviews/CODE_REVIEW_021.md)): `poisson` adds the `r`-weight
+- **The review's fixes** ([CODE_REVIEW_021](records/code_reviews/CODE_REVIEW_021.md)): `poisson` adds the `r`-weight
   quadrature order to its surface-charge term as it does to its stiffness and its volumetric source (NUM-07's
   NOTE; no number moves at P2); a surface charge applied to a boundary matching nothing is refused on every
   model, through one guard (NUM-06, QR-12); `register_stage` refuses a name outside `[a-z][a-z0-9_-]*` and a
@@ -3964,7 +3964,7 @@ REV-120, REV-122, REV-144, REV-145, REV-153, REV-155, REV-157). The
   `uv run` prefix, which VER-46's check had passed over; `reopen` and `sweep_isolevels` read a relative path
   beside the case file, as the walk does; `stage --list` answers from the registry alone; and
   `check_force_surface` matches boundary edges in one pass and refuses a surface no element owns.
-- **The review's open items** ([CODE_REVIEW_021](docs/code_reviews/CODE_REVIEW_021.md), ruled by the author):
+- **The review's open items** ([CODE_REVIEW_021](records/code_reviews/CODE_REVIEW_021.md), ruled by the author):
   a correction file named by a path keys stage 8 and the solve by its content and its file name, not by where
   it sits, so one calculation in two folders keys one artefact (REV-158); two correction files of one file name
   are refused rather than keyed as one; an edited case, a sweep member and the sweep's own plan read a relative
@@ -4004,7 +4004,7 @@ Each break, with its migration:
 
 WP56: the command line read by a person, the fix of the first user-testing round's command-line findings
 (`SPECIFICATION.md` §8.2.21 W2 to W6, W8; UT-01 to UT-09, UT-11, UT-12; REV-154). The
-[plan](docs/plans/phase-4/wp56-command-line-read-by-a-person.md) records the work.
+[plan](records/plans/phase-4/wp56-command-line-read-by-a-person.md) records the work.
 
 ### Added
 
@@ -4044,7 +4044,7 @@ WP56: the command line read by a person, the fix of the first user-testing round
 
 WP55: the user-testing protocol. Five sessions that the author runs as a nanopore modeller would, a log for
 what they find, and a nightly test that keeps every session's commands working (`SPECIFICATION.md` §8.2.6 F3,
-§8.2.7 G7). No `src/` change. The [plan](docs/plans/phase-4/wp55-user-testing-protocol.md) records the work.
+§8.2.7 G7). No `src/` change. The [plan](records/plans/phase-4/wp55-user-testing-protocol.md) records the work.
 
 ### Added
 
@@ -4060,7 +4060,7 @@ what they find, and a nightly test that keeps every session's commands working (
 
 WP54: the notebooks and figures revised, the library's cylinder and case factories, a one-axis sweep in Python,
 and the notebooks and stage figures rebuilt on one plotting layer (`SPECIFICATION.md` §8.2.20 V1 to V17). The
-[plan](docs/plans/phase-4/wp54-notebooks-and-figures-revised.md) records the work.
+[plan](records/plans/phase-4/wp54-notebooks-and-figures-revised.md) records the work.
 
 ### Added
 
@@ -4776,7 +4776,7 @@ from a structure to a current. VAL-06 compares our Poisson with APBS on 2WCD: ma
 0.10 % and axis 0.23 %, against 3 %, 1 % and 1.5 %. The phase closes on its Tier 1 and Tier 2
 evidence. The ensemble legs that need the author's archive are carried to Phase 6
 (`SPECIFICATION.md` §8.2.5 E1, §8.2.6 F1). The end-of-phase report is in
-[docs/plans/phase-3/phase-3-charge-pipeline.md](docs/plans/phase-3/phase-3-charge-pipeline.md).
+[docs/plans/phase-3/phase-3-charge-pipeline.md](records/plans/phase-3/phase-3-charge-pipeline.md).
 
 The release gathers nine work packages, each tagged except the last:
 
@@ -5157,7 +5157,7 @@ generated ClyA geometry with the published reference polygon. The 2WCD leg passe
 The ensemble leg passes on the constriction radius (−0.039 nm) and the rms (0.089 nm), and misses
 ε_G at −5.56 % against 5 %. The author waived that miss (`SPECIFICATION.md` §8.2.4 D7), and the
 tolerance is unchanged. The end-of-phase report is in
-[docs/plans/phase-2/phase-2-geometry-pipeline.md](docs/plans/phase-2/phase-2-geometry-pipeline.md).
+[docs/plans/phase-2/phase-2-geometry-pipeline.md](records/plans/phase-2/phase-2-geometry-pipeline.md).
 
 The release gathers nine work packages, each tagged, each with its own entry in this file:
 
@@ -5231,7 +5231,7 @@ carries the fixes of CODE_REVIEW_003, which merged after WP24.
 
 ### Fixed
 
-Findings of [CODE_REVIEW_003](docs/code_reviews/CODE_REVIEW_003.md), the Phase 2 review. CR-1 to
+Findings of [CODE_REVIEW_003](records/code_reviews/CODE_REVIEW_003.md), the Phase 2 review. CR-1 to
 CR-7, CR-9, CR-11 and CR-13 each have a regression test that fails on the previous code.
 
 - A run or build child that dies without reporting (the OOM killer, a fault in a compiled
@@ -5649,7 +5649,7 @@ externally supplied mesh and charge field. It has full quantity-of-interest extr
 documentation site. Tiers 1 and 2 pass, and Tier 3 is enabled and verified. Under
 `SPECIFICATION.md` §8.2.3, the attribution of differences against COMSOL is outstanding until the
 author's reference exports exist. The end-of-phase report is in
-[docs/plans/phase-1/phase-1-solver-core.md](docs/plans/phase-1/phase-1-solver-core.md).
+[docs/plans/phase-1/phase-1-solver-core.md](records/plans/phase-1/phase-1-solver-core.md).
 
 The release gathers ten work packages, each tagged, each with its own entry in this file:
 

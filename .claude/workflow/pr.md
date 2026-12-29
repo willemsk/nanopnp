@@ -79,7 +79,7 @@ None.
 - [ ] `uv.lock` was regenerated if `pyproject.toml` changed.
 - [ ] Any switch set away from the validated default is opt-in, default off, and recorded in the FR-25 manifest.
 - [ ] Durable findings were written into `knowledge/` as concepts, marked `[tested: <test>]` (naming an in-scope test) or `[verified]` with their source, and logged.
-- [ ] `docs/plans/` was updated with Outcome annotations wherever a prediction was wrong, and the work-package section of the phase plan was updated.
+- [ ] `records/plans/` was updated with Outcome annotations wherever a prediction was wrong, and the work-package section of the phase plan was updated.
 
 <!-- Tiers 3 and 4 do not run in CI. State and give the result of either if it was run locally; if a `slow` benchmark backs a claim above, name it. -->
 ```

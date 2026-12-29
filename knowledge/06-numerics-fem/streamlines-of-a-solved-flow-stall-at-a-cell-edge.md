@@ -8,10 +8,10 @@ tags:
 - visualisation
 sources:
 - id: wp8.24-plan
-  resource: docs/plans/phase-8/wp8.24-the-results-extended.md
+  resource: records/plans/phase-8/wp8.24-the-results-extended.md
   title: WP8.24 plan, D1 and item 2
 - id: wp8.24-audit
-  resource: docs/design/audit/wp8.24.json
+  resource: records/design/audit/wp8.24.json
   title: WP8.24's measures of the new Analysis screens
 generated:
   by: claude-code/0.9.0-alpha.16
@@ -46,4 +46,4 @@ With the stop, a map's 30 streamlines of `u_m_s` on `solved`'s close-up, 1,191 v
 over five runs [verified][^wp824-audit].
 
 [^wp824-item10]: WP8.24's item 10, commit `6d98fc0` (*fix: end a streamline where its step stalls*): measured on the workbench's `solved` state before the stop, 18 December 2026; 0.79 s after it.
-[^wp824-audit]: `docs/design/audit/wp8.24.json`, item 14's measures: `field_streamlines` on `solved`'s shown run over the u_z map's window (0, 12.5, −13, 13) nm, 0.68, 0.71, 0.95, 1.00 and 0.98 s, 18 December 2026.
+[^wp824-audit]: `records/design/audit/wp8.24.json`, item 14's measures: `field_streamlines` on `solved`'s shown run over the u_z map's window (0, 12.5, −13, 13) nm, 0.68, 0.71, 0.95, 1.00 and 0.98 s, 18 December 2026.

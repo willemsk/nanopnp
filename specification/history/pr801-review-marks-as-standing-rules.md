@@ -9,7 +9,7 @@ description: "Records the author's rulings at the chore of pull request 801: no 
 The author's statement on 9 December 2026, given to `/np-chore` on branch `claude/keen-dirac-8t8w3j`, asked to
 "Turn the author's WP8.06 GUI review marks into standing rules, then bring the workflow, the specification, the
 design document and the existing code and docs in line with them", and set out seven rules, R1 to R7, from the
-round-1 marks of WP8.06's digest ([the record](../../docs/design/reviews/2026-12-09-physics.md)). WP8.06 fixed
+round-1 marks of WP8.06's digest ([the record](../../records/design/reviews/2026-12-09-physics.md)). WP8.06 fixed
 its own screens and recorded two of the marks as WB-78 and WB-79; the statement makes them general. The rules
 are the author's words in the statement, quoted in the design document's rows WB-80 to WB-86. The chore then
 put two questions to the author with `AskUserQuestion`, each with its options, their consequences and a preview:

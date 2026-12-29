@@ -8,7 +8,7 @@ tags:
 - project
 sources:
 - id: wp8.31-plan
-  resource: docs/plans/phase-8/wp8.31-the-library-of-models.md
+  resource: records/plans/phase-8/wp8.31-the-library-of-models.md
   title: WP8.31 plan, the Grounding of D2 to D5 and the Outcomes of items 3, 5 and 7
 generated:
   by: claude-code/0.9.0-alpha.21
@@ -78,4 +78,4 @@ build found under them.[^plan]
 `pnp` accepts `numerics.continuation: none` alone, and the key belongs to the study, so no physics model can carry it: a
 study over `pnp-nacl` sets it itself [tested: test_ver119_i_the_shipped_models_hold_their_values_run_together_and_are_never_written].
 
-[^plan]: WP8.31's plan, `docs/plans/phase-8/wp8.31-the-library-of-models.md`: the *Grounding* of D2 to D5 and the Outcomes under items 3, 5 and 7.
+[^plan]: WP8.31's plan, `records/plans/phase-8/wp8.31-the-library-of-models.md`: the *Grounding* of D2 to D5 and the Outcomes under items 3, 5 and 7.

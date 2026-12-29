@@ -169,7 +169,7 @@ line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
 # The design generators write throwaway HTML mockups; they are not the library's code.
-extend-exclude = ["docs/design/generators"]
+extend-exclude = ["records/design/generators"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "NPY", "RUF", "D", "ANN", "C901", "PLR0913",

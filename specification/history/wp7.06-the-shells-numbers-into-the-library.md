@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `59e46e8` on the c
 questions in one round, each with its options, their consequences and a preview. The author answered the first
 beyond the recommendation and the second with it, and chose Fable 5.2 at high effort for the helper that finished
 the plan (RUL-p683-1). The plan's other decisions were decided by the plan or settled by §8.1: they are in
-[the plan](../../docs/plans/phase-7/wp7.06-the-shells-numbers-into-the-library.md), not here.
+[the plan](../../records/plans/phase-7/wp7.06-the-shells-numbers-into-the-library.md), not here.
 
 Not asked again, as already settled: that the workbench reads from the library the numbers it computed, and that
 a screen of Phase 7 changes only where §8.1's GUI increment for the phase says so (§8.1; QR-13), which keeps the

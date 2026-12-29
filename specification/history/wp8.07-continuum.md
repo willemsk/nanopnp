@@ -12,7 +12,7 @@ does not split. The plan's decisions were drafted and grounded on the code at `f
 helper, which handed back two questions; the main session put them to the author in one call, each with its
 options, their consequences and a preview. The author took the recommendation on the second and another option on
 the first. A second helper, on Opus 5.5 at high effort, recorded them. The plan's other decisions were decided by
-the plan: they are in [the plan](../../docs/plans/phase-8/wp8.07-continuum.md), not here.
+the plan: they are in [the plan](../../records/plans/phase-8/wp8.07-continuum.md), not here.
 
 Not asked again, as already ruled: that a suite's tools are rows under its items in the tree (WB-75); that
 Exposed values lists its values as one box and its view is a table (WB-77); that a form's field stands beside its

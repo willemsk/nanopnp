@@ -10,13 +10,13 @@ generated:
   at: '2026-10-14T00:00:00Z'
 sources:
 - id: wp17-plan
-  resource: docs/plans/phase-2/wp17-case-schema-v2.md
+  resource: records/plans/phase-2/wp17-case-schema-v2.md
   title: WP17 case schema v2 plan (Python 3.11 floor and wheel resolution)
 - id: wp701-plan
-  resource: docs/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md
+  resource: records/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md
   title: WP7.01 plan, D1 (the 3.12 floor) and its Grounding
 - id: wp43-plan
-  resource: docs/plans/phase-4/wp43-development-loop.md
+  resource: records/plans/phase-4/wp43-development-loop.md
   title: WP43 development loop plan, D12 (CPython 3.14 VER-62 check)
 tested_with:
   mdanalysis: 2.10.0
@@ -65,7 +65,7 @@ documentation builds on ubuntu. PROPKA needs the 3.14 shim of `03-charge-and-ele
 
 ---
 
-[^wp17-plan]: `docs/plans/phase-2/wp17-case-schema-v2.md` and `SPECIFICATION.md` §8.2.2 B4 (Python 3.11 floor and pre-floor 3.10 observations).
-[^wp701-plan]: `docs/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md`, D1 and its Grounding, and `SPECIFICATION.md` §8.2.53 BC22.
-[^wp43-plan]: `docs/plans/phase-4/wp43-development-loop.md`, D12 (CPython 3.14.6 VER-62 golden drift check).
+[^wp17-plan]: `records/plans/phase-2/wp17-case-schema-v2.md` and `SPECIFICATION.md` §8.2.2 B4 (Python 3.11 floor and pre-floor 3.10 observations).
+[^wp701-plan]: `records/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md`, D1 and its Grounding, and `SPECIFICATION.md` §8.2.53 BC22.
+[^wp43-plan]: `records/plans/phase-4/wp43-development-loop.md`, D12 (CPython 3.14.6 VER-62 golden drift check).
 

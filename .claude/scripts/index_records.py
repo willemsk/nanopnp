@@ -1,14 +1,14 @@
 """Write the index of each record folder and the review register, for the documentation site.
 
-Reads the Markdown files of ``docs/plans/`` (``current.md`` and the phase, standalone and session
+Reads the Markdown files of ``records/plans/`` (``current.md`` and the phase, standalone and session
 folders, without a helper's ``*-handoff.md``),
-``docs/code_reviews/`` and ``docs/design/reviews/``:
+``records/code_reviews/`` and ``records/design/reviews/``:
 each file's title (its first ``#`` heading) and its own status line, which is the first bold
 ``**Status: …**`` span of a plan, the dated header line under a code review's title, and the
 first body line of a design review (which carries no status line). Renders one index per folder,
 listing the files in name order with their status lines (the plans index adds one section per
 subfolder, the highest phase first, then Standalone packages and Sessions). Reads too each item
-of the review register, a file of ``docs/project/review/``, and renders the register as one page:
+of the review register, a file of ``records/project/review/``, and renders the register as one page:
 the table of every item, then every item in full. No record changes, and a re-run on the same
 files renders the same pages.
 
@@ -29,7 +29,7 @@ from nanopnp_dev.findings import ITEM_ID, item_order
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs/_generated/project"
-REVIEW = ROOT / "docs/project/review"
+REVIEW = ROOT / "records/project/review"
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)((?:\s+\"[^\"]*\")?)\)")
 CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
@@ -40,7 +40,7 @@ HEADING = re.compile(r"^#\s+(.*)$", re.MULTILINE)
 LIMIT = 220
 
 FOLDERS: dict[str, tuple[str, str, str]] = {
-    "docs/plans": (
+    "records/plans": (
         "plans.md",
         "The plans",
         "Planning, not requirements: `SPECIFICATION.md` governs. `current.md` is the live "
@@ -48,14 +48,14 @@ FOLDERS: dict[str, tuple[str, str, str]] = {
         "`standalone/` or in `sessions/`. "
         "Each line quotes the file's own status line.",
     ),
-    "docs/code_reviews": (
+    "records/code_reviews": (
         "code-reviews.md",
         "The code reviews",
         "One report per review: numbered in order up to the last serial one, then named after "
         "its package or pull request (SPECIFICATION.md §8.4.6). Each line "
         "quotes the report's own header line: date, commit, scope, focus and status.",
     ),
-    "docs/design/reviews": (
+    "records/design/reviews": (
         "design-reviews.md",
         "The design reviews",
         "The author's verdicts and the GUI reviewer's findings on each design round of the "
@@ -93,7 +93,7 @@ def _clip(text: str) -> str:
 
 
 def _status(folder: str, text: str) -> str:
-    if folder == "docs/plans":
+    if folder == "records/plans":
         match = STATUS.search(text)
         return (_clip(match.group(1)) if match else "") or "no status line"
     return _clip(_first_paragraph(text)) or "no status line"
@@ -119,7 +119,7 @@ def _rebase(text: str, link: str) -> str:
 
 
 def _files(directory: Path) -> list[Path]:
-    plans = directory.is_relative_to(ROOT / "docs/plans")
+    plans = directory.is_relative_to(ROOT / "records/plans")
     return [
         p
         for p in sorted(directory.glob("*.md"))
@@ -154,7 +154,7 @@ def index(folder: str) -> str:
     ]
     base = ROOT / folder
     sections: list[tuple[str | None, list[Path]]] = [(None, _files(base))]
-    if folder == "docs/plans":
+    if folder == "records/plans":
         phases = sorted(
             (d for d in base.glob("phase-*") if d.is_dir()),
             key=lambda d: int(d.name.split("-")[1]),
@@ -227,8 +227,8 @@ def register() -> str:
         "",
         "Every item a work package's implementation or review left open, open or closed, one row "
         "each, then each item in full (§8.2.8 H12; §8.2.67 BQ5). Each item is a file of "
-        f"[`docs/project/review/`]({_from_output(REVIEW)}/), and "
-        f"[the review findings]({_from_output(ROOT / 'docs/project/review-findings.md')}) say "
+        f"[`records/project/review/`]({_from_output(REVIEW)}/), and "
+        f"[the review findings]({_from_output(ROOT / 'records/project/review-findings.md')}) say "
         "what its fields mean. Written by `.claude/scripts/index_records.py` from the tree this "
         "site was built from.",
         "",

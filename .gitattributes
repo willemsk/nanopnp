@@ -41,15 +41,12 @@ web/tests/answers/** linguist-generated
 web/tests/answers/**/*.bin -text
 
 # What GitHub's "Source code" downloads and `git archive` leave out: the tests and the
-# development records, of which the design screenshots are most of the bulk. The download stays
-# under 15 MB (SPECIFICATION.md section 7.6, the NOTE on source archives). The files directly in
-# docs/design/ stay, the wheel's tokens.css among them.
+# development records. The download stays under 15 MB (SPECIFICATION.md section 7.6, the NOTE on
+# source archives).
 /.claude export-ignore
 /tests export-ignore
 /web/tests export-ignore
-/docs/plans export-ignore
-/docs/code_reviews export-ignore
-/docs/design/*/ export-ignore
+/records export-ignore
 
 # GitHub's download holds no git history, so `git archive` writes the commit's `git describe`
 # into this file, from which hatch-vcs takes the version (SPECIFICATION.md section 2.7).

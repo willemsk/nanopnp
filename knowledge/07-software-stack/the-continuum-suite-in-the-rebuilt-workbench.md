@@ -9,16 +9,16 @@ tags:
 - accessibility
 sources:
 - id: wp8.07-plan
-  resource: docs/plans/phase-8/wp8.07-continuum.md
+  resource: records/plans/phase-8/wp8.07-continuum.md
   title: WP8.07 plan, D3 to D8, and the Outcomes of items 5, 6, 8, 9 and 11
 - id: wp8.07-measures
-  resource: docs/design/audit/wp8.07.json
+  resource: records/design/audit/wp8.07.json
   title: The record of WP8.07's measures, K1 to K4, K11, C1 to C3 and P2, and the faults fixed
 - id: wp8.07-walk
-  resource: docs/design/audit/wp8.07-criteria.md
+  resource: records/design/audit/wp8.07-criteria.md
   title: K4's walk of Continuum against WCAG 2.2 A and AA
 - id: wp8.27-plan
-  resource: docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md
+  resource: records/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md
   title: WP8.27 plan, D2 to D5, and the Outcomes of items 7 and 8
 generated:
   by: claude-code/0.9.0-alpha.2
@@ -93,9 +93,9 @@ check renamed in the library cannot fall back to the library's message unseen (R
   material (1.4.1); each is named inside its area, at its pole of inaccessibility within the view.[^walk]
   [verified]
 
-[^plan]: WP8.07's plan, `docs/plans/phase-8/wp8.07-continuum.md`: D3 to D8, *Verification*, and the Outcomes of
+[^plan]: WP8.07's plan, `records/plans/phase-8/wp8.07-continuum.md`: D3 to D8, *Verification*, and the Outcomes of
     items 5, 6, 8 and 9.
-[^measures]: `docs/design/audit/wp8.07.json`, `faults_fixed`, the measures of item 9.
-[^walk]: `docs/design/audit/wp8.07-criteria.md`, K4's walk, its faults fixed at `57afd91`.
-[^second]: WP8.27's plan, `docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md`: D2 to D5, item 2's
+[^measures]: `records/design/audit/wp8.07.json`, `faults_fixed`, the measures of item 9.
+[^walk]: `records/design/audit/wp8.07-criteria.md`, K4's walk, its faults fixed at `57afd91`.
+[^second]: WP8.27's plan, `records/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md`: D2 to D5, item 2's
     REV-8.30-2 test, and the Outcome of item 8.

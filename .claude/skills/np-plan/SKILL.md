@@ -17,7 +17,7 @@ argument-hint: <project | phase n | amend n | wp n | new what> [review]
 
 ## The pause
 
-In the level's commit, name `/np-plan <level> [n] review` as the next step, ahead of the level's own: in `docs/plans/phase-<p>/current.md` for `wp` and `amend` (for a standalone package, in its plan's **Status** line), in the new stream's page for `phase`, and in `docs/plans/current.md` for `project`. After the level's report:
+In the level's commit, name `/np-plan <level> [n] review` as the next step, ahead of the level's own: in `records/plans/phase-<p>/current.md` for `wp` and `amend` (for a standalone package, in its plan's **Status** line), in the new stream's page for `phase`, and in `records/plans/current.md` for `project`. After the level's report:
 
 1. Print a prompt in a `text` block with `/compact`, the level and `n`, the plan's path, the PR, the commit, any close calls the plan does not hold, the next step's model (*Models and executors* in the core), and "resume with `/np-plan <level> [n] review`".
 2. End the turn. A skill cannot run `/compact`, so the author compacts and resumes.

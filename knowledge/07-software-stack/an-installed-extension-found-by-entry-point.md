@@ -8,7 +8,7 @@ tags:
 - extensions
 sources:
 - id: wp6.17-plan
-  resource: docs/plans/phase-6/wp6.17-the-installed-packages.md
+  resource: records/plans/phase-6/wp6.17-the-installed-packages.md
   title: WP6.17 plan, D2, D5, D7 and D8
 generated:
   by: claude-code/0.7.0-alpha.16

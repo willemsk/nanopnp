@@ -12,7 +12,7 @@ Before naming a new version, check that these sources agree, and bring any disag
 2. Read §8.1 for Phase `n`'s row and its GUI and documentation increments, §8.4, and `specification/history/holds-now.yaml` with the history index, to find the rulings that already bind the phase. Read a record only where a ruling bears on the phase. Cite rulings already taken, and never ask them again.
 3. Read the previous phase plan: what its `## End-of-phase report` **carries**, its open `## Open decisions` rows, and every **Live for later packages** line in its delivered summaries and Outcomes.
 4. Check §10's open `OPN-` items and §9's `RSK-` register for what this phase retires or can close.
-5. Read every input note under `docs/plans/` that names this phase. Its decisions bind, and its open questions join the round.
+5. Read every input note under `records/plans/` that names this phase. Its decisions bind, and its open questions join the round.
 6. Check Appendix A for requirements tagged for this phase's version and not yet discharged.
 
 ## Draft the decisions
@@ -43,7 +43,7 @@ These rules come from §8.2.16 R3, R4, R11 and R12:
 - **Its sidecar, `<record>.holds.yaml`,** takes one `<id>: <where it holds now>` line per ruling, in order: the ruling's clause, `open: <the package that lands it>`, `spent`, or `superseded by <id>`. Single-quote a value containing `: ` (`RUL-7.03-1: 'open: WP7.04''s spike'`). Edit a lettered ruling's line in place in `holds-now.yaml`, and add none there. Add no line to `specification/history/index.md` either: the site lists new records from their front matter, and the phase's close adds them with `uv run just listing specification/history`. Check with `uv run .claude/scripts/decisions.py --check`.
 - **The clause changes in the same commit,** and the ruling's row names it. A standing process rule with no clause of its own is written in §8.4 with a pointer to the ruling (R3).
 - **A ruling taken while a package is planned** is a row of the package's own record, created at the first one, that opens with *Added <date>, at WP<n>'s plan.* An earlier ruling transcribed into a later record opens with *Ruled <date> (<source>); recorded at <where>.* A superseded ruling keeps its text and gains only a pointer in its first cell, such as *Its command names are amended by R12.*
-- **The phase plan states the current scope** (R4). Rewrite an amended package entry to what holds now, without an `Amended` blockquote, and append the previous entry verbatim to `docs/plans/phase-<n>/phase-<n>-record.md` under `## Amended <date> (<ids>)`. Create that file, if needed, with the header of `phase-4/phase-4-record.md`: a title, a paragraph saying that the record is read on demand, and `---`.
+- **The phase plan states the current scope** (R4). Rewrite an amended package entry to what holds now, without an `Amended` blockquote, and append the previous entry verbatim to `records/plans/phase-<n>/phase-<n>-record.md` under `## Amended <date> (<ids>)`. Create that file, if needed, with the header of `phase-4/phase-4-record.md`: a title, a paragraph saying that the record is read on demand, and `---`.
 
 ## Finishing a round
 

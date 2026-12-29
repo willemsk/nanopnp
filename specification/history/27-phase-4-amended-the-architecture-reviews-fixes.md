@@ -9,7 +9,7 @@ description: "Records the author's rulings at the sixth amendment of Phase 4: th
 Rulings by the author on 1 November 2026, after WP58 merged and before the close was planned. The author supplied an
 architecture review and an execution plan written against `8a3488c`, with the Qt shell left out, and asked how its
 changes weigh against Phase 5's workbench. The session checked each claim against `dd45e59` and recorded the verdicts in
-[CODE_REVIEW_024](../../docs/code_reviews/CODE_REVIEW_024.md): seven hold, five hold only in part or at negligible cost,
+[CODE_REVIEW_024](../../records/code_reviews/CODE_REVIEW_024.md): seven hold, five hold only in part or at negligible cost,
 and seven do not hold or are already spent by WP58. Six questions were put through `AskUserQuestion` in two calls: the
 placement, NUM-16, the region interface and the remainder; then REV-169 and the workflow prose. The author took the
 recommendation on five and ruled the sixth, the workflow prose, into the close instead of leaving it untaken. The

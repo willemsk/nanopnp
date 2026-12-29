@@ -83,7 +83,7 @@ process communicates over a queue, so the interface stays responsive and shows l
 | A PySide6 (Qt) desktop shell | Superseded: the shell of Phases 1 to 4, removed at WP5.27 for the browser workbench (§8.2.12 M3; §8.2.17 S12, S17) |
 | PyQt6 shell | Rejected: GPL-3 only |
 | Local web application: FastAPI plus browser frontend wrapped in `pywebview` | Chosen for Phase 5 as the decision above, without `pywebview` (§8.2.12 M3; the desktop-wrapper NOTE) |
-| The rebuilt front end on JupyterLab's application framework, under a shell of the project's own | Rejected on 4 December 2026 (RUL-P8.2-3, RUL-P8.2-10): it passed every check of the second spike, and carried notebook, kernel and collaboration code that never ran, held the shell at React 18, shipped a dependency with a moderate advisory and asked a plugin's author for its builder and metadata. It stays the way out: the same plugin source ran on it with a 13-line wrapper ([the kit's report](../../docs/design/spike/kit-report.md)) |
+| The rebuilt front end on JupyterLab's application framework, under a shell of the project's own | Rejected on 4 December 2026 (RUL-P8.2-3, RUL-P8.2-10): it passed every check of the second spike, and carried notebook, kernel and collaboration code that never ran, held the shell at React 18, shipped a dependency with a moderate advisory and asked a plugin's author for its builder and metadata. It stays the way out: the same plugin source ran on it with a 13-line wrapper ([the kit's report](../../records/design/spike/kit-report.md)) |
 | The rebuilt front end on NiceGUI, or on Kitware's trame | Rejected on 4 December 2026 (RUL-P8.2-3, RUL-P8.2-10): NiceGUI has no docking and no plugins loaded at run time, one company behind it and a breaking major release a year; trame bundles its libraries one or two major versions behind |
 | Defer the interface to a terminal phase | Rejected on two failure modes: an interface bolted on at the end exposes the API's accidental structure rather than the user's workflow, and a nine-month gap before any non-programmer touches the tool is a nine-month gap in shaping feedback |
 
@@ -158,7 +158,7 @@ and command registry (`@lumino/widgets`, `@lumino/commands`, BSD-3) for the work
 and a plugin loader, a state for each browser tab and the workspace's glue, which the project writes and
 keeps. The author chose it for about five years of upkeep by sessions, ranking a solid upstream first
 among the candidates that met CON-09, CON-07, the design document and QR-16
-([the kit's report](../../docs/design/spike/kit-report.md)). The trial of §8.1's Phase 8 gate confirmed it on
+([the kit's report](../../records/design/spike/kit-report.md)). The trial of §8.1's Phase 8 gate confirmed it on
 5 December 2026: fifteen of its seventeen marks passed, and on the two misses, both of the chart library,
 the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
 

@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `03cf7c7` on the c
 questions in one call, each with its options and their consequences. The author took each recommendation. A second
 helper on Opus 5.5 at high effort, chosen by the author (RUL-p683-1), recorded the rulings and finished the plan.
 The plan's other decisions were decided by the plan: they are in
-[the plan](../../docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md), not here.
+[the plan](../../records/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md), not here.
 
 Not asked again, as already ruled: that a field of order 3 is kept on ten nodes a cell and read exactly inside the
 program (RUL-7.04-1); that each ion's current density is delivered as solved, with its limits stated, and that the

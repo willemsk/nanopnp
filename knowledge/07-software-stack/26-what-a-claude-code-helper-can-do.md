@@ -8,7 +8,7 @@ tags:
 - workflow
 sources:
 - id: wp6.05-plan
-  resource: docs/plans/phase-6/wp6.05-the-orchestrator.md
+  resource: records/plans/phase-6/wp6.05-the-orchestrator.md
   title: WP6.05 plan, D1, D2 and D6
 generated:
   by: claude-code/0.7.0-alpha.4

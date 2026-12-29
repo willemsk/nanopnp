@@ -8,10 +8,10 @@ tags:
 - testing
 sources:
 - id: wp830
-  resource: docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
+  resource: records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
   title: WP8.30 plan, D12 and the Outcome of item 15
 - id: wp825
-  resource: docs/plans/phase-8/wp8.25-python-beside-the-workbench.md
+  resource: records/plans/phase-8/wp8.25-python-beside-the-workbench.md
   title: WP8.25 plan, the Outcome of item 4
 generated:
   by: claude-code
@@ -65,10 +65,10 @@ and its screenshot **[verified][^wp830]**.
   as a promise is truthy, so a wait on an asynchronous read such as `navigator.clipboard.readText()` proves
   nothing. A test polls it from Python with `gui_server.until` instead **[verified][^wp825]**.
 
-[^wp830]: [WP8.30's plan](../../docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md), D12's grounding
+[^wp830]: [WP8.30's plan](../../records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md), D12's grounding
     and the Outcome of item 15: the 17 browser files' 283 tests under `NANOPNP_REQUIRE_BROWSER=1`, the collection
     compared before and after, and a planted failure; the plugin's source read at 0.10.0.
 
-[^wp825]: [WP8.25's plan](../../docs/plans/phase-8/wp8.25-python-beside-the-workbench.md), the Outcome of item 4:
+[^wp825]: [WP8.25's plan](../../records/plans/phase-8/wp8.25-python-beside-the-workbench.md), the Outcome of item 4:
     `wait_for_function("async () => false", timeout=1500)` returned at once on Playwright's Chromium build 1243,
     and a clipboard filled after a request read empty past such a wait.

@@ -1,6 +1,6 @@
 # Run a design round with the author
 
-Command: `/np-gui grill <organisation | look-and-feel>`. The author must be present. Use the agendas and boards from WP5.01 (`docs/plans/phase-5/wp5.01-workbench-design-study.md`, specifically design round D2 and *Implementation details*), unless a later round specifies its own.
+Command: `/np-gui grill <organisation | look-and-feel>`. The author must be present. Use the agendas and boards from WP5.01 (`records/plans/phase-5/wp5.01-workbench-design-study.md`, specifically design round D2 and *Implementation details*), unless a later round specifies its own.
 
 ## Prepare
 

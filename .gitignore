@@ -250,3 +250,6 @@ test-results/
 
 # What docs/scripts/explainers.py solves by default
 explainers-work/
+
+# The design rounds' pictures stand on the branch design-rounds, stored by .claude/scripts/gui/rounds.sh
+/records/design/**/*.png

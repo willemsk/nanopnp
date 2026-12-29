@@ -41,6 +41,6 @@ tells the zombie from a running server, and the test suite still reaps what it s
     `test_stop_ends_the_detached_server_and_its_runs_children_and_removes_its_record`; reproduced
     on Linux with the `/proc` read disabled, and passed there with the reaper (chore PR #893).
 
-[^wp830]: [WP8.30's plan](../../docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md),
+[^wp830]: [WP8.30's plan](../../records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md),
     D7 and the Outcomes of items 10, 13 and 20: dispatched run 50124274109's ubuntu and Windows
     `tier 1-2` legs, run 50167905351's macOS leg, and this container with `/proc` hidden.

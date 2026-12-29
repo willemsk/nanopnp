@@ -8,7 +8,7 @@ description: "Records the author's rulings at Phase 8's fifth amendment, which s
 
 Rulings by the author on 21 December 2026, at `/np-plan amend 8` on branch `claude/brave-cray-83lj06`, after the
 design round on the project tree and the library ruled WB-132 to WB-139 the same day
-([its verdicts](../../docs/design/reviews/2026-12-21-library.md)) and WP8.27's plan merged (PR #942). WB-135 asks a
+([its verdicts](../../records/design/reviews/2026-12-21-library.md)) and WP8.27's plan merged (PR #942). WB-135 asks a
 plan amendment to schedule the user's library, the presets and the recorded source, with any change of the
 specification they need; FR-50, added in this commit, is that requirement. The author chose Opus 5.5 at `xhigh` to
 plan, against the recommendation of Fable 5.2 at high, and the session already ran at both. The session read the

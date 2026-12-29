@@ -5,7 +5,7 @@
 #
 # Measures the rebuilt workbench (WP8.15, D10; criterion 7) and writes <out>/wp8.15-t4.json: the empty page's
 # control and C2 on the finely meshed tube, then the charge map's redraw on the pore. It builds the page and the
-# wheel, and packs them with the lock's versions, this folder, the two pictures that render_workbench.py crops,
+# wheel, and packs them with the lock's versions, this folder, with the two pictures that render_workbench.py crops,
 # and the projects `fine` and `pore` from <git common dir>/wp8.08/, which render_workbench.py must have built.
 # NANOPNP_COLAB_DRY=1 starts no session: after the install, the login, `colab usage` and the pack, it unpacks
 # the pack into an empty folder outside the repository, runs both measures there in software (NANOPNP_CHROMIUM
@@ -116,12 +116,9 @@ sys.exit("nanopnp/gui/workbench/static/index.html" not in zipfile.ZipFile(sys.ar
 (cd "$root" && uv export --frozen --quiet --no-emit-project --no-hashes --all-extras --group dev) \
     > "$work/stage/constraints.txt" 2> "$work/exec.log" || failed constraints
 scripts=.claude/scripts/gui
-renders=docs/design/trial/map-renders
-picture=canvas-map-and-cut-in-two-groups
-mkdir -p "$work/stage/repo/$scripts" "$work/stage/repo/$renders" "$work/stage/cache/wp8.08"
+mkdir -p "$work/stage/repo/$scripts" "$work/stage/cache/wp8.08"
 tar -cf - -C "$here" --exclude=node_modules --exclude=__pycache__ . | tar -xf - -C "$work/stage/repo/$scripts" \
     || failed pack-scripts
-cp "$root/$renders/$picture"-{light,dark}.png "$work/stage/repo/$renders/" || failed pack-pictures
 for project in fine pore; do
     # The folder's name holds its script's digest, as render_workbench.py:project_folder reads it.
     built="$project-$(sha256sum "$here/$project.py" | cut -c1-12)"

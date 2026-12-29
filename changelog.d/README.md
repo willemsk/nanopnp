@@ -8,7 +8,7 @@ changes in flight never edit one line (`SPECIFICATION.md` §8.2.67 BQ9):
 - the note is the entry's text with no heading: for a package, its opening paragraph (the package, what
   it delivers, the identifiers, its plan's link) and then its `**Added**`, `**Changed**`, `**Fixed**`
   and `**Removed**` bullets, as the sections of `CHANGELOG.md` show them;
-- its links are written from this folder (`../docs/plans/phase-6/…`).
+- its links are written from this folder (`../records/plans/phase-6/…`).
 
 The repository tags a package's merge from its note (`.github/workflows/tag.yml`). A phase's close
 package runs `uv run .github/scripts/fold_notes.py <version>`, which moves each note into the section

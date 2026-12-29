@@ -6,7 +6,7 @@ description: "Records the author's ruling at the chore of pull request 976: the 
 
 #### 8.2 p976: What a reference case is, agreed 22 December 2026
 
-The second codebase review ([pr973](../../docs/code_reviews/pr973.md), CR-40 and CR-42) found that two idealised pores of
+The second codebase review ([pr973](../../records/code_reviews/pr973.md), CR-40 and CR-42) found that two idealised pores of
 different size shared one case identity, and that raising the solve's `algorithm_revision` gave every golden another
 one. The session put the choice in one `AskUserQuestion` call, its recommendation first, with the choice that pull
 request 974 records. No golden existed on that day.

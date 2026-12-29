@@ -108,7 +108,7 @@ Two distinct issues emerge:
 
 **Ruled** (§8.2.22 X1, X2): WP56 grouped the help's flags; the split itself is WP57's. An idealised pore is declared in the case as `geometry.pore` and meshed by stage 6 under `numerics.mesh`; `nanopnp geometry cylinder` writes the geometry as a file that `nanopnp plot` draws and `nanopnp mesh` meshes; `mesh cylinder` is removed.
 
-**Fixed** (WP57, [plan](../plans/phase-4/wp57-idealised-pore-and-python-interface.md)): the pore is declared as `geometry.pore` and meshed by stage 6; `nanopnp geometry cylinder` writes the geometry file and `nanopnp mesh` meshes it; `mesh cylinder` is gone.
+**Fixed** (WP57, [plan](../../records/plans/phase-4/wp57-idealised-pore-and-python-interface.md)): the pore is declared as `geometry.pore` and meshed by stage 6; `nanopnp geometry cylinder` writes the geometry file and `nanopnp mesh` meshes it; `mesh cylinder` is gone.
 
 ## UT-03 · `nanopnp inspect` default output dumps raw manifest, unusable for targeted queries (e.g. deviations)
 
@@ -413,7 +413,7 @@ Conclusion: These findings directly inform the author's `/np-plan amend 4` rulin
 
 **Ruled** (§8.2.23 Y1 to Y10, superseding §8.2.21 W7): a `Case` is the case document, built from the public typed blocks of `nanopnp.case` and edited by copy through `with_`, which takes a whole block; a `Session` holds the store and its own stages and runs every case, the command line's included, each run taking its own controls; a stage of one's own is a function registered by `session.register_stage`. `run_document`, `with_section`, `StageDescription` and `register` stay internal. WP57.
 
-**Fixed** (WP57, [plan](../plans/phase-4/wp57-idealised-pore-and-python-interface.md)): `Case` and `Session` are the interface; `run_document`, `with_section` and `register` are internal; a stage of one's own is `session.register_stage`.
+**Fixed** (WP57, [plan](../../records/plans/phase-4/wp57-idealised-pore-and-python-interface.md)): `Case` and `Session` are the interface; `run_document`, `with_section` and `register` are internal; a stage of one's own is `session.register_stage`.
 
 ## UT-11 · Undocumented thread-pinning behaviour in `sweep run` causes oversubscription concerns
 

@@ -9,7 +9,7 @@ tags:
 - paper
 sources:
 - id: wp7.17-plan
-  resource: docs/plans/phase-7/wp7.17-the-close.md
+  resource: records/plans/phase-7/wp7.17-the-close.md
   title: WP7.17 plan, D1 to D7 and the Outcomes of items 1 and 2
 - id: paper-comparison
   resource: docs/project/paper-comparison.json
@@ -18,7 +18,7 @@ sources:
   resource: specification/history/wp7.17-the-close.md
   title: RUL-7.17-1 to RUL-7.17-5
 - id: rev-7.17-1
-  resource: docs/project/review/REV-7.17-1.md
+  resource: records/project/review/REV-7.17-1.md
   title: The generated outline's five points refused at one histidine's registration
 generated:
   by: claude-code/0.8.0-alpha.18
@@ -81,9 +81,9 @@ and stand.
 One worker on 24 cores: 3,074 s for the 27 points, at 3.75 GiB at peak; 2,708 s and 7.71 GiB for the three-mesh bar;
 1.6 hours in all, against a projection of 3.1 to 3.9.[^plan]
 
-[^plan]: WP7.17 plan, D1 to D7 and the Outcomes of items 1 and 2 (`docs/plans/phase-7/wp7.17-the-close.md`),
+[^plan]: WP7.17 plan, D1 to D7 and the Outcomes of items 1 and 2 (`records/plans/phase-7/wp7.17-the-close.md`),
     `linux-x86_64/X86_V3`, NGSolve 6.2.2608, P2 potential, concentrations and velocity, P1 pressure.
 [^record]: `docs/project/paper-comparison.json`, `rows`, `rectification` and `mesh_error`, schema
     `nanopnp/paper-comparison/v0.8`, run on the twin of `bbc6ec16` before the rebase onto `main` (the record's
     `commit`); its tables in the Phase 7 plan's *End-of-phase report*.
-[^rev]: `docs/project/review/REV-7.17-1.md`.
+[^rev]: `records/project/review/REV-7.17-1.md`.

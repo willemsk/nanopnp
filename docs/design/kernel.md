@@ -5,10 +5,10 @@ evaluated in a throwaway prototype. **The author approved this design on 27 Nove
 subject to the amendments in *As ruled* below.** ADR-005, §5.4.1, §5.4.4 and §5.5 state the authoritative design as
 ruled; this page documents the slots, the switch records, the names read by the workbench and the findings from the
 prototype. WP6.10 to WP6.12 implement the kernel. WP6.10 built the terms, the slots, `compose`, and the drift and
-force-density readers; item 2 of [its plan](../plans/phase-6/wp6.10-the-composition.md) lists the slots as built,
+force-density readers; item 2 of [its plan](https://github.com/willemsk/nanopnp/blob/main/records/plans/phase-6/wp6.10-the-composition.md) lists the slots as built,
 combining inertia and the two forces into one slot, `momentum.force`. WP6.11 built the switch records. WP6.12 turned
 each registered model into a list of terms, composed the single-field models and split `physics/models.py` into five
-modules, listed in D4 of [its plan](../plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md). Throughout this page,
+modules, listed in D4 of [its plan](https://github.com/willemsk/nanopnp/blob/main/records/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md). Throughout this page,
 *today* refers to the codebase before WP6.10, at commit `5332fbd`.
 
 The prototype lives on the branch

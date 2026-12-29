@@ -137,10 +137,10 @@ echo "- branch ${branch}${position}, working tree ${tree}"
 [ -z "$worktree_note" ] || echo "$worktree_note"
 [ -z "$sync_note" ] || echo "$sync_note"
 
-if [ -f docs/plans/current.md ]; then
-    echo "- open streams: docs/plans/current.md, one line each; a stream's phase and work package: docs/plans/phase-<n>/current.md (read when planning; /np-implement and /np-ship open it when they update it)"
+if [ -f records/plans/current.md ]; then
+    echo "- open streams: records/plans/current.md, one line each; a stream's phase and work package: records/plans/phase-<n>/current.md (read when planning; /np-implement and /np-ship open it when they update it)"
 else
-    echo "- current brief unavailable; locate the requested plan in docs/plans/ when needed"
+    echo "- current brief unavailable; locate the requested plan in records/plans/ when needed"
 fi
 
 echo "- workflow: /np-plan wp <n> -> /np-implement -> /np-ship, under a phase planned by /np-plan phase <n>, or with no phase from /np-plan new <what>; CLAUDE.md 'Implementation workflow'"

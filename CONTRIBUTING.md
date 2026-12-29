@@ -22,8 +22,8 @@ welcoming outside contributions, the repository uses two contribution paths (**t
   3. **A completed pull request template** explaining what changed, how you tested it, and the name
      of your changelog note.
   4. **No edits to internal records or protected paths.** Do not edit `CHANGELOG.md`,
-     `knowledge/log.md`, `docs/plans/`, `docs/project/`, or `docs/code_reviews/`, and do not invent
-     new requirement or review IDs (citing existing IDs is encouraged). Changes to protected paths
+     `knowledge/log.md`, or `records/`, and do not invent new requirement or review IDs (citing
+     existing IDs is encouraged). Changes to protected paths
      listed in [`SECURITY.md`](SECURITY.md)—such as `.github/`, `pyproject.toml`, `uv.lock`,
      `data/corrections/`, `SPECIFICATION.md`, `specification/`, `CLAUDE.md`, or `.claude/`—will
      fail the required `protected paths` check; open an issue instead if your fix needs one.
@@ -55,8 +55,8 @@ When filing an issue, choose the form that fits best:
 - **Bug report:** Use this for crashes, hangs, installation issues, or runs that fail to reproduce.
 
 You may also see issues labelled `rev` (review items) or `wp` (planned work packages). These are
-mirrored from the project's planning and review files under [`docs/project/review/`](docs/project/review/)
-and [`docs/plans/`](docs/plans/). Feel free to comment on them with questions or findings—the
+mirrored from the project's planning and review files under [`records/project/review/`](records/project/review/)
+and [`records/plans/`](records/plans/). Feel free to comment on them with questions or findings—the
 maintainer records any settled outcome back in the source files.
 
 ## Development setup

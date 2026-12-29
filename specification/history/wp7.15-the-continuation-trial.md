@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `bf33b37` on the c
 questions in one call, each with its options, their consequences and a preview. The author took the recommendation
 of both. A second helper on Opus 5.5 at high effort, chosen by the author (RUL-p683-1), recorded the rulings and
 finished the plan. The plan's other decisions were decided by the plan: they are in
-[the plan](../../docs/plans/phase-7/wp7.15-the-continuation-trial.md), not here.
+[the plan](../../records/plans/phase-7/wp7.15-the-continuation-trial.md), not here.
 
 Not asked again, as already ruled: that the trial runs at the corners of FR-17's envelope, registers its marks
 before any run, every corner converging and no quantity of VER-62's walks moving beyond Newton's stopping

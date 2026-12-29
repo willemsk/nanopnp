@@ -2,7 +2,7 @@
 
 `/np-plan phase <n>` operates one level above `/np-plan wp`. It turns a row of `SPECIFICATION.md`
 §8.1 into the author's rulings and a sequence of work packages, each small enough for a single PR.
-It delivers a ruling record in `specification/history/` and `docs/plans/phase-<n>/phase-<n>-<slug>.md`
+It delivers a ruling record in `specification/history/` and `records/plans/phase-<n>/phase-<n>-<slug>.md`
 in a single commit. Package-specific decisions belong to `/np-plan wp <n>`; this level decides only
 what spans multiple packages.
 
@@ -13,7 +13,7 @@ It plans Phase `n` in **two turns**: a ruling round, in which nothing is committ
 
 ### 1. Preconditions
 
-1. If a `docs/plans/phase-<n>/phase-<n>-*.md` file already exists, treat this as an amendment: follow
+1. If a `records/plans/phase-<n>/phase-<n>-*.md` file already exists, treat this as an amendment: follow
    *Amend a phase* below instead.
 2. Verify that Phase `n−1` is closed: its close package must be merged, its end-of-phase report
    written, and its `vX.Y.0` tag either published or set as the author's next step. If not, report
@@ -62,7 +62,7 @@ item that requires a decision.
 Phase <n> decisions, agreed <date>`. Amend every clause changed by the rulings, and update §8.1's
 row if the deliverable, gate, or estimate moved.
 
-**`docs/plans/phase-<n>/phase-<n>-<slug>.md`:** Write the phase plan in the voice of
+**`records/plans/phase-<n>/phase-<n>-<slug>.md`:** Write the phase plan in the voice of
 `phase-3/phase-3-charge-pipeline.md`, using the sections below.
 
 | Section | Content |
@@ -82,12 +82,12 @@ row if the deliverable, gate, or estimate moved.
 Target 2,500 words, excluding the end-of-phase report (§8.4.4). Where the plan needs more, give its
 count and the reason in its report, and ask for no ruling on it (RUL-p988-3).
 
-**`docs/plans/current.md` and the stream's page** (`.claude/workflow/core.md`, *Streams*):
+**`records/plans/current.md` and the stream's page** (`.claude/workflow/core.md`, *Streams*):
 
-- Create `docs/plans/phase-<n>/current.md` as the stream's position page, containing its In brief
+- Create `records/plans/phase-<n>/current.md` as the stream's position page, containing its In brief
   and its Position (with Phase `n` planned and `/np-plan wp <n>` next), following the *Handoff Rules*
   of `current.md`.
-- In `docs/plans/current.md`, add Phase `n`'s stream line alongside any other open streams—up to
+- In `records/plans/current.md`, add Phase `n`'s stream line alongside any other open streams—up to
   three in total (§8.4.4)—replacing `No stream is open.` if present. Include only the phase,
   series, and link to its page; omit the state and next step, which live on the stream's own page
   (*Streams* in the core). Update any "not to be re-decided" entries superseded by the new
@@ -128,7 +128,7 @@ changes; `/np-plan project` re-plans later phases:
    record (*The records of a ruling* in `rulings.md`).
 4. In one commit titled `docs: amend the Phase <n> plan — <what changed>`, update the plan's
    **Status**, `## Open decisions`, `## What the author supplies`, and `## Verification`, the
-   Execution brief of every planned package affected, and `docs/plans/phase-<n>/current.md`.
+   Execution brief of every planned package affected, and `records/plans/phase-<n>/current.md`.
 5. Finish as *Finishing a round* in `rulings.md` says. Report the updated file paths, the PR, the
    rulings, the current package list, the open decisions and their owners, and the next step. Then
    pause as described under *The pause* in `SKILL.md`.

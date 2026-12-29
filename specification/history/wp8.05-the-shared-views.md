@@ -11,7 +11,7 @@ Rulings by the author on 7 December 2026, at `/np-plan wp 8.05`, in a session of
 splits in two. The plan's decisions were drafted and grounded on the code at `331dc64`; a brief in the chat named
 what was settled and what the plan decides, and two questions went to the author in one call, each with its
 options, their consequences and a preview. The author took both recommendations. The plan's other decisions were
-decided by the plan: they are in [the plan](../../docs/plans/phase-8/wp8.05-the-shared-views.md), not here.
+decided by the plan: they are in [the plan](../../records/plans/phase-8/wp8.05-the-shared-views.md), not here.
 
 Not asked again, as already ruled: that vtk.js draws every (r, z) view, Plotly every plot of y against x and Mol*
 the molecule (RUL-8.02-3); that a click on a map places the cut or a probe to 0.01 nm and typed values move them

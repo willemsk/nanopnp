@@ -4,7 +4,7 @@
 # ///
 """Mirror the review register's items and the work packages to issues, one way (§8.4.6).
 
-The register, one file per item under ``docs/project/review/``, is the record. This script makes
+The register, one file per item under ``records/project/review/``, is the record. This script makes
 GitHub show it: one issue per item, labelled ``rev`` and ``phase-<n>`` for each phase its ruling
 gives the item to, its milestone ``Phase <n>`` for the first of them (a Projects board groups by
 milestone, not by label), its body the item's fields and its text. The package that left or fixed
@@ -17,24 +17,24 @@ and ``phase-<n>``, and a milestone not named ``Phase <n>``, are left as they are
 never read.
 
 A closed item is mirrored too, so the whole record shows: its issue is opened and closed at once.
-Each merged pull request gets the milestone of its phase, from the
-work package or phase its title names (an undotted ``WPnn`` is looked up in ``docs/plans/phase-*/``)
-or else, for a standalone package's too, from the pull request merged before it; a pull request's
-labels and body are not touched, and a ``Phase <n>`` milestone set on one by hand is overwritten, so
-its title is what moves it.
-A phase is also read from a link into ``docs/plans/phase-<n>/``, and for a closed item whose ruling
-names none, from its text's *Found* line or else its first paragraph.
+Each merged pull request gets the milestone of its phase, from the work package or phase its title
+names (an undotted ``WPnn`` is looked up in ``records/plans/phase-*/``) or else, for a standalone
+package's too, from the pull request merged before it; a pull request's labels and body are not
+touched, and a ``Phase <n>`` milestone set on one by hand is overwritten, so its title is what moves
+it.
+A phase is also read from a link into ``records/plans/phase-<n>/``, and for a closed item whose
+ruling names none, from its text's *Found* line or else its first paragraph.
 
 Each work package is mirrored too, labelled ``wp`` and its phase, with its phase's milestone: one
-with a plan of its own (``docs/plans/phase-<n>/wp*.md``, its ``wp<n>-handoff.md`` left out: that
+with a plan of its own (``records/plans/phase-<n>/wp*.md``, its ``wp<n>-handoff.md`` left out: that
 name is ``/np-carry``'s hand-off page, never a plan) or a heading ``WPn — title`` in its phase's
 plan or record, so a package planned by scope shows before its plan is written. Its body is its
 plan's status paragraph, or its heading's first paragraph, with a link to the plan and the merged
 pull requests whose titles name it. It is closed as completed when its plan's status says
 delivered or merged, when its phase's plan no longer says the phase is planned or in progress, or
 when only the phase's record names it; a package gone from the plans is closed as not planned.
-A standalone package, ``WP0.<pr>`` with its plan in ``docs/plans/standalone/`` (§8.4.4), belongs to
-no phase, so it gets no phase label and no milestone, and only its own plan's status closes it.
+A standalone package, ``WP0.<pr>`` with its plan in ``records/plans/standalone/`` (§8.4.4), belongs
+to no phase, so it gets no phase label and no milestone, and only its own plan's status closes it.
 While the title of an open pull request of the owner names a package that is not delivered, its
 issue is labelled ``in-progress``: the claim that two sessions read before they take a package
 (§8.4.4); another's title claims nothing.
@@ -92,10 +92,10 @@ FIELDS: tuple[str, ...] = FINDINGS.ITEM_FIELDS
 OPEN_STATUSES: tuple[str, ...] = FINDINGS.OPEN_STATUSES
 CLOSED_AS: dict[str, str] = FINDINGS.CLOSED_AS
 item_order = FINDINGS.item_order
-FOLDER = "docs/project/review"
+FOLDER = "records/project/review"
 FRONT_MATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 API = "https://api.github.com"
-PLANS = "docs/plans"
+PLANS = "records/plans"
 STANDALONE = "standalone"
 # The number a standalone package's name holds in place of a phase's (§8.4.4).
 NO_PHASE = 0
@@ -135,7 +135,7 @@ class BudgetSpentError(Exception):
 def wp_phases() -> dict[int, int]:
     """Map each undotted work-package number with a plan to its phase, from the plans' folders."""
     found: dict[int, int] = {}
-    for path in (ROOT / "docs/plans").glob("phase-*/wp*.md"):
+    for path in (ROOT / "records/plans").glob("phase-*/wp*.md"):
         number = re.match(r"wp(\d+)(?![.\d])", path.name)
         if number:
             found[int(number.group(1))] = int(path.parent.name.removeprefix("phase-"))

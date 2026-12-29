@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `f0567a9` on the c
 questions in one call, each with its options, their consequences and a preview. The author answered the first by
 choosing an option and widening it in words, and took the recommendation of the other two. A second helper on Opus
 5.5 at high effort, chosen by the author (RUL-p683-1), recorded the rulings and finished the plan. The plan's other
-decisions were decided by the plan: they are in [the plan](../../docs/plans/phase-7/wp7.14-the-refusals-reworded.md),
+decisions were decided by the plan: they are in [the plan](../../records/plans/phase-7/wp7.14-the-refusals-reworded.md),
 not here.
 
 Not asked again, as already ruled: that the library's refusals are reworded in plain style on the error base, the

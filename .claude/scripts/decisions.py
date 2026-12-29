@@ -3,13 +3,13 @@
 Reads every ruling row of ``specification/history/*.md``, with where it holds now from
 ``specification/history/holds-now.yaml`` for a lettered ruling and from the record's own
 ``<record>.holds.yaml`` for a ruling of a unit's record (§8.2.67 BQ9); every ``Dn`` row of a plan
-under ``docs/plans/``; every item of the review register, a file of ``docs/project/review/``, and
-every ``MOD`` row of ``docs/project/modularity-findings.md``; every ``OPN`` row of
+under ``records/plans/``; every item of the review register, a file of ``records/project/review/``,
+and every ``MOD`` row of ``records/project/modularity-findings.md``; every ``OPN`` row of
 ``specification/10-open-items.md``; every ``WB`` row of ``docs/design/workbench.md``; the knowledge
 base's rulings of ``knowledge/00-orientation/05-*.md``; and the *Not to be re-decided* bullets of
-``docs/plans/current.md``. Writes one row per decision in eight columns (source; decided by; where;
-date; package; what was decided; where it holds now; status), ordered by date, undated last, then
-by source, path and reading order, under the counts by source and by decider. A decision of a
+``records/plans/current.md``. Writes one row per decision in eight columns (source; decided by;
+where; date; package; what was decided; where it holds now; status), ordered by date, undated last,
+then by source, path and reading order, under the counts by source and by decider. A decision of a
 delivered plan, fixed, spent, superseded, declined, closed or ``wontfix`` goes to the closed page
 instead (§8.2.50 AZ12). Nothing is read but the tree.
 
@@ -43,7 +43,7 @@ CLOSED_PAGE = OUTPUT / "decisions-closed.md"
 CLOSED = {"delivered plan", "fixed", "spent", "superseded", "declined", "wontfix", "closed"}
 HISTORY = ROOT / "specification/history"
 HOLDS_NOW = HISTORY / "holds-now.yaml"
-REVIEW = ROOT / "docs/project/review"
+REVIEW = ROOT / "records/project/review"
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 COMMAND = "uv run .claude/scripts/decisions.py"
 
@@ -355,7 +355,7 @@ def _plan_decider(body: str, letter: str, put_to_author: set[str]) -> str:
 def plans() -> list[Decision]:
     """Return every row of a plan's Decisions table."""
     rows: list[Decision] = []
-    plans_root = ROOT / "docs/plans"
+    plans_root = ROOT / "records/plans"
     for path in sorted(plans_root.rglob("*.md")):
         if path.name == "current.md" or (path.parent == plans_root and path.name == "index.md"):
             continue
@@ -424,7 +424,7 @@ def review_items() -> list[Decision]:
 def registers() -> list[Decision]:
     """Return the ruling and status of every REV item and MOD row."""
     rows: list[Decision] = review_items()
-    path = ROOT / "docs/project/modularity-findings.md"
+    path = ROOT / "records/project/modularity-findings.md"
     header: list[str] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("| ID |"):
@@ -531,7 +531,7 @@ def orientation() -> list[Decision]:
 def current() -> list[Decision]:
     """Return the bullets of ``current.md``'s *Not to be re-decided*."""
     rows: list[Decision] = []
-    path = ROOT / "docs/plans/current.md"
+    path = ROOT / "records/plans/current.md"
     inside = False
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
