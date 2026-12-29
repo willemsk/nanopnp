@@ -6,12 +6,21 @@ import logging
 import multiprocessing
 import queue as queue_module
 import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, Literal, TypeAlias
 
 from nanopnp.api.processes import end_tree, own_group
-from nanopnp.core.errors import EXIT_CANCELLED, EXIT_OK, EXIT_UNEXPECTED, Refusal, refusal_of
+from nanopnp.core.errors import (
+    EXIT_CANCELLED,
+    EXIT_OK,
+    EXIT_UNEXPECTED,
+    InvalidValueError,
+    Refusal,
+    refusal_of,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
@@ -19,6 +28,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.synchronize import Event as EventType
 
     from nanopnp.api.session import Session
+    from nanopnp.core.stages import CancelToken
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +37,9 @@ CANCEL_GRACE_S = 5.0
 
 STOP_S = 5.0
 """How long an ended child is given to exit after each signal, in seconds."""
+
+_POLL_S = 0.2
+# How long follow_solve waits between two reads of the events, the time limit and the cancel.
 
 __all__ = [
     "CANCEL_GRACE_S",
@@ -45,11 +58,13 @@ __all__ = [
     "RunEvent",
     "RunRequest",
     "Rung",
+    "SolveOutcome",
     "SolverProcess",
     "Stage",
     "Started",
     "failed",
     "failure_event",
+    "follow_solve",
 ]
 
 
@@ -69,7 +84,7 @@ class RunRequest:
         The linear-algebra thread count the child is pinned to before it loads a library.
     plan
         A sweep plan's file: the child runs member ``index`` of it into the plan's folder, in
-        place of ``case``.
+        place of ``case``, or every member in turn where ``index`` is ``None``, and collects them.
     rebuild
         A project's run directory whose solve was cleaned from the store: the child reproduces
         it into the project's store, in place of ``case``, and fails naming each scalar that
@@ -337,7 +352,8 @@ def _worker(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> 
         root = Path(request.store) if request.store is not None else None
         store = Store(root, runs=request.runs)
         if request.plan is not None:
-            events.put(_member(request, Session(store), events, EventCancel(cancel)))
+            planned = _swept if request.index is None else _member
+            events.put(planned(request, Session(store), events, EventCancel(cancel)))
             return
         if request.rebuild is not None:
             events.put(_rebuilt(request, events, EventCancel(cancel)))
@@ -377,6 +393,24 @@ def _rebuilt(request: RunRequest, events: Queue[RunEvent], cancel: EventCancel) 
         )
         return failed("Drift", f"the rebuilt run moved: {moved}")
     return Finished(directory=str(run))
+
+
+def _swept(
+    request: RunRequest, session: Session, events: Queue[RunEvent], cancel: EventCancel
+) -> RunEvent:
+    # One point at a time: this process is a daemon, which may start no worker of its own.
+    from nanopnp.api.sweep import Sweep
+    from nanopnp.sweep.plan import read_plan
+
+    assert request.plan is not None
+    plan_file = Path(request.plan)
+    result = Sweep(read_plan(plan_file), plan_file.parent, session).run(
+        progress=QueueProgress(events),
+        cancel=cancel,
+        on_stage=QueueStage(events),
+        on_solve=QueueSolve(events),
+    )
+    return Finished(directory=str(result.directory))
 
 
 def _member(
@@ -527,3 +561,130 @@ class SolverProcess:
         """Wait for the child to exit."""
         if self._process is not None:
             self._process.join(timeout)
+
+
+@dataclass(frozen=True)
+class SolveOutcome:
+    """How a run in a process of its own ended.
+
+    Parameters
+    ----------
+    directory
+        The folder the run wrote, of a run or of a sweep; ``None`` where it wrote none.
+    refusal
+        What a failed run was refused for; ``None`` otherwise.
+    exit_code
+        The exit code the command line returns for it.
+    limit_reached
+        Whether the time limit ended it.
+    seconds
+        From the start the time limit counts from to the end of the process.
+    """
+
+    state: Literal["finished", "failed", "cancelled"]
+    directory: Path | None
+    refusal: Refusal | None
+    exit_code: int
+    limit_reached: bool
+    seconds: float
+
+
+def follow_solve(
+    process: SolverProcess,
+    *,
+    time_limit_s: float | None = None,
+    started: float | None = None,
+    cancel: CancelToken | None = None,
+    on_event: Callable[[RunEvent], None] | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> SolveOutcome:
+    """Start ``process``, wait for its end and return how it ended.
+
+    At the time limit the run is cancelled, and ended where it has not stopped
+    :data:`CANCEL_GRACE_S` later. Whatever it still reports, it then ends as cancelled, and
+    ``directory`` names what it wrote after the cancel. A run that finishes after ``cancel`` was
+    set stands as finished. An exception, such as an interrupt, cancels the run and waits for its
+    end before it is raised.
+
+    Parameters
+    ----------
+    time_limit_s
+        The longest the run may take, over 0; ``None`` sets no limit.
+    started
+        The reading of ``clock`` that the limit counts from; this call's start by default.
+    cancel
+        Polled while the run goes on; set from another thread or from ``on_event``.
+    on_event
+        Called with each event, in the calling thread.
+    clock
+        Gives the time in seconds.
+
+    Raises
+    ------
+    InvalidValueError
+        The time limit is not over 0.
+    """
+    began = clock() if started is None else started
+    check_time_limit(time_limit_s)
+    last: Finished | Failed | Cancelled | None = None
+    up = asked = limit_reached = False
+
+    def read() -> None:
+        nonlocal last, up
+        for event in process.drain():
+            if isinstance(event, Started):
+                up = True
+            elif last is None and isinstance(event, (Finished, Failed, Cancelled)):
+                last = event
+            if on_event is not None:
+                on_event(event)
+
+    process.start()
+    try:
+        while not process.ended:
+            read()
+            cancelled = cancel is not None and cancel.cancelled()
+            over = time_limit_s is not None and clock() - began >= time_limit_s
+            if not asked and (cancelled or over):
+                asked = True
+                # A last word that came before it stands; the cancel then bounds the exit alone.
+                limit_reached = last is None and not cancelled
+                process.cancel()
+            process.join(_POLL_S)
+        read()
+    except BaseException:
+        process.cancel()
+        process.join(CANCEL_GRACE_S + 2.0 * STOP_S)
+        raise
+    seconds = clock() - began
+    directory = Path(last.directory) if isinstance(last, Finished) else None
+    if limit_reached:
+        return SolveOutcome("cancelled", directory, None, EXIT_CANCELLED, True, seconds)
+    if isinstance(last, Finished):
+        return SolveOutcome("finished", directory, None, last.exit_code, False, seconds)
+    if isinstance(last, Cancelled):
+        return SolveOutcome("cancelled", None, None, last.exit_code, False, seconds)
+    refusal = (_silent(process, up=up) if last is None else last).refusal
+    return SolveOutcome("failed", None, refusal, refusal.exit_code, False, seconds)
+
+
+def check_time_limit(time_limit_s: float | None) -> None:
+    """Refuse a time limit that is not over 0."""
+    if time_limit_s is not None and not time_limit_s > 0.0:  # NaN fails too
+        raise InvalidValueError(f"The time limit is {time_limit_s:g} s. It must be over 0 s.")
+
+
+def _silent(process: SolverProcess, *, up: bool) -> Failed:
+    # A child that ended with no last word: killed, or refused by Python as it started.
+    if not up:
+        return failed(
+            "SolverProcess",
+            "The solving process ended before it began work. It imports the script that started "
+            "it, so a script holds the call that starts a run under "
+            '`if __name__ == "__main__":`.',
+        )
+    return failed(
+        "SolverProcess",
+        f"The solving process ended without a result, with the exit status {process.exit_code}. "
+        "The most likely cause is that the computer ran out of memory.",
+    )

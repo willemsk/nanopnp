@@ -367,12 +367,7 @@ class Session:
         """
         from nanopnp.api.sweep import sweep
 
-        if workers > 1 and self._own:
-            raise InvalidValueError(
-                f"workers={workers} runs the members in other processes, which do not hold this "
-                f"session's stages of its own ({', '.join(self._own)}). Run the sweep with "
-                "workers=1."
-            )
+        self._check_workers(workers)
         return sweep(
             case,
             session=self,
@@ -413,12 +408,7 @@ class Session:
         """
         from nanopnp.api.sweep import mesh_error
 
-        if workers > 1 and self._own:
-            raise InvalidValueError(
-                f"workers={workers} runs the members in other processes, which do not hold this "
-                f"session's stages of its own ({', '.join(self._own)}). Run the estimate with "
-                "workers=1."
-            )
+        self._check_workers(workers)
         return mesh_error(
             case,
             session=self,
@@ -428,6 +418,13 @@ class Session:
             progress=progress,
             cancel=cancel,
         )
+
+    def _check_workers(self, workers: int) -> None:
+        if workers > 1 and self._own:
+            raise InvalidValueError(
+                f"workers={workers} runs the members in other processes, which do not hold this "
+                f"session's stages of its own ({', '.join(self._own)}). Run them with workers=1."
+            )
 
     def _member(self) -> Session:
         # A sweep member writes its run directory and takes no workspace of this session's, but

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +14,7 @@ from pydantic import JsonValue
 from pydantic_core import to_jsonable_python
 
 from nanopnp.api.case import Case
+from nanopnp.api.project import running
 from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
@@ -55,7 +57,12 @@ from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.api.project.running import RunKind
+    from nanopnp.api.solver import RunEvent, SolveOutcome
+    from nanopnp.api.sweep import Sweep
+    from nanopnp.core.stages import CancelToken
     from nanopnp.io.runs import RunRecord
+    from nanopnp.sweep.estimate import Estimate
 
 __all__ = ["Preflight", "ProjectStudies", "StudyValue", "described"]
 
@@ -418,6 +425,93 @@ class ProjectStudies:
             if took.keys() >= set(builds):
                 return sum(took[stage] for stage in builds), run
         return None
+
+    def run(
+        self,
+        name: str,
+        *,
+        what: RunKind = "study",
+        time_limit_s: float | None = None,
+        started: float | None = None,
+        threads: int = 1,
+        cancel: CancelToken | None = None,
+        on_event: Callable[[RunEvent], None] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> SolveOutcome:
+        """Run the study, its sweep or its mesh check in a process of its own, to its end.
+
+        A script holds the call under ``if __name__ == "__main__":``, because the process
+        imports the script again.
+
+        At the time limit the run is cancelled, and has ended within 15 s. It then leaves no run
+        folder; the stages that finished stay in the store. A cancelled sweep keeps the points
+        that finished, in a dataset. A refused study, or a failed solve, is an outcome and is
+        not raised.
+
+        Parameters
+        ----------
+        what
+            ``study``; ``sweep``, the sweep that the study's sweep file describes, one point at a
+            time; or ``mesh-check``, the study on its own mesh and three finer ones.
+        time_limit_s
+            The longest the call may work, over 0; ``None`` sets no limit. It counts everything:
+            the reading, the planning, each stage that builds, the solve and the writing.
+        started
+            The reading of ``clock`` that the limit counts from; this call's start by default.
+        threads
+            The threads of the solve's linear algebra.
+        cancel
+            Polled while the run goes on; set from another thread or from ``on_event``.
+        on_event
+            Called with each event of the run, in the calling thread.
+        clock
+            Gives the time in seconds.
+
+        Raises
+        ------
+        InvalidValueError
+            The time limit is not over 0, there is no thread, or ``what`` is none of the three.
+        """
+        return running.run(
+            self._folder,
+            name,
+            what=what,
+            time_limit_s=time_limit_s,
+            started=started,
+            threads=threads,
+            cancel=cancel,
+            on_event=on_event,
+            clock=clock,
+        )
+
+    def plan_sweep(self, name: str) -> Sweep:
+        """Plan the sweep that the study's sweep file describes; nothing is written.
+
+        Raises
+        ------
+        ProjectError
+            The study has no sweep file.
+        SweepPlanError
+            A point of it is not a case this version can run.
+        """
+        return running.plan_sweep(self._folder, name)
+
+    def plan_mesh_check(self, name: str) -> Sweep:
+        """Plan the study's solves on its own mesh and three finer ones; nothing is written.
+
+        The dataset of the sweep holds the mesh error of each quantity.
+        """
+        return running.plan_mesh_check(self._folder, name)
+
+    def sweep_estimate(self, name: str, sweep: Sweep, *, workers: int = 1) -> Estimate:
+        """Return how long a planned sweep of the study will take, by the times on record.
+
+        Parameters
+        ----------
+        workers
+            The points run at once.
+        """
+        return running.sweep_estimate(self._folder, name, sweep, workers=workers)
 
     def _values(self, name: str, case: Case) -> tuple[StudyValue, ...]:
         record = case.models_record

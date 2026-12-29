@@ -43,9 +43,7 @@ from nanopnp.sweep.plan import (
     PLAN_FILENAME,
     SweepPlan,
     SweepPlanError,
-    build_plan,
     read_plan,
-    write_plan,
 )
 
 __all__ = [
@@ -286,12 +284,9 @@ def _write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
 
 def _write_planned(project: Project, study: str) -> tuple[SweepPlan, Path]:
     # The study's sweep planned, its plan written into the sweep's own folder.
-    source = sweep_file(project, study)
-    # The members' meshes are gated by their own walks, in the children, not here.
-    plan = build_plan(load_sweep(source), source=source, check_meshes=False)
-    directory = project.session().store.sweep_directory(plan.name, plan.hash)
-    write_plan(plan, directory)
-    return plan, directory
+    planned = project.studies.plan_sweep(study)
+    planned.write()
+    return planned.plan, planned.directory
 
 
 Scheduler = Literal["slurm", "shell"]

@@ -14,6 +14,7 @@ from nanopnp.api.project.folder import ProjectError, ProjectFolder, _holds, _jso
 from nanopnp.api.project.runs.read import (
     _REMOVED,
     _compare_shared,
+    _finer_points,
     _manifest_files,
     _Now,
     _Recorded,
@@ -261,9 +262,10 @@ class ProjectRuns:
     def stage_times(self, study: str, *, read: _ReadRecord = held_record) -> StageTimes:
         """Return what each stage took in the study's finished runs and its sweeps' points.
 
+        The finer points of a mesh check are left out, because the study's mesh is not theirs.
         ``read`` reads a run folder's record.
         """
-        finished = self._finished(study, read=read).items()
+        finished = self._finished(study, read=read, finer=False).items()
         return times_of(
             (record, member) for run, member in finished if (record := read(run)) is not None
         )
@@ -504,27 +506,31 @@ class ProjectRuns:
             yield own.resolve(), None
         yield from self._points(study, read=read).items()
 
-    def _points(self, study: str, *, read: _ReadRecord = held_record) -> dict[Path, MemberResult]:
-        # Each run folder a study's sweeps name, with the first point that names it.
+    def _points(
+        self, study: str, *, read: _ReadRecord = held_record, finer: bool = True
+    ) -> dict[Path, MemberResult]:
+        # Each run folder a study's sweeps name, with the first point that names it; without
+        # ``finer``, not the points of a ladder of meshes after its first.
         found: dict[Path, MemberResult] = {}
         for sweep in self.sweeps(study):
             try:
                 members = read_members(sweep)
             except SweepCollectionError:
                 continue
+            passed = frozenset[int]() if finer else _finer_points(sweep / PLAN_FILENAME)
             for member in members:
-                if member.directory is not None:
+                if member.directory is not None and member.index not in passed:
                     own = self.member(sweep, member.directory, read=read)
                     found.setdefault(own.resolve(), member)
         return found
 
     def _finished(
-        self, study: str, *, read: _ReadRecord = held_record
+        self, study: str, *, read: _ReadRecord = held_record, finer: bool = True
     ) -> dict[Path, MemberResult | None]:
         # A study's own runs and its sweeps' points whose record names a solve.
         listed: dict[Path, MemberResult | None] = {
             **dict.fromkeys(self.of(study, read=read)),
-            **self._points(study, read=read),
+            **self._points(study, read=read, finer=finer),
         }
         records = {run: read(run) for run in listed}
         return {
