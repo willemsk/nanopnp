@@ -72,8 +72,9 @@ CANONICAL_UNITS: dict[str, str] = {
 }
 """The SI unit each quantity is held in once loaded."""
 
-REFUSED_QUANTITIES: dict[str, str] = {
-    name: (
+REFUSED_QUANTITIES: dict[str, str] = dict.fromkeys(
+    ("relative_permittivity", "permittivity", "eps_r", "epsilon_r", "dielectric"),
+    (
         # §4.4
         "an absolute relative-permittivity field cannot carry the permittivity's dependence on "
         "concentration: "
@@ -81,9 +82,8 @@ REFUSED_QUANTITIES: dict[str, str] = {
         "disable the permittivity correction while the run continued to report ePNP-NS. Supply a "
         "solid fraction chi in [0, 1] instead and the solver blends "
         "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>)"
-    )
-    for name in ("relative_permittivity", "permittivity", "eps_r", "epsilon_r", "dielectric")
-}
+    ),
+)
 """Quantities refused with their own diagnostic rather than as unknown names.
 
 An absolute ``eps_r`` field is the mistake §4.4's NOTE exists to prevent, and

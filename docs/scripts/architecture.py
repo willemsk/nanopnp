@@ -46,9 +46,11 @@ def _public_names(tree: ast.Module) -> list[str]:
             if not node.name.startswith("_"):
                 names.append(node.name)
         elif isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and not target.id.startswith("_"):
-                    names.append(target.id)
+            names.extend(
+                target.id
+                for target in node.targets
+                if isinstance(target, ast.Name) and not target.id.startswith("_")
+            )
         elif (
             isinstance(node, ast.AnnAssign)
             and isinstance(node.target, ast.Name)

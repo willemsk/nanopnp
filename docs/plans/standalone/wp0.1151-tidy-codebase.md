@@ -440,7 +440,12 @@ Part 1, the checks and what they find:
 
   > **Outcome — a fifth entry.** `tests/conftest.py` warns that a named file's `slow` tests were left out, and that notice stopped
   > the run. An entry keeps it a warning.
-- [ ] 2. The 14 ruff families in `[tool.ruff.lint]` and the four mypy codes in `[tool.mypy]`, with every report fixed and no result changed; `_when` names the local zone, and REV-0.1151-2 records that Study and Analysis write a run's time in different zones; §7.6 (D2, D4). Done when the land's push gate passes. **Executor:** main
+- [x] 2. The 14 ruff families in `[tool.ruff.lint]` and the four mypy codes in `[tool.mypy]`, with every report fixed and no result changed; `_when` names the local zone, and REV-0.1151-2 records that Study and Analysis write a run's time in different zones; §7.6 (D2, D4). Done when the land's push gate passes. **Executor:** main
+
+  > **Outcome — three reports whose offered fix would have changed what the code does.** `any` over a list that moves a run's
+  > input files (`pipeline/run.py`, `api/project/transfer.py`) must move every file, so the list stays, under a comment. The
+  > workbench hands a write's values on unchecked, so Study's and Continuum's checks of a number stay and their arguments are typed
+  > `object`. Eight lines carry a `noqa`, each with its reason.
 - [ ] 3. `web/knip.json`, `knip` in `web/package.json` and its lock, `justfile:web`, `@lumino/disposable` declared at 2.1.6, and the unused exports and types removed; §7.6 (D4). Done when `uv run just web`, `uv run just web-test` and the land's push gate pass. **Executor:** main
 - [ ] 4. The dead names that *Grounding* lists removed; `kit.sh` and `colab.sh`'s first mode removed, with what `.claude/skills/np-gui/render.md`, `kit.cjs`, `colab_t4.py` and the note on the Colab browser say of them (D1). Done when `tests/tier1/gui/test_gui_{analysis,study,meso,physics}_side.py`, `tests/tier1/gui/test_gui_console.py`, `tests/tier1/mesh/test_mesh_generate.py`, `tests/tier1/post/test_field_export.py` and the land's push gate pass. **Executor:** general-purpose on Sonnet at high
 - [ ] 5. `tests/tier1/architecture/test_file_sizes.py`: VER-134 (a), with its list of each file then over the limit, 34 Python and seven TypeScript files at `2bc7764`, in place of `SPLIT_BOUND` and its test in `test_layering.py` (D3). Done when `tests/tier1/architecture/test_file_sizes.py` and `tests/tier1/architecture/test_layering.py` pass. **Executor:** main

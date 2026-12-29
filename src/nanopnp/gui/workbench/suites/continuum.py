@@ -440,7 +440,7 @@ class ContinuumSide:
         root: str,
         model: str,
         id: str,
-        at_nm: float,
+        at_nm: object,
         tool: str = "region",
     ) -> object:
         """Set the value a grip moved to ``at_nm`` gives, and rebuild the region after a pause.
@@ -479,7 +479,8 @@ class ContinuumSide:
         project_of(context, root)
         _tool(tool)
         shown = self.model(context, model)
-        for each in (r_nm, z_nm):
+        places: tuple[object, ...] = (r_nm, z_nm)
+        for each in places:
             if not isinstance(each, int | float) or isinstance(each, bool):
                 raise InvalidValueError(f"A probe's place is a number, not {text_of(each)}.")
         with self.lock:

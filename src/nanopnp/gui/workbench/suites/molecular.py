@@ -452,9 +452,9 @@ class MolecularSide:
                 f"{structure_url}&frame={frame}": f"{structure_url}&frame={frame}"
                 for frame in frames
             }
-            for address, _ in colours.values():
-                if address is not None:
-                    files[address] = address
+            files.update(
+                {address: address for address, _ in colours.values() if address is not None}
+            )
             return scenes.molecule(
                 document,
                 files,

@@ -479,8 +479,10 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
         f"entry:{waiting.number}",
         f"record:{records[0].name}",
     ]
-    written = datetime.fromtimestamp((records[0] / RUN_RECORD_FILENAME).stat().st_mtime)
-    queued = datetime.fromtimestamp(waiting.queued)
+    written = datetime.fromtimestamp(
+        (records[0] / RUN_RECORD_FILENAME).stat().st_mtime
+    ).astimezone()
+    queued = datetime.fromtimestamp(waiting.queued).astimezone()
     assert [row.name for row in rows] == [
         f"Run 2, {queued.day} {queued:%b %H:%M}",
         f"Run 1, {written.day} {written:%b %H:%M}",

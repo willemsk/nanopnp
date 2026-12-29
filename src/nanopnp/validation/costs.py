@@ -258,7 +258,7 @@ def _restorer(owner: object, attribute: str, raw: object) -> Callable[[], None]:
 def _imports_of(value: object) -> list[tuple[ModuleType, str]]:
     found: list[tuple[ModuleType, str]] = []
     for name, module in list(sys.modules.items()):
-        if isinstance(module, ModuleType) and name.partition(".")[0] == "nanopnp":
+        if name.partition(".")[0] == "nanopnp":
             found.extend((module, key) for key, held in list(vars(module).items()) if held is value)
     return found
 

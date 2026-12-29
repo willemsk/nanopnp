@@ -207,7 +207,7 @@ def test_ver115_k_a_second_write_is_answered_while_the_first_notebooks_server_st
         for group in (first, second):
             answer = analysis.notebook(context(), str(root), group)
             assert answer == {"file": f"{NOTEBOOKS_FOLDER}/{group}.py"}
-        until(lambda: (stand_in / "started-0").exists(), "the stand-in's start")
+        until((stand_in / "started-0").exists, "the stand-in's start")
         waiting = {"address": None, "refused": None}
         assert analysis.notebook_address(context(), str(root), file) == waiting
         assert NOTEBOOK_TOPIC not in bench.opened.run_due()

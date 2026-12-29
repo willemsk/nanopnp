@@ -212,9 +212,7 @@ def _resolve(
 ) -> list[str]:
     targets: list[str] = []
     if isinstance(node, ast.Import):
-        for alias in node.names:
-            targets.append(alias.name)
-        return [_existing(name, known) for name in targets if _in_package(name)]
+        return [_existing(each.name, known) for each in node.names if _in_package(each.name)]
     if node.level:
         package = module.name if module.is_package else module.name.rpartition(".")[0]
         for _ in range(node.level - 1):
@@ -1551,8 +1549,7 @@ def _raises_or_appends_gate(body: list[ast.stmt], gates: frozenset[str]) -> bool
             and any(_is_gate_exc(arg, gates) for arg in stmt.args)
         ):
             return True
-        for child in ast.iter_child_nodes(stmt):
-            stack.append(child)
+        stack.extend(ast.iter_child_nodes(stmt))
     return False
 
 

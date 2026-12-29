@@ -315,7 +315,8 @@ def main(argv: list[str] | None = None) -> int:
     holds = _holds_now()
     holds_now = None if arguments.all else {key: entry for key, (_, _, entry) in holds.items()}
     status = 0
-    for identifier in arguments.identifiers:
+    for asked in arguments.identifiers:
+        identifier = asked
         searched = texts
         item = REVIEW / f"{identifier}.md"
         if ITEM_NAME.match(identifier) and not item.is_file():

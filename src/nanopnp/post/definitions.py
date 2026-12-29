@@ -596,8 +596,8 @@ def _checked(
         **{name: variable.unit for name, variable in entries.items()},
     }
     taken = {
-        **{name: "a name of the run's fields" for name in available},
-        **{name: "a number of the run" for name in numbers},
+        **dict.fromkeys(available, "a name of the run's fields"),
+        **dict.fromkeys(numbers, "a number of the run"),
     }
     env: dict[str, Value] = {}
     for name, (number, unit) in numbers.items():

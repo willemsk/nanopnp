@@ -1662,7 +1662,7 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
         lambda b: _set(b, "analysis/marks:cut/axis", "marks", field="axis", value="points"),
     ),
     "cut's end dragged": (
-        lambda b: _two_point(b),
+        lambda b: _two_point(b),  # noqa: PLW0108 - defined below
         lambda b: lambda c: b.side.ends(c, b.root, 1, 0.5, 2.0, cut="axis", group="potential"),
     ),
     "quantity checked": (
@@ -1710,7 +1710,7 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
         ),
     ),
     "measured file added": (
-        lambda b: _measured(b),
+        lambda b: _measured(b),  # noqa: PLW0108 - defined below
         lambda b: (
             lambda c: b.side.dataset(
                 c, b.root, "current-bias", path=str(b.project.root.parent / "measured.csv")

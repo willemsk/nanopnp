@@ -221,7 +221,7 @@ def build_app(token: str, bench: Workbench, events: Events | None = None) -> Gua
         return {"status": "stopping"}
 
     # The guard is built below; Quit asks it at the time, as `/api/stop` does.
-    rebuilt_app.install(app, opened, events, stop=lambda: guard.exit())
+    rebuilt_app.install(app, opened, events, stop=lambda: guard.exit())  # noqa: PLW0108
     guard = Guard(app, token)
     guard.stopping.append(events.close)
     return guard

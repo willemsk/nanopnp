@@ -411,13 +411,17 @@ class AnalysisSide:
         """
         found: list[_Run] = []
         for study in project.items("study"):
-            for run in project.runs.newest_first(study, read=record_of):
-                found.append(_Run(run, study, _run_words(look, study, run)))
+            found.extend(
+                _Run(run, study, _run_words(look, study, run))
+                for run in project.runs.newest_first(study, read=record_of)
+            )
             for sweep in project.runs.sweeps(study):
                 found += _points(project, look, study, sweep)
         for gone in project.runs.deleted(read=record_of):
-            for run in _own_runs(project, gone):
-                found.append(_Run(run, gone.name, _run_words(look, gone.name, run)))
+            found.extend(
+                _Run(run, gone.name, _run_words(look, gone.name, run))
+                for run in _own_runs(project, gone)
+            )
             for sweep in gone.sweeps:
                 found += _points(project, look, gone.name, sweep)
         _told_apart(found)
@@ -2443,7 +2447,7 @@ class AnalysisSide:
             raise InvalidValueError(
                 f"A measured file's y is a current or a conductance, not {text or 'nothing'}."
             )
-        if not text and part not in ("error_column",):
+        if not text and part != "error_column":
             raise InvalidValueError("A column and its unit are each named. Type one.")
         held = self.columns.setdefault((str(project.root), group), dict(MEASURED))
         held[part] = text
@@ -2905,16 +2909,10 @@ class AnalysisSide:
         node: RunNode | None = None,
     ) -> list[FormSection]:
         model = AnalysisModel(project)
-        notes: list[FormNote] = []
-        for why in self._stale(project, [run], context.look).values():
-            notes.append(
-                FormNote(
-                    id="stale",
-                    tone="warning",
-                    title="Out of date",
-                    lines=[why],
-                )
-            )
+        notes = [
+            FormNote(id="stale", tone="warning", title="Out of date", lines=[why])
+            for why in self._stale(project, [run], context.look).values()
+        ]
         deviations = self._deviations_note(project, model, run)
         if deviations is not None:
             notes.append(deviations)

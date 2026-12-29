@@ -46,7 +46,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     from nanopnp.pipeline.run import RunResult as RunResult
     from nanopnp.structure.orient import orient_pore as orient_pore
 
-__all__ = ["__version__", *PUBLIC]
+__all__ = ["__version__", *PUBLIC]  # noqa: PLE0604 - PUBLIC's keys are the names
 
 
 def __getattr__(name: str) -> object:

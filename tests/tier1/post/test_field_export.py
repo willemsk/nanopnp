@@ -274,7 +274,7 @@ def _metadata(export: FieldExport, stem: str) -> dict[str, Any]:
 
     path = export.omega[0].with_name(f"{stem}.h5")
     with h5py.File(path, "r") as handle:
-        return {key: value for key, value in handle.attrs.items()}
+        return dict(handle.attrs.items())
 
 
 def test_ver33_the_recorded_scale_set_is_the_one_the_state_was_solved_in(

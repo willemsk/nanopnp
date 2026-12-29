@@ -386,7 +386,7 @@ def register_figure(schema: str, target: str) -> None:
 
 def figure_target(schema: str) -> str | None:
     """Return the ``module:function`` that draws artefacts of ``schema``, or None."""
-    for _, entry in STAGES.items():
+    for _, entry in STAGES.items():  # noqa: PERF102 - a registry has no values()
         if entry.description.artefact_schema == schema and entry.figure is not None:
             return entry.figure
     return _FIGURES.get(schema)

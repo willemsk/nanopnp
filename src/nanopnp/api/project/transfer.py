@@ -569,11 +569,12 @@ def _moved_case(
     here = root.resolve()
     stood = (here, *moved_from(here, run, manifest, record))
     body = load_yaml(manifest.case_text)
-    if isinstance(body, dict) and any(
-        [moved_inputs(body, each, target, where=partial) for each in stood]
-    ):
-        text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
-        dataclasses.replace(manifest, case_text=text).write(place)
+    if isinstance(body, dict):
+        # Each folder moves its own inputs in `body`, so none is skipped once one has moved any.
+        moved = [moved_inputs(body, each, target, where=partial) for each in stood]
+        if any(moved):
+            text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
+            dataclasses.replace(manifest, case_text=text).write(place)
 
 
 def _moved_sweeps(root: Path, copied: Path, target: Path) -> None:

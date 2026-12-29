@@ -966,7 +966,7 @@ class StudySide:
         return True
 
     def shown(
-        self, context: Context, root: str, item: str, tool: str, entry: int | None = None
+        self, context: Context, root: str, item: str, tool: str, entry: object = None
     ) -> object:
         """Take a tool shown: its sweep planned again, ``entry``'s run picked, the runs followed."""
         project_of(context, root)

@@ -108,6 +108,7 @@ def check(root: Path, ref: str, paths: list[str] | None = None) -> dict[str, str
         shown = subprocess.run(
             ["git", "show", f"{ref}:{name}"],
             cwd=root,
+            check=False,
             capture_output=True,
             text=True,
             encoding="utf-8",

@@ -355,7 +355,7 @@ def _held_open(path: Path) -> bool:
     if listed.is_dir():
         for each in listed.iterdir():
             try:
-                if os.readlink(each) == str(path):
+                if str(each.readlink()) == str(path):
                     return True
             except OSError:  # the listing's own, closed since
                 continue

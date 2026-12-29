@@ -1178,7 +1178,7 @@ def _located(
         origin = _origin(match.group(1), sources) if match else None
         lines.append(f"{line} [from {origin}]" if origin else line)
     if context is not None:
-        lines.insert(1 if len(lines) > 1 else len(lines), f"  ({context})")
+        lines.insert(min(len(lines), 1), f"  ({context})")
     return CaseValidationError(
         "\n".join(lines),
         error.errors,

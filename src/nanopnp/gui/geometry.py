@@ -299,7 +299,7 @@ def _loader_text(error: ValidationError) -> str:
     first = error.errors()[0]
     message = str(first.get("msg", error))
     prefix = "Value error, "
-    return message[len(prefix) :] if message.startswith(prefix) else message
+    return message.removeprefix(prefix)
 
 
 @dataclass(frozen=True)

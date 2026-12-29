@@ -182,7 +182,7 @@ def _numeric_coefficients(model: TransportModel, value: float) -> Nondimensional
     return NondimensionalCoefficients(
         electrolyte=model.electrolyte,
         scales=model.scales,
-        concentrations={name: value for name in model.species},
+        concentrations=dict.fromkeys(model.species, value),
         wall_distance_nm=SATURATED_WALL_DISTANCE_NM,
         ops=NUMPY_OPS,
     )

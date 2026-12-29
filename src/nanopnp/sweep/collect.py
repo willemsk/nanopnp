@@ -91,7 +91,8 @@ def _rectification(
 
     produced: list[dict[str, Canonicalisable]] = []
     notes: list[str] = []
-    for forward_index, reverse_index in plan.pairs:
+    for pair in plan.pairs:
+        forward_index, reverse_index = pair
         forward, reverse = rows.get(forward_index), rows.get(reverse_index)
         plus, minus = _current(forward), _current(reverse)
         if forward is None or reverse is None or plus is None or minus is None:

@@ -1597,9 +1597,11 @@ def _sweep_names(body: Mapping[str, Any], path: str) -> list[tuple[Any, str | in
                 (values, index) for index, value in enumerate(values) if isinstance(value, str)
             )
         assignments = axis.get("assignments")
-        for assignment in assignments if isinstance(assignments, list) else []:
-            if isinstance(assignment, dict) and isinstance(assignment.get(path), str):
-                found.append((assignment, path))
+        found.extend(
+            (assignment, path)
+            for assignment in (assignments if isinstance(assignments, list) else [])
+            if isinstance(assignment, dict) and isinstance(assignment.get(path), str)
+        )
     return found
 
 

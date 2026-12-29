@@ -141,15 +141,16 @@ class Outdated:
                 taken[run] = (_signature(run, files, outside, stamps), outside)
                 yield run
 
-        for run, answer in project.runs.each_staleness(each(), read=record_of):
+        for run, read in project.runs.each_staleness(each(), read=record_of):
             signature, outside = taken[run]
-            again = answer is None or bool(answer.refused)
+            again = read is None or bool(read.refused)
             if again:
                 self._pauses.failed(run, signature)
             else:
                 self._pauses.forget(run)
             with self._lock:
                 kept = self._kept.setdefault(project.root, {})
+                answer = read
                 if answer is None:
                     # A run that does not read says nothing new: its last answer stands.
                     answer = kept[run].answer if run in kept else Staleness()

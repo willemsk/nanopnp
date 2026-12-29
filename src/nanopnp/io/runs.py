@@ -195,7 +195,7 @@ def record_stamp(directory: str | Path) -> tuple[int, int, int] | None:
     """
     try:
         # Through `os` alone: the workbench asks this of every run each second.
-        stat = os.stat(os.path.join(directory, RUN_RECORD_FILENAME))
+        stat = os.stat(os.path.join(directory, RUN_RECORD_FILENAME))  # noqa: PTH116, PTH118
     except OSError:
         return None
     return stat.st_mtime_ns, stat.st_size, stat.st_ino

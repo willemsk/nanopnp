@@ -535,20 +535,22 @@ def attribute(
     attributions: list[Attribution] = []
     for kind, errors_of in (("field", "field_errors"), ("quantity", "quantity_errors")):
         per_rung = [getattr(outcome, errors_of)() for outcome in outcomes]
-        for key in sorted(set(per_rung[0]).intersection(*(set(entry) for entry in per_rung[1:]))):
-            attributions.append(
-                Attribution(
-                    key=key,
-                    kind="field" if kind == "field" else "quantity",
-                    errors=(
-                        per_rung[0][key],
-                        per_rung[1][key],
-                        per_rung[2][key],
-                        per_rung[3][key],
-                    ),
-                    reference_error=None if reference_errors is None else reference_errors.get(key),
-                )
+        attributions.extend(
+            Attribution(
+                key=key,
+                kind="field" if kind == "field" else "quantity",
+                errors=(
+                    per_rung[0][key],
+                    per_rung[1][key],
+                    per_rung[2][key],
+                    per_rung[3][key],
+                ),
+                reference_error=None if reference_errors is None else reference_errors.get(key),
             )
+            for key in sorted(
+                set(per_rung[0]).intersection(*(set(entry) for entry in per_rung[1:]))
+            )
+        )
     report = AttributionReport(
         case=case,
         golden_source=golden.source,

@@ -68,7 +68,7 @@ ISO_DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 # `RUL-p641-1`; §8.2.67 BQ9).
 RULING_ID = r"(?:[A-Z]{1,2}\d+|RUL-(?:\d+(?:\.\d+)?|P\d+\.\d+|p\d+)-\d+)"
 RULING_ROW = re.compile(rf"^\|\s*({RULING_ID})(?=[\s|])([^|]*)\|(.*)$")
-HOLDS_KEY = re.compile(rf"^(['\"]?)({RULING_ID})\1:", re.M)
+HOLDS_KEY = re.compile(rf"^(['\"]?)({RULING_ID})\1:", re.MULTILINE)
 # A unit's record: a package's (`wp7.03-…`), a phase plan's (`phase-7.2-…`) or a pull request's.
 RECORD_UNIT = re.compile(r"^(?:wp(\d+(?:\.\d+)?)|phase-(\d+\.\d+)|pr(\d+))-.*\.md$")
 RECORD_HEADING = re.compile(r"^#+\s+(8\.2(?:\.\d+)?)\s+(.*)$")
@@ -85,12 +85,12 @@ CLAUSE_ID = re.compile(
     r"|§\d+(?:\.\d+)*(?: [A-Z]{1,2}\d+)?"
 )
 # A plan whose head says it was delivered, merged, implemented or closed is no longer in flight.
-PLAN_DONE = re.compile(r"\b(?:delivered|merged|implemented|closed)\b", re.I)
+PLAN_DONE = re.compile(r"\b(?:delivered|merged|implemented|closed)\b", re.IGNORECASE)
 # The status is the head's bold Status phrase: the sentences after it name other plans' states.
-PLAN_STATUS = re.compile(r"\*\*Status:?\s*(.*?)\*\*", re.S)
+PLAN_STATUS = re.compile(r"\*\*Status:?\s*(.*?)\*\*", re.DOTALL)
 # A plan's decisions date from when it was written, which its head names after its status.
 PLAN_WRITTEN = re.compile(
-    rf"\b(?:planned|written)(?: on)? ((?:\d{{1,2}} )?(?:{MONTHS}) \d{{4}})", re.I
+    rf"\b(?:planned|written)(?: on)? ((?:\d{{1,2}} )?(?:{MONTHS}) \d{{4}})", re.IGNORECASE
 )
 PLAN_NAME = re.compile(r"^(wp(\d+(?:\.\d+)?)|phase-(\d)|[a-z0-9-]+)")
 LINK = re.compile(r"!?\[([^\]]*)\]\([^)\s]*(?:\s+\"[^\"]*\")?\)")
@@ -282,11 +282,11 @@ def _shown(path: Path) -> str:
 
 def item_problems(folder: Path = REVIEW) -> list[str]:
     """Return each item file of the review register that does not parse with its six fields."""
-    problems = []
-    for path in sorted(folder.glob("*.md")):
-        if problem := item_problem(path):
-            problems.append(f"{_shown(path)}: {problem}")
-    return problems
+    return [
+        f"{_shown(path)}: {problem}"
+        for path in sorted(folder.glob("*.md"))
+        if (problem := item_problem(path))
+    ]
 
 
 def _status_of_ruling(entry: str) -> str:
@@ -368,7 +368,7 @@ def plans() -> list[Decision]:
         stated = PLAN_STATUS.search(head)
         done = PLAN_DONE.search(stated.group(1) if stated else head)
         status = "delivered plan" if done else "plan in flight"
-        your_call = re.search(r"\*\*Your call\.?\*\*(.*?)(?:\n\n|\Z)", text, re.S)
+        your_call = re.search(r"\*\*Your call\.?\*\*(.*?)(?:\n\n|\Z)", text, re.DOTALL)
         put_to_author = (
             set(re.findall(r"\bD\d+[a-z]?\b", your_call.group(1))) if your_call else set()
         )

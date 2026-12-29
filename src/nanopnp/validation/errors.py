@@ -616,11 +616,13 @@ def _leaf_pattern(paths: Iterable[str]) -> re.Pattern[str]:
 
 
 def _literal_text(call: ast.Call) -> str:
-    texts = []
+    texts: list[str] = []
     for argument in call.args:
-        for node in ast.walk(argument):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                texts.append(node.value)
+        texts.extend(
+            node.value
+            for node in ast.walk(argument)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        )
     return "".join(texts)
 
 
@@ -815,11 +817,7 @@ def _call_text(site: _Site, call: ast.Call, errors: set[Key]) -> ast.expr | None
 def _meanings(node: ast.Assign | ast.AnnAssign) -> list[ast.expr]:
     targets = node.targets if isinstance(node, ast.Assign) else [node.target]
     named = any(isinstance(t, ast.Name) and t.id == "EXIT_MEANINGS" for t in targets)
-    return (
-        [v for v in node.value.values if v is not None]
-        if (named and isinstance(node.value, ast.Dict))
-        else []
-    )
+    return list(node.value.values) if (named and isinstance(node.value, ast.Dict)) else []
 
 
 def _fragments(index: _Index, site: _Site, call: ast.Call, errors: set[Key]) -> list[ast.expr]:

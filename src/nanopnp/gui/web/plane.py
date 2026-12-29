@@ -610,22 +610,22 @@ def _region_layers(
     # idealised pore is one face, whose reservoirs the map names (`_named_faces`), as the key does.
     faces = _kept(_REGION_FACES, held["region"].hash, lambda: region_faces(record))
     order = list(DOMAINS)
-    layers: list[dict[str, Any]] = []
-    for name in sorted(faces, key=lambda each: order.index(each) if each in order else len(order)):
-        layers.append(
-            {
-                "id": f"domain-{name}",
-                "kind": "domain",
-                "role": "domain",
-                "domain": name,
-                "title": DOMAINS.get(name, name.capitalize()),
-                "fill": MATERIAL_COLOURS.get(name),
-                "filled": filled,
-                "picked": name == picked,
-                "also": ["Cis", "Trans"] if name == "electrolyte" and record.is_idealised else [],
-                "rings": [_flat(ring) for ring in faces[name]],
-            }
-        )
+    names = sorted(faces, key=lambda each: order.index(each) if each in order else len(order))
+    layers: list[dict[str, Any]] = [
+        {
+            "id": f"domain-{name}",
+            "kind": "domain",
+            "role": "domain",
+            "domain": name,
+            "title": DOMAINS.get(name, name.capitalize()),
+            "fill": MATERIAL_COLOURS.get(name),
+            "filled": filled,
+            "picked": name == picked,
+            "also": ["Cis", "Trans"] if name == "electrolyte" and record.is_idealised else [],
+            "rings": [_flat(ring) for ring in faces[name]],
+        }
+        for name in names
+    ]
     # The pore's outline frames the first view, drawn by its domains.
     layers.append(
         {**_polygon("pore", "pore", drawing.pore_m * 1e9, "Pore outline"), "hidden": True}
