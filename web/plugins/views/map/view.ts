@@ -23,10 +23,11 @@ import { moving } from "../marks";
 import { NUMBERS, Source, sourceOf } from "../source";
 import { inWords, reasonOf } from "../words";
 import { type Camera, type Colour, Drawing, type Look } from "./draw";
+import { Furniture } from "./furniture";
+import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
 import {
   type Chosen,
   cutPlaces,
-  Furniture,
   handleOf,
   type Layout,
   layout,
@@ -36,8 +37,7 @@ import {
   UNMEASURED,
   VERTEX_REACH_PX,
   vertexHalf,
-} from "./furniture";
-import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
+} from "./layout";
 import { type Bar, type MapScene, sceneOf } from "./scene";
 
 // How often in a row a map is laid out again for the size of its key and its bars.
