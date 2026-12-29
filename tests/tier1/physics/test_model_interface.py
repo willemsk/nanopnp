@@ -713,7 +713,9 @@ def test_ver56_pnp_ns_beside_corrections_it_overrides_runs_and_restores(
         "{model: borukhov}", "{model: none}"
     )
     assert classical.count("{model: none}") == 6
-    monkeypatch.setattr("nanopnp.pipeline.checks._check_unread", lambda document, model=None: None)
+    monkeypatch.setattr(
+        "nanopnp.pipeline.checks.blocks._check_unread", lambda document, model=None: None
+    )
     texts = {
         "ladder": quickstart,
         "classical": classical,
@@ -763,7 +765,9 @@ def test_ver56_rerecorded_models_have_bit_identical_fingerprints(
     fluid_mesh = pore_mesh.parent / "fluid_for_pb.msh"
     write_msh41(from_ngsolve(fluid), fluid_mesh)
 
-    monkeypatch.setattr("nanopnp.pipeline.checks._check_unread", lambda document, model=None: None)
+    monkeypatch.setattr(
+        "nanopnp.pipeline.checks.blocks._check_unread", lambda document, model=None: None
+    )
     base_text = _with_supplied_mesh(QUICKSTART.read_text(encoding="utf-8"))
     base_pore = base_text.replace("path: pore.msh", f"path: {pore_mesh}")
     base_fluid = base_text.replace("path: pore.msh", f"path: {fluid_mesh}")

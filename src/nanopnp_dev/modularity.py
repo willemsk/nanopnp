@@ -579,6 +579,11 @@ def _module_map(modules: Iterable[Module]) -> dict[str, Module]:
     return {key: module for module in modules for key in (module.name, module.path)}
 
 
+def _statements_under(modules: Mapping[str, Module], folder: str) -> list[tuple[Module, ast.stmt]]:
+    parts = [part for key, part in modules.items() if key.startswith(folder)] or [modules[folder]]
+    return [(part, node) for part in parts for node in part.tree.body]
+
+
 def _assignment(node: ast.stmt) -> tuple[str, ast.expr] | None:
     if isinstance(node, ast.Assign) and len(node.targets) == 1:
         target: ast.expr = node.targets[0]
@@ -829,25 +834,20 @@ def _upstream_literal(node: ast.AST) -> str | None:
 def stage_sets(
     root: Path | None = None,
     sources: Mapping[str, str] | None = None,
-    module: str = "pipeline/run.py",
+    folder: str = "pipeline/run/",
 ) -> tuple[StageSet, ...]:
-    """Return the module-level collections of two or more stage names in ``module``."""
+    """Return the module-level collections of two or more stage names under ``folder``."""
     modules = _module_map(parse_package(root, sources))
-    names = {name for name, _ in _registered_stages(modules["core/stages.py"])}
-    names.add("case")
+    names = {"case", *(name for name, _ in _registered_stages(modules["core/stages.py"]))}
     found = []
-    for node in modules[module].tree.body:
+    for module, node in _statements_under(modules, folder):
         assigned = _assignment(node)
         if assigned is None:
             continue
         name, value = assigned
-        strings = [
-            str(c.value)
-            for c in ast.walk(value)
-            if isinstance(c, ast.Constant) and isinstance(c.value, str)
-        ]
+        strings = [str(c.value) for c in _strings(value)]
         if len(strings) >= 2 and all(s in names for s in strings):
-            found.append(StageSet(modules[module].path, name, node.lineno, tuple(strings)))
+            found.append(StageSet(module.path, name, node.lineno, tuple(strings)))
     return tuple(found)
 
 
@@ -856,16 +856,16 @@ def function_literals(
     function: str,
     root: Path | None = None,
     sources: Mapping[str, str] | None = None,
-    module: str = "pipeline/run.py",
+    folder: str = "pipeline/run/",
 ) -> tuple[tuple[str, int], ...]:
     """Return ``(literal, line)`` of each string in ``names`` that ``function`` writes."""
     modules = _module_map(parse_package(root, sources))
-    for node in modules[module].tree.body:
+    for _, node in _statements_under(modules, folder):
         if isinstance(node, ast.FunctionDef) and node.name == function:
             return tuple(
                 sorted((str(c.value), c.lineno) for c in _strings(node) if c.value in names)
             )
-    raise KeyError(f"{module} defines no function {function!r}")
+    raise KeyError(f"{folder} defines no function {function!r}")
 
 
 @dataclass(frozen=True)
@@ -1373,7 +1373,7 @@ def render_measurements(root: Path | None = None) -> str:
             f"{f'`{stage.key_signature}`' if stage.has_key else '**no**'} | "
             f"{'yes' if stage.has_describe else '**no**'} | `{stage.run_signature}` |"
         )
-    out += ["", "Stage sets written into `pipeline/run.py`, measured by `stage_sets`:", ""]
+    out += ["", "Stage sets written into `pipeline/run/`, measured by `stage_sets`:", ""]
     written = stage_sets(root)
     for stage_set in written:
         out.append(f"- `{stage_set.name}` (line {stage_set.line}): {len(stage_set.members)} stages")
