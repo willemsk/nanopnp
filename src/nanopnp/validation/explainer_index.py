@@ -697,7 +697,8 @@ def solver_digest(repository: Path) -> str:
         for path in sorted(folder.rglob("*"))
         if path.is_file() and "__pycache__" not in path.parts
     ]
-    files += sorted((package / "validation").glob("explainer*.py"))
+    for pattern in ("explainer*.py", "explainer*/*.py"):
+        files += sorted((package / "validation").glob(pattern))
     digest = hashlib.sha256()
     for path in files:
         name = path.relative_to(repository).as_posix()
