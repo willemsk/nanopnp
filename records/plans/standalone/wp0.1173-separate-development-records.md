@@ -1,9 +1,20 @@
 # WP0.1173 — Separate the development records from the source
 
-**Status: in progress, items 1 to 5 done, 29 December 2026.** Drafted and written by Opus 5.6 at high effort, one helper resumed with the
+**Status: delivered, 29 December 2026.** Drafted and written by Opus 5.6 at high effort, one helper resumed with the
 author's answers; the model and effort are the author's choice when they launched the package ("Launch as an np-carry
 sub-session Opus Opus High."). Reviewed in a fresh context, and its 15 findings fixed by Fable 5.2 at high effort, the author's
-choice for that follow-up ([`wp0.1173.md`](../../code_reviews/wp0.1173.md)). The author has merged the plan. Next: item 6.
+choice for that follow-up ([`wp0.1173.md`](../../code_reviews/wp0.1173.md)).
+
+**Delivered.** `docs/` holds only documentation. The plans, code reviews, review items, registers and the design rounds' texts
+are in `records/`, at the same depth as before, and the rounds' 344 pictures are on the branch `design-rounds`, which
+`.claude/scripts/gui/rounds.sh` stores, reads and pushes. The checkout's tracked files fall from 172.1 to 76.3 MB. The site has
+the same pages, and each generated record page the same number of lines. VER-79 is amended: `decisions.py --check` refuses a
+review register without an item. §7.6, §8.4.1, §8.4.2, §8.4.4 and §8.4.6 state the rest.
+
+Live constraints for later packages: a new plan, review, review item or design round goes under `records/`, and no picture of a
+round is committed there; a land pushes `design-rounds` last, and a second refusal there is the author's to settle; `records/` is
+closed to other contributors and counts as prose; a served page of `docs/` that `generate.py` does not copy links to a record by
+its full GitHub address. Evidence: *Measured in the build* below. Open for the author: protecting `design-rounds` from deletion.
 
 It inherits the trimmed source archives of pull request 1132 (RUL-p1132-1, RUL-p1132-2). It has no phase plan above it: the
 author's request and rulings set its scope
@@ -268,7 +279,7 @@ git grep -nE '\.png' -- records/design ':!*.md' ':!*.json' ':!*.jsonl'
 - [x] 3. The move, in one commit: the files, the links, the paths, the edits of the table, `.gitignore`, and the clauses that name a moved path, with §7.6's NOTE on the source archives, §8.4.4 and §8.4.6 (D1, D4, D5, D6). Done when criteria 1, 3 and 5 hold, the searches of step 4 and the rows of *Verification* on the scripts and on the pictures that are shown give what they name, `uv run just docs` passes, and so do `tests/tier1/architecture/test_layering.py`, `tests/tier1/architecture/test_written_architecture.py` and `tests/tier1/validation/test_bibliography.py`. **Executor:** main
 - [x] 4. `decisions.py:item_problems` refuses a folder without an item, with its test and VER-79's text; `guard.yml`, its message, `CODEOWNERS` and `SECURITY.md`'s *Protected paths* close `records/`, with §7.6's row; `prose-only.sh` passes `records/*`, with its header, §7.6's row and §8.4.2's rule (D5). Done when `tests/tier1/architecture/test_written_architecture.py` passes. **Executor:** main
 - [x] 5. `/np-gui`: `publish.md` step 9 commits the two JSON files to `records/design/<topic>/round-<n>/` and gives the build's `shots/` folder to `rounds.sh put <topic>/round-<n>/shots`, going on only where `put` succeeds; its step 4 takes `earlier.render` from a folder that `rounds.sh get <topic>/round-<n>/shots <dir>` fills, which holds the pictures at its top level; its last paragraph, `grill.md`, `collect.md` and `render.md` name the new places; `core.md`, *Gate and push*, and `land.md` say that a land pushes `design-rounds` after the session's branch, and what a failure at that step means (D3). Done when the code and review say so. **Executor:** main
-- [ ] 6. The records: `changelog.d/wp0.1173.md`; REV-p1132-1 `fixed`; the two rulings' lines in the holds file, and RUL-p1150-19's in `specification/history/pr1150-v1-0-after-the-new-electrolyte.holds.yaml`, which becomes `spent`; the package's entry in the line *Standalone, the author's to start* of `records/plans/current.md`, which goes; this plan's status and Outcome, the time measured beside D8's estimate; the hand-off. Done when the land's push gate passes. **Executor:** main
+- [x] 6. The records: `changelog.d/wp0.1173.md`; REV-p1132-1 `fixed`; the two rulings' lines in the holds file, and RUL-p1150-19's in `specification/history/pr1150-v1-0-after-the-new-electrolyte.holds.yaml`, which becomes `spent`; the package's entry in the line *Standalone, the author's to start* of `records/plans/current.md`, which goes; this plan's status and Outcome, the time measured beside D8's estimate; the hand-off. Done when the land's push gate passes. **Executor:** main
 
 ### Verification
 
@@ -295,6 +306,26 @@ git grep -hoE '\b(docs|records)/(plans|code_reviews|superpowers|project|design)[
     ':!docs/project/review' ':!records/plans' ':!records/code_reviews' ':!records/project/review' ':!specification/history' |
     sed 's#[./]*$##' | sort -u | while read -r path; do [[ -e $path ]] || echo "absent: $path"; done
 ```
+
+### Measured in the build
+
+> **Outcome — the move measured.** At item 3's commit, against its parent `02d221c`:
+
+| Criterion | Measured |
+|---|---|
+| 1 | Both listings are empty |
+| 2 | 344 equal pairs of path and blob on `origin/design-rounds` at `04585ad`; the README alone is left over |
+| 3 | The strict build passes; 490 HTML files before and after, by the same names; the generated pages have equal line counts; `links.py` reads 4,760 links and finds none broken but the 6 known |
+| 4 | Passed at item 1 against a throwaway remote. After the push, `get` filled a folder with the 20 pictures of the frame's first round |
+| 5 | 76,313,329 bytes of tracked files; the zip archive 12,879,604 bytes; the source distribution 4,448,919. CI's Tier 1 leg builds the wheels from both |
+| 6 | One problem each for an empty and an absent folder, and exit 0 on the register |
+
+- The mirror's dry run ends with the same line before and after, and the listing of absent paths differs only by `records/` for
+  `docs/` in the two lines that moved. Both shown pictures' addresses answer `image/png`.
+- The move rewrote 343 links in 117 files, 15 of them to a picture. `render_workbench.py` lost its `ROOT`, which nothing else read.
+- The site's folder fell from 197 to 144 MB.
+- The build took about 28 minutes from the first helper's start to the last item, the land between the two helpers included,
+  where D8 estimated about 70 minutes serial.
 
 ### Out of scope
 
