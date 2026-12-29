@@ -4,7 +4,7 @@ title: NUM-18's ladder is refused on the worked protein pore at 5 M and +200 mV
 area: numerics
 severity: medium
 status: accepted
-ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-18, PHY-06, NUM-30; RUL-7.17-4: accepted for Phase 12, the validation'
+ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-18, PHY-06, NUM-30; RUL-7.17-4: accepted for Phase 12, the validation: WP12.04 (RUL-P12.1-8)'
 ---
 
 # REV-7.15-1: NUM-18's ladder is refused on the worked protein pore at 5 M and +200 mV
@@ -23,3 +23,5 @@ ePNP-NS state of this pore at 5 M passes the packing limit, and FR-17's envelope
 author's ruling. It needs runs and possibly a ruling, so it is more than a small edit.
 
 **Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.
+
+**Placed** (RUL-P12.1-8, 29 December 2026): WP12.04, with REV-7.15-2.

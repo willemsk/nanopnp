@@ -4,7 +4,7 @@ title: The paper's charge frames do not register to the prod5 trajectory at one 
 area: charge
 severity: medium
 status: accepted
-ruling: 'found at WP7.17''s item 2, where RUL-7.17-2 reports a refusal of the generated outline''s route and keeps the 27 rows; accepted for Phase 12, the validation, by the author at the ship'
+ruling: 'found at WP7.17''s item 2, where RUL-7.17-2 reports a refusal of the generated outline''s route and keeps the 27 rows; accepted for Phase 12, the validation, by the author at the ship: WP12.04 (RUL-P12.1-8)'
 ---
 
 # REV-7.17-1: The paper's charge frames do not register to the prod5 trajectory at one histidine, so the generated outline's five points are refused
@@ -36,3 +36,5 @@ whether the registration's tolerance holds a rebuilt ring as it holds a flip. No
 
 **Accepted** at the ship of Phase 7 (the author's answer, as its reviewer recommends): placed in Phase 12, the
 validation, whose VAL-16 reads the trajectory's bonds.
+
+**Placed** (RUL-P12.1-8, 29 December 2026): WP12.04, which solves the recorded leg of VAL-16 and VAL-17 on the program's own outline.

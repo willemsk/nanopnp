@@ -3,8 +3,8 @@ id: REV-91
 title: About 400 tests name their requirement only in a comment
 area: documentation
 severity: low
-status: deferred
-ruling: '§8.2.11 L10; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, V&V in CI'
+status: wontfix
+ruling: '§8.2.11 L10; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: closed at Phase 12''s plan (RUL-P12.1-9)'
 ---
 
 # REV-91 — About 400 tests name their requirement only in a comment
@@ -20,3 +20,7 @@ The strip removed test docstrings. Where a test's requirement identifier lived o
 **Placed** (§8.2.49 AY2, 22 November 2026): Phase 11, V&V in CI.
 
 **Placed** (§8.2.51 BA5, 23 November 2026): Phase 12, V&V in CI.
+
+**Ruled** `wontfix` (RUL-P12.1-9, 29 December 2026): the older tests keep their names. On that day 372 of the 3,179 test
+functions had a name that does not begin with a requirement. A new test carries its identifier where
+`.claude/rules/tests.md` asks for one.

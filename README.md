@@ -187,13 +187,13 @@ completed, so they may shift.
 | `v0.5` – `v0.7` | Python `Case`/`Session` interface, plotting, marimo notebooks, initial browser workbench, composable physics kernel, and 3D benchmarks | Released ([`v0.5.0`](CHANGELOG.md#050---2026-11-02) – [`v0.7.0`](CHANGELOG.md#070---2026-11-30)) |
 | `v0.8` | Library foundations: open model terms, unequal reservoirs and reversal potential, XDMF/HDF5 exports, verification ledger, mesh-error estimation, solver speed-up, and preliminary paper comparison | Released ([`v0.8.0`](CHANGELOG.md#080)) |
 | `v0.9` | Rebuilt browser workbench: results tree, guided workflow, physics composer, and complete workbench guide | Released ([`v0.9.0`](CHANGELOG.md#090)) |
-| `v0.10` | Validated release of the published model: gated reproduction of published results in CI, tutorials, JOSS submission, and DOI archive | Planned |
+| `v0.10` | Validated release of the published model: gated reproduction of published results in CI, comparison with measured currents, a validity class for every run, tutorials, PyPI package, and DOI archive | Planned |
 | `v0.11` – `v0.12` | Interface for AI agents with an opt-in workbench assistant; customisable plots, extended figure export, and further interactive pages | Planned |
 | `v0.13` | Extended electrolyte model: multi-species electrolytes with a composition for each reservoir, chemical reactions and pH buffers, pore charge regulated by the local pH, fractional protonation, and charge sensitivity | Planned |
 | `v0.14` – `v0.15` | Axial force calculations on an analyte through the pore lumen, and analyte trajectories for sensing trends | Planned |
 | `v0.16` – `v0.17` | Structural mutator and 2D (r, z) domain sketcher, including solid-state pores | Planned |
 | `v0.18` | Release candidate: the extended models compared with measurements, file converters, and installers | Planned |
-| `v1.0` | Stable release with long-term API and schema compatibility guarantees | Planned |
+| `v1.0` | Stable release with long-term API and schema compatibility guarantees, and a JOSS paper | Planned |
 
 See [`CHANGELOG.md`](CHANGELOG.md) for detailed release notes and
 [`SPECIFICATION.md`](SPECIFICATION.md) for the full technical roadmap.

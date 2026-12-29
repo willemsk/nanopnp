@@ -10,11 +10,12 @@ description: "Sets out the verification strategy: the four test tiers, their run
 |---|---|---|---|---|
 | 1 | Unit and property tests (§7.2) | seconds | every push | Acceptance gate for Phases 0 and 1 |
 | 2 | Analytic benchmarks (§7.3) | minutes | every push; the walks nightly (§7.6) | Acceptance gate for Phases 0 and 1 |
-| 3 | Cross-implementation comparison (§7.4) | hours | nightly and on demand, once Tier 2 passes | Recorded, not gated, until §7.4 preconditions hold |
-| 4 | Experimental reproduction (§7.5) | hours | before a tagged release | Release gate |
+| 3 | Cross-implementation comparison (§7.4) | hours | nightly and on demand, once Tier 2 passes | Recorded, not gated, until §7.4 preconditions hold; VAL-16 and VAL-17 gate a release from WP12.03 |
+| 4 | Experimental reproduction (§7.5) | hours | before a tagged release | Sets the validated range of FR-49; a miss is reported and gates no release, but for VAL-10 (RUL-P12.1-7) |
 
 Tiers 1 and 2 are the acceptance gate for Phases 0 and 1. Tier 3 runs only after Tier 2 passes.
-Tier 4 gates releases.
+A release passes on its agreement with the published simulation (VAL-10, VAL-16, VAL-17), which shows that the code
+solves the published model; Tier 4 says where that model agrees with experiment (RUL-P12.1-7).
 
 NOTE (the browser suite; RUL-8.30-4; from WP8.30): the tests that drive the workbench in a browser,
 and their helpers, are a suite of their own outside the tiers, in `tests/gui/`, which marks each of
@@ -62,3 +63,9 @@ environment variable `NANOPNP_REFERENCE_DATA`, naming a directory of files by na
 test whose file is absent SHALL **skip** rather than fail: Tier 3 is recorded and not gated, so an
 unavailable reference is missing evidence, not a defect. Tier 1 and Tier 2 SHALL NOT read the
 archive, so the push gate is unaffected by whether it is present.
+
+NOTE (the reference files that are committed; RUL-P12.1-2; from WP12.02): the paper's tables, the measured currents and
+one charge file made from the 50 charge frames are small, and SHALL be kept in the repository with their source, unit
+and sign, so that VAL-07, VAL-08, VAL-10 and the gated legs of VAL-16 and VAL-17 run on any machine and never skip for a
+missing file. The charge file SHALL be shown, once, to give the charge and the current that the frames give, within bounds
+registered before the comparison. The frames, the trajectory and the reference model's full maps stay in the archive.

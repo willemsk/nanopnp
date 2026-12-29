@@ -4,7 +4,7 @@ title: "The solver gives the water a flow at 0 mV in the classical model, where 
 area: numerics
 severity: medium
 status: open
-ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4). Owned by Phase 12, the validation of the published model, which investigates and fixes it (RUL-p1150-13)'
+ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4). Owned by Phase 12, the validation of the published model, which investigates and fixes it (RUL-p1150-13): WP12.01 (RUL-P12.1-8)'
 ---
 
 # REV-0.1127-3: a false flow of the water at 0 mV
@@ -35,3 +35,5 @@ zero and draw no arrow there, but their colours still show the flow
 
 *Recommendation:* a spike that separates the two causes, the discretisation and the model's own circulation, before anyone
 reads flow speeds near a charged wall as results.
+
+**Placed** (RUL-P12.1-8, 29 December 2026): WP12.01, the water at rest. Its plan tests rounded rims first (the author's answer A3 of 26 December 2026).

@@ -7,9 +7,10 @@ Updated 29 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 Each open stream keeps its own page (§8.4.4).
 
 - Phases 1 to 8 **closed**, `v0.2.0` to `v0.9.0` ([Phase 8's report](phase-8/phase-8-the-workbench-rebuilt.md#end-of-phase-report)).
-- **Re-planned 28 December 2026** ([rulings](../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md)), beside pull request 1144: the author merges one (RUL-p1150-1).
+- **Re-planned 28 December 2026** ([rulings](../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md)).
+- **Phase 12,** validation of the published model, `v0.10`: [its page](phase-12/current.md).
 - **Phase 15,** the agent interface, `v0.11`: [its page](phase-15/current.md).
-- Next: `/np-plan phase 12`, and four spikes before Phase 13 (RUL-p1150-14).
+- Four spikes before Phase 13 (RUL-p1150-14).
 
 ## Not to be re-decided
 
@@ -37,16 +38,18 @@ Each open stream keeps its own page (§8.4.4).
   RUL-p1150-21). **Reverse design and the companion packages are an unnumbered backlog after it** (RUL-p1150-10).
 - **Reactions are general, fixed sites among their species; the regulated charge is a switch off the default**
   (RUL-p1150-11, RUL-p1150-12). **The paper gets one recorded comparison and schedules nothing** (RUL-p1150-15).
+- **The paper's simulation gates v0.10; the measured currents set the validated range** (RUL-P12.1-7). **JOSS at v1.0**
+  (RUL-P12.1-5).
 - **N1 says what the project ships and validates** (RUL-P7.1-4; RUL-p1150-11).
 - **The channel axis's two limits stay** (BE1); **six guard numbers on Linux alone** (BI1, BI2).
 - **An orchestrator carries a package** (BC10; BD2).
 
 ## Somebody else's
 
-- **The paper's figure data, now needed first** (D6; RUL-p1150-3); **verdicts at each design round** (AJ8;
+- **Verdicts at each design round** (AJ8;
   RUL-P8.3-5); **whether shapes replace the sketcher** (BC14); **the dock, after Dockview's trial** (RUL-p1150-22).
 - E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; rulings on a cycle (H6) or drift (I4).
-- **OPN-04**, the mutation list; the PlyAB files (OPN-03); a second pore's data (BC19); QR-10's observer (AW2); the pH
+- **OPN-04**, the mutation list; the PlyAB files (OPN-03; RUL-P12.1-4); QR-10's observer (AW2); the pH
   series of PlyAB and FraC; the installers' certificates; the spikes repository's settings (REV-p1090-1).
 - **Standalone, the author's to start:** the screen items (RUL-p1150-18).
 

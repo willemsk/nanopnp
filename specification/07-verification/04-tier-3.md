@@ -8,8 +8,9 @@ description: "Specifies the Tier 3 cross-implementation comparison against the p
 
 This implementation is compared with the reference on what the paper publishes: the current–voltage
 relationships and the in-pore averages of its ePNP-NS results (VAL-16, VAL-17), which gate v0.10, the Phase 12 release (§8.2.5 E2, §8.2.6 F1; §8.2.51 BA5; RUL-p1150-3).
-The reference numbers are the paper's tables, shipped as test data, and the data behind its
-figures, which the author supplies under `NANOPNP_REFERENCE_DATA` (§8.2.4 D6). The second route, VAL-01 to VAL-04, a field-by-field comparison against exported COMSOL
+The reference numbers are the paper's tables and the data behind its
+figures, which the author supplied on 29 December 2026, kept as test data (§7.1's NOTE on the committed files; §8.2.4 D6;
+RUL-P12.1-1, RUL-P12.1-2). The second route, VAL-01 to VAL-04, a field-by-field comparison against exported COMSOL
 solutions, runs wherever exports exist, but no release waits on it.
 
 On the field route, frozen cases spanning the envelope are compared field by field against exported
@@ -32,7 +33,7 @@ differences are recorded and attributed rather than gated on.
 | **VAL-05** | Geometry pipeline against the published boundary | Auto-generated contour compared against the delivered reference pore polygon (§5.2.1): radius profile and constriction radius within a stated tolerance. Measured on two inputs (§8.2.2 B2): the public 2WCD entry, gated at Tier 2 to a looser tolerance, and the author's ClyA-AS ensemble, archived under `NANOPNP_REFERENCE_DATA` and run at Tier 3; the Phase 2 gate requires the ensemble leg. Each leg's metric, registration and tolerance are stated, with their argument, in the NOTE on VAL-05 below (WP22) |
 | **VAL-06** | Poisson-only comparison against APBS | Potential from the assembled fixed-charge and dielectric fields agrees with an APBS solve on the same structure within a stated tolerance. Two legs (§8.2.4 D3). The **gated** leg gives APBS, at zero ionic strength, our assembled charge and solid fraction as 3D maps, so that only the two solvers differ. The **recorded** leg runs APBS from the PQR with its own charge assignment and molecular surface, which measures the azimuthal averaging of CON-04. APBS runs from the test-only `apbs-binary` package on every CI leg its wheels cover, so VAL-06 is gated at Tier 2 on 2WCD and skips visibly where no wheel exists; the ensemble is recorded at Tier 3. The tolerance, its argument and the refinement budget are the NOTE on VAL-06 below |
 | **VAL-15** | The reference model's own `rhoq_pore` table, on our mesh | The delivered table reads with the grid its header declares, its planar integral is the declared `Q_net` to better than 10⁻⁹, and its boundary ring is negligible against its interior, so the producer leg of §4.4 is exact and the reference's 1.25 % is the consumer's (OPN-06); the consumer leg on the reference mesh is recorded with the mesh it came from, and the quadrature-agreement gate refuses it, per cent-level, rather than reporting a conserved number it cannot defend |
-| **VAL-16** | Current–voltage relationships against the published results | The ionic current, conductance `G`, rectification ratio, cation transport number and electro-osmotic flow rate agree with the paper's published ePNP-NS results within a stated tolerance, at the published concentrations and biases. Two legs, as for VAL-06. The **gated** leg solves on the reference inputs, the §5.2.1 geometry and the delivered `rhoq_pore` table, so that only the solver differs. The **recorded** leg solves on the geometry and charge that stages 1–7 generate from the author's ensemble. Gates v0.10, the Phase 12 release (§8.2.4 D6; §8.2.5 E2; §8.2.6 F1; §8.2.51 BA5; RUL-p1150-3). The tolerance is stated, with its argument, by the work package that implements it, before the comparison is run |
+| **VAL-16** | Current–voltage relationships against the published results | The ionic current, conductance `G`, rectification ratio, cation transport number and electro-osmotic flow rate agree with the paper's published ePNP-NS results within a stated tolerance, at the published concentrations and biases. Two legs, as for VAL-06. The **gated** leg solves on the reference inputs, the §5.2.1 geometry and the charge of the paper's 50 frames as §7.1's committed file holds it, so that only the solver differs; the delivered `rhoq_pore` table is refused on our mesh (VAL-15; RUL-P12.1-2). The **recorded** leg solves on the geometry and charge that stages 1–7 generate from the author's ensemble. Gates v0.10, the Phase 12 release (§8.2.4 D6; §8.2.5 E2; §8.2.6 F1; §8.2.51 BA5; RUL-p1150-3). The tolerance comes from the project's own runs in the reference's settings, registered before the comparison is run (the NOTE below; RUL-P12.1-3) |
 | **VAL-17** | In-pore averages against the published results | The pore-averaged ion concentrations, the peak radially averaged equilibrium potential, and the mobile charge in the pore with its wall and bulk split agree with the paper's published values within a stated tolerance. The same two legs, reference sources and tolerance rule as VAL-16. Gates v0.10, the Phase 12 release (§8.2.4 D6; §8.2.5 E2; §8.2.6 F1; §8.2.51 BA5; RUL-p1150-3) |
 
 NOTE (the comparison surface, and why VAL-01 reports two norms; WP13): the probe grid is **this
@@ -65,11 +66,20 @@ and charge generated from the ensemble. Its difference from the gated leg is wha
 and it gates nothing. Every published number compared SHALL be declared with its unit and sign
 convention. A current SHALL also declare the boundary it was evaluated on (`knowledge/04-clya-geometry-and-charge/06-validation-targets.md#66-auxiliary-formulas-needed-to-compute-the-targets`),
 and an average its weight. The published pore averages may omit the `2πr` Jacobian
-(`knowledge/04-clya-geometry-and-charge/08-gaps-and-ambiguities-questions-for-the.md` G6), so the declaration settles G6 and the comparison does not guess it. A
+(`knowledge/04-clya-geometry-and-charge/08-gaps-and-ambiguities-questions-for-the.md` G6), so the declaration settles G6 and the comparison does not guess it: the author's tables give
+the pore's volume as 384.0 nm³, so their averages carry it. A
 reference value missing its declaration is refused, as VAL-03 refuses a golden. The tolerances are
 not QR-02's 1 % and 0.5 %. The published values carry no discretisation error bar, were solved with
-streamline and crosswind stabilisation on, and are quoted to two or three significant figures. The
-work package states each tolerance with that argument before the comparison is run. The published
+streamline and crosswind stabilisation on, and are quoted to two or three significant figures. Each tolerance is
+measured (RUL-P12.1-3). A few points are solved in the validated configuration and again in the reference's settings
+(NUM-14's `reference` mode with its element orders), and the difference between these two results of the project's own,
+with the published value's rounding and the project's own mesh error (FR-46), is the tolerance of that quantity. For an
+in-pore average the difference between the two versions of the reference model joins it, since the published averages
+come from version 6 and the currents from version 8. WP12.03 registers how the parts are added and over which points,
+before any run. The verdict SHALL be taken on salts and biases that no earlier comparison covered; the 27 points of
+WP7.17 stand beside it and decide nothing. Where the reference's settings do not converge on the pore, the tolerances are
+2 % for the current, the conductance and the rectification, 5 % for the water flow, 0.01 for the transport number and
+10 % for an in-pore average. The published
 correction-ablation percentages (`knowledge/04-clya-geometry-and-charge/06-validation-targets.md#65-correction-ablation-targets-t-sectransportcomparison_corrections`) are recorded beside the verdict. A
 discrepancy that appears under one correction family alone localises to it, which recovers part of
 what a field comparison would have localised.
