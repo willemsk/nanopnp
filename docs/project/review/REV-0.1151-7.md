@@ -4,12 +4,12 @@ title: "A shown number drops its trailing zeros, and the glossary explains *Swit
 area: workbench
 severity: low
 status: open
-ruling: 'none; what is left of REV-267, found by WP0.1151''s item 43, 29 December 2026. Owned by the package for the screen items (RUL-p1150-18)'
+ruling: 'none; what is left of REV-267, found by WP0.1151''s item 43, 29 December 2026. RUL-0.1151-14: both are changed as recommended; WP0.1151''s item 57'
 ---
 
 # REV-0.1151-7: two small points that the rebuilt workbench kept
 
-Owner: the package for the screen items (RUL-p1150-18).
+Owner: WP0.1151, item 57 (RUL-0.1151-14).
 
 [REV-267](REV-267.md) listed what the first review of Analysis left open. WP8.13 removed the screens that it was about. Read
 against the code on 29 December 2026, two of its points still show:
@@ -22,3 +22,6 @@ against the code on 29 December 2026, two of its points still show:
 
 *Recommendation:* keep the zeros of a computed or recorded quantity, and drop them where the text is a value that the user
 typed. In the glossary, name the entry *Changed setting*, the words of the line in a run's form that links to it.
+
+**Ruled** (RUL-0.1151-14, 29 December 2026): a computed or recorded value keeps its zeros, a typed one
+stays as typed, and the entry is *Changed setting*. WP0.1151's part 10 does it (item 57).
