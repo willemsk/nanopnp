@@ -9,22 +9,22 @@ tags:
 - accessibility
 sources:
 - id: wp8.06-plan
-  resource: docs/plans/phase-8/wp8.06-physics.md
+  resource: records/plans/phase-8/wp8.06-physics.md
   title: WP8.06 plan, D1, D2, D6 and D8, and the Outcomes of items 2 to 9
 - id: wp8.06-measures
-  resource: docs/design/audit/wp8.06.json
+  resource: records/design/audit/wp8.06.json
   title: The record of WP8.06's measures, K1 to K4, K11 and C1 to C3, and the faults fixed
 - id: wp8.06-walk
-  resource: docs/design/audit/wp8.06-criteria.md
+  resource: records/design/audit/wp8.06-criteria.md
   title: K4's walk of Physics against WCAG 2.2 A and AA
 - id: wp8.27-plan
-  resource: docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md
+  resource: records/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md
   title: WP8.27 plan, D6 to D14, and the Outcome of item 7 on REV-8.14-2
 - id: wp8.18-plan
-  resource: docs/plans/phase-8/wp8.18-the-composers-tool.md
+  resource: records/plans/phase-8/wp8.18-the-composers-tool.md
   title: WP8.18 plan, D8, items 7 and 12, and the Outcomes of items 7 and 14
 - id: wp8.18-measures
-  resource: docs/design/audit/wp8.18.json
+  resource: records/design/audit/wp8.18.json
   title: The record of WP8.18's measures, K1 to K4 and K11, and the faults fixed
 generated:
   by: claude-code/0.9.0-alpha.2
@@ -105,11 +105,11 @@ plan's D1).[^plan] [verified]
   the list without it, so the view waits for the scene read after each
   write.[^composer] [tested: web/tests/views/equations.test.ts::test_ver129_f_a_press_sends_the_write_the_scene_names_with_its_context_and_keeps_the_focus]
 
-[^plan]: WP8.06's plan, `docs/plans/phase-8/wp8.06-physics.md`: *Grounding*, D1, D6 and D8, and the Outcomes of
+[^plan]: WP8.06's plan, `records/plans/phase-8/wp8.06-physics.md`: *Grounding*, D1, D6 and D8, and the Outcomes of
     items 2 to 9.
-[^measures]: `docs/design/audit/wp8.06.json`, `faults_fixed`, the measures of item 9.
-[^walk]: `docs/design/audit/wp8.06-criteria.md`, K4's walk, its faults fixed at `159b4e4`.
-[^second]: WP8.27's plan, `docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md`: D6 to D13, item 4's
+[^measures]: `records/design/audit/wp8.06.json`, `faults_fixed`, the measures of item 9.
+[^walk]: `records/design/audit/wp8.06-criteria.md`, K4's walk, its faults fixed at `159b4e4`.
+[^second]: WP8.27's plan, `records/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md`: D6 to D13, item 4's
     details, and the Outcome of item 7.
-[^composer]: WP8.18's plan, `docs/plans/phase-8/wp8.18-the-composers-tool.md`: D8, item 7's details and Outcome.
-[^composed]: `docs/design/audit/wp8.18.json`, `faults_fixed`, the measures of item 14.
+[^composer]: WP8.18's plan, `records/plans/phase-8/wp8.18-the-composers-tool.md`: D8, item 7's details and Outcome.
+[^composed]: `records/design/audit/wp8.18.json`, `faults_fixed`, the measures of item 14.

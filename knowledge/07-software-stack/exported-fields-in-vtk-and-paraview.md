@@ -9,10 +9,10 @@ tags:
 - paraview
 sources:
 - id: wp7.11-plan
-  resource: docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md
+  resource: records/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md
   title: WP7.11 plan, D3 and D8, and its Grounding
 - id: wp7.11-build
-  resource: docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md
+  resource: records/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md
   title: WP7.11 build, item 7, the readings made again
 generated:
   by: claude-code/0.8.0-alpha.11
@@ -110,4 +110,4 @@ $ nanopnp export p3 --store store
 [^build]: The WP7.11 build, item 7, 4 December 2026: the readings made again, with the same wheels, on example
     01's `fields_omega.xdmf` and `fields_omega_w.xdmf` as the report stage wrote them on the branch's base, and
     on two cubic Lagrange triangles of `x³ − 2x²y + y³/2 + xy − 1` written by meshio:
-    `docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md`, *Outcome*.
+    `records/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md`, *Outcome*.

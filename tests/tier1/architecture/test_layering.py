@@ -46,7 +46,7 @@ def test_ver61_live_relation_equals_the_recorded_layering() -> None:
 
 @pytest.mark.records
 def test_ver61_every_annotated_edge_names_a_finding_of_the_log() -> None:
-    modularity = parse_log(REPOSITORY / "docs" / "project" / "modularity-findings.md")
+    modularity = parse_log(REPOSITORY / "records" / "project" / "modularity-findings.md")
     ids = {row.id for row in modularity.rows} | {item.id for item in read_items()}
     recorded = (*accepted_relation(), *(e for r in RATCHETS for e in accepted_upward(ratchet=r)))
     named = {edge.finding for edge in recorded} - {None}

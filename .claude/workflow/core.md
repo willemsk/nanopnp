@@ -2,7 +2,7 @@
 
 `/np-plan`, `/np-implement`, `/np-ship`, and `/np-carry` read this file after their own `SKILL.md` (§8.4.4); `/np-chore` reads *Gate and push* and *Waiting on a pull request* alone. `WP<n>` is written as `WP54` in Phase 4 and as `WP5.01` from Phase 5 onwards.
 
-Read the plan the level works on first. `/np-plan` starts from `docs/plans/current.md` and the stream's position page, `docs/plans/phase-<p>/current.md`; `/np-implement` and `/np-ship` open the position page only to update it.
+Read the plan the level works on first. `/np-plan` starts from `records/plans/current.md` and the stream's position page, `records/plans/phase-<p>/current.md`; `/np-implement` and `/np-ship` open the position page only to update it.
 
 Before opening or updating a pull request or writing an *In brief*, read `pr.md` beside this file. Before putting a choice to the author, read `author.md`. Every level ends with the report its own file names, and then stops.
 
@@ -25,10 +25,10 @@ A package has two pull requests, or the plan's and a stack where its plan's `Del
 
 ## Streams
 
-Up to three streams may be open, each covering one phase, built one package at a time, with at most one phase close open at a time (§8.4.4). `docs/plans/current.md` holds one line per open stream: its phase, its series, and a link to its position page, but no state and no next step. Only a phase plan adds a line and only its close removes it. A close that leaves no stream open puts `No stream is open.` and the next step in its place, and the next phase plan replaces that line.
+Up to three streams may be open, each covering one phase, built one package at a time, with at most one phase close open at a time (§8.4.4). `records/plans/current.md` holds one line per open stream: its phase, its series, and a link to its position page, but no state and no next step. Only a phase plan adds a line and only its close removes it. A close that leaves no stream open puts `No stream is open.` and the next step in its place, and the next phase plan replaces that line.
 
 - A standalone package is no stream (*Standalone packages* below).
-- Edit only your own stream's position page. No package edits `docs/plans/current.md`, except a phase plan and a phase's close as above.
+- Edit only your own stream's position page. No package edits `records/plans/current.md`, except a phase plan and a phase's close as above.
 - While more than one stream is open, `/np-implement`, `/np-ship`, and `/np-carry` need `wp <n>`; if it is omitted, ask which package to work on.
 - Your phase plan names whatever your package needs from another stream. Until that merges, wait for it or amend the phase plan (`/np-plan amend`).
 - Bring a branch that is behind `main` up to date with `just land <log> --onto-main` (`land.md`, step 7), which renumbers any requirement identifier that `main` has taken. Review items, review reports, and ruling records are named after their unit and need no renumbering.
@@ -39,9 +39,9 @@ A standalone package is a work package that belongs to no phase (§8.4.4; RUL-p1
 
 | Where a file says | A standalone package |
 |---|---|
-| `docs/plans/phase-<p>/` | Uses `docs/plans/standalone/`, for its plan and its hand-off note. |
+| `records/plans/phase-<p>/` | Uses `records/plans/standalone/`, for its plan and its hand-off note. |
 | The phase plan, or the package's entry in it | Has none. The `## Scope` section of its own plan, which the author rules on, takes its place. Until that is written, the author's request does. |
-| The stream's position page, `docs/plans/phase-<p>/current.md` | Has none. Its plan's **Status** line says where it stands and names the next step. It edits no position page and not `docs/plans/current.md`. |
+| The stream's position page, `records/plans/phase-<p>/current.md` | Has none. Its plan's **Status** line says where it stands and names the next step. It edits no position page and not `records/plans/current.md`. |
 | "The next package of its stream", or a command without `wp <n>` | Belongs to no stream, so its commands always name it. |
 
 - **When it fits:** The work needs a plan (it has decisions for the author, or more than one session of work), fits in one package, and changes neither an entry nor a completion criterion of an open phase's plan. Otherwise, a smaller change is a chore, and work that a phase owns or that needs several packages goes to `/np-plan amend` or `/np-plan phase`. If a package stops fitting while it is planned or built, stop and put that to the author.
@@ -52,7 +52,7 @@ A standalone package is a work package that belongs to no phase (§8.4.4; RUL-p1
 
 1. Look for an open pull request `docs: plan a standalone package: <title>` whose body holds this request, which an interrupted start leaves. If there is one, check out its head (step 2 of *The package's PR and branch*) and take what is left of step 4.
 2. Run `git fetch origin main`. If the working tree is dirty, or the branch holds commits that are on no branch of `origin`, say so and stop. If `origin/<the session's branch>` is absent or holds no commit past `origin/main`, restart that branch from `origin/main`. Otherwise it carries other work, so run `git switch -c plan/<slug> origin/main`, with a slug that no branch on `origin` has.
-3. Write `docs/plans/standalone/draft-<slug>.md`: the heading `# <title>`, a line `**Status: requested, <date>.**`, and the author's request, unchanged. Commit it as `docs: plan request, <title>`, land, and open the draft pull request `docs: plan a standalone package: <title>` with the request as its body. This is the plan's pull request, and its number is `<pr>`.
+3. Write `records/plans/standalone/draft-<slug>.md`: the heading `# <title>`, a line `**Status: requested, <date>.**`, and the author's request, unchanged. Commit it as `docs: plan request, <title>`, land, and open the draft pull request `docs: plan a standalone package: <title>` with the request as its body. This is the plan's pull request, and its number is `<pr>`.
 4. Rename the file to `wp0.<pr>-<slug>.md` and its heading to `# WP0.<pr> — <title>` in the commit `docs: WP0.<pr> request`, land it, and then retitle the pull request `docs: plan WP0.<pr>: <title>`.
 5. Tell the author the package's name, and go on as `wp 0.<pr>`.
 
@@ -106,9 +106,9 @@ A survey answers a question that spans many files and of which you need only the
 | `specification/history/` | Each ruling round's record (`np-plan/rulings.md`). |
 | `knowledge/` | Durable findings (`CLAUDE.md`, *Durable learnings*). |
 | The WP's plan | The current Execution brief, short `> **Outcome — <what changed>.**` annotations linking evidence, and the numbers the plan asks for. |
-| `docs/project/review/` | One `REV-<unit>-<k>` file per open item. |
+| `records/project/review/` | One `REV-<unit>-<k>` file per open item. |
 
-- **Open items** (§8.4.6): An open item outlives the session that found it: a deferral to a later package, a doubt only the author can settle, a finding that needs more than a small edit, or a small finding that a review makes in older code, which the change neither touched nor broke (RUL-p988-4). Record each as `docs/project/review/REV-<unit>-<k>.md` (such as `REV-6.17-1`, or `REV-p641-1` for a chore) until the commit that resolves it sets its `status` to `fixed`. A PR body is never the sole record of one.
+- **Open items** (§8.4.6): An open item outlives the session that found it: a deferral to a later package, a doubt only the author can settle, a finding that needs more than a small edit, or a small finding that a review makes in older code, which the change neither touched nor broke (RUL-p988-4). Record each as `records/project/review/REV-<unit>-<k>.md` (such as `REV-6.17-1`, or `REV-p641-1` for a chore) until the commit that resolves it sets its `status` to `fixed`. A PR body is never the sole record of one.
 - **Small findings:** The session that makes a small finding in the change's own code, including a doubt whose fix moves no ruling, fixes it and records no `REV` file. No review, ship, or chore is done until it has (§8.2.58 BH1).
 
 ## Gate and push

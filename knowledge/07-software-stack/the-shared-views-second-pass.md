@@ -9,13 +9,13 @@ tags:
 - accessibility
 sources:
 - id: wp8.21-plan
-  resource: docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md
+  resource: records/plans/phase-8/wp8.21-the-shared-views-second-pass.md
   title: WP8.21 plan, D1 to D12, its Grounding, and the Outcomes of items 5 to 12
 - id: wp8.21-measures
-  resource: docs/design/audit/wp8.21.json
+  resource: records/design/audit/wp8.21.json
   title: The record of WP8.21's measures, K1 to K3, K7, K11, C1 to C3 and P1 to P3
 - id: wp8.21-walk
-  resource: docs/design/audit/wp8.21-criteria.md
+  resource: records/design/audit/wp8.21-criteria.md
   title: K4's walk of the shared views' second pass against WCAG 2.2 A and AA
 verified:
 - by: process:tests/gui/views/test_gui_views_others.py::test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing
@@ -130,7 +130,7 @@ scale as it draws a linear one. A log scale asked of a bar with no value above z
 says so. [tested: test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value] and
 [tested: test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back]
 
-[^plan]: `docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md`, the Grounding of D6, D8 and D10 and the
+[^plan]: `records/plans/phase-8/wp8.21-the-shared-views-second-pass.md`, the Grounding of D6, D8 and D10 and the
     Outcomes of items 5 to 9.
-[^walk]: `docs/design/audit/wp8.21-criteria.md`, the two faults fixed at `2cedc60c`.
-[^measures]: `docs/design/audit/wp8.21.json`, C3's hover at the `RUN` of `07a1eedc`.
+[^walk]: `records/design/audit/wp8.21-criteria.md`, the two faults fixed at `2cedc60c`.
+[^measures]: `records/design/audit/wp8.21.json`, C3's hover at the `RUN` of `07a1eedc`.

@@ -8,7 +8,7 @@ tags:
 - linear-solvers
 sources:
 - id: wp7.16-plan
-  resource: docs/plans/phase-7/wp7.16-the-speed-up.md
+  resource: records/plans/phase-7/wp7.16-the-speed-up.md
   title: WP7.16 plan, D2 to D6 and the Outcomes of items 2, 5, 7 and 8
 - id: speed-up-record
   resource: docs/project/speed-up.json
@@ -80,10 +80,10 @@ and 9.6 GiB from UMFPACK's run, with the margins of RUL-7.16-2. PARDISO stays an
 stages 7 to 9 costs at most 1.18 times one of `6-flow` in either run, so the corrections no longer make a step dearer
 in the way WP56 saw (13 times).
 
-[^plan]: WP7.16 plan, the Outcomes of items 2, 5 and 7 (`docs/plans/phase-7/wp7.16-the-speed-up.md`), linux-x86_64,
+[^plan]: WP7.16 plan, the Outcomes of items 2, 5 and 7 (`records/plans/phase-7/wp7.16-the-speed-up.md`), linux-x86_64,
     NGSolve 6.2.2608, four cores, no thread variable set.
 [^wrapper]: NGSolve 6.2.2608's `ngsolve/solvers/mkl_pardiso.py`, read: `_find_mkl` loads pip's `mkl_rt` at `import ngsolve`,
     and `_mkl_threads` calls `MKL_Set_Num_Threads_Local(GetNumThreads())`, which overrides MKL's global count, around
-    each PARDISO phase (WP7.16's review, `docs/code_reviews/wp7.16.md`).
+    each PARDISO phase (WP7.16's review, `records/code_reviews/wp7.16.md`).
 [^record]: `docs/project/speed-up.json`, `tube`, `whole` and `pardiso`: `whole` on `0ae66f0`, PARDISO on `21a51ee`
     with `mkl` 2026.2.2; WP7.16 item 8's Outcome.

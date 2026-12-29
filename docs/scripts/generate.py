@@ -134,10 +134,10 @@ def _copies() -> dict[Path, Path]:
     pages[specification / "index.md"] = OUTPUT / "model" / "specification" / "contents.md"
     for source in sorted((ROOT / "examples").glob("*/README.md")):
         pages[source] = OUTPUT / "examples" / f"{source.parent.name}.md"
-    # The registers link into plans/ and code_reviews/, which the site leaves out, so their copies
-    # point those links at the repository (mkdocs.yml's exclude_docs names the sources).
+    # The registers stand in records/, outside the site, and link to plans and code reviews there,
+    # so their copies point those links at the repository.
     for name in REGISTERS:
-        pages[ROOT / "docs" / "project" / name] = OUTPUT / "project" / name
+        pages[ROOT / "records" / "project" / name] = OUTPUT / "project" / name
     pages[DESIGN] = OUTPUT / "design" / "workbench.md"
     # Published under a non-README filename so Material's navigation.indexes does not
     # treat it as the section index of Developer guides.

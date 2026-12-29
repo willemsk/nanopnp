@@ -36,7 +36,7 @@ solve → analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
     `notebooks/*/README.md`).
   - `.claude/rules/internal-docs.md` governs internal instructions, workflows, skills, plans, and
     living design docs (`CLAUDE.md`, `SPECIFICATION.md`, `knowledge/index.md`, `.claude/**`,
-    `.agents/**`, `tools/qa-agent/**`, `docs/design/{workbench,kernel}.md`, `docs/plans/**`).
+    `.agents/**`, `tools/qa-agent/**`, `docs/design/{workbench,kernel}.md`, `records/plans/**`).
   - Agents that do not auto-load `.claude/rules/` by path must read `.claude/rules/user-docs.md`
     before editing user-facing Markdown and `.claude/rules/internal-docs.md` before editing
     internal instructions, workflows, skills, plans, or design docs.
@@ -105,8 +105,9 @@ before placing new code.
 - `api/` sits above `sweep/`.
 - `cli/` and `gui/` are thin shells that hold no physics.
 - Outside `src/`: `data/corrections/*.yaml` holds fitted electrolyte parameters (shipped in the
-  wheel), and `docs/plans/` holds planning documents (not normative requirements; `SPECIFICATION.md`
-  always wins).
+  wheel), and `records/` holds the plans, code reviews, open items and design rounds. These are not
+  normative requirements (`SPECIFICATION.md` always wins), and nothing in `src/` or `docs/` is built
+  from them except the site's record pages.
 
 Every pipeline stage takes typed inputs and emits a typed, serialisable artefact with a content hash.
 Each stage must remain independently invocable, cancellable, and introspectable (FR-27).
@@ -134,7 +135,7 @@ default**. A result whose manifest cannot reconstruct the run is not a valid res
 Deliver one work package per PR, or per stack of linked PRs where the author chose one
 (`.claude/workflow/stack.md`), green on Tiers 1–2 before starting the next package in its stream.
 Up to three streams may run concurrently (one per phase), each tracked by its position page at
-`docs/plans/phase-<n>/current.md`. §8.4.4 defines workflow rules and pause points; §8.4.5 defines
+`records/plans/phase-<n>/current.md`. §8.4.4 defines workflow rules and pause points; §8.4.5 defines
 agents, models, and maintained scripts. Any choice presented to the author follows
 `.claude/workflow/author.md`.
 

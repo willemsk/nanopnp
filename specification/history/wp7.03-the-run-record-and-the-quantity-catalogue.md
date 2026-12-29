@@ -11,7 +11,7 @@ Ruling by the author on 2 December 2026, at `/np-plan wp 7.03` under `/np-carry`
 Opus 5.5 at high effort for the helper that finished it (RUL-p683-1). The draft, committed as `2f685e8` on the code
 at `1c8c6a1`, put one question with its two options, their consequences and a preview; it was answered by choosing
 an option. The plan's seven other decisions were decided by the plan or settled by §8.2.50 AZ5 and IF-02's NOTE on
-reading: they are in [the plan](../../docs/plans/phase-7/wp7.03-the-run-record-and-the-quantity-catalogue.md), not
+reading: they are in [the plan](../../records/plans/phase-7/wp7.03-the-run-record-and-the-quantity-catalogue.md), not
 here.
 
 Not asked again, as already ruled: that a run record of an earlier schema is refused, naming its schema and the

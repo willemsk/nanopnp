@@ -9,7 +9,7 @@ tags:
 - packaging
 sources:
 - id: wp8.03-plan
-  resource: docs/plans/phase-8/wp8.03-the-ground.md
+  resource: records/plans/phase-8/wp8.03-the-ground.md
   title: WP8.03 plan, D1, D2, D8 and D9, and its Grounding
 generated:
   by: claude-code/0.7.0-alpha.16
@@ -71,5 +71,5 @@ unless `NANOPNP_CHROMIUM` names the full Chromium under `/opt/pw-browsers/`; the
 3.8 s **[verified][^wp803]**.
 
 [^wp803]: Measured on 6 December 2026 while WP8.03 was built, in this container, at the commits of its items 1 to
-    6; recorded in the plan's Grounding ([WP8.03](../../docs/plans/phase-8/wp8.03-the-ground.md)) and its
+    6; recorded in the plan's Grounding ([WP8.03](../../records/plans/phase-8/wp8.03-the-ground.md)) and its
     build's hand-off notes.

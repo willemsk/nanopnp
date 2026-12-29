@@ -13,7 +13,7 @@ recommendation. A second helper on Fable 5.2 at high effort rewrote the draft fo
 `7ef481e`, found that the three wider answers did not fit one plan's limits, and put a fourth question, which the
 author answered against the recommendation too. A third helper on Opus 5.5 at high effort, chosen by the author
 (RUL-p683-1), finished the plan. The plan's other decisions were decided by the plan: they are in
-[the plan](../../docs/plans/phase-7/wp7.08-the-entry-points.md), not here.
+[the plan](../../records/plans/phase-7/wp7.08-the-entry-points.md), not here.
 
 Not asked again, as already settled: that an installed package gets a door for a pore shape, a charge form and a
 stage in Phase 7, the charge form a run uses readable from its case, and that a reproduction compares the

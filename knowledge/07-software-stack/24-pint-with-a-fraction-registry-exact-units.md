@@ -11,10 +11,10 @@ sources:
   resource: https://github.com/hgrecco/pint
   title: pint, upstream repository (BSD-3-Clause; `pip install pint`)
 - id: wp7.01-plan
-  resource: docs/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md
+  resource: records/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md
   title: WP7.01 plan, D3 (Pint's bound released at the 3.12 floor)
 - id: wp5.07-plan
-  resource: docs/plans/phase-5/wp5.07-variables-and-the-rebuild-forecast.md
+  resource: records/plans/phase-5/wp5.07-variables-and-the-rebuild-forecast.md
   title: WP5.07 plan, Grounding for D2
 generated:
   by: claude-code/0.6.0-alpha.7

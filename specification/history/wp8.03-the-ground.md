@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9) and lanes where they pay (RUL-p7
 left serial. The draft, committed as `4beb0d5` on the code at `2450e9b`, put two questions in one call, each with
 its options, their consequences and a preview. A second helper on Fable 5.2 at high effort, chosen by the author
 (RUL-p683-1), recorded the rulings and finished the plan. The plan's other decisions were decided by the plan:
-they are in [the plan](../../docs/plans/phase-8/wp8.03-the-ground.md), not here.
+they are in [the plan](../../records/plans/phase-8/wp8.03-the-ground.md), not here.
 
 Not asked again, as already ruled: that a plugin may be written with any tools or none (RUL-P8.2-5); that the
 interface is documented for others at v0.9, with a working example the gate builds apart and loads, and may

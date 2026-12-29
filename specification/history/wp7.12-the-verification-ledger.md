@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `f2d77e1` on the c
 questions in one call, each with its options and their consequences. The author took each recommendation. A second
 helper on Opus 5.5 at high effort, chosen by the author (RUL-p683-1), recorded the rulings and finished the plan.
 The plan's other decisions were decided by the plan: they are in
-[the plan](../../docs/plans/phase-7/wp7.12-the-verification-ledger.md), not here.
+[the plan](../../records/plans/phase-7/wp7.12-the-verification-ledger.md), not here.
 
 Not asked again, as already ruled: that every term states the case that verifies it, the program's own included,
 and that the mark refuses nothing (RUL-6.17-2); that FR-45's ledger is Phase 7's (§8.2.53 BC9); that VER-18's

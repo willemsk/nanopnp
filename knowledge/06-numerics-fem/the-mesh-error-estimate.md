@@ -9,7 +9,7 @@ tags:
 - verification
 sources:
 - id: wp7.13-plan
-  resource: docs/plans/phase-7/wp7.13-the-mesh-error-estimate.md
+  resource: records/plans/phase-7/wp7.13-the-mesh-error-estimate.md
   title: WP7.13 plan, D3, D6, D7 and their Grounding
 - id: num-32
   resource: specification/06-numerics.md
@@ -116,7 +116,7 @@ moves the current by 4.2 × 10⁻⁴ at a wall of 0.5 nm, a sixth of that mesh's
 The bar is therefore the error of the sizes at the grading the mesh was built with (NUM-32's NOTE).[^plan]
 
 [^num32]: `SPECIFICATION.md` NUM-32, NOTE on the estimate (`specification/06-numerics.md`); RUL-7.13-1.
-[^plan]: WP7.13 plan, D3's, D6's and D7's Grounding (`docs/plans/phase-7/wp7.13-the-mesh-error-estimate.md`),
+[^plan]: WP7.13 plan, D3's, D6's and D7's Grounding (`records/plans/phase-7/wp7.13-the-mesh-error-estimate.md`),
     and the log of `tests/tier2/mesh/test_mesh_error.py`.
 [^ledger]: `tests/data/ledger.json`, VER-100's measurements, linux-x86_64.
 [^trial]: WP7.13 item 8, run again on `55fc923`, linux-x86_64, NGSolve 6.2.2608, one thread: the mesh artefacts'

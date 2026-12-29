@@ -8,7 +8,7 @@ tags:
 - fem
 sources:
 - id: wp8.24-plan
-  resource: docs/plans/phase-8/wp8.24-the-results-extended.md
+  resource: records/plans/phase-8/wp8.24-the-results-extended.md
   title: WP8.24 plan, D4 and its Grounding
 - id: spec-num-24
   resource: specification/06-numerics.md

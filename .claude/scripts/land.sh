@@ -178,8 +178,8 @@ if [[ -z $onto ]] && git rev-parse -q --verify "origin/$branch" >/dev/null; then
 else
     since="origin/main"
 fi
-sources='^(SPECIFICATION\.md|specification/|knowledge/|CHANGELOG\.md|examples/[^/]+/README\.md|data/corrections/|mkdocs\.yml|src/|docs/)'
-changed=$(git diff --name-only "$since"...HEAD | grep -E "$sources" | grep -vE '^docs/(plans|code_reviews)/')
+sources='^(SPECIFICATION\.md|specification/|knowledge/|CHANGELOG\.md|examples/[^/]+/README\.md|data/corrections/|mkdocs\.yml|src/|docs/|records/(design|project)/)'
+changed=$(git diff --name-only "$since"...HEAD | grep -E "$sources")
 
 # 4. The rebase on origin/<branch>, where `--onto-main` did not rebase on origin/main.
 if [[ -z $onto && -z $lease ]] && git rev-parse -q --verify "origin/$branch" >/dev/null; then

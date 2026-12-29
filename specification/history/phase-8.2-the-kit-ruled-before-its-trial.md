@@ -19,7 +19,7 @@ understanding, which the author confirmed, had three Sonnet 5.5 agents research 
 built the two finalists as a second spike, each by its own Opus agent, measured both by one script, and
 recommended. The author ruled the kit on 4 December (RUL-P8.2-10). On 5 December, at `/np-plan amend 8`, the
 author chose Fable 5.2 at high effort and answered four more questions in two calls (RUL-P8.2-11 to
-RUL-P8.2-14). The evidence is [the kit's report](../../docs/design/spike/kit-report.md).
+RUL-P8.2-14). The evidence is [the kit's report](../../records/design/spike/kit-report.md).
 
 This amendment comes before the one RUL-P8.1-1 names: it plans no rebuild package, and that amendment still
 follows the author's verdict on the trial and Phase 7's close (RUL-P8.1-2).

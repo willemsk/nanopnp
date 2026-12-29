@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `eca933a` on the c
 questions in one call, each with its options and their consequences. The author took the first recommendation and
 answered the second in words. A second helper on Fable 5.2 at high effort, chosen by the author (RUL-p683-1),
 recorded the rulings, found the problem the second asks for and finished the plan. The plan's other decisions were
-decided by the plan: they are in [the plan](../../docs/plans/phase-7/wp7.13-the-mesh-error-estimate.md), not here.
+decided by the plan: they are in [the plan](../../records/plans/phase-7/wp7.13-the-mesh-error-estimate.md), not here.
 
 Not asked again, as already ruled: that Phase 7 adds the estimate, on request, the reported value staying the case
 mesh's, with four meshes or a safety factor, the ratio from the element counts and differences above Newton's

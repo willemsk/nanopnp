@@ -19,35 +19,13 @@ edit_uri: edit/main/docs/
 copyright: nanopnp is BSD-3-Clause licensed.
 
 docs_dir: docs
-# Plans and code-review reports are not user material (CLAUDE.md); the build
-# scripts are not pages.
+# The development records stand outside this folder, in records/. What is left out here: what the user
+# testing gives its testers, the build scripts and the theme's overrides, which are no pages, and the two
+# pages that generate.py serves as copies.
 exclude_docs: |
-  plans/
-  project/review-findings.md
-  project/review-items.md
-  project/review-archive.md
-  project/review/
-  project/decisions.md
-  project/decisions-closed.md
-  project/modularity.md
-  project/modularity-findings.md
   user-testing/
-  code_reviews/
-  superpowers/
   scripts/
   overrides/
-  design/concepts/
-  design/style/
-  design/choices/
-  design/mockups/
-  design/generators/
-  design/reviews/
-  design/spike/
-  design/trial/
-  design/frame/
-  design/library/
-  design/explainers/
-  design/audit/
   design/workbench.md
   sweeps/README.md
 

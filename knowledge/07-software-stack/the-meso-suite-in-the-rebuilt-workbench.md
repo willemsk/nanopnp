@@ -9,13 +9,13 @@ tags:
 - accessibility
 sources:
 - id: wp8.09-plan
-  resource: docs/plans/phase-8/wp8.09-meso.md
+  resource: records/plans/phase-8/wp8.09-meso.md
   title: WP8.09 plan, D1 to D14, and the Outcomes of items 6 to 10b
 - id: wp8.09-measures
-  resource: docs/design/audit/wp8.09.json
+  resource: records/design/audit/wp8.09.json
   title: The record of WP8.09's measures, K1 to K4, K11, C1 to C3, P1, P2, REV-266's points and the faults fixed
 - id: wp8.09-walk
-  resource: docs/design/audit/wp8.09-criteria.md
+  resource: records/design/audit/wp8.09-criteria.md
   title: K4's walk of Meso against WCAG 2.2 A and AA
 generated:
   by: claude-code/0.9.0-alpha.2
@@ -82,7 +82,7 @@ forms are plain data from `suites/meso/`, which calls the logic the first shell'
   `display: flex` outdoes the attribute, as the Molecular suite's filter box found. The column has its own `[hidden]`
   rule, and the note stands in the plot's frame.[^review] [verified]
 
-[^plan]: WP8.09's plan, `docs/plans/phase-8/wp8.09-meso.md`: D1 to D14 and the Outcomes of items 6, 8, 9 and 10b.
-[^measures]: `docs/design/audit/wp8.09.json`, the marks C1, C2, P1 and P2 and `faults_fixed`, the measures of item 10.
-[^review]: `docs/design/reviews/2026-12-12-meso.md`, the round's verdicts and the fault fixed at item 12.
-[^walk]: `docs/design/audit/wp8.09-criteria.md`, K4's walk and its faults fixed, `def65c20` the last.
+[^plan]: WP8.09's plan, `records/plans/phase-8/wp8.09-meso.md`: D1 to D14 and the Outcomes of items 6, 8, 9 and 10b.
+[^measures]: `records/design/audit/wp8.09.json`, the marks C1, C2, P1 and P2 and `faults_fixed`, the measures of item 10.
+[^review]: `records/design/reviews/2026-12-12-meso.md`, the round's verdicts and the fault fixed at item 12.
+[^walk]: `records/design/audit/wp8.09-criteria.md`, K4's walk and its faults fixed, `def65c20` the last.

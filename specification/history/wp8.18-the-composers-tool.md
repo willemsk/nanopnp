@@ -13,7 +13,7 @@ back one round of two questions, each with its options, their consequences and a
 to the author and returned the answers, with no free text. The Phase 8 plan's open decision 7 left both to this round.
 RUL-8.18-3 and RUL-8.18-4 followed the review of part 1 on the same day, asked in the report of that review.
 RUL-8.18-5, RUL-8.18-6 and the rest of RUL-8.18-4 are the answers of the design round, whose marks and questions
-[its review record](../../docs/design/reviews/2026-12-26-composer.md) quotes.
+[its review record](../../records/design/reviews/2026-12-26-composer.md) quotes.
 
 Not asked, as already ruled or settled by a clause: that the tool stands on *Equations* as chips (the Phase 8 plan's
 entry, from the audit of 13 December 2026; RUL-P8.4-1); that it keeps a design round (RUL-P8.3-5); that a composed model

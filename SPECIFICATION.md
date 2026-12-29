@@ -24,7 +24,7 @@ block, reading rules, and section maps.
 - **Read [`specification/history/`](specification/history/index.md) on demand.** It records the
   Phase 0 exit criteria and the author's dated rulings (§8.2.1 to §8.2.39) verbatim along with their
   rationales. Consult it when you need the reasoning behind a rule. The
-  [decisions register](docs/project/decisions.md) tracks where each ruling currently holds.
+  [decisions register](records/project/decisions.md) tracks where each ruling currently holds.
 - **Development process rules** that do not belong to a specific technical clause live in §8.4
   ([`specification/08-implementation-plan/04-development-process.md`](specification/08-implementation-plan/04-development-process.md)).
 - **Print any clause by identifier** with `uv run .claude/scripts/clause.py VER-62 §7.6 J8`. It
@@ -38,7 +38,7 @@ block, reading rules, and section maps.
 - **Keywords.** SHALL indicates a mandatory requirement, SHOULD a recommendation, and MAY an
   optional feature (RFC 2119). Every requirement has a unique identifier (§1.5). Withdrawn `VER-`
   rows remain in place, and their identifiers are never reused (§7.2).
-- **Precedence.** This specification takes precedence over `docs/plans/`, user documentation, and
+- **Precedence.** This specification takes precedence over `records/plans/`, user documentation, and
   code. For physics, §4 defines and governs the model equations, supported by
   [`knowledge/01-physics-epnpns/`](knowledge/01-physics-epnpns/index.md). Where sources disagree,
   the COMSOL model report governs (§1.6), and known source errata are documented in §4.6.
@@ -51,12 +51,12 @@ block, reading rules, and section maps.
 | Task | Read |
 |---|---|
 | Implement or modify a pipeline stage | §3.2 (relevant FR), §5.2, §5.3.2, the cited PHY or NUM clauses, and §5.4 and §5.5 for the stage protocol |
-| Change the case file | §5.3.1, §5.3.3, Appendix A, and [`docs/plans/current.md`](docs/plans/current.md) for the release in flight |
+| Change the case file | §5.3.1, §5.3.3, Appendix A, and [`records/plans/current.md`](records/plans/current.md) for the release in flight |
 | Modify physics or a correction | §4 and [`knowledge/01-physics-epnpns/`](knowledge/01-physics-epnpns/index.md), plus §6 if the change affects discretisation or tolerances |
 | Modify numerics, solver, or mesh | §6, §7.3, and the NGSolve traps in [`knowledge/06-numerics-fem/09-ngsolve-traps-found-by-implementing.md`](knowledge/06-numerics-fem/09-ngsolve-traps-found-by-implementing.md) |
 | Write or review a test | §7.1 (tiers and test scope), §8.4.3 (naming and placement), the relevant VER or VAL row via `clause.py`, and Appendix A |
 | Change the workbench | FR-31 to FR-39, QR-10, QR-16, [`docs/design/workbench.md`](docs/design/workbench.md), and §8.4.4 (`/np-gui`) |
-| Plan or ship a work package | §8.1, §8.4, and [`docs/plans/current.md`](docs/plans/current.md) |
+| Plan or ship a work package | §8.1, §8.4, and [`records/plans/current.md`](records/plans/current.md) |
 
 ### Changing the specification
 
@@ -132,6 +132,6 @@ cite a ruling together with its section (for example, `§8.2.13 N1`); bare `S1`�
 and `N1`–`N7` refer to the scenarios, personas, and exclusions in §2 and §3.5.
 
 Identifiers maintained outside the specification:
-- `REV-nn` (open review items): [`docs/project/review-findings.md`](docs/project/review-findings.md)
-- `MOD-nn` (modularity findings): [`docs/project/modularity-findings.md`](docs/project/modularity-findings.md)
+- `REV-nn` (open review items): [`records/project/review-findings.md`](records/project/review-findings.md)
+- `MOD-nn` (modularity findings): [`records/project/modularity-findings.md`](records/project/modularity-findings.md)
 - `WB-nn` (workbench design decisions): [`docs/design/workbench.md`](docs/design/workbench.md)

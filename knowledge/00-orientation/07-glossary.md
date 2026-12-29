@@ -26,7 +26,7 @@ generated:
 
 * **rung**. A single discrete sub-problem solved within the NUM-18 continuation ladder. The ladder numbers its rungs 1 to 9; these are not the pipeline stage numbers of the walk (section 5), which are a separate sequence. Each rung solves an intermediate model to convergence using damped Newton iterations. It transfers its converged state vector to initialise the next rung. The nine standard rungs proceed in a fixed sequence. Rung 1 solves linear Poisson-Boltzmann. Rung 2 solves nonlinear Poisson-Boltzmann. Rung 3 solves equilibrium Poisson-Nernst-Planck at zero bias and zero fluid velocity. Rung 4 ramps surface charge and pore charge from zero to target values. Rung 5 ramps applied voltage bias from zero to target potential in small steps. Rung 6 enables Stokes or Navier-Stokes hydrodynamic flow coupling. Rung 7 activates concentration-dependent and wall-distance-dependent property corrections for diffusivity, mobility, fluid viscosity, solvent permittivity, and solution density. Rung 8 enables steric flux. Rung 9 sweeps electrolyte salt concentration across the operating range. Re-solving an already converged rung costs at most one Newton step: when the entry residual is already below its target the solve returns before its first step (NUM-16, VER-44). **[verified][^spec]**
 
-* **REV**. Review register findings, one file each under docs/project/review/ (REV-302.md; a later one named after its unit, REV-6.17-1.md or REV-p641-1.md). They log items left open during work package implementation or review. Each item records its identifier, area, severity, status, and authoritative ruling. An item remains open until resolved by an author ruling or a resolving commit.
+* **REV**. Review register findings, one file each under records/project/review/ (REV-302.md; a later one named after its unit, REV-6.17-1.md or REV-p641-1.md). They log items left open during work package implementation or review. Each item records its identifier, area, severity, status, and authoritative ruling. An item remains open until resolved by an author ruling or a resolving commit.
 
 ## Section 2. Specification and identifier prefixes
 
@@ -50,7 +50,7 @@ generated:
 
 * **RSK-nn**. Risk register entries defined in SPECIFICATION section 9. They track project risks, severities, likelihoods, mitigations, and detection phases.
 
-* **MOD-nn**. Modularity review findings recorded in docs/project/modularity-findings.md and ruled in SPECIFICATION section 8.2.8. They record findings from the Phase 4 architectural modularity exploration regarding coupling, layering, and extension points.
+* **MOD-nn**. Modularity review findings recorded in records/project/modularity-findings.md and ruled in SPECIFICATION section 8.2.8. They record findings from the Phase 4 architectural modularity exploration regarding coupling, layering, and extension points.
 
 * **CR-nn**. Numbered comments of a code review of a pull request (for example CR-1 to CR-17 of PR #43). Those left open are carried as REV-nn items.
 
@@ -58,7 +58,7 @@ generated:
 
 * **UT-nn**. User-testing findings, logged in docs/user-testing/findings.md once the Phase 4 sessions run and ruled by the author (SPECIFICATION section 8.2.8, H2 and H9). They track issues identified during end-user evaluation protocols.
 
-* **WP-nn**. Work packages. They are scoped development increments that execute the phased project roadmap. Each package carries a dedicated plan in docs/plans/.
+* **WP-nn**. Work packages. They are scoped development increments that execute the phased project roadmap. Each package carries a dedicated plan in records/plans/.
 
 * **D1/D2**. Numbered decisions. They designate the rows of a work package plan's Decisions table and the rulings labelled D in a phase section of SPECIFICATION section 8.2 (for example D2 in section 8.2.4).
 

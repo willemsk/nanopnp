@@ -8,10 +8,10 @@ tags:
 - test-evidence
 sources:
 - id: wp5.16-plan
-  resource: docs/plans/phase-5/wp5.16-the-molecular-suite.md
+  resource: records/plans/phase-5/wp5.16-the-molecular-suite.md
   title: WP5.16 plan, D2 and its Outcome
 - id: wp6.06-plan
-  resource: docs/plans/phase-6/wp6.06-the-channel-axis-at-a-ragged-rim.md
+  resource: records/plans/phase-6/wp6.06-the-channel-axis-at-a-ragged-rim.md
   title: WP6.06 plan, the Grounding of D1 to D7 and item 1's Outcome
 generated:
   by: claude-code/0.6.0-alpha.15
@@ -80,6 +80,6 @@ one against the other.
   so the straightness warning fires (§8.2.39 AO4). A pore less regular than 2WCD may likewise be warned of for its
   straightness and refused by the `axis: z` budget (REV-239). **[verified][^wp606]**
 
-[^wp516]: `docs/plans/phase-5/wp5.16-the-molecular-suite.md`, the Outcome under D2 (measured at item 2 on `tests/data/structures/2wcd.pdb.gz` and on synthetic walls).
-[^wp601]: `docs/plans/phase-6/wp6.01-the-windows-leg.md`, item 1's Outcome and D9 (run 851's Windows leg; the perturbed walls measured at item 2).
-[^wp606]: `docs/plans/phase-6/wp6.06-the-channel-axis-at-a-ragged-rim.md`, the Grounding of D1, D3, D4 and D7 (measured at `7ebfd4f` on SciPy 1.18.0 and NumPy 2.5.2, Linux), item 1's Outcome, and item 4's for the ship's repairs (the same libraries).
+[^wp516]: `records/plans/phase-5/wp5.16-the-molecular-suite.md`, the Outcome under D2 (measured at item 2 on `tests/data/structures/2wcd.pdb.gz` and on synthetic walls).
+[^wp601]: `records/plans/phase-6/wp6.01-the-windows-leg.md`, item 1's Outcome and D9 (run 851's Windows leg; the perturbed walls measured at item 2).
+[^wp606]: `records/plans/phase-6/wp6.06-the-channel-axis-at-a-ragged-rim.md`, the Grounding of D1, D3, D4 and D7 (measured at `7ebfd4f` on SciPy 1.18.0 and NumPy 2.5.2, Linux), item 1's Outcome, and item 4's for the ship's repairs (the same libraries).

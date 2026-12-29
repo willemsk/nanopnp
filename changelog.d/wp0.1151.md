@@ -2,7 +2,7 @@ WP0.1151: the code base tidied before the next phases (IF-03, IF-05, FR-32, QR-1
 VER-49, VER-93, VER-109, VER-112, VER-115 and VER-133 amended; RUL-0.1151-1 to RUL-0.1151-15). Files of earlier versions are
 refused and no longer converted, the repository's own tools leave the installed package, and every long module of the library
 and of the workbench's front end is split. The author then had seven open points settled (RUL-0.1151-8 to RUL-0.1151-14) and
-two faults of the map fixed. No equation, stored result or computed number changes. The [plan](../docs/plans/standalone/wp0.1151-tidy-codebase.md) records the work.
+two faults of the map fixed. No equation, stored result or computed number changes. The [plan](../records/plans/standalone/wp0.1151-tidy-codebase.md) records the work.
 
 - **Added**
   - The refusal of a file from an earlier version names the identifier that the file declares, the present one and the lines to

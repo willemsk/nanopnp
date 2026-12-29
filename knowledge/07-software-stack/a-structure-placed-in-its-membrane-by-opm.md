@@ -8,7 +8,7 @@ tags:
 - structure
 sources:
 - id: wp8.19-plan
-  resource: docs/plans/phase-8/wp8.19-the-close.md
+  resource: records/plans/phase-8/wp8.19-the-close.md
   title: WP8.19 plan, the Grounding of D11, read on 26 December 2026
 - id: fetch
   resource: src/nanopnp/structure/fetch.py
@@ -41,7 +41,7 @@ bilayer by calculation ([Lomize et al. (2012)][lomize2012]). `nanopnp project fe
 - **Its terms.** The interface is under Apache 2.0. No terms for the files were found, so nanopnp ships none of them and
   names the papers to cite after each fetch.[^plan] [verified]
 
-[^plan]: WP8.19's plan, `docs/plans/phase-8/wp8.19-the-close.md`, *Grounding* under D11: two files, the site's script and
+[^plan]: WP8.19's plan, `records/plans/phase-8/wp8.19-the-close.md`, *Grounding* under D11: two files, the site's script and
     the interface's description, each read on 26 December 2026.
 
 <!-- bibliography-refs:start -->

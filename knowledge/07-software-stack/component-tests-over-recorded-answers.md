@@ -9,7 +9,7 @@ tags:
 - gui
 sources:
 - id: wp1015
-  resource: docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md
+  resource: records/plans/standalone/wp0.1015-browser-tests-to-component-tests.md
   title: WP0.1015 plan, the Grounding of D2, D3 and D5 and the Implementation details
 generated:
   by: claude-code
@@ -92,5 +92,5 @@ are not checked, nor is what the write then does: that is Tier 1's.
 What the change did to CI's browser legs is in *Where the per-push suite's time goes*
 ([The browser tests on CI's runners](where-the-per-push-suites-time-goes.md#the-browser-tests-on-cis-runners)).
 
-[^wp1015]: [WP0.1015's plan](../../docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md), the Grounding of
+[^wp1015]: [WP0.1015's plan](../../records/plans/standalone/wp0.1015-browser-tests-to-component-tests.md), the Grounding of
     D2, D3 and D5 and the Implementation details, measured on the 4-core cloud host with Chromium build 1243.

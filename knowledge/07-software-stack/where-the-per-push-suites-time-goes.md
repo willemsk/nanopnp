@@ -11,13 +11,13 @@ sources:
   resource: specification/history/pr822-the-gates-selections.md
   title: The gates' selections, the chore of pull request 822
 - id: wp830
-  resource: docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
+  resource: records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
   title: WP8.30 plan, D10 and the Outcomes of items 2, 7 and 14
 - id: wp1015
-  resource: docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md
+  resource: records/plans/standalone/wp0.1015-browser-tests-to-component-tests.md
   title: WP0.1015 plan, D3 and criterion 5
 - id: wp819
-  resource: docs/project/review/REV-p822-1.md
+  resource: records/project/review/REV-p822-1.md
   title: REV-p822-1, closed by WP8.19's item 42
 generated:
   by: claude-code
@@ -133,11 +133,11 @@ physical cores through psutil **[verified][^wp830]**.
 [^ci]: The `tests (tier1)` and `tests (tier2)` jobs of CI runs 48530301513 and 48658196229 on 10 December 2026,
     from the GitHub API's job start and end times.
 
-[^wp830]: [WP8.30's plan](../../docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md),
+[^wp830]: [WP8.30's plan](../../records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md),
     D10 and the Outcomes of items 2, 7 and 14: CI run 50072258545's three attempts, runs 50140001051,
     50147150031 and 50151799294, `tests (tier1)` from the step summary and pytest's `--durations=30`.
 
-[^wp1015]: Measured for [WP0.1015](../../docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md)'s
+[^wp1015]: Measured for [WP0.1015](../../records/plans/standalone/wp0.1015-browser-tests-to-component-tests.md)'s
     criterion 5: CI runs 51284603090, 51285569390, 51287368062 (its second attempt), 51288123349 and 51288799301, all
     passed, the tests' time from the line `### tests (gui-k)` of each job's log and the job's from the GitHub API.
 
@@ -146,4 +146,4 @@ physical cores through psutil **[verified][^wp830]**.
     web-test '--tags-filter=!ci'` there, one run.
 
 [^wp819]: Measured by WP8.19's item 42 in this container on 27 December 2026: pytest's `--durations=0` over
-    `tests/gui/states/test_gui_states_charged.py`, two runs each way ([REV-p822-1](../../docs/project/review/REV-p822-1.md)).
+    `tests/gui/states/test_gui_states_charged.py`, two runs each way ([REV-p822-1](../../records/project/review/REV-p822-1.md)).

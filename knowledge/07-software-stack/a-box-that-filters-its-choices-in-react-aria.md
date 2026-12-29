@@ -8,7 +8,7 @@ tags:
 - gui
 sources:
 - id: rev-8.19-7
-  resource: docs/project/review/REV-8.19-7.md
+  resource: records/project/review/REV-8.19-7.md
   title: A residue typed in Charge edit was once taken as another one
 - id: form
   resource: web/src/frame/FormControl.tsx
@@ -42,4 +42,4 @@ that the choice typed was not taken.
 the focus. With the focus given in the draw that brings the box, 6 of 12 lost it, and none of 38 after the fix.[^rev]
 [verified]
 
-[^rev]: `docs/project/review/REV-8.19-7.md`, *The cause* and *How it was seen*.
+[^rev]: `records/project/review/REV-8.19-7.md`, *The cause* and *How it was seen*.

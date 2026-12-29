@@ -8,7 +8,7 @@ tags:
 - test-evidence
 sources:
 - id: wp5.19-plan
-  resource: docs/plans/phase-5/wp5.19-the-study-suite.md
+  resource: records/plans/phase-5/wp5.19-the-study-suite.md
   title: WP5.19 plan, the Outcome under item 4
 generated:
   by: claude-code/0.6.0-alpha.18
@@ -46,5 +46,5 @@ the structure; each case is walked to `charge`. **[verified][^wp519]**
 - So the deposit's gate catches a gross frame error, such as an outline drawn in a frame several nanometres off; a frame
   error of a few nanometres toward *trans* passes. The Contour tool's saved edit is in stage 1's frame by construction.
 
-[^wp519]: `docs/plans/phase-5/wp5.19-the-study-suite.md`, the Outcome under item 4 (measured on 17 November 2026 at
+[^wp519]: `records/plans/phase-5/wp5.19-the-study-suite.md`, the Outcome under item 4 (measured on 17 November 2026 at
     `51f8a8f` with the shell off; each outline's provenance recomputed from its shifted vertices).

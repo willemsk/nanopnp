@@ -42,7 +42,7 @@ The author chose these on 27 December 2026, from a set of proposals, and the axi
 ## Axes
 
 These rules hold for every figure of the documentation (RUL-p1142-1). They began as the author's marks on the
-interactive pages ([review](reviews/2026-12-28-explainers.md)).
+interactive pages ([review](https://github.com/willemsk/nanopnp/blob/main/records/design/reviews/2026-12-28-explainers.md)).
 
 - **An axis has regular ticks, and ends on a tick at both ends.** The ticks stand at round values, evenly apart, as
   close as their labels leave room for, and an end's value stands there where it has room beside them. The code
@@ -148,7 +148,7 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
   `docs/scripts/explainer_pages.py`. Neither names a study.
 
 How a page is added stands in [Contributing](../project/contributing.md#adding-an-interactive-page). The design's
-review, with the outcome of each finding, is in `docs/design/explainers/`.
+review, with the outcome of each finding, is in `records/design/explainers/`.
 
 ## The README's animated figure
 

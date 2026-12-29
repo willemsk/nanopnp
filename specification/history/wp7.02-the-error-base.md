@@ -11,7 +11,7 @@ Rulings by the author on 1 December 2026, at `/np-plan wp 7.02` under `/np-carry
 high effort for the helper that finished it (RUL-p683-1). The draft, committed as `9c01277` on the code at
 `296a6e6`, put two questions in one call, each with its options, their consequences and a preview; both were
 answered by choosing an option. The plan's six other decisions were decided by the plan or settled by §8.2.50 AZ3:
-they are in [the plan](../../docs/plans/phase-7/wp7.02-the-error-base.md), not here.
+they are in [the plan](../../records/plans/phase-7/wp7.02-the-error-base.md), not here.
 
 Not asked again, as already ruled: that every library error gets one base carrying its case path and its file as
 fields, and the three readers of a refusal's sentence move onto them (§8.2.50 AZ3); that the refusals' words are

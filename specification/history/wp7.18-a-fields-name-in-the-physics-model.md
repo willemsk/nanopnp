@@ -11,7 +11,7 @@ high effort for the plan's draft (§8.2.56 BF9), committed as `b56f601` on the c
 questions in one round, each with its options, their consequences and a preview. The author answered each with the
 recommendation and chose Opus 5.5 at high effort for the helper that finished the plan (RUL-p683-1). The plan's
 other decisions were decided by the plan or settled by §5.3.1 and §8.2.7 G6: they are in
-[the plan](../../docs/plans/phase-7/wp7.18-a-fields-name-in-the-physics-model.md), not here.
+[the plan](../../records/plans/phase-7/wp7.18-a-fields-name-in-the-physics-model.md), not here.
 
 Not asked again, as already ruled: that a field's name is set in the physics model, before the solve, and carried
 by every run and formula of the model (RUL-7.05-4; RUL-P7.2-1); that a name changes no stage key (RUL-P7.2-1); that

@@ -37,4 +37,4 @@ Whole screens differing by only a few pixels are hard to judge, and cards that c
 
 Build a full set (one card per shot) only when the author explicitly requests one; setting `"full": true` in `picks.json` lifts the card limits. Mockups, concept boards, and choice panels are small enough to publish in full as one `feel` card each under `full`, using `["fine", "change"]` for mockups, `["prefer", "borrow", "reject"]` for concept boards, and `["A", "B", "either", "neither"]` for choice panels showing two variants side by side.
 
-See `docs/design/frame/round-1/cards/` for the worked example of WP8.04's first round rebuilt as cards, using the trial render in `docs/design/trial/renders/` as its `before` reference.
+See `records/design/frame/round-1/cards/` for the worked example of WP8.04's first round rebuilt as cards, using the trial render in `records/design/trial/renders/` as its `before` reference.

@@ -11,7 +11,7 @@ sources:
   resource: specification/06-numerics.md
   title: SPECIFICATION.md NUM-24, NOTEs on a section's band and on a section of the lumen
 - id: wp0.1127-plan
-  resource: docs/plans/standalone/wp0.1127-interactive-explainers.md
+  resource: records/plans/standalone/wp0.1127-interactive-explainers.md
   title: WP0.1127 plan, D3, Q4, Q16, its Grounding of D3 and Measured after the author's answers
 generated:
   by: claude-code

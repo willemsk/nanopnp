@@ -11,7 +11,7 @@ sources:
   resource: web/vendor/molstar/molstar.js
   title: The vendored Mol* 5.13.1 bundle, its PickHelper, PickBuffers and interaction events
 - id: rev
-  resource: docs/project/review/REV-p975-1.md
+  resource: records/project/review/REV-p975-1.md
   title: REV-p975-1, the lost click's measures
 generated:
   by: claude-code
@@ -51,4 +51,4 @@ keeps moving, each move may start the read again, so the click is answered once 
 
 [^bundle]: The vendored Mol* 5.13.1 bundle, its PickHelper, PickBuffers and interaction events
     (`web/vendor/molstar/molstar.js`).
-[^rev]: REV-p975-1, the lost click's measures (`docs/project/review/REV-p975-1.md`).
+[^rev]: REV-p975-1, the lost click's measures (`records/project/review/REV-p975-1.md`).

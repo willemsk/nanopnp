@@ -14,7 +14,7 @@ description: "Maps each CI trigger, a pull request, a push to main, or the night
 | A push to `main` | The per-push selection on ubuntu, Python 3.14; macOS and Windows run nightly (RUL-8.30-7). A dispatch without `full`, a phase close's check, runs it on ubuntu, macOS and Windows (§8.4.4; §8.2.50 AZ8) |
 | Nightly | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests) on ubuntu, macOS and Windows, Python 3.14; 3, and 1 on Python 3.12 and 3.13 on the three platforms, recorded and not gated; a failed run opens an issue and blocks nothing |
 | Before a tagged release | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests), Python 3.12 to 3.14, on the three platforms; 3 on ubuntu, Python 3.14, recorded and not gated; Tier 4 has no job until experimental fixtures exist (§7.5) |
-| Every pull request, from the base branch | `protected paths` (`.github/workflows/guard.yml`, on `pull_request_target`, checking out nothing): it fails where a pull request whose author is not the repository's owner changes `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md` or `specification/`, the paths `.github/CODEOWNERS` names, or a package's note, `changelog.d/wp*`, which earns an alpha tag at the merge (§8.2.67 BQ1, BQ2). Dependabot alone may change `.github/workflows/` and `.github/actions/`, from a branch of this repository (the NOTE on actions) |
+| Every pull request, from the base branch | `protected paths` (`.github/workflows/guard.yml`, on `pull_request_target`, checking out nothing): it fails where a pull request whose author is not the repository's owner changes `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `records/plans/`, `SPECIFICATION.md` or `specification/`, the paths `.github/CODEOWNERS` names, or a package's note, `changelog.d/wp*`, which earns an alpha tag at the merge (§8.2.67 BQ1, BQ2). Dependabot alone may change `.github/workflows/` and `.github/actions/`, from a branch of this repository (the NOTE on actions) |
 | Every push, prose-only pushes included | The strict documentation build of VER-45; `.claude/scripts/decisions.py --check` and `ruff`, which the gate also runs at every commit; the scan for secrets and the check of the actions' lockfile (their NOTEs below); and `.claude/scripts/links.py`, every relative link of the tracked Markdown. A prose-only push changes only Markdown, the history's holds files (`holds-now.yaml`, `*.holds.yaml`) and the workflow under `.claude/`, but `.claude/scripts/decisions.py`, which a test loads (`.github/scripts/prose-only.sh`; §8.2.56 BF11) |
 
 The per-push selection is Tier 1, the Tier 2 tests that neither walk the pipeline nor carry `slow`,
@@ -148,9 +148,9 @@ NOTE (the source archives; RUL-p1132-1, RUL-p1132-2): a release offers two archi
 each stays under 15,000,000 bytes. The source distribution holds what builds the wheel and the sources of
 what it redistributes (CON-09): `src/nanopnp/`, `data/`, `web/` less its tests, the design tokens and the
 top-level files that `pyproject.toml` names. GitHub's "Source code" download, which `git archive` also
-makes, holds the repository less the tests, the plans, the code reviews, the workflow under `.claude/` and
-the folders of `docs/design/`, as the `export-ignore` lines of `.gitattributes` say; so it keeps the
-documentation, the specification, the knowledge base and the examples. Its tests cannot be run from it, nor can
+makes, holds the repository less the tests, the development records in `records/` and the workflow under
+`.claude/`, as the `export-ignore` lines of `.gitattributes` say; so it keeps the documentation, the
+specification, the knowledge base and the examples. Its tests cannot be run from it, nor can
 examples 06 and 07, which read `tests/data/structures/2wcd.pdb.gz`; their pages say so.
 A ready pull request's Tier 1 leg makes both, builds the wheel from the source distribution, and fails
 where either archive is over the limit or a wheel built from the download has another version than the

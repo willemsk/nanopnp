@@ -124,11 +124,11 @@ why `tests/tier1/physics/test_stabilisation.py` measures it rather than assuming
 
 ---
 
-[^wp26]: The WP26 implementation session, 30 September 2026: `docs/plans/phase-3/wp26-physics-model-interface.md`.
+[^wp26]: The WP26 implementation session, 30 September 2026: `records/plans/phase-3/wp26-physics-model-interface.md`.
 [^wp711]: The WP7.11 build, 4 December 2026, NGSolve 6.2.2608: the seven solves of the table, each a bare
     `BilinearForm` and `LinearForm` on `tests/tier2/numerics/test_poisson_layers.py`'s `_capacitor()` mesh, Dirichlet at
     `cis` and `trans`, a direct solve, sampled where that file's VER-56 test samples:
-    `docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md`, *Outcome*.
+    `records/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md`, *Outcome*.
 
 <!-- bibliography-refs:start -->
 [bernardi1999]: ../../docs/reference/bibliography.md#bernardi1999

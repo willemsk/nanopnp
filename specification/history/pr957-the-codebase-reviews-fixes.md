@@ -6,13 +6,13 @@ description: "Records the author's rulings at the chore of pull request 957, whi
 
 #### 8.2 p957: The codebase review's fixes, agreed 21 December 2026
 
-A review of about half of `src/nanopnp` found 33 defects ([pr957](../../docs/code_reviews/pr957.md)). Asked whether to
+A review of about half of `src/nanopnp` found 33 defects ([pr957](../../records/code_reviews/pr957.md)). Asked whether to
 apply the patches, the author said: "Commit the report, including security issues. Then run any findings with
 significant implications past me first. We aim to fix all issues." The session put six choices in two `AskUserQuestion`
 calls of three questions each, its recommendation first in each. The author took five recommendations and chose against one.
 A third call settled the delivery: one draft pull request with a commit for each subject. The author chose a serial
 build there, then said during the build: "Use subagents for the implementation." Two lanes built it. On 22 December
-a fourth call put one refusal that the review of the fixes had added ([pr957-2](../../docs/code_reviews/pr957-2.md),
+a fourth call put one refusal that the review of the fixes had added ([pr957-2](../../records/code_reviews/pr957-2.md),
 finding 1).
 
 | # | Decision | Consequence | Clause changed, and when |

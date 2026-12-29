@@ -12,7 +12,7 @@ question, once, with three options. RUL-P6.19-3 had left the mesh of every push 
 600 s bound; the plan sorted it as the author's, since it trades time on every push against the size at which the
 benchmark gates, as §8.2.66 BP1's question did for the uncharged pore. The plan's seven other decisions were
 decided by the plan, the twin's tolerances among them, which RUL-P6.19-3 has the plan argue before the first run:
-they are in [the plan](../../docs/plans/phase-6/wp6.18-the-flow-in-3d.md), not here.
+they are in [the plan](../../records/plans/phase-6/wp6.18-the-flow-in-3d.md), not here.
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|

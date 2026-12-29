@@ -8,10 +8,10 @@ tags:
 - gui
 sources:
 - id: wp8.15-plan
-  resource: docs/plans/phase-8/wp8.15-the-performance-package.md
+  resource: records/plans/phase-8/wp8.15-the-performance-package.md
   title: WP8.15 plan, D1 to D5, its Grounding, and the "As built" notes of items 8 to 10
 - id: wp8.15-measures
-  resource: docs/design/audit/wp8.15.json
+  resource: records/design/audit/wp8.15.json
   title: The record of WP8.15's measures, before and after, and the count of contexts
 generated:
   by: claude-code/0.9.0-alpha.26
@@ -78,7 +78,7 @@ last. In software, over 20 clicks with the molecule drawn, the map's next draw w
 to 98 ms. On a Tesla T4 through ANGLE on OpenGL it takes 92.8 ms, and the molecule's next frame 925 ms on Colab's two
 cores. Through Vulkan the browser takes the molecule's context, for a cause not known (REV-8.19-6).[^card] [verified]
 
-[^plan]: WP8.15's plan, `docs/plans/phase-8/wp8.15-the-performance-package.md`: *Grounding* under D1, D3 and D5, the
+[^plan]: WP8.15's plan, `records/plans/phase-8/wp8.15-the-performance-package.md`: *Grounding* under D1, D3 and D5, the
     "As built" notes of items 8 to 10, and the Outcome under item 2's marks.
-[^measures]: `docs/design/audit/wp8.15.json`: `before` and `after`, `bytes`; and `contexts`.
-[^card]: `docs/project/review/REV-258.md`, *The redraw: a fault, fixed* and *Met on the card*.
+[^measures]: `records/design/audit/wp8.15.json`: `before` and `after`, `bytes`; and `contexts`.
+[^card]: `records/project/review/REV-258.md`, *The redraw: a fault, fixed* and *Met on the card*.

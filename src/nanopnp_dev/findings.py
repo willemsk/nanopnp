@@ -62,7 +62,7 @@ def front_matter(text: str) -> dict[str, object] | None:
 
 @dataclass(frozen=True)
 class ReviewItem:
-    """One item of the review register, a file of ``docs/project/review/``."""
+    """One item of the review register, a file of ``records/project/review/``."""
 
     path: Path
     id: str
@@ -89,7 +89,7 @@ CLOSED_AS: dict[str, str] = {
 }
 ITEM_STATUSES: tuple[str, ...] = (*OPEN_STATUSES, *CLOSED_AS)
 
-REVIEW_ITEMS = REPOSITORY / "docs" / "project" / "review"
+REVIEW_ITEMS = REPOSITORY / "records" / "project" / "review"
 
 
 def item_problem(path: Path) -> str | None:

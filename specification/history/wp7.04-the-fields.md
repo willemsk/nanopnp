@@ -11,7 +11,7 @@ The author chose Fable 5.2 at high effort for the plan's draft (§8.2.56 BF9) an
 (RUL-p683-1). The draft, committed as `d687d0b` on the code at `fc98102`, put one question with its three options,
 their consequences and a preview; it was answered by choosing an option. The plan's seven other decisions were
 decided by the plan or settled by §8.2.50 AZ2 and AZ5: they are in
-[the plan](../../docs/plans/phase-7/wp7.04-the-fields.md), not here.
+[the plan](../../records/plans/phase-7/wp7.04-the-fields.md), not here.
 
 Not asked again, as already ruled: that a map, a cut and a probe read the solved field by its cell's own basis,
 of `ln c` on the logarithmic branch, and that the values read between nodes change with it (§8.2.50 AZ2; REV-270);

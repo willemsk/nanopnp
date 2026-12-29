@@ -14,7 +14,7 @@ recommendation on the first, another option on the third, and on the second aske
 before ruling: a choice panel of the two was published as round 1 of the digest `molecular`, and the author marked it the
 same day (`docs/design/reviews/2026-12-10-molecular.md`). A second helper, on Opus 5.5 at high effort, recorded the
 first two and drew the panel; a third, on Opus 5.5 at high effort, recorded the third from the panel's mark. The plan's
-other decisions were decided by the plan: they are in [the plan](../../docs/plans/phase-8/wp8.08-molecular.md),
+other decisions were decided by the plan: they are in [the plan](../../records/plans/phase-8/wp8.08-molecular.md),
 not here.
 
 Not asked again, as already ruled: that a suite's tools are rows under its items in the tree (WB-75); that a

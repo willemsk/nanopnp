@@ -9,10 +9,10 @@ tags:
 - accessibility
 sources:
 - id: wp8.04-plan
-  resource: docs/plans/phase-8/wp8.04-the-frame.md
+  resource: records/plans/phase-8/wp8.04-the-frame.md
   title: WP8.04 plan, D3, D10 and D13, and the Outcomes of items 10 and 12
 - id: wp8.04-walk
-  resource: docs/design/audit/wp8.04-criteria.md
+  resource: records/design/audit/wp8.04-criteria.md
   title: K4's walk of the frame against WCAG 2.2 A and AA
 generated:
   by: claude-code/0.9.0-alpha.1
@@ -44,7 +44,7 @@ the frame carries a repair for each.
   first, Cancel focused, unless the setting `confirm` is off.[^rev5] [verified]
 
 `kit.cjs --phase frame` measures K1 to K3 and K11 over the frame's 24 states, and `np-reviewer` walks K4; the
-measures after the repairs are the plan's Outcome of item 12 and `docs/design/audit/wp8.04.json`.
+measures after the repairs are the plan's Outcome of item 12 and `records/design/audit/wp8.04.json`.
 
 ### The server in the background
 
@@ -85,7 +85,7 @@ admits `localhost:<port>`, the `Host` an `ssh -L` forward presents, so another c
 the user's own channel with no login of the workbench's own (RUL-8.04-4).
 [tested: test_detached_server_answers_the_host_a_forwarded_port_presents]
 
-[^rev2]: `docs/project/review/REV-8.04-2.md`, found by K4's walk, row 2.4.3, and fixed at WP8.04's item 12.
-[^rev3]: `docs/project/review/REV-8.04-3.md`, row 2.5.2.
-[^rev4]: `docs/project/review/REV-8.04-4.md`, row 1.4.10.
-[^rev5]: `docs/project/review/REV-8.04-5.md`, row 3.3.4.
+[^rev2]: `records/project/review/REV-8.04-2.md`, found by K4's walk, row 2.4.3, and fixed at WP8.04's item 12.
+[^rev3]: `records/project/review/REV-8.04-3.md`, row 2.5.2.
+[^rev4]: `records/project/review/REV-8.04-4.md`, row 1.4.10.
+[^rev5]: `records/project/review/REV-8.04-5.md`, row 3.3.4.

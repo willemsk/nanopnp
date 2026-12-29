@@ -11,7 +11,7 @@ A ruling by the author on 13 December 2026, at `/np-plan wp 8.11`, carried by `/
 drafted and grounded on the code at `4b3976d` by the plan's helper, which handed back one question; the main
 session put it to the author with its three options and their consequences. The author took the recommendation.
 The same helper, resumed (RUL-p808-2), recorded it and finished the plan. The plan's other decisions were decided
-by the plan: they are in [the plan](../../docs/plans/phase-8/wp8.11-the-results-file.md), not here.
+by the plan: they are in [the plan](../../records/plans/phase-8/wp8.11-the-results-file.md), not here.
 
 Not asked again, as already ruled: that a project's results are one file, `results.yaml`, beside the project file
 (WB-60); that a comparison is an entry of the tree's Data and the `comparisons/` folder goes (WB-54, WB-60); that

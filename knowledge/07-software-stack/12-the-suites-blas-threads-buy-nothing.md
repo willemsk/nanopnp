@@ -10,13 +10,13 @@ generated:
   at: '2026-10-14T00:00:00Z'
 sources:
 - id: wp33-plan
-  resource: docs/plans/phase-3/wp33-test-durations.md
+  resource: records/plans/phase-3/wp33-test-durations.md
   title: WP33 test durations plan (suite timing and BLAS thread measurements)
 - id: wp43-plan
-  resource: docs/plans/phase-4/wp43-development-loop.md
+  resource: records/plans/phase-4/wp43-development-loop.md
   title: WP43 development loop plan, D8 (3.14 timings and coverage sysmon)
 - id: wp44-plan
-  resource: docs/plans/phase-4/wp44-simplify-the-loop.md
+  resource: records/plans/phase-4/wp44-simplify-the-loop.md
   title: WP44 simplify the loop plan (test-impact selection removal)
 tested_with:
   pytest: 9.1.1
@@ -140,6 +140,6 @@ On Windows pytest-timeout ends the process of a test that meets its bound, so th
 - The stacks that pytest-timeout prints did not reach the CI log. The summary's line,
   `worker 'gw0' crashed while running '<test>'`, is what names the test.
 
-[^wp33-plan]: `docs/plans/phase-3/wp33-test-durations.md` (suite BLAS thread and extended-test timing measurements).
-[^wp43-plan]: `docs/plans/phase-4/wp43-development-loop.md`, D8 and item 10 (CPython 3.14.6 suite timings and the collection order under xdist).
-[^wp44-plan]: `docs/plans/phase-4/wp44-simplify-the-loop.md` and `SPECIFICATION.md` §8.2.11 L2 (test-impact selection measurements and removal).
+[^wp33-plan]: `records/plans/phase-3/wp33-test-durations.md` (suite BLAS thread and extended-test timing measurements).
+[^wp43-plan]: `records/plans/phase-4/wp43-development-loop.md`, D8 and item 10 (CPython 3.14.6 suite timings and the collection order under xdist).
+[^wp44-plan]: `records/plans/phase-4/wp44-simplify-the-loop.md` and `SPECIFICATION.md` §8.2.11 L2 (test-impact selection measurements and removal).

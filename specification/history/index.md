@@ -190,7 +190,7 @@ below by a phase's close, and the site lists it from its front matter until then
 ## Where each ruling holds now
 
 Where each ruling holds now is the *Holds now* column of the
-[decisions register](../../docs/project/decisions.md), read from `holds-now.yaml` beside this file
+[decisions register](../../records/project/decisions.md), read from `holds-now.yaml` beside this file
 and from each record's own holds file:
 a current clause (named), a rule of §8.4 (`§8.4.k`), `superseded by` a later one, `open` until a
 named package or session rules, or `spent`: a one-time act the record keeps.

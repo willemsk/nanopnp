@@ -20,7 +20,7 @@ sources:
   resource: git:0ff2d619:docs/plans/wp20-contour-extraction.md
   title: WP20 contour and probe plan, Design §1 pqr2grid audit
 - id: wp22-plan
-  resource: docs/plans/phase-2/wp22-val05-reference-geometry.md
+  resource: records/plans/phase-2/wp22-val05-reference-geometry.md
   title: WP22 VAL-05 reference geometry plan, Outcomes
 generated:
   by: claude-code/0.5.0-alpha.13
@@ -301,7 +301,7 @@ MD frame (G9). It uses the same planes and metric as §1.4.
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. T = `chapters/transport/transport.tex`, TA = `chapters/transport_appendix/transport_appendix.tex`, E = `chapters/electrostatics/electrostatics.tex`; `Lnnn` is the line in that commit.
 [^wp18-plan]: `git show 0ff2d619:docs/plans/wp18-structure-ingestion.md`, Design §4 and Outcomes (25 September 2026).
 [^wp20-plan]: `git show 0ff2d619:docs/plans/wp20-contour-extraction.md`, Design §1 (`pqr2grid` `create_polygon_contour`, commit `a8e2898`).
-[^wp22-plan]: `docs/plans/phase-2/wp22-val05-reference-geometry.md`, Outcomes, '`Z_MD` is 5.655 nm, not 5.63' (30 September 2026), and the Outcomes before it for the 5.63 nm figures.
+[^wp22-plan]: `records/plans/phase-2/wp22-val05-reference-geometry.md`, Outcomes, '`Z_MD` is 5.655 nm, not 5.63' (30 September 2026), and the Outcomes before it for the 5.63 nm figures.
 
 <!-- bibliography-refs:start -->
 [best2012]: ../../docs/reference/bibliography.md#best2012

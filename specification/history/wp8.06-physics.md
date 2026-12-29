@@ -12,7 +12,7 @@ splits in two. The plan's decisions were drafted and grounded on the code at `d0
 helper, which handed back three questions; the main session put them to the author in one call, each with its
 options, their consequences and a preview, and the author took the three recommendations. A second helper, on
 Opus 5.5 at high effort, recorded them. The plan's other decisions were decided by the plan: they are in
-[the plan](../../docs/plans/phase-8/wp8.06-physics.md), not here.
+[the plan](../../records/plans/phase-8/wp8.06-physics.md), not here.
 
 Not asked again, as already ruled: that the properties pane shows the form of the item selected in the tree, and
 that the selection and the views are linked both ways (WB-67); that a field of several boxes is one box with

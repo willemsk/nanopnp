@@ -13,7 +13,7 @@ against the recommendation and the third with a question of their own. A second 
 chosen by the author (RUL-p683-1), moved the draft to the two answers, committed as `039b63a`, and put the third
 again with the alternatives the author asked for; the author took the recommendation. A third helper on Opus 5.5
 at high effort recorded the rulings and finished the plan. The plan's other decisions were decided by the plan:
-they are in [the plan](../../docs/plans/phase-7/wp7.10-unequal-reservoirs.md), not here.
+they are in [the plan](../../records/plans/phase-7/wp7.10-unequal-reservoirs.md), not here.
 
 Not asked again, as already ruled: that unequal reservoirs are built in Phase 7 as a switch away from the validated
 default, off, with the reversal potential as a quantity and an analytic benchmark in Tier 2, and that the author

@@ -2,7 +2,7 @@
 
 `SKILL.md` beside this file directs an item here before building whenever the item changes a screen or writes a user-facing string.
 
-If an item changes a screen (`src/nanopnp/gui/`, the front end, or `docs/design/`), read the `impeccable:impeccable` craft floor before building where the host has that plugin (`/np-gui`), and run `/np-gui render <target>` to inspect each changed screen before committing. A page error or a failed check stops the item.
+If an item changes a screen (`src/nanopnp/gui/`, the front end, `docs/design/`, or `records/design/`), read the `impeccable:impeccable` craft floor before building where the host has that plugin (`/np-gui`), and run `/np-gui render <target>` to inspect each changed screen before committing. A page error or a failed check stops the item.
 
 **A screen or a message.** Before committing an item that writes a user-facing string or changes a screen, verify it against the standing rules in `docs/design/workbench.md`:
 

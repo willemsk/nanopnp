@@ -6,7 +6,7 @@ argument-hint: "[wp n]"
 
 # Implement: `$ARGUMENTS`
 
-`/np-implement [wp <n>]` runs between `/np-plan wp <n>` and `/np-ship`. It executes the plan under `docs/plans/`, records what execution taught, and opens the PR.
+`/np-implement [wp <n>]` runs between `/np-plan wp <n>` and `/np-ship`. It executes the plan under `records/plans/`, records what execution taught, and opens the PR.
 
 If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01`), print `Usage: /np-implement [wp n]` and stop. Otherwise, read the core at `${CLAUDE_SKILL_DIR}/../../workflow/core.md`.
 
@@ -38,7 +38,7 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 
 **Tests** are written with their item, from the plan's *Verification* rows, within the test scope and named as `.claude/rules/tests.md` says (§8.2.13 N1). Write first the analytic test that localises an error to one term. If a tolerance can pass for the wrong reason, or two routes can share a mistake, assert against a third route.
 
-**A screen or a message.** Before an item that changes a screen (`src/nanopnp/gui/`, the front end, or `docs/design/`) or writes a string a user reads, read `screens.md` beside this file.
+**A screen or a message.** Before an item that changes a screen (`src/nanopnp/gui/`, the front end, `docs/design/`, or `records/design/`) or writes a string a user reads, read `screens.md` beside this file.
 
 **Records.** An open item, a durable finding, or an Outcome annotation goes where the *Records* table in the core says, in the commit of the item that made it.
 
@@ -58,7 +58,7 @@ For a stack, this section runs on the top part (`.claude/workflow/stack.md`). Fi
 
 - **The WP plan:** Set its line to `**Status: delivered, <date>.**`, and beneath it write a delivered summary of about 150 words: scope, identifiers, live inherited constraints, and links to evidence.
 - **The phase plan:** Replace the `### WP<n>` section with a single line holding *Delivered <date>.*, the link to the WP plan, and `Live:` with the constraints for later packages (§8.4.4), and move `WP<n>` to the delivered list in the roll-up of its **Status** line.
-- **The stream's position page:** Update `docs/plans/phase-<p>/current.md` in place, within the word target of the *Handoff Rules* in `docs/plans/current.md`.
+- **The stream's position page:** Update `records/plans/phase-<p>/current.md` in place, within the word target of the *Handoff Rules* in `records/plans/current.md`.
 - **A standalone package** has neither a phase plan nor a position page, so its own plan's status and summary are enough (*Standalone packages* in the core).
 - **The notes:** Put the changelog entry in `changelog.d/wp<n>.md` and each knowledge-log line in `knowledge/log.d/<date>-wp<n>.md`, and change neither `CHANGELOG.md` nor `knowledge/log.md` (`changelog.d/README.md`, `knowledge/log.d/README.md`).
 

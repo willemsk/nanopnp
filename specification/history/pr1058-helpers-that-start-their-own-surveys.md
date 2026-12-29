@@ -26,7 +26,7 @@ session found that the host's value still held there, while the project's settin
 recommended the four changes of RUL-p1058-1 and RUL-p1058-3, with the builder to follow if a comparison favoured it. The
 author answered: "Let's extend it to np-builder as well already."
 
-The review ([pr1058](../../docs/code_reviews/pr1058.md), finding 1) left one choice open, whether to enforce which
+The review ([pr1058](../../records/code_reviews/pr1058.md), finding 1) left one choice open, whether to enforce which
 agents a helper may start. Asked, with a block to the surveyor alone recommended, the author asked in turn: "What if the
 planner wants to run a research query or something other than a code survey?" The author also asked for the cost of the
 one-hour cache against the five-minute one, in per cent and for a plan run on Fable throughout. The session replayed

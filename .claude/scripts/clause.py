@@ -7,7 +7,7 @@ section that runs on past the end of its file, such as §5.3 or §8.2, continues
 it. The current files are searched before the history, each in path order with ``index.md`` first.
 Matching is on whole identifiers, so ``VER-6`` never matches ``VER-62``. An identifier with no
 definition is named on standard error and the exit status is non-zero. A review item
-(``REV-12``, ``REV-6.17-1``, ``REV-p641-1``) is defined by its file of ``docs/project/review/``,
+(``REV-12``, ``REV-6.17-1``, ``REV-p641-1``) is defined by its file of ``records/project/review/``,
 which is read after the bundle.
 
 A ruling row whose text opens with *Superseded* is labelled ``ruling [superseded]``. A ruling row
@@ -45,7 +45,7 @@ SUPERSEDED_ROW = re.compile(rf"^\|\s*{RULING_ID}(?=[\s|])[^|]*\|\s*\*?Superseded
 PARAGRAPH_DEFINITION = re.compile(r"\*\*[A-Z]+-\d+\.\*\*")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 HOLDS_NOW = BUNDLE / "history" / "holds-now.yaml"
-REVIEW = BUNDLE.parent / "docs" / "project" / "review"
+REVIEW = BUNDLE.parent / "records" / "project" / "review"
 ITEM_NAME = re.compile(rf"^{ITEM_ID}$")
 
 

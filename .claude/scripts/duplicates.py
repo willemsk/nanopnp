@@ -2,14 +2,14 @@
 
 The registers are the requirement identifiers that the current specification defines, as a table
 row ``| **VER-62** |`` or a ``**PHY-11.**`` paragraph; the ruling letters and the §8.2 numbers of
-``specification/history/``, with the rulings and headings of a unit's record (``RUL-7.03-1``,
-``8.2 7.03``); the review items, one file each under ``docs/project/review/``, whose
-numbers are compared without their leading zeros; the serial code-review reports; and the
-work-package plans of ``docs/plans/``, without a helper's ``*-handoff.md``. A review item or report
-named after its unit (``REV-6.17-1``, ``REV-p641-1``, ``wp6.17.md``, ``pr641.md``; §8.2.67 BQ9) has
-one writer, so only the leading zeros can make two of one name. Two streams that each add a
-requirement can merge one number twice without a textual conflict, so CI and ``land.sh
---onto-main`` run this. The exit status is non-zero when any number is shared.
+``specification/history/``, with the rulings and headings of a unit's record (``RUL-7.03-1``, ``8.2
+7.03``); the review items, one file each under ``records/project/review/``, whose numbers are
+compared without their leading zeros; the serial code-review reports; and the work-package plans of
+``records/plans/``, without a helper's ``*-handoff.md``. A review item or report named after its
+unit (``REV-6.17-1``, ``REV-p641-1``, ``wp6.17.md``, ``pr641.md``; §8.2.67 BQ9) has one writer, so
+only the leading zeros can make two of one name. Two streams that each add a requirement can merge
+one number twice without a textual conflict, so CI and ``land.sh --onto-main`` run this. The exit
+status is non-zero when any number is shared.
 
 ``--renumber <ref>`` repairs the requirement identifiers of a branch rebased on ``<ref>``
 (``origin/main``; the concurrent-development plan, D17): each identifier that the current tree
@@ -89,12 +89,12 @@ def main() -> int:
         "requirement identifier": _scan(current, DEFINITION_ROW),
         "ruling letter": _scan(history, RULING_ROW),
         "history record": _scan(history, RECORD_HEADING),
-        "review finding": _items(ROOT / "docs/project/review"),
-        "code-review report": _names(sorted((ROOT / "docs/code_reviews").glob("*.md")), REPORT),
+        "review finding": _items(ROOT / "records/project/review"),
+        "code-review report": _names(sorted((ROOT / "records/code_reviews").glob("*.md")), REPORT),
         "work package": _names(
             sorted(
                 p
-                for p in (ROOT / "docs/plans").rglob("wp*.md")
+                for p in (ROOT / "records/plans").rglob("wp*.md")
                 if not p.name.endswith("-handoff.md")
             ),
             PLAN,

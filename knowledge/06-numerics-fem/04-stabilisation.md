@@ -299,7 +299,7 @@ other.
     withholding the source brought `supg` at 0.2 nm from 30 s to 5.0 s. `Compile()` alone recovered
     20 % (37 s to 29.6 s). `TaskManager()` made one solve 3.9× faster on four idle cores (158 s to
     41 s) and was rejected: the push gate runs four workers on four cores, so no core is idle.
-[^wp12-plan]: `docs/plans/phase-1/wp12-reference-stabilised-mode.md`, the Outcome's table of the three
+[^wp12-plan]: `records/plans/phase-1/wp12-reference-stabilised-mode.md`, the Outcome's table of the three
     modes on VER-18's problem.
 
 <!-- bibliography-refs:start -->

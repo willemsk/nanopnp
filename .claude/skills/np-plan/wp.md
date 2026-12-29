@@ -1,6 +1,6 @@
 # Plan a work package
 
-`/np-plan wp <n>` turns a package of the phase plan into an execution plan that `/np-implement` can carry out without re-deciding anything that matters. Deliver it as a commit under `docs/plans/`, not as a chat message. Under `/np-carry`, the first helper stops once the decisions have been put to the author, and the second begins at *What to write*.
+`/np-plan wp <n>` turns a package of the phase plan into an execution plan that `/np-implement` can carry out without re-deciding anything that matters. Deliver it as a commit under `records/plans/`, not as a chat message. Under `/np-carry`, the first helper stops once the decisions have been put to the author, and the second begins at *What to write*.
 
 ## Before writing anything
 
@@ -41,7 +41,7 @@ Put each of the author's decisions as `.claude/workflow/author.md` says, and rec
 
 ## What to write
 
-Write `docs/plans/phase-<p>/wp<n>-<slug>.md` with these sections:
+Write `records/plans/phase-<p>/wp<n>-<slug>.md` with these sections:
 
 | Section | Content |
 |---|---|
@@ -84,7 +84,7 @@ A decision that says *never*, *always*, or *every* has a verification row listin
 ## Finishing
 
 1. Amend `SPECIFICATION.md` in the same commit for whatever the plan decides now, note each amendment in the plan, and define any new requirement identifier here, with its row in its tier's table and in the traceability matrix, so that merging the plan claims its number. Record the author's rulings in `specification/history/wp<n>-<slug>.md`; later ones, at the build or the ship, become new rows.
-2. In `docs/plans/phase-<p>/current.md`, link the plan and its live dependencies, other streams' included, within the word target of *Handoff Rules* in `docs/plans/current.md`. A standalone package names its next step in its plan's **Status** line instead.
+2. In `records/plans/phase-<p>/current.md`, link the plan and its live dependencies, other streams' included, within the word target of *Handoff Rules* in `records/plans/current.md`. A standalone package names its next step in its plan's **Status** line instead.
 3. Run *The self-check* below and fix what it flags (§8.2.56 BF3).
 4. Commit as `docs: WP<n> implementation plan`, with the identifiers in the body, and gate and push.
 5. Open the plan's PR as a draft, or bring a standalone package's already open one up to date (*The PR contract* in `.claude/workflow/pr.md`) with the plan's In brief. Say under *What this delivers* that the plan is ready and that merging approves it, tick the gate and the self-check under *Verification*, and add this unticked box, which the review ticks (`review.md`):

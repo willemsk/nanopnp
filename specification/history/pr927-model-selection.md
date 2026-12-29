@@ -11,7 +11,7 @@ which built on Opus 5.5 and which on Sonnet 5.5, from the record of past session
 and recommendations. They added: "Sometimes I pick Opus to conserve quota, improve speed, and because I think (gut
 feeling think) the problem is not too large." The session joined each package's planning model, its plan review's and
 package review's findings and its measured cost, and wrote the evidence and eight proposals into
-[`docs/plans/sessions/model-selection.md`](../../docs/plans/sessions/model-selection.md). The plan review decided what
+[`docs/plans/sessions/model-selection.md`](../../records/plans/sessions/model-selection.md). The plan review decided what
 shipped: Opus drafts drew more plan-review findings than Fable drafts (12.6 against 9.8 a package), but the packages
 after it were alike in findings and cost, and every plan defect that escaped review was in a Fable plan. Of a session's
 main model the author said that they run `/np-carry`'s main session on Opus at high because the `/code-review` skill

@@ -7,7 +7,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "docs/design/concepts/tree/board.css"
+          "records/design/concepts/tree/board.css"
         ],
         "createdAt": "2026-11-21T07:16:15.844Z",
         "reason": "tokens.css (--sel): a selected row or tab always carries a marker, the --accent edge, so selection does not rest on colour alone (WB-24); the shell's own selection"
@@ -16,7 +16,7 @@
         "rule": "flat-type-hierarchy",
         "value": "*",
         "files": [
-          "docs/design/concepts/tree/p1-plot-types.html"
+          "records/design/concepts/tree/p1-plot-types.html"
         ],
         "createdAt": "2026-11-21T10:02:01.711Z",
         "reason": "WB-18 and WB-31: the workbench's dense tool chrome, headings near body size by the ruled density; a closed design round's boards, published as shots"
@@ -25,7 +25,7 @@
         "rule": "flat-type-hierarchy",
         "value": "*",
         "files": [
-          "docs/design/concepts/tree/l1-plotly.html"
+          "records/design/concepts/tree/l1-plotly.html"
         ],
         "createdAt": "2026-11-21T10:02:01.719Z",
         "reason": "WB-18 and WB-31: the workbench's dense tool chrome, headings near body size by the ruled density; a closed design round's boards, published as shots"
@@ -34,7 +34,7 @@
         "rule": "flat-type-hierarchy",
         "value": "*",
         "files": [
-          "docs/design/concepts/tree/l2-echarts.html"
+          "records/design/concepts/tree/l2-echarts.html"
         ],
         "createdAt": "2026-11-21T10:02:01.725Z",
         "reason": "WB-18 and WB-31: the workbench's dense tool chrome, headings near body size by the ruled density; a closed design round's boards, published as shots"
@@ -52,7 +52,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/board.css"
+          "records/design/concepts/library/board.css"
         ],
         "createdAt": "2026-12-21T16:23:37.120Z",
         "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
@@ -61,7 +61,7 @@
         "rule": "repeating-stripes-gradient",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/board.css"
+          "records/design/concepts/library/board.css"
         ],
         "createdAt": "2026-12-21T16:23:37.128Z",
         "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
@@ -70,7 +70,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/a-study-tree.html"
+          "records/design/concepts/library/a-study-tree.html"
         ],
         "createdAt": "2026-12-21T16:23:37.135Z",
         "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
@@ -79,7 +79,7 @@
         "rule": "repeating-stripes-gradient",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/a-study-tree.html"
+          "records/design/concepts/library/a-study-tree.html"
         ],
         "createdAt": "2026-12-21T16:23:37.145Z",
         "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
@@ -88,7 +88,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/b-project-map.html"
+          "records/design/concepts/library/b-project-map.html"
         ],
         "createdAt": "2026-12-21T16:23:37.153Z",
         "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
@@ -97,7 +97,7 @@
         "rule": "repeating-stripes-gradient",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/b-project-map.html"
+          "records/design/concepts/library/b-project-map.html"
         ],
         "createdAt": "2026-12-21T16:23:37.162Z",
         "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
@@ -106,7 +106,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/c-trimmed-tree.html"
+          "records/design/concepts/library/c-trimmed-tree.html"
         ],
         "createdAt": "2026-12-21T16:23:37.171Z",
         "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
@@ -115,7 +115,7 @@
         "rule": "repeating-stripes-gradient",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/c-trimmed-tree.html"
+          "records/design/concepts/library/c-trimmed-tree.html"
         ],
         "createdAt": "2026-12-21T16:23:37.181Z",
         "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
@@ -124,7 +124,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/d-library-suite.html"
+          "records/design/concepts/library/d-library-suite.html"
         ],
         "createdAt": "2026-12-21T16:23:37.190Z",
         "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
@@ -133,7 +133,7 @@
         "rule": "repeating-stripes-gradient",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/d-library-suite.html"
+          "records/design/concepts/library/d-library-suite.html"
         ],
         "createdAt": "2026-12-21T16:23:37.199Z",
         "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
@@ -142,7 +142,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/e-library-picker.html"
+          "records/design/concepts/library/e-library-picker.html"
         ],
         "createdAt": "2026-12-21T16:23:37.209Z",
         "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
@@ -151,7 +151,7 @@
         "rule": "repeating-stripes-gradient",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/e-library-picker.html"
+          "records/design/concepts/library/e-library-picker.html"
         ],
         "createdAt": "2026-12-21T16:23:37.220Z",
         "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
@@ -160,7 +160,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/index.html"
+          "records/design/concepts/library/index.html"
         ],
         "createdAt": "2026-12-21T16:23:37.230Z",
         "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
@@ -169,7 +169,7 @@
         "rule": "repeating-stripes-gradient",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/index.html"
+          "records/design/concepts/library/index.html"
         ],
         "createdAt": "2026-12-21T16:23:37.240Z",
         "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
@@ -178,7 +178,7 @@
         "rule": "flat-type-hierarchy",
         "value": "*",
         "files": [
-          "docs/design/concepts/library/e-library-picker.html"
+          "records/design/concepts/library/e-library-picker.html"
         ],
         "createdAt": "2026-12-21T17:53:45.798Z",
         "reason": "The board draws the built frame's dense type scale from docs/design/tokens.css (WB-21, WB-22); the tree round's boards carry the same ignore"

@@ -8,13 +8,13 @@ tags:
 - fem
 sources:
 - id: wp7.04-plan
-  resource: docs/plans/phase-7/wp7.04-the-fields.md
+  resource: records/plans/phase-7/wp7.04-the-fields.md
   title: WP7.04 plan, D2, D4, D7
 - id: spec-3.1
   resource: specification/03-requirements.md
   title: SPECIFICATION.md §3.1, NOTE on a field read between its nodes
 - id: rev-270
-  resource: docs/project/review/REV-270.md
+  resource: records/project/review/REV-270.md
   title: REV-270, a map reads its field linearly on each cell split in four
 generated:
   by: claude-code/0.8.0-alpha.3

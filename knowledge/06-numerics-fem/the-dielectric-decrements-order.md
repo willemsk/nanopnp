@@ -9,7 +9,7 @@ tags:
 - mms
 sources:
 - id: wp7.12-plan
-  resource: docs/plans/phase-7/wp7.12-the-verification-ledger.md
+  resource: records/plans/phase-7/wp7.12-the-verification-ledger.md
   title: WP7.12 plan, D5 and its Grounding
 - id: rul-7.12-2
   resource: specification/history/wp7.12-the-verification-ledger.md
@@ -73,6 +73,6 @@ at 2.3 × 10⁻⁵ against 2.9 × 10⁻⁶, and one without the decrement left t
 **Where it stops.** At amplitude 0.6 a cold solve on a fourth mesh, 0.035 nm, fails the positivity gate, and at
 amplitude 1.2 the one at 0.2 nm does; VER-98 stays on three meshes at 0.6.[^plan]
 
-[^plan]: WP7.12 plan, D5's Grounding (`docs/plans/phase-7/wp7.12-the-verification-ledger.md`).
+[^plan]: WP7.12 plan, D5's Grounding (`records/plans/phase-7/wp7.12-the-verification-ledger.md`).
 [^phy23]: `SPECIFICATION.md` PHY-23, NOTE on the decrement's order; RUL-7.12-2 (`specification/history/wp7.12-the-verification-ledger.md`).
 [^ledger]: `tests/data/ledger.json`, VER-98's measurements, recorded on `ace4901`, linux-x86_64.

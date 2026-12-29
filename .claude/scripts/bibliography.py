@@ -35,13 +35,13 @@ BIB_REL = "bibliography/references.bib"
 MD_REL = "docs/reference/bibliography.md"
 REPO_BLOB = "https://github.com/willemsk/nanopnp/blob/main"
 # Generated pages, plus the immutable dated records that decision 2 (Corpus scope) of
-# docs/plans/sessions/scientific-rigour-and-bibliography.md keeps out of the bibliography.
+# records/plans/sessions/scientific-rigour-and-bibliography.md keeps out of the bibliography.
 EXCLUDED_PREFIXES = (
     "docs/_generated/",
     "specification/history/",
-    "docs/plans/",
-    "docs/code_reviews/",
-    "docs/project/review/",
+    "records/plans/",
+    "records/code_reviews/",
+    "records/project/review/",
 )
 EXCLUDED_FILES = frozenset({MD_REL})
 FALLBACK_SKIP_DIRS = frozenset({".git", ".venv", "node_modules", "site", "__pycache__"})

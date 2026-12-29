@@ -17,29 +17,29 @@ verified:
   at: '2026-10-14T00:00:00Z'
 sources:
 - id: wp14-plan
-  resource: docs/plans/phase-1/wp14-gui-shell-packaging-probe.md
+  resource: records/plans/phase-1/wp14-gui-shell-packaging-probe.md
   title: WP14 GUI shell and packaging probe plan (PySide6 GL library and Playwright
     shim observations)
 - id: wp15-plan
-  resource: docs/plans/phase-1/wp15-live-convergence-and-viewer.md
+  resource: records/plans/phase-1/wp15-live-convergence-and-viewer.md
   title: WP15 GUI 3D view and packaging plan (`ngsolve_webgui_js` 0.2.39 and PyInstaller
     OCCT/OpenBLAS)
 - id: wp24-plan
-  resource: docs/plans/phase-2/wp24-gui-geometry-pipeline.md
+  resource: records/plans/phase-2/wp24-gui-geometry-pipeline.md
   title: WP24 GUI geometry pipeline plan, D16–D17 (geometry payload bundle and view-model
     costs)
 - id: wp31-plan
   resource: git:0ff2d619:docs/plans/wp31-gui-charge-pipeline.md
   title: WP31 charge viewer plan, D8 (fixed colour range and viewer settings)
 - id: wp501-plan
-  resource: docs/plans/phase-5/wp5.01-workbench-design-study.md
+  resource: records/plans/phase-5/wp5.01-workbench-design-study.md
   title: WP5.01 workbench design study plan (offscreen Qt and headless Playwright
     render checks)
 - id: wp522-round
-  resource: docs/design/reviews/2026-11-21-tree.md
+  resource: records/design/reviews/2026-11-21-tree.md
   title: WP5.22 tree of results design round (Plotly and ECharts drawn on 2WCD's fields)
 - id: wp801-report
-  resource: docs/design/trial/report.md
+  resource: records/design/trial/report.md
   title: WP8.01 the kit's trial report (the seventeen marks, the versions measured)
 tested_with:
   nicegui: 3.18.0
@@ -359,7 +359,7 @@ The import costs of the case schema and the view-models are in `09-the-clis-impo
 ### A NiceGUI screen is ready when Mol* has built and drawn once, and a click before then is lost **[verified][^wp502-report]** {#a-nicegui-screen-is-ready-when-mol-has-built-and-drawn-once-and-a-click-before-then-is-lost}
 
 The first shell's pages were NiceGUI over the server's FastAPI app until WP8.13. The spike behind
-that choice (`docs/design/spike/report.md`, measured on 4 cores with software WebGL) taught four things
+that choice (`records/design/spike/report.md`, measured on 4 cores with software WebGL) taught four things
 that its screens kept:
 
 - `ui.run_javascript` waits one second by default. A call that starts Mol* passes `timeout=60`, or the
@@ -582,18 +582,18 @@ What each library does that no option of its own changes:
 
 [^wp701-nicegui]: NiceGUI 4.1.0's `nicegui/run.py`, the docstrings of `io_bound` and `cpu_bound` ("*updated in version 4.0.0*"), read 1 December 2026; `src/nanopnp/gui/web/tools.py` (WP7.01 item 3).
 [^windows-stall]: `ci.yml`'s runs 50602469744, 50769251925 and 51020909043 (20 to 22 December 2026), their Windows jobs' progress lines set against the order in which xdist hands out the files; run 51079563375 (22 December 2026, `windows-latest`, Python 3.14.11), its Windows job's failures; CPython's `shutil.py` of 3.14; Marimo as locked; `tests/tier1/gui/test_gui_console.py`; uvicorn's `supervisors/basereload.py` as locked; Microsoft's [GenerateConsoleCtrlEvent](https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent), read 22 December 2026.
-[^wp601-runs]: `docs/plans/phase-6/wp6.01-the-windows-leg.md`, items 1 and 2's Outcomes (runs 851, 852 and 854 on `windows-latest`, Python 3.14.10), and item 5's, the ship's review (the worker's stop, measured on Linux).
-[^wp521-plan]: `docs/plans/phase-5/wp5.21-the-analysis-suite.md` (`webgui.js` 0.2.39's `setGuiSettings`, `loadSettings` and `getBackgroundColor`; `gui/render.py`'s host page).
-[^wp14-plan]: `docs/plans/phase-1/wp14-gui-shell-packaging-probe.md` (PySide6 GL system-library requirement and Playwright Chromium GL shim).
-[^wp15-plan]: `docs/plans/phase-1/wp15-live-convergence-and-viewer.md` (`ngsolve_webgui_js` 0.2.39 npm metadata, `src/scene.ts`, and PyInstaller OCCT/OpenBLAS bundling).
-[^cr002]: `docs/code_reviews/CODE_REVIEW_002.md` (28 September 2026), F-1's refutation: SIGTERM timed on a child busy in `GenerateMesh`.
-[^wp31-probe]: `docs/plans/phase-3/wp31-gui-charge-pipeline.md`, D14 and D15 (the probe's PDB2PQR and PROPKA payloads, built 2 October 2026).
-[^wp24-plan]: `docs/plans/phase-2/wp24-gui-geometry-pipeline.md`, D16–D17 (the probe recipe's geometry payloads and the geometry tab view-model import timings).
+[^wp601-runs]: `records/plans/phase-6/wp6.01-the-windows-leg.md`, items 1 and 2's Outcomes (runs 851, 852 and 854 on `windows-latest`, Python 3.14.10), and item 5's, the ship's review (the worker's stop, measured on Linux).
+[^wp521-plan]: `records/plans/phase-5/wp5.21-the-analysis-suite.md` (`webgui.js` 0.2.39's `setGuiSettings`, `loadSettings` and `getBackgroundColor`; `gui/render.py`'s host page).
+[^wp14-plan]: `records/plans/phase-1/wp14-gui-shell-packaging-probe.md` (PySide6 GL system-library requirement and Playwright Chromium GL shim).
+[^wp15-plan]: `records/plans/phase-1/wp15-live-convergence-and-viewer.md` (`ngsolve_webgui_js` 0.2.39 npm metadata, `src/scene.ts`, and PyInstaller OCCT/OpenBLAS bundling).
+[^cr002]: `records/code_reviews/CODE_REVIEW_002.md` (28 September 2026), F-1's refutation: SIGTERM timed on a child busy in `GenerateMesh`.
+[^wp31-probe]: `records/plans/phase-3/wp31-gui-charge-pipeline.md`, D14 and D15 (the probe's PDB2PQR and PROPKA payloads, built 2 October 2026).
+[^wp24-plan]: `records/plans/phase-2/wp24-gui-geometry-pipeline.md`, D16–D17 (the probe recipe's geometry payloads and the geometry tab view-model import timings).
 [^wp31-plan]: `git show 0ff2d619:docs/plans/wp31-gui-charge-pipeline.md`, D8 (scene colour limits and `gui_settings.autoscale`).
-[^wp501-plan]: `docs/plans/phase-5/wp5.01-workbench-design-study.md`, Grounding D1 and D4 and item 1's Outcome (offscreen Qt and headless Playwright render checks).
-[^wp502-report]: `docs/design/spike/report.md` (the framework spike's six measures and what the build taught, WP5.02 items 1 to 5).
-[^wp508-plan]: `docs/plans/phase-5/wp5.08-the-frame-and-the-project-folder.md`, items 8 to 10 (the frame, its render findings and Outcome notes).
-[^wp515-plan]: `docs/plans/phase-5/wp5.15-the-frame-on-quasars-components.md`, items 4 and 14 (Quasar's colour variables, the render findings, and NiceGUI 3.18's `templates/index.html`).
-[^wp522-round]: `docs/design/reviews/2026-11-21-tree.md` and the boards `docs/design/concepts/tree/draw.js` (21 November 2026); NiceGUI 3.18.0's `elements/plotly/dist/index.js` and `elements/echart/package-lock.json`; the render check of `tree-6186208` and `tree-r2`.
-[^wp802-report]: `docs/design/trial/map-report.md` and `docs/design/trial/map-criteria.md` (6 December 2026, WP8.02); the trial's code in `spikes/wp8.02/`, last committed at `093fcad4`; RUL-8.02-3.
-[^wp801-report]: `docs/design/trial/report.md` and `docs/design/trial/criteria.md` (5 December 2026, WP8.01); the review's finding 1 in `docs/code_reviews/wp8.01.md` (Plotly's emitter); the trial's locks, `spikes/wp8.01/*/package-lock.json`, in the last commit that held them, which the report names.
+[^wp501-plan]: `records/plans/phase-5/wp5.01-workbench-design-study.md`, Grounding D1 and D4 and item 1's Outcome (offscreen Qt and headless Playwright render checks).
+[^wp502-report]: `records/design/spike/report.md` (the framework spike's six measures and what the build taught, WP5.02 items 1 to 5).
+[^wp508-plan]: `records/plans/phase-5/wp5.08-the-frame-and-the-project-folder.md`, items 8 to 10 (the frame, its render findings and Outcome notes).
+[^wp515-plan]: `records/plans/phase-5/wp5.15-the-frame-on-quasars-components.md`, items 4 and 14 (Quasar's colour variables, the render findings, and NiceGUI 3.18's `templates/index.html`).
+[^wp522-round]: `records/design/reviews/2026-11-21-tree.md` and the boards `records/design/concepts/tree/draw.js` (21 November 2026); NiceGUI 3.18.0's `elements/plotly/dist/index.js` and `elements/echart/package-lock.json`; the render check of `tree-6186208` and `tree-r2`.
+[^wp802-report]: `records/design/trial/map-report.md` and `records/design/trial/map-criteria.md` (6 December 2026, WP8.02); the trial's code in `spikes/wp8.02/`, last committed at `093fcad4`; RUL-8.02-3.
+[^wp801-report]: `records/design/trial/report.md` and `records/design/trial/criteria.md` (5 December 2026, WP8.01); the review's finding 1 in `records/code_reviews/wp8.01.md` (Plotly's emitter); the trial's locks, `spikes/wp8.01/*/package-lock.json`, in the last commit that held them, which the report names.
