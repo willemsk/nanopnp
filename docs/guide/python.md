@@ -516,6 +516,9 @@ if update is not None:
   edit of any of those values. A value that you alone edited stays as it is. Input file contents
   are not diffed—if a library input file changes under the same name, copy it into `inputs/`
   manually.
+- `updates()` lists every model of the project whose library source has changed, and says why any
+  library or model could not be read, so that a source it could not check is not mistaken for an
+  unchanged one.
 
 The same operations are available from the CLI (`send-back`, `tidy`, and `update` preview changes
 until you pass `--yes`):
@@ -524,5 +527,6 @@ until you pass `--yes`):
 $ nanopnp model list my-project
 $ nanopnp model users my-project physics epnp-ns-nacl
 $ nanopnp model stale my-project
+$ nanopnp model updates my-project
 $ nanopnp model tidy my-project --yes
 ```
