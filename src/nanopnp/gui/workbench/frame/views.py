@@ -403,10 +403,6 @@ def _message(project: Project, problem: Problem, look: Look, *, own: bool) -> st
     return plain(problem.message, look, () if problem.path is None else (problem.path,))
 
 
-def _refused(opened: Opened) -> frozenset[str]:
-    return frozenset(p.item for p in _problems(opened) if p.item is not None)
-
-
 def look(opened: Opened) -> Look:
     """Return the user's figures, number style, units and charge colours, as the settings are."""
     figures = int(str(opened.settings.value("significant_figures")))

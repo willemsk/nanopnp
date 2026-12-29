@@ -29,7 +29,7 @@ generated:
 
 Molecular is the third suite in the rebuilt workbench, served as Physics and Continuum are
 ([The Continuum suite in the rebuilt workbench](the-continuum-suite-in-the-rebuilt-workbench.md)): its six tools'
-forms are plain data from `suites/molecular.py`, which calls the logic the first shell's pane called,
+forms are plain data from `suites/molecular/`, which calls the logic the first shell's pane called,
 `gui/web/molecular.py`, and the look, the picks, Prepare's draft and Charge edit's staged edits are kept by the
 server by project and model.[^plan] [verified]
 
@@ -70,7 +70,7 @@ deposited 2WCD file is stopped by the orientation check, its tilt against its li
   normal +y, onto the normal given about their cross product, and a normal along −y gives none: the plane keeps its
   +y normal. A clip plane drops the half its normal points into, so *Cut away the front half*, its normal −y where
   the view looks along +y, cut the far half and left every atom in front of the axis drawn: a 9 by 9 grid over the
-  canvas picked 5 atoms over 1 Å on the camera's side. `molview.py:_cut` gives such a plane its normal +y with
+  canvas picked 5 atoms over 1 Å on the camera's side. `molview/drawing.py:_cut` gives such a plane its normal +y with
   `invert`, and the grid picks none (REV-8.08-2).[^wp809]
   [tested: test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut]
 - **A text box left holding a residue picked elsewhere picks nothing when it is typed again.** After a pick in the
