@@ -340,7 +340,7 @@ protonation with fractional pH-dependent charge (FR-43; §8.2.18 T6), and figure
 
 The shell contains no physics and computes no numerical results (QR-13; RSK-15). The server reads artefacts from the
 store via the library and sends arrays, labels and units to the browser for rendering. All browser visualisations draw
-from `plot/data.py` (`density_section`, `contour_polygon_m`, `mesh_of`, `protonation_charges`, `charge_grids`,
+from `plot/data/` (`density_section`, `contour_polygon_m`, `mesh_of`, `protonation_charges`, `charge_grids`,
 `newton_history`, `sweep_curves`, and `solution_fields` in `post/export.py`), retiring the duplicate helpers in `gui/`
 (`density_section`, `reduced_image` and `ImageModel` in `gui/geometry.py`) alongside Qt. This resolves Phase 5's open
 decision 4. Every displayed number comes from its stage artefact with floats decoded identically to the CLI (REV-134),

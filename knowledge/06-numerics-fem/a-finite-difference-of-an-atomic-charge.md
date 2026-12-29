@@ -14,7 +14,7 @@ sources:
   resource: https://github.com/willemsk/nanopnp-spikes/blob/main/spikes/spike-2026-12-fd-10-charge-sensitivity/report.md
   title: Its report, with every number and its limits
 - id: protonation
-  resource: src/nanopnp/charge/protonation.py
+  resource: src/nanopnp/charge/protonation/base.py
   title: The net charge's tolerance
 - id: newton
   resource: src/nanopnp/numerics/newton.py
@@ -59,10 +59,12 @@ times, is 0.37 of a solve and understates the work by more than half.
 ### Three traps of the difference quotient
 
 - **The pipeline refuses a fractional net charge.** `Q_NET_TOLERANCE_E` in
-  `src/nanopnp/charge/protonation.py` is 10⁻⁶ e, and a structure whose net charge is not that close
+  `src/nanopnp/charge/protonation/base.py` is 10⁻⁶ e, and a structure whose net charge is not that close
   to a whole number is rejected. Perturbing one residue by a fraction of an elementary charge
   therefore needs the tolerance raised in the process, which no case file can do; the spike patched
-  it from a script of its own and recorded the patch in its manifest.
+  it from a script of its own and recorded the patch in its manifest. A script now has to patch the name in
+  two modules: `charge/protonation/registration.py`, which checks the charge, and `base.py`, whose value
+  goes into the stage's key.
 - **The damped Newton returns a fifth of a small difference.** `initial_damping` is 0.2
   (`src/nanopnp/numerics/newton.py`), so the first step takes a fifth of its increment. When the
   perturbation's response is already inside `rtol`, the solve stops there and the difference between

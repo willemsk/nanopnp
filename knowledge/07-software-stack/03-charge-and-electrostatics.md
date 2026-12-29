@@ -163,7 +163,7 @@ frame).
   descriptor stores it where instance lookup does not look. A `__getattr__` on the class answering
   that one name from `type(self).__annotations__` does, and the dispatch is unchanged: the fragment
   `GLU 18`–`LEU 26` at pH 2 gives byte-identical PQRs and equal pKas on 3.12 and on 3.14 with it.
-  3.5.1 is the latest release (PyPI, 1 October 2026). `charge/protonation.py`'s
+  3.5.1 is the latest release (PyPI, 1 October 2026). `charge/protonation/driver.py`'s
   `restore_propka_annotations` installs it only where the instance lacks the attribute
   **[tested: tests/tier1/charge/test_protonation.py::test_ver57_propka_reads_its_parameters_on_every_supported_python]**, 1 October 2026 (WP27).
 - **The stage's cost.** Protonating the prepared 2WCD dodecamer through the `protonation` stage
