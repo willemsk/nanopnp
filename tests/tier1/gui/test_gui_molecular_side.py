@@ -37,6 +37,7 @@ from nanopnp.gui.web.molecular import (
     draft,
 )
 from nanopnp.gui.web.molview import NEUTRAL, residues, titration_states
+from nanopnp.gui.web.molview import structure as molview_structure
 from nanopnp.gui.web.molview import tables as molview_tables
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.workbench.frame import FrameSide
@@ -626,13 +627,14 @@ def test_ver124_d_a_molecules_text_is_built_once_while_what_it_is_made_of_stands
     # rebuild, the view draws the structure before it.
     molview_tables._TEXTS.clear()
     built: list[int] = []
-    formats = molview_tables._pdb_text
+    formats = molview_structure._pdb_text
 
     def counted(*args: Any) -> str:  # noqa: ANN401 - as the function counted takes them
         built.append(1)
         return formats(*args)
 
-    monkeypatch.setattr(molview_tables, "_pdb_text", counted)
+    for part in (molview_structure, molview_tables):
+        monkeypatch.setattr(part, "_pdb_text", counted)
     first = _scene(bench, FRAMES)
     assert _scene(bench, FRAMES)["files"] == first["files"]
     shown = bench.molecular._scenes.file(bench.context(), FRAMES, "structure")
