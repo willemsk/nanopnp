@@ -884,10 +884,17 @@ def test_ver126_h_a_table_that_a_sides_part_holds_is_found_as_one_no_write_forge
         def __init__(self, **held: object) -> None:
             vars(self).update(held)
 
+    class Slotted:
+        __module__ = Part.__module__
+        __slots__ = ("named",)
+
+        def __init__(self) -> None:
+            self.named: dict[str, str] = {}
+
     side = AnalysisSide(bench.opened)
     assert held_by_parts(side) == set()
-    vars(side)["shown"] = Part(side=side, kept={}, lower=Part(seen=set()))
-    assert held_by_parts(side) == {"Part.kept", "Part.seen"}
+    vars(side)["shown"] = Part(side=side, kept={}, lower=Part(seen=set()), more=(Slotted(),))
+    assert held_by_parts(side) == {"Part.kept", "Part.seen", "Slotted.named"}
 
 
 @pytest.mark.parametrize("kind", [*MODEL_KINDS, "study"])

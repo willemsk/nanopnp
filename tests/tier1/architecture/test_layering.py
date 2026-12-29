@@ -324,7 +324,7 @@ def _upward(edges: tuple[ImportEdge, ...]) -> set[tuple[str, str, int]]:
     return {
         (edge.path, edge.kind, edge.line)
         for edge in edges
-        if edge.source.startswith(f"{WEB}.")
+        if (edge.source == WEB or edge.source.startswith(f"{WEB}."))
         and (edge.target == WORKBENCH or edge.target.startswith(f"{WORKBENCH}."))
     }
 
@@ -335,6 +335,7 @@ def test_ver134_b_no_view_model_imports_the_workbench_that_serves_it() -> None:
     assert _upward(edges) == set()
 
 
+@pytest.mark.parametrize("module", ["route", "__init__"])
 @pytest.mark.parametrize(
     ("added", "kind"),
     [
@@ -347,11 +348,14 @@ def test_ver134_b_no_view_model_imports_the_workbench_that_serves_it() -> None:
     ],
     ids=["module", "function", "annotation"],
 )
-def test_ver134_b_an_import_of_the_workbench_is_found_in_each_place(added: str, kind: str) -> None:
-    text = (PACKAGE / "gui" / "web" / "route.py").read_text(encoding="utf-8")
+def test_ver134_b_an_import_of_the_workbench_is_found_in_each_place(
+    added: str, kind: str, module: str
+) -> None:
+    path = f"gui/web/{module}.py"
+    text = (PACKAGE / path).read_text(encoding="utf-8")
     line = len(text.splitlines()) + len(added.splitlines())
-    edges = import_edges(sources={"gui/web/route.py": f"{text}{added}"})
-    assert _upward(edges) == {("gui/web/route.py", kind, line)}
+    edges = import_edges(sources={path: f"{text}{added}"})
+    assert _upward(edges) == {(path, kind, line)}
 
 
 def _named_tools(text: str) -> list[int]:
