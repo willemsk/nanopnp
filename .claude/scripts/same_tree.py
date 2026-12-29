@@ -334,7 +334,7 @@ def rebound(old: ast.Module, parts: dict[str, ast.Module], package: str) -> list
     before = bindings(old)
     defined = {name for node in old.body for name in _defines(node)}
     where = {
-        f"{package}.{Path(file).stem}.{name}"
+        f"{package}.{Path(file).stem}.{name}".replace(".__init__.", ".")
         for file, tree in parts.items()
         for node in tree.body
         for name in _defines(node)

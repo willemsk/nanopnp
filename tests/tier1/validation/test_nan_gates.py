@@ -66,6 +66,14 @@ def collected(value, tol, failures):
         failures.append(GateViolationError("x"))
 
 
+def gathered(values, tol, failures):
+    failures.extend(
+        GateViolationError("x")
+        for value in values
+        if value > 2 * tol
+    )
+
+
 def other(value, tol):
     if value > tol:
         raise ValueError("x")
@@ -137,12 +145,13 @@ def test_ver70_a_nan_permissive_gate_is_found_at_its_line(tmp_path: Path) -> Non
         ("gates.py", "either", "a > tol or not b <= tol"),
         ("gates.py", "vector", "np.any(np.abs(x) > tol)"),
         ("gates.py", "collected", "value < tol"),
+        ("gates.py", "gathered", "value > 2 * tol"),
         ("gates.py", "inner", "x > tol"),
         ("gates.py", "method", "value < tol"),
     ]
     lines = SYNTHETIC.splitlines()
     for gate in found.violations:
-        assert lines[gate.line - 1].strip() == f"if {gate.test}:"
+        assert lines[gate.line - 1].strip().removesuffix(":") == f"if {gate.test}"
         assert str(gate) == (
             f"src/nanopnp/gates.py:{gate.line}: {gate.function}: if {gate.test} (VER-70)"
         )

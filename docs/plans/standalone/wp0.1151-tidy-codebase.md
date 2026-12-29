@@ -439,13 +439,15 @@ Part 1, the checks and what they find:
 - [x] 1. `pyproject.toml`'s `filterwarnings` as *Implementation details* gives it; `structure/fetch.py` closes the `HTTPError` of a refused download, and `tests/tier1/api/test_store.py` its file; REV-0.1151-1, that mrcfile's next release or a bound on NumPy must settle the deprecated setting; §7.6 (D4). Done when `tests/tier1/structure/test_structure_fetch.py`, `tests/tier1/api/test_store.py`, `tests/tier1/density/test_density.py`, `tests/tier1/gui/test_gui_{molecular,frame}_side.py` and the land's push gate pass. **Executor:** main
 
   > **Outcome — a fifth entry.** `tests/conftest.py` warns that a named file's `slow` tests were left out, and that notice stopped
-  > the run. An entry keeps it a warning.
+  > the run. An entry keeps it a warning. The review widened the entry for MDAnalysis's deleted reader, which Python 3.12 and
+  > 3.13 word differently from 3.14.
 - [x] 2. The 14 ruff families in `[tool.ruff.lint]` and the four mypy codes in `[tool.mypy]`, with every report fixed and no result changed; `_when` names the local zone, and REV-0.1151-2 records that Study and Analysis write a run's time in different zones; §7.6 (D2, D4). Done when the land's push gate passes. **Executor:** main
 
   > **Outcome — three reports whose offered fix would have changed what the code does.** `any` over a list that moves a run's
   > input files (`pipeline/run.py`, `api/project/transfer.py`) must move every file, so the list stays, under a comment. The
   > workbench hands a write's values on unchecked, so Study's and Continuum's checks of a number stay and their arguments are typed
-  > `object`. Eight lines carry a `noqa`, each with its reason.
+  > `object`. Nine lines carry a `noqa`, each with its reason. `PERF401` asks for a gate that is collected in a loop to be
+  > written as a comprehension, so VER-70's walk now reads a comprehension's filter too.
 - [x] 3. `web/knip.json`, `knip` in `web/package.json` and its lock, `justfile:web`, `@lumino/disposable` declared at 2.1.6, and the unused exports and types removed; §7.6 (D4). Done when `uv run just web`, `uv run just web-test` and the land's push gate pass. **Executor:** main
 
   > **Outcome — nothing to delete.** Each of the 27 exports and five types is used in its own file, so each lost its `export`

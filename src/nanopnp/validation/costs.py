@@ -258,7 +258,8 @@ def _restorer(owner: object, attribute: str, raw: object) -> Callable[[], None]:
 def _imports_of(value: object) -> list[tuple[ModuleType, str]]:
     found: list[tuple[ModuleType, str]] = []
     for name, module in list(sys.modules.items()):
-        if name.partition(".")[0] == "nanopnp":
+        # A blocked import is None there, which the type of `sys.modules` leaves out.
+        if name.partition(".")[0] == "nanopnp" and module is not None:
             found.extend((module, key) for key, held in list(vars(module).items()) if held is value)
     return found
 

@@ -1553,20 +1553,21 @@ def _raises_or_appends_gate(body: list[ast.stmt], gates: frozenset[str]) -> bool
     return False
 
 
-def _find_if_nodes(func: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.If]:
-    ifs: list[ast.If] = []
+def _gate_tests(
+    func: ast.FunctionDef | ast.AsyncFunctionDef, gates: frozenset[str]
+) -> list[tuple[int, ast.expr]]:
+    tests: list[tuple[int, ast.expr]] = []
     stack: list[ast.AST] = list(reversed(func.body))
     while stack:
         node = stack.pop()
         if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        if isinstance(node, ast.If):
-            ifs.append(node)
-            stack.extend(reversed(node.body))
-            stack.extend(reversed(node.orelse))
-        else:
-            stack.extend(reversed(list(ast.iter_child_nodes(node))))
-    return ifs
+        if isinstance(node, ast.If) and _raises_or_appends_gate(node.body, gates):
+            tests.append((node.lineno, node.test))
+        elif isinstance(node, ast.ListComp | ast.GeneratorExp) and _is_gate_exc(node.elt, gates):
+            tests += [(test.lineno, test) for each in node.generators for test in each.ifs]
+        stack.extend(reversed(list(ast.iter_child_nodes(node))))
+    return tests
 
 
 def nan_permissive_gates(
@@ -1586,8 +1587,8 @@ def nan_permissive_gates(
 
         # Every function at any depth: a gate in a closure (``_mean_square`` inside
         # ``check_indicator``), a nested class's method or a def under a module-level
-        # ``if``/``try`` is a gate like any other. ``_find_if_nodes`` stops at a nested
-        # def, so each ``if`` is judged once, under the function that owns it.
+        # ``if``/``try`` is a gate like any other. ``_gate_tests`` stops at a nested
+        # def, so each test is judged once, under the function that owns it.
         funcs = sorted(
             (
                 node
@@ -1597,11 +1598,9 @@ def nan_permissive_gates(
             key=lambda node: node.lineno,
         )
         for func in funcs:
-            for if_node in _find_if_nodes(func):
-                if _raises_or_appends_gate(if_node.body, gates) and _has_open_ordering(
-                    if_node.test
-                ):
-                    test_str = ast.unparse(if_node.test)
+            for line, test in _gate_tests(func, gates):
+                if _has_open_ordering(test):
+                    test_str = ast.unparse(test)
                     key = f"{rel_path}:{func.name}: {test_str}"
                     if key in exempt:
                         all_matched.add(key)
@@ -1609,7 +1608,7 @@ def nan_permissive_gates(
                         violations.append(
                             NanGate(
                                 path=rel_path,
-                                line=if_node.lineno,
+                                line=line,
                                 function=func.name,
                                 test=test_str,
                             )
