@@ -61,7 +61,7 @@ def _answer(question: str, event: dict[str, Any], block: dict[str, Any]) -> str 
     found = re.search(
         re.escape(f'"{question}"="') + r'(.*?)"(?=\s*(?:selected preview:|user notes:|, "|\. |$))',
         usage._text(block.get("content")),
-        re.S,
+        re.DOTALL,
     )
     return found[1] if found else None
 

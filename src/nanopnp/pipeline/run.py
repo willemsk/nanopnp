@@ -721,8 +721,11 @@ def _moved_case(text: str, earlier: Sequence[Path], project: Path, name: str) ->
     except yaml.YAMLError:
         # The case's own reader refuses it, and names its file.
         return loads_case(text, source=name)
-    if isinstance(body, dict) and any([moved_inputs(body, each, project) for each in earlier]):
-        return check_document(read_mapping(body, source=name), source=name)
+    if isinstance(body, dict):
+        # Each folder moves its own inputs in `body`, so none is skipped once one has moved any.
+        moved = [moved_inputs(body, each, project) for each in earlier]
+        if any(moved):
+            return check_document(read_mapping(body, source=name), source=name)
     return loads_case(text, source=name)
 
 
@@ -1264,8 +1267,7 @@ def input_files(resolved: ResolvedCase, case_path: Path | None) -> dict[str, Pat
     ):
         if supplied is not None and supplied.path is not None:
             files[role] = supplied.path
-    for key, path in resolved.correction_files.items():
-        files[key] = path
+    files.update(resolved.correction_files)
     record = resolved.document.models_record
     if record is not None:
         for model_file in record.files:

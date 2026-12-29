@@ -33,7 +33,7 @@ def test_ver44_session_run_passes_on_its_hooks_and_moves_no_key(case: Case, tmp_
     )
     assert [stage[0] for stage in seen["stage"]] == [record.name for record in hooked.stages]
     assert seen["progress"]
-    assert {name: key for name, key in seen["artefact"]} == {
+    assert dict(seen["artefact"]) == {
         name: artefact.hash for name, artefact in plain.artefacts.items()
     }
     assert {name: artefact.hash for name, artefact in hooked.artefacts.items()} == {

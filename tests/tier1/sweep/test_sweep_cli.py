@@ -78,7 +78,7 @@ def planned(tmp_path: Path) -> Path:
 def test_ver38_no_sweep_flag_changes_a_case_file_field() -> None:
     from nanopnp.io.case import CaseDocument
 
-    fields = {name for name in CaseDocument.model_fields} | {
+    fields = set(CaseDocument.model_fields) | {
         "bias_V",
         "concentration_M",
         "temperature_K",

@@ -530,7 +530,7 @@ def _np_command(text: str) -> re.Match[str] | None:
 def _window_name(event: dict[str, Any]) -> str:
     text = _text((event.get("message") or {}).get("content"))
     command = _np_command(text)
-    args = re.search(r"<command-args>(.*?)</command-args>", text, re.S)
+    args = re.search(r"<command-args>(.*?)</command-args>", text, re.DOTALL)
     rest = args.group(1) if args else text[command.end() :] if command else ""
     return " ".join([command.group(1) if command else "np-", *rest.split()[:2]])
 

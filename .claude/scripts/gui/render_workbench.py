@@ -407,12 +407,12 @@ def entry(
 
 def layout_entries(address: str) -> list[dict[str, Any]]:
     """Return the layout's shots, each opening and splitting the views itself."""
-    entries: list[dict[str, Any]] = []
-    for size in SIZES:
-        for layout in LAYOUTS:
-            for scheme in SCHEMES:
-                entries.append(entry(f"layout-{layout}", address, layout, scheme, OPEN_SPLIT, size))
-    return entries
+    return [
+        entry(f"layout-{layout}", address, layout, scheme, OPEN_SPLIT, size)
+        for size in SIZES
+        for layout in LAYOUTS
+        for scheme in SCHEMES
+    ]
 
 
 def board_entries(addresses: dict[str, str]) -> list[dict[str, Any]]:
@@ -715,7 +715,7 @@ def measure(out: Path, script_args: list[str], frames: bool = False) -> int:
             if frames
             else ["node", str(KIT), "--phase", "frame", "--states", str(resolved)]
         )
-        return subprocess.run([*command, *script_args]).returncode
+        return subprocess.run([*command, *script_args], check=False).returncode
     finally:
         stop(servers)
 
@@ -788,7 +788,7 @@ def main(argv: list[str]) -> int:
             manifest += board_entries(addresses)
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         status = subprocess.run(
-            ["node", str(SHOOT), str(out / "manifest.json"), str(out)]
+            ["node", str(SHOOT), str(out / "manifest.json"), str(out)], check=False
         ).returncode
         if try_folder is not None:
             write_try(addresses["charged-tube"], try_folder, site)

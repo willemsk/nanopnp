@@ -406,9 +406,7 @@ def switchable(
     for term in every:
         if term.name in alone:
             marks[term.name] = replace(marks[term.name], place="title")
-        if term.name in marks:
-            term = _marked(term, marks[term.name], factors)
-        drawn.append(term)
+        drawn.append(_marked(term, marks[term.name], factors) if term.name in marks else term)
     texts = written(
         drawn,
         lambda term: term.name in marks,

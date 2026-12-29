@@ -1452,10 +1452,10 @@ def _supplied(
     frames: list[PQRFrame] = []
     moved: list[int] = []
     registrations: list[_Registration] = []
-    for index, frame in enumerate(read):
+    for index, given in enumerate(read):
         check_cancelled(cancel, f"registering frame {index}")
         report(progress, index / len(read), f"registering frame {index + 1} of {len(read)}")
-        frame = _rechain(frame, keys)
+        frame = _rechain(given, keys)
         mismatch = _residue_mismatch(frame, reference)
         if mismatch is not None:
             raise PQRError(

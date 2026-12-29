@@ -85,9 +85,7 @@ def section_values(
     ends = corners_nm[:, [1, 2, 0]].reshape(-1, 2)
     heights = np.atleast_1d(np.asarray(z_nm, dtype=np.float64))
     nodes, weights = np.polynomial.legendre.leggauss(_GAUSS_POINTS)
-    spans: list[np.ndarray] = []
-    for height in heights:
-        spans.append(_stretches(starts, ends, height))
+    spans: list[np.ndarray] = [_stretches(starts, ends, height) for height in heights]
     lower = np.concatenate([span[:, 0] for span in spans]) if spans else np.zeros(0)
     upper = np.concatenate([span[:, 1] for span in spans]) if spans else np.zeros(0)
     owner = np.repeat(np.arange(len(heights)), [len(span) for span in spans])

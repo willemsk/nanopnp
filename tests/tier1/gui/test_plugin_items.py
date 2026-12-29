@@ -47,7 +47,7 @@ PLUGIN = WorkbenchPlugin(
     name="probe",
     package="probe-plugin",
     version="1.0",
-    folder=Path("."),
+    folder=Path(),
     api=0,
     kinds=(
         PluginKind(

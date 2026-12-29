@@ -178,7 +178,7 @@ def test_ver78_k_a_page_reloads_onto_its_front_end_built_again(
         quiet(page)
         page.evaluate("() => { window.npBeforeRebuild = true; }")
         loaded: list[Response] = []
-        page.on("response", lambda response: loaded.append(response))
+        page.on("response", loaded.append)
         probe = change_front_end(site)
         page.wait_for_function(
             "() => window.npBeforeRebuild === undefined", timeout=RESTART_WAIT_S * 1000

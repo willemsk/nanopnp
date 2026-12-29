@@ -231,7 +231,7 @@ def test_ver124_p_a_served_read_works_in_its_turn_and_gives_it_up(
 
     def called(*_: Any, **__: Any) -> None:  # noqa: ANN401
         held.append(turn.TURN.held)
-        raise ValueError(Path("."))
+        raise ValueError(Path())
 
     monkeypatch.setattr(app, "_call", called)
     opened = cast("Opened", SimpleNamespace(project=None, follow=Follow()))

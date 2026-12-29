@@ -23,7 +23,7 @@ TOOL = REPOSITORY / "tools" / "comment-mode"
 
 # A PNG's signature and nothing else: the bundle checks the signature, not the picture.
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
-NOW = datetime(2026, 12, 21, 14, 30, 0)
+NOW = datetime(2026, 12, 21, 14, 30, 0).astimezone()
 HOUR_S = 3600.0
 
 

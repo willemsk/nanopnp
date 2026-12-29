@@ -1177,12 +1177,15 @@ class _Form:
                     lines=[f"{CANNOT_RUN}, so its fields are not listed."],
                 )
             )
-        rows = []
-        for key, name in library.items():
-            rows.append(self.name_row(name, words.get(key, key), table, _unit(key) or None))
-        for name in table:
-            if name not in library.values():
-                rows.append(self.name_row(name, None if library else UNLISTED, table))
+        rows = [
+            self.name_row(name, words.get(key, key), table, _unit(key) or None)
+            for key, name in library.items()
+        ]
+        rows.extend(
+            self.name_row(name, None if library else UNLISTED, table)
+            for name in table
+            if name not in library.values()
+        )
         names = FormTable(
             id="names",
             title=FIELDS[NAMES].label,

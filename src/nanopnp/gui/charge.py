@@ -253,17 +253,16 @@ def _dielectric(summary: Mapping[str, object]) -> tuple[str, ...]:
             "physics.solid_permittivities constant",
         )
     lines = [f"source: {record.get('source', 'supplied')}"]
-    for key in ("transition_nm", "held_at_one", "name"):
-        if key in record:
-            lines.append(f"{key}: {record[key]}")
+    lines.extend(
+        f"{key}: {record[key]}" for key in ("transition_nm", "held_at_one", "name") if key in record
+    )
     means = record.get("material_means")
     if isinstance(means, list):
-        for entry in means:
-            if isinstance(entry, dict):
-                lines.append(
-                    f"mean chi over {entry.get('material')}: {entry.get('mean')} "
-                    f"({entry.get('branch')})"
-                )
+        lines.extend(
+            f"mean chi over {entry.get('material')}: {entry.get('mean')} ({entry.get('branch')})"
+            for entry in means
+            if isinstance(entry, dict)
+        )
     return tuple(lines)
 
 
@@ -434,14 +433,14 @@ class ProtonationView:
             )
 
         if self.titrated:
-            for group in range(len(table.group_type)):
-                rows.append(
-                    row(
-                        int(table.group_residue[group]),
-                        group=str(table.group_label[group]) or str(table.group_type[group]),
-                        pka=_float_or_none(float(table.group_pka[index, group])),
-                    )
+            rows.extend(
+                row(
+                    int(table.group_residue[group]),
+                    group=str(table.group_label[group]) or str(table.group_type[group]),
+                    pka=_float_or_none(float(table.group_pka[index, group])),
                 )
+                for group in range(len(table.group_type))
+            )
         else:
             rows.extend(
                 row(column, group="", pka=None) for column in range(len(table.residue_name))

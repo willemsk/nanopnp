@@ -58,8 +58,10 @@ def seam(outline: Sequence[Point], half_thickness: float) -> list[Point]:
     for (r0, z0), (r1, z1) in zip(outline, [*outline[1:], outline[0]], strict=True):
         loop.append((r0, z0))
         crossed = [z for z in faces if min(z0, z1) < z < max(z0, z1)]
-        for z in sorted(crossed, key=lambda each: abs(each - z0)):
-            loop.append((r0 + (r1 - r0) * (z - z0) / (z1 - z0), z))
+        loop.extend(
+            (r0 + (r1 - r0) * (z - z0) / (z1 - z0), z)
+            for z in sorted(crossed, key=lambda each: abs(each - z0))
+        )
     found = []
     ends = [max((each for each in loop if each[1] == z), default=None) for z in faces]
     for way in (loop, loop[::-1]):

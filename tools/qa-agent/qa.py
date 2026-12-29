@@ -113,7 +113,7 @@ def tree() -> dict[str, str]:
     for name, status in entries.items():
         path = REPOSITORY / name
         if path.is_symlink():
-            content = os.readlink(path).encode()
+            content = str(path.readlink()).encode()
         else:
             content = path.read_bytes() if path.is_file() else b"absent"
         found[name] = f"{status} {hashlib.sha256(content).hexdigest()}"
@@ -169,7 +169,7 @@ def begin(options: argparse.Namespace) -> str:
             "The workbench or Comment Mode is not built. Stop, and ask for `uv run just web`."
         )
     walked = [scenario_id(each) for each in options.scenarios or scenarios()]
-    run = f"qa-{datetime.now():%Y%m%d-%H%M%S}"
+    run = f"qa-{datetime.now().astimezone():%Y%m%d-%H%M%S}"
     folder = root / run
     folder.mkdir(parents=True)
     branch = git("rev-parse", "--abbrev-ref", "HEAD").decode().strip()
@@ -404,7 +404,7 @@ def reproduce(options: argparse.Namespace) -> str:
     if not runs:
         raise RefusedError("The scenario's project holds no run to reproduce yet.")
     where, found = runs[-1]
-    made = folder / f"reproduced-{datetime.now():%H%M%S}"
+    made = folder / f"reproduced-{datetime.now().astimezone():%H%M%S}"
     store = str(made / "store")
     arguments = ("run", str(where / "case.yaml"), "--store", store, "--run-dir", str(made))
     again = json.loads(nanopnp(folder, *arguments, "--json"))["quantities"]

@@ -256,10 +256,11 @@ class Console:
             self._partial = self._partial[_LINE_CHARACTERS:]
         added: list[Line] = []
         for piece in pieces:
-            while len(piece) > _LINE_CHARACTERS:
-                added.append(self._add("out", piece[:_LINE_CHARACTERS]))
-                piece = piece[_LINE_CHARACTERS:]
-            added.append(self._add("out", piece))
+            left = piece
+            while len(left) > _LINE_CHARACTERS:
+                added.append(self._add("out", left[:_LINE_CHARACTERS]))
+                left = left[_LINE_CHARACTERS:]
+            added.append(self._add("out", left))
         return added
 
     def _add(self, kind: LineKind, text: str) -> Line:

@@ -56,8 +56,18 @@ _GAP = "\u202f"
 _CLOSE = frozenset({"°", "\u2032", "\u2033"})
 """The units written against the number, with no space: the degree, minute and second of arc."""
 _PREFIXES = {
-    **{-21: "z", -18: "a", -15: "f", -12: "p", -9: "n", -6: "µ", -3: "m"},
-    **{0: "", 3: "k", 6: "M", 9: "G", 12: "T"},
+    -21: "z",
+    -18: "a",
+    -15: "f",
+    -12: "p",
+    -9: "n",
+    -6: "µ",
+    -3: "m",
+    0: "",
+    3: "k",
+    6: "M",
+    9: "G",
+    12: "T",
 }
 _LEAST = -15
 """The least prefix of a unit that is not the coulomb: one elementary charge reads 160 zC."""

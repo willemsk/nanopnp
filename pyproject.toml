@@ -173,7 +173,8 @@ extend-exclude = ["docs/design/generators"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "NPY", "RUF", "D", "ANN", "C901", "PLR0913",
-          "TID251"]
+          "TID251", "C4", "DTZ", "FLY", "FURB", "G", "LOG", "PERF", "PGH", "PIE", "PLE", "PLW", "PTH",
+          "RSE", "SLOT"]
 ignore = [
     "D203",   # incompatible with D211
     "D213",   # incompatible with D212
@@ -224,6 +225,7 @@ python_version = "3.12"
 files = ["src"]
 strict = true
 warn_unreachable = true
+enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code", "deprecated"]
 
 # Scientific packages with no type information a checker can use: most ship none,
 # and NGSolve's stubs are unreachable without a py.typed marker and do not parse

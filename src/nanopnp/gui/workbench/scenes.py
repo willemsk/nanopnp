@@ -613,7 +613,7 @@ class PlotScene(BaseModel):
     follows: dict[str, str] | None
     table: dict[str, Any]
     picks: dict[str, list[str | None]] | None = None
-    writes: PickWrites = Field(default_factory=lambda: PickWrites())
+    writes: PickWrites = Field(default_factory=lambda: PickWrites())  # noqa: PLW0108 - defined below
     context: dict[str, str] = Field(default_factory=dict)
     choosers: list[Chooser] = Field(default_factory=list)
     commands: list[SceneCommand] = Field(default_factory=list)
@@ -2345,20 +2345,19 @@ def equations(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     switch
         The write, ``<plugin>/<name>``, that a chip pressed is sent to, with ``context``.
     """
-    blocks = []
-    for each in written:
-        blocks.append(
-            EquationBlock(
-                id=each.term.name,
-                title=each.declared.name,
-                latex=each.equation,
-                defines=list(each.defines),
-                notes=list(each.notes),
-                unverified=list((unverified or {}).get(each.term.name, ())),
-                marked=each.marked,
-                terms=list((terms or {}).get(each.term.name, ())),
-            )
+    blocks = [
+        EquationBlock(
+            id=each.term.name,
+            title=each.declared.name,
+            latex=each.equation,
+            defines=list(each.defines),
+            notes=list(each.notes),
+            unverified=list((unverified or {}).get(each.term.name, ())),
+            marked=each.marked,
+            terms=list((terms or {}).get(each.term.name, ())),
         )
+        for each in written
+    ]
     set_at = switches or {}
     blocks = [
         each.model_copy(update={"switches": list(set_at.get(each.title, ()))})

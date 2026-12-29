@@ -993,7 +993,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
         | {"inputs.charge.form.axis_cutoff_nm"}
         | {f"inputs.eps_r.{k}" for k in ("path", "format", "groups")}
     )
-    assert covered == set(p for p, leaf in LEAVES.items() if leaf.kind == "stage")
+    assert covered == {p for p, leaf in LEAVES.items() if leaf.kind == "stage"}
 
 
 def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:

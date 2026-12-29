@@ -29,7 +29,7 @@ def test_ver25_scratch_directory_is_the_workspace_created(tmp_path: Path) -> Non
     assert target.is_dir()
 
 
-@pytest.mark.parametrize(("name", "origin"), _workspace_stages(), ids=lambda v: str(v))
+@pytest.mark.parametrize(("name", "origin"), _workspace_stages(), ids=str)
 def test_ver25_no_workspace_stage_picks_a_scratch_directory_of_its_own(
     name: str, origin: Path
 ) -> None:

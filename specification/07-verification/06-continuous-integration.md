@@ -70,6 +70,11 @@ fails and names its test instead of spending the leg's limit. Where the bound en
 the test is reported once and not run again, and the other tests still run. A leg cancelled at its limit opens the
 nightly issue as a failed one does. A bound is never raised to make a test pass (§8.2.49 AY4).
 
+NOTE (style and types; WP0.1151; RUL-0.1151-2): the commit hook, the push gate and CI fail on any finding of the ruff
+families that `[tool.ruff.lint]` selects and of mypy in strict mode with the codes that `[tool.mypy]` adds. A finding is fixed;
+where the rule is wrong for one line, that line's `noqa` or `type: ignore` names the code, and the line or the comment above it
+says why.
+
 NOTE (warnings; WP0.1151; RUL-0.1151-2): a warning that no entry of `filterwarnings` in `pyproject.toml` names fails the
 test that shows it. A warning whose cause is this repository's is fixed. An entry names one library's own warning by its
 text, category and, where it can, module, with the reason that it is let through; `tests/conftest.py`'s notice that a named

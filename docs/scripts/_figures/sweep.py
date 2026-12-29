@@ -749,10 +749,10 @@ def _heights(index: Index, palette: Palette, layout: _Layout, pen: _Pen) -> tupl
         lines += f"M{spine - 4.5:g} {_on_grid(y(z)):g}h4"
         if all(abs(y(z) - y(other)) >= size + 2 for other in named):
             named = sorted([*named, z])
-    for z in named:
-        parts.append(
-            pen.text((spine - 6, y(z) + 4), [(_signed(z), "Regular", muted)], size, anchor=1)
-        )
+    parts.extend(
+        pen.text((spine - 6, y(z) + 4), [(_signed(z), "Regular", muted)], size, anchor=1)
+        for z in named
+    )
     for z in heights:
         lines += f"M{spine - 4.5:g} {_on_grid(y(z)):g}h4"
     parts.append(

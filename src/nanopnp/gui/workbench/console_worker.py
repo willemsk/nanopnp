@@ -137,7 +137,7 @@ def _streams() -> int:
         setattr(sys, name, stream)
         setattr(sys, f"__{name}__", stream)
     # A source that asks for input reads the end of a file at once, rather than waiting forever.
-    sys.stdin = open(os.devnull, encoding="utf-8")  # noqa: SIM115 - the stream lives with the process
+    sys.stdin = Path(os.devnull).open(encoding="utf-8")  # noqa: SIM115 - the stream lives with the process
     return read
 
 

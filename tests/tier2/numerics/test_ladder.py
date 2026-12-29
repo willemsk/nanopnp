@@ -231,7 +231,7 @@ def test_num18_every_nonlinear_rung_carries_a_convergence_record(
     ladder: LadderResult,
 ) -> None:
     for record in ladder.rungs:
-        if record.stage in (1,):
+        if record.stage == 1:
             # Linear Poisson-Boltzmann is a single linear solve and has none.
             assert record.newton is None
             continue

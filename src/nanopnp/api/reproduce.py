@@ -387,13 +387,11 @@ def check_environment(
             if was != now:
                 differences.append(EnvironmentDrift(key=group, recorded=was, current=now))
             continue
-        for key in sorted(set(was) | set(now)):
-            if was.get(key) != now.get(key):
-                differences.append(
-                    EnvironmentDrift(
-                        key=f"{group}.{key}", recorded=was.get(key), current=now.get(key)
-                    )
-                )
+        differences.extend(
+            EnvironmentDrift(key=f"{group}.{key}", recorded=was.get(key), current=now.get(key))
+            for key in sorted(set(was) | set(now))
+            if was.get(key) != now.get(key)
+        )
     return tuple(differences)
 
 
@@ -478,8 +476,8 @@ def compare_norms(
     over the fields where it is smaller, as Newton converges a field (NUM-16). A number on one
     side only is a drift: the model's fields changed.
     """
-    left = {path: value for path, value in _flatten(dict(recorded)).items()}
-    right = {path: value for path, value in _flatten(dict(reproduced)).items()}
+    left = _flatten(dict(recorded))
+    right = _flatten(dict(reproduced))
     largest: dict[str, float] = {}
     for path, value in left.items():
         if isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value):

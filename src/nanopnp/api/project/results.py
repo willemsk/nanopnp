@@ -779,15 +779,15 @@ class ProjectResults:
             except NanopnpError as error:
                 found.append(ResultsProblem(node.id, error.message))
                 continue
-            for run in runs:
-                if held_record(run) is None:
-                    found.append(
-                        ResultsProblem(
-                            node.id,
-                            f"{run.relative_to(self._folder.root).as_posix()} holds no run record "
-                            "this version reads. Run its study again.",
-                        )
-                    )
+            found.extend(
+                ResultsProblem(
+                    node.id,
+                    f"{run.relative_to(self._folder.root).as_posix()} holds no run record "
+                    "this version reads. Run its study again.",
+                )
+                for run in runs
+                if held_record(run) is None
+            )
         return tuple(found)
 
     def add_dataset(
@@ -917,15 +917,12 @@ class ProjectResults:
                 ):
                     continue
                 y = curves.quantities[measured.y_key]
-                for line in sweep_lines(curves, ok_only=True):
-                    answers.append(
-                        DatasetResiduals(
-                            node.id,
-                            sweep.id,
-                            line.group,
-                            residuals(measured, line.x, y[line.points]),
-                        )
+                answers.extend(
+                    DatasetResiduals(
+                        node.id, sweep.id, line.group, residuals(measured, line.x, y[line.points])
                     )
+                    for line in sweep_lines(curves, ok_only=True)
+                )
         return tuple(answers)
 
     def export_figure(
