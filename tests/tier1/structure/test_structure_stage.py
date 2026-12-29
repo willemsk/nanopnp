@@ -252,26 +252,27 @@ def test_ver48_a_pdb_model_of_other_atoms_is_refused(
 
 
 _ATOMS = _models(FIRST_MODEL)
-_PACKED = gzip.compress(_ATOMS.encode() * 50)
+# Python 3.12 and 3.13 write the present time into the header by default, so two pytest-xdist
+# workers can pack different bytes.
+_PACKED = gzip.compress(_ATOMS.encode() * 50, mtime=0)
+
+_DAMAGED = [
+    ("empty.pdb", b""),
+    ("empty.pdb.gz", b""),
+    ("empty.cif", b""),
+    ("empty.cif.gz", b""),
+    ("words.pdb", b"no structure\n"),
+    ("bytes.pdb", bytes(range(256))),
+    ("cut.pdb", _ATOMS[: _ATOMS.index("ATOM      2") + 35].encode()),
+    ("cut.pdb.gz", _PACKED[: len(_PACKED) // 2]),
+    ("altered.pdb.gz", _PACKED[:-6] + b"\x00\x00" + _PACKED[-4:]),
+    ("unpacked.cif.gz", b"data_a\n"),
+    ("two.cif", b"data_a\n_a.b 1\ndata_b\n_a.b 1\n"),
+    ("words.cif", b"no structure\n"),
+]
 
 
-@pytest.mark.parametrize(
-    ("name", "content"),
-    [
-        ("empty.pdb", b""),
-        ("empty.pdb.gz", b""),
-        ("empty.cif", b""),
-        ("empty.cif.gz", b""),
-        ("words.pdb", b"no structure\n"),
-        ("bytes.pdb", bytes(range(256))),
-        ("cut.pdb", _ATOMS[: _ATOMS.index("ATOM      2") + 35].encode()),
-        ("cut.pdb.gz", _PACKED[: len(_PACKED) // 2]),
-        ("altered.pdb.gz", _PACKED[:-6] + b"\x00\x00" + _PACKED[-4:]),
-        ("unpacked.cif.gz", b"data_a\n"),
-        ("two.cif", b"data_a\n_a.b 1\ndata_b\n_a.b 1\n"),
-        ("words.cif", b"no structure\n"),
-    ],
-)
+@pytest.mark.parametrize(("name", "content"), _DAMAGED, ids=[name for name, _ in _DAMAGED])
 def test_ver48_a_damaged_structure_is_refused_by_name_and_not_by_its_readers_own_error(
     tmp_path: Path, name: str, content: bytes
 ) -> None:
