@@ -12,6 +12,9 @@ sources:
 - id: stacks-about
   resource: https://docs.github.com/en/pull-requests/get-started/about-stacked-prs
   title: GitHub documentation, About stacked pull requests
+- id: pulls-rest
+  resource: https://docs.github.com/en/rest/pulls/pulls?apiVersion=2026-03-10
+  title: GitHub REST API documentation, pull requests
 generated:
   by: claude-code/2.1.355
   at: '2026-12-22T00:00:00Z'
@@ -42,6 +45,18 @@ Seen in this repository on 22 December 2026:
 - #988 and #990 were linked as stack 992 while #990 was a draft. After the rebased branch of #988, the
   bottom one, was pushed with a lease, both kept their `stack` objects, and again after #990's was.
 - `POST …/stacks/992/add` with #994, a draft, put it in position 3 of 3.
+
+Read on 29 December 2026, in the pull requests page the sources name:
+
+- A stack is merged by `PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async`, which takes in every
+  open pull request below the named one. The ordinary `…/merge` endpoint does not support stacks.
+- The request is answered before the merge is done. `GET …/merge-async/{uuid}` reads its result.
+
+Seen in this repository on 29 December 2026:
+
+- The ten parts #1153, #1154, #1156 to #1162 and #1164, linked as stack 1155, were merged by that
+  request on #1164, the top one, with API version `2026-03-10` and `merge_method=rebase`. All ten came
+  into `main` as one push, with one run of `tag.yml`.
 
 **Untested here:** GitHub's own rebase of the parts above a merge.
 

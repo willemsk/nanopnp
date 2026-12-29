@@ -83,6 +83,16 @@ A part is made ready as *Making it ready* in `pr.md` says, from the bottom up, w
 
 After the author merges a lower part, GitHub retargets the linked parts above and rebases them (untested). Fetch each one and continue from `origin`'s head, carrying over any unpushed commit with `git cherry-pick`. Where the next part was not linked, set its pull request's base to `main` and update it as the bottom part.
 
+## Merging a stack
+
+The author merges (rule 7). The ordinary merge endpoint does not support stacks, so a stack is merged through the asynchronous merge of a part, which takes in every open part below it. On the top part it brings the whole stack into `main` as one push:
+
+```bash
+gh api -X PUT repos/{owner}/{repo}/pulls/<top>/merge-async -H "X-GitHub-Api-Version: 2026-03-10" -f merge_method=rebase
+```
+
+The request returns before the merge is done. `gh api repos/{owner}/{repo}/pulls/<top>/merge-async/<uuid>`, with the `uuid` that the request returned, reads its result.
+
 ## Reviewing each part as it is built
 
 Under `/np-carry`, the main session reviews each part below the top as soon as it is built, beside the build of the part above (RUL-p1078-1). It takes these steps for one part at a time, from the bottom up:
