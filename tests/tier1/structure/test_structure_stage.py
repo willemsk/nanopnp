@@ -252,7 +252,8 @@ def test_ver48_a_pdb_model_of_other_atoms_is_refused(
 
 
 _ATOMS = _models(FIRST_MODEL)
-# Without a fixed time in its header, each pytest-xdist worker packs different bytes.
+# Python 3.12 and 3.13 write the present time into the header by default, so two pytest-xdist
+# workers can pack different bytes.
 _PACKED = gzip.compress(_ATOMS.encode() * 50, mtime=0)
 
 _DAMAGED = [
