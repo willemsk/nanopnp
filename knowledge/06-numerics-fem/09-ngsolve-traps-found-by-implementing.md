@@ -572,12 +572,17 @@ uses the hash only to choose its tolerance: 10⁻⁸ on a recorded mesh, and ten
 spread between meshes on an unseen one (`nanopnp_dev.stability`; SPECIFICATION §7.6 NOTE).
 
 **`NPY_DISABLE_CPU_FEATURES` naming a feature the build does not dispatch warns at import**
-**[tested: tests/tier1/numerics/test_ngsolve_traps.py::test_a_dispatch_cap_naming_a_feature_numpy_lacks_does_not_stop_the_tests]**.
+**[tested: tests/tier1/numerics/test_ngsolve_traps.py::test_ngsolve_trap_structured_mesh_cpu_features_sampler_and_gate_constants]**.
 NumPy carries on and raises an `ImportWarning`. CI sets `"X86_V4 AVX512_ICL AVX512_SPR"` on every leg,
 so the macOS arm64 and Windows wheels both warn. Under `filterwarnings = ["error"]` that stopped
-pytest before it collected a test (exit code 4) on every macOS and Windows job of the release run for
-`v0.10.0-alpha.2`. `pyproject.toml` therefore names the warning and lets it through. The x86-64 Linux
-legs dispatch all three names, so they cannot show the fault.
+pytest before it collected a test (exit code 4) in the release run for `v0.10.0-alpha.2`, on all three
+Windows jobs and on two of the three macOS jobs; the third was cancelled. `pyproject.toml` therefore
+names the warning and lets it through
+**[tested: tests/tier1/numerics/test_ngsolve_traps.py::test_a_dispatch_cap_naming_a_feature_numpy_lacks_does_not_stop_the_tests]**.
+The x86-64 Linux legs dispatch all three names, so they cannot show the fault. The entry holds there
+too, where a name that a NumPy update drops would lift the cap unseen, so a test holds CI's names to
+the ones the wheel dispatches
+**[tested: tests/tier1/validation/test_stability_golden.py::test_ver62_ci_caps_numpy_at_the_reference_level_under_the_names_it_dispatches]**.
 
 ### 8.1.6 Netgen 6.2.2608's surface-element array has no `np` field **[tested: tests/tier1/materials/test_dielectric_field.py::test_ver30_the_solid_branch_off_the_solids_is_the_nearest_solids_eps_p]**[^wp701-np] {#816-netgen-622608s-surface-element-array-has-no-np-field}
 

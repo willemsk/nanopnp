@@ -349,6 +349,7 @@ def test_a_dispatch_cap_naming_a_feature_numpy_lacks_does_not_stop_the_tests() -
         env={**os.environ, "NPY_DISABLE_CPU_FEATURES": "NOSUCHFEATURE"},
         capture_output=True,
         text=True,
+        timeout=120,
         check=False,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
@@ -365,15 +366,19 @@ def test_ngsolve_trap_structured_mesh_cpu_features_sampler_and_gate_constants() 
     proc = subprocess.run(
         [
             sys.executable,
+            "-W",
+            "always::ImportWarning",
             "-c",
             "import numpy._core._multiarray_umath as m; assert m.__cpu_features__",
         ],
         env={**os.environ, "NPY_DISABLE_CPU_FEATURES": disabled},
         capture_output=True,
         text=True,
+        timeout=120,
         check=False,
     )
-    assert proc.returncode == 0
+    assert proc.returncode == 0, proc.stderr
+    assert f"You cannot disable CPU features ({disabled})" in proc.stderr
 
     wkd: weakref.WeakKeyDictionary[object, int] = weakref.WeakKeyDictionary()
     with pytest.raises(TypeError):
