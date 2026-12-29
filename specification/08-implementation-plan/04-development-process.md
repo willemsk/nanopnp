@@ -372,7 +372,9 @@ and a change to either changes both in one commit.
   merged state. A draft's pushes run no test in CI, and marking it ready runs all of a pull request's legs
   (§7.6). A package's ship, and a chore that changes the workbench, also start those legs once by a
   dispatch, beside the review, because the push gate leaves the browser suite and the `ci` tests to CI.
-  (RUL-p988-7; `.claude/workflow/pr.md`, *Making it ready*)
+  Before marking it ready, the session waits, for minutes at most, until GitHub has created the run of its
+  last push, because a draft's run created later can cancel the full one. (RUL-p988-7;
+  `.claude/workflow/pr.md`, *Making it ready*)
 * The land before a pull request is marked ready, and each after it, joins the branch's neighbouring
   commits: those of one work item, of the plan and of the review each become one, and the bookkeeping, a
   measure, a tick or a hand-off note, joins the commit before it. A change whose commits name no work item
