@@ -214,6 +214,11 @@ A write without a mark, as a script's, names its project by the folder alone.
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
 with `--yes`, and `list` names a library that is refused beside the models of the others (QR-13; RUL-0.1151-5).
+`updates`, and `Project.library.updates` behind it, names what it could not read beside the models whose source has
+changed: each library that is refused, whether or not a model was taken from it, and each model that is refused itself or
+whose source is. With `--json` both commands give the reasons under `refused`, by the library's name or by
+`<kind>/<name>` of the project's model, and the command says that no update is offered only where it read everything
+(RUL-0.1151-9).
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, with an identity of its own, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, a sweep's CSV of points copied in as one and its sweep file rewritten,

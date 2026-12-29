@@ -577,9 +577,21 @@ def test_model_commands_change_a_file_only_where_they_say_they_do(
     assert once("save", "physics", physics, "--as", "shared")["saved_as"] == "shared"
     assert once("take", "physics", "shared", "--from", "user")["taken_as"] == "shared"
     assert once("take", "physics", "pnp-nacl", "--from", "presets")["taken_as"] == "pnp-nacl"
-    assert ran("updates")["models"] == []
+    unchanged = ran("updates")
+    assert unchanged["models"] == [] and unchanged["refused"] == {}
     Project.open(tmp_path / "shelf").models.set_value("physics", "shared", salt, 0.9)
     assert "shared" in {model["name"] for model in ran("updates")["models"]}
+    # Refused, the library cannot say that its model changed, which would read as no update.
+    today = shelf.read_text("utf-8")
+    shelf.write_text(today.replace("project/v0.10", "project/v0.9"), "utf-8")
+    unread = ran("updates")
+    assert unread["models"] == [] and set(unread["refused"]) == {"user"}
+    assert "nanopnp/project/v0.9" in unread["refused"]["user"]
+    assert main(["model", "updates", str(root)]) == EXIT_OK
+    said = capsys.readouterr().out
+    assert "refused: " in said and "nanopnp/project/v0.9" in said
+    assert "no update is offered" not in said
+    shelf.write_text(today, "utf-8")
     before = files()
     offered = ran("update", "physics", "shared")
     assert [row["path"] for row in offered["update"]["rows"]] == [salt]

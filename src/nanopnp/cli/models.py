@@ -10,7 +10,7 @@ from nanopnp.cli.common import _common, _emit, _refuse
 from nanopnp.core.errors import EXIT_OK, NanopnpError, listed, worded
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from nanopnp.api.project import Project
     from nanopnp.api.project.library import LibraryModel, ModelSource
@@ -65,13 +65,17 @@ def _named(heading: str, names: Iterable[str]) -> list[str]:
     return [f"{heading}:", *(f"  {name}" for name in found)] if found else [f"{heading}: none"]
 
 
+def _refused_lines(refused: Mapping[str, str]) -> list[str]:
+    return [f"{each:<8} refused: {said}" for each, said in refused.items()]
+
+
 def _model_list(args: argparse.Namespace) -> int:
     if args.unused and args.source in _LIBRARIES:
         _refuse(args, "--unused lists the project's own models. Leave out --source.")
     project = _open(args)
     source: ModelSource | None = "project" if args.unused else args.source
     found: list[LibraryModel] = []
-    refused: dict[str, Canonicalisable] = {}
+    refused: dict[str, str] = {}
     for each in _SOURCES if source is None else (source,):
         try:
             found += project.library.models(each)
@@ -97,8 +101,8 @@ def _model_list(args: argparse.Namespace) -> int:
                 notes.append("an update is offered")
         models.append(entry)
         lines.append(f"{line}: {'; '.join(notes)}")
-    lines += [f"{each:<8} refused: {said}" for each, said in refused.items()]
-    return _print(args, project, {"models": models, "refused": refused}, lines or ["no models"])
+    lines += _refused_lines(refused)
+    return _print(args, project, {"models": models, "refused": {**refused}}, lines or ["no models"])
 
 
 def _model_users(args: argparse.Namespace) -> int:
@@ -267,9 +271,13 @@ def _source_words(model: LibraryModel) -> str:
 
 def _model_updates(args: argparse.Namespace) -> int:
     project = _open(args)
-    newer = [model for model in project.library.models("project") if model.newer]
+    newer, refused = project.library.updates()
     lines = [f"{model.kind:<10} {model.name}{_source_words(model)}" for model in newer]
-    payload: dict[str, Canonicalisable] = {"models": [model.summary() for model in newer]}
+    lines += _refused_lines(refused)
+    payload: dict[str, Canonicalisable] = {
+        "models": [model.summary() for model in newer],
+        "refused": {**refused},
+    }
     return _print(args, project, payload, lines or ["no update is offered"])
 
 

@@ -366,6 +366,29 @@ def test_ver109_an_earlier_library_of_the_users_is_refused_unchanged_and_the_pre
     assert library.models("user")
 
 
+def test_fr32_a_refused_source_is_named_and_not_read_as_an_unchanged_one(
+    tmp_path: Path, shelf: Path
+) -> None:
+    project = _saved(tmp_path / "a")
+    library = project.library
+    assert library.take("presets", "physics", "pnp-nacl") == "pnp-nacl"
+    assert library.updates() == ((), {})
+    source = Project.open(shelf).path("physics", TUBE)
+    whole = source.read_text("utf-8")
+    source.write_text(whole.replace("schema: nanopnp/", "schema: other/"), "utf-8")
+    newer, refused = library.updates()
+    # Its file is refused, and the two models taken beside it are read.
+    assert newer == () and set(refused) == {f"physics/{TUBE}"}
+    assert str(source) in refused[f"physics/{TUBE}"]
+    file = shelf / PROJECT_FILENAME
+    file.write_text(
+        file.read_text("utf-8").replace(PROJECT_SCHEMA, "nanopnp/project/v0.9"), "utf-8"
+    )
+    newer, refused = library.updates()
+    # The library's own refusal stands for its models.
+    assert newer == () and set(refused) == {"user"}
+
+
 def test_ver119_h_an_update_brings_the_input_a_taken_row_names_and_not_a_files_new_contents(
     tmp_path: Path, shelf: Path
 ) -> None:
