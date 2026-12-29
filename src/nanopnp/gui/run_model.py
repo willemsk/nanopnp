@@ -6,9 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
-from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, EXIT_OK
-from nanopnp.gui.convergence import ConvergenceModel
-from nanopnp.gui.solver import (
+from nanopnp.api.solver import (
     Cancelled,
     Failed,
     Finished,
@@ -22,6 +20,8 @@ from nanopnp.gui.solver import (
     Started,
     failed,
 )
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, EXIT_OK
+from nanopnp.gui.convergence import ConvergenceModel
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Iterable

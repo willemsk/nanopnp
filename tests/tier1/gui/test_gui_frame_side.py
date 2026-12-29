@@ -16,10 +16,10 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project, ProjectError
+from nanopnp.api.solver import Rung, Stage, Started
 from nanopnp.core.errors import InvalidValueError, refusal_of
 from nanopnp.core.paths import config_root
 from nanopnp.gui.run_model import RunModel
-from nanopnp.gui.solver import Rung, Stage, Started
 from nanopnp.gui.web import builds, theme
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.numbers import size_text

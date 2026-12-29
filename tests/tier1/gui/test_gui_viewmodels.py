@@ -38,7 +38,7 @@ VOCABULARY = (
 def test_if09_the_view_models_import_no_qt_and_no_ngsolve() -> None:
     probe = (
         "import sys;"
-        "import nanopnp.gui.run_model, nanopnp.gui.solver,"
+        "import nanopnp.gui.run_model, nanopnp.api.solver,"
         " nanopnp.gui.convergence, nanopnp.gui.render,"
         " nanopnp.gui.geometry, nanopnp.gui.assess, nanopnp.gui.charge,"
         " nanopnp.gui.web.continuum, nanopnp.gui.web.physics, nanopnp.gui.web.plane;"

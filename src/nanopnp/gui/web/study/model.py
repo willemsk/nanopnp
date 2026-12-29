@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import yaml
 
+from nanopnp.api.solver import RunRequest
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import MissingFileError, Refusal, refusal_of
 from nanopnp.core.stages import walk_order
-from nanopnp.gui.solver import RunRequest
 from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind

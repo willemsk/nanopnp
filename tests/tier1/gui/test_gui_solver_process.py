@@ -15,11 +15,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from nanopnp.core.hashing import decode_floats
-from nanopnp.gui import solver
-from nanopnp.gui.processes import end_tree
-from nanopnp.gui.run_model import RunModel
-from nanopnp.gui.solver import (
+from nanopnp.api import solver
+from nanopnp.api.processes import end_tree
+from nanopnp.api.solver import (
     Cancelled,
     Failed,
     Finished,
@@ -32,6 +30,8 @@ from nanopnp.gui.solver import (
     Stage,
     Started,
 )
+from nanopnp.core.hashing import decode_floats
+from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.workbench import server
 from nanopnp.gui.workbench.background import process_alive
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
@@ -259,7 +259,7 @@ import sys
 import threading
 from pathlib import Path
 
-from nanopnp.gui import solver
+from nanopnp.api import solver
 from tests.tier1.gui.test_gui_solver_process import _deaf_to_its_cancel
 
 solver._worker = _deaf_to_its_cancel

@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, TypeAlias
 
+from nanopnp.api.processes import OneShotProcess
 from nanopnp.core.errors import MissingFileError
-from nanopnp.gui.processes import OneShotProcess
 from nanopnp.post.deployed import (
     ChargeQuantity,
     DeployedCoefficient,

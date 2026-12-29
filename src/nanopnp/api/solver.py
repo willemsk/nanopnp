@@ -1,4 +1,4 @@
-"""The bridge between the shell and a solve: one spawned process, plain data both ways."""
+"""The bridge between a caller and a solve: one spawned process, plain data both ways."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeAlias
 
+from nanopnp.api.processes import end_tree, own_group
 from nanopnp.core.errors import EXIT_CANCELLED, EXIT_OK, EXIT_UNEXPECTED, Refusal, refusal_of
-from nanopnp.gui.processes import end_tree, own_group
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess

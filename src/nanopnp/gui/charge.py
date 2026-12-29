@@ -22,7 +22,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     import numpy as np
 
-    from nanopnp.gui.solver import Produced
+    from nanopnp.api.solver import Produced
 
 __all__ = [
     "BUILD_UPTO",

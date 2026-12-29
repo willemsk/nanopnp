@@ -21,9 +21,9 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.api.solver import Finished
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.core.errors import InvalidValueError, NanopnpError
-from nanopnp.gui.solver import Finished
 from nanopnp.gui.web import builds
 from nanopnp.gui.web import molecular as molecular_logic
 from nanopnp.gui.web.builds import refusals

@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from nanopnp import Case, Session
+from nanopnp.api.solver import Produced
 from nanopnp.gui.charge import load_charge, load_protonation
-from nanopnp.gui.solver import Produced
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RunResult
 

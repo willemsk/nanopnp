@@ -8,10 +8,10 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, TypeAlias
 
+from nanopnp.api.processes import OneShotProcess
 from nanopnp.core import errors
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError
 from nanopnp.core.stages import MissingExtraError, create
-from nanopnp.gui.processes import OneShotProcess
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import UnsupportedCaseSection
 from nanopnp.io.store import Store

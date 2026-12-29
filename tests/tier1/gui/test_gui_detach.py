@@ -60,7 +60,7 @@ def wait_until_cancelled(request, events, cancel):
 
 
 def start(told):
-    from nanopnp.gui import solver
+    from nanopnp.api import solver
     from nanopnp.gui.workbench import server
 
     solver._worker = wait_until_cancelled

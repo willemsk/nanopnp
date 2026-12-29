@@ -5,13 +5,13 @@ from __future__ import annotations
 import pytest
 
 from nanopnp import Case, Session
+from nanopnp.api.solver import Produced
 from nanopnp.charge.stage import stored_lattice
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.charge import (
     charge_image,
     load_protonation,
 )
-from nanopnp.gui.solver import Produced
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RunResult
 

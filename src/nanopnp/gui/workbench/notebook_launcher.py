@@ -10,7 +10,7 @@ import sys
 import threading
 from typing import TYPE_CHECKING
 
-from nanopnp.gui.processes import end_own_tree
+from nanopnp.api.processes import end_own_tree
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Sequence

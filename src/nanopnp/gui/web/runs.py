@@ -12,10 +12,10 @@ from typing import Any, Literal, cast
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.api.solver import RunRequest, SolverProcess
 from nanopnp.core.errors import NanopnpError
 from nanopnp.gui.convergence import RESIDUAL, UPDATE, Band, ConvergenceModel
 from nanopnp.gui.run_model import RunControl
-from nanopnp.gui.solver import RunRequest, SolverProcess
 from nanopnp.gui.web.chart import Axis as ChartAxis
 from nanopnp.gui.web.chart import Band as ChartBand
 from nanopnp.gui.web.chart import Chart, Panel, Series
