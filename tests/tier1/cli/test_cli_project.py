@@ -12,13 +12,22 @@ from typing import Any
 import pytest
 
 from nanopnp import Project
+from nanopnp.api.solver import Progress, RunEvent, Stage
 from nanopnp.cli import main
-from nanopnp.core.errors import EXIT_CASE, EXIT_OK, EXIT_USAGE
+from nanopnp.cli import project as commands
+from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_USAGE
 from nanopnp.io.manifest import MANIFEST_FILENAME
-from tests.tier1.api.test_api_study_run import _files, _swept
+from nanopnp.sweep.collect import read_dataset
+from tests.tier1.api.test_api_study_run import (
+    _files,
+    _held_in_its_solve,
+    _solves_one_point,
+    _swept,
+    planted,
+)
 from tests.tier1.api.test_project_preflight import BIAS, SCALE, TUBE, Tube, tube
 
-__all__ = ["tube"]
+__all__ = ["planted", "tube"]
 
 STUDY = f"study/{TUBE}"
 
@@ -252,3 +261,97 @@ def test_ver135_b_a_refused_set_leaves_every_file_as_it_was(
     held = {path: at for path, at in _files(tube.project.root).items() if path.is_file()}
     assert held == {path: at for path, at in before.items() if path in held}
     assert held.keys() == {path for path in before if path.is_file()}
+
+
+@pytest.fixture
+def limited(monkeypatch: pytest.MonkeyPatch) -> Callable[[type[RunEvent]], None]:
+    # Passes a time limit of 1 s once the command has seen an event of the kind given.
+    def limit(kind: type[RunEvent]) -> None:
+        now = [1000.0]
+
+        class Passing(commands._Watched):
+            def __call__(self, event: RunEvent) -> None:
+                super().__call__(event)
+                if isinstance(event, kind):
+                    now[0] += 2.0
+
+        monkeypatch.setattr(commands, "_Watched", Passing)
+        monkeypatch.setattr(commands, "_clock", lambda: now[0])
+
+    return limit
+
+
+def test_ver135_d_a_run_at_its_limit_exits_130_and_names_the_stage_it_was_in(
+    tube: Tube,
+    planted: Callable[..., None],
+    limited: Callable[[type[RunEvent]], None],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    planted(_held_in_its_solve)
+    limited(Stage)
+    command = ["project", "run", str(tube.project.root), TUBE, "--time-limit", "1s", "--json"]
+    assert main(command) == EXIT_CANCELLED
+    said = capsys.readouterr()
+    assert "time limit of 1 s" in said.err and "in the stage solve" in said.err
+    found = json.loads(said.out)
+    assert (found["state"], found["limit_reached"]) == ("cancelled", True)
+    assert found["directory"] is None and found["record"] is None and found["trust"] is None
+    assert tube.project.runs.of(TUBE) == ()
+
+
+def test_ver135_e_a_sweep_at_its_limit_names_the_points_that_it_keeps(
+    tube: Tube,
+    planted: Callable[..., None],
+    limited: Callable[[type[RunEvent]], None],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    planted(_solves_one_point)
+    limited(Progress)
+    _swept(tube.project)
+    command = ["project", "run", str(tube.project.root), TUBE, "--sweep", "--time-limit", "1s"]
+    assert main(command) == EXIT_CANCELLED
+    said = capsys.readouterr()
+    [folder] = tube.project.runs.sweeps(TUBE)
+    assert said.out == ""
+    assert "1 of 3 points finished" in said.err and str(folder / "dataset.json") in said.err
+
+
+def test_ver135_c_a_refused_run_prints_its_refusal_and_exits_with_its_code(
+    tube: Tube, capsys: pytest.CaptureFixture[str]
+) -> None:
+    command = ["project", "run", str(tube.project.root), TUBE, "--sweep", "--json"]
+    assert main(command) == EXIT_CASE
+    said = capsys.readouterr()
+    assert "has no sweep" in said.err
+    assert json.loads(said.out)["state"] == "failed"
+
+
+@pytest.mark.parametrize("limit", ["5", "0s", "-1s", "infh", "1 day"])
+def test_ver135_d_a_time_limit_that_is_no_time_is_refused(tube: Tube, limit: str) -> None:
+    with pytest.raises(SystemExit) as refused:
+        main(["project", "run", str(tube.project.root), TUBE, f"--time-limit={limit}"])
+    assert refused.value.code == EXIT_USAGE
+
+
+def test_ver135_d_a_time_limit_is_read_in_its_unit() -> None:
+    assert [commands._time_limit(each).seconds for each in ("90s", "1.5 min", "2h")] == [
+        90.0,
+        90.0,
+        7200.0,
+    ]
+
+
+@pytest.mark.ci
+def test_ver135_e_a_studys_sweep_from_the_command_gives_the_rows_of_its_dataset(
+    tube: Tube, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _swept(tube.project)
+    command = ["project", "run", str(tube.project.root), TUBE, "--sweep", "--json"]
+    assert main([*command, "--time-limit", "1h", "--progress"]) == EXIT_OK
+    said = capsys.readouterr()
+    found = json.loads(said.out)
+    [folder] = tube.project.runs.sweeps(TUBE)
+    assert (found["state"], found["directory"]) == ("finished", str(folder))
+    assert found["dataset"]["rows"] == _plain(read_dataset(folder).summary["rows"])
+    assert [row["status"] for row in found["dataset"]["rows"]] == ["ok"] * 3
+    assert "point 3 of 3: ok" in said.err

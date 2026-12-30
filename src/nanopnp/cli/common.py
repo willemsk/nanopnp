@@ -110,6 +110,9 @@ class _Progress:
         steps = f"{self._steps} Newton steps, " if self._reporting else ""
         self._print(f"    {steps}{seconds:.3f} s")
 
+    def message(self, text: str) -> None:
+        self._print(text)
+
     def close(self) -> None:
         return None
 

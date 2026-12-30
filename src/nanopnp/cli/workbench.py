@@ -498,7 +498,7 @@ def _register_project(subparsers: Subparsers) -> None:
     project = subparsers.add_parser(
         # FR-32
         "project",
-        help="Create, fill, read, change or copy out a project folder.",
+        help="Create, fill, read, change, run or copy out a project folder.",
     )
     actions = project.add_subparsers(dest="project_command", required=True, metavar="action")
 
