@@ -1,6 +1,6 @@
 # Phase 15 (The agent interface): an assistant works on a project, and each solve and each number can be checked
 
-**Status: planned, not started. Six packages, WP15.01 to WP15.06, planned on 29 December 2026 by Opus 5.6 at `xhigh`
+**Status: in progress. Delivered: WP15.01. Six packages, WP15.01 to WP15.06, planned on 29 December 2026 by Opus 5.6 at `xhigh`
 effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.11, or the next minor version if
 Phase 12 closes later (§2.7).**
 
@@ -119,18 +119,16 @@ WP0.1151, is met (pull request 1159). A package that adds a module gives it its 
 (VER-61). The trust summary shows FR-49's class once the package of Phase 12 that delivers it has merged, and until then
 says that the range is not yet classed. None has a Tier 3 leg.
 
-### WP15.01 — The project from the command line (IF-02, FR-39, FR-56, CON-15; RUL-P15.1-1, RUL-P15.1-2)
+### WP15.01 — delivered
 
-- **Scope:** The calls that the library lacks: a project's sweep and the mesh check run with progress and a cancel, the
-  time estimate, the case file's schema and the comparison of two runs, each public. The commands that list a project,
-  read and change a value, forecast a study's run and run one study under a time limit. The trust summary of a stored
-  run. One comparison in place of two. A process that runs a solve and can be ended, moved below `gui`. A guard on
-  requests to another host.
-- **Proposed tests, Tier 1:** Each command gives what the call it stands on gives, and leaves the same file. The trust
-  summary equals the record's own entries, and an entry that is missing reads *not measured*. A run at its time limit
-  writes no run directory and exits 130; a swept study keeps its finished points. A run of the library, the command line
-  and the workbench's server with nothing enabled opens no connection but to the loopback, their child processes
-  included, and the guard fails on a request planted in the process and on one planted in a child.
+*Delivered 30 December 2026.* [The plan](wp15.01-the-project-from-the-command-line.md) (IF-02, FR-39, FR-46, FR-56,
+CON-15; VER-135 to VER-137; RUL-15.01-1 to RUL-15.01-3). Live: `ProjectStudies.run` always solves in a child process and
+its limit counts everything from `started`, so WP15.03's budget stands on it and a script needs the `__main__` guard; a
+plan under it runs one point at a time. `ProjectStudies.set_value` and `set_variable` take nothing as a removal, so each
+caller that reads a typed value refuses an empty one itself, as `nanopnp project set` does. `compare_runs` is the one
+comparison of two runs. The entry `run_class` of `api/trust.py` reads *not measured* until FR-49 is built.
+`nanopnp_dev/connections.py:guarded` watches a process and all below it, and WP15.02 adds the server's leg to
+`tests/tier1/architecture/test_connections.py`.
 
 ### WP15.02 — The skill, and the server that reads and edits (FR-56; RUL-P15.1-10)
 
@@ -197,7 +195,7 @@ says that the range is not yet classed. None has a Tier 3 leg.
 | # | Decision | Owner and status |
 |---|---|---|
 | 1 | The commands, the additions, the trial, the order, the user's yes, the budget, the services, the key, the numbers, the outside assistant's reach, the switch for each project, the trial's model | **Settled by the author, 29 December 2026** (RUL-P15.1-1 to RUL-P15.1-12) |
-| 2 | The commands' names, and what the time limit counts besides the solve | WP15.01's plan |
+| 2 | The commands' names, and what the time limit counts besides the solve | **Settled at WP15.01:** `nanopnp project list`, `get`, `set`, `forecast` and `run` (its plan's D1), and everything from the start (RUL-15.01-1) |
 | 3 | Where the record of actions lies, whether an exported project carries it, and how a user installs the skill | WP15.02's plan |
 | 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | WP15.03's plan, which asks the author |
 | 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | The author, at WP15.04's design round |

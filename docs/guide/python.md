@@ -183,6 +183,10 @@ wave points across processes (each pinned to one BLAS thread; see [Sweeps and HP
 Each row in `swept.rows` records its parameter assignments, status, exit class, quantities, and run
 directory. For bias sweeps, `swept.plot_iv()` plots ionic current, conductance, and rectification.
 
+`session.sweep()` and `session.mesh_error()` also accept `progress=` and `cancel=`, as
+`session.run()` does. A cancelled sweep raises `Cancelled` and keeps the points that finished in its
+dataset.
+
 ## Registering a custom stage
 
 You can append custom Python post-processing stages to a `Session`. Parameter names declare which
@@ -230,6 +234,31 @@ print(checked.stages)
 # Read the manifest and stage record without opening the store
 print([stage.name for stage in session.read(result.directory).stages])
 ```
+
+### Trust summary and comparison of runs
+
+`trust_summary()` gathers what a run's files record on how far to trust it: the same seven entries
+as the command line's [trust summary](running.md#trust-summary). `compare_runs()` compares two runs:
+
+```python
+from nanopnp import RunData, compare_runs, trust_summary
+
+run = RunData.open(result.directory)
+for entry in trust_summary(run).entries:
+    print(entry.name, entry.measured, entry.words)
+
+other = RunData.open(swept.rows[1]["directory"])
+compared = compare_runs(run, other)
+print(compared.case)
+for row in compared.quantities:
+    print(row.key, row.first, row.second, row.share)
+```
+
+- `entry.values` holds the recorded values unchanged, and `entry.source` names the file and the path
+  that they come from. Both are `None` where the run recorded nothing.
+- `compared.case` lists each path at which the two cases differ, `compared.deviations` each run's
+  switches away from the validated defaults, and `compared.quantities` one row per quantity.
+  `row.share` is the difference relative to the first run.
 
 ## Custom field expressions (`RunData`)
 
@@ -309,6 +338,32 @@ for path in run.export():
 Files are written to `<run>/export` by default (pass a target directory to write elsewhere, and
 `store=` if the run used a non-default store). See [Exported fields](outputs.md#exported-fields)
 for format details.
+
+## Running a project's studies
+
+`Project.studies.run()` solves a study of a workbench project in a process of its own, so that a
+[time limit](running.md#projects-from-a-terminal) can stop it at any moment. Keep the call under
+`if __name__ == "__main__":` in a script, because the new process imports the script again:
+
+```python
+from nanopnp import Project
+
+if __name__ == "__main__":
+    project = Project.open("my-project")
+    print(project.studies.preflight("charged-tube").builds)
+    outcome = project.studies.run("charged-tube", time_limit_s=1800.0, on_event=print)
+    print(outcome.state, outcome.directory, outcome.limit_reached)
+```
+
+- `outcome.state` is `finished`, `failed`, or `cancelled`. A rejected study or a failed solve does
+  not raise an error: `outcome.refusal` holds the reason and `outcome.exit_code` the matching
+  [exit code](running.md#exit-codes).
+- `what="sweep"` runs the study's sweep and `what="mesh-check"` its
+  [mesh check](sweeps.md#the-mesh-error), one point at a time. `outcome.directory` is then the
+  sweep's folder, whose dataset keeps the finished points of a cancelled run.
+- `cancel=` takes a `CancelFlag`, and `on_event=` is called with each stage and solver step.
+- `studies.plan_sweep()` and `studies.plan_mesh_check()` return the plan without writing a file, and
+  `studies.sweep_estimate()` estimates the time of a planned sweep.
 
 ## Working with a project's results file {#a-projects-results-file}
 

@@ -167,6 +167,10 @@ interrupted points sequentially before resuming parallel execution; a point kill
 recorded as failed with a memory diagnostic while the remaining points proceed. Reduce `--workers`
 if memory is tight, as each worker holds a full solve in RAM.
 
+For a study of a workbench project, `nanopnp project run <project> <study> --sweep` runs its sweep
+one point at a time and accepts a time limit
+([Projects from a terminal](running.md#projects-from-a-terminal)).
+
 In the browser workbench, configure sweeps in a study's **Sweep** tool
 ([Setting up a sweep](workbench/study.md#setting-up-a-sweep)) and monitor, cancel, or retry them in
 **Runs** ([Sweeps, manifests, and differences in Runs](workbench/study.md#sweeps-manifests-and-differences-in-runs)).

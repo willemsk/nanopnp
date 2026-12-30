@@ -562,10 +562,10 @@ class ProjectStudies:
         edited: tuple[str, ...] = (),
         new_physics: bool = False,
     ) -> Path:
-        # Staged beside the study, where its model paths read, and moved into place only once it
-        # reads as a case, or where the paths ``edited`` put right one refused value of several.
-        # With ``new_physics``, a study that sets no continuation takes the one its physics model
-        # admits.
+        # Read from the text, so that a refusal names the study's own file, and moved into place
+        # only once it reads as a case, or where the paths ``edited`` put right one refused value of
+        # several. With ``new_physics``, a study that sets no continuation takes the one its physics
+        # model admits.
         location = self._folder.path("study", name)
         if location.is_file():
             refuse_earlier(_body(location), str(location))
@@ -574,14 +574,15 @@ class ProjectStudies:
             switched = copy.deepcopy(dict(body))
             _put(switched, _CONTINUATION, "none")
             body = switched
-        staged = location.with_name(f".{location.name}.staged")
-        staged.write_bytes(_text(body).encode("utf-8"))
+        text = _text(body)
         try:
-            try:
-                Case.load(staged)
-            except CaseValidationError as error:
-                if not _corrected(edited, lambda: Case.load(location), error):
-                    raise
+            Case.loads(text, base=location.resolve().parent, source=str(location))
+        except CaseValidationError as error:
+            if not _corrected(edited, lambda: Case.load(location), error):
+                raise
+        staged = location.with_name(f".{location.name}.staged")
+        try:
+            staged.write_bytes(text.encode("utf-8"))
             _flush(staged)
             staged.replace(location)
         finally:

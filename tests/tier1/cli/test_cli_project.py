@@ -250,7 +250,7 @@ def test_ver135_b_set_leaves_the_file_that_the_librarys_call_leaves(
     ],
 )
 def test_ver135_b_a_refused_set_leaves_every_file_as_it_was(
-    tube: Tube, arguments: list[str], code: int
+    tube: Tube, arguments: list[str], code: int, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # The library takes nothing as a removal, so a script's empty variable deleted the value while
     # the command said that it was set.
@@ -262,6 +262,8 @@ def test_ver135_b_a_refused_set_leaves_every_file_as_it_was(
         assert refused.value.code == EXIT_USAGE
     else:
         assert main(command) == code
+        # The file that the edit was staged in is gone once the refusal is read.
+        assert ".staged" not in capsys.readouterr().err
     held = {path: at for path, at in _files(tube.project.root).items() if path.is_file()}
     assert held == {path: at for path, at in before.items() if path in held}
     assert held.keys() == {path for path in before if path.is_file()}

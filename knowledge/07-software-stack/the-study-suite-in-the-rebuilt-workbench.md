@@ -104,8 +104,8 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   accessibility tree, so a screen reader heard six buttons and not which feeds which; each box's button is described
   by what its lines join it to, "From Molecular model and Continuum model. Feeds Solve." (WCAG 2.2
   1.3.1).[^walk] [verified]
-- **A refusal of a staged write carries pydantic's error down its chain.** A study's value refused at its box named
-  the staged file and the case path, `studies/.charged-tube.yaml.staged: … charge.ph: Value <= 14.`; the shared
+- **A refusal of a staged write carries pydantic's error down its chain.** A study's value refused at its box names
+  the study's file and the case path, `studies/charged-tube.yaml: … charge.ph: Value <= 14.`; the shared
   refusal walks the exception's chain to pydantic's error and says "Value <= 14." (WCAG 2.2 3.3.1).[^walk] [verified]
 - **A label read in a flat list loses its section.** A field's label, given under a section's title in its own form,
   read alone in *More values*' list of 89 paths: "Protein", "Wall", "Model". Eleven paths take labels that say what
