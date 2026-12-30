@@ -30,7 +30,7 @@ from nanopnp.agent.actions.base import (
 )
 from nanopnp.agent.record import ACTIONS_SCHEMA, append, open_record
 from nanopnp.api.project import PROJECT_FILENAME, Project
-from nanopnp.core.errors import NanopnpError
+from nanopnp.core.errors import InvalidValueError, NanopnpError
 
 __all__ = [
     "ACTIONS",
@@ -97,11 +97,12 @@ def perform(
                 "Nothing was done.",
             )
         descriptor = open_record(folder)
-    except OSError as error:
+    except (OSError, InvalidValueError) as error:
         logger.warning("The record of actions of %s cannot be opened: %s", folder, error)
         return Outcome(
             "refused",
-            message=f"The record of actions cannot be written ({error}). Nothing was done.",
+            message=f"The record of actions cannot be written ({str(error).rstrip('.')}). "
+            "Nothing was done.",
         )
     outcome = Outcome("failed", message="The call was broken off.")
     answer: Answer | None = None

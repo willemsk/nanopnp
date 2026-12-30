@@ -180,6 +180,7 @@ def test_ver140_a_a_record_behind_a_link_writes_to_no_file_of_the_users(
         record.symlink_to(kept)
     outcome = perform(root, "new_model", {"kind": "physics", "name": "fresh"}, actor=ACTOR)
     assert outcome.status == "refused"
+    assert "behind a link" in (outcome.message or "")
     assert kept.read_text("utf-8") == "the user's own\n"
     assert Project.open(root).items("physics") == ()
 
