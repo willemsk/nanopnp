@@ -395,7 +395,7 @@ def stabilised() -> ModelSolution:
         solid_permittivities=MEMBRANE_PERMITTIVITY,
         start_concentration_M=None,
         charge_steps=2,
-        stabilisation="reference",
+        stabilisation="willems2020",
     )
     result = run_ladder([rung for rung in ladder if rung.stage <= 5])
     logger.info(
@@ -410,7 +410,7 @@ def stabilised() -> ModelSolution:
 
 
 # NUM-11, NUM-14, NUM-24, NUM-25, NUM-27, QR-04, VER-11
-def test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term(
+def test_num26_the_routes_agree_in_willems2020_only_because_psi_carries_the_term(
     stabilised: ModelSolution,
 ) -> None:
     indicator = _indicator(stabilised)
@@ -491,7 +491,7 @@ def test_num11_the_stabilisation_current_is_the_bias_and_is_exactly_zero_in_none
     biased = qoi.total_current(qoi.reaction_flux_currents(stabilised, "cis", measures=AXISYMMETRIC))
     measured_bias = biased - plain
     logger.info(
-        "current in none %.6e A, in reference %.6e A: bias %.6e A (%.2f %%); reported "
+        "current in none %.6e A, in willems2020 %.6e A: bias %.6e A (%.2f %%); reported "
         "S_i(psi) %.6e A, residual %.2e of I",
         plain,
         biased,
@@ -600,7 +600,7 @@ def test_ver130_each_term_of_the_extended_flux_carries_its_own_current(
     bands = [(-0.6, 0.6), (1.5, 2.5), (-2.9, -2.5)]
     fluxes = {"Diffusion", "Migration", "Steric flux", "Advection"}
     # The sum is one of forms and holds at any state, so the mode needs no solve of its own.
-    biased = replace(extended, model=replace(extended.model, stabilisation="reference"))
+    biased = replace(extended, model=replace(extended.model, stabilisation="willems2020"))
     for solution, wanted in ((extended, fluxes), (biased, fluxes | {"Stabilisation"})):
         for species, terms in _the_terms_add_up(solution, bands).items():
             for band, each in terms.items():

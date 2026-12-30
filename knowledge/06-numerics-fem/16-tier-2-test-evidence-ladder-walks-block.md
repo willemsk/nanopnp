@@ -24,7 +24,7 @@ verified:
   at: '2026-10-14T00:00:00Z'
 - by: process:tests/tier2/numerics/test_coupled_gates.py::test_num17_packing_gate_aborts_a_coupled_solve_at_high_salt
   at: '2026-10-14T00:00:00Z'
-- by: process:tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term
+- by: process:tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_willems2020_only_because_psi_carries_the_term
   at: '2026-10-14T00:00:00Z'
 - by: process:tests/tier1/mesh/test_wall_distance.py::test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured
   at: '2026-10-14T00:00:00Z'
@@ -40,7 +40,7 @@ verified:
   at: '2026-11-26T00:00:00Z'
 - by: process:tests/tier2/solve/test_guard_numbers.py::test_ver80_the_log_branch_holds_its_numbers
   at: '2026-11-26T00:00:00Z'
-- by: process:tests/tier2/solve/test_guard_numbers.py::test_ver80_the_reference_stabilisation_holds_its_numbers
+- by: process:tests/tier2/solve/test_guard_numbers.py::test_ver80_the_willems2020_stabilisation_holds_its_numbers
   at: '2026-11-26T00:00:00Z'
 - by: process:tests/tier2/solve/test_guard_numbers.py::test_ver80_supg_holds_its_numbers
   at: '2026-11-26T00:00:00Z'
@@ -62,7 +62,7 @@ verified:
 - **[tested: tests/tier2/physics/test_envelope.py::test_82_bias_walk_emits_waypoints_verbatim]** The envelope's bias walk must be built from its waypoints outwards, not from a uniform step: a uniform walk from +50 mV to +200 mV has span `0.15000000000000002` in binary floating point, so `ceil(span/0.05)` is 4 and the walk steps 0.0875, 0.125, 0.1625, 0.2 and passes over +100 mV, an envelope point. Emitting each waypoint verbatim avoids this. Source: `tests/tier2/physics/test_envelope.py` (`_walk`).
 - **[tested: tests/tier2/physics/test_envelope.py::test_82_bias_walk_emits_waypoints_verbatim]** Recording the envelope on the way past each point (the monotone walks from the concentration spine) costs 45 warm-started rungs for the whole 30-point grid; restarting each target from the spine instead covers the same ground about five times over and nearly doubles the run **[verified][^envelope-doc-3782c43]**. Source: `test_envelope.py` (module docstring at `3782c43`, before WP45).
 - **[tested: tests/tier1/mesh/test_wall_distance.py::test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured]** On the 124-element toy pore of `07-quantities-of-interest-and-the-flux-trap.md` §7.1.1 the signed distance field reaches −0.94 nm over the fluid, with 9.7 % of the samples negative. The stabilisation term's share of the current on the VER-11 pore, −8.1 %, and why it exceeds the NUM-30 estimate: `04-stabilisation.md` §4.2.1.
-- **[tested: tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term]** Subtracting the stabilisation term from the bare indicator integral `∫J̃·∇ψ` leaves the NUM-24 route and the NUM-25 reaction flux agreeing to within NUM-26's tolerance, and the uncorrected routes differ by about eighty times it; the NUM-26 identity asserts the gap equals the independently computed contribution, species by species.
+- **[tested: tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_willems2020_only_because_psi_carries_the_term]** Subtracting the stabilisation term from the bare indicator integral `∫J̃·∇ψ` leaves the NUM-24 route and the NUM-25 reaction flux agreeing to within NUM-26's tolerance, and the uncorrected routes differ by about eighty times it; the NUM-26 identity asserts the gap equals the independently computed contribution, species by species.
 
 ### The guard walks of VER-80 against the default
 
@@ -75,7 +75,7 @@ relative difference of the walk's stored value from the default walk's stored va
 |---|---|---|---|---|---|---|
 | `guard-dielectric` | `physics.dielectric_gradient_forces: true` | single rung | none | 114 | 1.1e-3 | 2.7e-3 |
 | `guard-log` | the log branch, through the resolved case | single rung | none | 25 | 6.5e-6 | 7.5e-6 |
-| `guard-reference` | `numerics.stabilisation: reference` | ladder | reference | 69 | 6.7e-3 | 1.7e-2 |
+| `guard-willems2020` | `numerics.stabilisation: willems2020` | ladder | reference | 69 | 6.7e-3 | 1.7e-2 |
 | `guard-supg` | `numerics.stabilisation: supg` | ladder | supg | 34 | 6.9e-3 | 8.9e-3 |
 | `guard-constant-density` | `physics.variable_density: false` | single rung | none | 9 | 3.6e-8 | 2.8e-8 |
 | `guard-no-inertia` | `physics.inertia: false` | single rung | none | 9 | 3.4e-12 | 4.7e-9 |
@@ -87,7 +87,7 @@ relative difference of the walk's stored value from the default walk's stored va
   density the current moves 3.6e-8 and the flow 2.8e-8, about three times the tolerance: the walk shows both a broken
   path and an ignored switch, by that margin alone.
 - **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_the_log_branch_holds_its_numbers]**
-  **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_the_reference_stabilisation_holds_its_numbers]**
+  **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_the_willems2020_stabilisation_holds_its_numbers]**
   **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_supg_holds_its_numbers]** The log branch, the
   least moved of the other four walks, shifts the current by 6.5e-6, and the dielectric forces and the two stabilised
   modes by 1.1e-3 to 6.9e-3: an ignored setting fails each of the four by orders of magnitude.

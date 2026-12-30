@@ -48,11 +48,11 @@ def stabilised() -> LadderResult:
         wall_distance_nm=wall_distance(mesh, "wall", order=AXISYMMETRIC.element_order),
         start_concentration_M=None,
         charge_steps=1,
-        stabilisation="reference",
+        stabilisation="willems2020",
     )
     result = run_ladder(rungs)
     logger.info(
-        "reference ladder: %d rungs, %d iterations, %.1f s, max cell Peclet %.3f, mesh %s",
+        "willems2020 ladder: %d rungs, %d iterations, %.1f s, max cell Peclet %.3f, mesh %s",
         len(result.rungs),
         result.iterations,
         result.seconds,
@@ -63,7 +63,7 @@ def stabilised() -> LadderResult:
 
 
 # NUM-18, PHY-22
-def test_num13_every_coupled_rung_of_a_reference_ladder_reports_that_mode(
+def test_num13_every_coupled_rung_of_a_willems2020_ladder_reports_that_mode(
     stabilised: LadderResult,
 ) -> None:
     by_stage: dict[int, list[str]] = {}
@@ -74,23 +74,23 @@ def test_num13_every_coupled_rung_of_a_reference_ladder_reports_that_mode(
     assert by_stage[2] == ["none"]
     for stage in sorted(by_stage):
         if stage >= 3:
-            assert set(by_stage[stage]) == {"reference"}, (
-                f"stage {stage} was assembled in {sorted(set(by_stage[stage]))}, not 'reference'"
+            assert set(by_stage[stage]) == {"willems2020"}, (
+                f"stage {stage} was assembled in {sorted(set(by_stage[stage]))}, not 'willems2020'"
             )
 
     # And the top of the ladder agrees with its own rung record, with the tuning
-    # constants beside it: 'reference' at C_cw = 1 and at C_cw = 0.35 are different
+    # constants beside it: 'willems2020' at C_cw = 1 and at C_cw = 0.35 are different
     # operators and the mode name alone does not separate them (FR-25).
-    assert stabilised.stabilisation == "reference"
-    assert stabilised.rungs[-1].stabilisation == "reference"
+    assert stabilised.stabilisation == "willems2020"
+    assert stabilised.rungs[-1].stabilisation == "willems2020"
     parameters = dict(stabilised.stabilisation_parameters)
-    logger.info("reference parameters: %s", parameters)
+    logger.info("willems2020 parameters: %s", parameters)
     assert parameters["crosswind_coefficient"] == 1.0
     assert parameters["streamline_cutoff"] == 1.0
-    assert stabilised.summary()["stabilisation"] == "reference"
+    assert stabilised.summary()["stabilisation"] == "willems2020"
 
 
-def test_num12_the_reference_ladder_measures_the_cell_peclet_it_ran_at(
+def test_num12_the_willems2020_ladder_measures_the_cell_peclet_it_ran_at(
     stabilised: LadderResult,
 ) -> None:
     measured = stabilised.peclet

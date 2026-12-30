@@ -285,8 +285,8 @@ class CoupledModel:
                 "pressure": self.pressure_order,
             },
             "stabilisation": self.stabilisation,
-            # The mode name alone does not identify the operator: ``reference``
-            # with ``C_cw = 1`` and ``reference`` with ``C_cw = 0.35`` are
+            # The mode name alone does not identify the operator: ``willems2020``
+            # with ``C_cw = 1`` and ``willems2020`` with ``C_cw = 0.35`` are
             # different discretisations (FR-25, section 5.3.3).
             "stabilisation_parameters": dict(self.stabilisation_model.parameters),
             "stabilisation_provenance": dict(self.stabilisation_model.provenance),

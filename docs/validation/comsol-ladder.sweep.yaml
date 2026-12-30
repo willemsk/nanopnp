@@ -25,7 +25,7 @@ axes:
   # --- the ladder ----------------------------------------------------------------------
   #
   # Four rungs, not three. WP12 measured an MMS L2 convergence rate of 0.984 for
-  # `reference` on a Taylor-Hood pair against 2.012 for `supg` on the same meshes and the
+  # `willems2020` on a Taylor-Hood pair against 2.012 for `supg` on the same meshes and the
   # same manufactured solution -- a full order, lost in the flow operator. Without the
   # `supg` rung the middle delta is the transport stabilisation and a first-order flow
   # operator added together, and attributes neither. See
@@ -51,13 +51,13 @@ axes:
         numerics.elements.u: P2
         numerics.elements.p: P1
       # 2 -- transport and flow GLS, still on an inf-sup-stable pair.
-      - numerics.stabilisation: reference
+      - numerics.stabilisation: willems2020
         numerics.elements.u: P2
         numerics.elements.p: P1
       # 3 -- the reference's own discretisation (knowledge/09-comsol-reference-settings/04-physics-settings.md#c2-discretisation-order-per-field, section E
       # rows 1, 2 and 4). Delta_resid is the like-for-like number, and the only part of
       # the discrepancy that could be a defect.
-      - numerics.stabilisation: reference
+      - numerics.stabilisation: willems2020
         numerics.elements.u: P1
         numerics.elements.p: P1
 

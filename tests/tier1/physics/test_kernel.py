@@ -203,7 +203,10 @@ def test_ver81_a_term_left_out_changes_its_own_slots_alone(
 DEFAULT_WIND = "z_i mu_i grad(phi~) + D_i beta_i - Pe u~"
 FLUX_TERMS = ("Migration", "Steric flux", "Advection", "Dielectric decrement")
 FORCE_TERMS = ("Inertia", "Body force", "Dielectric-gradient force")
-READERS: dict[str, str | bool] = {"dielectric_gradient_forces": True, "stabilisation": "reference"}
+READERS: dict[str, str | bool] = {
+    "dielectric_gradient_forces": True,
+    "stabilisation": "willems2020",
+}
 
 
 @pytest.fixture(scope="module")

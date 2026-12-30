@@ -106,16 +106,16 @@ LADDER: tuple[Rung, ...] = (
     ),
     Rung(
         index=2,
-        name="reference-taylor-hood",
-        stabilisation="reference",
+        name="willems2020-taylor-hood",
+        stabilisation="willems2020",
         velocity_element="P2",
         pressure_element="P1",
         what="transport and flow GLS on an inf-sup-stable pair (WP12: 0.984)",
     ),
     Rung(
         index=3,
-        name="reference-equal-order",
-        stabilisation="reference",
+        name="willems2020-equal-order",
+        stabilisation="willems2020",
         velocity_element="P1",
         pressure_element="P1",
         what="the reference's own discretisation "

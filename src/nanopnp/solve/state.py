@@ -118,8 +118,8 @@ SPACE_KEYS: tuple[str, ...] = (
     # NUM-02: same names, order and ndof, different meaning (section 5.3.2 warm-start NOTE).
     "model.switches.log_variables",
     "model.switches.pressure_constraint",
-    # Stabilisation changes the form, not the space, but the NUM-14 reference mode compares two
-    # numbers that must not be reached through each other. The constants are gated too: C_cw = 1
+    # Stabilisation changes the form, not the space, but NUM-14's mode ``willems2020`` compares
+    # two numbers that must not be reached through each other. The constants are gated too: C_cw = 1
     # and 0.35 are different operators. Provenance prose is in OPERATOR_KEYS.
     "stabilisation",
     "model.stabilisation",

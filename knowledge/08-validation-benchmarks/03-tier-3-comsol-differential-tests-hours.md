@@ -68,7 +68,7 @@ with the flow on). `E_k` is the *r*-weighted relative L² on a 157-point probe g
 `Δ_resid = E₃` is zero by construction because rung 3 generated the golden. Four full ladder
 solves take **75 s** on this mesh.
 
-| field | `Δ_total` (`none`, P2/P1) | `Δ_transport` (→ `supg`) | `Δ_flow` (→ `reference`) | `Δ_pair` (→ P1/P1) |
+| field | `Δ_total` (`none`, P2/P1) | `Δ_transport` (→ `supg`) | `Δ_flow` (→ `willems2020`) | `Δ_pair` (→ P1/P1) |
 |---|---|---|---|---|
 | `potential` | 4.01e-2 | −3.55e-2 | −3.40e-3 | −1.23e-3 |
 | `c_Na+` | 2.35e-3 | −1.38e-3 | −9.20e-4 | −4.25e-5 |

@@ -32,10 +32,10 @@ __all__ = [
     "WIND_THRESHOLD",
     "FlowState",
     "NoStabilisation",
-    "ReferenceStabilisation",
     "StabilisationModel",
     "StreamlineStabilisation",
     "TransportState",
+    "Willems2020Stabilisation",
     "approximate_residual",
     "cell_peclet",
     "create",
@@ -522,8 +522,8 @@ class StreamlineStabilisation:
 
 
 @dataclass(frozen=True)
-class ReferenceStabilisation(StreamlineStabilisation):
-    """``reference``: the full stabilisation table; the only mode permitting equal orders."""
+class Willems2020Stabilisation(StreamlineStabilisation):
+    """``willems2020``: the full stabilisation table; the only mode permitting equal orders."""
 
     crosswind: bool = True
     flow: bool = True
@@ -531,7 +531,7 @@ class ReferenceStabilisation(StreamlineStabilisation):
     @property
     def name(self) -> str:
         """Registered name of the mode."""
-        return "reference"
+        return "willems2020"
 
 
 def transport_contribution(family: str) -> Build:
@@ -612,4 +612,4 @@ def inf_sup_problem(*, velocity_order: int, pressure_order: int, stabilisation: 
 
 STABILISATIONS.register("none", NoStabilisation)
 STABILISATIONS.register("supg", StreamlineStabilisation)
-STABILISATIONS.register("reference", ReferenceStabilisation)
+STABILISATIONS.register("willems2020", Willems2020Stabilisation)
