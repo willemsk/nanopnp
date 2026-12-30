@@ -4,6 +4,7 @@
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import { viewId } from "../../src/platform/ids";
 import type { MapHead, Marks, PlotScene } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
 import { answersOf } from "../answers";
@@ -49,7 +50,7 @@ function part<T extends Element = HTMLElement>(view: string, selector: string): 
 async function open(kind: string, source: string, subject: Record<string, string> = {}): Promise<string> {
   const named = { source: `gallery/${source}`, ...subject };
   platform.workspace.open(kind, named);
-  const id = platform.viewId(kind, named);
+  const id = viewId(kind, named);
   await eventually(() => platform.revs[id] ?? 0).toBeGreaterThan(0);
   await eventually(() => page.probe(id)).toBeDefined();
   return id;

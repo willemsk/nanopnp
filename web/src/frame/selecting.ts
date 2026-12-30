@@ -2,13 +2,14 @@
 // and a field or an action brought into sight and focused.
 
 import { useSyncExternalStore } from "react";
+import { viewId } from "../platform/ids";
 import { isStacked } from "../platform/narrow";
 import { server } from "../platform/server";
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
-import { viewId, workspace } from "../platform/workspace";
+import { workspace } from "../platform/workspace";
 import type { Tool, ViewRef } from "../workbench-api";
 import { firstTool } from "./RowStates";
 import { folds, setFrame, store } from "./store";
