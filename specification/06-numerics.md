@@ -44,7 +44,8 @@ span six decades within one solve. The log form ([Metti, Xu & Liu (2016)][metti2
 problem.
 
 NOTE (NUM-02, the flag; §8.2.62 BL7; §8.2.63 BM1): the flag is the case key `numerics.log_variables`, off
-by default and owned by the physics model's file. It is a switch record (§5.4.4) that excludes PHY-23's
+by default and owned by the physics model's file. Both a single rung and the NUM-18 ladder take it as set
+(RUL-12.01-3). It is a switch record (§5.4.4) that excludes PHY-23's
 switch, whose terms differentiate the permittivity in `c~_i`, so a case or a model with both is refused;
 on, it is a deviation in the FR-25 manifest. Off, the key is left out of the case artefact's parameters
 and of `model_options`, so a case that never sets it keeps its keys. A case asking for `analyte_force`
@@ -389,15 +390,18 @@ Rationale: enabling the corrections last isolates their contribution to any conv
 
 NOTE (NUM-18): the ladder above is a fixed path, not a configuration. Flow is enabled at rung 6 and the
 corrections at rung 7, so a run with a switch record (§5.4.4) off its validated default, `physics.flow`,
-`variable_density` or `inertia` off, the PHY-23 dielectric-gradient forces, PHY-07's density continuity
-(`physics.density_continuity`) or NUM-02's log branch (`numerics.log_variables`) on, is not a rung of this
-ladder but a different run. An implementation SHALL NOT read the switch records from the case when `numerics.continuation` selects the ladder, and SHALL
+`variable_density` or `inertia` off, the PHY-23 dielectric-gradient forces or PHY-07's density continuity
+(`physics.density_continuity`) on, is not a rung of this
+ladder but a different run. An implementation SHALL NOT read these switch records from the case when `numerics.continuation` selects the ladder, and SHALL
 refuse a case that sets one off its default rather than solve it, naming its path and
 `numerics.continuation: none`: the FR-25 manifest would otherwise record a deviation the solve never
 carried, which §5.3.3 exists to make impossible. The same applies to `physics.model: pnp`, whose
 flow-free transport no rung above 6 carries. Single-rung runs (`numerics.continuation: none`) take every
 switch as given; that is how an ablation asks for a configuration the ladder cannot express
-(§8.2.63 BM2).
+(§8.2.63 BM2). One record is no part of the path: the ions' unknown (NUM-02, `numerics.log_variables`) belongs to the
+discretisation, as the stabilisation mode does. The ladder takes it from the case, and every rung from stage 3 on
+solves in it (RUL-12.01-3). It SHALL NOT change between two rungs, because a change to the log branch takes the
+logarithm of a primitive concentration, which may stand below zero.
 
 NOTE (NUM-18, the trial of another path; §8.2.53 BC24; RUL-P7.1-3; RUL-7.15-1, RUL-7.15-2; REV-283): the ladder
 above stands, because the path that ramps the salt in the classical model and switches the corrections on at the

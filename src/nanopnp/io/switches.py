@@ -47,6 +47,9 @@ class Switch:
         The switches that must be true while this one is.
     excludes
         The switches that must be false while this one is true.
+    on_ladder
+        Whether the continuation ladder takes it as the case sets it; it holds each other switch
+        at its default.
     """
 
     name: str
@@ -55,6 +58,7 @@ class Switch:
     terms: tuple[str, ...] = ()
     requires: tuple[Relation, ...] = ()
     excludes: tuple[Relation, ...] = ()
+    on_ladder: bool = False
 
 
 @dataclass(frozen=True)
@@ -131,6 +135,7 @@ SWITCHES: tuple[Switch, ...] = (
                 "d(eps~_r)/d(c~_i), which the log branch differentiates in w_i",
             ),
         ),
+        on_ladder=True,
     ),
 )
 """Every switch, in the order a reader lists them."""

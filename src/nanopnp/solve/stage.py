@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -34,7 +34,7 @@ from nanopnp.core.threads import pinned_threads, thread_count
 from nanopnp.io.artefact import FIELD_NORMS, Artefact, SolutionArtefact, StageInputs
 from nanopnp.io.defaults import ContributedDeviation
 from nanopnp.io.manifest import ManifestRecord, mapping_in
-from nanopnp.io.vocabulary import PRESSURE
+from nanopnp.io.vocabulary import PRESSURE, concentration_field_name
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.mesh.primitives import CoupledBoundaries
@@ -68,7 +68,7 @@ from nanopnp.solve.state import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.core.typing import Expression, Mesh
+    from nanopnp.core.typing import Expression, Mesh, Option
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.numerics.gates import WallDistanceMeasurement
     from nanopnp.numerics.measures import Measures
@@ -106,11 +106,19 @@ def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[
 
     mesh = solution.space.mesh
     found: dict[str, dict[str, float]] = {}
+    ions = {concentration_field_name(species): species for species in solution.model.species}
     for field in solution.model.fields:
         if field.element == "number":
             continue
-        value = solution.component(field.name)
-        gradient = solution.gradient(field.name)
+        # A concentration is no zero off the fluid on the logarithmic branch, so each field is
+        # integrated where it is solved.
+        where = {} if field.domain is None else {"definedon": mesh.Materials(field.domain)}
+        value, gradient = solution.component(field.name), solution.gradient(field.name)
+        if field.name in ions:
+            # Of c~ whichever unknown ran, so that a run compares with one of the other branch.
+            species = ions[field.name]
+            value = solution.concentration(species)
+            gradient = solution.concentration_gradient(species)
         # The squared value of an order-p field times r is of degree 2p + 1. A pressure holds the
         # ions' osmotic part, of their order.
         whole = field.name == PRESSURE and splits_pressure(solution.model)
@@ -118,10 +126,14 @@ def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[
         extra = max(0, 2 * order + 1 - measures.integration_order())
 
         def squared_norm(
-            integrand: Expression, what: str, name: str = field.name, extra: int = extra
+            integrand: Expression,
+            what: str,
+            name: str = field.name,
+            extra: int = extra,
+            where: Mapping[str, Option] = where,
         ) -> float:
             squared = measures.integrate(
-                integrand, mesh, extra_order=extra, what=f"the squared {what} of {name}"
+                integrand, mesh, extra_order=extra, what=f"the squared {what} of {name}", **where
             )
             if not squared >= 0.0:
                 raise ComputedValueError(
@@ -138,7 +150,7 @@ def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[
         for index, component in enumerate(components):
             key = "integral" if len(components) == 1 else f"integral_{'rz'[index]}"
             entry[key] = measures.integrate(
-                component, mesh, extra_order=extra, what=f"the integral of {field.name}"
+                component, mesh, extra_order=extra, what=f"the integral of {field.name}", **where
             )
         found[field.name] = entry
     return found

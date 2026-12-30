@@ -14,6 +14,7 @@ from nanopnp.io.case import (
     UnsupportedCaseSection,
     dump_case,
 )
+from nanopnp.io.switches import SWITCHES
 from nanopnp.pipeline.case import (
     load_case,
     loads_case,
@@ -343,11 +344,6 @@ def test_phy24_an_electrostatic_model_has_no_transport_to_continue() -> None:
             "dielectric_gradient_forces: false",
             "dielectric_gradient_forces: true",
         ),
-        (
-            "numerics.log_variables",
-            "stabilisation: none",
-            "stabilisation: none\n  log_variables: true",
-        ),
     ],
 )
 def test_fr25_a_switch_the_ladder_cannot_honour_is_refused_not_dropped(
@@ -358,6 +354,22 @@ def test_fr25_a_switch_the_ladder_cannot_honour_is_refused_not_dropped(
     with pytest.raises(CaseValidationError, match=re.escape(path)) as raised:
         resolve(loads_case(text))
     assert "numerics.continuation: none" in str(raised.value)
+
+
+# NUM-18, NUM-02
+def test_num18_the_ladder_takes_the_ions_unknown_and_refuses_each_other_switch() -> None:
+    # A ladder that refused it would leave the logarithms without its start, and a refusal that
+    # listed it among the switches held fixed would send the user to turn it off.
+    text = REFERENCE_CASE.replace(" analyte_force,", "").replace(
+        "stabilisation: none", "stabilisation: none\n  log_variables: true"
+    )
+    resolved = resolve(loads_case(text))
+    assert resolved.continuation == "default_ladder"
+    assert resolved.model_options["log_variables"] is True
+    with pytest.raises(CaseValidationError, match=r"physics\.inertia") as raised:
+        resolve(loads_case(text.replace("inertia: true", "inertia: false")))
+    assert "numerics.log_variables" not in str(raised.value)
+    assert [record.name for record in SWITCHES if record.on_ladder] == ["log_variables"]
 
 
 def test_fr25_the_same_switch_on_a_single_rung_resolves_and_is_carried() -> None:

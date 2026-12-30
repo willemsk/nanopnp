@@ -408,3 +408,54 @@ def test_num18_a_ladder_to_unequal_reservoirs_ends_where_a_cold_solve_of_its_top
     equal_A = current(equal.solution)
     logger.info("equal reservoirs: I %.10e A", equal_A)
     assert abs(climbed_A - equal_A) > 0.1 * abs(equal_A)
+
+
+# NUM-18, NUM-02
+def test_num18_a_ladder_in_logarithms_climbs_to_its_single_rungs_state() -> None:
+    # A rung left primitive hands the next a concentration that may stand below zero, whose
+    # logarithm does not exist; and a ladder that ignored the unknown would record a run that
+    # never happened. The primitive ladder's current is the third route.
+    mesh = mesh_cylinder_pore(PORE, maxh_nm=3.0, wall_h_nm=0.25)
+    distance = wall_distance(mesh, "wall", order=AXISYMMETRIC.element_order)
+
+    def climbed(*, log_variables: bool) -> tuple[tuple[Rung, ...], LadderResult]:
+        rungs = default_ladder(
+            mesh,
+            concentration_M=CONCENTRATION_M,
+            bias_V=0.2,
+            surface_charge_C_m2=SURFACE_CHARGE_C_M2,
+            solid_permittivities=MEMBRANE_PERMITTIVITY,
+            wall_distance_nm=distance,
+            start_concentration_M=None,
+            charge_steps=1,
+            log_variables=log_variables,
+        )
+        return rungs, run_ladder(rungs)
+
+    def current(solution: ModelSolution) -> float:
+        return total_current(reaction_flux_currents(solution, measures=AXISYMMETRIC))
+
+    rungs, logarithmic = climbed(log_variables=True)
+    for rung, record in zip(rungs, logarithmic.rungs, strict=True):
+        switches = rung.model.provenance.get("switches", {})
+        assert switches.get("log_variables", False) is (rung.stage >= 3), record.name
+    top = rungs[-1]
+    cold = top.model.solve(mesh, top.measures, boundaries=top.boundaries, **top.solve_kwargs)
+    for name in (field.name for field in top.model.fields):
+        ends, alone = logarithmic.solution.solved(name).vec, cold.solved(name).vec
+        difference = ends.CreateVector()
+        difference.data = ends - alone
+        assert float(difference.Norm()) <= 1e-8 * float(alone.Norm()), name
+
+    _, primitive = climbed(log_variables=False)
+    currents = current(logarithmic.solution), current(primitive.solution)
+    logger.info(
+        "in logarithms %d iterations, I %.10e A; primitive %d iterations, I %.10e A",
+        logarithmic.iterations,
+        currents[0],
+        primitive.iterations,
+        currents[1],
+    )
+    # Two discretisations of one problem: they agree to the mesh's error and not to round-off.
+    difference_of_routes = abs(currents[0] / currents[1] - 1.0)
+    assert 1e-9 < difference_of_routes < 1e-3

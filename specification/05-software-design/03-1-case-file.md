@@ -868,8 +868,9 @@ unregistered name is, with the registered names listed (RUL-12.01-6).
 
 NOTE (`numerics.log_variables`, NUM-02): `true` solves for `w_i = ln c~_i` in place of each concentration,
 the fallback branch of NUM-02, which the validated model does not take; it is a deviation in the FR-25
-manifest. It excludes `physics.dielectric_gradient_forces` and the NUM-18 ladder refuses it (§8.2.63 BM1,
-BM2), so a case sets it beside `numerics.continuation: none`. Off, it is left out of the case's hash.
+manifest. It excludes `physics.dielectric_gradient_forces` (§8.2.63 BM1). Either value of
+`numerics.continuation` takes it, the NUM-18 ladder solving every rung that has ions in it (RUL-12.01-3). Off, it is
+left out of the case's hash.
 
 NOTE (`physics.density_continuity`, PHY-07, NUM-04; RUL-7.09-1): `true` adds PHY-07's density continuity, `u·∇ϱ`,
 to the continuity row, which the validated model leaves out; it is a deviation in the FR-25 manifest. It

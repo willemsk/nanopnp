@@ -165,7 +165,9 @@ exclusion, and finally ramps bulk salt to the target concentration. Every rung s
 previous converged state and is logged in the manifest (use `-v` to watch progress live).
 
 Because the default ladder assumes the full coupled model, ablation runs that disable flow or
-individual flow terms must set `numerics.continuation: none`. Parameter sweeps also warm-start
+individual flow terms must set `numerics.continuation: none`. The ladder does accept
+`numerics.log_variables: true`, and then solves for the logarithms of the concentrations on every
+rung that has ions. Parameter sweeps also warm-start
 automatically from converged neighbouring points.
 
 ## Artefact store and working directory

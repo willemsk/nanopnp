@@ -139,6 +139,12 @@ class ModelSolution:
         part = self._osmotic_pressure(name)
         return value if part is None else value + part[1]
 
+    def concentration_gradient(self, species: str) -> Expression:
+        """Return the gradient of :meth:`concentration`, whichever branch ran."""
+        value = self.concentration(species)
+        gradient = self.gradient(concentration_field_name(species))
+        return value * gradient if cast("TransportModel", self.model).log_variables else gradient
+
     def _osmotic_pressure(self, name: str) -> tuple[Expression, Expression] | None:
         # The ions' part of the physical pressure and its gradient, where the unknown lacks it.
         if name != PRESSURE or not getattr(self.model, "splits_pressure", False):
