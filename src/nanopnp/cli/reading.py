@@ -11,6 +11,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from pathlib import Path
 
     from nanopnp.api.results import RunData
+    from nanopnp.api.trust import TrustSummary
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.artefact import SweepArtefact
     from nanopnp.pipeline.run import RecordedRun, StageRecord
@@ -25,9 +26,10 @@ __all__ = [
     "run_lines",
     "section_lines",
     "stage_line",
+    "trust_lines",
 ]
 
-SECTIONS: tuple[str, ...] = ("case", *GROUPS)
+SECTIONS: tuple[str, ...] = ("case", *GROUPS, "trust")
 
 DATASET_QUANTITIES: tuple[str, ...] = ("current_A", "conductance_S", "transport_number", "eof_m3_s")
 
@@ -123,6 +125,11 @@ def run_lines(recorded: RecordedRun) -> list[str]:
     found = _deviation_lines([*block["switches"], *block["contributed"]], "deviation")
     lines += found or [_label("deviations", "none")]
     return lines
+
+
+def trust_lines(summary: TrustSummary) -> list[str]:
+    """Return a trust summary as one line for each entry, each entry's short name first."""
+    return [f"trust  {entry.words}" for entry in summary.entries]
 
 
 def _yaml_lines(value: object, indent: int) -> list[str]:

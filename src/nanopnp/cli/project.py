@@ -442,7 +442,7 @@ def _run_record(
     project: Project, outcome: SolveOutcome
 ) -> tuple[dict[str, Canonicalisable], list[str]]:
     from nanopnp.api.session import Session
-    from nanopnp.cli.reading import run_lines
+    from nanopnp.cli.reading import run_lines, trust_lines
     from nanopnp.io.runs import read_record
 
     directory = outcome.directory
@@ -453,7 +453,7 @@ def _run_record(
         "record": read_record(directory).document(),
         "trust": trust.document(),
     }
-    return held, run_lines(Session.read(directory))
+    return held, [*run_lines(Session.read(directory)), *trust_lines(trust)]
 
 
 def _dataset(outcome: SolveOutcome) -> tuple[dict[str, Canonicalisable], list[str]]:
