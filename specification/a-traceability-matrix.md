@@ -111,7 +111,7 @@ needed.
 | CON-12 | VER-54 (the lock names none of Triangle, MeshPy, TetGen, pygmsh or pygalmesh, and the `gmsh` API is called directly) |
 | CON-13 | VER-43 in part (the server's self-test runs on ubuntu on every push to `main`, and on ubuntu, macOS and Windows nightly and before a release, §7.6; RUL-8.30-7); VER-78 on ubuntu (the workbench in a headless Chromium) |
 | CON-14 | None yet |
-| CON-15 | VER-137 (with nothing enabled, no process of the library, the command line or the workbench's server reaches another host; RUL-p1150-16); VER-141 (b) (the agent's server under the same hook; WP15.02) |
+| CON-15 | VER-137 (with nothing enabled, no process of the library, the command line, the workbench's server or the agent's server reaches another host; RUL-p1150-16); VER-141 (b) (what the agent's server answers under the same hook; WP15.02) |
 
 Coverage: 78 of the 99 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
 (§8.2.53 BC11); 21 are recorded as "none yet", nine of them FR-51 to FR-55 and FR-57 to FR-60, which the project
