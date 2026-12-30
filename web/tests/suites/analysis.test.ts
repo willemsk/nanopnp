@@ -726,7 +726,7 @@ async function tab(name: string): Promise<void> {
 test("test_ver112_k_the_tables_are_bottom_tabs_in_analysis_alone_and_another_suite_opens_queue", async () => {
   await page.execute("app:show-queue");
   await tab("Cut values");
-  const shared = ["Queue", "Log", "Problems", "Changed values"];
+  const shared = ["Queue", "Requests", "Log", "Problems", "Changed values"];
   const analysis = [...shared, "Probes", "Quantities", "Cut values", "Console"];
   const stand = (names: string[], picked: string) =>
     eventually(() => ({ names: tabNames(), chosen: chosen() })).toEqual({ names, chosen: [picked] });

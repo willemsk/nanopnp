@@ -1,5 +1,6 @@
-// VER-145 (f): the dialog of an assistant's requests on the recorded answers of a project in which three wait: the
-// notice, each request's words, the key that Approve sends, a refusal in its place, and the budget's two boxes.
+// VER-145 (f): the dialog and the bottom panel's tab of an assistant's requests, on the recorded answers of a project
+// in which three wait: the notice and the folded line's count, each request's words, the key that Approve sends, a
+// refusal in its place, and the budget's two boxes.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -8,6 +9,7 @@ import { type OpenPage, openPage } from "../page";
 import { all, button, eventually, first, named, settled } from "./frame";
 
 const DIALOG = "[role='dialog']";
+const PANEL = "[data-region='bottom']";
 const [SWEEP, AGAIN, RUN] = [1, 2, 3].map((number) => String(number).padStart(16, "0"));
 const DAY_MS = 86_400_000;
 
@@ -33,6 +35,18 @@ const described = (element: HTMLElement): string =>
     .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ");
 
+const row = (id: string): string => `${PANEL} tr[data-request='${id}']`;
+const rows = (): (string | undefined)[] => all(`${PANEL} tr[data-request]`).map((each) => each.dataset.request);
+const cells = (id: string): (string | null)[] => all(`${row(id)} :is(th, td)`).map((each) => each.textContent);
+/** The names of the folded line's buttons. */
+const line = (): (string | null)[] => all(`${PANEL} .np-StatusLine button`).map((each) => each.textContent);
+
+async function tabOpened(): Promise<void> {
+  await page.execute("app:show-requests");
+  await eventually(rows).toEqual(given().requests.map(({ id }) => id));
+  await settled(page);
+}
+
 async function opened(): Promise<void> {
   await page.execute("app:requests");
   await eventually(shown).toEqual(given().requests.map(({ id }) => id));
@@ -45,8 +59,8 @@ function gone(id: string): void {
   page.changed("frame:requests");
 }
 
-async function typed(label: string, value: string): Promise<void> {
-  const box = (await named(`${DIALOG} .np-Label`, label)).nextElementSibling;
+async function typed(label: string, value: string, within = DIALOG): Promise<void> {
+  const box = (await named(`${within} .np-Label`, label)).nextElementSibling;
   await userEvent.fill(box as HTMLInputElement, value);
 }
 const box = async (label: string): Promise<string> =>
@@ -216,4 +230,132 @@ test("test_ver145_f_a_limit_refused_says_why_and_stays_typed", async () => {
     "'soon' is not a time.",
   ]);
   expect(await box("Time limit")).toBe("soon");
+});
+
+test("test_ver145_f_the_folded_panels_line_counts_the_requests_and_opens_their_tab", async () => {
+  await page.execute("app:show-requests");
+  await button("Hide the panel", PANEL);
+  await eventually(line).toContain("3 requests");
+  await button("3 requests", PANEL);
+  await eventually(rows).toEqual([SWEEP, AGAIN, RUN]);
+  await eventually(() => document.activeElement?.textContent).toBe("Requests3");
+  // One is counted as one, and none is not counted.
+  page.answers["frame/requests"] = { ...given(), requests: [asked(RUN)] };
+  page.changed("frame:requests");
+  await eventually(rows).toEqual([RUN]);
+  await button("Hide the panel", PANEL);
+  await eventually(line).toContain("1 request");
+  gone(RUN);
+  await eventually(() => line().filter((each) => each?.includes("request"))).toEqual([]);
+});
+
+test("test_ver145_f_a_row_of_the_tab_says_what_when_and_how_much", async () => {
+  asked(SWEEP).at = new Date(Date.now() - 9 * DAY_MS - 1000).toISOString();
+  Object.assign(asked(SWEEP), { time: "12 min" });
+  Object.assign(asked(AGAIN), { builds: {} });
+  Object.assign(asked(RUN), { time: null });
+  await tabOpened();
+  expect(cells(SWEEP).slice(0, 5)).toEqual([
+    "Sweep of tube-iv",
+    "9 days ago",
+    `case, solve, qoi and report${asked(SWEEP).blocked}`,
+    "12 min",
+    "12",
+  ]);
+  expect(cells(AGAIN).slice(2, 5)).toEqual(["nothing", "little", "1"]);
+  expect(cells(RUN).slice(2, 5)).toEqual(["case, solve, qoi and report", "no estimate", "1"]);
+});
+
+test("test_ver145_f_the_tab_sends_the_key_that_it_showed_and_the_focus_stays_in_the_panel", async () => {
+  await tabOpened();
+  page.answers["write/frame/approve-request"] = () => {
+    gone(RUN);
+    return null;
+  };
+  await button("Approve", row(RUN));
+  await eventually(rows).toEqual([SWEEP, AGAIN]);
+  expect(page.writes).toEqual([
+    { name: "frame/approve-request", values: { root: "/project", id: RUN, key: KEY }, files: {} },
+  ]);
+  await eventually(() => document.activeElement?.getAttribute("role")).toBe("tab");
+  page.writes.length = 0;
+  page.answers["write/frame/decline-request"] = () => {
+    gone(AGAIN);
+    return null;
+  };
+  await button("Decline", row(AGAIN));
+  await eventually(rows).toEqual([SWEEP]);
+  expect(page.writes.map(({ name, values }) => [name, values])).toEqual([
+    ["frame/decline-request", { root: "/project", id: AGAIN }],
+  ]);
+});
+
+test("test_ver145_f_a_row_says_why_it_cannot_be_approved_and_why_it_was_refused", async () => {
+  Object.assign(asked(AGAIN), { working: true, points: null, builds: null, reuses: null, forecast: null, key: null });
+  await tabOpened();
+  const press = (id: string) => named<HTMLButtonElement>(`${row(id)} button`, "Approve");
+  expect((await press(SWEEP)).disabled).toBe(true);
+  expect(described(await press(SWEEP))).toBe(`Sweep of tube-iv ${asked(SWEEP).blocked}`);
+  expect((await press(AGAIN)).disabled).toBe(true);
+  expect(cells(AGAIN).slice(2, 5)).toEqual(["The workbench is working out what it builds.", "", ""]);
+  page.answers["write/frame/approve-request"] = () => {
+    Object.assign(asked(RUN), { key: "new", builds: { mesh: 1 } });
+    throw { refusal: "The study has changed since this page showed the request." };
+  };
+  await button("Approve", row(RUN));
+  await eventually(() => cells(RUN)[2]).toBe("meshThe study has changed since this page showed the request.");
+  expect(all(`${row(RUN)} [role='alert']`)).toHaveLength(1);
+  expect(all(`${row(SWEEP)} [role='alert']`)).toEqual([]);
+});
+
+test("test_ver145_f_details_opens_the_dialog_at_its_request_and_the_focus_comes_back", async () => {
+  await tabOpened();
+  await button("Details…", row(AGAIN));
+  await eventually(shown).toEqual([SWEEP, AGAIN, RUN]);
+  await eventually(() => document.activeElement).toBe(first(`${at(AGAIN)} h3`));
+  await button("Close", DIALOG);
+  await eventually(() => document.activeElement).toBe(await named(`${row(AGAIN)} button`, "Details…"));
+  // Answered in the dialog, the row is gone with its button: the focus goes to the panel's tab.
+  await button("Details…", row(AGAIN));
+  page.answers["write/frame/decline-request"] = () => {
+    gone(AGAIN);
+    return null;
+  };
+  await button("Decline", at(AGAIN));
+  await eventually(shown).toEqual([SWEEP, RUN]);
+  await button("Close", DIALOG);
+  await eventually(() => document.activeElement?.textContent).toBe("Requests2");
+});
+
+test("test_ver145_f_the_tab_reads_again_while_it_is_open_alone", async () => {
+  await tabOpened();
+  const topics = ["study:study", "molecular:model", "continuum:model", "physics:model", "frame:store"];
+  for (const topic of topics) {
+    page.asked.length = 0;
+    page.changed(topic);
+    await eventually(() => page.asked, topic).toContain("frame/requests");
+    await settled(page);
+  }
+  await button("Hide the panel", PANEL);
+  await settled(page);
+  page.asked.length = 0;
+  for (const topic of topics) page.changed(topic);
+  await settled(page);
+  expect(page.asked).not.toContain("frame/requests");
+});
+
+test("test_ver145_f_the_tab_sets_the_two_limits_with_no_request_waiting", async () => {
+  page.answers["frame/requests"] = { budget: null, requests: [] };
+  await page.execute("app:show-requests");
+  await eventually(() => first(`${PANEL} [data-budget-left]`).textContent).toBe(
+    "No budget is set, so no solve of an assistant starts.",
+  );
+  expect(first(PANEL).textContent).toContain("No request waits.");
+  await settled(page);
+  await typed("Time limit", "90min", PANEL);
+  await typed("Number of solves", "4", PANEL);
+  await button("Set budget", PANEL);
+  await eventually(() => page.writes.map(({ values }) => values)).toEqual([
+    { root: "/project", time_limit: "90min", solves: "4" },
+  ]);
 });

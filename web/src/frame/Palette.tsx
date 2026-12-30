@@ -36,7 +36,7 @@ const AREAS: [string, RegExp][] = [
   ["Edit", /^app:(undo|redo)$/],
   [
     "View and layout",
-    /^(app:(toggle-[a-z]+|focus|changed-only|bottom-[a-z]+|show-(changes|problems|queue|log))|workspace:(?!show-plugins$).+)$/,
+    /^(app:(toggle-[a-z]+|focus|changed-only|bottom-[a-z]+|show-(changes|problems|queue|requests|log))|workspace:(?!show-plugins$).+)$/,
   ],
   ["Go to a suite", /^app:(suite-.+|back)$/],
   ["Help", /^(app:(help|route|glossary)|workspace:show-plugins)$/],

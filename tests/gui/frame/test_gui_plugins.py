@@ -427,7 +427,7 @@ def noted(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Noted:
         tabs = {"example": _tabs(page)}
         _execute(page, "app:suite-study")
         page.wait_for_function(
-            f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 5',
+            f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 6',
             timeout=READY_WAIT_MS,
         )
         tabs["study"] = _tabs(page)
@@ -498,6 +498,7 @@ def test_ver101_k_the_examples_tab_is_listed_in_its_suite_and_shows_the_counts_i
 ) -> None:
     assert noted.tabs["example"] == [
         "Queue",
+        "Requests",
         "Log",
         "Problems",
         "Changed values",

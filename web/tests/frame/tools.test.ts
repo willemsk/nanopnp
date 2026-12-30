@@ -240,7 +240,7 @@ test("test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_su
   await page.execute("app:show-queue");
   await pressed(() => named(TABS, "Probes"));
   await found("[data-region='bottom'] .np-PanelView .np-ViewContent :is(table, p)");
-  const frame = ["Queue", "Log", "Problems", "Changed values"];
+  const frame = ["Queue", "Requests", "Log", "Problems", "Changed values"];
   await eventually(tabs).toEqual({
     names: [...frame, "Probes", "Quantities", "Cut values", "Console"],
     shown: ["Probes"],
@@ -251,5 +251,5 @@ test("test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_su
   expect(saved.bottom_tab).toBe("analysis:probes");
   await page.execute("app:suite-analysis");
   await eventually(() => tabs().shown).toEqual(["Probes"]);
-  await eventually(() => tabs().names).toHaveLength(8);
+  await eventually(() => tabs().names).toHaveLength(9);
 });
