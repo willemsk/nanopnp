@@ -90,7 +90,9 @@ On the reference mesh (WP34's recorded measurement, which no test reruns), the e
 real and not solver noise: each converged state is a root of its own form
 (`|R|` 2.1e-11 and 1.8e-11 on the free dofs) and violates the other variant's at 7.3e-4. On the MMS
 meshes (0.1–0.4 nm) the quadrature error is the same order as the discretisation error; on the
-reference mesh (0.05 nm at the wall) it is invisible in every integrated quantity. A run of
+reference mesh (0.05 nm at the wall) it is invisible in every integrated quantity. The walks of VER-62 stand between: on
+their coarse meshes the order alone moved the flow rate of example 02's classical case by 2.8e-4 and a current of the
+2WCD walk with the shell by 2.6e-4, the largest of the fourteen walks **[verified][^wp1201]**. A run of
 `nanopnp mesh` inside pytest calls `logging.basicConfig(force=True)` and silences `--log-cli-level`;
 the test restored the root handlers while it ran the command. Source: WP34, 4 October 2026.
 
@@ -130,6 +132,8 @@ why `tests/tier1/physics/test_stabilisation.py` measures it rather than assuming
     `BilinearForm` and `LinearForm` on `tests/tier2/numerics/test_poisson_layers.py`'s `_capacitor()` mesh, Dirichlet at
     `cis` and `trans`, a direct solve, sampled where that file's VER-56 test samples:
     `records/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md`, *Outcome*.
+[^wp1201]: WP12.01's walks recorded with the order alone, 30 December 2026, NGSolve 6.2.2608:
+    `records/plans/phase-12/wp12.01-the-water-at-rest.md`, item 7's second *Outcome*.
 
 <!-- bibliography-refs:start -->
 [bernardi1999]: ../../docs/reference/bibliography.md#bernardi1999

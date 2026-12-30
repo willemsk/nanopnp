@@ -1,6 +1,6 @@
 # Phase 12 (Validation of the published model): the program reproduces the paper, and each run says how far it was checked
 
-**Status: planned, not started. Eight packages, WP12.01 to WP12.08, planned on 29 December 2026 by Opus 5.6 at `xhigh`
+**Status: in progress. Delivered: WP12.01. Eight packages, WP12.01 to WP12.08, planned on 29 December 2026 by Opus 5.6 at `xhigh`
 effort, the author's choice for this session (RUL-P12.1-1 to RUL-P12.1-12), and reviewed the same day
 ([the report](../../code_reviews/pr1185.md)). Release: v0.10, or the next minor version if Phase 15 closes first
 (§2.7).**
@@ -104,27 +104,17 @@ Each package claims its `VER-` items at its own plan, numbered on from VER-134 o
 No package waits on another stream; the wait that §8.1 set, the fifth part of WP0.1151, is met. Phase 15's trust summary
 shows FR-49's class once WP12.06 has merged. Where both phases change a file, the later merge rebases.
 
-### WP12.01 — The water at rest (REV-0.1127-3, NUM-04, PHY-08; RUL-p1150-13)
+### WP12.01 — delivered
 
-- **Scope:** Why the classical model `pnp-ns` moves the water at 0 mV between equal reservoirs, and its repair. The
-  cause is not known. The plan ranks the candidates and says what each result leads to: rounded rims, which the author's
-  answer A3 tests first; the pressure freed of the ions' ideal osmotic part, which leaves in the force only what no
-  pressure can balance; a pressure of second order; a pressure-robust test function; one more quadrature order (NUM-07's
-  NOTE). Spike 5a's estimates of the second candidate on a cylinder, 12 to 19 % better at 0.1 M and worse at 1 M, are of
-  another model and are a warning, not a result. The least change that meets the bound is taken.
-- **Rounded rims change the pore's outline,** and VAL-16's gated leg solves on the reference's (§5.2.1), so that only
-  the solver differs. They are measured first and not taken where the solver change is enough (RUL-12.01-1). If rounding
-  alone meets the bound, the author rules, before WP12.03, on which outline that leg solves.
-- **If the pressure changes its meaning,** every reader of it is given back the physical one: the exports, the maps, the
-  forces on a body and the stored field norms (`post/export.py`, `plot/data/fields.py`, `post/forces.py`,
-  `solve/stage.py`).
-- **Proposed test, Tier 2:** at rest in the classical model on a charged pore, on a series that refines every triangle
-  evenly, the fastest water and the flow rate each below a bound and falling at a registered order. The bound is a share
-  of the flow at the smallest bias that is compared, argued before the first run. The full model's flow at 0 mV is
-  reported and not gated, since its corrections break the Einstein relation (PHY-14); the reference model's own is in
-  the author's tables.
-- **Moved numbers:** the package re-pins VER-62 and VER-80 once, by the author's ruling, with old and new values side by
-  side.
+*Delivered 30 December 2026.* [The plan](wp12.01-the-water-at-rest.md) (NUM-02 to NUM-04, NUM-07, NUM-14; VER-138;
+REV-0.1127-3; RUL-12.01-1 to RUL-12.01-11). Live: a solution's `component("p")` is the physical pressure and `solved("p")`
+the unknown, which leaves out the ions' osmotic part, so a new reader takes the first. A case with the flow solves for the
+logarithms of the ions unless it says otherwise, and one that refuses them for third-order ions, at about twice the time
+and memory. NUM-14's mode `willems2020` keeps the whole pressure and primitive ions, so its own false flow belongs in
+WP12.03's marks. The full model's water still moves at 0 mV. WP12.02 folds in the pins of macOS and Windows
+([REV-12.01-1](../../project/review/REV-12.01-1.md)); until then VER-62's walks fail there after each merge and each
+night. WP12.08 writes `numerics.log_variables: true` into the interactive pages' case. At third order the force on an
+analyte meets NUM-29's 0.1 pN only narrowly, which Phase 11 inherits (REV-8.19-1).
 
 ### WP12.02 — The pore's averages, and the reference files (VAL-16, VAL-17; RUL-P12.1-1, RUL-P12.1-2)
 
@@ -135,6 +125,7 @@ shows FR-49's class once WP12.06 has merged. Where both phases change a file, th
 - **The charge file's form is open.** A gridded table can be refused on our mesh as the delivered one was, because the
   mesh under-resolves it (PHY-19's NOTE; VAL-15). So the package first shows a form that the program accepts and whose
   charge it conserves. If no small file meets QR-03, the author rules on the gated leg's charge before WP12.03.
+- **First:** the pins of macOS and Windows, folded in from the records that their runs print (REV-12.01-1).
 - **Settled here:** OPN-01, from the potential's map at 0.15 M; and the reference's continuity row, from the model
   report, which is put to the author (PHY-07's NOTE; RUL-7.09-1). A change of the default would move the water flow by
   about 10⁻⁴ and re-pin stored numbers.
@@ -222,7 +213,7 @@ The interactive pages are computed again here, with `numerics.log_variables: tru
 | # | Decision | Owner and status |
 |---|---|---|
 | 1 | The data, where the check runs, the marks, the second pore, JOSS, a run's class, what the measurements decide, the order, the extras | **Settled by the author, 29 December 2026** (RUL-P12.1-1 to RUL-P12.1-10) |
-| 2 | The bound of the water at rest, the repair, and the re-pin | **Bound and repair settled, 30 December 2026**, before the first run: VER-138, and a change in the solver on the present outline (RUL-12.01-1). The author rules the re-pin at WP12.01's build |
+| 2 | The bound of the water at rest, the repair, and the re-pin | **Bound and repair settled, 30 December 2026**, before the first run: VER-138, and a change in the solver on the present outline (RUL-12.01-1). **Re-pin approved by the author the same day** (RUL-12.01-9) |
 | 3 | Whether the coupled models gain a quadrature order (NUM-07's NOTE). It moved no compared number by more than 1.7 × 10⁻⁷, so the comparison cannot judge it | **Settled by the author, 30 December 2026:** every model gains it, at WP12.01 (RUL-12.01-2) |
 | 4 | Which continuity the model states | The author, at WP12.02, from the reference's model report |
 | 5 | How the parts of a mark are added; the mark of VAL-10's *same order*; which points are solved; how a range is drawn around a miss; which points run nightly | WP12.03's plan, before any run. The fallback marks are settled (RUL-P12.1-3, RUL-P12.1-12) |
