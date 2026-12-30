@@ -28,8 +28,10 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 def _run(args: argparse.Namespace) -> int:
     from nanopnp.api.case import Case
+    from nanopnp.api.results import RunData
     from nanopnp.api.session import Session
-    from nanopnp.cli.reading import format_value, stage_line
+    from nanopnp.api.trust import trust_summary
+    from nanopnp.cli.reading import format_value, stage_line, trust_lines
     from nanopnp.io.store import Store
 
     progress = _progress(args)
@@ -58,6 +60,10 @@ def _run(args: argparse.Namespace) -> int:
         f"{name:<20} {format_value(value)}" for name, value in sorted(result.quantities.items())
     ]
     lines += [f"file     {path}" for path in result.files]
+    if args.upto is None:
+        trust = trust_summary(RunData.open(result.directory))
+        payload["trust"] = trust.document()
+        lines += trust_lines(trust)
     _emit(payload, lines, as_json=args.json)
     return EXIT_OK
 
@@ -172,6 +178,7 @@ def _json_record(target: Path) -> dict[str, Canonicalisable]:
 def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
     from nanopnp.api.results import RunData
     from nanopnp.api.session import Session
+    from nanopnp.api.trust import trust_summary
     from nanopnp.cli import reading
     from nanopnp.io.artefact import SWEEP_SCHEMA
     from nanopnp.io.manifest import MANIFEST_FILENAME, MANIFEST_SCHEMA
@@ -212,7 +219,7 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
             target = target.with_name(RUN_RECORD_FILENAME)
     if args.section is not None and args.section not in reading.SECTIONS:
         args.parser.error(
-            f"--section {args.section!r} names no manifest group. Give one of "
+            f"--section {args.section!r} names no section of a run. Give one of "
             f"{', '.join(reading.SECTIONS)}."
         )
     document = _json_record(target)
@@ -244,6 +251,10 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
             manifest=document if target.name == MANIFEST_FILENAME else None,
             record=document if target.name == RUN_RECORD_FILENAME else None,
         )
+        if args.section == "trust":
+            trust = trust_summary(RunData.open(target.parent))
+            _emit({"trust": trust.document()}, reading.trust_lines(trust), as_json=args.json)
+            return EXIT_OK
         if args.section is not None:
             group = recorded.manifest.document()[args.section]
             payload = cast("dict[str, Canonicalisable]", group)
@@ -254,6 +265,7 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
             )
             return EXIT_OK
         lines = reading.run_lines(recorded)
+        lines += reading.trust_lines(trust_summary(RunData.open(target.parent)))
     elif readable and target.name == DATASET_FILENAME:
         lines = reading.dataset_lines(target, read_dataset(target.parent))
     elif target.name == "meta.json":
@@ -497,7 +509,8 @@ def _register_inspect(subparsers: Subparsers) -> None:
         "--section",
         default=None,
         metavar="GROUP",
-        help="Print one group of a run's manifest (inputs, solver, deviations, ...) or its case.",
+        help="Print one group of a run's manifest (inputs, solver, deviations, ...), its case, or "
+        "how far to trust it (trust).",
     )
     inspect.set_defaults(handler=_inspect, parser=inspect)
 

@@ -12,10 +12,14 @@ from typing import Any
 import pytest
 
 from nanopnp import Project
+from nanopnp.api.results import RunData
 from nanopnp.api.solver import Progress, RunEvent, Stage
+from nanopnp.api.trust import trust_summary
 from nanopnp.cli import main
 from nanopnp.cli import project as commands
+from nanopnp.cli.reading import trust_lines
 from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_USAGE
+from nanopnp.core.hashing import decode_floats
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.sweep.collect import read_dataset
 from tests.tier1.api.test_api_study_run import (
@@ -355,3 +359,42 @@ def test_ver135_e_a_studys_sweep_from_the_command_gives_the_rows_of_its_dataset(
     assert found["dataset"]["rows"] == _plain(read_dataset(folder).summary["rows"])
     assert [row["status"] for row in found["dataset"]["rows"]] == ["ok"] * 3
     assert "point 3 of 3: ok" in said.err
+
+
+def test_ver136_d_every_reading_of_a_run_ends_with_its_trust_summary(
+    tube: Tube, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Numbers with no word on how far to trust them read as numbers that nothing qualifies.
+    root = tube.project.root
+
+    def told(*arguments: str) -> str:
+        assert main(list(arguments)) == EXIT_OK
+        return capsys.readouterr().out
+
+    def ends_with_its_summary(text: str, directory: Path) -> None:
+        lines = trust_lines(trust_summary(RunData.open(directory)))
+        assert len(lines) == 7
+        assert text.splitlines()[-7:] == lines
+
+    text = told("project", "run", str(root), TUBE)
+    [run] = tube.project.runs.of(TUBE)
+    ends_with_its_summary(text, run)
+    ends_with_its_summary(told("inspect", str(run)), run)
+    summary = _plain(trust_summary(RunData.open(run)).document())
+    assert json.loads(told("inspect", str(run), "--section", "trust", "--json")) == {
+        "trust": summary
+    }
+    assert told("inspect", str(run), "--section", "trust").splitlines() == trust_lines(
+        trust_summary(RunData.open(run))
+    )
+    # The record as written, with nothing of the reading in it.
+    written = decode_floats(json.loads((run / MANIFEST_FILENAME).read_text("utf-8")))
+    assert json.loads(told("inspect", str(run), "--json")) == written
+
+    found = json.loads(told("project", "run", str(root), TUBE, "--json"))
+    assert (found["directory"], found["trust"]) == (str(run), summary)
+
+    case, elsewhere = str(tube.project.path("study", TUBE)), tmp_path / "elsewhere"
+    alone = ["run", case, "--store", str(tmp_path / "store"), "--run-dir", str(elsewhere)]
+    ends_with_its_summary(told(*alone), elsewhere)
+    assert set(json.loads(told(*alone, "--json"))["trust"]) == set(summary)
