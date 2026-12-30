@@ -140,7 +140,7 @@ class Proposal:
         return " ".join(
             [
                 f"Solve {self._named()} in the project {self.project}?",
-                self._forecast(),
+                self.forecast(),
                 self._time(budget),
                 f"It counts as {solves}. The budget for the assistant's solves has "
                 f"{time_words(budget.left_s)} and {left} left. The solve is stopped once that "
@@ -157,7 +157,8 @@ class Proposal:
         points = "1 point" if self.points == 1 else f"{self.points} points"
         return f"the {kind} of the study {self.study}, {points},"
 
-    def _forecast(self) -> str:
+    def forecast(self) -> str:
+        """Return what it builds and what it finds in the store, in a sentence."""
         if not self.builds:
             return "It builds nothing, because the project's store holds each result."
         # What a part of the points reuses is said by how many of them build it.

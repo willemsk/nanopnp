@@ -195,7 +195,7 @@ def _planned(
 
     asked = model
     while True:
-        basis = _plan_basis(asked)
+        basis = plan_basis(asked)
         try:
             outlining = _unmoved(model, basis, None, _outlined)
             listed = _OUTLINES(model, basis, lambda: outlining(_no_step))  # noqa: B023 - called now
@@ -235,7 +235,8 @@ def _no_step() -> None:
 
 # What a sweep's plan is made of. An input file, a mesh or a profile among them, is read as each
 # point's case is keyed.
-def _plan_basis(model: StudyModel) -> Hashable:
+def plan_basis(model: StudyModel) -> Hashable:
+    """Return what a plan of a study, or of its sweep, is made of: its files as they are now."""
     linked = _linked_stamps(sweep_file(model.project, model.name))
     return _texts(model), linked, _input_stamps(model)
 
@@ -260,7 +261,7 @@ def _unmoved[G](
 ) -> Callable[[Callable[[], None]], Planned]:
     def work(step: Callable[[], None]) -> Planned:
         made = make(_anew(model), given, step)
-        if _plan_basis(_anew(model)) != basis:
+        if plan_basis(_anew(model)) != basis:
             raise SupersededError("A file of the study changed while its sweep was planned.")
         return made
 

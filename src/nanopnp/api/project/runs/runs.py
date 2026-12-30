@@ -20,7 +20,6 @@ from nanopnp.api.project.runs.read import (
     _Now,
     _Recorded,
     _recorded,
-    _removed,
     _sharers,
     _solved_study,
     _study_layer,
@@ -28,6 +27,7 @@ from nanopnp.api.project.runs.read import (
     _varied,
     _within,
     _written,
+    remove_folder,
 )
 from nanopnp.api.project.runs.records import (
     DeletedStudy,
@@ -219,9 +219,9 @@ class ProjectRuns:
         for each in gone:
             for run in each.runs:
                 if run.resolve() not in named:
-                    _removed(run)
+                    remove_folder(run)
             for sweep in each.sweeps:
-                _removed(sweep)
+                remove_folder(sweep)
             # A point's run lies in a folder of its own, beside the study's.
             for folder in {run.parent for run in each.runs} | {root / RUNS_FOLDER / each.name}:
                 with suppress(OSError):  # it holds another run, or was never there

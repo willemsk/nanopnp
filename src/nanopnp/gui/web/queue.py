@@ -98,6 +98,9 @@ class Entry:
     job
         A plugin's job: the steps and the last line it said, which the queue shows; None for a
         build or a run.
+    voided
+        Asked once as a run ends as finished: whether it ends as stopped all the same, as one
+        does that finished after an assistant's budget stopped it. None for one that never does.
     copied
         Whether this is a copy that :meth:`Queue.snapshot` gave, which the queue does not move.
     """
@@ -125,6 +128,7 @@ class Entry:
     again: Callable[[], None] | None = field(default=None, repr=False)
     cleared: bool = False
     job: Job | None = field(default=None, repr=False)
+    voided: Callable[[], bool] | None = field(default=None, repr=False)
     copied: bool = field(default=False, repr=False)
 
     def state(self) -> str:

@@ -211,6 +211,7 @@ PATHS: dict[str, tuple[str, str]] = {
     "input": ("inputs/measured.csv", "V,I\n0,0\n"),
     "run": (f"runs/{NAME}/elsewhere/run.json", "{}\n"),
     "sweep": ("sweeps/elsewhere/plan.json", "{}\n"),
+    "request": ("agent/requests/0123456789abcdef.json", "{}\n"),
 }
 
 
@@ -232,6 +233,18 @@ def test_ver115_c_a_copy_under_way_is_named_only_once_it_has_its_name(
     assert not named & set(follow.catch_up(bench.opened))
     copy.rename(copy.with_name("elsewhere" if kind == "run" else "big.dcd"))
     assert named <= set(follow.catch_up(bench.opened))
+
+
+def test_ver145_e_what_says_that_a_request_was_shown_or_answered_is_named_by_nothing(
+    bench: Bench,
+) -> None:
+    # A page's read writes the first, and would bring on the next read for ever.
+    folder = bench.root / "agent/requests"
+    folder.mkdir(parents=True)
+    bench.opened.follow.catch_up(bench.opened)
+    for part in ("shown", "answer"):
+        (folder / f"0123456789abcdef.{part}.json").write_text("{}\n", encoding="utf-8")
+    assert bench.opened.follow.catch_up(bench.opened) == ()
 
 
 @pytest.mark.parametrize("kind", PATHS)

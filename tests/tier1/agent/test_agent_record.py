@@ -327,13 +327,13 @@ def test_ver140_b_a_run_folder_that_stayed_is_not_among_those_removed(
     project = Project.open(root)
     [stays, *others] = [run.relative_to(root).as_posix() for run in project.runs.removable()]
     assert others
-    remove = runs_module._removed
+    remove = runs_module.remove_folder
 
     def but_one(folder: Path) -> None:
         if folder != root / stays:
             remove(folder)
 
-    monkeypatch.setattr(runs_module, "_removed", but_one)
+    monkeypatch.setattr(runs_module, "remove_folder", but_one)
     line = _ask(root, "clear_deleted")
     assert (root / stays).is_dir()
     assert line["removed"]["runs"] == others

@@ -185,7 +185,8 @@ def _study_at(path: object) -> str | None:
     return named.stem if named.parent.name == FOLDERS["study"] else None
 
 
-def _removed(folder: Path) -> None:
+def remove_folder(folder: Path) -> None:
+    """Remove a run's or a sweep's folder, which no reader finds half gone; a failure is logged."""
     # Hidden first, in one step, so that a stop partway leaves no run half read. A folder kept
     # elsewhere by a link loses the link alone.
     try:

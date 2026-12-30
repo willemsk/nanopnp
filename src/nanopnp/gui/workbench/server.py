@@ -203,6 +203,8 @@ def build_app(token: str, bench: Workbench, events: Events | None = None) -> Gua
             await pumping
         # The consoles first: what a source started is in its console's group, ended whole.
         opened.consoles.stop()
+        # Before the queues, whose stop would read as the user's.
+        opened.requests.stop()
         for queue in opened.every_queue():
             queue.stop()
         _stop_children()

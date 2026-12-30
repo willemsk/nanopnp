@@ -1,0 +1,699 @@
+"""An assistant's requests in the workbench: shown, answered, and solved on the user's budget."""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable, Hashable, Iterable
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from pydantic import BaseModel
+
+from nanopnp.agent.actions import Answer, Outcome, begin
+from nanopnp.agent.budget import (
+    HOLD_S,
+    Budget,
+    Hold,
+    HoldLostError,
+    clear_budget,
+    read_budget,
+    seconds_of,
+    set_budget,
+    take,
+    time_words,
+)
+from nanopnp.agent.named import held_folder, held_study
+from nanopnp.agent.proposal import Proposal, propose
+from nanopnp.agent.requests import (
+    ENDED,
+    REQUESTS_FOLDER,
+    AnswerState,
+    Request,
+    answer_request,
+    move_answer,
+    read_answers,
+    read_requests,
+    settle_answers,
+    show_request,
+    waiting,
+)
+from nanopnp.agent.solves import SPEND_S
+from nanopnp.api.project import project_lock
+from nanopnp.api.project.runs import remove_folder
+from nanopnp.core.errors import InvalidValueError, NanopnpError
+from nanopnp.core.paths import without_root
+from nanopnp.gui.web.behind import Behind, SupersededError
+from nanopnp.gui.web.fields import plain
+from nanopnp.gui.web.queue import LOCK, Entry, Queue
+from nanopnp.gui.web.runs import queue_planned, queue_rebuild, queue_run
+from nanopnp.gui.web.study import StudyModel, plan_basis
+from nanopnp.gui.workbench.suites.served import project_of, refused
+from nanopnp.io.manifest import MANIFEST_FILENAME
+from nanopnp.io.project import RUNS_FOLDER, SWEEPS_FOLDER
+from nanopnp.io.stamps import stamp_of
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.api.project import Project
+    from nanopnp.api.sweep import Sweep
+    from nanopnp.gui.workbench.interface import Context, Look
+    from nanopnp.gui.workbench.opened import Opened
+
+__all__ = ["ACTOR", "REQUESTS_TOPIC", "Requests"]
+
+logger = logging.getLogger(__name__)
+
+REQUESTS_TOPIC = "frame:requests"
+"""The topic that a change of the requests, or of the budget, names."""
+
+ACTOR = "the user, in the workbench"
+"""Who the record of actions names for what the user pressed here."""
+
+WAIT_S = 1.0
+"""How long a read of the requests waits for what they would build, in seconds."""
+
+_USED_UP = "The time of the budget was used up, so the solve was stopped."
+_CLOSED = "The workbench was closed before the solve ended."
+_GONE = (
+    "The request no longer waits. It was answered in another window, or the assistant withdrew it."
+)
+
+
+class BudgetView(BaseModel):
+    """The two limits on an assistant's solves, and what is left of each.
+
+    Parameters
+    ----------
+    time_limit
+        The time as the user types it, such as ``2h``.
+    spent, left
+        The solving time in words.
+    """
+
+    time_limit: str
+    solves: int
+    spent: str
+    spent_solves: int
+    left: str
+    left_solves: int
+
+
+class RequestView(BaseModel):
+    """One request that waits, with what the workbench worked out of it.
+
+    Parameters
+    ----------
+    points
+        How many solves it counts; None until it is worked out, as ``builds`` to ``key`` are.
+    builds, reuses
+        How many of the points build each stage, or find it in the store.
+    forecast
+        The two in words.
+    time
+        How long it takes, in words; None where nothing on record says.
+    key
+        What a yes holds for, which *Approve* sends back.
+    blocked
+        Why it cannot be approved now; None where it can, or where it is still worked out.
+    working
+        Whether it is still being worked out.
+    """
+
+    id: str
+    at: datetime
+    actor: str
+    study: str
+    what: str
+    run: str | None
+    points: int | None = None
+    builds: dict[str, int] | None = None
+    reuses: dict[str, int] | None = None
+    forecast: str | None = None
+    time: str | None = None
+    key: str | None = None
+    blocked: str | None = None
+    working: bool = False
+
+
+class RequestsView(BaseModel):
+    """The budget, None where none is set, and the requests that wait, the oldest first."""
+
+    budget: BudgetView | None
+    requests: list[RequestView]
+
+
+@dataclass
+class _Approved:
+    # One request that the user approved, and its entries in the queue.
+    request: Request
+    entries: tuple[Entry, ...]
+    sweep: str | None = None
+    said: tuple[AnswerState, str | None] = ("queued", None)
+
+
+@dataclass
+class _Solving:
+    # What the workbench solves on one project's budget, which it holds until the last one ends.
+    project: Project
+    queue: Queue
+    hold: Hold
+    left_s: float
+    # The clock at the last tick, and as the time was last written.
+    ticked: float
+    written: float
+    unspent: float = 0.0
+    running: int = 0
+    approved: list[_Approved] = field(default_factory=list)
+    # Why the budget stopped every entry; None while it lets them run.
+    stopped: str | None = None
+    # Whether the end of the last entry has had its write asked for.
+    ending: bool = False
+
+    @property
+    def over(self) -> bool:
+        return all(entry.ended for each in self.approved for entry in each.entries)
+
+
+class Requests:
+    """The requests of the projects that a workbench opened, and its solves on their budgets.
+
+    The queue's tick adds up the time that the approved entries run, on the server's loop. A call
+    of the pump writes it to the budget in a worker thread, because it waits for the project.
+
+    Parameters
+    ----------
+    clock
+        Gives the time in seconds that the solves are measured with.
+    """
+
+    def __init__(self, opened: Opened, clock: Callable[[], float] = time.monotonic) -> None:
+        self._opened = opened
+        self._clock = clock
+        # Held by each call that changes what is solved; the tick, which waits for no file, takes
+        # the queue's lock alone, as the others do for what it reads.
+        self._lock = threading.RLock()
+        self._solving: dict[Path, _Solving] = {}
+        self._proposals: Behind[Proposal] = Behind()
+
+    # What the page reads and writes.
+
+    def read(self, context: Context) -> object:
+        """Return the budget and the requests that wait, each as the workbench works it out.
+
+        Each request returned is thereby shown, which is written for the server that asked.
+        """
+        project = context.project
+        if project is None:
+            return RequestsView(budget=None, requests=[]).model_dump(mode="json")
+        root = project.root
+        budget = read_budget(root)
+        until = time.monotonic() + WAIT_S
+        views = []
+        for request in read_requests(root):
+            views.append(self._view(project, request, budget, context.look, until))
+            try:
+                show_request(root, request)
+            except (NanopnpError, OSError) as error:
+                logger.warning("The request %s cannot be marked as shown: %s", request.id, error)
+        view = RequestsView(budget=_budget_view(budget), requests=views)
+        return view.model_dump(mode="json")
+
+    def approve(self, context: Context, id: str, key: str, root: str | None = None) -> object:
+        """Queue what a request asks for, on the budget, where it is still what the page showed.
+
+        Parameters
+        ----------
+        key
+            The key of the forecast that the page showed.
+        """
+        project = project_of(context, root)
+        began = self._clock()
+        request = self._waiting(project, id)
+
+        def work() -> None:
+            planned, points = _agreed(project, request, key)
+            self._start(project, request, key, planned, points, began)
+
+        try:
+            self._recorded(context, project, request, "approve-request", work)
+        finally:
+            context.changed(REQUESTS_TOPIC)
+        context.changed("frame:queue")
+        context.changed("frame:log")
+        return None
+
+    def decline(self, context: Context, id: str, root: str | None = None) -> object:
+        """Answer a request with a no, which starts nothing."""
+        project = project_of(context, root)
+        request = self._waiting(project, id)
+
+        def work() -> None:
+            answer_request(project.root, request.id, "declined")
+
+        try:
+            self._recorded(context, project, request, "decline-request", work)
+        finally:
+            context.changed(REQUESTS_TOPIC)
+        return None
+
+    def set_limits(
+        self,
+        context: Context,
+        time_limit: str | None,
+        solves: str | int | None,
+        root: str | None = None,
+    ) -> object:
+        """Set both limits of the project's budget, as typed, or clear it with None for both."""
+        project = project_of(context, root)
+        with refused(project, context.look):
+            if time_limit is None and solves is None:
+                clear_budget(project.root)
+            else:
+                typed = "" if solves is None else str(solves).strip()
+                if not (time_limit or "").strip() or not typed:
+                    raise InvalidValueError("Type both limits, a time and a number of solves.")
+                seconds = seconds_of(time_limit or "")
+                if not typed.isdecimal():
+                    raise InvalidValueError(
+                        "The number of solves is a whole number, 1 or more, such as 10."
+                    )
+                set_budget(project.root, time_limit_s=seconds, solves=int(typed))
+        if project.root in self._solving:
+            # What runs on the budget reads the new limit at once.
+            self._later(project.root, 0.0)
+        context.changed(REQUESTS_TOPIC)
+        return None
+
+    # What the server calls.
+
+    def opens(self, project: Project) -> None:
+        """End the answers that a workbench which is gone left, soon after a project is opened."""
+        root = project.root
+        if (root / REQUESTS_FOLDER).is_dir():
+            self._opened.later((_SETTLE, root), 0.0, lambda: self._settle(root))
+
+    def tick(self) -> None:
+        """Add up the time that the approved solves ran, and stop them once it is used up."""
+        now = self._clock()
+        with LOCK:
+            for root, solving in tuple(self._solving.items()):
+                solving.unspent += solving.running * (now - solving.ticked)
+                solving.ticked = now
+                solving.running = sum(
+                    entry.status == "running" for each in solving.approved for entry in each.entries
+                )
+                if solving.stopped is None and not solving.unspent < solving.left_s:
+                    _stop(solving, _USED_UP)
+                if solving.over and not solving.ending:
+                    solving.ending = True
+                    self._later(root, 0.0)
+
+    def forget(self, root: Path) -> None:
+        """End what is solved on the budget of the project at ``root``, whose folder is replaced."""
+        self._close(root)
+
+    def stop(self) -> None:
+        """Write the time of every solve that the server's end stopped, and let each budget go."""
+        for root in tuple(self._solving):
+            self._close(root)
+
+    # How a request is worked out.
+
+    def _view(
+        self,
+        project: Project,
+        request: Request,
+        budget: Budget | None,
+        look: Look,
+        until: float,
+    ) -> RequestView:
+        view = RequestView(
+            id=request.id,
+            at=request.at,
+            actor=request.actor,
+            study=request.study,
+            what=request.what,
+            run=request.run,
+        )
+        try:
+            found = self._proposed(project, request, max(until - time.monotonic(), 0.0))
+        except (NanopnpError, OSError, ValueError) as error:
+            view.blocked = plain(without_root(str(error), project.root), look)
+            return view
+        if found is None:
+            view.working = True
+            return view
+        view.points = found.points
+        view.builds, view.reuses = dict(found.builds), dict(found.reuses)
+        view.forecast = found.forecast()
+        view.time = None if found.seconds is None else time_words(found.seconds)
+        view.key = found.key
+        view.blocked = self._blocked(project.root, budget, found.points)
+        return view
+
+    def _proposed(self, project: Project, request: Request, wait_s: float) -> Proposal | None:
+        # None while it is worked out, whose end names the topic.
+        named = request.study if request.run is None else request.run
+
+        def make(step: Callable[[], None]) -> Proposal:
+            step()
+            return propose(project, request.what, named)
+
+        def told() -> None:
+            if self._opened.events is not None:
+                self._opened.events.publish((REQUESTS_TOPIC,))
+
+        try:
+            return self._proposals.ask(
+                (str(project.root), request.id),
+                _basis(project, request),
+                make,
+                stamp=self._stamp(project, request),
+                wait_s=wait_s,
+                told=told,
+            )
+        except SupersededError:
+            # The study moved while it was worked out: the page asks again as it hears of it.
+            return None
+
+    def _stamp(self, project: Project, request: Request) -> Hashable:
+        # What the store and the times of earlier runs, which a forecast reads, turn on.
+        ended = sum(entry.ended for entry in self._opened.queues_for(project.root).snapshot())
+        return ended, self._opened.cleaned, stamp_of(project.root / RUNS_FOLDER / request.study)
+
+    def _blocked(self, root: Path, budget: Budget | None, points: int) -> str | None:
+        if budget is None:
+            return "No budget is set. Set a time and a number of solves first."
+        if budget.hold is not None and budget.hold.live and root not in self._solving:
+            return "Another program is solving on this budget now. Wait until it has ended."
+        if not budget.left_s > 0.0:
+            return "The time of the budget is used up. Set the limits again."
+        if not points <= budget.left_solves:
+            needs = "1 solve" if points == 1 else f"{points} solves"
+            return f"It needs {needs}, and the budget has {budget.left_solves} left."
+        return None
+
+    # How one is answered.
+
+    def _waiting(self, project: Project, id_: str) -> Request:
+        request = waiting(project.root, id_)
+        if request is None:
+            raise InvalidValueError(_GONE)
+        return request
+
+    def _recorded(
+        self,
+        context: Context,
+        project: Project,
+        request: Request,
+        name: str,
+        work: Callable[[], None],
+    ) -> None:
+        # What the user pressed, with its line in the record of actions, which is opened first.
+        arguments: dict[str, object] = {"study": request.study, "what": request.what}
+        if request.run is not None:
+            arguments["run"] = request.run
+        call = begin(project.root, name, arguments, actor=ACTOR)
+        if isinstance(call, Outcome):
+            raise InvalidValueError(call.message or "")
+        outcome = Outcome("failed", message="The press was broken off.")
+        try:
+            with refused(project, context.look):
+                work()
+            outcome = Outcome("done", {})
+        except InvalidValueError as error:
+            outcome = Outcome("refused", message=str(error))
+            raise
+        except Exception as error:
+            outcome = Outcome("failed", message=str(error))
+            raise
+        finally:
+            call.end(outcome, Answer({}, request=request.id))
+
+    def _start(
+        self,
+        project: Project,
+        request: Request,
+        key: str,
+        planned: Sweep | None,
+        points: int,
+        began: float,
+    ) -> None:
+        root = project.root
+        with self._lock:
+            blocked = self._blocked(root, read_budget(root), points)
+            if blocked is not None:
+                raise InvalidValueError(blocked)
+            solving = self._solving.get(root)
+            if solving is not None and solving.stopped is not None:
+                raise InvalidValueError(
+                    "The solves that the budget stopped are still ending. Try again in a moment."
+                )
+            # One hold of the project over the three, so that a request answered or withdrawn
+            # meanwhile counts nothing.
+            with project_lock(root):
+                self._waiting(project, request.id)
+                if solving is None:
+                    hold = take(root, points, "workbench")
+                    now = self._clock()
+                    queue = self._opened.queues_for(root)
+                    solving = _Solving(project, queue, hold, hold.spend(0.0), now, now)
+                else:
+                    solving.hold.count(points)
+                try:
+                    answer_request(root, request.id, "queued")
+                except BaseException:
+                    if root not in self._solving:
+                        _let_go(solving.hold)
+                    raise
+            try:
+                with LOCK:
+                    self._queue(solving, request, key, planned)
+                    solving.unspent += self._clock() - began
+                    solving.ending = False
+                    self._solving[root] = solving
+            except Exception as error:
+                logger.exception("The request %s was not queued.", request.id)
+                move_answer(root, request.id, "failed", message=str(error))
+                if root not in self._solving:
+                    _let_go(solving.hold)
+                raise
+            self._later(root, SPEND_S)
+
+    def _queue(self, solving: _Solving, request: Request, key: str, planned: Sweep | None) -> None:
+        project, queue = solving.project, solving.queue
+        threads = int(str(self._opened.settings.value("threads_per_solve")))
+        if planned is not None:
+            entries = queue_planned(
+                queue, project, request.study, planned, threads=threads, agreed=key
+            )
+        elif request.run is not None:
+            run = held_folder(project, request.run)
+            entries = (queue_rebuild(queue, project, run, threads=threads),)
+        else:
+            entry = queue_run(queue, project, request.study, threads=threads, agreed=key)
+            entry.voided = lambda: _late(solving, entry)
+            entries = (entry,)
+        sweep = None if planned is None else f"{SWEEPS_FOLDER}/{planned.directory.name}"
+        solving.approved.append(_Approved(request, entries, sweep))
+
+    # How its time is written, in a worker thread.
+
+    def _later(self, root: Path, delay_s: float) -> None:
+        self._opened.later((_SPEND, root), delay_s, lambda: self._write(root))
+
+    def _write(self, root: Path) -> tuple[str, ...]:
+        with self._lock:
+            solving = self._solving.get(root)
+            if solving is None:
+                return ()
+            with LOCK:
+                seconds, over = solving.unspent, solving.over
+                states = [(each, _state(each, solving)) for each in solving.approved]
+            now, written = self._clock(), True
+            try:
+                left = solving.hold.spend(seconds)
+            except HoldLostError as error:
+                _stop(solving, str(error))
+            except (NanopnpError, OSError) as error:
+                logger.warning("The time of the solves is not written yet: %s", error)
+                written = False
+                # By then another program may take the budget, and nothing would keep the limit.
+                if not now - solving.written < HOLD_S:
+                    written = True
+                    _stop(solving, f"The time cannot be written to the budget: {error}")
+            else:
+                with LOCK:
+                    solving.unspent -= seconds
+                    solving.left_s, solving.written = left, now
+                if not left > 0.0:
+                    _stop(solving, _USED_UP)
+            _say(root, states)
+            if over and written:
+                _let_go(solving.hold)
+                with LOCK:
+                    self._solving.pop(root, None)
+            else:
+                self._later(root, SPEND_S)
+        return (REQUESTS_TOPIC,)
+
+    def _close(self, root: Path) -> None:
+        with self._lock:
+            with LOCK:
+                solving = self._solving.pop(root, None)
+                if solving is None:
+                    return
+                now = self._clock()
+                seconds = solving.unspent + solving.running * (now - solving.ticked)
+                states = [(each, _state(each, solving, closed=True)) for each in solving.approved]
+            if not root.is_dir():
+                return
+            try:
+                solving.hold.spend(seconds)
+            except (NanopnpError, OSError) as error:
+                logger.warning("The time of the solves was not written: %s", error)
+            _say(root, states)
+            _let_go(solving.hold)
+
+    def _settle(self, root: Path) -> tuple[str, ...]:
+        if root in self._solving:
+            return ()
+        settle_answers(root)
+        if any(answer.state not in ENDED for answer in read_answers(root)):
+            # A workbench that was killed holds the budget until its last write is that old.
+            self._opened.later((_SETTLE, root), HOLD_S + 1.0, lambda: self._settle(root))
+        return ()
+
+
+_SPEND = "requests-spend"
+_SETTLE = "requests-settle"
+
+
+def _agreed(project: Project, request: Request, key: str) -> tuple[Sweep | None, int]:
+    # The plan of a sweep or a mesh check, and how many solves the request counts, where it is
+    # still what the page showed.
+    planned, studies = None, project.studies
+    if request.what in ("sweep", "mesh-check"):
+        study = held_study(project, request.study)
+        if request.what == "sweep":
+            planned = studies.plan_sweep(study)
+            found = planned.plan.hash
+        else:
+            found = studies.agreed_key(study, "mesh-check")
+            planned = studies.plan_mesh_check(study)
+        points = len(planned.plan.points)
+    else:
+        named = request.study if request.run is None else request.run
+        proposal = propose(project, request.what, named)
+        found, points = proposal.key, proposal.points
+    if found != key:
+        what = "study" if request.run is None else "run"
+        raise InvalidValueError(
+            f"The {what} has changed since this page showed the request, so nothing was queued. "
+            "Look at what it builds now, and approve it again."
+        )
+    return planned, points
+
+
+def _basis(project: Project, request: Request) -> Hashable:
+    # What a proposal is made of.
+    if request.run is not None:
+        return stamp_of(held_folder(project, request.run) / MANIFEST_FILENAME)
+    return plan_basis(StudyModel(project, held_study(project, request.study)))
+
+
+def _budget_view(budget: Budget | None) -> BudgetView | None:
+    if budget is None:
+        return None
+    return BudgetView(
+        time_limit=_typed(budget.time_limit_s),
+        solves=budget.solves,
+        spent=time_words(budget.spent_s),
+        spent_solves=budget.spent_solves,
+        left=time_words(budget.left_s),
+        left_solves=budget.left_solves,
+    )
+
+
+def _typed(seconds: float) -> str:
+    # A time as the user types it, and as `seconds_of` reads it back.
+    unit, size = next(
+        ((unit, size) for unit, size in (("h", 3600.0), ("min", 60.0)) if seconds % size == 0.0),
+        ("s", 1.0),
+    )
+    return f"{seconds / size:.10g}{unit}"
+
+
+def _stop(solving: _Solving, why: str) -> None:
+    # Each waiting entry is dropped, and each running one cancelled.
+    with LOCK:
+        if solving.stopped is not None:
+            return
+        solving.stopped = why
+        for each in solving.approved:
+            for entry in each.entries:
+                solving.queue.drop(entry)
+
+
+def _late(solving: _Solving, entry: Entry) -> bool:
+    # Whether a study's run that finished did so after the budget stopped it: it then ends as
+    # stopped, and the folder that it made goes. The queue asks, holding its lock.
+    if solving.stopped is None or entry.run is None:
+        return False
+    model = entry.run
+    if model.directory is not None and not model.replaced:
+        remove_folder(model.directory)
+        model.directory = None
+    return True
+
+
+def _state(
+    each: _Approved, solving: _Solving, *, closed: bool = False
+) -> tuple[AnswerState, str | None]:
+    # How a request stands by its entries, and what is said of it; the queue's lock is held.
+    entries = each.entries
+    words = [entry.word for entry in entries]
+    if not all(entry.ended for entry in entries):
+        if closed:
+            return "stopped", _CLOSED
+        started = any(word != "waiting" for word in words)
+        return ("running" if started else "queued"), None
+    if "stopped" in words:
+        return "stopped", solving.stopped or "It was stopped in the workbench's queue."
+    failed = [entry for entry, word in zip(entries, words, strict=True) if word != "done"]
+    if not failed:
+        return "finished", None
+    why = next((entry.run.diagnosis for entry in failed if entry.run and entry.run.diagnosis), "")
+    if len(entries) == 1:
+        return "failed", why or "The solve failed."
+    said = f"{len(failed)} of {len(entries)} points failed. {why}".strip()
+    return ("failed" if len(failed) == len(entries) else "finished"), said
+
+
+def _say(root: Path, states: Iterable[tuple[_Approved, tuple[AnswerState, str | None]]]) -> None:
+    for each, state in states:
+        if state == each.said:
+            continue
+        run = None
+        if each.request.what == "study" and each.entries[0].run is not None:
+            directory = each.entries[0].run.directory
+            if state[0] == "finished" and directory is not None:
+                run = directory.relative_to(root).as_posix()
+        try:
+            move_answer(
+                root, each.request.id, state[0], run=run, sweep=each.sweep, message=state[1]
+            )
+        except (NanopnpError, OSError) as error:
+            logger.warning("How the request %s stands is not written: %s", each.request.id, error)
+            continue
+        each.said = state
+
+
+def _let_go(hold: Hold) -> None:
+    try:
+        hold.close()
+    except (NanopnpError, OSError) as error:
+        logger.warning("The budget stays held for up to %g s: %s", HOLD_S, error)

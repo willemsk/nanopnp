@@ -268,6 +268,7 @@ class FrameSide:
             "folders": self._shown.folders,
             "history": self.history,
             "route": self.route,
+            "requests": self.opened.requests.read,
         }
 
     def writes(self) -> dict[str, Handler]:
@@ -302,6 +303,9 @@ class FrameSide:
             "quit": self._settings.quit_workbench,
             "undo": self.undo,
             "redo": self.redo,
+            "approve-request": self.opened.requests.approve,
+            "decline-request": self.opened.requests.decline,
+            "agent-budget": self.opened.requests.set_limits,
         }
 
 

@@ -23,6 +23,7 @@ from nanopnp.gui.workbench.follow import FOLLOW_S, Follow
 from nanopnp.gui.workbench.history import History, Holder
 from nanopnp.gui.workbench.notebooks import Notebooks
 from nanopnp.gui.workbench.outdated import Outdated
+from nanopnp.gui.workbench.requests import Requests
 from nanopnp.gui.workbench.states import Workbench, cap_store
 
 __all__ = ["PUMP_S", "QUEUE_TOPICS", "VACATE_S", "Later", "Moved", "Opened", "pump"]
@@ -88,6 +89,10 @@ class Opened:
         )
         self.consoles = Consoles()
         """The Python consoles of the bottom panel, one per project, which the server ends."""
+        self.requests = Requests(self)
+        """What an assistant asks for, and what the workbench solves of it on the user's budget."""
+        if bench.project is not None:
+            self.requests.opens(bench.project)
 
     @property
     def project(self) -> Project | None:
@@ -119,6 +124,7 @@ class Opened:
             self.bench = Workbench(project.name, project=project, queue=queue)
             self._identities[project.root] = project.identity
         remember_project(project.root)
+        self.requests.opens(project)
         if cap_store(project):
             self.cleaned += 1
         self.reload_settings()
@@ -196,6 +202,7 @@ class Opened:
         Its queue is stopped, and its console and its notebook server are ended. The project that
         takes its place gets a mark of its own.
         """
+        self.requests.forget(root)
         with self._lock:
             self.made[root] = uuid4().hex
             queue = self.queues.pop(root, None)
@@ -246,6 +253,7 @@ class Opened:
             queue.tick()
         for queue in queues:
             queue.limit = share(queue)
+        self.requests.tick()
 
     def later(self, key: Hashable, delay_s: float, call: Later) -> None:
         """Run ``call`` once ``delay_s`` seconds have passed, in place of the call ``key`` held.

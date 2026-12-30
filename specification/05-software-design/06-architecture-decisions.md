@@ -253,9 +253,10 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   view's figure and data; and a structure fetched by its PDB ID from the RCSB databank or OPM (RUL-8.19-8), which the library, the
   command line or the server requests and the page never does, on the user's command and, in the workbench, only
   once the user has enabled it. The server follows the open project's files (WP8.25): it stamps the project file,
-  the results file, each item's, plugin item's, sweep's and input's file by time and size, each run folder by its
-  `run.json` and each sweep's folder by its own time, before each served write, with each move of the queue and
-  each second. A change no served call made sets the server's project to the files, forgetting what it held of an
+  the results file, each item's, plugin item's, sweep's and input's file and each assistant's request (§5.3.5;
+  WP15.03) by time and size, each run folder by its `run.json` and each sweep's folder by its own time, before each served write, with each move of the queue and
+  each second. It answers no other program: a request is a file that starts nothing, which the user answers in the
+  page, and what the page wrote to say that it showed one is not followed (RUL-15.03-3). A change no served call made sets the server's project to the files, forgetting what it held of an
   item whose file went or changed as an undo does, and is named once by the topics of its kind; what a served write
   or read wrote itself is taken silently. The history records none of it, and its undo of a file changed so is
   refused. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the

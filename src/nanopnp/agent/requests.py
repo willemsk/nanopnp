@@ -34,6 +34,7 @@ __all__ = [
     "move_answer",
     "read_answers",
     "read_requests",
+    "request_files",
     "settle_answers",
     "show_request",
     "shown_call",
@@ -198,6 +199,11 @@ def read_answers(root: Path) -> tuple[RequestAnswer, ...]:
     with project_lock(root):
         found = [held for id_ in _named(root, _ANSWER) if (held := answered(root, id_)) is not None]
     return tuple(sorted(found, key=lambda held: (held.at, held.id)))
+
+
+def request_files(root: Path) -> tuple[Path, ...]:
+    """Return the file of each request, whether or not it reads; no lock is taken."""
+    return tuple(sorted(_file(root, id_) for id_ in _named(root, _REQUEST)))
 
 
 def waiting(root: Path, id_: str) -> Request | None:

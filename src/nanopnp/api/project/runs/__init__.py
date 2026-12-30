@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from nanopnp.api.project.runs.read import rename_members
+from nanopnp.api.project.runs.read import remove_folder, rename_members
 from nanopnp.api.project.runs.records import (
     DeletedStudy,
     PointStatus,
@@ -20,5 +20,6 @@ __all__ = [
     "RunState",
     "Staleness",
     "SweepPoint",
+    "remove_folder",
     "rename_members",
 ]
