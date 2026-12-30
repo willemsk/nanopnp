@@ -310,6 +310,13 @@ def _gone(
     return removed
 
 
+def _first_run(root: Path) -> str:
+    node = Project.open(root).results.read().data[0]
+    assert isinstance(node, RunNode)
+    assert node.run is not None
+    return node.run
+
+
 def _run_folders(root: Path, name: str) -> set[str]:
     found = {"runs": "runs/*/*/run.json", "sweeps": "sweeps/*/plan.json"}[name]
     return {path.parent.relative_to(root).as_posix() for path in root.glob(found)}
@@ -822,6 +829,12 @@ ROWS: tuple[Row, ...] = (
         base="solved",
         writes=False,
         case="vtu",
+    ),
+    Row(
+        "write_notebook",
+        lambda side: {"name": "chosen", "runs": [_first_run(side / "project")]},
+        lambda project, _: project.results.write_notebook("chosen", [_first_run(project.root)]),
+        base="solved",
     ),
     Row(
         "export_project",

@@ -456,6 +456,18 @@ source = project.results.notebook("two-biases")  # marimo notebook
   opens its project two folders above its own file, so keep it in the project's `notebooks/`
   folder, where the workbench saves it.
 
+To gather chosen runs in a notebook, name them by their folders:
+
+```python
+runs = ["runs/tube/0ae439f2320a", "runs/tube/7c1d5b90e4f8"]
+project.results.write_notebook("two-runs", runs)  # notebooks/two-runs.py
+```
+
+The notebook tables the quantities that each run recorded, says how far to trust each run, compares
+the first two runs, and opens the fields of the first. Open it with
+`marimo edit notebooks/two-runs.py`, which requires the `notebook` extra. `write_notebook()` never
+overwrites a file, and it refuses the name of a plot group or of a Python module.
+
 Changes made by a script or notebook appear in an open workbench within about a second
 ([Changes outside the workbench](workbench/python.md#changes-from-outside)). Because `results.write()`
 replaces `results.yaml` as a whole, wrap read-modify-write sequences in `changing()` to prevent

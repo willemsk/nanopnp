@@ -883,6 +883,14 @@ class ProjectResults:
             positive=positive,
         )
 
+    def write_notebook(self, name: str, runs: Sequence[str | Path]) -> Path:
+        """Write ``notebooks/<name>.py``, a Marimo notebook that opens stored runs; return the file.
+
+        See :func:`~nanopnp.api.project.scripts.write_runs_notebook`: a run is named by its folder,
+        absolute or relative to the project, and no file is written over.
+        """
+        return scripts.write_runs_notebook(self, name, runs, project=self._folder.file.name)
+
     def _runs_of(self, results: ResultsFile, entry: str) -> tuple[Path, ...]:
         root = self._folder.root
         node = next((node for node in results.data if node.id == entry), None)

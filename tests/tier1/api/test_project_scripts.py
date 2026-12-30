@@ -1,7 +1,8 @@
-"""A plot group's script and notebook give what the library samples, each run on its own."""
+"""A plot group's script and notebook, and a notebook of runs, give what the library reads."""
 
 from __future__ import annotations
 
+import importlib.util
 import shutil
 import subprocess
 import sys
@@ -10,8 +11,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from nanopnp.api.project import Project
+from nanopnp.api.project import Project, ProjectError
+from nanopnp.api.results import RunComparison, RunData
+from nanopnp.core.errors import MissingFileError
 from nanopnp.io.project import NOTEBOOKS_FOLDER
+from nanopnp.post.fields import SolutionFields
+from tests.tier1.agent.test_agent_actions import tree
 from tests.tier1.api.test_project_exports import grouped, solved
 
 __all__ = ["grouped", "solved"]
@@ -111,3 +116,114 @@ def test_a_notebook_names_the_first_run_its_group_draws_and_that_runs_study(
     relative = run.relative_to(grouped.root).as_posix()
     assert f"RUN = {relative!r}" in text
     assert f"STUDY = {run.parent.name!r}" in text
+
+
+def _two_runs(project: Project) -> list[str]:
+    [one] = project.results.runs_of("one")
+    [other] = (run for run in project.results.runs_of("both") if run != one)
+    return [run.relative_to(project.root).as_posix() for run in (other, one)]
+
+
+def _copied(grouped: Project, tmp_path: Path) -> Project:
+    # A copy, so that what a test writes leaves the module's project as it was.
+    return Project.open(shutil.copytree(grouped.root, tmp_path / "project"))
+
+
+def _defined(notebook: Path) -> dict[str, object]:
+    # What the notebook's cells define, run here as Marimo runs them.
+    spec = importlib.util.spec_from_file_location("a_notebook_of_runs", notebook)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    _, defined = module.app.run()
+    return dict(defined)
+
+
+def test_ver146_a_notebook_of_two_runs_gives_their_records_in_its_project_and_after_a_move(
+    grouped: Project, tmp_path: Path
+) -> None:
+    project = _copied(grouped, tmp_path)
+    runs = _two_runs(project)
+    records = [RunData.open(project.root / run).record.quantities for run in runs]
+    trust = {run: project.runs.trust(run).document() for run in runs}
+    assert records[0] != records[1]
+
+    written = project.results.write_notebook("chosen", runs)
+    assert written == project.root / NOTEBOOKS_FOLDER / "chosen.py"
+    ran = _python(str(written), cwd=tmp_path)
+    assert ran.returncode == 0, ran.stderr
+
+    moved = project.root.rename(tmp_path / "moved")
+    ran = _python(str(moved / NOTEBOOKS_FOLDER / "chosen.py"), cwd=tmp_path)
+    assert ran.returncode == 0, ran.stderr
+
+    defined = _defined(moved / NOTEBOOKS_FOLDER / "chosen.py")
+    table = defined["quantities"]
+    assert isinstance(table, list)
+    for run, quantities in zip(runs, records, strict=True):
+        assert {row["quantity"]: row[run] for row in table} == quantities
+    assert defined["trust"] == trust
+    comparison = defined["comparison"]
+    assert isinstance(comparison, RunComparison)
+    single = {key: value for key, value in records[0].items() if not isinstance(value, dict)}
+    compared = {row.key: (row.first, row.second) for row in comparison.quantities}
+    assert single
+    assert {key: compared[key] for key in single} == {
+        key: (value, records[1][key]) for key, value in single.items()
+    }
+    fields = defined["fields"]
+    assert isinstance(fields, SolutionFields)
+    held = Project.open(moved).results.fields(runs[0])
+    assert held.whole[2]
+    for read, stored in ((fields.whole[2], held.whole[2]), (fields.fluid[2], held.fluid[2])):
+        assert read.keys() == stored.keys()
+        for name, values in stored.items():
+            np.testing.assert_array_equal(read[name], values, strict=True)
+
+
+def test_ver146_a_notebook_of_one_run_compares_nothing(grouped: Project, tmp_path: Path) -> None:
+    project = _copied(grouped, tmp_path)
+    run = _two_runs(project)[0]
+    defined = _defined(project.results.write_notebook("one-run", [project.root / run]))
+    assert "comparison" not in defined
+    assert defined["RUNS"] == (run,)
+
+
+@pytest.mark.parametrize(
+    ("name", "words"),
+    [
+        ("chosen", "is there already"),
+        *((name, "is a plot group") for name in ("line", "LINE")),
+        *((name, "is a Python module") for name in ("json", "scipy")),
+        *(
+            (name, "is not a notebook's name")
+            for name in ("../x", "a/b", "a\\b", "..", ".hidden", "", "x" * 65, "{root}/x", "x\n")
+        ),
+    ],
+)
+def test_ver146_a_notebooks_name_that_is_taken_or_leaves_the_folder_is_refused(
+    name: str, words: str, grouped: Project, tmp_path: Path
+) -> None:
+    project = _copied(grouped, tmp_path)
+    runs = _two_runs(project)
+    project.results.write_notebook("chosen", runs)
+    before = tree(tmp_path)
+    with pytest.raises(ProjectError, match=words):
+        project.results.write_notebook(name.format(root=project.root), runs[:1])
+    assert tree(tmp_path) == before
+
+
+def test_ver146_a_run_that_is_not_one_of_the_projects_is_refused(
+    grouped: Project, tmp_path: Path
+) -> None:
+    project = _copied(grouped, tmp_path)
+    run = _two_runs(project)[0]
+    before = tree(tmp_path)
+    outside = grouped.root / run
+    for runs in ([outside], [f"../project/{run}"], ["."], [], [run, f"./{run}"], [run, outside]):
+        with pytest.raises(ProjectError):
+            project.results.write_notebook("chosen", runs)
+    with pytest.raises(MissingFileError):
+        project.results.write_notebook("chosen", [f"{run}-lost"])
+    assert tree(tmp_path) == before
