@@ -1,37 +1,39 @@
 # WP0.1202 — hand-off note
 
-**Step:** Implement. Items 1 to 6 are done. Item 7's first run on Dockview is handed back as a `RUN`.
+**Step:** Implement. Items 1 to 7 are done. Item 8 is handed back as a `WORKER` for `np-reviewer`.
 
-**Done:** `docs: Lumino meets every mark of the trial (WP0.1202 item 3)`, and this note.
+**Done:** `docs: Dockview meets every mark of the trial (WP0.1202 item 7)`, and this note.
 
-**Measured** (`trial.sh count`, both trees at `BASE`):
+**Measured:**
 
-- U1: Lumino 15,091 lines (`dock.ts` 452, `workspace.ts` 694); Dockview 14,907 (401 and 549).
-- U2, by the builder's reading and before item 8's recount: Lumino 10; Dockview 12, rows 2 to 7 and 11 to 16.
-- U3: 11 class names each, in TypeScript 5 for Lumino and 9 for Dockview. No private member on either.
-- U4, gzip bytes: scripts 443,765 and 490,466; sheets 10,420 and 19,739.
-- U6 is in item 5's Outcome. Lumino's marks are in item 3's.
-- The committed `dockview.patch` equals the second worktree's change; its SHA-256 starts `d699fd422e29`.
+- Item 7's second Outcome holds the second run. Its results name the patch's SHA-256 in full, which equals that of the
+  committed `dockview.patch`.
+- `trial.sh count`, run again on the patch as committed: U1 is 15,091 lines for Lumino (`dock.ts` 452, `workspace.ts` 694) and
+  14,935 for Dockview (426 and 542). U3 is 11 class names (5 in TypeScript) and 12 (10). U4, gzip bytes, is 443,765 and
+  490,541 of scripts, and 10,420 and 19,762 of sheets.
+- U2, by the builder's reading and before item 8's recount: Lumino 10; Dockview 12, rows 1 to 7, 11, 12 and 16 to 18.
+- K11 counts no close control on Lumino and good ones on Dockview, because Lumino's tabs draw none
+  ([REV-0.1202-1](../../project/review/REV-0.1202-1.md)). The report says so beside K11.
 
 **Decided:**
 
-- A sash is moved by its own drag, played as pointer events, and not by `setSize` (the plan's *Grounding* says why).
-- Two options leave their defaults, `disableTabsOverflowList` and `messages` (*The adapter*).
+- P3's miss in the first run is not treated as a fault of the script, although no context was lost: the mark stays as
+  registered, and D7 names `always` for this miss. The report says so.
 - The two faults of today's workbench are not fixed in `BASE`, because no mark counts them. The report names both.
-- The full component run came before two last changes to `dock.ts`: Escape also ends the drag of a whole area, and a theme
-  option tried for the drag's distance and taken out again. The build, the walk, K6 and K11 ran after them.
-- A mark that fails is measured again with nothing else running before any code changes for it (the main session's word).
+- The worker of item 8 changes neither the patch nor the second worktree. It reports a fault, and the build fixes it, because
+  every mark must then be measured again (D4) and one round is left.
+- The worker was not given the builder's U1 and U2 in its prompt and was asked to count before reading them in the plan.
 
 **Open:** Nothing.
 
-**Next:** Read `<common git folder>/wp0.1202/item7-1.log`, whose results stand in
-`<common git folder>/wp0.1202/dockview/b6d427c5c1a3-d699fd422e29/`.
+**Next:** Read the worker's reply, then `records/design/dock-trial/criteria.md`.
 
-1. If every line of the summary is met, `form` included, with no page error and `exit 0`: tick item 7 with an Outcome, then hand
-   back item 8 as a `WORKER` for `np-reviewer`, with D7, D8, D9, *The needs* and *The counts* in its prompt.
-2. If a mark misses: measure that mark again alone, by its own command from *The marks*, in
-   `/home/user/nanopnp-dock-trial/dockview`, its output outside `$G/dockview/`. A miss that stays is a fault of the script (a new
-   `BASE`, both docks again) or of the adapter (fixed there, `trial.sh save`, committed, and every mark again: the first of D4's
-   two rounds). `always` is tried only on a miss of P1 or P3.
+1. Check that the file holds 55 lines, 31 A and 24 AA, each pass, fail or not applicable, with evidence or "not reached by the
+   dock". Compare the worker's U1 and U2 with those above, and settle each difference by the code, under D8's method.
+2. If no criterion fails and no departure from D7 needs a change of the adapter: tick item 8 with an Outcome that gives the
+   walk's totals, U1 and U2 as recounted and each departure, then start item 9.
+3. If a fault of the adapter must be fixed: fix it in `/home/user/nanopnp-dock-trial/dockview`, run `trial.sh save`, commit the
+   patch, and hand back `trial.sh measure dockview` as a `RUN` with `alone: no`. This is the last of D4's two rounds: a miss
+   after it stands. The lines of `criteria.md` that the fix reaches are walked again.
 
 A browser test in that worktree needs `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell`.
