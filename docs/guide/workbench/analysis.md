@@ -36,7 +36,7 @@ active) velocity with arrows; potential along the symmetry axis; and current vs 
 sweeps. Use any node's menu (such as *Plot map*, *Compare with shown*, or *Turn in 3D*) to add more.
 
 **Analysis** opens on the plot group selected in the tree, or on the first one. When you close every
-view, *Open* in the view area brings the first plot group back. A plot group that draws one run has
+view, the view area shows a button that opens the first plot group again. A plot group that draws one run has
 *Open in Runs* in its form, which shows that run's study in **Study**.
 
 Use *View → Lay out as tiles* (or the command palette) for a 2×2 grid of map, cutline, I–V plot,

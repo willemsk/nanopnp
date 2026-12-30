@@ -370,6 +370,9 @@ def test_qoi_rows_show_each_quantity_in_its_display_unit() -> None:
         ("eof", "0.3", "µm³/s"),
         ("forces (total)", "2.5", "pN"),
     ]
+    # A recorded number keeps its four figures where asked, and a count and a zero have none.
+    kept = qoi_rows({"bias_V": 0.05, "steps": 12, "drift": 1e-5, "force_N": 0.0}, zeros=True)
+    assert [row["value"] for row in kept] == ["50.00", "12", "1.000e-05", "0"]
 
 
 def test_lumen_window_follows_the_lumen_not_the_proteins_outer_face() -> None:

@@ -44,7 +44,7 @@
      "tone": null,
      "help": null,
      "terms": ["data-node"],
-     "hint": "charged-tube, +50 mV, 2026-12-30T18:05:39+00:00",
+     "hint": "charged-tube, +50 mV, 2026-12-30T19:19:06+00:00",
      "held": null,
      "aside": null,
      "step": null,
@@ -65,7 +65,7 @@
      "title": "Quantities",
      "columns": [],
      "rows": [
-      {"id": "bias", "label": "bias", "lines": ["50 mV"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "bias", "label": "bias", "lines": ["50.00 mV"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "clamp activations",
        "label": "clamp activations",
@@ -114,7 +114,7 @@
       {
        "id": "indicator band",
        "label": "indicator band",
-       "lines": ["−1.12 to 1.12 nm"],
+       "lines": ["−1.120 to 1.120 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -215,7 +215,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": ["charged-tube, +50 mV, 2026-12-30T18:05:39+00:00"],
+       "lines": ["charged-tube, +50 mV, 2026-12-30T19:19:06+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -233,7 +233,7 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": ["2026-12-30T18:05:39+00:00"],
+       "lines": ["2026-12-30T19:19:06+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

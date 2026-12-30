@@ -42,7 +42,7 @@ from nanopnp.gui.web.analysis import (
     probe_quantities,
     swept_units,
 )
-from nanopnp.gui.web.numbers import science
+from nanopnp.gui.web.numbers import MINUS, science
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.frame import UNRECORDED, FrameSide
@@ -414,7 +414,7 @@ def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_ord
         [row["value"], row["unit"]]
         for key in order
         if key in record.quantities
-        for row in qoi_rows({key: record.quantities[key]})
+        for row in qoi_rows({key: record.quantities[key]}, zeros=True)
     ]
     assert [row[1:] for row in table["rows"]] == expected
     assert table["rows"][0][0] == "current"
@@ -424,6 +424,32 @@ def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_ord
     assert [row[0] for row in table["rows"]] == [raised.get(name, name) for name in named]
     # The column sorts and aligns by the numbers that its cells say.
     assert [[None, float(value), None] for value, _ in expected] == table["values"]
+
+
+def test_ver142_d_a_runs_quantities_read_as_the_numbers_of_two_runs_do(bench: Bench) -> None:
+    # A bias of 50 mV beside one of 50.00 would read as known less well, and a hyphen is no minus.
+    compared = bench.side._marks.numbers(bench.context(), data="tube-bias")
+    assert isinstance(compared, dict)
+    told = {row[0]: row[1:3] for row in compared["rows"]}
+    assert told["bias"] == ["+50.00", f"{MINUS}50.00"]
+    for column, run in enumerate(bench.project.results.runs_of("tube-bias")):
+        node = f"analysis/data:run/{run.relative_to(bench.project.root).as_posix()}"
+        bench.side._writes.act(bench.context(), bench.root, node, "show")
+        table = bench.side._marks.quantities(bench.context())
+        form = bench.side.pane(bench.context(), node, "analysis:data")
+        assert isinstance(table, dict) and isinstance(form, dict)
+        listed = {row[0]: row[1:] for row in table["rows"]}
+        lines = {
+            row["label"]: row["lines"]
+            for section in form["sections"]
+            for each in section["tables"]
+            if each["id"] == "quantities"
+            for row in each["rows"]
+        }
+        for name in ("bias", "current", "conductance", "Cl\u207b current", "Na\u207a current"):
+            number, unit = told[name][column].removeprefix("+"), listed[name][1]
+            assert listed[name][0] == number, name
+            assert lines[name] == [f"{number}\u202f{unit}"], name
 
 
 def test_ver112_k_a_probes_row_holds_the_located_read_and_moves_with_its_probe(

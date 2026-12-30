@@ -248,13 +248,19 @@ QOI_UNITS: dict[str, str | None] = {suffix: unit.kind for suffix, unit in UNITS.
 """Every key suffix and the :data:`DISPLAY` quantity that shows it; ``None`` shows it as written."""
 
 
-def _qoi_value(value: object, per: float) -> str | None:
+def _qoi_number(value: float, per: float, zeros: bool) -> str:
+    # A count and a zero have no trailing zeros to keep.
+    kept = zeros and not isinstance(value, int) and value != 0
+    return f"{value * per:{'#' if kept else ''}.4g}".removesuffix(".")
+
+
+def _qoi_value(value: object, per: float, zeros: bool) -> str | None:
     if isinstance(value, bool):
         return "yes" if value else "no"
     if isinstance(value, int | float):
-        return f"{value * per:.4g}"
+        return _qoi_number(value, per, zeros)
     if isinstance(value, list) and value and all(isinstance(item, int | float) for item in value):
-        return " to ".join(f"{item * per:.4g}" for item in value)
+        return " to ".join(_qoi_number(item, per, zeros) for item in value)
     return None
 
 
@@ -264,11 +270,12 @@ def _split_unit(key: str) -> tuple[str, Unit | None]:
     return stem.replace("_", " "), unit
 
 
-def qoi_rows(summary: Mapping[str, Any]) -> list[dict[str, str]]:
+def qoi_rows(summary: Mapping[str, Any], *, zeros: bool = False) -> list[dict[str, str]]:
     """Return the quantities of interest as rows of ``quantity``, ``value`` and ``unit``.
 
     A key's suffix (:data:`QOI_UNITS`) sets the display unit; a mapping gives one row per
-    entry, each entry taking its own suffix or, without one, its mapping's.
+    entry, each entry taking its own suffix or, without one, its mapping's. ``zeros`` keeps the
+    trailing zeros of each number's four figures, as the workbench shows a recorded value (WB-21).
     """
     rows: list[dict[str, str]] = []
 
@@ -279,7 +286,7 @@ def qoi_rows(summary: Mapping[str, Any]) -> list[dict[str, str]]:
                 visit(f"{label} ({name})" if label else name, own or unit, inner)
             return
         symbol, per = shown(unit) if unit is not None else ("", 1.0)
-        text = _qoi_value(value, per)
+        text = _qoi_value(value, per, zeros)
         if text is not None:
             rows.append({"quantity": label, "value": text, "unit": symbol})
 

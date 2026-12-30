@@ -148,7 +148,7 @@ class AnalysisModel:
     def quantity_rows(self, run: Path) -> list[dict[str, str]]:
         """Return a run's quantities of interest as rows of quantity, value and unit."""
         record = self.record(run)
-        return [] if record is None else qoi_rows(record.quantities)
+        return [] if record is None else qoi_rows(record.quantities, zeros=True)
 
     def deviations(self, run: Path) -> list[str]:
         """Return each switch the run set away from its validated default, and each a stage made.

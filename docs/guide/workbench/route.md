@@ -5,7 +5,7 @@ each step, the workbench highlights one control and displays a card explaining w
 other control stays interactive, so you can adjust parameters, inspect other suites, or exit the
 route at any time.
 
-![The first step of the guided route: the window is dimmed around one button of Prepare structure, a card beside it says to press it, and the ClyA structure stands behind them](../img/workbench-route.png)
+![The first step of the guided route: the window is dimmed around the button Save prepared of Prepare structure, a card beside it says to press it, and the ClyA structure stands behind them](../img/workbench-route.png)
 
 ## Starting the route
 

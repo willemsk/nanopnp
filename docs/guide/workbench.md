@@ -139,7 +139,9 @@ regions:
 Open **Settings** with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unbound) and **Help**
 with `F1` (including a searchable glossary). In windows from 768 to 960 px wide, the project tree
 and properties move into a drawer, opened by *Project and properties* at the head of the suite bar.
-Below 768 px, the regions stack in a single scrollable column.
+Below 768 px, the regions stack in a single scrollable column, views that you laid side by side stand
+one under another, and picking a tool folds the project tree to its title. Your side-by-side
+arrangement returns when you widen the window.
 
 **Tables and number formatting:** Drag the right edge of any table column header (or focus it with
 `Tab` and press `←`/`→`) to resize it; double-click or press `Enter` on the edge to fit the
@@ -160,7 +162,8 @@ remembers the last 50 locations.
 - **Status badges:** A link icon with a count marks a model shared by multiple studies; a branch
   icon marks a fork; a filled diamond marks modified values; and a check mark indicates a built
   stage (hover to see its artefact hash, or open the folded *Record* section at the bottom of the
-  tool's form for build timestamps and summary metrics).
+  tool's form for build timestamps and summary metrics). Hover over the mark of a blocked tool to
+  read why it is blocked.
 - **Context menus:** Right-click a model for *Change…*, *Fork for this study*, and *Show in
   Library*. Right-click a study for *Clone study…* (copies the study and its sweep over the same
   three models without copying runs) or *Delete…* (removes the study and its sweep while preserving
