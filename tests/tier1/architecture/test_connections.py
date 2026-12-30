@@ -259,10 +259,12 @@ def test_ver137_e_ver141_b_the_agents_server_answers_over_its_pipes_and_reaches_
     assert not project.path("study", "second").exists()
     assert solve["state"] == "finished", solve
     assert [run.relative_to(root).as_posix() for run in project.runs.of(TUBE)] == [solve["run"]]
-    _solved_in_silence(guard)
     log = guard.read()
-    # The test's own process is not watched, so the server or a helper of it wrote this.
-    assert log.watching - log.named.keys()
+    assert log.outside == []
+    assert log.named, "no process that solves was watched"
+    # The client does not tell the server's number. The test's own process is not watched, so the
+    # server or a helper of it wrote each line beyond those of the processes that solve.
+    assert log.named.keys() < log.watching.keys()
 
 
 @pytest.mark.parametrize("event", PLANTED)
