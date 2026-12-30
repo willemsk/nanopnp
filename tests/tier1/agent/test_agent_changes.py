@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import threading
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,7 +19,13 @@ from nanopnp.agent.record import RECORD, read
 from nanopnp.api.case import Case
 from nanopnp.api.project import Layer, ResultsFile, Variable, Workspace
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
-from nanopnp.io.project import PROJECT_FILENAME, STORE_FOLDER, read_project, write_project
+from nanopnp.io.project import (
+    PROJECT_FILENAME,
+    STORE_FOLDER,
+    project_lock,
+    read_project,
+    write_project,
+)
 from nanopnp.io.results import (
     Column,
     Cut,
@@ -76,6 +83,8 @@ class Row:
         Each file or folder outside both projects that the call writes, from the side's folder.
     again
         Whether the library's call is made on the same project as the action, not on its copy.
+    also
+        Each other item that the call makes or changes and that its arguments do not name.
     """
 
     action: str
@@ -91,6 +100,7 @@ class Row:
     case: str = ""
     exported: tuple[str, ...] = ()
     again: bool = False
+    also: tuple[str, ...] = ()
 
 
 def _donate(start: Path, *kinds: str) -> None:
@@ -116,6 +126,27 @@ def _changed_physics(project: Project, start: Path) -> None:
     shelf = Project.open(start / "shelf")
     shelf.models.set_value("physics", TUBE, SALT, 0.2)
     shelf.models.set_value("physics", TUBE, WARM, 310.0)
+
+
+def _changed_source(project: Project, start: Path) -> None:
+    # A fork taken from the library, which follows a model that the library then changes.
+    _shelved(project, start)
+    project.library.take("user", "physics", "half")
+    shelf = Project.open(start / "shelf")
+    shelf.models.set_value("physics", TUBE, WARM, 310.0)
+    shelf.models.set_value("physics", "half", SALT, 0.2)
+
+
+def _full_copy(project: Project, _: Path) -> None:
+    project.models.save_variant("pore", "whole", EDITS, copy=True)
+
+
+def _with_a_ladder(project: Project, _: Path) -> None:
+    # A study of a physics model that admits the ladder, which sets no continuation.
+    project.models.derive("physics", TUBE, "full", {})
+    project.models.choose_physics("full", "pnp-ns")
+    project.studies.set_value(TUBE, "models.physics", "full")
+    project.studies.set_value(TUBE, LADDER, None)
 
 
 def _changed_input(project: Project, start: Path) -> None:
@@ -297,6 +328,16 @@ ROWS: tuple[Row, ...] = (
         before={BIAS: None},
     ),
     Row(
+        "set_value",
+        {"item": STUDY, "path": "models.physics", "value": TUBE},
+        lambda project, _: project.studies.set_value(TUBE, "models.physics", TUBE),
+        item=STUDY,
+        # The model given admits no ladder, so the call sets the study's continuation too.
+        before={"models.physics": "full", LADDER: None},
+        prepare=_with_a_ladder,
+        case="that-ends-the-ladder",
+    ),
+    Row(
         "reset_value",
         {"kind": "study", "name": TUBE, "path": BIAS},
         lambda project, _: project.reset("study", TUBE, BIAS),
@@ -346,6 +387,7 @@ ROWS: tuple[Row, ...] = (
         ),
         item="study/imported",
         outside=CASE_READ,
+        also=("continuum/imported", "molecular/imported", "physics/imported"),
         case="copying",
     ),
     Row(
@@ -356,6 +398,7 @@ ROWS: tuple[Row, ...] = (
         ),
         item="study/imported",
         outside=CASE_READ,
+        also=("continuum/imported", "molecular/imported", "physics/imported"),
         case="linking",
     ),
     Row(
@@ -380,6 +423,7 @@ ROWS: tuple[Row, ...] = (
         ),
         prepare=_other,
         case="of-model-files",
+        also=("physics/warm",),
     ),
     Row(
         "first_study",
@@ -513,6 +557,7 @@ ROWS: tuple[Row, ...] = (
         ),
         prepare=_shelved,
         case="a-fork",
+        also=(f"{PHYSICS}-2",),
     ),
     Row(
         "take_library_model",
@@ -523,6 +568,7 @@ ROWS: tuple[Row, ...] = (
         outside=((f"shelf/models/physics/{TUBE}.yaml", "read"),),
         prepare=_shelved,
         case="for-a-study",
+        also=(f"{PHYSICS}-2",),
     ),
     Row(
         "take_library_model",
@@ -598,6 +644,20 @@ ROWS: tuple[Row, ...] = (
         outside=((f"shelf/models/physics/{TUBE}.yaml", "read"),),
         prepare=_changed_physics,
         case="one-row",
+    ),
+    Row(
+        "take_library_update",
+        {"kind": "physics", "name": "half"},
+        lambda project, _: project.library.take_update("physics", "half"),
+        item="physics/half",
+        # The fork holds no temperature itself, and reads its source's.
+        before={SALT: 0.5, WARM: None},
+        outside=(
+            ("shelf/models/physics/half.yaml", "read"),
+            (f"shelf/models/physics/{TUBE}.yaml", "read"),
+        ),
+        prepare=_changed_source,
+        case="of-a-fork",
     ),
     Row(
         "take_library_update",
@@ -864,6 +924,18 @@ ROWS: tuple[Row, ...] = (
         item="physics/warm",
         removed=lambda _: {"files": ["models/physics/warm.yaml"]},
         prepare=_warm_fork,
+        case="a-fork",
+    ),
+    Row(
+        "delete_model",
+        {"kind": "molecular", "name": "pore"},
+        lambda project, _: project.models.delete("molecular", "pore"),
+        item="molecular/pore",
+        removed=lambda _: {"files": ["models/molecular/pore.yaml"]},
+        prepare=_full_copy,
+        case="that-a-copy-was-made-of",
+        # The copy no longer says what it was made of.
+        also=("molecular/whole",),
     ),
     Row(
         "tidy_models",
@@ -1092,9 +1164,45 @@ def test_ver139_e_an_action_changes_what_the_librarys_calls_change_and_names_wha
     assert (line["action"], line["arguments"]) == (row.action, arguments)
     assert (line.get("item"), line.get("before")) == (row.item, row.before)
     assert line.get("removed") == removed
+    assert tuple(line.get("also", ())) == row.also
     expected = [(str((one / path).resolve()), did) for path, did in row.outside]
     found = [(entry["path"], entry["did"]) for entry in line.get("outside", ())]
     assert sorted(found) == sorted(expected)
+
+
+@pytest.mark.parametrize("name", ["take_library_model", "save_to_library", "take_library_update"])
+def test_no_project_is_held_while_an_input_is_copied_from_or_to_the_library(
+    name: str, base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _outside(base, tmp_path)
+    prepare = {
+        "take_library_model": _shelved,
+        "save_to_library": None,
+        "take_library_update": _changed_input,
+    }[name]
+    start = _started(base, tmp_path, monkeypatch, prepare)
+    given = {"kind": "molecular", "name": TUBE}
+    copied, free = shutil.copyfile, []
+
+    def taken(folder: Path) -> None:
+        with project_lock(folder):
+            free.append(folder)
+
+    def copying(source: Path, target: Path) -> object:
+        # Another thread is held off as another program is.
+        for folder in (start / "project", start / "shelf"):
+            other = threading.Thread(target=taken, args=(folder,), daemon=True)
+            other.start()
+            other.join(5)
+        return copied(source, target)
+
+    monkeypatch.setattr("nanopnp.api.project.inputs.shutil.copyfile", copying)
+    source = {"source": "user"} if name == "take_library_model" else {}
+    if name == "take_library_model":
+        (start / "project" / "inputs" / "atoms.pqr").unlink()
+    outcome = asked(start / "project", name, {**given, **source})
+    assert free[:2] == [start / "project", start / "shelf"]
+    assert outcome.status == "done", outcome.message
 
 
 def test_ver139_e_the_deleted_studies_are_named_as_they_are_listed_afterwards(
@@ -1126,6 +1234,7 @@ def test_ver139_e_the_deleted_studies_are_named_as_they_are_listed_afterwards(
         ("add_input", {"path": "../../outside/atoms.pqr"}, None, "different file", "tube"),
         ("import_case", {"path": "../../outside/none.yaml"}, None, "is not a file", "tube"),
         ("write_results", {"results": {}, "stamp": "0" * 64}, None, "results again", "solved"),
+        ("set_definition", {"name": "none"}, None, "They hold k.", "solved"),
         ("open_item", {"item": "study/none"}, None, "holds no study", "tube"),
         ("delete_study", {"study": "none"}, None, "holds no study", "tube"),
         ("delete_model", {"kind": "physics", "name": TUBE}, None, TUBE, "tube"),
@@ -1162,6 +1271,7 @@ def test_ver139_e_the_deleted_studies_are_named_as_they_are_listed_afterwards(
         "inputs",
         "a-missing-case",
         "results",
+        "a-definition-they-lack",
         "window",
         "a-study-it-lacks",
         "a-used-model",

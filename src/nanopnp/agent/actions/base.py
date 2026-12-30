@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
-from contextlib import suppress
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -49,6 +49,9 @@ class Answer:
     outside
         Each path outside the project that the call read or wrote, as its ``path`` and what it
         ``did``: ``read``, ``written`` or ``replaced``.
+    also
+        Each other item that the call made or changed beside ``item`` and that the arguments do
+        not name, as ``<kind>/<name>``.
     """
 
     payload: dict[str, Canonicalisable]
@@ -57,6 +60,7 @@ class Answer:
     before: Mapping[str, Canonicalisable] | None = None
     removed: Mapping[str, Canonicalisable] | None = None
     outside: tuple[Mapping[str, str], ...] = ()
+    also: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -100,9 +104,45 @@ class Outcome:
     message: str | None = None
 
 
+_DONE = "nanopnp_done"
+"""The attribute of an error that holds what its call had done."""
+
+
+@contextmanager
+def noted(done: Callable[[], Answer | None]) -> Iterator[None]:
+    """Keep with an error what the call had already done, for its line of the record.
+
+    Parameters
+    ----------
+    done
+        Reads it from the disk once the call has broken off; None where it did nothing.
+    """
+    try:
+        yield
+    except BaseException as error:
+        with suppress(Exception):
+            setattr(error, _DONE, done())
+        raise
+
+
+def done_by(error: BaseException) -> Answer | None:
+    """Return what a call had done when it raised, as :func:`noted` kept it, else None."""
+    found: Answer | None = getattr(error, _DONE, None)
+    return found
+
+
 def resolved(project: Project, path: str | Path) -> Path:
-    """Return the file or folder that a path names, a relative one read from the project folder."""
-    return (project.root / Path(path).expanduser()).resolve()
+    """Return the file or folder that a path names, a relative one read from the project folder.
+
+    Raises
+    ------
+    ProjectError
+        If the path starts at the home folder of a user that the computer does not know.
+    """
+    try:
+        return (project.root / Path(path).expanduser()).resolve()
+    except RuntimeError as error:
+        raise ProjectError(f"{path} names no folder of this computer. {error}") from None
 
 
 def within(project: Project, path: Path) -> str:

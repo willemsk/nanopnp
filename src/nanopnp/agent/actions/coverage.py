@@ -65,4 +65,4 @@ NOT_OFFERED: Mapping[str, Reason] = {
     "ProjectStudies.ladder_off": "reached through another action",
     "ProjectStudies.run": "solves",
 }
-"""Each public call of a project and of its parts that no action's ``calls`` names (VER-139)."""
+"""Each public call of a project and of its parts that no action's ``calls`` names."""

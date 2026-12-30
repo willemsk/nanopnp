@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from contextlib import nullcontext, suppress
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 import yaml
@@ -17,9 +18,17 @@ from nanopnp.agent.actions.base import (
     resolved,
     within,
 )
-from nanopnp.agent.actions.project import STUDY, held, held_study
+from nanopnp.agent.actions.project import (
+    CONTINUATION,
+    STUDY,
+    held,
+    held_study,
+    switched_off,
+)
 from nanopnp.api.case import Case
 from nanopnp.api.project import (
+    MODEL_KINDS,
+    PROJECT_FILENAME,
     ItemKind,
     Layer,
     LibrarySource,
@@ -148,9 +157,21 @@ def _import_case(project: Project, given: ImportCase) -> Answer:
         raise ProjectError(f"{path} is not a file. It cannot be imported as a case.")
     case = Case.load(path)
     read = outside_entries(project, (path, *case_files(case)))
+    stood = _models(project)
     study = project.import_case(case, given.name, link=given.link)
     item = f"study/{study}"
-    return Answer({"item": item, "study": study}, item=item, outside=read)
+    return Answer(
+        {"item": item, "study": study}, item=item, outside=read, also=_added(project, stood)
+    )
+
+
+def _models(project: Project) -> frozenset[str]:
+    return frozenset(f"{kind}/{name}" for kind in MODEL_KINDS for name in project.items(kind))
+
+
+def _added(project: Project, stood: frozenset[str]) -> tuple[str, ...]:
+    # A model takes another name than the one it had where the project holds a different one of it.
+    return tuple(sorted(_models(project) - stood))
 
 
 class FirstStudy(Arguments):
@@ -214,7 +235,9 @@ def _fork_model_for_study(project: Project, given: ForkModelForStudy) -> Answer:
     path = f"models.{given.kind}"
     with project_lock(project.root):
         before = {path: own_value(project, "study", study, path)}
+        ladder = own_value(project, "study", study, CONTINUATION)
         written = project.models.fork_for_study(study, given.kind, given.name)
+        before |= switched_off(project, study, ladder)
     item = f"study/{study}"
     return Answer({"item": item, "file": within(project, written)}, item=item, before=before)
 
@@ -416,16 +439,34 @@ class TakeLibraryModel(Arguments):
 def _take_library_model(project: Project, given: TakeLibraryModel) -> Answer:
     study = None if given.study is None else held_study(project, given.study)
     path = f"models.{given.kind}"
-    with project_lock(project.root):
-        before = None if study is None else {path: own_value(project, "study", study, path)}
-        taken = project.library.take(given.source, given.kind, given.name, study=study)
-        read = project.library.source_files(given.kind, taken)
-    item = f"{given.kind}/{taken}" if study is None else f"study/{study}"
+    before: dict[str, Canonicalisable] = {}
+    added: list[str] = []
+
+    # Entered once the inputs are copied, which may take minutes.
+    @contextmanager
+    def around() -> Iterator[None]:
+        stood = _models(project)
+        if study is None:
+            yield
+        else:
+            before[path] = own_value(project, "study", study, path)
+            ladder = own_value(project, "study", study, CONTINUATION)
+            yield
+            before.update(switched_off(project, study, ladder))
+        added.extend(_added(project, stood))
+
+    taken = project.library.take(given.source, given.kind, given.name, study=study, around=around)
+    read = project.library.source_files(given.kind, taken)
+    model = f"{given.kind}/{taken}"
+    item = model if study is None else f"study/{study}"
+    # A model that the project held already is taken again under the name that it has there.
+    also = tuple(each for each in dict.fromkeys((model, *added)) if each != item)
     return Answer(
         {"item": item, "model": taken},
         item=item,
-        before=before,
+        before=before or None,
         outside=outside_entries(project, read),
+        also=also,
     )
 
 
@@ -463,26 +504,30 @@ def _save_to_library(project: Project, given: SaveToLibrary) -> Answer:
     held(project, given.kind, given.name)
     root = library_root()
     wanted = given.name if given.as_name is None else given.as_name
-    with project_lock(project.root):
-        library = None
-        with suppress(ProjectError):
-            library = Project.open(root, index=False)
-        # A folder that is no library yet takes no lock: its file would leave the folder not
-        # empty, and the first save makes a library of an empty one alone.
-        with nullcontext() if library is None else project_lock(root):
-            stood = {} if library is None else _stamps(root)
-            removed = None
-            if library is not None and given.replace:
-                removed = _replaced(library, given.kind, wanted)
-            written = project.library.save(
-                given.kind, given.name, as_name=given.as_name, replace=given.replace
-            )
-            now = _stamps(root)
+    # A first save makes the library, whose project file then stands before the model is written.
+    held_one = (root / PROJECT_FILENAME).is_file()
+    removed: dict[str, Canonicalisable] | None = None
+    wrote: list[tuple[Path, str]] = []
+
+    # Entered with the library held and the inputs copied, which may take minutes.
+    @contextmanager
+    def around() -> Iterator[None]:
+        nonlocal removed
+        stood = _stamps(root) if held_one else {}
+        if given.replace:
+            removed = _replaced(Project.open(root, index=False), given.kind, wanted)
+        yield
+        wrote.extend(
+            (path, "replaced" if path in stood else "written")
+            for path, stamp in _stamps(root).items()
+            if stood.get(path) != stamp
+        )
+
+    written = project.library.save(
+        given.kind, given.name, as_name=given.as_name, replace=given.replace, around=around
+    )
     outside = tuple(
-        entry
-        for path, stamp in now.items()
-        if stood.get(path) != stamp
-        for entry in outside_entries(project, (path,), "replaced" if path in stood else "written")
+        entry for path, did in wrote for entry in outside_entries(project, (path,), did)
     )
     item = f"{given.kind}/{given.name}"
     return Answer(
@@ -506,15 +551,22 @@ class TakeLibraryUpdate(Arguments):
 
 def _take_library_update(project: Project, given: TakeLibraryUpdate) -> Answer:
     held(project, given.kind, given.name)
-    with project_lock(project.root):
+    before: dict[str, Canonicalisable] = {}
+    read = project.library.source_files(given.kind, given.name, ())
+
+    # Entered once the inputs are copied, which may take minutes.
+    @contextmanager
+    def around() -> Iterator[None]:
+        nonlocal read
         update = project.library.update(given.kind, given.name)
-        before: dict[str, Canonicalisable] = {
-            path: here
-            for path, _, here, _ in (() if update is None else update.rows)
-            if given.paths is None or path in given.paths
-        }
+        for path, *_ in () if update is None else update.rows:
+            if given.paths is None or path in given.paths:
+                # Not the value that the update gives, which a fork may read from its source.
+                before[path] = own_value(project, given.kind, given.name, path)
         read = project.library.source_files(given.kind, given.name, list(before))
-        project.library.take_update(given.kind, given.name, given.paths)
+        yield
+
+    project.library.take_update(given.kind, given.name, given.paths, around=around)
     item = f"{given.kind}/{given.name}"
     return Answer(
         {"item": item, "paths": list(before)},
@@ -595,7 +647,7 @@ ACTIONS: tuple[Action, ...] = (
         "change",
         "Import a case file as a study and the models that it is made of, with its input files.",
         ImportCase,
-        ("Case.load", "Project.import_case"),
+        ("Case.load", "Project.import_case", "Project.items"),
         _import_case,
     ),
     Action(
@@ -735,6 +787,7 @@ ACTIONS: tuple[Action, ...] = (
         TakeLibraryUpdate,
         (
             "Project.items",
+            "Project.path",
             "ProjectLibrary.source_files",
             "ProjectLibrary.take_update",
             "ProjectLibrary.update",

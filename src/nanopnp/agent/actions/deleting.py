@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from nanopnp.agent.actions.base import Action, Answer, Arguments, within
+from nanopnp.agent.actions.base import Action, Answer, Arguments, noted, own_value, within
 from nanopnp.agent.actions.models import KIND, MODEL
 from nanopnp.agent.actions.project import STUDY, held, held_study
 from nanopnp.agent.actions.results import PLUGIN_KIND
@@ -24,6 +24,31 @@ def _gone(project: Project, stood: Iterable[Path]) -> list[Canonicalisable]:
     return [within(project, path) for path in stood if not (path.is_symlink() or path.exists())]
 
 
+def _files_gone(project: Project, stood: Iterable[Path], item: str | None = None) -> Answer | None:
+    # What a deletion that broke off took, None where it took no file.
+    files = _gone(project, stood)
+    return Answer({}, item=item, removed={"files": files}) if files else None
+
+
+def _origins(project: Project, kinds: Iterable[ModelKind]) -> dict[str, Canonicalisable]:
+    # What each model says that it was made of. A deletion takes it out of a full copy.
+    return {
+        f"{kind}/{name}": own_value(project, kind, name, "variant_of")
+        for kind in dict.fromkeys(kinds)
+        for name in project.items(kind)
+    }
+
+
+def _rewritten(project: Project, stood: dict[str, Canonicalisable]) -> tuple[str, ...]:
+    # Those of the models listed before a deletion that stay and say another origin after it.
+    found = []
+    for item, origin in stood.items():
+        kind, name = split_reference(item)
+        if name in project.items(kind) and own_value(project, kind, name, "variant_of") != origin:
+            found.append(item)
+    return tuple(found)
+
+
 class DeleteStudy(Arguments):
     """What ``delete_study`` takes."""
 
@@ -32,11 +57,12 @@ class DeleteStudy(Arguments):
 
 def _delete_study(project: Project, given: DeleteStudy) -> Answer:
     study = held_study(project, given.study)
+    item = f"study/{study}"
     with project_lock(project.root):
         stood = project.studies.files(study)
-        kept = project.studies.delete(study)
+        with noted(lambda: _files_gone(project, stood, item)):
+            kept = project.studies.delete(study)
         files = _gone(project, stood)
-    item = f"study/{study}"
     return Answer(
         {
             "item": item,
@@ -58,12 +84,18 @@ class DeleteModel(Arguments):
 
 def _delete_model(project: Project, given: DeleteModel) -> Answer:
     name = held(project, given.kind, given.name)
-    with project_lock(project.root):
-        stood = project.path(given.kind, name)
-        project.models.delete(given.kind, name)
-        files = _gone(project, (stood,))
     item = f"{given.kind}/{name}"
-    return Answer({"item": item, "files": files}, item=item, removed={"files": files})
+    with project_lock(project.root):
+        stood, origins = (project.path(given.kind, name),), _origins(project, [given.kind])
+        with noted(lambda: _files_gone(project, stood, item)):
+            project.models.delete(given.kind, name)
+        files, also = _gone(project, stood), _rewritten(project, origins)
+    return Answer(
+        {"item": item, "files": files, "also": list(also)},
+        item=item,
+        removed={"files": files},
+        also=also,
+    )
 
 
 class TidyModels(Arguments):
@@ -85,9 +117,11 @@ def _tidy_models(project: Project, given: TidyModels) -> Answer:
         listed.append((kind, held(project, kind, name)))
     with project_lock(project.root):
         stood = [project.path(kind, name) for kind, name in dict.fromkeys(listed)]
-        project.models.tidy(listed)
-        files = _gone(project, stood)
-    return Answer({"files": files}, removed={"files": files})
+        origins = _origins(project, [kind for kind, _ in listed])
+        with noted(lambda: _files_gone(project, stood)):
+            project.models.tidy(listed)
+        files, also = _gone(project, stood), _rewritten(project, origins)
+    return Answer({"files": files, "also": list(also)}, removed={"files": files}, also=also)
 
 
 class DeletePluginItem(Arguments):
@@ -98,11 +132,12 @@ class DeletePluginItem(Arguments):
 
 
 def _delete_plugin_item(project: Project, given: DeletePluginItem) -> Answer:
-    with project_lock(project.root):
-        stood = project.path(given.kind, given.name)
-        project.plugin_items.delete(given.kind, given.name)
-        files = _gone(project, (stood,))
     item = f"{given.kind}/{given.name}"
+    with project_lock(project.root):
+        stood = (project.path(given.kind, given.name),)
+        with noted(lambda: _files_gone(project, stood, item)):
+            project.plugin_items.delete(given.kind, given.name)
+        files = _gone(project, stood)
     return Answer({"item": item, "files": files}, item=item, removed={"files": files})
 
 
@@ -144,12 +179,14 @@ def _clear_deleted(project: Project, _: Arguments) -> Answer:
     with project_lock(project.root):
         runs = project.runs.removable()
         sweeps = [sweep for each in project.runs.deleted() for sweep in each.sweeps]
-        went = project.storage.clear_deleted()
-        removed: dict[str, Canonicalisable] = {
-            "runs": _gone(project, runs),
-            "sweeps": _gone(project, sweeps),
-            **_results(entry.size_bytes for entry in went),
-        }
+
+        def folders() -> dict[str, Canonicalisable]:
+            return {"runs": _gone(project, runs), "sweeps": _gone(project, sweeps)}
+
+        # The stored results that a call which broke off took are not known here.
+        with noted(lambda: Answer({}, removed=folders()) if any(folders().values()) else None):
+            went = project.storage.clear_deleted()
+        removed = {**folders(), **_results(entry.size_bytes for entry in went)}
     return Answer(dict(removed), removed=removed)
 
 

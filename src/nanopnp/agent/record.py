@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import json
 import logging
 import math
@@ -27,7 +28,9 @@ RECORD = "agent/actions.jsonl"
 """The record's file, from the project's folder."""
 
 # Windows writes a line feed as two bytes through a descriptor that is not binary.
-_FLAGS = os.O_APPEND | os.O_CREAT | os.O_WRONLY | getattr(os, "O_BINARY", 0)
+_FLAGS = (
+    os.O_APPEND | os.O_CREAT | os.O_RDWR | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+)
 
 
 class RecordWriteError(NanopnpError):
@@ -42,9 +45,16 @@ def open_record(root: Path) -> int:
     Raises
     ------
     OSError
-        If the record cannot be written, or there is no such folder.
+        If the record cannot be written, it or its folder is a link, or there is no such folder.
     """
     path = root / RECORD
+    for place in (path.parent, path):
+        # A project from someone else could name any file of the user's, which each call would
+        # then write to.
+        if place.is_symlink() or place.is_junction():
+            raise OSError(
+                errno.ELOOP, "The record of a project is not kept behind a link", str(place)
+            )
     path.parent.mkdir(exist_ok=True)
     return os.open(path, _FLAGS, 0o666)
 
@@ -74,6 +84,12 @@ def append(root: Path, descriptor: int, line: Mapping[str, object]) -> None:
         data = text.encode("utf-8", "backslashreplace") + b"\n"
         with project_lock(root):
             size = os.fstat(descriptor).st_size
+            if size:
+                # A stop within a write, or an edit by hand, can leave the last line without its
+                # end, and this one would join it.
+                os.lseek(descriptor, size - 1, os.SEEK_SET)
+                if os.read(descriptor, 1) != b"\n":
+                    data = b"\n" + data
             try:
                 if os.write(descriptor, data) != len(data):
                     raise RecordWriteError(
