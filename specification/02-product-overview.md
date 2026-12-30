@@ -80,6 +80,7 @@ ClyA's C₁₂ symmetry.
 | threadpoolctl 3.8.0+ | BSD-3 | The solve's BLAS held to one thread inside NGSolve's task manager (RUL-7.16-5) |
 | FastAPI 0.165+, Uvicorn 0.55+ | BSD-3, BSD-3 | The workbench's server, the `gui` extra (ADR-004) |
 | IPython 9.19.1+ | BSD-3 | The workbench console's prompt, the `console` extra (WB-123) |
+| mcp 2.4.1+, below 3 | MIT | The Model Context Protocol's library, on which the server of FR-56 is built, the `mcp` extra |
 
 NOTE (§2.6, the workbench, v0.6). The `gui` extra takes Matplotlib (its own permissive licence), whose
 registered colour maps the workbench offers by name (§8.2.45 AU2). The front end draws every (r, z) view and 3D view with vtk.js (BSD-3-Clause) and every plot of y
@@ -93,6 +94,13 @@ CON-09 with the fifteen packages it brings, each under a BSD, MIT, ISC or Apache
 installed the console of the bottom panel runs IPython's prompt, and otherwise a plain prompt. The `notebook`
 extra takes Marimo (`marimo>=0.26.0`, Apache-2.0), which *Open in Marimo* needs and without which it is refused,
 naming the extra. The self-test runs one source in the console's shell where IPython is installed.
+
+NOTE (§2.6, the assistant's server; FR-56). The `mcp` extra takes `mcp` (`mcp>=2.4.1,<3`, MIT), vetted under CON-07
+and CON-09 with the twenty-seven packages it brings, each under an MIT, MIT-0, BSD, Apache-2.0 or PSF licence, and on
+Windows with pywin32 (PSF), of whose files `adodbapi` alone is under the LGPL-2.1 and is imported by nothing here.
+Without the extra the server is refused, naming it, and everything else works. A release of `cryptography`, one of
+those packages, from 49.0 on has no wheel for macOS on an Intel processor, so the extra SHALL hold it below 49 there
+(CON-07). `mcp` installs the packages of a web server and of a sign-in, which the server of FR-56 loads and never uses.
 
 NOTE (§2.6, the front end rebuilt, v0.9; RUL-P8.2-10). From Phase 8's rebuild the workbench's front end
 is prebuilt from React (MIT), React Aria Components (Apache-2.0), Lumino's `@lumino/widgets` and
