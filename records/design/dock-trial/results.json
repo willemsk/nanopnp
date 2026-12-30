@@ -1,0 +1,680 @@
+{
+  "about": "WP0.1202's marks and upkeep facts for both docks, taken on 30 December 2026 from one commit by trial.sh, in the sessions' container on SwiftShader, with no solve timed and so no stabilisation mode. K4 is criteria.md for Dockview and records/design/audit/wp8.19-criteria.md for Lumino. U2 is counted by hand in report.md.",
+  "lumino": {
+    "dock": "lumino",
+    "base": "b6d427c5c1a39ba7167a2224ba621029c9523e34",
+    "patch_sha256": null,
+    "chromium": "159.0.8154.112",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "page_errors": 0,
+    "taken": {
+      "analysis-k1-k2-k3-k11": "2026-12-30T14:20:56.997Z",
+      "analysis-p3": "2026-12-30T15:04:36.851Z",
+      "continuum-k1-k2-k3-k11": "2026-12-30T14:25:43.610Z",
+      "frame-k1-k2-k3-k11": "2026-12-30T14:11:51.386Z",
+      "library-k1-k2-k3-k11": "2026-12-30T14:29:32.477Z",
+      "meso-k1-k2-k3-k11": "2026-12-30T14:32:02.303Z",
+      "meso-p1": "2026-12-30T15:03:03.818Z",
+      "molecular-k1-k2-k3-k11": "2026-12-30T14:39:04.332Z",
+      "molecular-p1": "2026-12-30T15:03:30.400Z",
+      "physics-k1-k2-k3-k11": "2026-12-30T14:46:30.454Z",
+      "study-k1-k2-k3-k11": "2026-12-30T14:56:32.096Z",
+      "views-k1-k2-k3-k11": "2026-12-30T14:16:12.280Z",
+      "views-k6-p1-p3": "2026-12-30T15:02:13.513Z"
+    },
+    "marks": {
+      "K1": {
+        "met": true,
+        "runs": 458,
+        "failing": 0,
+        "runs_by_file": {
+          "frame": 118,
+          "views": 42,
+          "analysis": 44,
+          "continuum": 28,
+          "library": 22,
+          "meso": 42,
+          "molecular": 40,
+          "physics": 50,
+          "study": 72
+        }
+      },
+      "K2": {
+        "met": true,
+        "runs": 916,
+        "failing": 0,
+        "runs_by_file": {
+          "frame": 236,
+          "views": 84,
+          "analysis": 88,
+          "continuum": 56,
+          "library": 44,
+          "meso": 84,
+          "molecular": 80,
+          "physics": 100,
+          "study": 144
+        }
+      },
+      "K3": {
+        "light": {
+          "met": true,
+          "actions_by_file": {
+            "frame": 32,
+            "views": 29,
+            "analysis": 14,
+            "continuum": 17,
+            "library": 19,
+            "meso": 26,
+            "molecular": 22,
+            "physics": 26,
+            "study": 35
+          }
+        },
+        "dark": {
+          "met": true,
+          "actions_by_file": {
+            "frame": 32,
+            "views": 29,
+            "analysis": 14,
+            "continuum": 17,
+            "library": 19,
+            "meso": 26,
+            "molecular": 22,
+            "physics": 26,
+            "study": 35
+          }
+        },
+        "met": true
+      },
+      "K11": {
+        "met": true,
+        "by_file": {
+          "frame": {
+            "tabs": 2,
+            "tabsWired": 2,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "views": {
+            "tabs": 4,
+            "tabsWired": 4,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "analysis": {
+            "tabs": 2,
+            "tabsWired": 2,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "continuum": {
+            "tabs": 3,
+            "tabsWired": 3,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "58"
+          },
+          "library": {
+            "tabs": 2,
+            "tabsWired": 2,
+            "separators": 6,
+            "separatorsGood": 6,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "meso": {
+            "tabs": 3,
+            "tabsWired": 3,
+            "separators": 5,
+            "separatorsGood": 5,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "molecular": {
+            "tabs": 4,
+            "tabsWired": 4,
+            "separators": 10,
+            "separatorsGood": 10,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "58"
+          },
+          "physics": {
+            "tabs": 3,
+            "tabsWired": 3,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "study": {
+            "tabs": 6,
+            "tabsWired": 6,
+            "separators": 14,
+            "separatorsGood": 14,
+            "closes": 0,
+            "closesGood": 0,
+            "tabsWithNestedControl": 0,
+            "value_before": "47",
+            "value_after": "54"
+          }
+        }
+      },
+      "K6": {
+        "met": true,
+        "areas": 3,
+        "tab_moved": true,
+        "width_changed_px": 64,
+        "worst_px_after_reload": 0
+      },
+      "saved_form": {
+        "met": true,
+        "shares": {
+          "nested": [
+            0.4,
+            0.6
+          ],
+          "same direction": [
+            0.2857142857142857,
+            0.3571428571428571,
+            0.3571428571428571
+          ]
+        }
+      },
+      "P1": {
+        "met": true,
+        "by_file": {
+          "views": {
+            "drew": true,
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "builds": 1,
+            "canvases": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "drawsHidden": 27,
+            "drawsShown": 37,
+            "hidden": true,
+            "met": true
+          },
+          "meso": {
+            "drew": true,
+            "order": "moved, hidden, shown, split",
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "builds": 1,
+            "canvases": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "drawsHidden": 31,
+            "drawsShown": 40,
+            "hidden": true,
+            "tableFirstDrawMs": 1316,
+            "met": true
+          },
+          "molecular": {
+            "drew": true,
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "builds": 1,
+            "canvases": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "drawsHidden": 33,
+            "drawsShown": 43,
+            "hidden": true,
+            "tableFirstDrawMs": 3201,
+            "met": true
+          }
+        }
+      },
+      "P3": {
+        "met": true,
+        "by_file": {
+          "views": {
+            "drew": true,
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "framesHidden": 6,
+            "framesShown": 8,
+            "webglContexts": {
+              "made": 2,
+              "live": 1,
+              "madeAtFirst": 2
+            },
+            "met": true
+          },
+          "analysis": {
+            "drew": true,
+            "order": "split, moved, hidden, shown",
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "hidden": true,
+            "framesHidden": 7,
+            "framesShown": 9,
+            "webglContexts": {
+              "made": 2,
+              "live": 2,
+              "madeAtFirst": 2
+            },
+            "met": true
+          }
+        }
+      },
+      "K4": {
+        "met": true,
+        "pass": 46,
+        "fail": 0,
+        "not_applicable": 9,
+        "walk": "records/design/audit/wp8.19-criteria.md"
+      }
+    },
+    "upkeep": {
+      "U1": {
+        "total": 15091,
+        "dock.ts": 452,
+        "workspace.ts": 694
+      },
+      "U2": 10,
+      "U3": {
+        "class_names": 11,
+        "in_typescript": 5,
+        "private_members": 0
+      },
+      "U4": {
+        "scripts_gzip_bytes": 443765,
+        "sheets_gzip_bytes": 10420
+      }
+    }
+  },
+  "dockview": {
+    "dock": "dockview",
+    "base": "b6d427c5c1a39ba7167a2224ba621029c9523e34",
+    "patch_sha256": "8f10a795e3dada6420522bc93ed661daede4106c5bbd9d0c3fc3e5f299774a67",
+    "chromium": "159.0.8154.112",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "page_errors": 0,
+    "taken": {
+      "analysis-k1-k2-k3-k11": "2026-12-30T16:56:33.030Z",
+      "analysis-p3": "2026-12-30T17:34:40.122Z",
+      "continuum-k1-k2-k3-k11": "2026-12-30T17:01:34.256Z",
+      "frame-k1-k2-k3-k11": "2026-12-30T16:46:07.837Z",
+      "library-k1-k2-k3-k11": "2026-12-30T17:04:02.486Z",
+      "meso-k1-k2-k3-k11": "2026-12-30T17:06:18.700Z",
+      "meso-p1": "2026-12-30T17:33:14.378Z",
+      "molecular-k1-k2-k3-k11": "2026-12-30T17:13:19.869Z",
+      "molecular-p1": "2026-12-30T17:33:38.246Z",
+      "physics-k1-k2-k3-k11": "2026-12-30T17:20:26.858Z",
+      "study-k1-k2-k3-k11": "2026-12-30T17:27:21.250Z",
+      "views-k1-k2-k3-k11": "2026-12-30T16:51:05.617Z",
+      "views-k6-p1-p3": "2026-12-30T17:32:27.051Z"
+    },
+    "marks": {
+      "K1": {
+        "met": true,
+        "runs": 458,
+        "failing": 0,
+        "runs_by_file": {
+          "frame": 118,
+          "views": 42,
+          "analysis": 44,
+          "continuum": 28,
+          "library": 22,
+          "meso": 42,
+          "molecular": 40,
+          "physics": 50,
+          "study": 72
+        }
+      },
+      "K2": {
+        "met": true,
+        "runs": 916,
+        "failing": 0,
+        "runs_by_file": {
+          "frame": 236,
+          "views": 84,
+          "analysis": 88,
+          "continuum": 56,
+          "library": 44,
+          "meso": 84,
+          "molecular": 80,
+          "physics": 100,
+          "study": 144
+        }
+      },
+      "K3": {
+        "light": {
+          "met": true,
+          "actions_by_file": {
+            "frame": 32,
+            "views": 29,
+            "analysis": 14,
+            "continuum": 17,
+            "library": 19,
+            "meso": 26,
+            "molecular": 22,
+            "physics": 26,
+            "study": 35
+          }
+        },
+        "dark": {
+          "met": true,
+          "actions_by_file": {
+            "frame": 32,
+            "views": 29,
+            "analysis": 14,
+            "continuum": 17,
+            "library": 19,
+            "meso": 26,
+            "molecular": 22,
+            "physics": 26,
+            "study": 35
+          }
+        },
+        "met": true
+      },
+      "K11": {
+        "met": true,
+        "by_file": {
+          "frame": {
+            "tabs": 2,
+            "tabsWired": 2,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 2,
+            "closesGood": 2,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "views": {
+            "tabs": 4,
+            "tabsWired": 4,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 4,
+            "closesGood": 4,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "analysis": {
+            "tabs": 2,
+            "tabsWired": 2,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 2,
+            "closesGood": 2,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "continuum": {
+            "tabs": 3,
+            "tabsWired": 3,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 3,
+            "closesGood": 3,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "58"
+          },
+          "library": {
+            "tabs": 2,
+            "tabsWired": 2,
+            "separators": 6,
+            "separatorsGood": 6,
+            "closes": 2,
+            "closesGood": 2,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "meso": {
+            "tabs": 3,
+            "tabsWired": 3,
+            "separators": 5,
+            "separatorsGood": 5,
+            "closes": 3,
+            "closesGood": 3,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "molecular": {
+            "tabs": 4,
+            "tabsWired": 4,
+            "separators": 10,
+            "separatorsGood": 10,
+            "closes": 4,
+            "closesGood": 4,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "58"
+          },
+          "physics": {
+            "tabs": 3,
+            "tabsWired": 3,
+            "separators": 1,
+            "separatorsGood": 1,
+            "closes": 3,
+            "closesGood": 3,
+            "tabsWithNestedControl": 0,
+            "value_before": "50",
+            "value_after": "57"
+          },
+          "study": {
+            "tabs": 6,
+            "tabsWired": 6,
+            "separators": 14,
+            "separatorsGood": 14,
+            "closes": 6,
+            "closesGood": 6,
+            "tabsWithNestedControl": 0,
+            "value_before": "47",
+            "value_after": "54"
+          }
+        }
+      },
+      "K6": {
+        "met": true,
+        "areas": 3,
+        "tab_moved": true,
+        "width_changed_px": 64,
+        "worst_px_after_reload": 0
+      },
+      "saved_form": {
+        "met": true,
+        "shares": {
+          "nested": [
+            0.39957716701902746,
+            0.6004228329809725
+          ],
+          "same direction": [
+            0.28485491861288037,
+            0.35704175513092706,
+            0.35810332625619246
+          ]
+        }
+      },
+      "P1": {
+        "met": true,
+        "by_file": {
+          "views": {
+            "drew": true,
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "builds": 1,
+            "canvases": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "drawsHidden": 26,
+            "drawsShown": 35,
+            "hidden": true,
+            "met": true
+          },
+          "meso": {
+            "drew": true,
+            "order": "moved, hidden, shown, split",
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "builds": 1,
+            "canvases": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "drawsHidden": 32,
+            "drawsShown": 42,
+            "hidden": true,
+            "tableFirstDrawMs": 1246,
+            "met": true
+          },
+          "molecular": {
+            "drew": true,
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "builds": 1,
+            "canvases": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "drawsHidden": 35,
+            "drawsShown": 45,
+            "hidden": true,
+            "tableFirstDrawMs": 3163,
+            "met": true
+          }
+        }
+      },
+      "P3": {
+        "met": true,
+        "by_file": {
+          "views": {
+            "drew": true,
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "framesHidden": 5,
+            "framesShown": 6,
+            "webglContexts": {
+              "made": 2,
+              "live": 1,
+              "madeAtFirst": 2
+            },
+            "met": true
+          },
+          "analysis": {
+            "drew": true,
+            "order": "split, moved, hidden, shown",
+            "split": true,
+            "moved": true,
+            "mounts": 1,
+            "sameCanvas": true,
+            "contextLost": false,
+            "hidden": true,
+            "framesHidden": 5,
+            "framesShown": 6,
+            "webglContexts": {
+              "made": 2,
+              "live": 2,
+              "madeAtFirst": 2
+            },
+            "met": true
+          }
+        }
+      },
+      "K4": {
+        "met": false,
+        "pass": 43,
+        "fail": 3,
+        "not_applicable": 9,
+        "failing": [
+          "1.4.10",
+          "2.5.2",
+          "2.5.7"
+        ],
+        "walk": "records/design/dock-trial/criteria.md"
+      }
+    },
+    "upkeep": {
+      "U1": {
+        "total": 14935,
+        "dock.ts": 426,
+        "workspace.ts": 542
+      },
+      "U2": 12,
+      "U3": {
+        "class_names": 12,
+        "in_typescript": 10,
+        "private_members": 0
+      },
+      "U4": {
+        "scripts_gzip_bytes": 490541,
+        "sheets_gzip_bytes": 19762
+      },
+      "U6": {
+        "component_tests": {
+          "unchanged": 489,
+          "selector_changed": 8,
+          "failing": 1
+        },
+        "browser_tests": {
+          "unchanged": 15,
+          "selector_changed": 1,
+          "failing": 0
+        }
+      }
+    }
+  }
+}
