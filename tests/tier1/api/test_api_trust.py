@@ -169,35 +169,59 @@ def _put(value: object, *path: str) -> Callable[[dict[str, Any]], None]:
 
 
 @pytest.mark.parametrize(
-    ("name", "change", "said"),
+    ("name", "change", "kept"),
     [
         ("current_routes", _drop("quantities", "route_agreement"), None),
-        ("current_routes", _put({"routes_checked": False}, "quantities"), "did not compare"),
+        ("current_routes", _put({"routes_checked": False}, "quantities"), None),
         ("charge_conservation", _drop("groups", "charge"), None),
         ("charge_conservation", _put(None, "groups", "charge", "charge", "conservation"), None),
-        ("charge_conservation", _put(NOT_RUN, "groups", "charge"), NOT_RUN["reason"]),
+        ("charge_conservation", _put(NOT_RUN, "groups", "charge"), "charge"),
         ("azimuthal_variance", _drop("groups", "geometry_and_mesh", "reduction"), None),
-        ("azimuthal_variance", _put(NOT_RUN, "groups", "geometry_and_mesh"), None),
+        ("azimuthal_variance", _put(NOT_RUN, "groups", "geometry_and_mesh"), "geometry_and_mesh"),
         ("deviations", _drop("groups", "deviations"), None),
         ("unverified_terms", _drop("groups", "solver", "terms"), None),
-        ("unverified_terms", _put(NOT_RUN, "groups", "solver", "terms"), NOT_RUN["reason"]),
+        ("unverified_terms", _put(NOT_RUN, "groups", "solver", "terms"), "solver.terms"),
         ("mesh_error", _put({}, "mesh_errors"), None),
     ],
 )
 def test_ver136_b_what_the_record_lacks_reads_not_measured_and_nothing_else_does(
-    name: str, change: Callable[[dict[str, Any]], None], said: str | None
+    name: str, change: Callable[[dict[str, Any]], None], kept: str | None
 ) -> None:
     # An absent check that reads as passed, or that takes another entry with it, would vouch for
-    # what nobody checked.
+    # what nobody checked. `kept` is where the manifest gives its own reason, which `values` holds.
     held = copy.deepcopy({"quantities": QUANTITIES, "groups": GROUPS, "mesh_errors": MESH_ERRORS})
     change(held)
     found = _by_name(trust_of(held["quantities"], held["groups"], held["mesh_errors"]))
     assert {each for each, entry in found.items() if not entry.measured} == {name, "run_class"}
     entry = found[name]
     assert "not measured" in entry.words
-    assert (entry.values, entry.source) == (None, None)
-    if said is not None:
-        assert said in entry.words
+    if kept is None:
+        assert (entry.values, entry.source) == (None, None)
+    else:
+        assert (entry.values, entry.source) == (NOT_RUN, f"manifest.json:{kept}")
+
+
+def test_ver136_the_words_are_the_seven_short_lines_in_order() -> None:
+    # A line that named no switch, term or sweep would leave its reader nothing to look up.
+    assert [entry.words for entry in trust_of(QUANTITIES, GROUPS, MESH_ERRORS).entries] == [
+        "current routes: differ by 2e-05 of 1.6e-10 A",
+        "charge: grid -72.000 e, mesh -71.998 e, net -72 e",
+        "azimuthal variance: at most 0.21, at r = 1.7 nm, z = -0.4 nm",
+        "deviations: 1 switch away from the validated default (physics.steric.model), "
+        "1 from a package (a-package)",
+        "unverified terms: 1 of 2 (Reaction)",
+        "mesh error: current_A ± 1.25e-13 (asymptotic), from the sweep pore-aaaa; "
+        "also in pore-bbbb",
+        "class: not measured (not classed yet)",
+    ]
+    plain = trust_of({}, {"deviations": {"count": 0, "switches": [], "contributed": []}}, {})
+    assert plain.entries[3].words == "deviations: none"
+    # Each name takes 28 characters: two fit, and every one left out is counted.
+    many = [{**ESTIMATE, "quantity": f"q{index}"} for index in range(4)]
+    assert _by_name(trust_of({}, {}, {"pore": many}))["mesh_error"].words == (
+        "mesh error: q0 ± 1.25e-13 (asymptotic), q1 ± 1.25e-13 (asymptotic) and 2 more, "
+        "from the sweep pore"
+    )
 
 
 def _solve_of(run: Path) -> str:

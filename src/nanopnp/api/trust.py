@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -20,6 +20,10 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = ["TrustEntry", "TrustSummary", "trust_of", "trust_summary"]
 
+NAMES_WIDTH = 72
+"""The characters in which an entry's words name switches, terms or quantities; the rest are
+counted. The first is always named."""
+
 
 @dataclass(frozen=True)
 class TrustEntry:
@@ -33,12 +37,13 @@ class TrustEntry:
     measured
         Whether the record holds it.
     values
-        The record's own mapping, unchanged; None where it is not measured.
+        The record's own mapping, unchanged; for an entry that is not measured, the record's
+        account of the stage that did not run, or None where it holds none.
     source
-        The file and the path in it that the entry was read from, as ``<file>:<path>``; None
-        where the record holds nothing there.
+        The file and the path in it that ``values`` was read from, as ``<file>:<path>``; None
+        where ``values`` is.
     words
-        The entry in one line.
+        The entry in one line that starts with its short name. The finest detail is in ``values``.
     """
 
     name: str
@@ -91,7 +96,7 @@ def trust_of(
             _deviations(groups),
             _unverified_terms(groups),
             _mesh_error(mesh_errors),
-            _missing("run_class", "Class", "runs are not classed yet"),
+            _missing("run_class", "class", "not classed yet"),
         )
     )
 
@@ -156,17 +161,18 @@ def _within(value: object, *path: str) -> object:
     return value
 
 
-def _why(*groups: object, otherwise: str) -> str:
-    # The reason of the first group that the manifest holds as a stage that did not run.
-    for group in groups:
-        if isinstance(group, Mapping) and group.get("status") == "not run":
-            return str(group.get("reason") or otherwise)
-    return otherwise
-
-
 def _missing(name: str, title: str, reason: str) -> TrustEntry:
     said = f"{title}: not measured ({reason})"
     return TrustEntry(name=name, measured=False, values=None, source=None, words=said)
+
+
+def _not_held(name: str, title: str, reason: str, group: object, path: str) -> TrustEntry:
+    # A manifest gives a stage that did not run its own reason, which can take several lines: the
+    # words then keep to the short one, and `values` holds the record's.
+    entry = _missing(name, title, reason)
+    if isinstance(group, Mapping) and group.get("status") == "not run":
+        return replace(entry, values=group, source=f"{MANIFEST_FILENAME}:{path}")
+    return entry
 
 
 def _held(
@@ -177,61 +183,65 @@ def _held(
     )
 
 
-def _figure(value: object) -> str:
-    return f"{value:.6g}" if _is_number(value) else "not recorded"
+def _figure(value: object, spec: str = ".3g") -> str:
+    return f"{value:{spec}}" if _is_number(value) else "not recorded"
+
+
+def _named(names: Sequence[str]) -> str:
+    shown = 1
+    while shown < len(names) and len(", ".join(names[: shown + 1])) <= NAMES_WIDTH:
+        shown += 1
+    more = len(names) - shown
+    return ", ".join(names[:shown]) + (f" and {more} more" if more else "")
 
 
 def _current_routes(quantities: Mapping[str, Canonicalisable]) -> TrustEntry:
-    name, title = "current_routes", "Two routes to the current"
+    name, title = "current_routes", "current routes"
     held = quantities.get("route_agreement")
     if not isinstance(held, Mapping):
         off = quantities.get("routes_checked") is False
         return _missing(
-            name,
-            title,
-            "the run did not compare them" if off else "the run records no comparison of them",
+            name, title, "the run did not compare them" if off else "no comparison is recorded"
         )
     values = {
         key: quantities[key] for key in ("route_agreement", "routes_checked") if key in quantities
     }
+    said = f"differ by {_figure(held.get('relative_difference'), '.2g')}"
     scale = held.get("scale_A")
-    of = "of the larger" if scale is None else f"of {_figure(scale)} A"
-    said = (
-        f"{_figure(held.get('indicator_A'))} A and {_figure(held.get('reaction_A'))} A, "
-        f"{_figure(held.get('relative_difference'))} {of} apart"
-    )
+    if scale is not None:
+        # Relative to another current than the reader would take it to be.
+        said += f" of {_figure(scale)} A"
     return _held(name, title, values, f"{RUN_RECORD_FILENAME}:quantities.route_agreement", said)
 
 
 def _charge_conservation(groups: Mapping[str, Canonicalisable]) -> TrustEntry:
-    name, title = "charge_conservation", "Charge conservation"
+    name, title = "charge_conservation", "charge"
     group = groups.get("charge")
     held = _within(group, "charge", "conservation")
     if not isinstance(held, Mapping):
-        return _missing(
-            name, title, _why(group, otherwise="the run records no check of a fixed charge")
-        )
+        ran = _within(group, "status") != "not run"
+        reason = "no check of it is recorded" if ran else "the run read no fixed charge"
+        return _not_held(name, title, reason, group, "charge")
     net = held.get("q_net_e")
+    # `z` prints a charge that rounds to zero without a sign.
     said = (
-        f"{_figure(held.get('q_mesh_e'))} e on the mesh and {_figure(held.get('q_grid_e'))} e on "
-        f"the grid, {_figure(_within(held, 'consumer', 'relative_error'))} of the grid's apart; "
-        f"{'no total declared' if net is None else f'{_figure(net)} e declared'}"
+        f"grid {_figure(held.get('q_grid_e'), 'z.3f')} e, "
+        f"mesh {_figure(held.get('q_mesh_e'), 'z.3f')} e, "
+        f"{'no net declared' if net is None else f'net {_figure(net, ".6g")} e'}"
     )
     return _held(name, title, held, f"{MANIFEST_FILENAME}:charge.charge.conservation", said)
 
 
 def _azimuthal_variance(groups: Mapping[str, Canonicalisable]) -> TrustEntry:
-    name, title = "azimuthal_variance", "Azimuthal variance"
-    reduction = _within(groups.get("geometry_and_mesh"), "reduction")
-    held = _within(reduction, "maximum")
+    name, title = "azimuthal_variance", "azimuthal variance"
+    group = groups.get("geometry_and_mesh")
+    held = _within(group, "reduction", "maximum")
     if not isinstance(held, Mapping):
-        return _missing(name, title, _why(reduction, otherwise="the run reduced no density map"))
+        return _not_held(name, title, "no density map was reduced", group, "geometry_and_mesh")
     said = (
         f"at most {_figure(_within(held, 'raw_variance', 'value'))}, at "
-        f"r = {_figure(_within(held, 'raw_variance', 'r_nm'))} nm and "
-        f"z = {_figure(_within(held, 'raw_variance', 'z_nm'))} nm; the part with the pore's "
-        f"symmetry at most {_figure(_within(held, 'cn_variance', 'value'))}, the rest at most "
-        f"{_figure(_within(held, 'non_cn_variance', 'value'))}"
+        f"r = {_figure(_within(held, 'raw_variance', 'r_nm'))} nm, "
+        f"z = {_figure(_within(held, 'raw_variance', 'z_nm'))} nm"
     )
     return _held(
         name, title, held, f"{MANIFEST_FILENAME}:geometry_and_mesh.reduction.maximum", said
@@ -239,48 +249,46 @@ def _azimuthal_variance(groups: Mapping[str, Canonicalisable]) -> TrustEntry:
 
 
 def _deviations(groups: Mapping[str, Canonicalisable]) -> TrustEntry:
-    name, title = "deviations", "Deviations from the validated defaults"
+    name, title = "deviations", "deviations"
     held = groups.get("deviations")
     if not isinstance(held, Mapping) or "count" not in held:
         return _missing(name, title, "the manifest holds no list of them")
-    named = [str(entry["path"]) for entry in held.get("switches", ())]
-    named += [str(entry["source"]) for entry in held.get("contributed", ())]
-    said = f"{held['count']} ({', '.join(named)})" if named else "none"
-    return _held(name, title, held, f"{MANIFEST_FILENAME}:deviations", said)
+    switches = [str(entry["path"]) for entry in held.get("switches", ())]
+    contributed = [str(entry["source"]) for entry in held.get("contributed", ())]
+    said = []
+    if switches:
+        noun = "switch" if len(switches) == 1 else "switches"
+        said.append(f"{len(switches)} {noun} away from the validated default ({_named(switches)})")
+    if contributed:
+        said.append(f"{len(contributed)} from a package ({_named(contributed)})")
+    return _held(name, title, held, f"{MANIFEST_FILENAME}:deviations", ", ".join(said) or "none")
 
 
 def _unverified_terms(groups: Mapping[str, Canonicalisable]) -> TrustEntry:
-    name, title = "unverified_terms", "Terms with no analytic case"
+    name, title = "unverified_terms", "unverified terms"
     terms = _within(groups.get("solver"), "terms")
     if not isinstance(terms, Sequence) or isinstance(terms, str):
-        return _missing(
-            name,
-            title,
-            _why(terms, groups.get("solver"), otherwise="the manifest lists no term of the model"),
-        )
-    found: list[Canonicalisable] = [
-        str(term["name"]) for term in terms if term["verified_by"] == UNVERIFIED
-    ]
-    values: dict[str, Canonicalisable] = {"unverified": found, "terms": len(terms)}
-    said = f"{len(found)} of {len(terms)}" if found else f"none of {len(terms)}"
+        return _not_held(name, title, "the record lists no term", terms, "solver.terms")
+    found = [str(term["name"]) for term in terms if term["verified_by"] == UNVERIFIED]
+    values: dict[str, Canonicalisable] = {"unverified": [*found], "terms": len(terms)}
+    said = f"{len(found) or 'none'} of {len(terms)}"
     if found:
-        said += f" ({', '.join(str(each) for each in found)})"
+        said += f" ({_named(found)})"
     return _held(name, title, values, f"{MANIFEST_FILENAME}:solver.terms", said)
 
 
 def _mesh_error(mesh_errors: Mapping[str, Sequence[Mapping[str, Canonicalisable]]]) -> TrustEntry:
-    name, title = "mesh_error", "Mesh error"
+    name, title = "mesh_error", "mesh error"
     if not mesh_errors:
         return _missing(name, title, "no mesh check of this solve was found")
     first, *others = mesh_errors
-    said = "; ".join(
-        f"{entry['quantity']} {_figure(entry['value'])} ± {_figure(entry['bar'])} "
-        f"({entry['verdict']})"
+    bars = [
+        f"{entry['quantity']} ± {_figure(entry['bar'])} ({entry['verdict']})"
         for entry in mesh_errors[first]
-    )
-    said += f", from the sweep {first}"
+    ]
+    said = f"{_named(bars)}, from the sweep {first}"
     if others:
-        said += f"; also estimated by {', '.join(others)}"
+        said += f"; also in {', '.join(others)}"
     values: dict[str, Canonicalisable] = {
         "sweeps": [
             {"sweep": sweep, "entries": list(entries)} for sweep, entries in mesh_errors.items()
