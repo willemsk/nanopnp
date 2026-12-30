@@ -13,9 +13,6 @@ from typing import Any
 
 import anyio
 import mcp_types as types
-from mcp.extensions.skills.catalog import SkillCatalog
-from mcp.extensions.skills.server import Skills
-from mcp.server import apply_extensions
 from mcp.server.context import ServerRequestContext
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
@@ -58,6 +55,8 @@ _ACTING = threading.Lock()
 def build(root: Path) -> Server[Any]:
     """Return the server of one project, whose tools are the named actions, with the skill.
 
+    Where the installed library has changed how a skill is offered, the server goes without it.
+
     Parameters
     ----------
     root
@@ -81,8 +80,8 @@ def build(root: Path) -> Server[Any]:
         if outcome.payload is None:
             return types.CallToolResult(content=[_text(outcome.message or "")], is_error=True)
         payload = json_ready(outcome.payload)
-        words = json.dumps(payload, allow_nan=False, ensure_ascii=False)
-        return types.CallToolResult(content=[_text(words)], structured_content=payload)
+        words = _sendable(json.dumps(payload, allow_nan=False, ensure_ascii=False))
+        return types.CallToolResult(content=[_text(words)], structured_content=json.loads(words))
 
     server: Server[Any] = Server(
         "nanopnp",
@@ -91,10 +90,26 @@ def build(root: Path) -> Server[Any]:
         on_list_tools=list_tools,
         on_call_tool=call_tool,
     )
-    # An installer may link each installed file to its cache, which the library else refuses.
-    skill = SkillCatalog(skill_folder(), follow_symlinks=True)
-    apply_extensions(server, [Skills(skill)])
+    _offer_skill(server)
     return server
+
+
+def _offer_skill(server: Server[Any]) -> None:
+    # The library may change this part in a minor release, which the actions do not depend on.
+    try:
+        from mcp.extensions.skills.catalog import SkillCatalog
+        from mcp.extensions.skills.server import Skills
+        from mcp.server import apply_extensions
+
+        # An installer may link each installed file to its cache, which the library else refuses.
+        skill = SkillCatalog(skill_folder(), follow_symlinks=True)
+        apply_extensions(server, [Skills(skill)])
+    except Exception:
+        logger.warning(
+            "The server offers the actions without the skill, because the installed release of mcp "
+            "does not take it. Copy the skill with `nanopnp agent skill`.",
+            exc_info=True,
+        )
 
 
 def serve(root: Path) -> None:
@@ -107,7 +122,12 @@ def serve(root: Path) -> None:
     """
     # The library's thread that reads the input would hold the process until the input closes, so
     # a signal ends it here, and not before the action that runs has left its line.
-    for ending in (signal.SIGINT, signal.SIGTERM):
+    for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"):
+        ending = getattr(signal, name, None)  # each platform lacks one
+        if ending is None:
+            continue
+        if name == "SIGHUP" and signal.getsignal(ending) is signal.SIG_IGN:
+            continue  # started to outlive its terminal
         signal.signal(ending, _ended)
     anyio.run(_serve, root)
 
@@ -153,4 +173,10 @@ def _actor(context: ServerRequestContext[Any, Any]) -> str:
 
 
 def _text(words: str) -> types.TextContent:
-    return types.TextContent(text=words)
+    return types.TextContent(text=_sendable(words))
+
+
+def _sendable(words: str) -> str:
+    # A file name that is not UTF-8 reads as a lone surrogate, which the protocol has no form for:
+    # the library would end the server on it. Two that pair are one letter.
+    return words.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")

@@ -119,14 +119,17 @@ actions that were refused or that failed. Print the record with:
 $ nanopnp agent record my-project
 ```
 
-Each line gives the time, the assistant's program, the action with its arguments, and the outcome.
+Each line gives the time, the assistant's program, the action with its arguments, the item that it
+changed where the arguments do not name it, and the outcome.
 For a change of a study's or a model's value, it also gives the earlier value, so that you can set it
 back by hand; for a change of the window or of a model's layers, it gives only the new one. For a
 deletion, it names what was removed. Every path outside the project is listed. The printed text
 shortens long values; add `--json` to print the lines in full, as they are stored.
 
-If the record cannot be written, the server refuses the action. The commands that an assistant runs in a
-terminal, with or without the skill, leave no line in the record.
+If the server cannot open the record, it refuses the action. If it can open the record but then fails to
+write the line, for example because the disk is full, the action is already done and stays done. The
+answer to the assistant says so, and the record has no line for that action. The commands that an
+assistant runs in a terminal, with or without the skill, also leave no line in the record.
 
 **An exported project carries the record.** The copy that `nanopnp project export` writes includes
 `agent/actions.jsonl` unchanged. Anyone who receives the copy can read what the assistant did, when,
