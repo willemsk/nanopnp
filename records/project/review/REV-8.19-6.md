@@ -4,7 +4,7 @@ title: Through Vulkan on a Tesla T4, the browser takes the molecule's graphics c
 area: interface
 severity: low
 status: deferred
-ruling: 'none; found by the card''s two runs at WP8.19''s item 50. Deferred to the project''s re-plan by WP8.19''s build on 27 December 2026, under the author''s delegation and open to their change. Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
+ruling: 'none; found by the card''s two runs at WP8.19''s item 50. Deferred to the project''s re-plan by WP8.19''s build on 27 December 2026, under the author''s delegation and open to their change. Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18). Left out of that package, WP0.1201, by the author (RUL-0.1201-1)'
 ---
 
 # REV-8.19-6: through Vulkan on a Tesla T4, the browser takes the molecule's graphics context
@@ -43,3 +43,8 @@ it to Mol\* or to ANGLE. Neither unused run on the card was spent on it, because
 
 *Carried* (27 December 2026). Deferred to the project's re-plan, because it needs a machine that the project does not
 have. WP8.19's build decided this and not the author, on the author's delegation. It is open to the author's change.
+
+*Left open* (30 December 2026, RUL-0.1201-1). Asked whether WP0.1201 should make one run on the rented card to find which
+program is at fault, the author chose "Nine, leave the graphics fault". The item stays open until somebody meets the fault on a
+real computer. Its owner is the change that such a report starts, and otherwise Phase 16, whose round chooses the drawing
+library of the 3D views (RUL-p1150-9). That placing in Phase 16 is the plan's proposal and open to the author's change.
