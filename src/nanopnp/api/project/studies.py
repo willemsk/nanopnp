@@ -13,6 +13,7 @@ import yaml
 from pydantic import JsonValue
 from pydantic_core import to_jsonable_python
 
+from nanopnp.api.agreed import agreed_key
 from nanopnp.api.case import Case
 from nanopnp.api.project import running
 from nanopnp.api.project.folder import (
@@ -439,7 +440,7 @@ class ProjectStudies:
                 return sum(took[stage] for stage in builds), run
         return None
 
-    def run(
+    def run(  # noqa: PLR0913
         self,
         name: str,
         *,
@@ -450,6 +451,7 @@ class ProjectStudies:
         cancel: CancelToken | None = None,
         on_event: Callable[[RunEvent], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        agreed: str | None = None,
     ) -> SolveOutcome:
         """Run the study, its sweep or its mesh check in a process of its own, to its end.
 
@@ -479,6 +481,9 @@ class ProjectStudies:
             Called with each event of the run, in the calling thread.
         clock
             Gives the time in seconds.
+        agreed
+            The study's key, as :meth:`agreed_key` gives it for the same ``what``. Where the
+            study has another as its process reads it, the run fails, and nothing is solved.
 
         Raises
         ------
@@ -495,7 +500,26 @@ class ProjectStudies:
             cancel=cancel,
             on_event=on_event,
             clock=clock,
+            agreed=agreed,
         )
+
+    def agreed_key(self, name: str, what: RunKind = "study") -> str:
+        """Return the key of what a run of the study solves, which :meth:`run` takes back.
+
+        It changes with each value of the study and with the bytes of each input file, and not
+        with what the store holds. Of a sweep it is the hash of the sweep's plan.
+
+        Raises
+        ------
+        InvalidValueError
+            ``what`` is none of the three kinds of run.
+        NanopnpError
+            If the study or its sweep is refused, as its run would be.
+        """
+        running.check_kind(what)
+        if what == "sweep":
+            return self.plan_sweep(name).plan.hash
+        return agreed_key(self.case(name))
 
     def plan_sweep(self, name: str) -> Sweep:
         """Plan the sweep that the study's sweep file describes; nothing is written.

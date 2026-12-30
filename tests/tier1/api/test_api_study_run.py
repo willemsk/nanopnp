@@ -1,4 +1,4 @@
-"""A study, its sweep and its mesh check run apart, to the end or to a time limit (VER-135)."""
+"""A study, its sweep and its mesh check run apart: the limit, and what was agreed (VER-135)."""
 
 from __future__ import annotations
 
@@ -21,13 +21,23 @@ from nanopnp.api import solver
 from nanopnp.api.processes import own_group
 from nanopnp.api.project import running
 from nanopnp.api.project.runs.read import _finer_points
-from nanopnp.api.solver import Finished, Progress, RunEvent, RunRequest, Stage, Started
-from nanopnp.api.sweep import plan_mesh_error
+from nanopnp.api.solver import (
+    EventCancel,
+    Finished,
+    Progress,
+    RunEvent,
+    RunRequest,
+    SolverProcess,
+    Stage,
+    Started,
+)
+from nanopnp.api.sweep import BASE_FILENAME, plan_mesh_error
 from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_UNEXPECTED
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import CancelFlag, Cancelled
 from nanopnp.io.runs import read_record
-from nanopnp.sweep.collect import read_dataset
+from nanopnp.pipeline.case import resolve
+from nanopnp.sweep.collect import DATASET_FILENAME, read_dataset
 from nanopnp.sweep.plan import read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
 from tests.tier1.api.test_project_preflight import BIAS, SCALE, TUBE, Tube, tube
@@ -79,6 +89,17 @@ def _finishes_after_its_cancel(
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "written").write_text("late", encoding="utf-8")
     events.put(Finished(str(directory), replaced=replaced))
+
+
+def _rebuilds_after_its_cancel(
+    request: RunRequest, events: Queue[RunEvent], cancel: EventType
+) -> None:
+    # The real rebuild, which reads another cancel than the one that it was given.
+    own_group()
+    events.put(Started(request.case, request.store))
+    events.put(Stage("solve", 3, 6))
+    assert cancel.wait(AMPLE_S), "the cancel never reached the child"
+    events.put(solver._rebuilt(request, events, EventCancel(multiprocessing.Event())))
 
 
 class _HeldAfterAPoint:
@@ -481,3 +502,150 @@ def test_ver135_c_a_script_with_no_main_guard_is_told_of_it(tube: Tube, tmp_path
     )
     assert told.stdout.startswith(f"failed {EXIT_UNEXPECTED} ")
     assert '`if __name__ == "__main__":`' in told.stdout
+
+
+def _change_a_value(tube: Tube) -> None:
+    tube.project.studies.set_value(TUBE, BIAS, 0.07)
+
+
+def _change_an_input_files_bytes(tube: Tube) -> None:
+    file = resolve(tube.project.studies.case(TUBE)).pqr
+    assert file is not None and file.path is not None
+    file.path.write_bytes(file.path.read_bytes() + b"REMARK moved\n")
+
+
+KINDS: tuple[running.RunKind, ...] = ("study", "sweep", "mesh-check")
+
+
+@pytest.mark.parametrize(
+    ("what", "change"),
+    [
+        ("study", _change_a_value),
+        ("study", _change_an_input_files_bytes),
+        ("sweep", _change_a_value),
+        ("sweep", _change_an_input_files_bytes),
+        ("mesh-check", _change_a_value),
+        ("mesh-check", _change_an_input_files_bytes),
+    ],
+)
+def test_ver143_c_a_study_changed_as_its_process_starts_is_refused_and_nothing_is_solved(
+    tube: Tube,
+    monkeypatch: pytest.MonkeyPatch,
+    what: running.RunKind,
+    change: Callable[[Tube], None],
+) -> None:
+    # Read by the parent alone, a study changed in the seconds in which the process starts was
+    # solved under a yes that was given for another.
+    _swept(tube.project)
+    agreed = tube.project.studies.agreed_key(TUBE, what)
+    start = SolverProcess.start
+    started: list[RunRequest] = []
+
+    def changed(process: SolverProcess) -> None:
+        started.append(process.request)
+        change(tube)
+        start(process)
+
+    monkeypatch.setattr(SolverProcess, "start", changed)
+    events: list[RunEvent] = []
+    outcome = tube.project.studies.run(TUBE, what=what, agreed=agreed, on_event=events.append)
+    assert len(started) == 1
+    if what == "mesh-check":
+        # The plan reads this copy, in which the change is not.
+        assert started[0].plan is not None
+        assert (Path(started[0].plan).parent / BASE_FILENAME).is_file()
+    assert (outcome.state, outcome.exit_code) == ("failed", EXIT_CASE)
+    assert outcome.refusal is not None
+    assert outcome.refusal.kind == "StudyChangedError", outcome.refusal
+    assert outcome.directory is None
+    assert not any(isinstance(event, Stage) for event in events)
+    assert not list(tube.project.root.glob("runs/*/*"))
+    assert not list(tube.project.root.glob(f"sweeps/*/{DATASET_FILENAME}"))
+
+
+@pytest.mark.parametrize("what", ["sweep", "mesh-check"])
+def test_ver143_c_a_study_changed_before_its_points_are_planned_starts_and_writes_nothing(
+    tube: Tube, monkeypatch: pytest.MonkeyPatch, what: running.RunKind
+) -> None:
+    def started(*_: object, **__: object) -> None:
+        raise AssertionError("a process was started")
+
+    monkeypatch.setattr(running, "follow_solve", started)
+    _swept(tube.project)
+    agreed = tube.project.studies.agreed_key(TUBE, what)
+    _change_a_value(tube)
+    before = _files(tube.project.root)
+    outcome = tube.project.studies.run(TUBE, what=what, agreed=agreed)
+    assert outcome.refusal is not None
+    assert outcome.refusal.kind == "StudyChangedError"
+    assert _files(tube.project.root) == before
+
+
+@pytest.mark.parametrize("what", KINDS)
+def test_ver143_c_a_study_that_is_as_it_was_agreed_to_goes_on_to_its_stages(
+    tube: Tube, what: running.RunKind
+) -> None:
+    # A key that differs between two programs would refuse every run that a user said yes to.
+    _swept(tube.project)
+    agreed = tube.project.studies.agreed_key(TUBE, what)
+    flag = CancelFlag()
+    stages: list[str] = []
+
+    def on_event(event: RunEvent) -> None:
+        if isinstance(event, Stage):
+            stages.append(event.name)
+            flag.cancel()
+
+    outcome = tube.project.studies.run(
+        TUBE, what=what, agreed=agreed, cancel=flag, on_event=on_event
+    )
+    assert outcome.refusal is None, outcome.refusal
+    assert stages
+
+
+def test_ver143_c_a_studys_key_moves_with_what_it_solves_and_not_with_what_the_store_holds(
+    tube: Tube,
+) -> None:
+    # A key over the stages' hashes changes as another run builds a mesh that the two share.
+    studies = tube.project.studies
+    _swept(tube.project)
+    studies.clone(TUBE, "other")
+    studies.set_value("other", BIAS, 0.05)
+    before = {what: studies.agreed_key(TUBE, what) for what in KINDS}
+    assert before["study"] == before["mesh-check"] != before["sweep"]
+    assert studies.agreed_key("other") != before["study"]
+    builds = studies.preflight(TUBE).builds
+    tube.project.session().run(studies.case("other"))
+    assert len(studies.preflight(TUBE).builds) < len(builds), "the two share no stage"
+    assert {what: studies.agreed_key(TUBE, what) for what in KINDS} == before
+    _change_an_input_files_bytes(tube)
+    moved = {what: studies.agreed_key(TUBE, what) for what in KINDS}
+    assert all(moved[what] != before[what] for what in KINDS)
+
+
+def test_ver144_c_a_rebuild_that_finishes_after_the_limit_leaves_the_runs_folder_as_it_was(
+    tube: Tube, planted: Callable[..., None]
+) -> None:
+    # A run's folder is removed where its run made it after the limit. A rebuild's is the user's.
+    run, _ = tube.run()
+    tube.project.storage.clean(everything=True)
+    assert tube.project.runs.state(run) == "removed"
+    stood = {path: path.read_bytes() for path in run.rglob("*") if path.is_file()}
+    planted(_rebuilds_after_its_cancel, grace_s=AMPLE_S)
+    clock = _Clock()
+    events: list[RunEvent] = []
+
+    def on_event(event: RunEvent) -> None:
+        events.append(event)
+        if isinstance(event, Stage):
+            clock.pass_the_limit()
+
+    outcome = tube.project.runs.rebuild_apart(
+        run, time_limit_s=LIMIT_S, on_event=on_event, clock=clock
+    )
+    assert (outcome.state, outcome.limit_reached) == ("cancelled", True)
+    assert outcome.directory is None
+    # One that was ended, or refused, would leave the folder too.
+    assert events[-1] == Finished(str(run), replaced=True)
+    assert {path: path.read_bytes() for path in run.rglob("*") if path.is_file()} == stood
+    assert tube.project.runs.state(run) == "solved"

@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from nanopnp.api.agreed import StudyChangedError, agreed_study, check_agreed
 from nanopnp.api.case import Case
 from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.api.project.runs import ProjectRuns
@@ -34,7 +35,7 @@ from nanopnp.sweep.plan import build_plan, read_plan
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken
 
-__all__ = ["RunKind", "plan_mesh_check", "plan_sweep", "run", "sweep_estimate"]
+__all__ = ["RunKind", "check_kind", "plan_mesh_check", "plan_sweep", "run", "sweep_estimate"]
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +44,11 @@ RunKind = Literal["study", "sweep", "mesh-check"]
 
 
 def plan_sweep(
-    folder: ProjectFolder, name: str, *, between: Callable[[], None] | None = None
+    folder: ProjectFolder,
+    name: str,
+    *,
+    between: Callable[[], None] | None = None,
+    agreed: str | None = None,
 ) -> Sweep:
     """Plan the sweep that a study's sweep file describes; nothing is written.
 
@@ -51,6 +56,8 @@ def plan_sweep(
     ------
     ProjectError
         The study has no sweep file.
+    StudyChangedError
+        The plan's hash is another than ``agreed``, where one is given.
     """
     folder.path("study", name)  # refuses a name that is no item's
     source = folder.sweep_file(name)
@@ -61,20 +68,31 @@ def plan_sweep(
         )
     # The members' meshes are gated by their own walks, in the solving process.
     plan = build_plan(load_sweep(source), source=source, check_meshes=False, between=between)
+    check_agreed(plan.hash, agreed)
     store = folder.store()
     return Sweep(plan, store.sweep_directory(plan.name, plan.hash), Session(store))
 
 
 def plan_mesh_check(
-    folder: ProjectFolder, name: str, *, between: Callable[[], None] | None = None
+    folder: ProjectFolder,
+    name: str,
+    *,
+    between: Callable[[], None] | None = None,
+    agreed: str | None = None,
 ) -> Sweep:
     """Plan a study's solves on its own mesh and three finer ones; nothing is written.
 
     The plan records the study, since its base case is a copy of the study's file.
+
+    Raises
+    ------
+    StudyChangedError
+        The study's key is another than ``agreed``, where one is given.
     """
     store = folder.store()
+    study = folder.path("study", name)
     planned = plan_mesh_error(
-        Case.load(folder.path("study", name)),
+        Case.load(study) if agreed is None else agreed_study(study, agreed),
         session=Session(store),
         write=False,
         between=between,
@@ -89,6 +107,14 @@ def sweep_estimate(folder: ProjectFolder, name: str, sweep: Sweep, *, workers: i
     return estimate(sweep.plan, sweep.forecast(), times, workers=workers)
 
 
+def check_kind(what: str) -> None:
+    """Refuse a kind of run that is none of a study's three."""
+    if what != "study" and what not in _PLANNERS:
+        raise InvalidValueError(
+            f"A run of a study is one of study, sweep and mesh-check, and not {what}."
+        )
+
+
 def run(  # noqa: PLR0913
     folder: ProjectFolder,
     name: str,
@@ -100,6 +126,7 @@ def run(  # noqa: PLR0913
     cancel: CancelToken | None = None,
     on_event: Callable[[RunEvent], None] | None = None,
     clock: Callable[[], float] = time.monotonic,
+    agreed: str | None = None,
 ) -> SolveOutcome:
     """Run a study to its end; see :meth:`ProjectStudies.run`."""
     began = clock() if started is None else started
@@ -114,6 +141,8 @@ def run(  # noqa: PLR0913
             runs=str(folder.root / RUNS_FOLDER),
             threads=threads,
             plan=None if plan is None else str(plan),
+            agreed=agreed,
+            study=str(folder.path("study", name)) if what == "mesh-check" else None,
         )
         return follow_solve(
             SolverProcess(request),
@@ -143,11 +172,7 @@ def run(  # noqa: PLR0913
             _removed(outcome.directory)
             outcome = replace(outcome, directory=None)
         return outcome
-    if what not in _PLANNERS:
-        raise InvalidValueError(
-            f"A run of a study is one of study, sweep and mesh-check, and not {what}."
-        )
-
+    check_kind(what)
     limit_reached = False
 
     def between() -> None:
@@ -159,7 +184,7 @@ def run(  # noqa: PLR0913
             raise Cancelled("The time limit was reached while the points were planned.")
 
     try:
-        planned = _PLANNERS[what](folder, name, between=between)
+        planned = _PLANNERS[what](folder, name, between=between, agreed=agreed)
         between()
         plan = planned.write()
     except Cancelled:
@@ -167,7 +192,9 @@ def run(  # noqa: PLR0913
     except (NanopnpError, OSError) as error:
         return refused(error)
     outcome = follow(plan, plan)
-    return outcome if outcome.state == "finished" else _collected(outcome, plan)
+    changed = outcome.refusal is not None and outcome.refusal.kind == StudyChangedError.__name__
+    # A study that has changed solved no point, and points of an earlier run are not this run's.
+    return outcome if outcome.state == "finished" or changed else _collected(outcome, plan)
 
 
 def _collected(outcome: SolveOutcome, plan: Path) -> SolveOutcome:

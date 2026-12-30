@@ -90,6 +90,12 @@ class RunRequest:
         A project's run directory whose solve was cleaned from the store: the child reproduces
         it into the project's store, in place of ``case``, and fails naming each scalar that
         moved.
+    agreed
+        The key of the study as its run was agreed to, of a sweep the plan's hash: the child
+        solves nothing where the study it reads has another. ``None`` checks nothing.
+    study
+        The study's file that ``agreed`` is the key of, for a mesh check: its plan is made on a
+        copy of the study, which no later change reaches.
     log_level
         The least level of the log records that the child sends, which this process then handles as
         its own; :class:`SolverProcess` sets it to the level that this process logs at.
@@ -104,6 +110,8 @@ class RunRequest:
     plan: str | None = None
     index: int | None = None
     rebuild: str | None = None
+    agreed: str | None = None
+    study: str | None = None
     log_level: int = logging.WARNING
 
 
@@ -180,7 +188,8 @@ class Finished:
     Parameters
     ----------
     replaced
-        Whether the directory was there before the run wrote it, and so holds another run's result.
+        Whether the directory was there before the run wrote it, and so holds another run's result,
+        as that of a rebuilt run always was. A sweep, and each of its points, leaves it false.
     """
 
     directory: str
@@ -352,6 +361,7 @@ def _worker(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> 
     # First: the count reaches the linear-algebra libraries only before they load.
     pin_threads(request.threads)
 
+    from nanopnp.api.agreed import agreed_request
     from nanopnp.api.case import Case
     from nanopnp.api.session import Session
     from nanopnp.core.stages import Cancelled as CancelledError
@@ -368,6 +378,7 @@ def _worker(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> 
         # ``Produced`` names is the one the walk wrote into.
         root = Path(request.store) if request.store is not None else None
         store = Store(root, runs=request.runs)
+        case = None if request.agreed is None else agreed_request(request, request.agreed)
         if request.plan is not None:
             planned = _swept if request.index is None else _member
             events.put(planned(request, Session(store), events, EventCancel(cancel)))
@@ -376,7 +387,8 @@ def _worker(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> 
             events.put(_rebuilt(request, events, EventCancel(cancel)))
             return
         result = Session(store, write=request.write).run(
-            Case.load(request.case),
+            # The very reading that was compared, so that no change falls between the two.
+            case if case is not None else Case.load(request.case),
             upto=request.upto,
             progress=QueueProgress(events),
             cancel=EventCancel(cancel),
@@ -409,7 +421,8 @@ def _rebuilt(request: RunRequest, events: Queue[RunEvent], cancel: EventCancel) 
             for drift in found.drifts
         )
         return failed("Drift", f"the rebuilt run moved: {moved}")
-    return Finished(directory=str(run))
+    # The rebuild fills the store alone: the folder is the record that it was made from.
+    return Finished(directory=str(run), replaced=True)
 
 
 def _swept(

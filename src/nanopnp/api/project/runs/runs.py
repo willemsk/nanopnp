@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import shutil
+import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from pathlib import Path
@@ -37,12 +38,13 @@ from nanopnp.api.project.runs.records import (
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
 from nanopnp.api.results import RunData
+from nanopnp.api.solver import RunEvent, RunRequest, SolveOutcome, SolverProcess, follow_solve
 from nanopnp.api.trust import TrustSummary, trust_summary
-from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError, FieldValue, validate_mapping
 from nanopnp.io.case_paths import moved_inputs
-from nanopnp.io.manifest import MANIFEST_FILENAME
+from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.io.models import (
     MODEL_KINDS,
     Kind,
@@ -53,7 +55,7 @@ from nanopnp.io.models import (
     merge_layers,
     owner_of,
 )
-from nanopnp.io.project import RUNS_FOLDER, SWEEPS_FOLDER
+from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import earlier_projects, read_run
@@ -512,6 +514,50 @@ class ProjectRuns:
         """
         return reproduce(
             self._run_folder(run), store=self._folder.store(), progress=progress, cancel=cancel
+        )
+
+    def rebuild_apart(
+        self,
+        run: str | Path,
+        *,
+        time_limit_s: float | None = None,
+        started: float | None = None,
+        threads: int = 1,
+        cancel: CancelToken | None = None,
+        on_event: Callable[[RunEvent], None] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> SolveOutcome:
+        """Rebuild a run as :meth:`rebuild` does, in a process of its own, to its end.
+
+        The run's folder stays as it is, however the rebuild ends: a drift, a refusal and a
+        failed solve are outcomes and are not raised. The other parameters are those of
+        :meth:`ProjectStudies.run <nanopnp.api.project.ProjectStudies.run>`.
+
+        Raises
+        ------
+        ProjectError
+            The folder holds no run.
+        InvalidValueError
+            The time limit is not over 0, or there is no thread.
+        """
+        if threads < 1:
+            raise InvalidValueError(f"The run has threads={threads}. A run needs 1 thread or more.")
+        folder = self._run_folder(run)
+        root = self._folder.root
+        request = RunRequest(
+            case=str(folder / CASE_FILENAME),
+            store=str(root / STORE_FOLDER),
+            runs=str(root / RUNS_FOLDER),
+            threads=threads,
+            rebuild=str(folder),
+        )
+        return follow_solve(
+            SolverProcess(request),
+            time_limit_s=time_limit_s,
+            started=started,
+            cancel=cancel,
+            on_event=on_event,
+            clock=clock,
         )
 
     def _listed_by(

@@ -55,6 +55,7 @@ NOT_OFFERED: Mapping[str, Reason] = {
     "ProjectRuns.member": "reached through another action",
     "ProjectRuns.of": "reached through another action",
     "ProjectRuns.rebuild": "solves",
+    "ProjectRuns.rebuild_apart": "solves",
     "ProjectRuns.refuse_deleted": "reached through another action",
     "ProjectRuns.remove_deleted": "reached through another action",
     "ProjectRuns.stage_times": "reached through another action",
@@ -62,6 +63,7 @@ NOT_OFFERED: Mapping[str, Reason] = {
     "ProjectRuns.staleness": "reached through another action",
     "ProjectRuns.standing": "reached through another action",
     "ProjectStorage.kept": "reached through another action",
+    "ProjectStudies.agreed_key": "reached through another action",
     "ProjectStudies.ladder_off": "reached through another action",
     "ProjectStudies.run": "solves",
 }

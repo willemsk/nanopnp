@@ -70,6 +70,7 @@ def test_ver139_a_each_public_call_is_an_actions_or_is_left_out_with_its_reason(
     assert {call for call, reason in NOT_OFFERED.items() if reason == "solves"} == {
         "ProjectStudies.run",
         "ProjectRuns.rebuild",
+        "ProjectRuns.rebuild_apart",
         "Project.session",
     }
     whole = {call for call, reason in NOT_OFFERED.items() if reason == "not of the served project"}
