@@ -262,9 +262,10 @@ def test_ver137_e_ver141_b_the_agents_server_answers_over_its_pipes_and_reaches_
     log = guard.read()
     assert log.outside == []
     assert log.named, "no process that solves was watched"
-    # The client does not tell the server's number. The test's own process is not watched, so the
-    # server or a helper of it wrote each line beyond those of the processes that solve.
-    assert log.named.keys() < log.watching.keys()
+    # The client does not tell the server's number, but the server starts the process that solves.
+    # Any other watched process may be a helper of multiprocessing's.
+    servers = {log.watching[process] for process in log.named}
+    assert servers <= log.watching.keys() - log.named.keys(), log
 
 
 @pytest.mark.parametrize("event", PLANTED)
