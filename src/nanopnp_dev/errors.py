@@ -92,8 +92,8 @@ _ONE_SHOT = (
     "which no case or caller value is refused for"
 )
 
-_RESULTS_HELPER = (
-    "a helper of the model validator of ResultsFile, where Pydantic turns a ValueError into its "
+_VALIDATOR_HELPER = (
+    "a helper of a validator of the module's document, where Pydantic turns a ValueError into its "
     "ValidationError and lets any other class through"
 )
 
@@ -138,12 +138,11 @@ BUILTIN_RAISES: dict[str, str] = {
     "nanopnp_dev/modularity.py:accepted_upward: ValueError": _MEASUREMENT,
     "nanopnp_dev/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
     "nanopnp_dev/modularity.py:accepted_term_modules: ValueError": _MEASUREMENT,
-    "io/case/solve.py:_names_are_names: ValueError": "the AfterValidator on the type of "
-    "Physics.names, where Pydantic turns a ValueError into its ValidationError and lets any "
-    "other class through",
-    "validation/probe.py:_check_disjoint: ValueError": "a helper of the model validator of "
-    "ProbeDocument, where Pydantic turns a ValueError into its ValidationError and lets any "
-    "other class through",
+    "io/case/solve.py:_names_are_names: ValueError": _VALIDATOR_HELPER,
+    "validation/probe.py:_check_disjoint: ValueError": _VALIDATOR_HELPER,
+    "nanopnp_dev/connections.py:hook: OSError": "the watch on connections refuses a call of "
+    "Python's socket module, whose caller, in the standard library or a package above it, reads "
+    "a connection that failed by this class",
     "nanopnp_dev/costs.py:<module>: SystemExit": "the cost-study script's exit through Python's "
     "process protocol, which reads the code main returns and a bare SystemExit's class",
     "nanopnp_dev/speedup.py:<module>: SystemExit": "the speed-up script's exit through Python's "
@@ -167,9 +166,9 @@ BUILTIN_RAISES: dict[str, str] = {
     "gui/run_model.py:_apply: TypeError": "an event of a variant the run model has no branch for, "
     "a programmer's broken wiring when a variant joins the RunEvent union, which no case or "
     "caller value reaches",
-    "io/results.py:_unique: ValueError": _RESULTS_HELPER,
-    "io/results.py:_relative: ValueError": _RESULTS_HELPER,
-    "io/results.py:_check_group: ValueError": _RESULTS_HELPER,
+    "io/results.py:_unique: ValueError": _VALIDATOR_HELPER,
+    "io/results.py:_relative: ValueError": _VALIDATOR_HELPER,
+    "io/results.py:_check_group: ValueError": _VALIDATOR_HELPER,
     "gui/convergence.py:step: ValueError": "a Newton step reported before any rung, a "
     "programmer's wrong call order of the solve hook, which no case or caller value is refused "
     "for",
