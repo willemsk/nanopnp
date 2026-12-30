@@ -489,6 +489,13 @@ def _taken(root: Path) -> IO[bytes] | None:
     return handle
 
 
+def linked_record(root: Path) -> Path | None:
+    """Return the project's record of actions, or its folder, where that is a link, else None."""
+    path = root / ACTIONS_RECORD
+    places = (path.parent, path)
+    return next((place for place in places if place.is_symlink() or place.is_junction()), None)
+
+
 def item_reference(kind: str, name: str) -> str:
     """Return an item as the project file writes it: ``<kind>/<name>``."""
     return f"{kind}/{name}"

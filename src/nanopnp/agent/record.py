@@ -13,7 +13,7 @@ from typing import Any
 
 from pydantic_core import to_jsonable_python
 
-from nanopnp.api.project import ACTIONS_RECORD, project_lock
+from nanopnp.api.project import ACTIONS_RECORD, linked_record, project_lock
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 
 __all__ = [
@@ -56,14 +56,13 @@ def open_record(root: Path) -> int:
     InvalidValueError
         If the record or its folder is a link.
     """
+    # A project from someone else could name any file of the user's, which each call would then
+    # write to.
+    if (link := linked_record(root)) is not None:
+        raise InvalidValueError(
+            "The record of a project is not kept behind a link.", file=str(link)
+        )
     path = root / RECORD
-    for place in (path.parent, path):
-        # A project from someone else could name any file of the user's, which each call would
-        # then write to.
-        if place.is_symlink() or place.is_junction():
-            raise InvalidValueError(
-                "The record of a project is not kept behind a link.", file=str(place)
-            )
     path.parent.mkdir(exist_ok=True)
     return os.open(path, _FLAGS, 0o666)
 
