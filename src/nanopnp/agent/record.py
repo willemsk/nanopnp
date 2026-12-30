@@ -16,7 +16,15 @@ from pydantic_core import to_jsonable_python
 from nanopnp.api.project import project_lock
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 
-__all__ = ["ACTIONS_SCHEMA", "RECORD", "RecordWriteError", "append", "open_record", "read"]
+__all__ = [
+    "ACTIONS_SCHEMA",
+    "RECORD",
+    "RecordWriteError",
+    "append",
+    "json_ready",
+    "open_record",
+    "read",
+]
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +84,7 @@ def append(root: Path, descriptor: int, line: Mapping[str, object]) -> None:
     """
     try:
         text = json.dumps(
-            _finite(to_jsonable_python(line, serialize_unknown=True)),
+            json_ready(line),
             allow_nan=False,
             ensure_ascii=False,
             sort_keys=True,
@@ -129,8 +137,15 @@ def read(root: Path) -> tuple[dict[str, Any], ...]:
     return tuple(found)
 
 
+def json_ready(value: Mapping[str, object]) -> dict[str, Any]:
+    """Return data in JSON's own forms, a number that is not finite as a word."""
+    ready = _finite(to_jsonable_python(value, serialize_unknown=True))
+    assert isinstance(ready, dict)
+    return ready
+
+
 def _finite(value: object) -> object:
-    # JSON has no form for a number that is not finite, so it is written as a word.
+    # JSON has no form for a number that is not finite.
     if isinstance(value, dict):
         return {key: _finite(held) for key, held in value.items()}
     if isinstance(value, list):
