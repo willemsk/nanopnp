@@ -2,19 +2,67 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import time
+from collections.abc import Callable, Iterator
+from datetime import timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from nanopnp.api.solver import Finished, RunRequest, SolverProcess
+from nanopnp.agent.actions import perform
+from nanopnp.agent.budget import BudgetError, clear_budget, set_budget, take
+from nanopnp.agent.proposal import What, propose
+from nanopnp.agent.record import read
+from nanopnp.agent.requests import (
+    REQUESTS_FOLDER,
+    Request,
+    answer_request,
+    answered,
+    leave_request,
+    read_requests,
+    shown_call,
+    withdraw_request,
+)
+from nanopnp.agent.solves import ServerSolves
+from nanopnp.api.processes import own_group
+from nanopnp.api.project import Project
+from nanopnp.api.solver import Finished, RunEvent, RunRequest, SolverProcess, Stage, Started
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_planned, queue_run
+from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.requests import ACTOR, REQUESTS_TOPIC, Requests
+from nanopnp.gui.workbench.states import Workbench
+from nanopnp.sweep.collect import read_dataset
+from nanopnp.sweep.plan import read_plan
+from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
 from tests.gui.gui_server import until
-from tests.tier1.api.test_api_study_run import _swept
-from tests.tier1.api.test_project_preflight import BIAS, TUBE, Tube, tube
+from tests.tier1.agent.test_agent_budget import config
+from tests.tier1.agent.test_agent_solving import _budget
+from tests.tier1.api.test_api_study_run import (
+    AMPLE_S,
+    LATE,
+    _Clock,
+    _finishes_after_its_cancel,
+    _held_in_its_solve,
+    _rebuilds_after_its_cancel,
+    _swept,
+    planted,
+)
+from tests.tier1.api.test_project_preflight import BIAS, SCALE, TUBE, Tube, tube
 
-__all__ = ["tube"]
+if TYPE_CHECKING:
+    from multiprocessing.queues import Queue as Events
+    from multiprocessing.synchronize import Event as EventType
+
+__all__ = ["config", "planted", "tube"]
+
+TIME_S = 60.0
 
 
 @pytest.fixture
@@ -100,3 +148,439 @@ def test_a_finished_run_says_whether_its_folder_stood_before(tmp_path: Path) -> 
     model = RunModel()
     model.consume([Finished(str(tmp_path), replaced=True)])
     assert model.replaced
+
+
+class Desk:
+    """The workbench on one project, as the server's handlers and its pump drive it."""
+
+    def __init__(self, project: Project) -> None:
+        self.project = project
+        self.root = project.root
+        self.clock = _Clock()
+        self.opened = Opened(Workbench(project.name, project=project, queue=Queue()))
+        self.opened.requests = Requests(self.opened, clock=self.clock)
+
+    @property
+    def queue(self) -> Queue:
+        return self.opened.bench.queue
+
+    def context(self) -> Context:
+        return Context(project=self.project)
+
+    def shown(self) -> dict[str, dict[str, Any]]:
+        """Return each request as the page is given it, once all are worked out."""
+        found: dict[str, dict[str, Any]] = {}
+
+        def known() -> bool:
+            view: Any = self.opened.requests.read(self.context())
+            found.clear()
+            found.update({each["id"]: each for each in view["requests"]})
+            return not any(each["working"] for each in found.values())
+
+        until(known, "a request was never worked out")
+        return found
+
+    def approve(self, request: Request, key: str | None = None) -> list[str]:
+        """Press *Approve*, and return the topics that the write names."""
+        given, context = self.shown()[request.id]["key"] if key is None else key, self.context()
+        self.opened.requests.approve(context, request.id, given, str(self.root))
+        return context.topics
+
+    def tick(self, limit: int = 2) -> None:
+        self.opened.tick(limit)
+        self.opened.run_due(time.monotonic() + 10.0)
+
+    def until(self, found: Callable[[], bool], limit: int = 2) -> None:
+        def over() -> bool:
+            self.tick(limit)
+            return found()
+
+        until(over, "what the workbench solves never came so far")
+
+    def in_their_stages(self, count: int) -> None:
+        def staged() -> bool:
+            runs = [entry.run for entry in self.queue.entries if entry.status == "running"]
+            return sum(run is not None and run.stage is not None for run in runs) == count
+
+        self.until(staged)
+
+
+@pytest.fixture
+def desk(tube: Tube, config: Path) -> Iterator[Desk]:
+    desk = Desk(tube.project)
+    yield desk
+    desk.queue.stop()
+
+    def over() -> bool:
+        desk.queue.tick()
+        return not desk.queue.running()
+
+    until(over, "a solve never ended")
+
+
+def _leave(desk: Desk, what: What = "study", run: str | None = None) -> Request:
+    return leave_request(desk.root, actor="a program 2.1", study=TUBE, what=what, run=run)
+
+
+def _limits(desk: Desk, time_s: float = TIME_S, solves: int = 20) -> None:
+    set_budget(desk.root, time_limit_s=time_s, solves=solves)
+
+
+@pytest.mark.parametrize("what", ["study", "sweep", "mesh-check"])
+def test_ver145_a_a_request_shows_the_workbenchs_own_forecast(desk: Desk, what: What) -> None:
+    _swept(desk.project)
+    request = _leave(desk, what)
+    _limits(desk)
+    [view] = desk.shown().values()
+    own = propose(desk.project, what, TUBE)
+    assert (view["builds"], view["reuses"]) == (own.builds, own.reuses)
+    assert (view["points"], view["key"]) == (own.points, own.key)
+    assert (view["forecast"], view["time"], view["blocked"]) == (own.forecast(), None, None)
+    assert (view["actor"], view["study"], view["what"]) == (request.actor, TUBE, what)
+    # A change of the study is worked out anew, with another key.
+    desk.project.studies.set_value(TUBE, BIAS, 0.07)
+    [moved] = desk.shown().values()
+    assert moved["key"] != view["key"]
+
+
+def test_ver145_a_no_file_in_the_folder_starts_a_solve(desk: Desk) -> None:
+    # An answer is the workbench's own word, so one that another program writes queues nothing.
+    _limits(desk)
+    folder = desk.root / REQUESTS_FOLDER
+    for state in ("queued", "finished"):
+        request = _leave(desk)
+        answer = answer_request(desk.root, request.id, "queued").model_copy(update={"state": state})
+        text = answer.model_dump_json(by_alias=True, exclude_none=True)
+        (folder / f"{request.id}.answer.json").write_text(text, encoding="utf-8")
+    _leave(desk)
+    for _ in range(3):
+        desk.shown()
+        desk.tick()
+    assert desk.queue.entries == []
+    assert _budget(desk.root).spent_solves == 0
+
+
+def test_ver145_b_an_approved_request_queues_its_study_once_and_is_followed_to_its_run(
+    desk: Desk,
+) -> None:
+    _limits(desk, time_s=36_000.0)
+    request = _leave(desk)
+    assert desk.approve(request) == [REQUESTS_TOPIC, "frame:queue", "frame:log"]
+    assert [entry.study for entry in desk.queue.entries] == [TUBE]
+    with pytest.raises(InvalidValueError, match="no longer waits"):
+        desk.approve(request, "0")
+    assert len(desk.queue.entries) == 1
+    held = _budget(desk.root)
+    assert held.spent_solves == 1
+    assert held.hold is not None
+    assert held.hold.program == "workbench"
+    # An assistant's own server solves nothing meanwhile.
+    with pytest.raises(BudgetError, match="The workbench is solving"):
+        take(desk.root, 1, "server")
+    desk.until(lambda: _budget(desk.root).hold is None)
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert (answer.state, answer.message) == ("finished", None)
+    [run] = desk.project.runs.of(TUBE)
+    assert answer.run == run.relative_to(desk.root).as_posix()
+    solves = perform(desk.root, "read_solves", {}, actor="a test", solves=ServerSolves())
+    assert solves.payload is not None
+    assert '"finished"' in json.dumps(solves.payload["requests"])
+    [line] = [each for each in read(desk.root) if each["actor"] == ACTOR]
+    assert (line["action"], line["outcome"]) == ("approve-request", "done")
+    assert line["request"] == request.id
+
+
+@pytest.mark.parametrize(
+    ("why", "said"),
+    [
+        ("changed", "has changed"),
+        ("no-budget", "No budget is set"),
+        ("time-used-up", "is used up"),
+        ("too-few-solves", "has 2 left"),
+        ("server-solves", "Another program is solving"),
+        ("study-gone", "holds no study"),
+        ("answered", "no longer waits"),
+        ("withdrawn", "no longer waits"),
+    ],
+)
+def test_ver145_b_an_approval_that_does_not_hold_queues_nothing_and_counts_nothing(
+    desk: Desk, why: str, said: str
+) -> None:
+    root = desk.root
+    _swept(desk.project)
+    _limits(desk, solves=2 if why == "too-few-solves" else 20)
+    request = _leave(desk, "sweep" if why == "too-few-solves" else "study")
+    key = desk.shown()[request.id]["key"]
+    counted = 0
+    if why == "changed":
+        desk.project.studies.set_value(TUBE, BIAS, 0.07)
+    elif why == "no-budget":
+        clear_budget(root)
+    elif why == "time-used-up":
+        hold = take(root, 1, "server")
+        hold.spend(TIME_S)
+        hold.close()
+        counted = 1
+    elif why == "server-solves":
+        take(root, 1, "server")
+        counted = 1
+    elif why == "study-gone":
+        desk.project.studies.delete(TUBE)
+    elif why == "answered":
+        answer_request(root, request.id, "declined")
+    elif why == "withdrawn":
+        withdraw_request(root, request.id)
+    with pytest.raises(InvalidValueError, match=said):
+        desk.approve(request, key)
+    assert desk.queue.entries == []
+    if why != "no-budget":
+        assert _budget(root).spent_solves == counted
+    waits = why not in ("answered", "withdrawn")
+    assert [each.id for each in read_requests(root)] == ([request.id] if waits else [])
+    if waits and why != "changed":
+        assert desk.shown()[request.id]["blocked"]
+
+
+def test_ver145_c_a_request_stands_after_the_workbench_is_started_again_and_whatever_its_age(
+    desk: Desk, planted: Callable[..., None]
+) -> None:
+    planted(_held_in_its_solve)
+    _limits(desk)
+    request = _leave(desk)
+    desk.shown()
+    desk.shown()
+    file = desk.root / REQUESTS_FOLDER / f"{request.id}.json"
+    old = request.model_copy(update={"at": request.at - timedelta(days=365)})
+    file.write_text(old.model_dump_json(by_alias=True, exclude_none=True), encoding="utf-8")
+    again = Desk(Project.open(desk.root))
+    again.tick()
+    again.approve(request)
+    assert len(again.queue.entries) == 1
+    again.queue.stop()
+    again.until(lambda: _budget(desk.root).hold is None)
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert answer.state == "stopped"
+
+
+def test_ver145_c_an_answer_left_by_a_workbench_that_is_gone_ends_as_the_project_is_opened(
+    desk: Desk,
+) -> None:
+    request = _leave(desk)
+    answer_request(desk.root, request.id, "queued")
+    Desk(Project.open(desk.root)).tick()
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert answer.state == "stopped"
+
+
+def test_a_declined_request_starts_nothing_and_leaves_its_line(desk: Desk) -> None:
+    request = _leave(desk)
+    context = desk.context()
+    desk.opened.requests.decline(context, request.id, str(desk.root))
+    assert context.topics == [REQUESTS_TOPIC]
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert answer.state == "declined"
+    [line] = read(desk.root)
+    assert (line["actor"], line["action"], line["request"]) == (
+        ACTOR,
+        "decline-request",
+        request.id,
+    )
+    assert desk.queue.entries == []
+
+
+def test_ver145_d_the_times_of_points_that_run_at_once_are_added_up_and_stop_them_all(
+    desk: Desk, planted: Callable[..., None]
+) -> None:
+    # Timed by the wall clock alone, two solves at once would take twice what the user gave.
+    planted(_held_in_its_solve)
+    # On four meshes, no point starts from another's result, so that two run at once.
+    _swept(desk.project, path=SCALE, values=(5.0, 6.0, 7.0, 8.0))
+    _limits(desk, time_s=60.0)
+    request = _leave(desk, "sweep")
+    desk.approve(request)
+    desk.in_their_stages(2)
+    before = _budget(desk.root).spent_s
+    desk.clock.now += 10.0
+    desk.tick()
+    assert _budget(desk.root).spent_s - before == pytest.approx(20.0)
+    assert [entry.status for entry in desk.queue.entries].count("running") == 2
+    desk.clock.now += 21.0
+    desk.tick()
+    desk.until(lambda: _budget(desk.root).hold is None)
+    assert [entry.word for entry in desk.queue.entries] == ["stopped"] * 4
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert answer.state == "stopped"
+    assert "used up" in (answer.message or "")
+    assert _budget(desk.root).left_s == 0.0
+
+
+def test_ver145_d_two_requests_share_one_hold_and_a_lower_budget_stops_both(
+    desk: Desk, planted: Callable[..., None]
+) -> None:
+    planted(_held_in_its_solve)
+    desk.project.studies.clone(TUBE, "other")
+    _limits(desk, time_s=36_000.0)
+    first = _leave(desk)
+    second = leave_request(desk.root, actor="a program 2.1", study="other", what="study")
+    desk.approve(first)
+    held = _budget(desk.root).hold
+    desk.approve(second)
+    desk.in_their_stages(2)
+    now = _budget(desk.root)
+    assert (now.spent_solves, now.hold and now.hold.id) == (2, held and held.id)
+    desk.clock.now += 5.0
+    desk.tick()
+    assert all(entry.status == "running" for entry in desk.queue.entries)
+    desk.opened.requests.set_limits(desk.context(), "4s", "3", str(desk.root))
+    desk.tick()
+    desk.clock.now += 2.5
+    desk.tick()
+    desk.until(lambda: _budget(desk.root).hold is None)
+    assert [entry.word for entry in desk.queue.entries] == ["stopped"] * 2
+    # The user's own run again, which no budget stops and none counts.
+    desk.queue.retry(desk.queue.entries[0])
+    desk.in_their_stages(1)
+    desk.clock.now += 1000.0
+    desk.tick()
+    assert desk.queue.entries[-1].status == "running"
+    assert (_budget(desk.root).spent_solves, _budget(desk.root).hold) == (0, None)
+
+
+@pytest.mark.parametrize("stood", [False, True], ids=["made", "stood-before"])
+def test_ver145_d_a_study_run_that_finishes_after_the_limit_leaves_no_folder_of_its_own(
+    desk: Desk, planted: Callable[..., None], stood: bool
+) -> None:
+    planted(_finishes_after_its_cancel, grace_s=AMPLE_S)
+    folder = desk.root / "runs" / TUBE / LATE
+    if stood:
+        folder.mkdir(parents=True)
+    _limits(desk)
+    request = _leave(desk)
+    desk.approve(request)
+    desk.in_their_stages(1)
+    desk.clock.pass_the_limit()
+    desk.until(lambda: _budget(desk.root).hold is None)
+    assert desk.queue.entries[0].word == "stopped"
+    assert folder.is_dir() is stood
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert (answer.state, answer.run) == ("stopped", None)
+
+
+def _point_finishes_after_its_cancel(
+    request: RunRequest, events: Events[RunEvent], cancel: EventType
+) -> None:
+    own_group()
+    events.put(Started(request.case, request.store))
+    events.put(Stage("solve", 3, 6))
+    assert cancel.wait(AMPLE_S), "the cancel never reached the child"
+    assert request.plan is not None and request.index is not None
+    folder = Path(request.plan).parent
+    point = read_plan(Path(request.plan)).point(request.index)
+    run = folder / f"run-{request.index}"
+    run.mkdir()
+    MemberResult(
+        index=point.index,
+        point_id=point.point_id,
+        assignments=dict(point.assignments),
+        wave=point.wave,
+        status="ok",
+        quantities={"current_A": 1e-12},
+        directory=str(run),
+    ).write(folder / MEMBERS_DIRNAME)
+    events.put(Finished(str(run)))
+
+
+def test_ver145_d_a_sweeps_point_that_finishes_after_the_limit_keeps_its_folder_and_row(
+    desk: Desk, planted: Callable[..., None]
+) -> None:
+    planted(_point_finishes_after_its_cancel, grace_s=AMPLE_S)
+    _swept(desk.project)
+    _limits(desk)
+    request = _leave(desk, "sweep")
+    desk.approve(request)
+    desk.in_their_stages(1)
+    desk.clock.pass_the_limit()
+    desk.until(lambda: _budget(desk.root).hold is None)
+    assert sorted(entry.word for entry in desk.queue.entries) == ["done", "stopped", "stopped"]
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert (answer.state, answer.run) == ("stopped", None)
+    assert answer.sweep is not None
+    folder = desk.root / answer.sweep
+    assert len(list(folder.glob("run-*"))) == 1
+    rows = read_dataset(folder).summary["rows"]
+    assert sorted(row["status"] for row in rows) == ["not_dispatched", "not_dispatched", "ok"]
+
+
+def test_ver145_d_a_rebuilt_runs_folder_stands_where_its_solve_ends_after_the_limit(
+    desk: Desk, planted: Callable[..., None]
+) -> None:
+    # A rebuild names the user's own folder, which a limit that removed it would delete.
+    run, _ = Tube(desk.project).run()
+    shutil.rmtree(desk.root / "store")
+    held = {path: path.read_bytes() for path in run.rglob("*") if path.is_file()}
+    planted(_rebuilds_after_its_cancel, grace_s=AMPLE_S)
+    _limits(desk)
+    request = _leave(desk, "rebuild", run.relative_to(desk.root).as_posix())
+    desk.approve(request)
+    desk.in_their_stages(1)
+    desk.clock.pass_the_limit()
+    desk.until(lambda: _budget(desk.root).hold is None)
+    assert {path: path.read_bytes() for path in run.rglob("*") if path.is_file()} == held
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert answer.run == request.run
+
+
+def test_ver145_e_a_read_says_once_for_each_call_that_a_page_shows_the_request(desk: Desk) -> None:
+    first = _leave(desk)
+    file = desk.root / REQUESTS_FOLDER / f"{first.id}.shown.json"
+    desk.shown()
+    assert shown_call(desk.root, first.id) == first.call
+    text = file.read_bytes()
+    desk.shown()
+    assert file.read_bytes() == text
+    second = _leave(desk)
+    assert shown_call(desk.root, first.id) == first.call
+    desk.shown()
+    assert shown_call(desk.root, first.id) == second.call != first.call
+
+
+def test_the_limits_are_set_as_typed_both_or_neither(desk: Desk) -> None:
+    write, root = desk.opened.requests.set_limits, str(desk.root)
+    for time_limit, solves in (("2h", None), (None, "10"), ("", ""), ("2", "3"), ("2h", "0.5")):
+        with pytest.raises(InvalidValueError):
+            write(desk.context(), time_limit, solves, root)
+    view: Any = desk.opened.requests.read(desk.context())
+    assert view == {"budget": None, "requests": []}
+    write(desk.context(), "90 min", "10", root)
+    view = desk.opened.requests.read(desk.context())
+    assert (view["budget"]["time_limit"], view["budget"]["solves"]) == ("90min", 10)
+    assert (view["budget"]["left"], view["budget"]["left_solves"]) == ("1 h 30 min", 10)
+    write(desk.context(), None, None, root)
+    view = desk.opened.requests.read(desk.context())
+    assert view["budget"] is None
+
+
+def test_the_servers_end_writes_the_time_and_lets_the_budget_go(
+    desk: Desk, planted: Callable[..., None]
+) -> None:
+    planted(_held_in_its_solve)
+    _limits(desk)
+    request = _leave(desk)
+    desk.approve(request)
+    desk.in_their_stages(1)
+    desk.clock.now += 7.0
+    desk.opened.requests.stop()
+    budget = _budget(desk.root)
+    assert budget.hold is None
+    assert budget.spent_s >= 7.0
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert answer.state == "stopped"

@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING, Literal
 from nanopnp.api.agreed import StudyChangedError, agreed_study, check_agreed
 from nanopnp.api.case import Case
 from nanopnp.api.project.folder import ProjectError, ProjectFolder
-from nanopnp.api.project.runs import ProjectRuns
-from nanopnp.api.project.runs.read import _removed
+from nanopnp.api.project.runs import ProjectRuns, remove_folder
 from nanopnp.api.session import Session
 from nanopnp.api.solver import (
     RunEvent,
@@ -169,7 +168,7 @@ def run(  # noqa: PLR0913
         outcome = follow(study)
         if outcome.limit_reached and outcome.directory is not None:
             # Made by this run alone: the process names no folder that was there before it wrote.
-            _removed(outcome.directory)
+            remove_folder(outcome.directory)
             outcome = replace(outcome, directory=None)
         return outcome
     check_kind(what)

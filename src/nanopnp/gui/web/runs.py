@@ -157,10 +157,11 @@ def _queued(
             queue.moved += 1
         if not model.settled or entry.ended:
             return
-        if model.state == "finished":
+        if model.state == "finished" and (entry.voided is None or not entry.voided()):
             queue.set(entry, "done")
         else:
-            cause: Cause = "dropped" if model.state == "cancelled" else cause_of(model.exit_code)
+            stopped = model.state in ("cancelled", "finished")
+            cause: Cause = "dropped" if stopped else cause_of(model.exit_code)
             queue.set(entry, "failed", cause)
 
     entry.poll = poll

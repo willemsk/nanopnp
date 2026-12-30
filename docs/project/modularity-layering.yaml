@@ -88,6 +88,7 @@ edges:
   - {from: geometry, to: io, relation: static, finding: null}
   - {from: geometry, to: structure, relation: static, finding: null}
   - {from: geometry, to: symmetry, relation: static, finding: null}
+  - {from: gui, to: agent, relation: static, finding: null}
   - {from: gui, to: api, relation: static, finding: null}
   - {from: gui, to: charge, relation: static, finding: null}
   - {from: gui, to: core, relation: static, finding: null}

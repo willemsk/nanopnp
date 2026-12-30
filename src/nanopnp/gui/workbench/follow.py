@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.agent.requests import request_files
 from nanopnp.api.project import ProjectError
 from nanopnp.gui.web.study import linked_points
 from nanopnp.gui.workbench.history import History, forget
@@ -52,6 +53,7 @@ STORE_FOLLOW_S = 5.0
 _PROJECT = "project"
 _RESULTS = "results"
 _STORE = "store"
+_REQUEST = "request"
 
 TOPICS_OF: Mapping[str, tuple[str, ...]] = {
     _PROJECT: (
@@ -70,6 +72,7 @@ TOPICS_OF: Mapping[str, tuple[str, ...]] = {
     "run": (RUN_TOPIC, RESULTS),
     "sweep": (RUN_TOPIC, RESULTS),
     _STORE: ("frame:store",),
+    _REQUEST: ("frame:requests",),
 }
 """The topics a change of each kind of file the server follows names."""
 
@@ -113,7 +116,19 @@ def _read(root: Path) -> Stamps:
     # After the inputs, so that a CSV among them which a sweep names is Study's too.
     for path in linked_points(root):
         add("points", path)
+    found |= _runs(root)
+    for path in sorted((root / SWEEPS_FOLDER).glob("*")):
+        if path.is_dir():
+            add("sweep", path)
+    # The requests alone: a page's read writes that it was shown, and would bring on the next.
+    for path in request_files(root):
+        add(_REQUEST, path)
+    return found
+
+
+def _runs(root: Path) -> Stamps:
     # Through `os` alone, since a project may hold thousands of runs and this is read each second.
+    found: Stamps = {}
     for study in _listed(root / RUNS_FOLDER):
         for run in _listed(study.path):
             if run.name[0] == ".":
@@ -121,9 +136,6 @@ def _read(root: Path) -> Stamps:
             stamp = record_stamp(run.path)
             if stamp is not None:
                 found[Path(run.path)] = ("run", *stamp[:2])
-    for path in sorted((root / SWEEPS_FOLDER).glob("*")):
-        if path.is_dir():
-            add("sweep", path)
     return found
 
 

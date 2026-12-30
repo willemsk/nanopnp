@@ -26,6 +26,7 @@ from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.requests import REQUESTS_TOPIC
 from nanopnp.gui.workbench.suites.served import ANOTHER_PROJECT
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
 from nanopnp.io.project import (
@@ -53,6 +54,7 @@ TOPICS = (
     NUMBERS,
     "frame:store",
     HISTORY,
+    REQUESTS_TOPIC,
 )
 """The topics the frame's writes and the queue's pump name."""
 
@@ -65,6 +67,9 @@ UNRECORDED: frozenset[tuple[str, str]] = frozenset(
         (NAME, "workspace"),
         (NAME, "setting"),
         (NAME, "open-item"),
+        (NAME, "approve-request"),
+        (NAME, "decline-request"),
+        (NAME, "agent-budget"),
         ("analysis", "notebook"),
         ("console", "run"),
         ("console", "interrupt"),
@@ -74,7 +79,8 @@ UNRECORDED: frozenset[tuple[str, str]] = frozenset(
 """The writes the history does not record, by plugin and name: an export writes outside the
 project, Quit stops the workbench, a clean-up removes stored results a run rebuilds or the runs of
 deleted studies, which nothing brings back, the layout, a setting and the item open are no edits, so
-that the project's files are not read for them, a notebook written is the user's own file, which no
+that the project's files are not read for them, an assistant's request answered and the budget of
+its solves are no part of the project's items, a notebook written is the user's own file, which no
 undo takes back once Marimo has it, and the console's code runs in a process of its own, whose
 changes the follower finds as another program's."""
 
