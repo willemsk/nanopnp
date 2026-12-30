@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from pydantic import Field, JsonValue
@@ -10,6 +12,7 @@ from nanopnp.agent.actions.base import (
     Action,
     Answer,
     Arguments,
+    noted,
     outside_entries,
     resolved,
     within,
@@ -33,6 +36,7 @@ from nanopnp.api.project import (
     project_lock,
 )
 from nanopnp.api.project.exports import Positive
+from nanopnp.core.errors import listed
 from nanopnp.core.hashing import Canonicalisable
 
 PLUGIN_KIND = "The plugin's kind of item, as list_plugin_items gives it."
@@ -101,6 +105,9 @@ class SetDefinition(Arguments):
 def _set_definition(project: Project, given: SetDefinition) -> Answer:
     with project_lock(project.root):
         own = results_document(project.results.read())["definitions"]["own"]
+        if given.variable is None and given.name not in own:
+            defined = f"They hold {listed(own)}." if own else "They hold none."
+            raise ProjectError(f"The results hold no definition {given.name}. {defined}")
         before = {given.name: own.get(given.name)}
         written = project.results.set_definition(given.name, given.variable)
     return Answer({"file": within(project, written)}, before=before)
@@ -170,9 +177,26 @@ class ExportFigure(Arguments):
     positive: Positive = Field(default="blue", description=POSITIVE)
 
 
-def _standing(paths: tuple[Path, ...]) -> tuple[tuple[Path, str], ...]:
-    # Asked before the call: what it does to each file that it writes.
-    return tuple((path, "replaced" if path.exists() else "written") for path in paths)
+@contextmanager
+def _writing(project: Project, *paths: Path) -> Iterator[tuple[tuple[Path, str], ...]]:
+    # What the export does to each file that it writes, asked before it. An export that breaks off
+    # has done it to those that are no longer as they stood.
+    stood = {path: _stamp(path) for path in paths}
+    files = tuple((path, "written" if stood[path] is None else "replaced") for path in paths)
+    with noted(
+        lambda: _exported(
+            project, tuple(file for file in files if _stamp(file[0]) != stood[file[0]])
+        )
+    ):
+        yield files
+
+
+def _stamp(path: Path) -> tuple[int, int, int] | None:
+    try:
+        status = path.stat()
+    except OSError:
+        return None
+    return status.st_mtime_ns, status.st_size, status.st_ino
 
 
 def _exported(project: Project, files: tuple[tuple[Path, str], ...]) -> Answer:
@@ -187,15 +211,15 @@ def _exported(project: Project, files: tuple[tuple[Path, str], ...]) -> Answer:
 
 def _export_figure(project: Project, given: ExportFigure) -> Answer:
     path = resolved(project, given.path)
-    files = _standing((path,))
-    project.results.export_figure(
-        given.group,
-        path,
-        width_mm=given.width_mm,
-        dpi=given.dpi,
-        point=given.point,
-        positive=given.positive,
-    )
+    with _writing(project, path) as files:
+        project.results.export_figure(
+            given.group,
+            path,
+            width_mm=given.width_mm,
+            dpi=given.dpi,
+            point=given.point,
+            positive=given.positive,
+        )
     return _exported(project, files)
 
 
@@ -205,8 +229,8 @@ def _export_data(project: Project, given: ExportData) -> Answer:
     beside = (
         (resolved(project, path.with_suffix(".json")),) if path.suffix.lower() == ".vtu" else ()
     )
-    files = _standing((path, *beside))
-    project.results.export_data(given.group, path, point=given.point)
+    with _writing(project, path, *beside) as files:
+        project.results.export_data(given.group, path, point=given.point)
     return _exported(project, files)
 
 
@@ -236,7 +260,9 @@ def _export_project(project: Project, given: ExportProject) -> Answer:
 class SaveSetting(Arguments):
     """What ``save_setting`` takes."""
 
-    identifier: str = Field(description="The setting's identifier, as read_window gives it.")
+    identifier: str = Field(
+        description="The setting's identifier. read_window gives those that the project sets."
+    )
     value: JsonValue = Field(
         description="The project's value of the setting. Null removes the setting from the "
         "project, so that the user's own holds."
@@ -400,7 +426,9 @@ ACTIONS: tuple[Action, ...] = (
     Action(
         "save_setting",
         "change",
-        "Set or remove one of the project's own settings.",
+        "Set or remove one of the project's own settings. It is saved as given and not checked: "
+        "the workbench passes over a setting that it does not know, one that only the user sets, "
+        "and a value that the setting does not take.",
         SaveSetting,
         ("ProjectWindow.save_setting",),
         _save_setting,

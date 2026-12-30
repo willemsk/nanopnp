@@ -28,6 +28,9 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project.runs import Staleness
     from nanopnp.core.hashing import Canonicalisable
 
+CONTINUATION = "numerics.continuation"
+"""What the library sets in a study with a physics model that admits no ladder."""
+
 VARIABLES = "variables."
 """What the path of a study's variable starts with."""
 
@@ -352,7 +355,8 @@ def _set_value(project: Project, given: SetValue) -> Answer:
     }
     # Held through the change, so that no other write falls between it and what stood before.
     with project_lock(project.root):
-        before = own_value(project, kind, name, path)
+        before = {path: own_value(project, kind, name, path)}
+        ladder = own_value(project, kind, name, CONTINUATION)
         if variable is not None:
             project.studies.set_variable(
                 name, variable, value=given.number, expression=given.expression, unit=given.unit
@@ -360,6 +364,7 @@ def _set_value(project: Project, given: SetValue) -> Answer:
         elif kind == "study":
             # Without a value it removes the study's own; a model's is reset in the model alone.
             project.studies.set_value(name, path, given.value)
+            before |= switched_off(project, name, ladder)
         elif given.reset:
             project.models.set_values(kind, name, {}, resets=(path,))
         else:
@@ -372,7 +377,15 @@ def _set_value(project: Project, given: SetValue) -> Answer:
     # A value taken from a model can leave its studies refused, and the change is written.
     given_rise = project.problems_since(stood, kind, name, path)
     payload["problems"] = [problem.summary() for problem in given_rise]
-    return Answer(payload, item=f"{kind}/{name}", before={path: before})
+    return Answer(payload, item=f"{kind}/{name}", before=before)
+
+
+def switched_off(
+    project: Project, study: str, stood: Canonicalisable
+) -> dict[str, Canonicalisable]:
+    """Return a study's continuation as it stood, where a change of its physics model set it."""
+    now = own_value(project, "study", study, CONTINUATION)
+    return {} if now == stood else {CONTINUATION: stood}
 
 
 ACTIONS: tuple[Action, ...] = (
@@ -432,7 +445,9 @@ ACTIONS: tuple[Action, ...] = (
         "change",
         "Set one value of a study or a model, or take it away with reset. Give one of value, "
         "expression and reset. The edited file is checked first, and nothing is written where it "
-        "is refused. The answer lists each new problem that the change gives the project.",
+        "is refused. The answer lists each new problem that the change gives the project. A study "
+        "that sets no numerics.continuation and is given a physics model without a ladder is given "
+        "none there too, which stays when the model is changed again.",
         SetValue,
         (
             "Project.problems_since",

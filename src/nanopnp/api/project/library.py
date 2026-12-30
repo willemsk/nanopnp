@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterable, Mapping, Sequence
-from contextlib import suppress
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import AbstractContextManager, nullcontext, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -61,6 +61,9 @@ __all__ = ["LibraryModel", "ProjectLibrary", "Update"]
 
 ModelSource = Literal["project", LibrarySource]
 """Where a model is kept: the project, the user's own library, or the models nanopnp ships."""
+
+type Around = Callable[[], AbstractContextManager[object]]
+"""What a call enters about its change alone, with the project held and its inputs copied."""
 
 # What a refusal calls each library.
 _CALLED: Mapping[LibrarySource, str] = {"user": "Your library", "presets": "nanopnp's own library"}
@@ -160,7 +163,13 @@ class ProjectLibrary:
         return tuple(model for each in sources for model in self._listed(each))
 
     def take(
-        self, source: LibrarySource, kind: ModelKind, name: str, *, study: str | None = None
+        self,
+        source: LibrarySource,
+        kind: ModelKind,
+        name: str,
+        *,
+        study: str | None = None,
+        around: Around = nullcontext,
     ) -> str:
         """Copy a library's model into the project with its inputs; return the name it has there.
 
@@ -173,6 +182,8 @@ class ProjectLibrary:
         ----------
         study
             A study that names the copy from then on, in the same change.
+        around
+            Entered about the change, so that a caller reads what stands before and after it.
 
         Raises
         ------
@@ -192,6 +203,7 @@ class ProjectLibrary:
         with (
             staging(self._folder, model_files(found)) as copies,
             importing(self._folder, self._inputs, copies) as importer,
+            around(),
         ):
             taken = Path(importer.copy_model(found, origin=source)).stem
             if study is not None:
@@ -229,7 +241,13 @@ class ProjectLibrary:
         return tuple(row for row in rows if row[1] != row[2])
 
     def save(
-        self, kind: ModelKind, name: str, *, as_name: str | None = None, replace: bool = False
+        self,
+        kind: ModelKind,
+        name: str,
+        *,
+        as_name: str | None = None,
+        replace: bool = False,
+        around: Around = nullcontext,
     ) -> Path:
         """Save a model of the project to the user's library with its inputs; return its file.
 
@@ -243,6 +261,9 @@ class ProjectLibrary:
             The name in the library; the model's own when None.
         replace
             Whether to replace a model of that name in the library.
+        around
+            Entered about the change of the library, which is held too. A library that this save
+            makes stands by then, with its project file alone.
 
         Raises
         ------
@@ -271,7 +292,9 @@ class ProjectLibrary:
                 made = True
             # Copied before the project and the library are held.
             with staging(library, named_files(found.body, location.parent)) as copies:
-                return self._save(library, copies, kind, name, wanted, replace=replace)
+                return self._save(
+                    library, copies, kind, name, wanted, replace=replace, around=around
+                )
         except BaseException:
             # Another program may have saved to the library since it was made here: it then stays.
             if made and discard_folder(root) and not existed:
@@ -289,6 +312,7 @@ class ProjectLibrary:
         wanted: str,
         *,
         replace: bool,
+        around: Around,
     ) -> Path:
         self._models._held(kind, name)
         location = self._folder.path(kind, name)
@@ -306,7 +330,11 @@ class ProjectLibrary:
         try:
             # The library is held from the look at the name, so that no other save takes it, until
             # the project's model names the saved one.
-            with importing(library, ProjectInputs(library), copies) as importer:
+            with (
+                library.locked(),
+                around(),
+                importing(library, ProjectInputs(library), copies) as importer,
+            ):
                 # A fork put there by hand is checked against the saved values as the others are.
                 library.index()
                 version = 1
@@ -389,12 +417,24 @@ class ProjectLibrary:
                 refused[source] = str(error)
         return tuple(model for model in self._listed("project", refused) if model.newer), refused
 
-    def take_update(self, kind: ModelKind, name: str, paths: Iterable[str] | None = None) -> None:
+    def take_update(
+        self,
+        kind: ModelKind,
+        name: str,
+        paths: Iterable[str] | None = None,
+        *,
+        around: Around = nullcontext,
+    ) -> None:
         """Write what :meth:`update` lists into the project's model: every row, or those named.
 
         Every other value stays as it is, one edited in the project among them. A row that
         names another input file brings that file into the project. The model then records the
         written values as taken, and the source's version once no row is left.
+
+        Parameters
+        ----------
+        around
+            Entered about the change, and not where the update lists nothing to write.
 
         Raises
         ------
@@ -415,6 +455,7 @@ class ProjectLibrary:
         with (
             staging(self._folder, sources) as copies,
             importing(self._folder, self._inputs, copies) as importer,
+            around(),
         ):
             self._write_update(importer, kind, name, named)
 

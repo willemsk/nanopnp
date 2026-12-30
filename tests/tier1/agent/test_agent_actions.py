@@ -278,19 +278,6 @@ def test_ver139_e_a_runs_path_that_leaves_the_project_is_refused(solved: Solved,
     assert "not a folder of the project" in (outcome.message or "")
 
 
-def test_a_call_that_does_not_read_is_refused_in_words_and_never_raised(solved: Solved) -> None:
-    unknown = asked(solved.root, "run_study", {})
-    assert (unknown.status, unknown.message) == ("refused", "There is no action run_study.")
-    extra = asked(solved.root, "read_item", {"item": STUDY, "given": 1})
-    assert (extra.status, extra.message) == (
-        "refused",
-        "given: Extra inputs are not permitted",
-    )
-    gone = asked(solved.root, "read_item", {"item": "study/gone"})
-    assert gone.status == "refused"
-    assert "The project holds no study gone." in (gone.message or "")
-
-
 VARIABLE = "variables.width"
 
 

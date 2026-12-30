@@ -33,6 +33,7 @@ from nanopnp.api.session import Session
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import MODEL_KINDS, LibrarySource, ModelKind, owner_of
 from nanopnp.io.project import (
+    PROJECT_FILENAME,
     ItemKind,
     Layer,
     ProjectFile,
@@ -50,6 +51,7 @@ from nanopnp.io.variables import Variable
 __all__ = [
     "BUILD_UPTO",
     "MODEL_KINDS",
+    "PROJECT_FILENAME",
     "Change",
     "Column",
     "ErrorColumn",

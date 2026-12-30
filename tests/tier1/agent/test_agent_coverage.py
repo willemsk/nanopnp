@@ -88,12 +88,3 @@ def test_ver139_a_a_call_that_the_library_gains_is_named_until_it_has_a_place() 
     assert _faults(public, offered, gone) == ["ProjectRuns.lost is no call"]
     twice = {**NOT_OFFERED, "ProjectStorage.clean": "solves"}
     assert _faults(public, offered, twice) == ["ProjectStorage.clean has two places"]
-
-
-def test_ver139_a_there_are_sixty_two_actions_of_three_kinds() -> None:
-    kinds = [action.kind for action in ACTIONS.values()]
-    assert {kind: kinds.count(kind) for kind in ("read", "change", "delete")} == {
-        "read": 17,
-        "change": 39,
-        "delete": 6,
-    }

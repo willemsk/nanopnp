@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import multiprocessing
 import os
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -154,10 +155,33 @@ def test_ver140_a_an_action_whose_line_is_not_written_says_that_it_was_done(
     assert _ask(root, "read_window")["outcome"] == "done"
 
 
-def test_ver140_a_a_project_that_is_gone_is_refused_and_not_made(tmp_path: Path) -> None:
-    outcome = perform(tmp_path / "none", "read_window", actor=ACTOR)
+def test_ver140_a_a_folder_that_is_no_project_is_refused_and_gains_no_file(tmp_path: Path) -> None:
+    (tmp_path / "empty").mkdir()
+    for folder in ("none", "empty"):
+        outcome = perform(tmp_path / folder, "read_window", actor=ACTOR)
+        assert outcome.status == "refused"
+        assert "is no project" in (outcome.message or "")
+    assert [path.name for path in tmp_path.rglob("*")] == ["empty"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
+@pytest.mark.parametrize("folder", [False, True], ids=["the-file", "its-folder"])
+def test_ver140_a_a_record_behind_a_link_writes_to_no_file_of_the_users(
+    root: Path, tmp_path: Path, folder: bool
+) -> None:
+    kept = tmp_path / "kept" / "actions.jsonl"
+    kept.parent.mkdir()
+    kept.write_text("the user's own\n", encoding="utf-8")
+    record = root / RECORD
+    if folder:
+        record.parent.symlink_to(kept.parent, target_is_directory=True)
+    else:
+        record.parent.mkdir()
+        record.symlink_to(kept)
+    outcome = perform(root, "new_model", {"kind": "physics", "name": "fresh"}, actor=ACTOR)
     assert outcome.status == "refused"
-    assert not (tmp_path / "none").exists()
+    assert kept.read_text("utf-8") == "the user's own\n"
+    assert Project.open(root).items("physics") == ()
 
 
 def test_ver140_a_what_json_has_no_form_for_is_still_recorded(root: Path) -> None:
@@ -287,6 +311,35 @@ def test_ver140_b_a_run_folder_that_stayed_is_not_among_those_removed(
     assert not any((root / run).exists() for run in others)
 
 
+def test_ver140_b_a_deletion_that_breaks_off_names_what_it_had_removed(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _started(base, tmp_path, monkeypatch, _deleted) / "project"
+    runs = [run.relative_to(root).as_posix() for run in Project.open(root).runs.removable()]
+    assert runs
+
+    def full(*_: object) -> None:
+        raise OSError("no space is left")
+
+    monkeypatch.setattr("nanopnp.io.store.Store.evict_only", full)
+    line = _ask(root, "clear_deleted")
+    assert line["outcome"] == "failed"
+    assert not any((root / run).exists() for run in runs)
+    assert line["removed"]["runs"] == runs
+    assert line["removed"]["sweeps"]
+
+
+def test_ver140_b_an_export_that_breaks_off_names_the_file_that_it_had_written(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _started(base, tmp_path, monkeypatch, None, "solved") / "project"
+    # A folder stands where the second file is to be written.
+    (tmp_path / "map.json").mkdir()
+    line = _ask(root, "export_data", {"group": "map", "path": str(tmp_path / "map.vtu")})
+    assert line["outcome"] == "failed"
+    assert line["outside"] == [{"path": str((tmp_path / "map.vtu").resolve()), "did": "written"}]
+
+
 def _append_many(root: str, actor: str) -> None:
     for number in range(LINES):
         line = {"actor": actor, "number": number, "long": "x" * 2000}
@@ -321,6 +374,16 @@ def test_ver140_c_a_line_that_does_not_read_hides_no_other(
     perform(root, "read_inputs", actor=ACTOR)
     assert [line["action"] for line in read(root)] == ["read_window", "read_inputs"]
     assert [each.args[0] for each in caplog.records if "does not read" in each.message] == [2, 3]
+
+
+def test_ver140_c_a_line_after_one_that_was_cut_short_stands_alone(root: Path) -> None:
+    _ask(root, "read_window")
+    whole = (root / RECORD).read_bytes()
+    # The first leaves the line whole without its end, and the second a part of a line.
+    for left in (whole.removesuffix(b"\n"), whole + b'{"action": "del'):
+        (root / RECORD).write_bytes(left)
+        perform(root, "read_inputs", actor=ACTOR)
+        assert [line["action"] for line in read(root)] == ["read_window", "read_inputs"]
 
 
 def test_ver140_d_a_line_moves_nothing_that_the_workbench_follows_or_undoes(

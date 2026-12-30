@@ -21,6 +21,7 @@ from nanopnp.agent.actions.base import (
     Arguments,
     Outcome,
     Status,
+    done_by,
     held_folder,
     outside_entries,
     own_value,
@@ -28,7 +29,7 @@ from nanopnp.agent.actions.base import (
     within,
 )
 from nanopnp.agent.record import ACTIONS_SCHEMA, append, open_record
-from nanopnp.api.project import Project
+from nanopnp.api.project import PROJECT_FILENAME, Project
 from nanopnp.core.errors import NanopnpError
 
 __all__ = [
@@ -76,6 +77,7 @@ def perform(
     refused in the refusal's own words, and any other error is a failure, which is logged. The
     record is opened first, so a call that cannot be recorded does nothing and is refused. Where
     the line of an action that is done cannot be written, the outcome is a failure that says so.
+    A folder that holds no project is refused with no record, so that nothing is written into it.
 
     Parameters
     ----------
@@ -88,6 +90,12 @@ def perform(
         return _performed(root, name, arguments)[0]
     folder = Path(root).expanduser()
     try:
+        if not (folder / PROJECT_FILENAME).is_file():
+            return Outcome(
+                "refused",
+                message=f"{folder} is no project, because it holds no {PROJECT_FILENAME}. "
+                "Nothing was done.",
+            )
         descriptor = open_record(folder)
     except OSError as error:
         logger.warning("The record of actions of %s cannot be opened: %s", folder, error)
@@ -95,9 +103,13 @@ def perform(
             "refused",
             message=f"The record of actions cannot be written ({error}). Nothing was done.",
         )
-    outcome, answer = Outcome("failed", message="The call was broken off."), None
+    outcome = Outcome("failed", message="The call was broken off.")
+    answer: Answer | None = None
     try:
         outcome, answer = _performed(folder, name, arguments)
+    except BaseException as error:
+        answer = done_by(error)
+        raise
     finally:
         # Also for a call that the program's end breaks off.
         unwritten = _recorded(
@@ -131,12 +143,12 @@ def _performed(
         answer = action.run(project, given)
         return Outcome("done", answer.payload), answer
     except NanopnpError as error:
-        return Outcome("refused", message=str(error)), None
+        return Outcome("refused", message=str(error)), done_by(error)
     except ValidationError as error:
         return Outcome("refused", message=_problems(error)), None
     except Exception as error:
         logger.exception("The action %s failed.", name)
-        return Outcome("failed", message=f"The action {name} failed: {error}"), None
+        return Outcome("failed", message=f"The action {name} failed: {error}"), done_by(error)
 
 
 def _line(
@@ -164,6 +176,8 @@ def _line(
         line |= {key: held for key, held in named.items() if held is not None}
         if answer.outside:
             line["outside"] = answer.outside
+        if answer.also:
+            line["also"] = answer.also
     return line
 
 

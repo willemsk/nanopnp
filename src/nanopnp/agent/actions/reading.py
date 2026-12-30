@@ -128,13 +128,21 @@ class ReadModelUse(Arguments):
 def _read_model_use(project: Project, given: ReadModelUse) -> Answer:
     models, kind, name = project.models, given.kind, given.name
     layers = models.layers(name) if kind == "molecular" else []
+    used_by = models.used_by(kind, name).summary()
+    impact, refused = None, None
+    try:
+        impact = models.impact(kind, name).summary()
+    except NanopnpError as error:
+        # One run whose record does not read hides no user of the model.
+        refused = str(error)
     return Answer(
         {
             "model": f"{kind}/{name}",
-            "used_by": models.used_by(kind, name).summary(),
+            "used_by": used_by,
             "built_on": models.built_on(kind, name).summary(),
             "studies": list(models.studies_of(kind, name)),
-            "impact": models.impact(kind, name).summary(),
+            "impact": impact,
+            "impact_refused": refused,
             "molecular": models.molecular_for(name) if kind == "continuum" else None,
             "layers": [layer.model_dump(mode="json") for layer in layers],
         }
@@ -178,11 +186,17 @@ class ReadLibraryDifferences(Arguments):
 def _read_library_differences(project: Project, given: ReadLibraryDifferences) -> Answer:
     kind, name = given.kind, given.name
     rows = project.library.differences(kind, name, given.other, source=given.source)
-    update = project.library.update(kind, name)
+    update, refused = None, None
+    try:
+        update = project.library.update(kind, name)
+    except NanopnpError as error:
+        # A source that does not read hides no difference from the other model.
+        refused = str(error)
     return Answer(
         {
             "differences": [{"path": path, "here": a, "there": b} for path, a, b in rows],
             "update": None if update is None else update.summary(),
+            "update_refused": refused,
         }
     )
 

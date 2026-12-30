@@ -400,8 +400,9 @@ path says, outside the project folder too, and a relative path is taken from the
 changes are outside the workbench's undo history (ADR-004), so a deletion is final; the record of actions names what
 was changed or deleted, and each path outside the project. The record is `agent/actions.jsonl` in the project folder,
 one line for each action, and an exported copy of the project carries it (RUL-15.02-2). A call whose line cannot be
-written does not act. The skill ships in the wheel: `nanopnp agent skill` copies it to the folder that the user names, and the
-server offers it to a program that takes a skill from a server (RUL-15.02-3).
+written does not act, and neither does one whose record is a link, since a project from someone else could then have
+each call write to any file of the user's. The skill ships in the wheel: `nanopnp agent skill` copies it to the folder
+that the user names, and the server offers it to a program that takes a skill from a server (RUL-15.02-3).
 
 NOTE (FR-57, what leaves the computer, and the key; RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11): the user enables the
 assistant for each project apart. Before that, nothing is sent. The setting shows the address that will be reached, and
