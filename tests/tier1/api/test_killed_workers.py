@@ -1,11 +1,13 @@
-"""A sweep's worker killed by the operating system: its points run again, and the sweep goes on."""
+"""A sweep's worker processes: one pool serves its waves, and a killed worker's points run again."""
 
 from __future__ import annotations
 
 import multiprocessing
 import os
 import signal
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -19,7 +21,7 @@ from nanopnp.io.store import Store
 from nanopnp.sweep.collect import read_members
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.plan import SweepPlan, build_plan, read_plan, write_plan
-from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
+from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult, pin_threads
 from nanopnp.validation.charged_tube import write_charged_tube
 
 _SWEEP = """
@@ -73,6 +75,34 @@ def _planned(tmp_path: Path, *, once: str = "", always: str = "") -> tuple[Sweep
     (directory / "once").write_text(once, encoding="utf-8")
     (directory / "always").write_text(always, encoding="utf-8")
     return plan, directory
+
+
+def test_qr06_one_pool_of_spawned_pinned_workers_serves_every_wave(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A pool made for each wave imports the package again in each worker, about a second apiece.
+    made: list[dict[str, Any]] = []
+
+    class Recorded(ProcessPoolExecutor):
+        def __init__(self, *args: Any, **given: Any) -> None:  # noqa: ANN401
+            made.append(given)
+            super().__init__(*args, **given)
+
+    monkeypatch.setattr(api_sweep, "ProcessPoolExecutor", Recorded)
+    monkeypatch.setattr(api_sweep, "_worker", _solved)
+    plan, directory = _planned(tmp_path)
+    assert len({point.wave for point in plan.points}) > 2
+
+    members = run_plan(plan, directory, session=Session(Store(tmp_path / "store")), workers=2)
+    assert [member.status for member in members] == ["ok"] * len(plan.points)
+    (pool,) = made
+    # A forked worker holds a NumPy already imported, on which the pinned thread counts do nothing.
+    assert pool["mp_context"].get_start_method() == "spawn"
+    assert pool["initializer"] is pin_threads
+    processes = {
+        (directory / f"attempts-{point.index}").read_text(encoding="utf-8") for point in plan.points
+    }
+    assert len(processes) <= 2
 
 
 def test_fr24_a_killed_workers_points_run_again_alone_and_the_sweep_goes_on(

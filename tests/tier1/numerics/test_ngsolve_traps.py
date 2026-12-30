@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import gc
-import inspect
 import math
 import os
 import platform
@@ -17,7 +16,6 @@ import pytest
 from netgen.geom2d import unit_square
 from ngsolve.meshes import MakeStructured2DMesh
 
-from nanopnp.api import sweep as sweep_run
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.adapter import MeshData
@@ -405,9 +403,3 @@ def test_ngsolve_trap_structured_mesh_cpu_features_sampler_and_gate_constants() 
     assert round(clamped - unclamped, 4) == 0.0058
     lam_3m = debye_length_nm(3.0)
     assert (2.0 / lam_3m) ** 2 == pytest.approx(130.0, rel=0.02)
-
-    src_run = inspect.getsource(sweep_run.run_plan)
-    src_pool = inspect.getsource(sweep_run._Workers)
-    assert "with _pool(plan, directory, workers=workers) as run_wave:" in src_run
-    assert 'multiprocessing.get_context("spawn")' in src_pool
-    assert "mp_context=context, initializer=pin_threads)" in src_pool

@@ -34,6 +34,8 @@ verified:
   at: '2026-10-14T00:00:00Z'
 - by: process:tests/tier1/validation/test_attribution.py::test_val01_ladder_rungs_are_separate_warm_start_components
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/api/test_killed_workers.py::test_qr06_one_pool_of_spawned_pinned_workers_serves_every_wave
+  at: '2026-12-30T00:00:00Z'
 - by: process:tests/tier1/charge/test_charge_deposit.py::test_ver01_ver02_correct_deposit_passes_every_gate
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/charge/test_charge_fields.py::test_ver29_the_interpolant_is_zero_outside_the_grid_box
@@ -709,7 +711,7 @@ Measured under WP11 on the toy pore (`a` = 2 nm, `L` = 6 nm, reservoir 10 nm) at
   2 686 → 2 034 → 1 337 points per worker-hour.
   These are the historical WP11 timings, not asserted performance bounds. The current benchmark
   checks completion and records a new curve. **[tested: tests/tier2/sweep/test_sweep_throughput.py::test_ver39_the_scaling_curve_is_measured_and_recorded]**
-- **One pool per plan, not one per wave, and it is worth a factor of the same size.** **[tested: tests/tier1/numerics/test_ngsolve_traps.py::test_ngsolve_trap_structured_mesh_cpu_features_sampler_and_gate_constants]** **[tested: tests/tier2/sweep/test_sweep_throughput.py::test_ver39_the_scaling_curve_is_measured_and_recorded]**
+- **One pool per plan, not one per wave, and it is worth a factor of the same size.** **[tested: tests/tier1/api/test_killed_workers.py::test_qr06_one_pool_of_spawned_pinned_workers_serves_every_wave]** **[tested: tests/tier2/sweep/test_sweep_throughput.py::test_ver39_the_scaling_curve_is_measured_and_recorded]**
   `spawn` re-imports the package in each worker at about a second apiece. Creating the pool per
   wave put that cost into the measurement: on a nine-point grid in five waves it took
   `efficiency(4)` from 0.75 to **0.29**. **[verified][^wp11-sweep-timings]**
