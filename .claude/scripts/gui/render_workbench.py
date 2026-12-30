@@ -45,19 +45,19 @@ for starts, the states file is written to ``<out>/states.json`` with each state'
 ``kit.cjs --phase frame`` measures K1, K2, cut, words, K3 and K11 over it, given the options after
 (``--json``, ``--only``, ``--state-ids``, ``--shots``). ``--states <file>`` after ``<out>`` names
 another states file, as the shared views' ``gallery/views.states.json``, whose ``measures`` add C3,
-P1 and P3 to kit.cjs's marks. A state's ``query`` sets parameters of its page's address, its
-``layout`` among them, as Analysis's ``analysis.states.json`` picks the design round's layouts and
-groupings by them; a states file with ``"boards": false`` leaves out the boards' stand-in tools,
-which a suite's own tools would meet. A server marked ``fixture`` has the gallery read the trial's
-fixture run (``fixture.sh``); one marked ``terms`` has a package's two single terms installed
-(``composer_terms.py``), which the composer's states add to a model; one that names ``{"project":
-"pore"}`` in place of a state opens a
-fresh copy of its own of the pore's whole project (``pore.py``), built once into ``<git
-dir>/wp8.08/pore-<digest>``, the digest of its script, so that a changed script builds afresh;
-``{"project": "empty"}`` a new project with no item (``empty.py``); ``{"project": "fine"}`` a copy
-of the finely meshed tube (``fine.py``); ``{"project": "big"}`` the one build of the big project
-(``big.py``), served where it lies, about 17 minutes to build; ``{"project": "solved"}`` a project
-of its own solved as the state ``solved`` is (``solved.py``), which outlives the server under
+P1 and P3 to kit.cjs's marks, and K6 where its ``open`` names a cut. A state's ``query`` sets
+parameters of its page's address, its ``layout`` among them, as Analysis's ``analysis.states.json``
+picks the design round's layouts and groupings by them; a states file with ``"boards": false``
+leaves out the boards' stand-in tools, which a suite's own tools would meet. A server marked
+``fixture`` has the gallery read the trial's fixture run (``fixture.sh``); one marked ``terms`` has
+a package's two single terms installed (``composer_terms.py``), which the composer's states add to
+a model; one that names ``{"project": "pore"}`` in place of a state opens a fresh copy of its own
+of the pore's whole project (``pore.py``), built once into ``<git dir>/wp8.08/pore-<digest>``, the
+digest of its script, so that a changed script builds afresh; ``{"project": "empty"}`` a new
+project with no item (``empty.py``); ``{"project": "fine"}`` a copy of the finely meshed tube
+(``fine.py``); ``{"project": "big"}`` the one build of the big project (``big.py``), served where
+it lies, about 17 minutes to build; ``{"project": "solved"}`` a project of its own solved as the
+state ``solved`` is (``solved.py``), which outlives the server under
 ``<out>/projects/<server>/solved`` for ``exact.py analysis``. With ``--frames <out>`` in place of
 ``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states file's ``measures``,
 or, with ``--measures <name>`` after the states file, over the entry of that name in its
@@ -727,7 +727,7 @@ def _asked(spec: dict[str, Any], script_args: list[str]) -> dict[str, Any]:
     states, marks = listed("--state-ids"), listed("--only")
     if states:
         spec = {**spec, "states": [state for state in spec["states"] if state["id"] in states]}
-    if marks and not marks & {"c3", "p1", "p3"}:
+    if marks and not marks & {"c3", "k6", "p1", "p3"}:
         spec = {key: part for key, part in spec.items() if key != "measures"}
     return spec
 

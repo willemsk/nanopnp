@@ -1,9 +1,10 @@
 # WP0.1202 — The trial of Dockview in Lumino's place
 
-**Status: planned, not started, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, the author's choice in the
+**Status: being built, since 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, the author's choice in the
 request, by one helper of `/np-carry` resumed with the author's answers. A fresh helper, on the same model and effort by the
 author's choice, applied the findings of [its review](../../code_reviews/wp0.1202.md). It inherits RUL-p1150-22, RSK-20 and
-Phase 8's [marks](../../design/trial/marks.md). Next: `/np-implement wp 0.1202`, once the plan's pull request merges.
+Phase 8's [marks](../../design/trial/marks.md). Next: the first unticked item
+of *Work items*, by `/np-implement wp 0.1202`.
 
 The author's request to the planning command, on 30 December 2026: "the trial of Dockview in Lumino's place". The session
 that carries it was created from the author's session `session_01DnBK7bpqpiiJxY44jtcimk`, which quotes the author's words:
@@ -234,8 +235,9 @@ width changed by at least 60 px, and every box within 2 px after the reload, the
 `measures` for `k6` too.
 
 **The saved form**, which `viewsK6` then checks and reports as `form`, beside K6 and no part of its `met`. It writes each tree
-below into the project, with `written(p, "frame/workspace", { workspace })` and `workspace` as `state().workspace` with the
-shown suite's entry of `dock` replaced, reloads, and reads `state().shownDock`. `form` is met where each comes back as listed,
+below into the project, with `written(p, "frame/workspace", { root, workspace })`, `root` the project's folder from
+`state().laidOut`, without which the server refuses the write, and `workspace` as `state().workspace` with the shown suite's
+entry of `dock` replaced, reloads, and reads `state().shownDock`. `form` is met where each comes back as listed,
 with the same splits, tabs and `current`, and each share within 0.01, which is 8 px of an 800 px host and covers a separator's
 width and the rounding to pixels.
 
@@ -301,7 +303,7 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
 
 ### Work items
 
-- [ ] 1. `.claude/scripts/gui/kit.cjs`: K6 and the saved form as *Implementation details* says, with its header and usage line;
+- [x] 1. `.claude/scripts/gui/kit.cjs`: K6 and the saved form as *Implementation details* says, with its header and usage line;
   `.claude/scripts/gui/render_workbench.py`: `_asked`, and the docstring's list of marks (D4, D7); done when the code and review
   say so, and item 3 measures both. **Executor:** main
 - [ ] 2. `spikes/wp0.1202/trial.sh` (D5); done when `make`, run twice, leaves two worktrees that build and `count` prints the

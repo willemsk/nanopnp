@@ -1,9 +1,9 @@
-// Measure the workbench's marks that are not frame times: K1, K2, K3, K11, C3, P1 and P3 of WP8.01's
+// Measure the workbench's marks that are not frame times: K1, K2, K3, K6, K11, C3, P1 and P3 of WP8.01's
 // protocols table (D6), and `cut` and `words`. render_workbench.py --kit runs it, its servers started, over
 // the states file that it resolves from frame.states.json or from the file that --states names.
 //
 //   node .claude/scripts/gui/kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b]
-//        [--only k1,k2,cut,words,k3,k11,c3,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]
+//        [--only k1,k2,cut,words,k3,k11,c3,k6,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]
 //
 // frame: the rebuilt workbench's frame (WP8.04's D10), over the states file render_workbench.py
 // --kit resolves from frame.states.json. K1 runs axe-core (its five WCAG 2.0 to 2.2 A and AA tags)
@@ -36,7 +36,11 @@
 // molecule moved, hidden and shown; and P3, the map so, both built once and keeping their canvas, the
 // page's WebGL contexts counted. Analysis's file (WP8.12) names `measures.analysis`, whose C3 is its
 // map's probes, its line and its three bottom tables, for exact.py analysis, and `measures.revolved`,
-// whose P3 is the revolution so.
+// whose P3 is the revolution so. K6, where `measures.open` names a cut, is the arrangement kept over a
+// reload: three areas, a view moved to another, a separator dragged 64 px, and each area's box within
+// 2 px of its place once the page is loaded again. Beside it, and no part of its `met`, `form` is the
+// saved arrangement's: two trees written into the project's file, each read back once the page is
+// loaded again, its shares within 0.01, a split inside one of its own direction merged into it.
 // Every request's origin is kept (K9). Prints one JSON object with --json; exits 0 once measured,
 // whether or not a mark passes, and 1 if a page never readies.
 //
@@ -60,7 +64,7 @@ const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : nul
 const phase = flag("--phase");
 const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
 if (phase !== "frame" || !flag("--states")) {
-  console.error("usage: kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,cut,words,k3,k11,c3,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]");
+  console.error("usage: kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,cut,words,k3,k11,c3,k6,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]");
   process.exit(64);
 }
 const shots = flag("--shots");
@@ -956,6 +960,110 @@ async function viewsP3(browser, spec) {
   return result;
 }
 
+// --- K6: the arrangement kept over a reload, and the saved form (WP0.1202) ---------------------------
+
+// The page's saves answered: none waits on its timer and no request is in flight.
+const settled = async (p) => {
+  await p.waitForTimeout(500);
+  const s = await until(p, (now) => now.pending === 0, DRAW_MS);
+  if (!s) throw new Error("the page's requests did not end");
+  return s;
+};
+
+async function reloaded(p) {
+  await p.reload();
+  await p.waitForFunction(() => window.__nanopnp && window.__nanopnp.ready === true, null, { timeout: 90000 });
+}
+
+const viewsOf = (area) => [...area.views].sort().join(" ");
+
+async function viewsK6(browser, spec) {
+  const V = spec.views, m = spec.measures;
+  const { ctx, page: p } = await measuresPage(browser, spec);
+  const opened = async (name) => {
+    await run(p, m.open[name]);
+    if (!(await until(p, (s) => s.activeView === V[name], DRAW_MS))) throw new Error(`the ${name} did not open`);
+  };
+  const areas = async (count) => {
+    if (!(await until(p, (s) => s.groups.length === count))) throw new Error(`the page did not come to ${count} areas`);
+  };
+  await opened("map");
+  await opened("cut");
+  await run(p, "workspace:split-right");
+  await areas(2);
+  await opened("outline");
+  await run(p, "workspace:split-down");
+  await areas(3);
+  await opened("molecule");
+  const beside = viewsOf((await state(p)).groups.find((g) => g.views.includes(V.molecule))).replace(V.molecule, "").trim();
+  await run(p, "workspace:move-to-next");
+  const moved = await until(p, (s) => !viewsOf(s.groups.find((g) => g.views.includes(V.molecule))).includes(beside));
+  const before = await settled(p);
+  // The dock's own separator: a toolbar's is a static rule, and a table's is the edge of a column.
+  const handle = await p.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-region="views"] [role="separator"][aria-orientation="vertical"]')].find((s) => s.offsetParent !== null && !s.closest('[role="toolbar"], table'));
+    if (!el) return null;
+    const box = el.getBoundingClientRect();
+    return [box.left + box.width / 2, box.top + box.height / 2];
+  });
+  if (handle) {
+    await p.mouse.move(handle[0], handle[1]);
+    await p.mouse.down();
+    for (let i = 1; i <= 8; i++) await p.mouse.move(handle[0] + 8 * i, handle[1]);
+    await p.mouse.up();
+  }
+  const dragged = await settled(p);
+  await reloaded(p);
+  const back = await until(p, (s) => s.boxes.length === 3, DRAW_MS);
+  const restored = await settled(p);
+  const same = (boxes, box) => boxes.find((other) => viewsOf(other) === viewsOf(box));
+  const off = (a, b) => (b ? Math.max(...["left", "top", "width", "height"].map((side) => Math.abs(a[side] - b[side]))) : null);
+  const errorsPx = dragged.boxes.map((box) => off(box, same(restored.boxes, box)));
+  const worst = errorsPx.includes(null) ? null : Math.max(...errorsPx);
+  const widened = Math.max(...dragged.boxes.map((box) => Math.abs(box.width - (same(before.boxes, box)?.width ?? box.width))));
+  const result = { areas: dragged.boxes.length, tabMoved: Boolean(moved), separatorFound: Boolean(handle), widthChangedPx: widened, restored: Boolean(back), worstPx: worst, before: before.boxes, dragged: dragged.boxes, after: restored.boxes };
+  result.met = result.areas === 3 && result.tabMoved && widened >= 60 && result.restored && worst !== null && worst <= 2;
+  result.form = await attempt(() => savedForm(p, V));
+  await ctx.close();
+  return result;
+}
+
+// Two trees written into the project's file in the form the page saves, each read back once it is laid out.
+async function savedForm(p, V) {
+  const tabs = (...names) => ({ tabs: names.map((name) => V[name]), current: names.length - 1 });
+  const split = (direction, sizes, ...children) => ({ split: direction, children, sizes });
+  const [pair, outline, molecule] = [tabs("map", "cut"), tabs("outline"), tabs("molecule")];
+  const nested = split("horizontal", [0.4, 0.6], pair, split("vertical", [0.4, 0.6], outline, molecule));
+  // The inner split's shares take the place of the one share that it had, and all are divided by their sum, 1.4.
+  const merged = split("horizontal", [0.4 / 1.4, 0.5 / 1.4, 0.5 / 1.4], pair, outline, molecule);
+  const trees = [
+    { name: "nested", tree: nested, expected: nested },
+    { name: "same direction", tree: split("horizontal", [0.4, 0.6], pair, split("horizontal", [0.5, 0.5], outline, molecule)), expected: merged },
+  ];
+  const read = [];
+  for (const { name, tree, expected } of trees) {
+    const now = await settled(p);
+    await written(p, "frame/workspace", { root: now.laidOut, workspace: { ...now.workspace, dock: { ...now.workspace.dock, [now.suite]: tree } } });
+    await reloaded(p);
+    const got = (await settled(p)).shownDock;
+    read.push({ name, got, met: sameTree(got, expected) });
+  }
+  return { trees: read, met: read.every((each) => each.met) };
+}
+
+// Whether two saved trees hold the same splits, tabs and shown tabs, and shares within 0.01 of each other.
+function sameTree(got, expected) {
+  if (!got) return false;
+  if (expected.tabs) return JSON.stringify(got.tabs) === JSON.stringify(expected.tabs) && got.current === expected.current;
+  return (
+    got.split === expected.split &&
+    got.children.length === expected.children.length &&
+    got.sizes.length === expected.sizes.length &&
+    expected.sizes.every((share, i) => Math.abs(got.sizes[i] - share) <= 0.01) &&
+    expected.children.every((child, i) => sameTree(got.children[i], child))
+  );
+}
+
 // --- Analysis's C3 and P3 (WP8.12) -----------------------------------------------------------------
 // A suite's file whose `measures.analysis` names `{map, line, cuts, tabs}`: a probe written at each of exact.py's
 // points and each cut as the map's marks write them, then the map's probes as it shows them, the line's first curve
@@ -1090,6 +1198,7 @@ async function frameMain() {
         result.c3 = await attempt(() => measured(browser, spec, JSON.parse(fs.readFileSync(flag("--points"), "utf8"))));
         if (flag("--c3")) fs.writeFileSync(flag("--c3"), JSON.stringify(result.c3));
       }
+      if (wants("k6") && spec.measures.open?.cut) result.k6 = await attempt(() => viewsK6(browser, spec));
       if (wants("p1")) result.p1 = await attempt(() => viewsP1(browser, spec));
       if (wants("p3")) result.p3 = await attempt(() => (spec.measures.revolved ? revolvedP3(browser, spec) : viewsP3(browser, spec)));
     }
@@ -1121,7 +1230,8 @@ async function frameMain() {
   if (result.k11) say("K11", `${mark(result.k11.met)} ${JSON.stringify({ ...result.k11, met: undefined })}`);
   for (const w of result.view_area ?? []) if (w.viewport[0] !== VIEWPORT.width || w.viewport[1] !== VIEWPORT.height) say(`views ${w.state}`, `${w.width} px wide at ${w.viewport.join(" x ")}`);
   if (result.c3) say("C3 probes placed", `${result.c3.placed} of ${JSON.parse(fs.readFileSync(flag("--points"), "utf8")).length}; ${result.c3.cuts?.length ?? 0} cuts; ${result.c3.hovers?.filter((h) => h !== null).length ?? 0} values under the pointer`);
-  for (const m of ["p1", "p3"]) if (result[m]) say(m.toUpperCase(), `${mark(result[m].met)} ${JSON.stringify({ ...result[m], met: undefined })}`);
+  for (const m of ["k6", "p1", "p3"]) if (result[m]) say(m.toUpperCase(), `${mark(result[m].met)} ${JSON.stringify({ ...result[m], met: undefined, before: undefined, dragged: undefined, after: undefined, form: undefined })}`);
+  if (result.k6?.form) say("the saved form", `${mark(result.k6.form.met)} ${JSON.stringify(result.k6.form.trees ?? result.k6.form.failed)}`);
   say("origins", result.origins.join(", "));
   if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
 }
