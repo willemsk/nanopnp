@@ -26,6 +26,7 @@ from nanopnp.agent.server import INSTRUCTIONS, build
 from nanopnp.agent.skill import skill_folder
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_CANCELLED
+from tests.gui.gui_server import run_apart
 from tests.tier1.api.test_project_preflight import BIAS, TUBE, Tube, tube
 
 __all__ = ["tube"]
@@ -53,7 +54,7 @@ def _connected[T](
         ) as client:
             return await ask(client)
 
-    return anyio.run(talk)
+    return run_apart(talk)
 
 
 def _words(result: CallToolResult) -> str:
