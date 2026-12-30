@@ -683,6 +683,30 @@ test("test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_
   );
 });
 
+const tabMarks = (): HTMLElement[] => all("#workspace .lm-TabBar-tab .lm-TabBar-tabCloseIcon");
+
+test("test_ver102_q_the_tab_in_front_draws_a_close_mark_that_no_reader_is_told_and_a_press_on_it_closes_its_view", async () => {
+  await opened("1", "2", "3");
+  const shown = (): HTMLElement[] => tabMarks().filter((mark) => mark.getBoundingClientRect().width > 0);
+  await eventually(() => shown().map((mark) => mark.parentElement?.title)).toEqual(["Pane 3"]);
+  expect(tabMarks().filter((mark) => mark.getAttribute("aria-hidden") !== "true")).toEqual([]);
+  expect(getComputedStyle(shown()[0], "::before").content).toContain("\u00d7");
+  await pressed(".lm-TabBar-tab[title='Pane 3'] .lm-TabBar-tabCloseIcon");
+  await eventually(() => groups().flatMap((each) => each.views)).not.toContain(pane("3"));
+});
+
+test("test_ver102_q_at_320_px_a_press_in_the_middle_of_a_shrunk_tab_closes_no_view", async () => {
+  await window_.viewport(320, 800);
+  await opened("1", "2", "3", "4", "5", "6");
+  const open = groups().flatMap((each) => each.views).length;
+  for (const title of ["Pane 6", "Pane 4"]) {
+    await pressed(`.lm-TabBar-tab[title='${title}']`);
+    await eventually(active).toBe(pane(title.slice(-1)));
+    await settled(page);
+    expect(groups().flatMap((each) => each.views)).toHaveLength(open);
+  }
+});
+
 test.each([
   ["as_tabs_of_one_area", 600],
   ["beside_one_another", 1280],
