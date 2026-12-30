@@ -137,9 +137,21 @@ The same three states of the frame in light, Lumino first. Dockview's tabs show 
 | Dockview | `dockview-core` and `dockview` 8.11.1, no changed file and no `dockview-enterprise` |
 | Machine | The sessions' container, Chromium 159.0.8154.112 on SwiftShader, 1440 × 900 unless a state names its own size |
 
-While `spikes/wp0.1202/` is in the tree, `spikes/wp0.1202/trial.sh make` builds both copies beside the main checkout, and
-`spikes/wp0.1202/trial.sh serve dockview`, or `lumino`, starts one to try. The package's close removes that folder and names here
-the last commit that holds it.
+The package's close removed `spikes/wp0.1202/`, which held Dockview's change and the script that builds both copies. The last
+commit that holds it is `3f5481aecfb577244bbd1e4005f2e9ad85cae9e5`, of the build's branch as it was pushed. To run either copy:
+
+```bash
+git fetch origin 3f5481aecfb577244bbd1e4005f2e9ad85cae9e5
+git worktree add --detach <a new folder> 3f5481aecfb577244bbd1e4005f2e9ad85cae9e5
+cd <that folder>
+spikes/wp0.1202/trial.sh make             # builds both copies in nanopnp-dock-trial/, beside the main checkout
+spikes/wp0.1202/trial.sh serve dockview   # or lumino: starts one to try
+spikes/wp0.1202/trial.sh clean            # removes both
+```
+
+That commit is not on `main`, where the branch's commits have other names. Should GitHub no longer serve it, take the parent of the
+commit that `git log -1 --format=%H main -- spikes/wp0.1202` names, and set `BASE` in the script to the commit on `main` titled
+*fix: Physics' key walk takes Advection out again*.
 
 ## What the trial does not show
 
