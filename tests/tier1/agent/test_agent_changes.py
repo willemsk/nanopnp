@@ -1,4 +1,4 @@
-"""The changing actions of the agent, each against the library's calls on a copy (VER-139)."""
+"""The agent's changes and deletions, each against the library's calls on a copy (VER-139)."""
 
 from __future__ import annotations
 
@@ -28,9 +28,11 @@ from nanopnp.io.results import (
     Probe,
     RunNode,
 )
+from nanopnp.io.store import ARTEFACTS, CLEANED, META
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests.gui import gui_server
 from tests.tier1.agent.test_agent_actions import tree
+from tests.tier1.api.test_api_study_run import _swept
 from tests.tier1.api.test_project_preflight import BIAS, TUBE, charged
 from tests.tier1.gui.test_plugin_items import KIND, PLUGIN
 
@@ -49,7 +51,7 @@ Y = {"column": "I", "key": "current_A", "unit": "pA"}
 
 @dataclass(frozen=True)
 class Row:
-    """One changing action beside the library's calls that make the same change.
+    """One changing or deleting action beside the library's calls that make the same change.
 
     Each side of a row is a folder that holds the project in ``project/`` and the user's library
     in ``shelf/``. The files outside both lie in ``../outside``, so that a path from either
@@ -217,6 +219,68 @@ def _opened(project: Project, _: Path) -> None:
 def _noted(project: Project, _: Path) -> None:
     project.plugin_items.new(KIND, "first")
     project.window.open_item(NOTE)
+
+
+def _with_a_sweep(project: Project, _: Path) -> None:
+    _swept(project)
+
+
+def _copied_twice(project: Project, _: Path) -> None:
+    # A model that nothing uses and a fork of it, which alone would keep the other.
+    project.models.derive("physics", TUBE, "spare", {SALT: 0.5})
+    project.models.fork("physics", "spare", "leaf", {WARM: 310.0})
+
+
+def _unnamed(project: Project, _: Path) -> None:
+    # No run is left to name the solution, whose stages the models' builds do not reach.
+    shutil.rmtree(project.root / "runs")
+
+
+def _deleted(project: Project, _: Path) -> None:
+    # Two deleted studies: one whose run is kept, and one with a run and a planned sweep.
+    project.studies.clone(TUBE, "away")
+    setup = project.root / "sweeps" / "away.sweep.yaml"
+    _swept(project)
+    (project.root / "sweeps" / f"{TUBE}.sweep.yaml").rename(setup)
+    setup.write_text(setup.read_text("utf-8").replace(TUBE, "away"), encoding="utf-8")
+    project.studies.plan_sweep("away").write()
+    project.session().run(project.studies.case("away"))
+    project.studies.delete("away")
+    project.studies.relist(["gone"])
+
+
+def _one_byte_less(side: Path) -> Mapping[str, Any]:
+    store = side / "project" / STORE_FOLDER / ARTEFACTS
+    held = sum(path.stat().st_size for path in store.rglob("*") if path.is_file())
+    return {"cap_bytes": held - 1}
+
+
+def _gone(
+    change: Callable[[Project], object], *folders: str
+) -> Callable[[Path], Mapping[str, object]]:
+    # What the library's call takes from the disk of a copy, read from its files alone.
+    def removed(side: Path) -> Mapping[str, object]:
+        copy = shutil.copytree(side / "project", side.parent / "scratch" / "project")
+        store = copy / STORE_FOLDER / ARTEFACTS
+        entries = {
+            meta.parent: sum(file.stat().st_size for file in meta.parent.rglob("*"))
+            for meta in store.rglob(META)
+        }
+        kept = {name: _run_folders(copy, name) for name in folders}
+        change(Project.open(copy))
+        went = [size for entry, size in entries.items() if not entry.exists()]
+        assert went
+        return {
+            **{name: sorted(kept[name] - _run_folders(copy, name)) for name in folders},
+            "stored_results": {"entries": len(went), "bytes": sum(went)},
+        }
+
+    return removed
+
+
+def _run_folders(root: Path, name: str) -> set[str]:
+    found = {"runs": "runs/*/*/run.json", "sweeps": "sweeps/*/plan.json"}[name]
+    return {path.parent.relative_to(root).as_posix() for path in root.glob(found)}
 
 
 CASE_READ = tuple(
@@ -783,6 +847,78 @@ ROWS: tuple[Row, ...] = (
         item=NOTE,
         prepare=_noted,
     ),
+    Row(
+        "delete_study",
+        {"study": STUDY},
+        lambda project, _: project.studies.delete(TUBE),
+        item=STUDY,
+        removed=lambda _: {"files": [f"studies/{TUBE}.yaml", f"sweeps/{TUBE}.sweep.yaml"]},
+        prepare=_with_a_sweep,
+        base="solved",
+    ),
+    Row(
+        "delete_model",
+        {"kind": "physics", "name": "warm"},
+        lambda project, _: project.models.delete("physics", "warm"),
+        item="physics/warm",
+        removed=lambda _: {"files": ["models/physics/warm.yaml"]},
+        prepare=_warm_fork,
+    ),
+    Row(
+        "tidy_models",
+        {"models": ["physics/spare", "physics/leaf"]},
+        lambda project, _: project.models.tidy([("physics", "spare"), ("physics", "leaf")]),
+        removed=lambda _: {"files": ["models/physics/spare.yaml", "models/physics/leaf.yaml"]},
+        prepare=_copied_twice,
+    ),
+    Row(
+        "delete_plugin_item",
+        {"kind": KIND, "name": "first"},
+        lambda project, _: project.plugin_items.delete(KIND, "first"),
+        item=NOTE,
+        removed=lambda side: {
+            "files": [
+                Project.open(side / "project")
+                .path(KIND, "first")
+                .relative_to(side / "project")
+                .as_posix()
+            ]
+        },
+        prepare=_noted,
+    ),
+    Row(
+        "clean_store",
+        {},
+        lambda project, _: project.storage.clean(),
+        removed=_gone(lambda project: project.storage.clean()),
+        prepare=_unnamed,
+        base="solved",
+        case="what-nothing-names",
+    ),
+    Row(
+        "clean_store",
+        _one_byte_less,
+        lambda project, outside: project.storage.clean(**_one_byte_less(outside.parent / "start")),
+        removed=_gone(lambda project: project.storage.clean(**_one_byte_less(project.root.parent))),
+        prepare=_unnamed,
+        base="solved",
+        case="to-a-size",
+    ),
+    Row(
+        "clean_store",
+        {"everything": True},
+        lambda project, _: project.storage.clean(everything=True),
+        removed=_gone(lambda project: project.storage.clean(everything=True)),
+        base="solved",
+        case="everything",
+    ),
+    Row(
+        "clear_deleted",
+        {},
+        lambda project, _: project.storage.clear_deleted(),
+        removed=_gone(lambda project: project.storage.clear_deleted(), "runs", "sweeps"),
+        prepare=_deleted,
+    ),
 )
 
 
@@ -890,6 +1026,11 @@ def _library(root: Path) -> dict[str, bytes]:
     return found
 
 
+def _files(root: Path) -> dict[str, str]:
+    # A clean-up writes its time into the store's mark, which differs between the two sides.
+    return {path: held for path, held in tree(root).items() if path != f"{STORE_FOLDER}/{CLEANED}"}
+
+
 def _taken(path: Path) -> dict[str, bytes]:
     # What an export wrote, a file or a copy of a project, and then gone for the next one.
     if not path.is_dir():
@@ -939,7 +1080,7 @@ def test_ver139_e_an_action_changes_what_the_librarys_calls_change_and_names_wha
     row.direct(Project.open((one if row.again else two) / "project"), outside)
 
     assert [_taken((one / path).resolve()) for path in row.exported] == exported
-    assert tree(one / "project") == tree(two / "project")
+    assert _files(one / "project") == _files(two / "project")
     assert _library(one / "shelf") == _library(two / "shelf")
     assert (tree(one / "project") != started) == row.writes
     assert (answer.item, answer.before, answer.removed) == (row.item, row.before, removed)
@@ -980,6 +1121,18 @@ def test_ver139_e_the_deleted_studies_are_named_as_they_are_listed_afterwards(
         ("import_case", {"path": "../../outside/none.yaml"}, None, "is not a file", "tube"),
         ("write_results", {"results": {}, "stamp": "0" * 64}, None, "results again", "solved"),
         ("open_item", {"item": "study/none"}, None, "holds no study", "tube"),
+        ("delete_study", {"study": "none"}, None, "holds no study", "tube"),
+        ("delete_model", {"kind": "physics", "name": TUBE}, None, TUBE, "tube"),
+        (
+            "tidy_models",
+            {"models": ["physics/leaf", f"physics/{TUBE}"]},
+            _copied_twice,
+            "No model was deleted",
+            "tube",
+        ),
+        ("tidy_models", {"models": [STUDY]}, None, "is a study", "tube"),
+        ("delete_plugin_item", {"kind": KIND, "name": "none"}, None, "holds no", "tube"),
+        ("clean_store", {"everything": True, "cap_bytes": 1}, None, "one of the two", "solved"),
         (
             "write_plugin_item",
             {"kind": KIND, "name": "first", "body": {"count": "many"}},
@@ -1004,6 +1157,12 @@ def test_ver139_e_the_deleted_studies_are_named_as_they_are_listed_afterwards(
         "a-missing-case",
         "results",
         "window",
+        "a-study-it-lacks",
+        "a-used-model",
+        "a-used-model-among-others",
+        "a-study-among-models",
+        "a-plugins-item-it-lacks",
+        "a-clean-up-of-two-kinds",
         "a-plugins-item",
         "a-plot-groups-export",
         "a-projects-export",

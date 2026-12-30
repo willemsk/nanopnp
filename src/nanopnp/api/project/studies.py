@@ -235,14 +235,19 @@ class ProjectStudies:
             return self._deleting(name)
         folder = self._folder
         with folder.changing() as file:
-            kept = self._deleting(name)
+            kept, files = self._deleting(name), self.files(name)
             ProjectWindow(folder).close_item(f"study/{name}")
             folder.names("study").remove(name)
-            folder.gone(folder.path("study", name))
-            folder.gone(folder.sweep_file(name))
+            for path in files:
+                folder.gone(path)
             if kept and name not in file.deleted:
                 file.deleted.append(name)
         return kept
+
+    def files(self, name: str) -> tuple[Path, ...]:
+        """Return the files of a study alone: its own, and its sweep's where it has one."""
+        found = (self._folder.path("study", name), self._folder.sweep_file(name))
+        return tuple(path for path in found if path.is_symlink() or path.exists())
 
     def _deleting(self, name: str) -> DeletedStudy:
         if name not in self._folder.names("study"):
