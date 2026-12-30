@@ -23,6 +23,7 @@ import {
   placed,
   type Ranges,
   suffix,
+  underKeys,
 } from "./axes";
 
 type Drawn = PlotScene["series"][number];
@@ -74,7 +75,9 @@ export function figure(
 ): { data: Data[]; layout: Partial<Layout> } {
   const { background, ink, grid, font } = painted ?? colours();
   const panels = scene.panels;
-  // Each panel has its own key beside it, and a series of one label, colour and dash is keyed once in it.
+  // Each panel has its own key beside it, or under it in a narrow plot, and a series of one label, colour and dash is
+  // keyed once in it.
+  const under = underKeys(scene, width);
   const keyed = panels.map(() => new Set<string>());
   const data = scene.series.map((each) => {
     const panel = panels[each.panel];
@@ -85,7 +88,7 @@ export function figure(
       type: "scatter",
       mode: each.joined === false ? "markers" : each.marks ? "lines+markers" : "lines",
       // A joined name, as four curves in one, takes a line for each: on one line it left the plot 40 to 190 px.
-      name: each.label.replaceAll("; ", ";<br>"),
+      name: under?.[each.panel].names.get(each.label) ?? each.label.replaceAll("; ", ";<br>"),
       legend: `legend${suffix(each.panel)}`,
       legendgroup: `${each.panel}\u0000${key}`,
       showlegend: first,
@@ -128,9 +131,10 @@ export function figure(
   const shapes: Record<string, unknown>[] = [];
   const keys = keyed.reduce((count, each) => count + each.size, 0) > 1;
   // A key above its panel, in one row, leaves the curves the panel's whole width.
-  const lifted = width < NARROW_PX && keyed.every((each) => each.size <= 1);
+  const lifted = width < NARROW_PX && under === null;
   const above = scene.key === "above" || lifted;
-  const labelled = bandLabels(scene, width, keys && !above, over.ranges);
+  const beside = keys && !above && under === null;
+  const labelled = bandLabels(scene, width, beside, over.ranges);
   const annotations: Record<string, unknown>[] = [];
   for (const [at, band] of scene.bands.entries()) {
     const scale = panels[band.panel].x.scale;
@@ -181,7 +185,7 @@ export function figure(
       });
     }
   }
-  const { room, spans } = across(scene, width, keys && !above, over.ranges);
+  const { room, spans } = across(scene, width, beside, over.ranges);
   for (const rule of scene.rules) {
     const x = placed(rule.x, panels[rule.panel].x.scale);
     shapes.push({
@@ -234,10 +238,12 @@ export function figure(
     }
   }
   const top = annotations.length > 0 || (lifted && keys) ? BANDED_TOP_PX : MARGIN.t;
+  // The key of the last panel stands in the plot's foot, under the axis's numbers and its name.
+  const foot = MARGIN.b + (under?.at(-1)?.height ?? 0);
   const layout: Record<string, unknown> = {
     width,
     height,
-    margin: { ...MARGIN, t: top },
+    margin: { ...MARGIN, t: top, b: foot },
     annotations,
     paper_bgcolor: background,
     plot_bgcolor: background,
@@ -252,12 +258,22 @@ export function figure(
   };
   // The panels stand one above the other, a gap of 0.3 of a panel's height between them, or of twice that where a
   // narrow plot's keys stand in it. Each key stands at the top of its panel, on its right, or over its top in one row
-  // where the scene puts it above or the plot is narrow.
+  // where the scene puts it above or the plot is narrow, or under its panel in a narrow plot that keys several there.
   const gap = lifted && keys ? 2 * PANEL_GAP : PANEL_GAP;
-  const tall = 1 / (panels.length + gap * (panels.length - 1));
+  const inner = Math.max(1, height - top - foot);
+  // What stands between a panel over its key and the next one: its axis's words, its key and the next one's labels.
+  const between = (under ?? []).slice(0, -1).map((key) => (MARGIN.b + key.height + top) / inner);
+  const taken = between.reduce((sum, each) => sum + each, 0);
+  const tall =
+    under === null
+      ? 1 / (panels.length + gap * (panels.length - 1))
+      : Math.max(1 / inner, (1 - taken) / Math.max(1, panels.length));
   panels.forEach((panel, index) => {
     const mine = scene.series.filter((each) => each.panel === index);
-    const head = 1 - index * tall * (1 + gap);
+    const head =
+      under === null
+        ? 1 - index * tall * (1 + gap)
+        : 1 - index * tall - between.slice(0, index).reduce((sum, each) => sum + each, 0);
     const end = suffix(index);
     layout[`xaxis${end}`] = {
       ...axisLayout(
@@ -277,7 +293,7 @@ export function figure(
         ink,
         grid,
         over.ranges[`yaxis${end}`],
-        tall * (height - top - MARGIN.b),
+        tall * inner,
       ),
       anchor: `x${end}`,
       domain: [Math.max(0, head - tall), head],
@@ -286,9 +302,19 @@ export function figure(
       // A click hides or shows the entry's series, a double click shows it alone (WB-85).
       itemclick: "toggle",
       itemdoubleclick: "toggleothers",
-      ...(above
-        ? { orientation: "h", x: 0, xanchor: "left", y: head, yanchor: "bottom" }
-        : { x: 1.02, xanchor: "left", y: head, yanchor: "top" }),
+      ...(under !== null
+        ? {
+            // From the plot's left edge, over its whole width, each entry on a line of its own. Placed by the plot's
+            // container, a key would take a margin of its own beside the panels.
+            x: -MARGIN.l / Math.max(1, width - MARGIN.l - MARGIN.r),
+            xanchor: "left",
+            y: Math.max(-2, head - tall - MARGIN.b / inner),
+            yanchor: "top",
+            tracegroupgap: 0,
+          }
+        : above
+          ? { orientation: "h", x: 0, xanchor: "left", y: head, yanchor: "bottom" }
+          : { x: 1.02, xanchor: "left", y: head, yanchor: "top" }),
     };
   });
   return { data: data as unknown as Data[], layout: layout as Partial<Layout> };
@@ -342,18 +368,6 @@ export function axesOf(scene: PlotScene): AxisOf[] {
       letter,
     })),
   );
-}
-
-/** The key's entries: in each panel, the series of one label, colour and dash, which the key names once. */
-export function entriesOf(scene: PlotScene): { ids: string[]; label: string; panel: number }[] {
-  const found = new Map<string, { ids: string[]; label: string; panel: number }>();
-  for (const each of scene.series) {
-    const key = `${each.panel}\u0000${each.label}\u0000${each.colour}\u0000${each.dash.join(",")}`;
-    const entry = found.get(key) ?? { ids: [], label: each.label, panel: each.panel };
-    entry.ids.push(each.id);
-    found.set(key, entry);
-  }
-  return [...found.values()];
 }
 
 /** A data address's bytes as a blob: decoded from base64 where it says so, else from its escaped text. */

@@ -31,7 +31,8 @@ import { reasonOf } from "../words";
 import {
   type AxisKey,
   colours,
-  PANEL_LEAST_PX,
+  entriesOf,
+  leastHeight,
   positioned,
   type Ranges,
   SAVED_COLOURS,
@@ -43,7 +44,6 @@ import {
   type AxisOf,
   axesOf,
   blobOf,
-  entriesOf,
   figure,
   type Over,
   plainNumber,
@@ -147,8 +147,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const draw = () => {
     if (!scene) return;
     const shownScene = scene;
-    chart.style.minHeight = `${PANEL_LEAST_PX * Math.max(1, scene.panels.length)}px`;
     const width = chart.clientWidth || 640;
+    chart.style.minHeight = `${leastHeight(scene, width)}px`;
     const height = chart.clientHeight || 360;
     size = { width, height };
     const { data, layout } = figure(shownScene, width, height, chosen, over);

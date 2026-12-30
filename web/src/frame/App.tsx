@@ -4,7 +4,7 @@
 // narrower where the window would leave the views under their least width. From 768 to 960 px the tree and the
 // properties are drawn in a drawer over the views instead (WB-104). It draws no view of its own.
 
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Dialog, DialogTrigger, Modal, ModalOverlay, Tooltip, TooltipTrigger } from "react-aria-components";
 import { workspace } from "../platform/workspace";
 import { ActivityBar } from "./ActivityBar";
@@ -12,6 +12,7 @@ import { BottomPanel } from "./BottomPanel";
 import { Dialogs } from "./Dialogs";
 import { Help } from "./Help";
 import { Icon } from "./icons";
+import { useMedia } from "./media";
 import { Notices } from "./Notices";
 import { Palette } from "./Palette";
 import { LIMITS } from "./PaneHead";
@@ -62,21 +63,31 @@ function drawnWidths(width: number, rail: number | null, properties: number | nu
 /** The widths at which the tree and the properties are drawn in the drawer (WB-104). */
 const DRAWER_WIDTHS = "(768px <= width < 960px)";
 
-function useMedia(query: string): boolean {
-  const [matched, setMatched] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const list = window.matchMedia(query);
-    const changed = (): void => setMatched(list.matches);
-    changed();
-    list.addEventListener("change", changed);
-    return () => list.removeEventListener("change", changed);
-  }, [query]);
-  return matched;
+/**
+ * Where the drawer starts: under the title bar and beside the suites' bar, both of which stay in sight. Measured while
+ * the drawer is open, since the title bar's height follows the density and what it holds.
+ */
+function useDrawerPlace(open: boolean): { top: number; left: number } {
+  const [place, setPlace] = useState({ top: 0, left: BAR_PX });
+  useLayoutEffect(() => {
+    const [title, suites] = ["title", "suites"].map((name) => document.querySelector(`[data-region="${name}"]`));
+    if (!open || !title || !suites) return;
+    const measure = (): void => {
+      const [top, left] = [title.getBoundingClientRect().bottom, suites.getBoundingClientRect().right];
+      setPlace((now) => (now.top === top && now.left === left ? now : { top, left }));
+    };
+    measure();
+    const sized = new ResizeObserver(measure);
+    for (const each of [title, suites]) sized.observe(each);
+    return () => sized.disconnect();
+  }, [open]);
+  return place;
 }
 
 /**
  * The drawer's button at the suites' bar's head and the drawer it opens over the views: the tree and the properties,
- * at the widths the frame would draw them. Focus stays among them while it is open and goes back to the button.
+ * at the widths the frame would draw them, under a head that closes it. Focus stays among them while it is open and
+ * goes back to the button.
  */
 function Drawer({
   open,
@@ -88,6 +99,7 @@ function Drawer({
   widths: [number, number];
 }) {
   const name = "Project and properties";
+  const place = useDrawerPlace(open);
   const style = { "--np-rail": `${widths[0]}px`, "--np-properties": `${widths[1]}px` } as CSSProperties;
   return (
     <DialogTrigger isOpen={open} onOpenChange={onOpenChange}>
@@ -99,9 +111,15 @@ function Drawer({
           {name}
         </Tooltip>
       </TooltipTrigger>
-      <ModalOverlay className="np-DrawerOverlay" isDismissable>
+      <ModalOverlay className="np-DrawerOverlay" style={place} isDismissable>
         <Modal className="np-Drawer" style={style}>
           <Dialog className="np-DrawerDialog" aria-label={name}>
+            <div className="np-DrawerHead">
+              <Button className="np-Button np-Quiet" data-drawer-close="" onPress={() => onOpenChange(false)}>
+                <Icon name="close" size={14} />
+                Close
+              </Button>
+            </div>
             <Rail />
             <Properties />
           </Dialog>

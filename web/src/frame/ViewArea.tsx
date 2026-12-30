@@ -128,7 +128,8 @@ function AreaMenu() {
         const alone = (views?.length ?? 0) < 2;
         const one = workspace.groups().length < 2 && !workspace.maximised();
         setHeld([
-          ...(alone ? ["workspace:split-right", "workspace:split-down", "workspace:close-others"] : []),
+          ...(workspace.canSplit("right") ? [] : ["workspace:split-right"]),
+          ...(alone ? ["workspace:split-down", "workspace:close-others"] : []),
           ...(one ? ["workspace:maximise"] : []),
         ]);
         trigger.current = button;

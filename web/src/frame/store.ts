@@ -329,6 +329,8 @@ export interface FrameState {
   trail: Place[];
   /** Whether the tree and the form show the changed values alone (WB-36). */
   changedOnly: boolean;
+  /** Whether a pick folded the tree to its head, where the frame stands in one column: the page's own, never saved. */
+  treeFolded: boolean;
   dialog: Dialog;
   /** Whether this tab shows the guided route over the workbench. */
   route: boolean;
@@ -457,6 +459,7 @@ let current: FrameState = {
   shown: {},
   trail: [],
   changedOnly: false,
+  treeFolded: false,
   dialog: null,
   route: false,
   first: { work: null, refusal: null },

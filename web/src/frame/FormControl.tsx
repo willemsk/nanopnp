@@ -26,6 +26,7 @@ import {
   useFilter,
 } from "react-aria-components";
 import type { Field as FieldSpec, Sending, Value } from "../workbench-api";
+import { timed } from "./breaks";
 import { Icon } from "./icons";
 import { store } from "./store";
 
@@ -449,8 +450,7 @@ export function Control({
             <SelectValue>
               {({ isPlaceholder, defaultChildren }) => {
                 const label = (field.choices ?? []).find((choice) => choice.value === String(field.value))?.label;
-                // A label the box cuts short is whole in its tooltip, as a name in the tree is.
-                return isPlaceholder || label === undefined ? defaultChildren : <span title={label}>{label}</span>;
+                return isPlaceholder || label === undefined ? defaultChildren : <span>{timed(label)}</span>;
               }}
             </SelectValue>
             <span aria-hidden="true">▾</span>
@@ -464,7 +464,7 @@ export function Control({
                   className="np-Option"
                   textValue={typable(choice.held ? `${choice.label}, ${choice.held}` : choice.label)}
                 >
-                  {choice.label}
+                  {timed(choice.label)}
                   {choice.held && (
                     <>
                       <span className="sr-only">, </span>
@@ -548,7 +548,14 @@ function SearchControl({
       aria-label={field.label}
       aria-describedby={described}
     >
-      <Input ref={box} id={inputId} className="np-Input" placeholder={held ? "None" : "Type to find one"} />
+      {/* The box is one line, typed in: a choice longer than it is whole in its tooltip. */}
+      <Input
+        ref={box}
+        id={inputId}
+        className="np-Input"
+        title={text || undefined}
+        placeholder={held ? "None" : "Type to find one"}
+      />
       <Button className="np-Button np-ComboButton" aria-label={`Show every ${field.label.toLowerCase()}`}>
         <span aria-hidden="true">▾</span>
       </Button>
@@ -556,7 +563,7 @@ function SearchControl({
         <ListBox className="np-ListBox" renderEmptyState={() => <span className="np-Option">None matches.</span>}>
           {(field.choices ?? []).map((choice) => (
             <ListBoxItem key={choice.value} id={choice.value} className="np-Option" textValue={choice.label}>
-              {choice.label}
+              {timed(choice.label)}
               {choice.held && (
                 <>
                   <span className="sr-only">, </span>

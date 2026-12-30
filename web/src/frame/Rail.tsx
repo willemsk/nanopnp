@@ -7,7 +7,15 @@
 // items. The selected model that stands under no study has a row at the foot, and the last line counts the models no
 // study uses (WB-137). A suite that serves its own tree shows it in place of this one (WB-54).
 
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Button,
   Menu,
@@ -22,6 +30,7 @@ import {
   TreeItemContent,
 } from "react-aria-components";
 import { commands } from "../platform/commands";
+import { STACKED } from "../platform/narrow";
 import { notices } from "../platform/notices";
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
@@ -34,11 +43,12 @@ import { broken, NAME_BREAKS } from "./breaks";
 import { ChangedOnlyNote } from "./ChangedOnly";
 import { deleteModel, oneOf } from "./commands";
 import { Icon } from "./icons";
+import { useMedia } from "./media";
 import { PaneHead } from "./PaneHead";
 import { CHARGE_MAP, inNoStudy, OVERVIEW } from "./places";
 import { copied, firstTool, StateMark, type States, useToolStates } from "./RowStates";
 import { SuiteTree } from "./SuiteTree";
-import { showItem, shownTool, showTool, useSuites } from "./selecting";
+import { foldTree, showItem, shownTool, showTool, useSuites } from "./selecting";
 import { type Item, type NamedModel, Stale, type StudyRow, store, unstarted, useFrame } from "./store";
 
 /** The keys of the rows that are no item's: the project's name, the head of the foot's model, a study's *Results*. */
@@ -151,6 +161,26 @@ function choose(key: string): void {
   if (tool === undefined) show(item);
   else if (tool === CHARGE_MAP && study !== null && !inNoStudy(item)) run("study:charge-map", { study });
   else showTool(item, tool);
+  // A study's row unfolds more rows, which a folded tree would hide.
+  if (tool !== undefined || splitItem(item)[0] !== "study") foldTree();
+}
+
+/** The tree's head in a frame of one column: a button that folds the tree to this line and unfolds it (WB-73). */
+function TreeHead({ folded, button }: { folded: boolean; button: RefObject<HTMLButtonElement | null> }) {
+  return (
+    <Button
+      ref={button}
+      className="np-TreeHead"
+      aria-expanded={!folded}
+      data-expanded={!folded || undefined}
+      onPress={() => store.set({ treeFolded: !folded })}
+    >
+      <span className="np-Chevron" aria-hidden="true">
+        <Icon name="chevron" size={14} />
+      </span>
+      Project
+    </Button>
+  );
 }
 
 /** A name that breaks after a hyphen or an underscore, as at a space, and nowhere else, whole in its tooltip. */
@@ -318,7 +348,12 @@ function toolRow(item: string, tool: Tool, states: States, { icon, count }: { ic
           title={found?.word ? `${tool.title}: ${found.tip ?? found.word}` : undefined}
         >
           <NoChevron />
-          {icon !== undefined && <Icon name={icon} size={14} className="np-KindIcon" />}
+          {/* A model's tool has no icon of its own, and its name stands under the model's, set in (WB-83). */}
+          {icon === undefined ? (
+            <span className="np-IconSlot" aria-hidden="true" />
+          ) : (
+            <Icon name={icon} size={14} className="np-KindIcon" />
+          )}
           <span className="np-RowLabel">{tool.title}</span>
           {count !== undefined && count > 0 && <span className="np-Count">{count}</span>}
           <StateMark found={found} />
@@ -332,9 +367,13 @@ function toolRow(item: string, tool: Tool, states: States, { icon, count }: { ic
 const OWN_ROWS: Record<string, string> = { "study:sweep": "sweep", "study:runs": "run" };
 
 export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?: boolean }) {
+  const pane = useRef<HTMLElement>(null);
+  const headButton = useRef<HTMLButtonElement>(null);
+  const stacked = useMedia(STACKED);
   useTools();
   useSuites();
-  const { project, tree, marks, study: openStudy, changedOnly, suite, tool: chosen } = useFrame();
+  const { project, tree, marks, study: openStudy, changedOnly, suite, tool: chosen, treeFolded } = useFrame();
+  const shut = stacked && treeFolded;
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
   const treed = treebox.of(suite).length > 0;
   const plugins = suitebox.kinds().filter(({ kind }) => kind.includes(":"));
@@ -417,16 +456,33 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
       : selection;
   })();
 
-  // The row shown selected stays in view, whatever selected it: a link, *Back* or a view's tab.
+  // A pick folds the tree to its head, which then holds the focus that stood in the tree, and brings the form in sight.
+  useLayoutEffect(() => {
+    const [rail, button] = [pane.current, headButton.current];
+    if (!shut || rail === null || button === null) return;
+    const at = document.activeElement;
+    if (at === null || at === document.body || (rail.contains(at) && at !== button))
+      button.focus({ preventScroll: true });
+    const form = document.querySelector("[data-region='properties']");
+    const under = form?.checkVisibility() ? form.getBoundingClientRect().top : 0;
+    if (rail.getBoundingClientRect().top < 0 || under > window.innerHeight / 2) rail.scrollIntoView({ block: "start" });
+  }, [shut]);
+  // A window widened shows the tree whole, and one narrowed again opens on it.
+  useEffect(() => {
+    if (!stacked && treeFolded) store.set({ treeFolded: false });
+  }, [stacked, treeFolded]);
+
+  // The row shown selected stays in view, whatever selected it: a link, *Back* or a view's tab. In one column the page
+  // is what scrolls, and it opens at its top.
   const read = tree !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a tree read or shown again draws the row anew
   useEffect(() => {
-    if (selectedKey === null || treed) return;
+    if (selectedKey === null || treed || stacked) return;
     const drawn = requestAnimationFrame(() =>
       document.querySelector('[data-project-tree] [aria-selected="true"]')?.scrollIntoView({ block: "nearest" }),
     );
     return () => cancelAnimationFrame(drawn);
-  }, [selectedKey, treed, read]);
+  }, [selectedKey, treed, read, stacked]);
 
   /** A model's or a plugin's item's row, with its tools' rows under it. */
   const itemRow = (item: string, entries: Entry[], model?: NamedModel): ReactNode => {
@@ -555,23 +611,28 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
 
   return (
     <aside
+      ref={pane}
       className="np-Rail"
       data-region="rail"
       aria-label="Project"
       hidden={hidden}
+      data-shut={shut || undefined}
       onContextMenu={askMenu}
       onKeyDownCapture={(event) => {
         if (event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey)
           askMenu(event, true);
       }}
     >
-      {head && <PaneHead size="rail_px" title="Project" />}
+      {head && <PaneHead size="rail_px" title={stacked ? <TreeHead folded={shut} button={headButton} /> : "Project"} />}
       {project?.name != null && <ChangedOnlyNote />}
       {project?.name == null ? (
         <p className="np-Empty">No project is open. Start one in the view area.</p>
       ) : treed ? (
         // A suite that serves its own tree shows it in place of the project's (WB-54).
-        <SuiteTree suite={suite} selection={selection} />
+        // Its own box scrolls, so that the pane's head stays in sight.
+        <div className="np-RailScroll">
+          <SuiteTree suite={suite} selection={selection} />
+        </div>
       ) : (
         <>
           <div className="np-RailScroll">

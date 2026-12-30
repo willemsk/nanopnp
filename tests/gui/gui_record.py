@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 from nanopnp.io.artefact import Artefact
@@ -31,9 +32,9 @@ def recorded(form: Any, stored: Mapping[str, Artefact]) -> dict[str, Rows]:  # n
         rows = [(row["label"], *row["lines"]) for row in table["rows"]]
         built, held, *figures = rows
         assert artefact.created_at is not None
-        when = artefact.created_at[:19].replace("T", " ")
+        when = datetime.fromisoformat(artefact.created_at).astimezone()
         assert (built, held) == (
-            ("Built", f"{when} UTC"),
+            ("Built", when.isoformat(timespec="seconds")),
             ("Stored as", artefact.hash[: len(artefact.short_hash)]),
         )
         assert len(figures) == _leaves(artefact.summary)

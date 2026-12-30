@@ -4,12 +4,15 @@
 // label drops the item's name while every view shown is of one item. Each suite keeps its own arrangement
 // (WB-13): the dock shows the shown suite's, and keeps the others' as saved trees, their views unparented but
 // alive. An area maximised fills the dock until the areas are restored; the arrangement saved meanwhile is the
-// whole one, the maximised area's views in its place. A model renamed or deleted takes its views with it, from every
+// whole one, the maximised area's views in its place. In a narrow window the areas stand one under another, and the
+// arrangement saved is the wide one they were laid from, as `stacking.ts` keeps it (WB-162). A model renamed or deleted takes its views with it, from every
 // suite's arrangement.
 
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Drawing, Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
 import { Dock, focusTab, keepingFocus, restoreTree, rowsOf, type SavedArea, saveTree } from "./dock";
+import { isStacked, STACKED } from "./narrow";
+import { type ColumnArea, graft, idsOf, pathTo, stacked, widened } from "./stacking";
 import { state } from "./state";
 import { reasonOf } from "./words";
 
@@ -39,6 +42,15 @@ let passes = 0;
 const kept = new Map<string, SavedArea>();
 /** While an area is maximised: the shown suite's arrangement before, and the path of child indices to that area. */
 let maximised: { tree: SavedArea; path: number[] } | null = null;
+/**
+ * Whether the dock's areas were laid as a narrow window's column, the wide tree they were laid from, and the path in it
+ * of the area each tab bar stands for: a bar stays the same while its views come and go, and one made since has none.
+ */
+let column = false;
+let wide: SavedArea | null = null;
+let places = new WeakMap<TabBar<Widget>, number[]>();
+/** How many suites' own layouts run now: each arranges the areas as in a wide window, whatever the window's width. */
+let layingOut = 0;
 
 const message = reasonOf;
 
@@ -309,11 +321,6 @@ function made(id: string): ViewWidget | null {
 /** Whether the dock shows the view: it is in the shown suite's arrangement. */
 const inDock = (widget: Widget | undefined): boolean => widget !== undefined && widget.parent === dock;
 
-/** The view ids a saved tree names. */
-function idsOf(tree: SavedArea): string[] {
-  return "tabs" in tree ? tree.tabs : tree.children.flatMap(idsOf);
-}
-
 /**
  * Dispose each view that neither the dock shows nor a kept arrangement names; while an area is maximised, the other
  * areas' views wait in the arrangement before it and are kept.
@@ -328,65 +335,53 @@ function prune(): void {
 const saveDock = (): SavedArea | null =>
   saveTree(dock, (widget) => (widget instanceof ViewWidget ? widget.context.id : null));
 
-/**
- * `tree` with the area at `path` replaced by `area`, and each view `area` holds taken out of the others, or with a
- * null `path` each view `taken` names taken out; an area left empty is left out, and a split left with one area is
- * that area.
- */
-function graft(
-  tree: SavedArea,
-  path: number[] | null,
-  area: SavedArea | null,
-  taken?: (id: string) => boolean,
-): SavedArea | null {
-  const held = new Set(area === null ? [] : idsOf(area));
-  const out = taken ?? ((id: string) => held.has(id));
-  const walk = (at: SavedArea, rest: number[] | null): SavedArea | null => {
-    if (rest !== null && rest.length === 0) return area;
-    if ("tabs" in at) {
-      const tabs = at.tabs.filter((id) => !out(id));
-      if (tabs.length === 0) return null;
-      // The tab shown stays shown; else the one that took its place, as the project's own deletion keeps it.
-      const before = at.tabs.slice(0, at.current).filter((id) => !out(id)).length;
-      return { tabs, current: Math.min(before, tabs.length - 1) };
-    }
-    const children: SavedArea[] = [];
-    const sizes: number[] = [];
-    at.children.forEach((child, index) => {
-      const made = walk(child, rest !== null && rest[0] === index ? rest.slice(1) : null);
-      if (made === null) return;
-      children.push(made);
-      sizes.push(at.sizes[index] ?? 1);
-    });
-    if (children.length === 0) return null;
-    if (children.length === 1) return children[0];
-    return { split: at.split, children, sizes };
-  };
-  return walk(tree, path);
-}
+// Whether the areas are to stand in a column: the window is narrow, and no suite's own layout runs.
+const narrow = (): boolean => isStacked() && layingOut === 0;
 
-/** The path of child indices from the tree's root to the area that holds the view `id`; null where none does. */
-function pathTo(tree: SavedArea, id: string): number[] | null {
-  if ("tabs" in tree) return tree.tabs.includes(id) ? [] : null;
-  for (const [index, child] of tree.children.entries()) {
-    const rest = pathTo(child, id);
-    if (rest !== null) return [index, ...rest];
+/** The view ids a tab bar holds, in its order. */
+const heldBy = (bar: TabBar<Widget>): string[] =>
+  bar.titles.flatMap(({ owner }) => (owner instanceof ViewWidget ? [owner.context.id] : []));
+
+// The areas of the column from the top, each with the place in the wide tree that it was laid from.
+const columnAreas = (): ColumnArea[] =>
+  dock.areas().map((bar) => ({
+    tabs: heldBy(bar),
+    current: Math.max(0, bar.currentIndex),
+    from: places.get(bar) ?? null,
+  }));
+
+// The shown suite's tree of view ids, the wide one while its areas stand in a column, and the whole arrangement while
+// an area is maximised; null where it shows none.
+const saveShown = (): SavedArea | null => {
+  if (maximised !== null) return graft(maximised.tree, maximised.path, saveDock());
+  return column ? widened(wide, columnAreas()) : saveDock();
+};
+
+// Remember the wide tree that the dock's areas were laid from, and which area of it each stands for.
+function laidFrom(tree: SavedArea | null): void {
+  wide = tree;
+  column = narrow();
+  places = new WeakMap();
+  if (tree === null || !column) return;
+  for (const bar of dock.tabBars()) {
+    const path = pathTo(tree, heldBy(bar)[0] ?? "");
+    if (path !== null) places.set(bar, path);
   }
-  return null;
 }
 
-// The shown suite's tree of view ids, the whole arrangement while an area is maximised; null where it shows none.
-const saveShown = (): SavedArea | null =>
-  maximised === null ? saveDock() : graft(maximised.tree, maximised.path, saveDock());
-
-// Lay the areas out again as they stood before one was maximised, with the views it holds now.
-function restoreAreas(): void {
-  const tree = saveShown();
-  const keep = active;
+// Lay a wide tree in the dock as the window has it, side by side or in a column, or empty the dock with null.
+function put(tree: SavedArea | null): void {
   maximised = null;
   if (tree === null) dock.restoreLayout({ main: null });
-  else restoreTree(dock, tree, made);
+  else restoreTree(dock, narrow() ? stacked(tree) : tree, made);
+  laidFrom(tree);
   prune();
+}
+
+// Lay the areas out again, those an area was maximised over among them, with the views each holds now.
+function restoreAreas(): void {
+  const keep = active;
+  put(saveShown());
   const widget = views.get(keep ?? "");
   if (widget && inDock(widget)) {
     dock.selectWidget(widget);
@@ -396,15 +391,48 @@ function restoreAreas(): void {
 
 // Lay out a saved tree in the dock, or empty it with null; the views it held and no tree names are disposed.
 function lay(tree: SavedArea | null): void {
-  maximised = null;
-  if (tree === null) dock.restoreLayout({ main: null });
-  else restoreTree(dock, tree, made);
-  prune();
+  put(tree);
   setActive(firstShown());
+}
+
+/**
+ * Lay the areas as the window's width now has them, where that changed: the wide arrangement is the same before and
+ * after. One area is laid as it stands, so its views stay where they are; the focus stays in the dock.
+ */
+function widthChanged(): void {
+  if (narrow() === column) return;
+  const tree = saveShown();
+  if (maximised === null && (tree === null || "tabs" in tree)) {
+    laidFrom(tree);
+    return;
+  }
+  const focused = document.activeElement;
+  const inTab = focused?.closest(".lm-TabBar") != null;
+  restoreAreas();
+  if (!(focused instanceof HTMLElement) || !(inTab || dock.node.contains(focused))) return;
+  if (inTab) workspace.focusActive();
+  else if (document.activeElement !== focused) focused.focus({ preventScroll: true });
+}
+
+// How many areas the dock's column held at its last change of layout.
+let inColumn = 0;
+
+// Give the areas of a column the same height each.
+function even(): void {
+  if (column && maximised === null) dock.evenColumn();
+}
+
+// An area made or gone leaves the column's others with unequal heights, some under what a view needs: they are evened,
+// and keep their shares as the page gives the dock its height for them. A separator moved keeps its place.
+function columnCounted(): void {
+  const count = column && maximised === null ? dock.areas().length : 0;
+  if (count !== inColumn && count > 1) requestAnimationFrame(even);
+  inColumn = count;
 }
 
 function layoutChanged(): void {
   relabel();
+  columnCounted();
   budget();
   if (active !== null && !inDock(views.get(active))) setActive(firstShown());
   else markActive();
@@ -429,6 +457,8 @@ export const workspace = {
     Widget.attach(dock, host);
     dock.layoutModified.connect(layoutChanged);
     new ResizeObserver(() => dock.resized()).observe(host);
+    dock.inColumn = narrow;
+    window.matchMedia(STACKED).addEventListener("change", widthChanged);
     const activate = (event: Event): void => {
       for (const widget of views.values()) {
         if (widget.node.contains(event.target as Node)) setActive(widget.context.id);
@@ -739,8 +769,27 @@ export const workspace = {
     return rowsOf(dock.saveLayout().main);
   },
 
-  /** Whether the active view shares its area with another view, which a split leaves there. */
-  canSplit(): boolean {
+  /** Whether the areas stand in a narrow window's column, each over its whole width. */
+  stacked: narrow,
+
+  /** Run a suite's own layout, whose areas are arranged as in a wide window and then stand as this window has them. */
+  async layingOut(layOut: () => void | Promise<void>): Promise<void> {
+    layingOut += 1;
+    widthChanged();
+    try {
+      await layOut();
+    } finally {
+      layingOut -= 1;
+      widthChanged();
+    }
+  },
+
+  /**
+   * Whether the active view can be split off in `direction`: it shares its area with another view, which the split
+   * leaves there, and in a column no two areas stand side by side.
+   */
+  canSplit(direction: "right" | "down"): boolean {
+    if (direction === "right" && narrow()) return false;
     const widget = views.get(active ?? "");
     const found = widget ? barOf(widget) : null;
     return found?.bar.titles.some((title) => title.owner !== widget) === true;
@@ -748,10 +797,11 @@ export const workspace = {
 
   /**
    * Move the active view into a new area beside its own, to the right or below, or beside the area of the open view
-   * `of`; false where it is alone in its area or none is active. `share` is the part of the area split it takes, half
+   * `of`; false where it is alone in its area or none is active, or to the right in a column. `share` is the part of the area split it takes, half
    * where absent.
    */
   split(direction: "right" | "down", of?: string, share?: number): boolean {
+    if (direction === "right" && narrow()) return false;
     const widget = views.get(active ?? "");
     const found = widget ? barOf(widget) : null;
     if (!widget || !found) return false;
@@ -842,7 +892,7 @@ export const workspace = {
       return true;
     }
     const found = widget && inDock(widget) ? barOf(widget) : null;
-    const tree = saveDock();
+    const tree = saveShown();
     const path = widget && tree ? pathTo(tree, widget.context.id) : null;
     if (!widget || !found || !tree || path === null || path.length === 0) return false;
     const widgets = found.bar.titles.map((title) => title.owner);

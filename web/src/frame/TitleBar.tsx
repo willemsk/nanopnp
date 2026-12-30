@@ -141,24 +141,26 @@ export function TitleBar() {
         <span className="np-Project">{state.project?.name ?? "No project"}</span>
         {suite && <span className="np-SuiteName">{suite.title}</span>}
       </span>
-      <span className="np-Spacer" />
-      {state.project?.name != null && (
-        <Button
-          className="np-Button np-Changed"
-          data-changed-count={changed}
-          aria-label={`${changed} changed from the defaults: show the list`}
-          onPress={() => setFrame({ bottom_folded: false, bottom_tab: "changes" })}
-        >
-          <span className="np-Mark" aria-hidden="true">
-            ◆
-          </span>
-          {changed} changed
+      {/* The two wrap together where the bar has no room for them beside its menus. */}
+      <span className="np-TitleEnd">
+        {state.project?.name != null && (
+          <Button
+            className="np-Button np-Changed"
+            data-changed-count={changed}
+            aria-label={`${changed} changed from the defaults: show the list`}
+            onPress={() => setFrame({ bottom_folded: false, bottom_tab: "changes" })}
+          >
+            <span className="np-Mark" aria-hidden="true">
+              ◆
+            </span>
+            {changed} changed
+          </Button>
+        )}
+        <Button className="np-Button np-PaletteButton" onPress={() => void commands.execute("app:palette")}>
+          Commands
+          <kbd>{chordOf("app:palette") ?? ""}</kbd>
         </Button>
-      )}
-      <Button className="np-Button np-PaletteButton" onPress={() => void commands.execute("app:palette")}>
-        Commands
-        <kbd>{chordOf("app:palette") ?? ""}</kbd>
-      </Button>
+      </span>
     </header>
   );
 }

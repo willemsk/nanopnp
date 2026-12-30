@@ -2,6 +2,7 @@
 // and a field or an action brought into sight and focused.
 
 import { useSyncExternalStore } from "react";
+import { isStacked } from "../platform/narrow";
 import { server } from "../platform/server";
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
@@ -54,15 +55,16 @@ const BESIDE_MIN_PX = 640;
  * Open each view a tool names for an item that is not open, then bring its first forward; false where it names none.
  * Where the dock held one area or none and the view area is `BESIDE_MIN_PX` wide or more, each view after the first
  * named `beside` and newly opened stands in an area of its own, split from the first view's: the second to the right
- * over the full height, a third under the first. In a narrower view area each opens as a tab of the one area. A view
+ * over the full height, a third under the first. In a narrower view area, or where the frame stands in one column, each
+ * opens as a tab of the one area. A view
  * named `beside: "tab"` opens as a tab of the area of the view named before it.
  */
 export function openViews(tool: Tool, item: string | null): boolean {
   const views = tool.views?.(item) ?? [];
   if (views.length === 0) return false;
   const open = new Set(workspace.groups().flatMap((group) => group.views));
-  // Views beside one another need room: in a narrow view area each opens as a tab of the one area.
-  const single = workspace.groups().length <= 1 && workspace.width() >= BESIDE_MIN_PX;
+  // Views beside one another need room: in a narrow view area, and in a frame of one column, each opens as a tab.
+  const single = workspace.groups().length <= 1 && workspace.width() >= BESIDE_MIN_PX && !workspace.stacked();
   const fresh = views.filter((each) => !open.has(viewId(each.kind, each.subject)));
   const [first] = views;
   const opened = (view: ViewRef, run: () => void): void => {
@@ -122,6 +124,11 @@ export function selectItem(item: string, tool: string | null = null): void {
   const [kind] = item.split("/");
   const shown = suitebox.kindOf(store.get().suite) === kind ? shownTool(item) : undefined;
   if (shown === undefined || !openViews(shown, item)) workspace.showItem(item);
+}
+
+/** Fold the tree to its head after a row picked in it, where the frame stands in one column and the form is under it. */
+export function foldTree(): void {
+  if (isStacked()) store.set({ treeFolded: true });
 }
 
 // How long a link waits for the field's form to be read before it gives up focusing it.

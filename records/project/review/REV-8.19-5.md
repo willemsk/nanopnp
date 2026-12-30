@@ -3,7 +3,7 @@ id: REV-8.19-5
 title: Views laid side by side on a wide page stay side by side when it is zoomed to 320 px
 area: interface
 severity: low
-status: deferred
+status: fixed
 ruling: 'none; found by the criteria''s walk of WP8.19''s item 54. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change. Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
@@ -32,3 +32,7 @@ the author, on the author's delegation. The stacked arrangement needs a design o
 then. The re-plan holds it next, and its design round settles what a view opened, closed or moved in the stacked
 arrangement does to the wide one. The decision is open to the author's change, and is recorded in [WP8.19's ruling
 record](../../../specification/history/wp8.19-the-close.md).
+
+**Fixed** by WP0.1201's item 4, as the author ruled (RUL-0.1201-3; WB-162). `web/src/platform/stacking.ts` makes the
+column of the wide arrangement and the wide arrangement of the column, `web/src/platform/workspace.ts` lays the one or
+the other by the window's width, and a narrow plot has its key under its panels. VER-142 (h) and VER-125 (o) hold it.

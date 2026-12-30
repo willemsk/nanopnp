@@ -84,10 +84,11 @@ scale up if earlier solves indicate longer runtimes).
 
 ## Sweeps, manifests, and differences in Runs {#sweeps-manifests-and-differences-in-runs}
 
-In **Runs**, each sweep appears as a single expandable row (e.g. *Sweep over bias, 22 Dec 13:40*)
-summarising point counts (*3 solved, 1 failed, 1 waiting*). Expand with the row chevron or `→`
-(`←` collapses), and use *Filter* to match rows by text. Sweeps persist in the project folder
-across workbench restarts.
+In **Runs**, each sweep appears as a single expandable row (e.g. *Sweep over bias,
+2026-12-22T13:40:06+01:00*) summarising point counts (*3 solved, 1 failed, 1 waiting*). The time is
+the local one of the computer that runs the workbench, with its offset from UTC. Expand with the
+row chevron or `→` (`←` collapses), and use *Filter* to match rows by text. Sweeps persist in the
+project folder across workbench restarts.
 
 Selecting a sweep row exposes three actions:
 

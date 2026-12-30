@@ -24,10 +24,11 @@ import { type KnownNode, type ServedTree, treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Action, Note, TreeBranch, TreeNode } from "../workbench-api";
+import { timed } from "./breaks";
 import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
 import { GLYPHS } from "./RowStates";
-import { selectItem } from "./selecting";
+import { foldTree, selectItem } from "./selecting";
 import { NUMBERS } from "./served";
 import { store } from "./store";
 
@@ -226,7 +227,7 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
               </span>
             )}
             <NodeMenu tree={tree} node={node} />
-            <span className="np-RowLabel">{node.label}</span>
+            <span className="np-RowLabel">{timed(node.label)}</span>
           </span>
         </span>
       </TreeItemContent>
@@ -265,6 +266,8 @@ export function SuiteTree({ suite, selection }: { suite: string; selection: stri
     keys.push(`${tree.owner}/${branch.id}`);
     walk(branch.nodes);
   }
+  // Where one head has a +, each keeps its place, so that the heads' counts stand in one column.
+  const adds = branches.some(({ branch }) => branch.add);
   const empties = found.filter(({ read }) => read.branches.every((branch) => branch.nodes.length === 0));
   return (
     <>
@@ -290,7 +293,9 @@ export function SuiteTree({ suite, selection }: { suite: string; selection: stri
           const [key] = [...chosen];
           // A press on the selected row empties the selection: it selects that row again, so its views open again.
           const id = key === undefined ? selection : String(key);
-          if (id?.includes(":")) selectItem(id);
+          if (!id?.includes(":")) return;
+          selectItem(id);
+          foldTree();
         }}
       >
         {branches.map(({ tree, branch }) => {
@@ -307,6 +312,7 @@ export function SuiteTree({ suite, selection }: { suite: string; selection: stri
                   {!branch.nodes.some((node) => typeof node.count === "number" && !node.mark) && (
                     <span className="np-Count">{branch.nodes.length}</span>
                   )}
+                  {adds && !branch.add && <span className="np-AddSlot" aria-hidden="true" />}
                   {branch.add && (
                     <TooltipTrigger delay={300}>
                       <Button

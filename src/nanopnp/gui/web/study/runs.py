@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -13,6 +12,7 @@ from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.runs import mesh_label, recorded_convergence, sweep_label
 from nanopnp.gui.web.study.model import RECORD_KINDS, RUNS_LISTED, StudyModel, record_of
+from nanopnp.gui.web.when import written_at
 from nanopnp.io.project import RUNS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.io.stamps import Stamped, stamp_of
@@ -93,17 +93,15 @@ class Listed:
 
     @property
     def name(self) -> str:
-        """The run's name: its place and when it ran, ``Run 2, 12 Dec 14:03``; a point's label."""
+        """The run's name: its place and when it ran, ``Run 2, 2026-12-12T14:03:27+01:00``.
+
+        A point's is its label.
+        """
         if self.point:
             return self.label
         if self.at is None:
             return f"Run {self.place}"
-        return f"Run {self.place}, {_when(self.at)}"
-
-
-def _when(at: float) -> str:
-    when = datetime.fromtimestamp(at).astimezone()  # the zone of the computer that serves the page
-    return f"{when.day} {when:%b %H:%M}"
+        return f"Run {self.place}, {written_at(self.at)}"
 
 
 POINT_WORDS = (
@@ -148,12 +146,15 @@ class ListedSweep:
         return ", ".join(f"{words.count(each)} {each}" for each in POINT_WORDS if each in words)
 
     def named(self, labels: Mapping[str, str]) -> str:
-        """Return the sweep's name, ``Sweep over bias, 22 Dec 13:40``, its paths by ``labels``."""
+        """Return the sweep's name, its paths by ``labels``.
+
+        So: ``Sweep over bias, 2026-12-22T13:40:06+01:00``.
+        """
         axes = [
             labels.get(paths[0], name) if len(paths) == 1 else name for name, paths in self.axes
         ]
         over = f" over {listed_words(axes)}" if axes else ""
-        return f"Sweep{over}, {_when(self.at)}"
+        return f"Sweep{over}, {written_at(self.at)}"
 
 
 def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:

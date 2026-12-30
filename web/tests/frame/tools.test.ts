@@ -94,8 +94,9 @@ test("test_ver102_n_the_view_beside_down_stands_under_the_first", async () => {
   expect(under.left + under.width).toBeLessThanOrEqual(beside.left + 2);
 });
 
-test("test_ver102_o_in_a_narrow_view_area_a_tools_views_beside_open_as_tabs_of_one_area", async () => {
-  const { boxes, file, beside, under } = await threeAreas(600);
+// At 700 px the view area is wide enough for two, and the frame stands in one column.
+test.each([600, 700])("test_ver102_o_at_%i_px_a_tools_views_beside_open_as_tabs_of_one_area", async (wide) => {
+  const { boxes, file, beside, under } = await threeAreas(wide);
   expect(boxes).toHaveLength(1);
   expect(beside).toEqual(file);
   expect(under).toEqual(file);
@@ -170,6 +171,17 @@ test("test_a_name_in_the_tree_breaks_at_a_hyphen_or_an_underscore_and_is_else_cu
   expect(rows.get(`continuum/${long}`)?.cut).toBe(true);
   // The row's free width goes to the name before a second line does.
   expect(rows.get(`continuum/${kept.name}`)?.breaks).toEqual([]);
+});
+
+test("test_ver102_q_a_tools_name_stands_one_indent_right_of_its_models", async () => {
+  const [model] = all("[data-region='rail'] [data-item^='continuum/']");
+  const [tool] = all(`[data-region='rail'] [data-tool-row^='${model.dataset.item}#']`);
+  const [over, under] = [model, tool].map(
+    (each) => each.querySelector(".np-RowLabel")?.getBoundingClientRect().left ?? 0,
+  );
+  const indent = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tree-indent"));
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  expect(under - over).toBeCloseTo(indent * rem, 1);
 });
 
 const nodeRow = (node: string): string => `[data-region='rail'] [data-node='${node}']`;

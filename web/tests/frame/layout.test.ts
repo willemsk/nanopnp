@@ -322,6 +322,94 @@ test("test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_vie
   await eventually(() => document.activeElement?.hasAttribute("data-drawer")).toBe(true);
 });
 
+test("test_ver142_i_at_900_the_drawer_leaves_the_title_and_the_suites_in_sight_and_closes_by_its_button", async () => {
+  await window_.viewport(900, 800);
+  await pressed("[data-drawer]");
+  await found(".np-Drawer:not([data-entering])");
+  const [overlay, title, suites] = await still(() =>
+    [".np-DrawerOverlay", "[data-region='title']", "[data-region='suites']"].map((each) =>
+      first(each).getBoundingClientRect(),
+    ),
+  );
+  expect([overlay.top, overlay.left]).toEqual([title.bottom, suites.right]);
+  expect([overlay.right, overlay.bottom]).toEqual([900, 800]);
+  await button("Close", DRAWER);
+  await eventually(() => all(DRAWER).length).toBe(0);
+  await eventually(() => document.activeElement?.hasAttribute("data-drawer")).toBe(true);
+});
+
+/** A tool's row in the tree of one column, a press on which folds it. */
+const RAIL = "[data-region='rail']";
+const TOOL_ROW = `${RAIL} [data-tool-row='${STUDY}#panes:file']`;
+const treeShown = (): boolean => visible(all(`${RAIL} [data-project-tree]`)[0]);
+
+test("test_ver142_i_at_700_a_tool_picked_folds_the_tree_to_its_head_and_keeps_the_saved_fold", async () => {
+  await window_.viewport(700, 800);
+  await eventually(() => width("rail")).toBe(700);
+  expect(frame().rail_folded).toBe(false);
+  // A study's row shows more rows, which a fold would hide.
+  await pressed(`${RAIL} [data-item='${STUDY}'] .np-RowLabel`);
+  await settled(page);
+  expect(treeShown()).toBe(true);
+  await pressed(TOOL_ROW);
+  await eventually(treeShown).toBe(false);
+  await settled(page);
+  expect(frame().rail_folded).toBe(false);
+  const saved = page.writes.filter((each) => JSON.stringify(each.values).includes('"rail_folded":true'));
+  expect(saved).toEqual([]);
+  // The head holds the focus that stood on the row, and the form stands under it, in the window's upper half.
+  const head = first(`${RAIL} .np-TreeHead`);
+  expect([document.activeElement === head, head.getAttribute("aria-expanded")]).toEqual([true, "false"]);
+  const [rail, form] = await still(() =>
+    [RAIL, "[data-region='properties']"].map((each) => first(each).getBoundingClientRect()),
+  );
+  expect(rail.top).toBeGreaterThanOrEqual(0);
+  expect(form.top).toBeGreaterThanOrEqual(rail.bottom - 1);
+  expect(form.top).toBeLessThan(400);
+  await userEvent.keyboard("{Enter}");
+  await eventually(treeShown).toBe(true);
+  // Folded again, it is whole in a wide window, and still whole once the window narrows.
+  await pressed(TOOL_ROW);
+  await eventually(treeShown).toBe(false);
+  await window_.viewport(1280, 800);
+  await eventually(treeShown).toBe(true);
+  await window_.viewport(700, 800);
+  await eventually(() => width("rail")).toBe(700);
+  expect(treeShown()).toBe(true);
+});
+
+test("test_ver142_i_at_600_the_page_opens_at_its_top_whatever_row_is_selected", async () => {
+  await window_.viewport(600, 300);
+  await eventually(() => width("rail")).toBe(600);
+  const [item, tool] = [STUDY, "panes:file"];
+  await page.execute("app:show-tool", { item, tool });
+  await eventually(() => all(`${RAIL} [aria-selected='true'] [data-tool-row]`)[0]?.dataset.toolRow).toBe(
+    `${item}#${tool}`,
+  );
+  expect(first(`${RAIL} [aria-selected='true']`).getBoundingClientRect().top).toBeGreaterThan(300);
+  await settled(page);
+  expect(document.scrollingElement?.scrollTop).toBe(0);
+});
+
+test("test_ver142_i_in_a_row_the_suite_shown_is_marked_on_its_lower_edge_and_the_title_ends_wrap_together", async () => {
+  await window_.viewport(700, 800);
+  await eventually(() => width("suites")).toBe(700);
+  const toolbar = first("[data-region='suites'] [role='toolbar']");
+  await eventually(() => toolbar.getAttribute("aria-orientation")).toBe("horizontal");
+  const look = getComputedStyle(first("[data-region='suites'] [aria-current='page']"));
+  expect([look.borderLeftWidth, look.borderBottomWidth]).toEqual(["0px", "3px"]);
+  expect(look.borderBottomColor).not.toBe(
+    getComputedStyle(first("[data-region='suites'] [data-suite]:not([aria-current])")).borderBottomColor,
+  );
+  for (const wide of [700, 480, 400]) {
+    await window_.viewport(wide, 800);
+    const [changed, palette] = await still(() =>
+      [".np-Changed", ".np-PaletteButton"].map((each) => first(each).getBoundingClientRect()),
+    );
+    expect(changed.top, `at ${wide} px`).toBe(palette.top);
+  }
+});
+
 test("test_ver102_q_at_700_the_frame_stacks_with_no_drawer", async () => {
   await window_.viewport(700, 800);
   await eventually(() => width("suites")).toBe(700);
@@ -417,14 +505,23 @@ test("test_ver115_l_the_consoles_empty_box_is_as_high_as_the_words_it_shows", as
   await eventually(() => box.rows).toBe(1);
 });
 
-test("test_ver102_q_a_choice_cut_short_in_its_box_is_whole_in_its_tooltip", async () => {
+test("test_ver102_q_a_long_choice_stands_whole_in_its_box_on_as_many_lines_as_it_needs", async () => {
   const label = "As in the settings (Positive blue, negative red)";
   const form = structuredClone(page.answers[FORM]) as Form;
   const mode = form.sections.flatMap((each) => each.fields).find((each) => each.id === "panes.mode");
   Object.assign(mode ?? {}, { choices: [{ value: "a", label, held: null }] });
   page.answers[FORM] = form;
   page.changed("panes:form");
-  await eventually(() => first("[data-field='panes.mode'] .np-SelectButton [title]").title).toBe(label);
+  const box = "[data-field='panes.mode'] .np-SelectButton";
+  await eventually(() => first(`${box} > span`).textContent).toBe(label);
+  const [button, value] = [first(box), first(`${box} > span`)];
+  const [outer, inner] = [button.getBoundingClientRect(), value.getBoundingClientRect()];
+  // It is wider than the pane, so it wraps: no line of it ends past its box, nor its box past the pane.
+  expect(inner.height).toBeGreaterThan(1.5 * Number.parseFloat(getComputedStyle(value).lineHeight));
+  expect([value.scrollWidth <= value.clientWidth, value.scrollHeight <= value.clientHeight]).toEqual([true, true]);
+  expect(inner.left >= outer.left && inner.right <= outer.right).toBe(true);
+  expect(inner.top >= outer.top && inner.bottom <= outer.bottom).toBe(true);
+  expect(outer.right).toBeLessThanOrEqual(first("[data-region='properties']").getBoundingClientRect().right);
 });
 
 /** A view with a form of its own, whose one section folds, beside a view with none, the active one: each takes focus. */
@@ -453,8 +550,9 @@ const FOLLOWS = "[data-region='properties'] [data-follows='view']";
 
 test("test_ver125_l_at_320_px_a_press_in_a_view_leaves_the_views_where_they_were", async () => {
   // The section that the press adds above the views moved them some 600 px, and a drag begun there was lost.
-  await window_.viewport(320, 800);
+  // Split first: in the narrow window *Split right* is held.
   await besideOneWithAForm();
+  await window_.viewport(320, 800);
   await eventually(() => width("views")).toBe(320);
   const top = (): number => first("[data-region='views']").getBoundingClientRect().top;
   for (const scrolled of [0, 40]) {

@@ -260,6 +260,34 @@ test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_giv
   await eventually(frame).toEqual(start);
 });
 
+test("test_ver142_h_tiles_laid_out_at_700_px_stand_one_under_another_and_two_by_two_once_the_window_is_wide", {
+  tags: ["ci"],
+}, async () => {
+  const start = frame();
+  await window_.viewport(700, 900);
+  onTestFinished(() => window_.viewport(1440, 900));
+  await page.execute("analysis:lay-out-tiles", { asked: true });
+  await eventually(() => (page.state().boxes as unknown[]).length).toBe(4);
+  const sorted = async () => (await areas(page)).toSorted((one, other) => one.top - other.top || one.left - other.left);
+  await eventually(async () => (await sorted()).every((box) => box.width >= 700 - 2 * 8)).toBe(true);
+  const column = await sorted();
+  for (const [at, box] of column.slice(1).entries()) {
+    expect(box.top).toBeGreaterThanOrEqual(column[at].top + column[at].height);
+  }
+  const kinds = (boxes: typeof column): string[] =>
+    boxes.map(({ views: [first] }) => first.split("source=")[1].split("&")[0]);
+  // In the order in which the wide arrangement nests them: the left column's two, then the right one's.
+  expect(kinds(column)).toEqual(["analysis/map", "analysis/quantities", "analysis/line", "analysis/global"]);
+  await window_.viewport(1440, 900);
+  await eventually(async () => new Set((await sorted()).map((box) => Math.round(box.top))).size).toBe(2);
+  const wide = await sorted();
+  expect(kinds(wide)).toEqual(["analysis/map", "analysis/line", "analysis/quantities", "analysis/global"]);
+  expect([wide[0].top, wide[2].top]).toEqual([wide[1].top, wide[3].top]);
+  expect([wide[0].left, wide[1].left]).toEqual([wide[2].left, wide[3].left]);
+  await page.execute("workspace:reset-layout", { asked: true });
+  await eventually(frame).toEqual(start);
+});
+
 test("test_ver120_i_a_press_from_one_tile_to_another_is_no_place_that_back_returns_to", { tags: ["ci"] }, async () => {
   await page.execute("analysis:lay-out-tiles", { asked: true });
   await eventually(() => (page.state().boxes as unknown[]).length).toBe(4);
@@ -311,13 +339,14 @@ test("test_ver112_i_a_runs_name_stands_whole_in_the_tree_and_its_mark_stays_whil
   }
 });
 
-test("test_ver112_i_a_line_of_a_name_in_the_tree_ends_inside_a_word_or_before_a_hyphen", async () => {
+test("test_ver112_i_no_line_of_a_name_in_the_tree_ends_inside_a_word_or_a_time_or_before_a_hyphen", async () => {
   // The points of a sweep stand four levels deep: beside their marks, *charged-tube* broke as "charged / -tube,".
   const tree = structuredClone(page.answers["analysis/tree"]) as { branches: { nodes: Node[] }[] };
   const points = tree.branches[0].nodes.flatMap((node) => (node.nodes ?? []).flatMap((each) => each.nodes ?? []));
   expect(points.length).toBeGreaterThan(1);
   points.forEach((point, k) => {
-    Object.assign(point, { label: `charged-tube, +50\u202fmV, 11:10:2${k}`, mark: "warning", word: "7 deviations" });
+    const label = `charged-tube, +50\u202fmV, 2026-12-22T11:10:2${k}+01:00`;
+    Object.assign(point, { label, mark: "warning", word: "7 deviations" });
   });
   page.answers["analysis/tree"] = tree as unknown as (typeof page.answers)[string];
   page.changed("analysis:results");
@@ -327,20 +356,30 @@ test("test_ver112_i_a_line_of_a_name_in_the_tree_ends_inside_a_word_or_before_a_
   expect(names.length).toBeGreaterThan(points.length);
   const range = document.createRange();
   for (const name of names) {
-    const text = name.firstChild as Text;
-    const said = text.data;
+    // The name's letters, each with the text it stands in: a time in the name has two of its own.
+    const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+    const letters: [Text, number][] = [];
+    while (walker.nextNode()) {
+      const text = walker.currentNode as Text;
+      for (let at = 0; at < text.data.length; at += 1) letters.push([text, at]);
+    }
+    const said = name.textContent ?? "";
     const box = (at: number): DOMRect => {
-      range.setStart(text, at);
-      range.setEnd(text, at + 1);
+      const [text, place] = letters[at];
+      range.setStart(text, place);
+      range.setEnd(text, place + 1);
       return range.getBoundingClientRect();
     };
     // A break is seen between a sign and the next that draws ink: spaces alone, or a hyphen, may stand at it.
     let last = 0;
     for (let at = 1; at < said.length; at += 1) {
       if (said[at] === " ") continue;
-      if (box(at).top > box(last).top + 4) expect(said.slice(last, at), said).toMatch(/^.* +$|^-$/);
+      if (box(at).top > box(last).top + 4) expect(said.slice(last, at), said).toMatch(/^.* +$|^-$|^T$/);
       last = at;
     }
+    // Nor does a line end past its row.
+    const end = (name.closest("[role='row']") as HTMLElement).getBoundingClientRect().right;
+    for (let at = 0; at < said.length; at += 1) expect(box(at).right, said).toBeLessThanOrEqual(end);
     // Neither the marks nor the button stand over a line of the name.
     const line = name.closest(".np-Row") as HTMLElement;
     const over = [...line.querySelectorAll(".np-RowEnd, .np-RowMenu")].map((each) => each.getBoundingClientRect());
@@ -354,6 +393,32 @@ test("test_ver112_i_a_line_of_a_name_in_the_tree_ends_inside_a_word_or_before_a_
         expect(across > 1 && down > 3, said).toBe(false);
       }
   }
+});
+
+test("test_ver102_q_a_suites_tree_scrolls_under_its_panes_head_its_counts_in_one_column_and_its_guides_unbroken", async () => {
+  const rail = first("[data-region='rail']");
+  const head = first(".np-PaneHeadRow", rail);
+  const [top, scroll] = [head.getBoundingClientRect().top, first(".np-RailScroll", rail)];
+  await window_.viewport(1440, 420);
+  onTestFinished(() => window_.viewport(1440, 900));
+  await eventually(() => scroll.scrollHeight > scroll.clientHeight).toBe(true);
+  scroll.scrollTop = scroll.scrollHeight;
+  await eventually(() => scroll.scrollTop).toBeGreaterThan(0);
+  expect(rail.scrollHeight).toBeLessThanOrEqual(rail.clientHeight);
+  expect(head.getBoundingClientRect().top).toBe(top);
+  const counts = all("[data-region='rail'] [data-branch] > .np-Count");
+  expect(counts.length).toBeGreaterThan(2);
+  expect(new Set(counts.map((each) => Math.round(each.getBoundingClientRect().right))).size).toBe(1);
+  // A row draws the guide of every level above it: one under a head, three at the fourth level.
+  const levels = [2, 3, 4].map((level) => first(`[data-region='rail'] [role='row'][data-level='${level}']`));
+  const guides = levels.map((each) => getComputedStyle(each).backgroundImage.split("linear-gradient(").length - 1);
+  expect(guides).toEqual([1, 2, 3]);
+});
+
+test("test_ver102_q_the_head_of_a_node_of_a_suites_tree_names_the_node_alone", async () => {
+  await select(POTENTIAL);
+  const [node] = branch("groups").filter((each) => each.id === POTENTIAL);
+  await eventually(() => first("[data-region='properties'] .np-PaneHead").textContent).toBe(node.label);
 });
 
 // -- (j) the maps -------------------------------------------------------------------------------------------------
