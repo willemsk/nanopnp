@@ -309,6 +309,9 @@ explanation is recorded in `mesh_error_notes` instead of an error bar. `mesh-err
 from uniform mesh sizing (`size_scale`), not mesher grading, and does not apply to externally
 supplied meshes.
 
+The refinement sweep runs at the bias of the case, so it leaves `rectification` and
+`reversal_crossing` out where the case requests them.
+
 From Python, call `Session.mesh_error(case, meshes=4, ratio=1.5)` to customise the number of meshes
 or refinement ratio (3 meshes cost ~4–5× a single run and use the conservative `3×` safety factor).
 You can also include `mesh_error` in `outputs:` for any custom sweep that varies

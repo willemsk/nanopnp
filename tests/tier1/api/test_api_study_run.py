@@ -21,6 +21,7 @@ from nanopnp.api.processes import own_group
 from nanopnp.api.project import running
 from nanopnp.api.project.runs.read import _finer_points
 from nanopnp.api.solver import Finished, Progress, RunEvent, RunRequest, Stage, Started
+from nanopnp.api.sweep import plan_mesh_error
 from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_UNEXPECTED
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import CancelFlag, Cancelled
@@ -376,6 +377,21 @@ def test_ver135_f_the_mesh_check_plans_four_meshes_the_studys_own_first_and_writ
         6.0 / 1.5**3,
     ]
     assert planned.plan.ladders == ((0, 1, 2, 3),)
+
+
+def test_ver135_f_a_mesh_check_leaves_the_other_outputs_of_a_sweep_out(tube: Tube) -> None:
+    # Such an output reads several biases, and the ladder of a study that asks for one was refused.
+    studies, session = tube.project.studies, tube.project.session()
+    case = studies.case(TUBE)
+    alone = studies.plan_mesh_check(TUBE).plan
+    wanted = ["fields", "rectification", "reversal_crossing"]
+    studies.set_value(TUBE, "outputs", wanted)
+    checked = studies.plan_mesh_check(TUBE).plan
+    assert (checked.rectification, checked.crossing, checked.mesh_error) == (False, False, True)
+    assert checked.hash == alone.hash, "the same solves as without them"
+    library = plan_mesh_error(case.with_(outputs=wanted), session=session, write=False).plan
+    assert library.hash == plan_mesh_error(case, session=session, write=False).plan.hash
+    assert library.ladders == ((0, 1, 2, 3),)
 
 
 def test_ver135_f_a_written_ladder_counts_its_point_on_the_studys_own_mesh(tube: Tube) -> None:
