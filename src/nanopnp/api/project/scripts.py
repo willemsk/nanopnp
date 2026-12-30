@@ -1,18 +1,24 @@
-"""A plot group as Python: a short script, and a Marimo notebook of the same calls."""
+"""A project's results as Python: a plot group's script and notebook, and a notebook of runs."""
 
 from __future__ import annotations
 
+import sys
+from collections.abc import Sequence
+from importlib.machinery import PathFinder
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.api.project import exports
+from nanopnp.api.project.folder import ProjectError
+from nanopnp.api.results import RunData
 from nanopnp.core.public import __version__
+from nanopnp.io.project import NAME_HINT, NOTEBOOKS_FOLDER, valid_name
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project.results import ProjectResults
     from nanopnp.api.project.runs import ProjectRuns
 
-__all__ = ["notebook", "script"]
+__all__ = ["notebook", "runs_notebook", "script", "write_runs_notebook"]
 
 
 def _said(text: str) -> str:
@@ -158,6 +164,201 @@ def _(GROUP, POINT, POSITIVE, project):
 if __name__ == "__main__":
     app.run()
 """
+
+
+def runs_notebook(owner: ProjectResults, runs: Sequence[Path], *, name: str, title: str) -> str:
+    """Return a Marimo notebook that opens stored runs, which finds its project from its place.
+
+    Its cells open the project two folders above the notebook's file, table each run's recorded
+    quantities, give each run's trust summary, compare the first two runs and open the first
+    run's fields. Each reads through the library, and none computes. It runs in ``marimo edit``
+    and as ``python <file>``.
+
+    Parameters
+    ----------
+    runs
+        The runs' folders, at least one, each named in the notebook by its path in the project.
+    name
+        The project's name, said in the notebook's first line.
+    title
+        The notebook's own name, said there too.
+    """
+    line = f"{_said(title)}: runs of the project {_said(name)}"
+    listed = "".join(f"        {_relative(run, owner.root)!r},\n" for run in runs)
+    compared = _COMPARED if len(runs) > 1 else ""
+    return f'''"""{line}, by nanopnp {__version__}."""
+
+import marimo
+
+app = marimo.App(width="medium")
+
+
+@app.cell
+def _():
+    from pathlib import Path
+
+    import marimo as mo
+
+    from nanopnp import Project, RunData, compare_runs
+
+    RUNS = (
+{listed}    )
+    project = Project.open(Path(__file__).resolve().parent.parent)
+    opened = [RunData.open(project.root / run) for run in RUNS]
+
+    def table(rows, wide=()):
+        # Each value as Python writes it, so that a small number keeps its exponent.
+        names = rows[0] if rows else ()
+        return mo.ui.table(
+            rows,
+            pagination=False,
+            selection=None,
+            format_mapping=dict.fromkeys(names, str),
+            wrapped_columns=list(wide),
+        )
+
+    return RUNS, compare_runs, mo, opened, project, table
+
+
+@app.cell
+def _(RUNS, opened, table):
+    # What each run recorded: the end of a quantity's name is its unit.
+    names = dict.fromkeys(name for run in opened for name in run.record.quantities)
+    quantities = [
+        {{"quantity": name}}
+        | {{run: held.record.quantities.get(name) for run, held in zip(RUNS, opened, strict=True)}}
+        for name in names
+    ]
+    table(quantities, wide=RUNS)
+    return (quantities,)
+
+
+@app.cell
+def _(RUNS, project, table):
+    # How far to trust each run, as its files say. An entry not measured has not passed.
+    trust = {{run: project.runs.trust(run).document() for run in RUNS}}
+    table(
+        [
+            {{"run": run, "measured": entry["measured"], "entry": entry["words"]}}
+            for run, entries in trust.items()
+            for entry in entries.values()
+        ],
+        wide=["entry"],
+    )
+    return (trust,)
+{compared}
+
+@app.cell
+def _(RUNS, project):
+    fields = project.results.fields(RUNS[0])
+    # Those of the whole domain, then those of the fluid alone.
+    held = fields.whole[2] | fields.fluid[2]
+    {{name: values.shape for name, values in held.items()}}
+    return (fields,)
+
+
+if __name__ == "__main__":
+    app.run()
+'''
+
+
+# Set in the notebook's text whole, so its braces stand single.
+_COMPARED = """
+
+@app.cell
+def _(RUNS, compare_runs, mo, opened, table):
+    # The first two runs: the inputs that differ, then the quantities. A share is of the first run.
+    comparison = compare_runs(opened[0], opened[1])
+    inputs = [
+        {"input": path, RUNS[0]: first, RUNS[1]: second} for path, first, second in comparison.case
+    ]
+    compared = [
+        {
+            "quantity": row.key,
+            RUNS[0]: row.first,
+            RUNS[1]: row.second,
+            "difference": row.difference,
+            "share": row.share,
+        }
+        for row in comparison.quantities
+    ]
+    mo.vstack([table(inputs, wide=RUNS[:2]), table(compared, wide=RUNS[:2])])
+    return (comparison,)
+"""
+
+
+def write_runs_notebook(
+    owner: ProjectResults, name: str, runs: Sequence[str | Path], *, project: str
+) -> Path:
+    """Write :func:`runs_notebook` as ``notebooks/<name>.py`` in the project; return the file.
+
+    Every refusal comes before anything is written.
+
+    Parameters
+    ----------
+    runs
+        The runs' folders, each absolute or relative to the project.
+    project
+        The project's name.
+
+    Raises
+    ------
+    ProjectError
+        The name is none that an item may have, a plot group's, whose own notebook has that file,
+        or a Python module's; the file is there already; or no run is named, one is named twice
+        or one lies outside the project.
+    MissingFileError, RunRecordError
+        A folder holds no run record, or none that this version reads.
+    """
+    if not valid_name(name):
+        raise ProjectError(f"{name!r} is not a notebook's name. {NAME_HINT}", rule=("FR-32",))
+    # Without case, since two such names are one file on Windows and macOS.
+    if name.casefold() in {group.id.casefold() for group in owner.read().plot_groups}:
+        raise ProjectError(
+            f"{name} is a plot group, whose own notebook has that name. Name another."
+        )
+    if _module(name):
+        raise ProjectError(
+            f"{name} is a Python module, and a notebook of that name hides it from the others. "
+            "Name another."
+        )
+    if not runs:
+        raise ProjectError("A notebook opens at least one run. Name one.")
+    folders = [_held(owner.root, run) for run in runs]
+    for index, folder in enumerate(folders):
+        if folder in folders[:index]:
+            raise ProjectError(f"{_relative(folder, owner.root)} is named twice. Name it once.")
+        RunData.open(folder)
+    text = runs_notebook(owner, folders, name=project, title=name).encode()
+    path = owner.root / NOTEBOOKS_FOLDER / f"{name}.py"
+    path.parent.mkdir(exist_ok=True)
+    try:
+        with path.open("xb") as file:
+            file.write(text)
+    except FileExistsError:
+        raise ProjectError(
+            f"{NOTEBOOKS_FOLDER}/{path.name} is there already and is not written over. "
+            "Name another."
+        ) from None
+    return path
+
+
+def _module(name: str) -> bool:
+    # Python looks beside the notebook that it runs first, so one named as a module that Marimo
+    # or nanopnp imports would stop every notebook of the folder.
+    if name in sys.stdlib_module_names:
+        return True
+    found = PathFinder.find_spec(name) if name.isidentifier() else None
+    # A folder without an __init__.py, as the project's own, has no origin and hides nothing.
+    return found is not None and found.origin is not None
+
+
+def _held(root: Path, run: str | Path) -> Path:
+    folder = root / run
+    # Not resolved, so that a project whose runs lie on another disk behind a link keeps them.
+    if ".." in folder.parts or folder == root or not folder.is_relative_to(root):
+        raise ProjectError(f"{run} is not a run of the project. Name one in its folder.")
+    return folder
 
 
 def _relative(run: Path, root: Path) -> str:

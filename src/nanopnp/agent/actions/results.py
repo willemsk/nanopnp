@@ -234,6 +234,25 @@ def _export_data(project: Project, given: ExportData) -> Answer:
     return _exported(project, files)
 
 
+class WriteNotebook(Arguments):
+    """What ``write_notebook`` takes."""
+
+    name: str = Field(
+        description="The notebook's name, which is its file's in the project's notebooks folder "
+        "without .py. It is refused where a plot group or a notebook there has it."
+    )
+    runs: list[str] = Field(
+        min_length=1,
+        description="The runs that it opens, each by its folder in the project, as list_project "
+        "gives it. It compares the first two and opens the fields of the first.",
+    )
+
+
+def _write_notebook(project: Project, given: WriteNotebook) -> Answer:
+    written = project.results.write_notebook(given.name, given.runs)
+    return Answer({"file": within(project, written)})
+
+
 class ExportProject(Arguments):
     """What ``export_project`` takes."""
 
@@ -414,6 +433,16 @@ ACTIONS: tuple[Action, ...] = (
         ExportData,
         ("ProjectResults.export_data",),
         _export_data,
+    ),
+    Action(
+        "write_notebook",
+        "change",
+        "Write a Marimo notebook that opens chosen stored runs: a table of their quantities, how "
+        "far to trust each, a comparison of the first two and the fields of the first. Write one "
+        "only when the user asks for it. The user opens it with marimo edit.",
+        WriteNotebook,
+        ("ProjectResults.write_notebook",),
+        _write_notebook,
     ),
     Action(
         "export_project",
