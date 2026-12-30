@@ -89,7 +89,7 @@ the class of a run, Phase 12's (FR-49), which the trust summary shows once it ex
 |---|---|---|
 | A terminal's way in | Commands on a project folder, shared by a user, a script and an assistant | What an assistant did can be read and repeated (RUL-P15.1-1) |
 | Order | The commands; the skill and the server; the server's solves; the assistant's workings; its screens; the close | The page's assistant uses actions that outside assistants have tried (RUL-P15.1-4) |
-| One layer of actions | The server and the assistant in the page call the same named actions over `nanopnp.api`. They differ in how an edit is written, in how a solve starts, and in that the page's assistant is not offered the clearing of stored results, which no undo takes back | The exploration's decision of 18 December 2026; FR-56; FR-57; QR-13 |
+| One layer of actions | The server and the assistant in the page call the same named actions over `nanopnp.api`. They differ in how an edit is written, in how a solve starts, and in that the page offers a chosen part of the layer: 33 of its 67 actions at WP15.04, those on studies, models, runs and definitions. Among those left out are the results file, the exports, a model's renaming, a plugin's items, the user's library and the clearing of stored results (`agent/chat/offered.py`; [WP15.04's plan](wp15.04-the-assistants-design-round-and-its-workings.md), D6 and Q3) | The exploration's decision of 18 December 2026; FR-56; FR-57; QR-13 |
 | The user's yes | Asked in the assistant's program or in an open workbench, else a command to run | A model can say yes by itself (RUL-P15.1-5) |
 | The budget | A time and a number of solves, set by the user where no action reaches; no solve until both are set | RUL-P15.1-6; FR-56's NOTE |
 | Additions | The trust summary, the mesh check, the notebook of chosen runs | RUL-P15.1-2 |
@@ -160,19 +160,20 @@ its assistant as another. Under the protocol of 28 July 2026 a program that fail
 the call again leaves neither an answer nor a request, which WP15.06's trial should watch for. The budget is to be judged again once the author has
 used it ([REV-15.03-1](../../project/review/REV-15.03-1.md)).
 
-### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-7 to RUL-P15.1-9, RUL-P15.1-11)
+### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-6 to RUL-P15.1-9, RUL-P15.1-11)
 
-- **Scope:** A design round with the author on where the assistant sits, how an edit, a question, a linked number and a
-  marked one look, and what the list of what was sent shows. Then the server's side: the plugin, its settings, the
-  switch for each project, the key in memory, the two formats, the conversation, each edit as one step of the history,
-  solves in the workbench's queue after the user's yes in the page and within both limits, and the check of each number.
-  A stand-in service serves the tests.
-- **Proposed tests, Tier 1:** An edit is undone byte for byte, and no action offered is one that undo cannot take back.
-  No solve starts without the user's yes, beyond either limit or with one unset. Nothing is sent before the switch, nor
-  after the address changes until it is confirmed. A key, pasted or set as a variable, is found in no file, log, export
-  or answer, nor in the environment of a process that the workbench starts. On a set of made texts every number is
-  linked or marked, among them minus signs, powers of ten, ranges and units. A structure file, a whole field and a
-  folder's path never appear in what was sent.
+- **Scope:** [The plan](wp15.04-the-assistants-design-round-and-its-workings.md). A design round on where the assistant
+  sits, how an edit, a question, a linked number and a marked one look, and what the list of what was sent shows. The
+  session gives its verdicts under the author's delegation of 30 December 2026, and the page stays published for the
+  author. Then the server's side: the plugin, its settings, the switch for each project, the key in memory, the two
+  formats, the conversation, each edit as one step of the history, a deletion that waits for a press, a solve as a
+  request in the project, and the check of each number. A stand-in service serves the tests.
+- **Tests, Tier 1:** VER-147 to VER-152, and VER-137 (c) as amended. An edit is undone byte for byte, and no action
+  offered is one that undo cannot take back, a request for a solve and its withdrawal apart. No solve starts without the
+  user's yes, beyond either limit or with one unset. Nothing is sent before the switch, nor after the address changes
+  until it is confirmed. A key, pasted or set as a variable, is found in no file, log, export or answer, nor in the
+  environment of a process that the workbench starts. On a set of made texts every number is linked or marked. A
+  structure file, a whole field and a folder's path never appear in what was sent.
 
 ### WP15.05 — The assistant's screens (FR-57, QR-16)
 
@@ -198,17 +199,18 @@ used it ([REV-15.03-1](../../project/review/REV-15.03-1.md)).
 | 2 | The commands' names, and what the time limit counts besides the solve | **Settled at WP15.01:** `nanopnp project list`, `get`, `set`, `forecast` and `run` (its plan's D1), and everything from the start (RUL-15.01-1) |
 | 3 | Where the record of actions lies, whether an exported project carries it, and how a user installs the skill | **Settled by the author at WP15.02:** in the project, and in an exported copy (RUL-15.02-2); by `nanopnp agent skill`, and from the server (RUL-15.02-3) |
 | 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | **Settled by the author at WP15.03:** by a command and in the workbench, in the user's own settings folder (RUL-15.03-1); until it is used up (RUL-15.03-2); by a file in the project that waits until the user answers it, a workbench counting as open once a page of it has read the file (RUL-15.03-3; its plan's D3) |
-| 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | The author, at WP15.04's design round |
-| 6 | Whether a conversation is kept after the workbench stops | WP15.04's plan, which asks the author |
+| 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | **Decided by the session at WP15.04, under the author's delegation of 30 December 2026,** and open to the author's change: at once, and a deletion waits for a press (its plan's Q1). The look is its design round's (Q7) |
+| 6 | Whether a conversation is kept after the workbench stops | **Decided by the session at WP15.04, likewise:** in the user's own settings folder, until the user deletes it (its plan's Q2) |
 | 7 | The service of the trial | The author, before WP15.06 |
 | 8 | Who answers the questions that the twelve tasks raise | WP15.06's plan, which asks the author |
+| 9 | Whether the page's assistant gets more actions, such as those of the results file, and shows an answer as it is written | WP15.06, by what the twelve tasks miss (WP15.04's Q3 and Q5) |
 
 ## What the author supplies
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | Verdicts at a small design round on the waiting request | WP15.03 | The server's solves are built, and the approval in the workbench waits |
-| Verdicts at the assistant's design round, and on its screens' digest | WP15.04, WP15.05 | The package waits |
+| Verdicts on the assistant's screens' digest; on its design round's page, any that the author wishes to give | WP15.05; WP15.04 waits for none | WP15.05 waits |
 | A model service's address and model name, and its key in the cloud environment's secret store, never in a chat | WP15.06 | The page's half of the trial and the release wait, unless the author rules otherwise (RUL-P15.1-12) |
 | A yes or a no to the solves of the twelve tasks, where open decision 8 gives them to the author | WP15.06 | The trial waits |
 | Merges | Each package | It waits |
@@ -225,7 +227,7 @@ uv run just docs
 | WP15.01 | 1 | IF-02's commands against their calls; the trust summary; CON-15's guard |
 | WP15.02 | 1 | FR-56: the actions' imports, exact numbers, the record of actions; CON-15's guard on the server |
 | WP15.03 | 1 | FR-56: the user's yes and the budget, by each route |
-| WP15.04 | 1 | FR-57: the undo, the switch, the key, the numbers, the user's yes and the budget |
+| WP15.04 | 1 | FR-57: the switch, the key, what is sent, the undo, the numbers, the user's yes and the budget (VER-147 to VER-152) |
 | WP15.05 | 1 and the browser suite | VER-78 on the new screens |
 | WP15.06 | none new | The twelve tasks, a recorded trial and not a test |
 

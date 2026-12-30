@@ -436,12 +436,28 @@ a changed address asks again. A list shows all that was sent. A structure file, 
 NOT be sent. The workbench's server reaches the endpoint and the page never does (ADR-004), in one of two formats, the
 chat format of OpenAI and the message format of Anthropic, both written by the project. A key is held in the server's
 memory or read from an environment variable. It SHALL be written to no file, log, export or answer to the page, and SHALL
-NOT be passed to a process that the server starts.
+NOT be passed to a process that the server starts. From WP15.04 the address, the format, the model's name and the switch
+are kept for each project in the user's own settings folder, outside the project, where no action offered to an assistant
+reaches them, so a project received from someone else is switched off. The address SHALL be an `https` one, or an `http`
+one on the user's own computer, no redirect is followed, and a pasted key goes to no other address than the one it was
+pasted for. The variable is `NANOPNP_ASSISTANT_KEY`. Three things are sent: the instructions with the forms of the
+offered actions, the user's own words, and the answers of the actions that the model called. In each, a path outside the
+project is cut to its file's name, and the path of a folder is replaced by fixed words, its last name with it, since that
+may be the user's own. A conversation, which holds all that was sent, is kept in the user's own settings folder until the
+user deletes it, after which an answer still awaited does not write it back, and is in no project and no export.
 
 NOTE (FR-57, numbers and solves; RUL-P15.1-6, RUL-P15.1-9): a number read from a stored run, or from the project's
 settings, is written by the workbench as the library gives it and linked to where it was read. Any other number in the
 assistant's text SHALL carry a mark that says it is not from the project. A solve that the assistant asks for takes the
-user's yes in the page and the budget of FR-56, and then runs in the workbench's own queue.
+user's yes in the page and the budget of FR-56, and then runs in the workbench's own queue. From WP15.04 the model gives
+a stored number by a reference to the answer that held it, and a number that the model writes itself is marked also where
+it equals a stored one. A setting's number that is no longer the project's when the text is written carries a label that
+says so. The marking finds each digit, superscript and fraction of any script and a number written out in
+English; one written out in another language is a known gap. Each edit SHALL be one step of the workbench's history. The
+assistant SHALL be offered no action whose changes that history does not take back byte for byte, and a deletion waits
+for the user's press. A solve that it asks for waits as a request in the project (the NOTE on the user's yes and the
+budget). Such a request is no edit: the history holds neither it nor its withdrawal, and until the user has answered it,
+the user or the assistant can withdraw it.
 
 Rationale (FR-23): continuous-Galerkin fluxes are not pointwise conservative, so a current obtained
 by integrating flux over an interior cross-section varies between cross-sections by amounts that
