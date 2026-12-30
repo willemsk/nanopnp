@@ -145,24 +145,22 @@ window, of a model's layers, pairing or exposed list, or of a plugin item's body
 is not offered: WP15.06 carries both as open decisions if the trial misses them. The extra `mcp` holds `cryptography`
 below 49 on a Mac with an Intel processor.
 
-### WP15.03 — The server's solves (FR-56, FR-46; RUL-P15.1-2, RUL-P15.1-5, RUL-P15.1-6)
+### WP15.03 — The server's solves (FR-56, FR-46; RUL-P15.1-2, RUL-P15.1-5, RUL-P15.1-6; RUL-15.03-1 to RUL-15.03-3)
 
-- **Scope:** The question in the assistant's program; the waiting request in an open workbench, after a small design
-  round; the command where neither can ask; both limits; following and cancelling a run; the mesh check; the notebook of
-  chosen runs, over the code that writes Analysis's.
+*Planned 30 December 2026.* [The plan](wp15.03-the-servers-solves.md).
+
+- **Scope:** The question in the assistant's program; the waiting request in a workbench, after a small design round; the
+  command beside a request that no workbench shows; both limits, set in a terminal or in the workbench and kept outside
+  the project until they are used up; following and cancelling a run; the mesh check; the rebuild of a cleaned run; the
+  notebook of chosen runs, over the code that writes Analysis's.
 - **How a request reaches the workbench:** the server writes the request into the project folder, which the workbench
-  follows. The file names the study alone: the workbench works out and shows what the run builds and its time, and asks
-  again where the study has changed since. A request lapses when its server ends, withdraws it or has waited too long.
-  On *Approve* the workbench queues the run itself, under what is left of the budget, and the server reads the stored
-  run. So no yes passes between the two programs, and a forged file starts nothing. The package's plan grounds this or
-  puts another way to the author.
-- **Proposed tests, Tier 1:** Yes, no, a closed question and a program that cannot ask each lead to what FR-56's NOTE
-  says. A yes in the assistant's own arguments starts nothing. A sweep of *n* points counts *n*. A solve is told to stop
-  at the time limit and has ended within 15 s of it, and none starts after. With either limit unset, nothing starts, and
-  no action sets or raises a limit. A request file with false words shows the workbench's own forecast. A lapsed request
-  cannot be approved, and with no workbench open the command is given.
-- This is the largest package. Its plan offers the author a stack of two parts: the server's solves; then the approval
-  in the workbench and the notebook.
+  follows. The file names the study and what of it is to run: the workbench works out and shows what the run builds and
+  its time, and asks again where the study has changed since. A request stays until the user answers it, also after its
+  server has ended, or until an assistant withdraws it. On *Approve* the workbench queues the run itself, under what is
+  left of the budget, and the server reads the stored run. So no yes passes between the two programs, and a forged file
+  starts nothing.
+- **Tests, Tier 1:** VER-143 to VER-146.
+- It arrives as a stack of two parts: the server's solves; then the approval in the workbench and the notebook.
 
 ### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-7 to RUL-P15.1-9, RUL-P15.1-11)
 
@@ -201,7 +199,7 @@ below 49 on a Mac with an Intel processor.
 | 1 | The commands, the additions, the trial, the order, the user's yes, the budget, the services, the key, the numbers, the outside assistant's reach, the switch for each project, the trial's model | **Settled by the author, 29 December 2026** (RUL-P15.1-1 to RUL-P15.1-12) |
 | 2 | The commands' names, and what the time limit counts besides the solve | **Settled at WP15.01:** `nanopnp project list`, `get`, `set`, `forecast` and `run` (its plan's D1), and everything from the start (RUL-15.01-1) |
 | 3 | Where the record of actions lies, whether an exported project carries it, and how a user installs the skill | **Settled by the author at WP15.02:** in the project, and in an exported copy (RUL-15.02-2); by `nanopnp agent skill`, and from the server (RUL-15.02-3) |
-| 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | WP15.03's plan, which asks the author |
+| 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | **Settled by the author at WP15.03:** by a command and in the workbench, in the user's own settings folder (RUL-15.03-1); until it is used up (RUL-15.03-2); by a file in the project that waits until the user answers it, a workbench counting as open once a page of it has read the file (RUL-15.03-3; its plan's D3) |
 | 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | The author, at WP15.04's design round |
 | 6 | Whether a conversation is kept after the workbench stops | WP15.04's plan, which asks the author |
 | 7 | The service of the trial | The author, before WP15.06 |
