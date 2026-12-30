@@ -17,6 +17,7 @@ from nanopnp.agent.actions.base import (
     Outcome,
     Status,
     held_folder,
+    own_value,
     resolved,
     within,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "Outcome",
     "Status",
     "held_folder",
+    "own_value",
     "perform",
     "resolved",
     "within",

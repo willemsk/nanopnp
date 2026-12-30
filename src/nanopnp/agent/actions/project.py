@@ -5,14 +5,21 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
-from nanopnp.agent.actions.base import Action, Answer, Arguments, held_folder, within
+from nanopnp.agent.actions.base import Action, Answer, Arguments, held_folder, own_value, within
 from nanopnp.api import results
-from nanopnp.api.project import MODEL_KINDS, Change, ProjectError, owner_of, split_reference
+from nanopnp.api.project import (
+    MODEL_KINDS,
+    Change,
+    ProjectError,
+    owner_of,
+    project_lock,
+    split_reference,
+)
 from nanopnp.api.project.studies import described
 from nanopnp.api.results import RunData
-from nanopnp.core.errors import NanopnpError, listed
+from nanopnp.core.errors import InvalidValueError, NanopnpError, listed, worded
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from pathlib import Path
@@ -242,6 +249,132 @@ def _compare_runs(project: Project, given: CompareRuns) -> Answer:
     return Answer(compared(RunData.open(first), RunData.open(second), names))
 
 
+class SetValue(Arguments):
+    """What ``set_value`` takes."""
+
+    item: str = Field(description=ITEM)
+    path: str = Field(
+        description="A path in the case file, such as boundary_conditions.bias_V. In a study, "
+        "models.<kind> takes the name of a model, and variables.<name> defines a variable."
+    )
+    value: JsonValue = Field(default=None, description="The value to set.")
+    expression: str | None = Field(
+        default=None, description="An expression that defines the variable, in place of a value."
+    )
+    unit: str | None = Field(
+        default=None,
+        description="The variable's unit. Without it the variable keeps the unit it has, and a "
+        "new one is dimensionless.",
+    )
+    reset: bool = Field(
+        default=False,
+        description="Return a model's value to its default, or a study's to its model's, or "
+        "remove a variable.",
+    )
+
+    @property
+    def variable(self) -> str | None:
+        """The variable that the path names, None where it names a value of the case."""
+        return self.path.removeprefix(VARIABLES) if self.path.startswith(VARIABLES) else None
+
+    @property
+    def number(self) -> int | float | None:
+        """The value where it is a number, else None."""
+        value = self.value
+        return value if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+SetRule = Literal["one", "bare", "no_variable", "of_model", "unit", "nothing", "number"]
+"""What a refused ``set_value`` breaks, in the order in which :func:`refused_set` asks."""
+
+
+def refused_set(kind: ItemKind, given: SetValue) -> SetRule | None:
+    """Return the rule that the arguments of a ``set_value`` break, or None where they break none.
+
+    The library's calls take a value of nothing as its removal, so that a call which meant to set
+    a value would remove the one that stood.
+    """
+    has_value, variable = "value" in given.model_fields_set, given.variable
+    if sum((has_value, given.expression is not None, given.reset)) != 1:
+        return "one"
+    if given.path in ("variables", VARIABLES):
+        return "bare"
+    if variable is None and (given.expression is not None or given.unit is not None):
+        return "no_variable"
+    if variable is not None and kind != "study":
+        return "of_model"
+    if given.reset and given.unit is not None:
+        return "unit"
+    if has_value and given.value is None:
+        return "nothing"
+    if variable is not None and has_value and given.number is None:
+        return "number"
+    return None
+
+
+def set_refusal(rule: SetRule, kind: ItemKind, given: SetValue, mark: str = "") -> str:
+    """Return the words of a refused ``set_value``.
+
+    Parameters
+    ----------
+    mark
+        What the reader writes before the name of an argument, such as a command's ``--``.
+    """
+    path = given.path
+    words: dict[SetRule, str] = {
+        "one": f"Give one of a value, {mark}expression and {mark}reset.",
+        "bare": f"Name the variable, as {VARIABLES}<name>.",
+        "no_variable": f"{mark}expression and {mark}unit define a variable of a study. "
+        f"Its path is {VARIABLES}<name>, and not {path}.",
+        "of_model": f"A study alone defines variables, and {given.item} is a {kind} model.",
+        "unit": f"{mark}reset removes the variable. Leave out {mark}unit.",
+        "nothing": f"The value of {path} reads as nothing. Give a value, or {mark}reset to go "
+        "back to the model's or the default one.",
+        "number": f"The variable {given.variable} takes a number, and not {worded(given.value)}. "
+        f"Give an expression with {mark}expression.",
+    }
+    return words[rule]
+
+
+def _set_value(project: Project, given: SetValue) -> Answer:
+    kind, name = split_reference(given.item)
+    rule = refused_set(kind, given)
+    if rule is not None:
+        raise InvalidValueError(set_refusal(rule, kind, given))
+    held(project, kind, name)
+    path, variable = given.path, given.variable
+    stood = project.problems()
+    payload: dict[str, Canonicalisable] = {
+        "project": str(project.root),
+        "item": given.item,
+        "path": path,
+        "value": given.value,
+    }
+    # Held through the change, so that no other write falls between it and what stood before.
+    with project_lock(project.root):
+        before = own_value(project, kind, name, path)
+        if variable is not None:
+            project.studies.set_variable(
+                name, variable, value=given.number, expression=given.expression, unit=given.unit
+            )
+        elif kind == "study":
+            # Without a value it removes the study's own; a model's is reset in the model alone.
+            project.studies.set_value(name, path, given.value)
+        elif given.reset:
+            project.models.set_values(kind, name, {}, resets=(path,))
+        else:
+            project.models.set_value(kind, name, path, given.value)
+    if variable is not None:
+        written = project.studies.case(name).variables.get(variable)
+        # The unit that the variable kept, where none is given.
+        unit = None if written is None else str(written.get("unit", "dimensionless"))
+        payload |= {"expression": given.expression, "unit": unit}
+    # A value taken from a model can leave its studies refused, and the change is written.
+    given_rise = project.problems_since(stood, kind, name, path)
+    payload["problems"] = [problem.summary() for problem in given_rise]
+    return Answer(payload, item=f"{kind}/{name}", before={path: before})
+
+
 ACTIONS: tuple[Action, ...] = (
     Action(
         "list_project",
@@ -293,6 +426,22 @@ ACTIONS: tuple[Action, ...] = (
         CompareRuns,
         (),
         _compare_runs,
+    ),
+    Action(
+        "set_value",
+        "change",
+        "Set one value of a study or a model, or take it away with reset. Give one of value, "
+        "expression and reset. The edited file is checked first, and nothing is written where it "
+        "is refused. The answer lists each new problem that the change gives the project.",
+        SetValue,
+        (
+            "Project.problems_since",
+            "ProjectModels.set_value",
+            "ProjectModels.set_values",
+            "ProjectStudies.set_value",
+            "ProjectStudies.set_variable",
+        ),
+        _set_value,
     ),
 )
 """The actions that a command prints the answers of."""

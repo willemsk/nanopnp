@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
+import yaml
 from pydantic import BaseModel, ConfigDict
 
-from nanopnp.api.project import Project, ProjectError
+from nanopnp.api.project import ItemKind, Project, ProjectError
+from nanopnp.core.documents import load_yaml
+from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 
 ActionKind = Literal["read", "change", "delete"]
@@ -123,3 +127,27 @@ def held_folder(project: Project, path: str) -> Path:
             "project, as the list of the project gives it."
         )
     return folder
+
+
+def own_value(project: Project, kind: ItemKind, name: str, path: str) -> Canonicalisable:
+    """Return the value that an item's own file holds at a path, None where it holds none.
+
+    A study's ``models.<kind>`` gives the model's name, as the study's calls take it. The file is
+    read as written, since a call may put right a value that an item is refused for.
+    """
+    try:
+        found = load_yaml(project.path(kind, name).read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError):
+        # The call that would change the file refuses it and says why.
+        return None
+    for part in path.split("."):
+        if isinstance(found, dict):
+            found = found.get(part)
+        elif isinstance(found, list) and part.isdigit() and int(part) < len(found):
+            found = found[int(part)]
+        else:
+            return None
+    if kind == "study" and found is not None and path.startswith("models."):
+        with suppress(NanopnpError):
+            return project.value(kind, name, path)
+    return found
