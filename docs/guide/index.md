@@ -99,7 +99,7 @@ specification.
 
     ---
 
-    Choosing between `none`, `supg`, and `reference`, and why unstabilised is the default.
+    Choosing between `none`, `supg`, and `willems2020`, and why unstabilised is the default.
 
 -   :material-server-network:{ .lg .middle } **[Sweeps and HPC](sweeps.md)**
 

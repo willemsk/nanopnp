@@ -260,8 +260,8 @@
      "reads": null,
      "choices": [
       {"value": "none", "label": "none", "held": null},
-      {"value": "reference", "label": "reference", "held": null},
-      {"value": "supg", "label": "supg", "held": null}
+      {"value": "supg", "label": "supg", "held": null},
+      {"value": "willems2020", "label": "willems2020", "held": null}
      ],
      "default": "none",
      "changed": null,

@@ -63,7 +63,7 @@ WARM_START_BARRIERS: tuple[str, ...] = (
     # space, and ``load_initial`` gates on ``model.elements`` exactly as
     # ``restore`` does.
     "numerics.elements",
-    # Not a space, and gated anyway: the reference mode of NUM-14 exists to
+    # Not a space, and gated anyway: the mode ``willems2020`` exists to
     # compare two numbers, and a comparison whose two sides were reached through
     # each other is not one (section 5.3.2, and ``state.SPACE_KEYS``).
     "numerics.stabilisation",

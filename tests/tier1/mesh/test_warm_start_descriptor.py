@@ -257,7 +257,7 @@ def _mutations() -> list[tuple[str, object]]:
         ("ndof", 1),
         ("fields", []),
         ("boundaries", {"potential": ["trans"]}),
-        ("stabilisation", "reference"),
+        ("stabilisation", "willems2020"),
         ("wall_distance", {"sources": "wall", "max_distance_nm": 3.0, "ndof": 1}),
     ]
 
@@ -285,7 +285,7 @@ def test_ver37_a_differing_space_key_aborts_naming_it_and_both_values(
 
 
 # NUM-14, VER-37, FR-25
-@pytest.mark.parametrize("mode", ["supg", "reference"])
+@pytest.mark.parametrize("mode", ["supg", "willems2020"])
 def test_num13_a_warm_start_across_two_stabilisation_modes_is_refused(
     neighbour: Neighbour, mode: str
 ) -> None:

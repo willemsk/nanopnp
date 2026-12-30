@@ -80,19 +80,19 @@ def test_num03_equal_order_velocity_pressure_is_rejected_without_a_flow_stabilis
     for mode in ("none", "supg"):
         with pytest.raises(InvalidValueError, match="inf-sup") as raised:
             CoupledModel(electrolyte=electrolyte, order=2, pressure_order=2, stabilisation=mode)
-        assert "reference" in str(raised.value), "the refusal must name the permitting mode"
+        assert "willems2020" in str(raised.value), "the refusal must name the permitting mode"
         assert repr(mode) in str(raised.value)
 
 
 # NUM-14
-def test_num03_equal_order_velocity_pressure_is_accepted_in_the_reference_mode() -> None:
+def test_num03_equal_order_velocity_pressure_is_accepted_in_the_willems2020_mode() -> None:
     electrolyte = Electrolyte.from_parameter_file()
     model = CoupledModel(
         electrolyte=electrolyte,
         order=2,
         velocity_order=1,
         pressure_order=1,
-        stabilisation="reference",
+        stabilisation="willems2020",
     )
     declared = {field.name: field for field in model.fields}
     assert declared[POTENTIAL].order == 2
@@ -162,7 +162,7 @@ def test_fr25_provenance_records_the_stabilisation_mode() -> None:
     )
     with pytest.raises(InvalidValueError, match="'streamline' is not a registered mode") as raised:
         CoupledModel(electrolyte=electrolyte, stabilisation="streamline")
-    for mode in ("none", "supg", "reference"):
+    for mode in ("none", "supg", "willems2020"):
         assert mode in str(raised.value)
 
 
@@ -170,10 +170,10 @@ def test_fr25_provenance_records_the_stabilisation_mode() -> None:
 def retuned_mode() -> Iterator[str]:
     from nanopnp.physics import stabilisation as stab
 
-    name = "reference-cw035"
+    name = "willems2020-cw035"
     with stab.STABILISATIONS.scoped():
         stab.STABILISATIONS.register(
-            name, lambda: stab.ReferenceStabilisation(crosswind_coefficient=0.35)
+            name, lambda: stab.Willems2020Stabilisation(crosswind_coefficient=0.35)
         )
         yield name
 
@@ -182,7 +182,7 @@ def test_fr25_provenance_distinguishes_two_tunings_of_the_same_mode(retuned_mode
     from nanopnp.core.hashing import content_hash
 
     electrolyte = Electrolyte.from_parameter_file()
-    baseline = CoupledModel(electrolyte=electrolyte, stabilisation="reference")
+    baseline = CoupledModel(electrolyte=electrolyte, stabilisation="willems2020")
     retuned = CoupledModel(electrolyte=electrolyte, stabilisation=retuned_mode)
     assert baseline.provenance["stabilisation_parameters"]["crosswind_coefficient"] == 1.0
     assert retuned.provenance["stabilisation_parameters"]["crosswind_coefficient"] == 0.35
@@ -197,7 +197,7 @@ def test_fr25_provenance_records_the_three_element_orders() -> None:
         order=2,
         velocity_order=1,
         pressure_order=1,
-        stabilisation="reference",
+        stabilisation="willems2020",
     )
     assert model.provenance["elements"] == {
         "potential": 2,

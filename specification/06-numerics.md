@@ -231,8 +231,8 @@ The published currents were computed with consistent stabilisation active in bot
 the flow interfaces. An unstabilised solve is therefore a different discretisation of the same PDE,
 and per-cent-level disagreement is an implementation difference rather than a defect.
 
-**NUM-14.** An optional stabilised mode reproducing the reference settings below SHALL be provided,
-and SHALL be used for like-for-like comparison against published currents (§7.4).
+**NUM-14.** An optional stabilised mode, `willems2020`, reproducing the reference settings below SHALL be
+provided, and SHALL be used for like-for-like comparison against published currents (§7.4).
 
 | Setting | Transport of Diluted Species | Flow |
 |---|---|---|

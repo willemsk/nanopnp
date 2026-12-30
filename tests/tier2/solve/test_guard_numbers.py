@@ -101,12 +101,12 @@ def test_ver80_the_log_branch_holds_its_numbers(
     number_stability("guard-log", _mesh_hash(result), result.quantities)
 
 
-def test_ver80_the_reference_stabilisation_holds_its_numbers(
+def test_ver80_the_willems2020_stabilisation_holds_its_numbers(
     store: Store, tmp_path: Path, number_stability: NumberStability
 ) -> None:
-    result = _run(store, tmp_path, {"numerics.stabilisation": "reference"})
-    _check_model(result, {}, "reference")
-    number_stability("guard-reference", _mesh_hash(result), result.quantities, _currents(result))
+    result = _run(store, tmp_path, {"numerics.stabilisation": "willems2020"})
+    _check_model(result, {}, "willems2020")
+    number_stability("guard-willems2020", _mesh_hash(result), result.quantities, _currents(result))
 
 
 def test_ver80_supg_holds_its_numbers(

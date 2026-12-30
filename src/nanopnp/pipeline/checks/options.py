@@ -136,8 +136,8 @@ def element_orders(document: CaseDocument) -> tuple[int, int, int]:
             case_paths=("numerics.elements.c", "numerics.elements.phi"),
             rule=("NUM-02", "PHY-05"),
         )
-    # ``u`` is not folded into that equality. The reference mode of section 6.4
-    # runs phi and c at P2 with u and p at P1, so the velocity order is a third
+    # ``u`` is not folded into that equality. The mode `willems2020` of section
+    # 6.4 runs phi and c at P2 with u and p at P1, so the velocity order is a third
     # order rather than a restatement of the first.
     velocity_order = _order(elements.u, "u")
     pressure_order = _order(elements.p, "p")

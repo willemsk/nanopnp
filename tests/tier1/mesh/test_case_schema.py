@@ -377,13 +377,13 @@ def test_phy21_pnp_with_flow_is_refused_by_the_model_check_not_the_ladder_check(
 def test_num03_the_reference_element_set_resolves_to_three_independent_orders() -> None:
     text = REFERENCE_CASE.replace(
         "elements: {phi: P2, c: P2, u: P2, p: P1}", "elements: {phi: P2, c: P2, u: P1, p: P1}"
-    ).replace("stabilisation: none", "stabilisation: reference")
+    ).replace("stabilisation: none", "stabilisation: willems2020")
     resolved = resolve(loads_case(text))
 
     assert resolved.model_options["order"] == 2
     assert resolved.model_options["velocity_order"] == 1
     assert resolved.model_options["pressure_order"] == 1
-    assert resolved.stabilisation == "reference"
+    assert resolved.stabilisation == "willems2020"
 
 
 def test_num03_an_equal_order_pair_is_refused_in_a_mode_that_supplies_no_flow_term() -> None:
@@ -395,7 +395,7 @@ def test_num03_an_equal_order_pair_is_refused_in_a_mode_that_supplies_no_flow_te
     message = str(raised.value)
     assert "inf-sup" in message
     assert "numerics.elements.u" in message
-    assert "reference" in message
+    assert "willems2020" in message
 
 
 def test_num03_phi_and_c_must_still_agree_and_the_message_names_both() -> None:
@@ -418,7 +418,7 @@ def test_num03_an_unstable_pair_is_refused_at_load_naming_inf_sup() -> None:
     with pytest.raises(CaseValidationError, match="inf-sup"):
         loads_case(INF_SUP_UNSTABLE)
     accepted = loads_case(
-        INF_SUP_UNSTABLE.replace("stabilisation: none", "stabilisation: reference")
+        INF_SUP_UNSTABLE.replace("stabilisation: none", "stabilisation: willems2020")
     )
     assert accepted.numerics.elements.u == "P1"
 

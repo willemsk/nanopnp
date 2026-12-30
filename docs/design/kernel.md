@@ -308,15 +308,15 @@ Mark (a) ran at `0867e2d`, whose code matches the head commit (`1b5f5e3` adds on
 
 | Mark | Command on the branch | Result | Mode |
 |---|---|---|---|
-| (a) The composed operator equals today's on ten variants, within 10⁻¹² | `uv run python prototype/compare_operators.py --slots` | Passed: maximum difference of 2.1 × 10⁻¹⁶ in the residual and 1.2 × 10⁻¹⁶ in the Jacobian, at `0867e2d` | `none`, `reference` and `supg` |
+| (a) The composed operator equals today's on ten variants, within 10⁻¹² | `uv run python prototype/compare_operators.py --slots` | Passed: maximum difference of 2.1 × 10⁻¹⁶ in the residual and 1.2 × 10⁻¹⁶ in the Jacobian, at `0867e2d` | `none`, `willems2020` and `supg` |
 | (b) Example 01's walk within 10⁻⁸ | the thirteen walks below | Passed: 8.7 × 10⁻¹⁴ (`eof_m3_s`) | `none` |
 | (c) The other twelve walks, reported | the thirteen walks | Passed: example 02 classical 2.6 × 10⁻¹⁶, ePNP-NS 2.2 × 10⁻¹⁶, example 03 charged 6.3 × 10⁻¹⁶, example 07 4.3 × 10⁻¹⁵, 2WCD charged 2.9 × 10⁻¹², 2WCD shell 1.3 × 10⁻¹²; guards: constant density 3.8 × 10⁻¹⁶, dielectric 1.8 × 10⁻¹⁶, log 2.1 × 10⁻¹⁶, no inertia 1.8 × 10⁻¹⁶ | `none` |
-| | | Guards: reference 2.3 × 10⁻¹⁶ and SUPG 5.3 × 10⁻¹⁶ | `reference`, `supg` |
+| | | Guards: willems2020 2.3 × 10⁻¹⁶ and SUPG 5.3 × 10⁻¹⁶ | `willems2020`, `supg` |
 | (d) Example 02's ePNP-NS walk without the steric term misses | `NANOPNP_PROTOTYPE_DROP="Steric flux" uv run pytest tests/tier2/examples/test_examples_02_epnpns.py -q` | Missed as expected: `nanopnp run` exits 4 at the route check | `none` |
 | (e) The push gate's selection passes | `.claude/hooks/gate.sh run` | Passed in 474 s on tree `c0171d4` | each test's own |
 
 The ten variants are `epnp-ns` at its default; single-switch variations setting `dielectric_gradient_forces`,
-`log_variables`, `stabilisation="reference"`, `"supg"`, `variable_density=False`, `inertia=False` and
+`log_variables`, `stabilisation="willems2020"`, `"supg"`, `variable_density=False`, `inertia=False` and
 `pressure_constraint=True`; plus `pnp-ns` and `pnp`. Each is assembled at a smooth state built from the manufactured
 fields of VER-18 on a 118-element cylinder with a fixed charge, a surface charge and a source for every field so that
 every slot is populated. The dielectric variant omits any solid fraction because `nearest_solid_permittivity` rejects a

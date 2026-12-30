@@ -22,7 +22,7 @@ from nanopnp.physics.steric import steric_form
 
 CONCENTRATION_M = 1.0
 TRANSPORT_TERMS = ("Nernst\N{EN DASH}Planck", "Migration", "Steric flux", "Advection")
-REGISTERED = ("none", "reference", "supg")
+REGISTERED = ("none", "supg", "willems2020")
 
 SAMPLE = (0.4, 0.3)
 
@@ -162,18 +162,19 @@ def test_num11_registry_lists_exactly_the_three_specified_modes() -> None:
     assert stab.STABILISATIONS.names() == REGISTERED
 
 
-def test_create_rejects_an_unknown_mode_and_lists_the_known_ones() -> None:
+@pytest.mark.parametrize("unknown", ["streamline", "reference"])
+def test_create_rejects_an_unknown_mode_and_lists_the_known_ones(unknown: str) -> None:
     with pytest.raises(UnknownNameError) as raised:
-        stab.create("streamline")
+        stab.create(unknown)
     message = str(raised.value)
-    assert "streamline" in message
+    assert unknown in message
     for name in REGISTERED:
         assert name in message
 
 
 def test_register_refuses_to_shadow_an_existing_mode() -> None:
     with pytest.raises(InvalidValueError, match="already registered"):
-        stab.STABILISATIONS.register("reference", stab.NoStabilisation)
+        stab.STABILISATIONS.register("willems2020", stab.NoStabilisation)
 
 
 def test_phy22_off_is_a_named_model_that_assembles_nothing(mesh: ngs.Mesh) -> None:
@@ -192,31 +193,31 @@ def test_phy22_off_is_a_named_model_that_assembles_nothing(mesh: ngs.Mesh) -> No
     assert model.provenance["terms"] == ""
 
 
-def test_num14_reference_is_supg_with_both_further_terms_switched_on() -> None:
+def test_num14_willems2020_is_supg_with_both_further_terms_switched_on() -> None:
     supg = stab.create("supg")
-    reference = stab.create("reference")
-    assert isinstance(reference, stab.StreamlineStabilisation)
+    willems2020 = stab.create("willems2020")
+    assert isinstance(willems2020, stab.StreamlineStabilisation)
     assert (supg.crosswind, supg.flow) == (False, False)
-    assert (reference.crosswind, reference.flow) == (True, True)
+    assert (willems2020.crosswind, willems2020.flow) == (True, True)
     assert supg.terms == ("streamline",)
-    assert reference.terms == ("streamline", "crosswind", "flow_gls", "grad_div")
+    assert willems2020.terms == ("streamline", "crosswind", "flow_gls", "grad_div")
 
 
 def test_num03_only_the_mode_that_assembles_the_flow_term_permits_equal_order() -> None:
     assert stab.create("none").permits_equal_order is False
     assert stab.create("supg").permits_equal_order is False
-    assert stab.create("reference").permits_equal_order is True
+    assert stab.create("willems2020").permits_equal_order is True
     assert stab.StreamlineStabilisation(crosswind=True, flow=False).permits_equal_order is False
     assert stab.StreamlineStabilisation(flow=True).permits_equal_order is True
 
 
 def test_fr25_provenance_distinguishes_two_settings_of_the_same_mode() -> None:
-    reference = stab.create("reference")
-    assert reference.parameters["crosswind_coefficient"] == stab.CROSSWIND_COEFFICIENT
-    assert reference.parameters["streamline_cutoff"] == stab.STREAMLINE_CUTOFF
-    assert reference.parameters["grad_div_coefficient"] == stab.GRAD_DIV_COEFFICIENT
-    retuned = stab.ReferenceStabilisation(crosswind_coefficient=0.35)
-    assert retuned.parameters != reference.parameters
+    willems2020 = stab.create("willems2020")
+    assert willems2020.parameters["crosswind_coefficient"] == stab.CROSSWIND_COEFFICIENT
+    assert willems2020.parameters["streamline_cutoff"] == stab.STREAMLINE_CUTOFF
+    assert willems2020.parameters["grad_div_coefficient"] == stab.GRAD_DIV_COEFFICIENT
+    retuned = stab.Willems2020Stabilisation(crosswind_coefficient=0.35)
+    assert retuned.parameters != willems2020.parameters
     # supg records no crosswind or flow constants: one recorded for an off term would make
     # an ablation run indistinguishable from the full one (FR-25).
     assert "crosswind_coefficient" not in stab.create("supg").parameters
@@ -435,10 +436,10 @@ def test_num15_transport_terms_request_the_specified_integration_bonus(
 ) -> None:
     state = _state(mesh, potential_slope=2.0)
     test = ngs.GridFunction(ngs.H1(mesh, order=2))
-    reference = stab.create("reference").transport_contributions(
+    willems2020 = stab.create("willems2020").transport_contributions(
         trial=state, lagged=state, test=test
     )
-    assert tuple(reference) == stab.TRANSPORT_SLOTS
+    assert tuple(willems2020) == stab.TRANSPORT_SLOTS
     assert _bonuses(stab.TRANSPORT_SLOTS) == [
         (False, stab.STREAMLINE_BONUS_ORDER),
         (False, stab.CROSSWIND_BONUS_ORDER),
@@ -454,7 +455,7 @@ def test_num07_only_the_grad_div_term_declares_the_singular_rule(mesh: ngs.Mesh)
     flow = _flow_state(mesh)
     scalar = ngs.H1(mesh, order=1)
     vector = ngs.VectorH1(mesh, order=2)
-    contributions = stab.create("reference").flow_contributions(
+    contributions = stab.create("willems2020").flow_contributions(
         trial=flow,
         lagged=flow,
         velocity_test=ngs.GridFunction(vector),
@@ -529,9 +530,9 @@ def test_phy22_the_none_mode_assembles_the_unstabilised_residual_exactly() -> No
     assert (with_state - without).Norm() == 0.0
 
 
-def test_num14_the_reference_mode_changes_the_assembled_residual() -> None:
+def test_num14_the_willems2020_mode_changes_the_assembled_residual() -> None:
     plain, _, space, state = _coupled("none")
-    stabilised, _, _, _ = _coupled("reference")
+    stabilised, _, _, _ = _coupled("willems2020")
     difference = _applied(stabilised, space, state, lagged=True) - _applied(plain, space, state)
     reference_norm = _applied(plain, space, state).Norm()
     assert difference.Norm() > 1e-6 * reference_norm
@@ -542,7 +543,7 @@ def test_num14_the_stabilisation_leaves_the_poisson_row_untouched() -> None:
     from nanopnp.io.vocabulary import POTENTIAL
 
     plain, _, space, state = _coupled("none")
-    stabilised, _, _, _ = _coupled("reference")
+    stabilised, _, _, _ = _coupled("willems2020")
     unstabilised = _applied(plain, space, state)
     difference = unstabilised.CreateVector()
     difference.data = _applied(stabilised, space, state, lagged=True) - unstabilised
@@ -566,7 +567,7 @@ def test_num14_every_term_vanishes_at_a_state_with_no_wind() -> None:
         potential="end", concentration="end", velocity="wall", velocity_axis="axis"
     )
     plain = create("pnp-ns", fluid="electrolyte")
-    stabilised = create("pnp-ns", fluid="electrolyte", stabilisation="reference")
+    stabilised = create("pnp-ns", fluid="electrolyte", stabilisation="willems2020")
     space = plain.space(mesh, boundaries)
     cold = plain.cold_state(mesh, boundaries)
     difference = _applied(stabilised, space, cold, lagged=True) - _applied(plain, space, cold)
@@ -574,7 +575,7 @@ def test_num14_every_term_vanishes_at_a_state_with_no_wind() -> None:
 
 
 # NUM-18, QR-12, NUM-14
-@pytest.mark.parametrize("mode", ["none", "supg", "reference"])
+@pytest.mark.parametrize("mode", ["none", "supg", "willems2020"])
 def test_ver41_the_linearisation_is_finite_at_the_zero_wind_cold_state(mode: str) -> None:
     import numpy as np
 
@@ -606,7 +607,7 @@ def test_ver41_the_linearisation_is_finite_at_the_zero_wind_cold_state(mode: str
 def test_num16_a_stabilised_assembly_without_a_state_is_refused() -> None:
     from nanopnp.numerics.measures import AXISYMMETRIC
 
-    model, _, space, _ = _coupled("reference")
+    model, _, space, _ = _coupled("willems2020")
     with pytest.raises(InvalidValueError, match="needs the solve state") as raised:
         model.residual_form(space, AXISYMMETRIC)  # type: ignore[attr-defined]
     for term in ("streamline", "crosswind", "flow_gls", "grad_div"):
@@ -627,7 +628,7 @@ def _diagnostic(mode: str, potential: ngs.CoefficientFunction) -> object:
 
 
 # NUM-11
-@pytest.mark.parametrize("mode", ["none", "supg", "reference"])
+@pytest.mark.parametrize("mode", ["none", "supg", "willems2020"])
 def test_num12_the_peclet_diagnostic_warns_naming_the_species_value_and_place(
     mode: str, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -653,7 +654,7 @@ def test_num12_the_peclet_diagnostic_warns_naming_the_species_value_and_place(
 def test_num12_the_peclet_diagnostic_is_silent_below_the_threshold(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    diagnostic = _diagnostic("reference", 0.4 * ngs.y + 0.2 * ngs.x)
+    diagnostic = _diagnostic("willems2020", 0.4 * ngs.y + 0.2 * ngs.x)
     with caplog.at_level("INFO", logger="nanopnp.numerics.gates"):
         found = diagnostic.report()  # type: ignore[attr-defined]
 
@@ -674,7 +675,7 @@ def test_num12_the_peclet_diagnostic_never_aborts_a_run() -> None:
 def test_num12_the_peclet_diagnostic_refuses_an_empty_species_mapping() -> None:
     from nanopnp.numerics.gates import FieldSampler, PecletDiagnostic
 
-    _, mesh, _, _ = _coupled("reference")
+    _, mesh, _, _ = _coupled("willems2020")
     diagnostic = PecletDiagnostic(FieldSampler(mesh, materials="electrolyte"), {})
     with pytest.raises(InvalidValueError, match="diagnostic has no species"):
         diagnostic.measure()
@@ -682,7 +683,7 @@ def test_num12_the_peclet_diagnostic_refuses_an_empty_species_mapping() -> None:
 
 # PHY-14
 def test_num12_the_peclet_measurement_reports_every_species_separately() -> None:
-    diagnostic = _diagnostic("reference", 2.0 * ngs.y * ngs.y)
+    diagnostic = _diagnostic("willems2020", 2.0 * ngs.y * ngs.y)
     found = diagnostic.measure()  # type: ignore[attr-defined]
 
     assert set(found.per_species) == {"Na+", "Cl-"}

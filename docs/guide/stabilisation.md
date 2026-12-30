@@ -7,7 +7,7 @@ transport and fluid flow equations. Three modes are available:
 |---|---|---|
 | `none` | Unstabilised standard Galerkin (no artificial diffusion) | **Default and recommended for production runs** |
 | `supg` | Streamline-upwind Petrov–Galerkin (SUPG; [Brooks & Hughes (1982)][brooks1982]) on transport | Exploratory or coarse continuation meshes only—never for final production currents |
-| `reference` | Streamline + crosswind ([Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]) transport stabilisation and flow stabilisation matching the published model | Like-for-like cross-checks against the published results |
+| `willems2020` | Streamline + crosswind ([Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]) transport stabilisation and flow stabilisation matching the published model | Like-for-like cross-checks against the published results |
 
 ## The default: unstabilised Galerkin
 
@@ -18,13 +18,13 @@ Péclet number for electromigration remains small, so plain Galerkin is already 
 without artificial dissipation. Every run logs the maximum cell Péclet number per species so you
 can verify whether your mesh is well resolved.
 
-## The `reference` mode
+## The `willems2020` mode
 
 The original model of [Willems et al. (2020)][willems2020]
 ([Willems (2020)][willems2020comsol]) was solved with streamline and crosswind stabilisation
 enabled in both transport and fluid flow (see the
 [reference settings](../_generated/model/knowledge/09-comsol-reference-settings/index.md)).
-Its published currents therefore include a small stabilisation contribution. `reference` mode
+Its published currents therefore include a small stabilisation contribution. `willems2020` mode
 reproduces those exact stabilisation settings—and is the only mode that allows equal-order
 velocity–pressure elements (as the original model did) rather than inf–sup-stable Taylor–Hood pairs
 ([Taylor & Hood (1973)][taylor1973], which use a higher polynomial order for velocity than pressure

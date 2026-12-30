@@ -83,7 +83,7 @@ numerics:
   # wall_for_concentration_M: 3.0   # optional: size `auto` at this salt's Debye length (§8.2.14 P10)
   nonlinear: {strategy: newton, damping: residual, max_iter: 100, rtol: 1e-6}   # NUM-16
   continuation: default_ladder
-  stabilisation: none                # NUM-11; `supg` is its flag, `reference` matches §6.4
+  stabilisation: none                # NUM-11; `supg` is its flag, `willems2020` matches §6.4
   wall_distance: {sources: wall, max_distance_nm: 3.0}                         # PHY-02
   linear: {solver: umfpack}          # see §6.6; MUMPS requires a source build
   log_variables: false               # NUM-02's log branch; a deviation when true
@@ -139,7 +139,7 @@ numerics:
   elements: {phi: P2, c: P2, u: P2, p: P1}
   nonlinear: {strategy: newton, damping: residual, max_iter: 100, rtol: 1e-6}   # NUM-16
   continuation: default_ladder
-  stabilisation: none                # NUM-11; `supg` is its flag, `reference` matches §6.4
+  stabilisation: none                # NUM-11; `supg` is its flag, `willems2020` matches §6.4
   wall_distance: {sources: wall, max_distance_nm: 3.0}                         # PHY-02
   linear: {solver: umfpack}          # see §6.6; MUMPS requires a source build
   log_variables: false               # NUM-02's log branch; a deviation when true
@@ -857,12 +857,14 @@ and the workbench's save make it with the same text as a run. All three orders a
 in the run provenance record (NUM-03).
 
 NOTE (`numerics.stabilisation`): the value set is
-the registered modes, shipped as `none | supg | reference`; a mode registered at run time widens it
+the registered modes, shipped as `none | supg | willems2020`; a mode registered at run time widens it
 (§5.5; §8.2.8 H7). `none` is the validated default and the production policy of NUM-11;
-`supg` is NUM-11's flag, the streamline term alone; `reference` is the mode of NUM-14, streamline
+`supg` is NUM-11's flag, the streamline term alone; `willems2020` is the mode of NUM-14, streamline
 and crosswind on the transport operator together with the flow stabilisation of §6.4.2, and is the
 only shipped value permitting an equal-order velocity–pressure pair; a registered mode permits
-one by declaring it (`permits_equal_order`).
+one by declaring it (`permits_equal_order`). `willems2020` names the published model whose solver settings the
+mode copies (RUL-12.01-5). A name that no mode has, the mode's old name `reference` among them, SHALL be refused as any
+unregistered name is, with the registered names listed (RUL-12.01-6).
 
 NOTE (`numerics.log_variables`, NUM-02): `true` solves for `w_i = ln c~_i` in place of each concentration,
 the fallback branch of NUM-02, which the validated model does not take; it is a deviation in the FR-25

@@ -72,7 +72,7 @@ reference value missing its declaration is refused, as VAL-03 refuses a golden. 
 not QR-02's 1 % and 0.5 %. The published values carry no discretisation error bar, were solved with
 streamline and crosswind stabilisation on, and are quoted to two or three significant figures. Each tolerance is
 measured (RUL-P12.1-3). A few points are solved in the validated configuration and again in the reference's settings
-(NUM-14's `reference` mode with its element orders), and the difference between these two results of the project's own,
+(NUM-14's `willems2020` mode with its element orders), and the difference between these two results of the project's own,
 with the published value's rounding and the project's own mesh error (FR-46), is the tolerance of that quantity. For an
 in-pore average the difference between the two versions of the reference model joins it, since the published averages
 come from version 6 and the currents from version 8. WP12.03 registers how the parts are added and over which points,

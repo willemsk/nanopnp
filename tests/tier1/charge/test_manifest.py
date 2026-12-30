@@ -239,17 +239,17 @@ def test_ver24_the_solver_group_records_the_settings_and_the_run() -> None:
 
 def test_ver24_stabilisation_is_recorded_with_the_number(tmp_path: Path) -> None:
     document = loads_case(MINIMAL)
-    written = _manifest(document, stabilisation="reference").document()
+    written = _manifest(document, stabilisation="willems2020").document()
     block = written["stabilisation"]
     assert isinstance(block, dict)
     assert block["requested"] == "none"
-    assert block["mode"] == "reference"
+    assert block["mode"] == "willems2020"
     assert block["matches_requested"] is False
 
 
 # FR-25
 def test_ver24_a_stabilised_run_appears_under_deviations_without_being_told() -> None:
-    for mode in ("supg", "reference"):
+    for mode in ("supg", "willems2020"):
         document = loads_case(
             MINIMAL.replace(
                 "{continuation: default_ladder}",
@@ -267,11 +267,11 @@ def test_ver24_a_stabilised_run_appears_under_deviations_without_being_told() ->
 def test_num13_the_stabilisation_group_carries_the_mode_s_own_constants() -> None:
     from nanopnp.physics.stabilisation import create as create_stabilisation
 
-    mode = create_stabilisation("reference")
+    mode = create_stabilisation("willems2020")
     document = loads_case(MINIMAL)
     written = _manifest(
         document,
-        stabilisation="reference",
+        stabilisation="willems2020",
         stabilisation_parameters=dict(mode.parameters),
         stabilisation_provenance=dict(mode.provenance),
     ).document()

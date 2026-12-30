@@ -48,7 +48,7 @@ be named by its verb, as in *Verify your installation*.
 |---|---|
 | *Choose your path* | *Where to start* |
 | *The equations at work* | *Equations and current* |
-| *Why `reference` mode exists* | *The `reference` mode* |
+| *Why `willems2020` mode exists* | *The `willems2020` mode* |
 | *How long a sweep will take* | *Estimated run time* |
 
 ### Naming COMSOL

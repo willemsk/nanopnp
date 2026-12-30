@@ -25,15 +25,15 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier2/numerics/test_current_routes.py::test_num11_the_stabilisation_current_is_the_bias_and_is_exactly_zero_in_none
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term
+- by: process:tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_willems2020_only_because_psi_carries_the_term
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier2/numerics/test_stabilised_mode.py::test_num12_the_crosswind_is_active_where_the_cell_peclet_exceeds_one
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier2/numerics/test_stabilised_mode.py::test_num14_the_crosswind_contributes_exactly_zero_on_a_resolved_mesh
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/numerics/test_stabilised_mode.py::test_num17_plain_galerkin_trips_positivity_where_reference_converges
+- by: process:tests/tier2/numerics/test_stabilised_mode.py::test_num17_plain_galerkin_trips_positivity_where_willems2020_converges
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_reference_rate
+- by: process:tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_willems2020_rate
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_stabilised_mode_loses_an_order_and_no_more
   at: '2026-10-16T00:00:00Z'
@@ -57,7 +57,7 @@ expected until the modes are matched. What follows is the mode as built and what
 ### 4.1 The mode as built
 
 Three named models, never a code branch: `none` assembles nothing, `supg` the streamline term
-alone, `reference` NUM-14's whole setting table. The advective velocity is the flux bracket itself,
+alone, `willems2020` NUM-14's whole setting table. The advective velocity is the flux bracket itself,
 
 ```
 b̃_i = z_i μ̃_i ∇φ̃ + D̃_i β̃_i − Pe ũ        so that   J̃_i = −[ D̃_i ∇c̃_i + b̃_i c̃_i ]
@@ -99,7 +99,7 @@ double-layer effect by up to two orders of magnitude. Applying PHY-14's `D_i/μ_
 between 0.15 M and 3 M, `knowledge/01-physics-epnpns/03-the-corrections.md` §3.0) scales every `Pe_h`
 by 0.60–0.88 and every added diffusion by its square.
 
-### 4.2.1 The SUPG bias on the current is `S_i(ψ)` almost exactly **[tested: tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term]** **[tested: tests/tier2/numerics/test_current_routes.py::test_num11_the_stabilisation_current_is_the_bias_and_is_exactly_zero_in_none]** {#421-the-supg-bias-on-the-current-is-s_i-almost-exactly}
+### 4.2.1 The SUPG bias on the current is `S_i(ψ)` almost exactly **[tested: tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_willems2020_only_because_psi_carries_the_term]** **[tested: tests/tier2/numerics/test_current_routes.py::test_num11_the_stabilisation_current_is_the_bias_and_is_exactly_zero_in_none]** {#421-the-supg-bias-on-the-current-is-s_i-almost-exactly}
 
 Under a stabilisation mode the assembled residual carries the stabilisation term, so the NUM-25
 reaction flux carries it too; the NUM-24 indicator form must therefore add
@@ -111,7 +111,7 @@ difference between a stabilised and an unstabilised current lives in the added t
 Measured on the VER-11 benchmark pore — 2 nm lumen, 13 nm membrane, 25 nm reservoir, 0.5 M,
 +50 mV, −0.05 C/m², `maxh` 5.0 nm, `wall_h` 0.4 nm, `max Pe_K = 0.775`:
 
-| Quantity | `none` | `reference` |
+| Quantity | `none` | `willems2020` |
 |---|---|---|
 | bare `∫ J̃_i·∇ψ` route, total | 2.5288 × 10⁻¹⁰ A | 2.5327 × 10⁻¹⁰ A |
 | `S_i(ψ)` contribution, total | 0.0 exactly | −1.9059 × 10⁻¹¹ A |
@@ -139,21 +139,21 @@ In production `s̃_i = 0`, so `R̃_i = b̃_i·∇c̃_i` exactly and Cauchy–Sch
 ```
 
 Two consequences worth having in writing. The term is **identically zero wherever
-`C_cw Pe_K ≤ 1`** — everywhere on a mesh meeting NUM-30, so switching `reference` on cannot change a
+`C_cw Pe_K ≤ 1`** — everywhere on a mesh meeting NUM-30, so switching `willems2020` on cannot change a
 production answer through this term. And it is bounded above by the diffusivity that brings the
 effective cell Péclet number to `1/C_cw`, so it cannot run away. The bound also makes
 "crosswind-active ⊆ Péclet-exceeding" a *containment* rather than an equality, which is the
 assertable form of "the same elements the NUM-12 warning names": the warning is a point sample and
 the term is an element quantity, so the two fractions are not comparable but the inclusion is.
 
-### 4.3.1 Measured: where the mode earns its place, and where it does not **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_num17_plain_galerkin_trips_positivity_where_reference_converges]** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_num12_the_crosswind_is_active_where_the_cell_peclet_exceeds_one]** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_num14_the_crosswind_contributes_exactly_zero_on_a_resolved_mesh]** {#431-measured-where-the-mode-earns-its-place-and-where-it-does-not}
+### 4.3.1 Measured: where the mode earns its place, and where it does not **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_num17_plain_galerkin_trips_positivity_where_willems2020_converges]** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_num12_the_crosswind_is_active_where_the_cell_peclet_exceeds_one]** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_num14_the_crosswind_contributes_exactly_zero_on_a_resolved_mesh]** {#431-measured-where-the-mode-earns-its-place-and-where-it-does-not}
 
-The claim `reference` exists to support is that plain Galerkin loses concentration positivity on an
+The claim `willems2020` exists to support is that plain Galerkin loses concentration positivity on an
 under-resolved double layer and the stabilised mode does not. It is true, and it is true of a
 **band** of configurations rather than of the coarse-mesh regime as a whole. On a 2 nm/13 nm
 cylindrical pore, `maxh` 5 nm, 0.5 M, +50 mV, climbing stages 1–5 of the NUM-18 ladder:
 
-| `wall_h` | σ (C/m²) | elements | `max Pe_K` | `none` | `reference` |
+| `wall_h` | σ (C/m²) | elements | `max Pe_K` | `none` | `willems2020` |
 |---|---|---|---|---|---|
 | 1.0 | −0.12 | 313 | 4.712 | NUM-17 gate, `Na+ = −72.9` | converges, 126 iterations |
 | 0.8 | −0.12 | 346 | 3.159 | converges | converges |
@@ -162,7 +162,7 @@ cylindrical pore, `maxh` 5 nm, 0.5 M, +50 mV, climbing stages 1–5 of the NUM-1
 
 So `Pe_K > 1` is necessary and nowhere near sufficient: the mesh is under-resolved from `wall_h`
 0.6 nm up and plain Galerkin still converges to 3.2. Push the other way, onto a 1.5 nm pore at
-0.05 M and −0.30 C/m² with `wall_h` 1.0 nm, and *both* modes lose positivity — `reference` reaching
+0.05 M and −0.30 C/m² with `wall_h` 1.0 nm, and *both* modes lose positivity — `willems2020` reaching
 `Cl− = −0.385` where `none` reaches `−0.826`, so the term halves the undershoot without removing it.
 Between the two lies the band the claim holds in. A benchmark asserting "the stabilisation fixes
 positivity" therefore has to pin its configuration, and one that drifts coarser will start failing
@@ -181,7 +181,7 @@ PHY-14's corrections are on.
 
 ### 4.3.2 The stabilisation bias falls at `O(h²)`, approaching it from below **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_two_modes_currents_converge_to_each_other_under_refinement]** {#432-the-stabilisation-bias-falls-at-oh2-approaching-it-from-below}
 
-`|I_reference − I_none| / |I_none|` on the pore above at 0.5 M, +50 mV, −0.05 C/m², refining only
+`|I_willems2020 − I_none| / |I_none|` on the pore above at 0.5 M, +50 mV, −0.05 C/m², refining only
 the wall spacing (the stabilisation is a double-layer effect, §4.2, so
 `maxh` stays at 5 nm):
 
@@ -196,21 +196,21 @@ from below, so the coarse interval is pre-asymptotic. A benchmark gating this on
 fails its first interval for no defect; gate the *monotone fall* and report the rate.
 
 That the difference vanishes at all is the substantive result: a stabilisation bias surviving
-refinement would make `reference` a different model rather than a different discretisation, and the
+refinement would make `willems2020` a different model rather than a different discretisation, and the
 §7.4 attribution would be subtracting something that never goes away.
 
-### 4.3.3 On a stable element pair the flow terms cost an order and six times the Newton steps **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_stabilised_mode_loses_an_order_and_no_more]** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_unstabilised_mode_on_the_same_meshes_still_gives_ver18s_rate]** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_reference_rate]** {#433-on-a-stable-element-pair-the-flow-terms-cost-an-order-and-20-the-time}
+### 4.3.3 On a stable element pair the flow terms cost an order and six times the Newton steps **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_stabilised_mode_loses_an_order_and_no_more]** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_unstabilised_mode_on_the_same_meshes_still_gives_ver18s_rate]** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_willems2020_rate]** {#433-on-a-stable-element-pair-the-flow-terms-cost-an-order-and-20-the-time}
 
 Measured on VER-18's manufactured solution — a 2 × 4 nm cylinder, P2 potential, concentration and
 velocity, P1 pressure, `maxh` 0.4/0.2/0.1 nm, 0.1 M, every correction off. `max Pe_K ≤ 0.084` there,
 so by §4.3 the crosswind viscosity is **identically zero** (sampled, both species) and `supg` and
-`reference` differ by the flow GLS and grad-div pair alone.
+`willems2020` differ by the flow GLS and grad-div pair alone.
 
 | Mode | `c_Na+` L² at 0.4 / 0.2 / 0.1 nm | rate | velocity L² at 0.4 nm | Newton |
 |---|---|---|---|---|
 | `none` | 6.4131e−05 · 5.4653e−06 · 6.3266e−07 | 3.55, 3.11 | 2.7567e−04 | 5 |
 | `supg` | 3.7397e−04 · 9.2731e−05 · 2.2549e−05 | **2.01, 2.04** | 2.7617e−04 | 5 |
-| `reference` | 3.1107e−03 · 1.5722e−03 · — | **0.98** (`Cl−` 0.70) | 3.4483e−02 | 31 |
+| `willems2020` | 3.1107e−03 · 1.5722e−03 · — | **0.98** (`Cl−` 0.70) | 3.4483e−02 | 31 |
 
 Three things follow. The streamline term on its own hits NUM-14's predicted 2 to within 2 %, so the
 approximate-residual prediction is confirmed where it was made. The flow pair takes the mode to

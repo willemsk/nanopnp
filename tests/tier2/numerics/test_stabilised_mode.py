@@ -1,4 +1,4 @@
-"""VER-42: the reference-matching stabilised mode, measured rather than assumed."""
+"""VER-42: the stabilised mode ``willems2020``, measured rather than assumed."""
 
 from __future__ import annotations
 
@@ -246,14 +246,14 @@ FLOW_PAIR_VELOCITY_FACTOR = 10.0
 
 # NUM-14, NUM-03
 @pytest.mark.slow
-def test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_reference_rate(
+def test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_willems2020_rate(
     streamline_errors: dict[str, list[float]],
     unstabilised_errors: dict[str, list[float]],
 ) -> None:
-    errors = _mms_errors("reference", sizes=MMS_FLOW_SIZES_NM)
-    rates = _report_rates("reference", errors, MMS_FLOW_SIZES_NM)
+    errors = _mms_errors("willems2020", sizes=MMS_FLOW_SIZES_NM)
+    rates = _report_rates("willems2020", errors, MMS_FLOW_SIZES_NM)
 
-    model = _mms_model("reference")
+    model = _mms_model("willems2020")
     coarsest = MMS_FLOW_SIZES_NM[0]
     mesh = CylinderGeometry(radius_nm=MMS_RADIUS_NM, length_nm=MMS_LENGTH_NM).generate(
         maxh_nm=coarsest
@@ -274,7 +274,7 @@ def test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_reference_rate(
     samples = _crosswind_samples(solution)
     for species, (active, exceeding, total, largest) in samples.items():
         logger.info(
-            "reference on the MMS mesh at maxh %s nm, %s: %d of %d samples above unit "
+            "willems2020 on the MMS mesh at maxh %s nm, %s: %d of %d samples above unit "
             "Pe_K, crosswind active at %d, peak nu_K %.3e",
             coarsest,
             species,
@@ -285,7 +285,7 @@ def test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_reference_rate(
         )
         assert active == 0, (
             f"{species}: the crosswind is active at {active} of {total} samples on the "
-            "manufactured problem, so the reference-minus-supg difference is not the "
+            "manufactured problem, so the willems2020-minus-supg difference is not the "
             "flow pair's alone and this test's attribution no longer holds"
         )
 
@@ -296,7 +296,7 @@ def test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_reference_rate(
     )
     for name in _transport_fields(model):
         logger.info(
-            "%s: reference rate %.3f against supg %.3f on maxh %s nm",
+            "%s: willems2020 rate %.3f against supg %.3f on maxh %s nm",
             name,
             rates[name][0],
             streamline[name][0],
@@ -307,7 +307,7 @@ def test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_reference_rate(
     plain = unstabilised_errors[VELOCITY][0]
     flowed = errors[VELOCITY][0]
     logger.info(
-        "velocity L2 at maxh %s nm: none %.4e, supg %.4e, reference %.4e",
+        "velocity L2 at maxh %s nm: none %.4e, supg %.4e, willems2020 %.4e",
         coarsest,
         plain,
         stabilised,
@@ -316,10 +316,10 @@ def test_ver42_the_flow_pair_and_not_the_transport_term_sets_the_reference_rate(
     assert abs(stabilised - plain) < 0.05 * plain, (
         f"the transport stabilisation moved the velocity error from {plain:.4e} to "
         f"{stabilised:.4e}; it touches only the transport rows, so this contradicts the "
-        "attribution the reference measurement rests on"
+        "attribution the willems2020 measurement rests on"
     )
     assert flowed > FLOW_PAIR_VELOCITY_FACTOR * plain, (
-        f"the reference mode's velocity error is {flowed:.4e} against {plain:.4e} "
+        f"the willems2020 mode's velocity error is {flowed:.4e} against {plain:.4e} "
         f"unstabilised, less than the factor {FLOW_PAIR_VELOCITY_FACTOR} this "
         "attribution expects; if the flow pair has become inert on a Taylor-Hood pair "
         "the plan's original prediction was right after all and this test should say so"
@@ -365,10 +365,10 @@ def _climb(wall_h_nm: float, mode: str, *, charge_C_m2: float = COARSE_CHARGE_C_
 
 
 @pytest.fixture(scope="module")
-def coarse_reference() -> LadderResult:
-    result = _climb(COARSE_WALL_H_NM, "reference")
+def coarse_willems2020() -> LadderResult:
+    result = _climb(COARSE_WALL_H_NM, "willems2020")
     logger.info(
-        "reference on wall_h %.1f nm (mesh %s): %d iterations, %.1f s, max cell Peclet %.4f",
+        "willems2020 on wall_h %.1f nm (mesh %s): %d iterations, %.1f s, max cell Peclet %.4f",
         COARSE_WALL_H_NM,
         result.mesh,
         result.iterations,
@@ -379,14 +379,14 @@ def coarse_reference() -> LadderResult:
 
 
 # NUM-12, VER-42, QR-12
-def test_num17_plain_galerkin_trips_positivity_where_reference_converges(
-    coarse_reference: LadderResult,
+def test_num17_plain_galerkin_trips_positivity_where_willems2020_converges(
+    coarse_willems2020: LadderResult,
 ) -> None:
-    assert coarse_reference.peclet is not None
-    assert coarse_reference.max_cell_peclet is not None
-    assert coarse_reference.max_cell_peclet > 1.0, (
+    assert coarse_willems2020.peclet is not None
+    assert coarse_willems2020.max_cell_peclet is not None
+    assert coarse_willems2020.max_cell_peclet > 1.0, (
         "this benchmark needs an under-resolved double layer to be about anything; "
-        f"max Pe_K measured {coarse_reference.max_cell_peclet:.4f}"
+        f"max Pe_K measured {coarse_willems2020.max_cell_peclet:.4f}"
     )
 
     with pytest.raises(GateViolationError) as raised:
@@ -445,12 +445,12 @@ def _crosswind_samples(solution: ModelSolution) -> dict[str, tuple[int, int, int
 
 # NUM-14, VER-42
 def test_num12_the_crosswind_is_active_where_the_cell_peclet_exceeds_one(
-    coarse_reference: LadderResult,
+    coarse_willems2020: LadderResult,
 ) -> None:
-    samples = _crosswind_samples(coarse_reference.solution)
+    samples = _crosswind_samples(coarse_willems2020.solution)
     for species, (active, exceeding, total, largest) in samples.items():
         logger.info(
-            "reference on wall_h %.1f nm: %s crosswind active at %d of %d fluid samples "
+            "willems2020 on wall_h %.1f nm: %s crosswind active at %d of %d fluid samples "
             "(%.1f %%), %d at Pe_K >= 1, max nu_K %.4e",
             COARSE_WALL_H_NM,
             species,
@@ -469,20 +469,20 @@ def test_num12_the_crosswind_is_active_where_the_cell_peclet_exceeds_one(
 
 # NUM-14
 @pytest.fixture(scope="module")
-def resolved_reference() -> LadderResult:
-    return _climb(RESOLVED_WALL_H_NM, "reference", charge_C_m2=-0.05)
+def resolved_willems2020() -> LadderResult:
+    return _climb(RESOLVED_WALL_H_NM, "willems2020", charge_C_m2=-0.05)
 
 
 # NUM-30, VER-42
 def test_num14_the_crosswind_contributes_exactly_zero_on_a_resolved_mesh(
-    resolved_reference: LadderResult,
+    resolved_willems2020: LadderResult,
 ) -> None:
     import ngsolve as ngs
     import numpy as np
 
-    result = resolved_reference
+    result = resolved_willems2020
     logger.info(
-        "reference on wall_h %.1f nm (mesh %s): max cell Peclet %.4f",
+        "willems2020 on wall_h %.1f nm (mesh %s): max cell Peclet %.4f",
         RESOLVED_WALL_H_NM,
         result.mesh,
         result.max_cell_peclet or float("nan"),
@@ -536,33 +536,33 @@ def test_num14_the_crosswind_contributes_exactly_zero_on_a_resolved_mesh(
 
 CURRENT_WALL_H_NM = (0.8, 0.4, 0.2)
 
-# Measured |I_reference - I_none| / |I_none| at 0.5 M, +50 mV, -0.05 C/m^2.
+# Measured |I_willems2020 - I_none| / |I_none| at 0.5 M, +50 mV, -0.05 C/m^2.
 CURRENT_DIFFERENCES = (2.00e-1, 7.38e-2, 1.99e-2)
 
 
 # NUM-11
 def test_ver42_the_two_modes_currents_converge_to_each_other_under_refinement(
-    resolved_reference: LadderResult,
+    resolved_willems2020: LadderResult,
 ) -> None:
     differences: list[float] = []
     for wall_h_nm in CURRENT_WALL_H_NM:
         currents: dict[str, float] = {}
-        for mode in ("none", "reference"):
+        for mode in ("none", "willems2020"):
             result = (
-                resolved_reference
-                if (wall_h_nm, mode) == (RESOLVED_WALL_H_NM, "reference")
+                resolved_willems2020
+                if (wall_h_nm, mode) == (RESOLVED_WALL_H_NM, "willems2020")
                 else _climb(wall_h_nm, mode, charge_C_m2=-0.05)
             )
             currents[mode] = qoi.total_current(
                 qoi.reaction_flux_currents(result.solution, "cis", measures=AXISYMMETRIC)
             )
-        difference = abs(currents["reference"] - currents["none"]) / abs(currents["none"])
+        difference = abs(currents["willems2020"] - currents["none"]) / abs(currents["none"])
         differences.append(difference)
         logger.info(
-            "wall_h %.1f nm: I(none) %.6e A, I(reference) %.6e A, difference %.4e",
+            "wall_h %.1f nm: I(none) %.6e A, I(willems2020) %.6e A, difference %.4e",
             wall_h_nm,
             currents["none"],
-            currents["reference"],
+            currents["willems2020"],
             difference,
         )
 
@@ -616,7 +616,7 @@ def test_num03_the_equal_order_pair_is_refused_in_every_mode_without_flow_stabil
         with pytest.raises(InvalidValueError, match="inf-sup") as raised:
             _climb_equal_order(mode)
         message = str(raised.value)
-        assert "reference" in message, message
+        assert "willems2020" in message, message
 
 
 # NUM-03, NUM-18
@@ -624,7 +624,7 @@ def test_num03_the_equal_order_pair_is_refused_in_every_mode_without_flow_stabil
 def test_ver42_the_equal_order_pair_is_recorded_and_not_gated() -> None:
     import ngsolve as ngs
 
-    equal = _climb_equal_order("reference")
+    equal = _climb_equal_order("willems2020")
     mesh = _pore_mesh(0.4)
     taylor_hood = run_ladder(
         [
@@ -637,7 +637,7 @@ def test_ver42_the_equal_order_pair_is_recorded_and_not_gated() -> None:
                 solid_permittivities=MEMBRANE_PERMITTIVITY,
                 start_concentration_M=None,
                 charge_steps=2,
-                stabilisation="reference",
+                stabilisation="willems2020",
             )
             if rung.stage <= 6
         ]
@@ -652,7 +652,7 @@ def test_ver42_the_equal_order_pair_is_recorded_and_not_gated() -> None:
         definedon=equal.solution.space.mesh.Materials(equal.solution.model.fluid),
     )
     logger.info(
-        "equal order P1/P1 in reference: %d iterations, %.1f s, velocity %.4e relative L2 "
+        "equal order P1/P1 in willems2020: %d iterations, %.1f s, velocity %.4e relative L2 "
         "from Taylor-Hood (%d iterations, %.1f s) on wall_h 0.4 nm, mesh %s",
         equal.iterations,
         equal.seconds,

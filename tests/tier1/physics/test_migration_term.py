@@ -260,7 +260,7 @@ def test_ver133_an_electrostatic_model_reads_a_case_without_the_switch_and_refus
         resolve(loads_case(_case(False, model)))
 
 
-@pytest.mark.parametrize("mode", ["supg", "reference"])
+@pytest.mark.parametrize("mode", ["supg", "willems2020"])
 def test_ver133_with_no_drift_in_force_the_wind_and_its_stabilisation_vanish(
     mesh: ngs.Mesh, mode: str
 ) -> None:

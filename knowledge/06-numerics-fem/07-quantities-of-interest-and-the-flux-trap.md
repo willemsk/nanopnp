@@ -38,7 +38,7 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier2/numerics/test_current_routes.py::test_num24_the_indicator_current_does_not_depend_on_the_band
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term
+- by: process:tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_willems2020_only_because_psi_carries_the_term
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier2/numerics/test_current_routes.py::test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias
   at: '2026-10-16T00:00:00Z'
@@ -78,7 +78,7 @@ in cis and 0 in trans, and its NOTE the sign that references the current to the 
 electrode; NUM-25 the variational reaction flux; NUM-26 that both are checked against each other.
 What follows is what building them measured.
 
-**ψ must be built on the fluid domain alone. [tested: tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term]** **[tested: tests/tier1/mesh/test_indicator.py::test_num24_the_indicator_is_built_on_the_fluid_and_that_is_load_bearing]** The two routes agree because `ψ` differs
+**ψ must be built on the fluid domain alone. [tested: tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_willems2020_only_because_psi_carries_the_term]** **[tested: tests/tier1/mesh/test_indicator.py::test_num24_the_indicator_is_built_on_the_fluid_and_that_is_load_bearing]** The two routes agree because `ψ` differs
 from the reaction flux's boundary indicator by a function vanishing on both electrodes, hence by a legitimate
 test function of the converged residual — an identity that needs `ψ` to be *exactly* 1 and 0 there.
 Interpolated over the whole mesh it is not: the membrane spans the transition band, and an element

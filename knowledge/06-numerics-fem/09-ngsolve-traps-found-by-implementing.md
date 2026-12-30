@@ -832,13 +832,13 @@ likewise.
   slots close with the identity, and each takes the mode's bonus order; the hoop slot has no contribution under a
   planar measure.
 - **The decrement's drift in the wind is costly to assemble.** With the wind reading every drift (§8.2.62 BL5), the
-  operator under PHY-23 moves by 7.4 × 10⁻⁶ in the residual under `reference` and 6.5 × 10⁻⁶ under `supg`, and one
+  operator under PHY-23 moves by 7.4 × 10⁻⁶ in the residual under `willems2020` and 6.5 × 10⁻⁶ under `supg`, and one
   assembly on the 118-element cylinder takes 69.6 s and 33.8 s against 1.25 s and 0.48 s without PHY-23: the
   streamline and crosswind integrands carry a Hessian of `φ~` and the permittivity's derivatives in each
   concentration, on both sides (REV-302).[^wp610-composition]
 - **`Compile()` makes a deep integrand cheap, with no C++ compiler.** `CoefficientFunction.Compile(realcompile=False)`
   turns a tree into a list of steps that evaluates each shared node once. On the same cylinder, after REV-303 and on
-  another machine, PHY-23's assembly took 39.8 s under `reference` and 19.1 s under `supg`; compiled, 0.38 s and
+  another machine, PHY-23's assembly took 39.8 s under `willems2020` and 19.1 s under `supg`; compiled, 0.38 s and
   0.28 s, below the 0.73 s and 0.40 s of the uncompiled assembly without PHY-23. Over twelve variants the residual is
   unchanged bit for bit and the Jacobian moves by at most 1.3 × 10⁻¹⁷ of its largest entry. Both sides cost: with
   the decrement's drift dropped from the lagged wind the `supg` streamline slot's 8.2 s fell to 2.6 s, from the trial
