@@ -66,11 +66,13 @@ LADDER = ("solve/continuation.py", "default_ladder")
 DECLARED_DEFAULTS = (
     ("io/case/solve.py", "Physics"),
     ("io/defaults.py", "_VALIDATED_DEFAULTS"),
+    ("nanopnp_dev/rest.py", "CLASSICAL"),
+    ("nanopnp_dev/rest.py", "FULL"),
 )
-"""Where the validated model is *written down* as the default, which is data rather
-than dispatch: the schema's default ``physics.model`` and the validated default case
-every deviation is measured against (FR-25). Exempt from the literal rule only;
-neither may compare with a model name or name a model class."""
+"""Where a model's name is *written down* as data rather than dispatch: the schema's
+default ``physics.model``, the validated default case every deviation is measured
+against (FR-25), and the two models that the cases of VER-138's harness state.
+Exempt from the literal rule only; none may compare with a model name or name a model class."""
 
 SOLVE_HASHES = {
     "epnp-ns": "3fc35c2fae71943e80bac8ed4df69cd5b7870fa88b51902fdd7685b7271dc830",
@@ -229,7 +231,8 @@ def test_ver56_the_source_walk_fires_where_it_should() -> None:
         assert model_dispatch(snippet, "snippet.py"), snippet
     assert not model_dispatch('"""The pnp model."""\nx = 1', "snippet.py")
     for relative, _ in (LADDER, *DECLARED_DEFAULTS):
-        source = (PACKAGE / relative).read_text(encoding="utf-8")
+        root = PACKAGE.parent if relative.startswith(f"{TOOLS.name}/") else PACKAGE
+        source = (root / relative).read_text(encoding="utf-8")
         assert model_dispatch(source, relative, exempt=False), relative
         assert not model_dispatch(source, relative), relative
 
