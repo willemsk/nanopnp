@@ -1,0 +1,101 @@
+{
+ "title": "Bringing the water to rest: what changes on screen",
+ "lede": "Six changed parts of the Physics and Study screens. Judge the words and whether each part tells you what to do.",
+ "round": 1,
+ "label": "Round 1",
+ "picks": [
+  {
+   "id": "default-log-on",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "title": "Log concentrations with flow",
+   "question": "Is it clear why log concentrations are on?",
+   "record": "D-defaults, screen review finding 4",
+   "region": [
+    250,
+    570,
+    225,
+    62
+   ]
+  },
+  {
+   "id": "default-log-off",
+   "kind": "detail",
+   "shot": "frame-composer-flow-off-light",
+   "title": "Log concentrations without flow",
+   "question": "Is it clear why log concentrations are off?",
+   "record": "screen review finding 4",
+   "region": [
+    250,
+    570,
+    225,
+    62
+   ]
+  },
+  {
+   "id": "default-order",
+   "kind": "detail",
+   "shot": "frame-log-forces-light",
+   "title": "Element order with dielectric forces",
+   "question": "Is it clear why these two orders are P3?",
+   "hint": "Ignore the message above them in the pane.",
+   "record": "screen review findings 4 and 5",
+   "region": [
+    250,
+    530,
+    225,
+    132
+   ]
+  },
+  {
+   "id": "refusal-both",
+   "kind": "detail",
+   "shot": "frame-both-refused-light",
+   "title": "Two settings that cannot both be on",
+   "question": "Does this message tell you what to do next?",
+   "record": "screen review findings 1 and 6, REV-12.01-2",
+   "region": [
+    252,
+    144,
+    212,
+    300
+   ]
+  },
+  {
+   "id": "refusal-one",
+   "kind": "detail",
+   "shot": "frame-switches-refused-light",
+   "title": "The same clash where the model allows one way out",
+   "question": "Does this message tell you what to do next?",
+   "record": "screen review finding 2, REV-12.01-2",
+   "region": [
+    252,
+    144,
+    212,
+    282
+   ]
+  },
+  {
+   "id": "closed-on",
+   "kind": "detail",
+   "shot": "frame-runs-light",
+   "title": "What closed each solve step",
+   "question": "Does the Closed on column tell you why a step ended?",
+   "record": "Closed on",
+   "region": [
+    490,
+    600,
+    434,
+    216
+   ]
+  }
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-analyte-light",
+   "frame-log-pressed-off-light"
+  ],
+  "why": "The dark shots carry the same words. The other two states change no line that the cards do not show."
+ }
+}

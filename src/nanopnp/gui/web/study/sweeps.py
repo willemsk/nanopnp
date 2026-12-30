@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -31,12 +30,13 @@ from nanopnp.gui.web.study.model import (
 )
 from nanopnp.io.case import CaseDocument, CaseValidationError
 from nanopnp.io.case import said as sentence
-from nanopnp.io.case_paths import UnknownCasePathError, read_default, schema_default, value_at
+from nanopnp.io.case_paths import UnknownCasePathError, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
 from nanopnp.io.models import owner_of as kind_of
 from nanopnp.io.project import SWEEPS_FOLDER
 from nanopnp.io.stamps import Stamped, stamp_of
 from nanopnp.io.variables import unit_symbol
+from nanopnp.pipeline.checks import default_run
 from nanopnp.sweep.document import Axis, linked_files, load_sweep
 from nanopnp.sweep.generate import (
     Linear,
@@ -249,7 +249,7 @@ def default_of(path: str, case: CaseDocument | None = None) -> object:
         if case is None:
             has_default, default = schema_default(path)
         else:
-            has_default, default = read_default(path, partial(value_at, case))
+            has_default, default = default_run(case, path)
     except UnknownCasePathError:
         return None
     return default if has_default else None

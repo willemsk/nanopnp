@@ -75,7 +75,12 @@ def _conflict_message(
     why = conflict.why[0].upper() + conflict.why[1:]
     if conflict.kind == "excludes":
         off = PRIMITIVE_IONS if path == LOG_VARIABLES else f"set {path}: false"
-        return f"{path} is true, and so is {other}. {why}. Set {other}: false, or {off}."
+        ways = (
+            f"Set {other}: false, or {off}."
+            if True in honoured[conflict.other]
+            else f"physics.model {model!r} runs with {other}: false only. Set {other}: false."
+        )
+        return f"{path} is true, and so is {other}. {why}. {ways}"
     remedy = (
         f"Set {other}: true, or set {path}: false."
         if True in honoured[conflict.other]

@@ -28,6 +28,7 @@ from nanopnp.gui.web.physics import (
 from nanopnp.gui.web.physics import model as physics_model
 from nanopnp.gui.web.plane import electrolyte_chart
 from nanopnp.gui.web.screens import SUITES
+from nanopnp.gui.web.study import StudyModel, value_run
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
@@ -1575,18 +1576,15 @@ def test_ver82_physics_side_the_switch_of_the_unknown_shows_what_an_unset_key_re
     unset = _box(bench, LOG)
     assert (unset["value"], unset["default"]) == (True, True)
     assert unset["changed"] is None and not unset["resets"]
-    assert unset["hint"] == "On with the flow, until it is set."
+    assert unset["hint"] == "Default on with flow"
 
     bench.set("equations", field=FLOW, value=False)
     still = _box(bench, LOG)
-    assert (still["value"], still["hint"]) == (False, "Off without the flow, until it is set.")
+    assert (still["value"], still["hint"]) == (False, "Default off without flow")
     bench.set("equations", field=FLOW, reset=True)
     bench.set("equations", field="numerics.stabilisation", value="willems2020")
     kept = _box(bench, LOG)
-    assert (kept["value"], kept["hint"]) == (
-        False,
-        "Off with this stabilisation, until it is set.",
-    )
+    assert (kept["value"], kept["hint"]) == (False, "Default off with willems2020")
     bench.set("equations", field="numerics.stabilisation", reset=True)
 
     bench.set("equations", field=LOG, value=False)
@@ -1611,8 +1609,108 @@ def test_ver82_physics_side_an_unset_unknown_does_not_hold_the_dielectric_forces
     for path in ORDERS:
         order = _box(bench, path)
         assert order["value"] == "P3", path
-        assert order["hint"].startswith("P3 while dielectric forces keep log"), path
         assert not order["resets"], path
+    # The two orders stand one under the other, so the first gives the reason for both.
+    said = [_box(bench, path)["hint"] for path in ORDERS]
+    assert said == ["Default P3 with dielectric forces", None]
+
+
+def test_ver82_physics_side_a_refused_pair_gives_one_remedy_and_its_mark_its_default(
+    bench: Bench,
+) -> None:
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    for path, value in REFUSED_PAIR:
+        bench.project.models.set_value("physics", bench.name, path, value)
+    lead, said = _notes(bench.pane("equations"))["problem"]["lines"]
+    assert lead == (
+        "Turn dielectric forces off, or turn log concentrations off and set both element orders "
+        "to P3."
+    )
+    assert said.endswith(
+        "Set Dielectric forces: false, or set Log concentrations: false, with both element "
+        "orders at P3."
+    )
+    # Following it: the switch off, which the case is then away from, whatever holds it there.
+    bench.set("equations", field=LOG, value=False)
+    log = _box(bench, LOG)
+    assert (log["value"], log["changed"], log["default"]) == (False, "value", True)
+    assert log["held"] == "With dielectric forces on, log concentrations cannot be on."
+
+
+def test_ver82_physics_side_a_refused_pair_offers_only_what_the_model_can_run(
+    bench: Bench,
+) -> None:
+    bench.project.models.choose_physics(bench.name, "pnp-ns")
+    for path, value in ((FLOW, True), *REFUSED_PAIR):
+        bench.project.models.set_value("physics", bench.name, path, value)
+    lead, said = _notes(bench.pane("equations"))["problem"]["lines"]
+    assert lead == "Turn dielectric forces off. pnp-ns cannot run otherwise."
+    assert said.endswith("Set Dielectric forces: false.")
+    assert "Log concentrations: false" not in said
+
+
+@pytest.fixture
+def asked(bench: Bench) -> Iterator[Callable[[dict[str, Any]], None]]:
+    """Give a setter of the shown study's own values, put back at the end."""
+    study = bench.model().within()
+    assert study is not None
+    location = bench.project.path("study", study)
+    before = location.read_bytes()
+
+    def setting(values: dict[str, Any]) -> None:
+        for path, value in values.items():
+            bench.project.studies.set_value(study, path, value)
+
+    yield setting
+    location.write_bytes(before)
+
+
+def test_ver82_physics_side_an_unset_unknown_reads_as_the_shown_study_solves_it(
+    bench: Bench, asked: Callable[[dict[str, Any]], None]
+) -> None:
+    # The model alone would solve for logarithms at second order, and its study does not.
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    bench.set("electrolyte", action="preset:all")
+    asked({"outputs": ["current", "analyte_force"]})
+    study = StudyModel(bench.project, str(bench.model().within()), bench.opened.bench.queue)
+    case = study.case() or bench.model().shown_case()
+    assert case is not None
+    log, *orders = (_box(bench, path) for path in (LOG, *ORDERS))
+    assert (log["value"], log["hint"]) == (False, "Default off with analyte force in this study")
+    assert [each["value"] for each in orders] == ["P3", "P3"]
+    assert [each["hint"] for each in orders] == [
+        "Default P3 with analyte force in this study",
+        None,
+    ]
+    for path, value in ((LOG, False), *((path, "P3") for path in ORDERS)):
+        assert value_run(case, path) == value, path
+        assert bench.project.value("study", study.name, path) == value, path
+
+    # Without a fit of the permittivity, the force refuses no logarithm.
+    for part in ("concentration", "wall"):
+        path = f"electrolyte.corrections.permittivity.{part}"
+        bench.project.models.set_value("physics", bench.name, path, False)
+    log, *orders = (_box(bench, path) for path in (LOG, *ORDERS))
+    assert (log["value"], log["hint"]) == (True, "Default on with flow")
+    assert [each["value"] for each in orders] == ["P2", "P2"]
+
+
+def test_ver82_physics_side_a_value_the_study_sets_is_named_as_the_studys(
+    bench: Bench, asked: Callable[[dict[str, Any]], None]
+) -> None:
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    asked({FORCES: True})
+    log = _box(bench, LOG)
+    assert (log["value"], log["hint"]) == (
+        False,
+        "Default off with dielectric forces in this study",
+    )
+    assert bench.project.value("study", str(bench.model().within()), LOG) is False
+    # The unknown that the study itself sets stands beside the field, which shows the model's.
+    asked({FORCES: None, LOG: False})
+    log = _box(bench, LOG)
+    assert (log["value"], log["hint"]) == (True, "Default on with flow")
+    assert "sets its own value" in log["aside"]
 
 
 def test_ver82_physics_side_a_change_of_model_writes_no_unknown_that_follows_it(

@@ -17,6 +17,7 @@ __all__ = [
     "LOG_VARIABLES",
     "POTENTIAL_ORDER",
     "PRIMITIVE_ORDER",
+    "UNKNOWN_KEYS",
     "Unknowns",
     "choose",
     "document_unknowns",
@@ -26,6 +27,8 @@ __all__ = [
 LOG_VARIABLES = "numerics.log_variables"
 POTENTIAL_ORDER = "numerics.elements.phi"
 CONCENTRATION_ORDER = "numerics.elements.c"
+UNKNOWN_KEYS = (LOG_VARIABLES, POTENTIAL_ORDER, CONCENTRATION_ORDER)
+"""The case paths whose unset value follows the case's other settings."""
 
 DEFAULT_ORDER = "P2"
 """The element label an unset order of the potential or the ions reads as in most cases."""
@@ -49,6 +52,12 @@ class Unknowns:
     log_default: bool = False
     phi: str = DEFAULT_ORDER
     c: str = DEFAULT_ORDER
+
+    def at(self, path: str) -> bool | str:
+        """Return the value solved for at one of ``UNKNOWN_KEYS``."""
+        if path == LOG_VARIABLES:
+            return self.log_variables
+        return self.phi if path == POTENTIAL_ORDER else self.c
 
 
 def choose(

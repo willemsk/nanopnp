@@ -116,7 +116,7 @@ class _Form:
             changes = model.project.changes("physics", model.name)
         except (*REFUSED, OSError):
             changes = ()
-        self.changes = {change.path: change.kind for change in changes}
+        self.changes = {change.path: change for change in changes}
         self.corrections = {
             path: value for path, value in VALIDATED_CORRECTIONS.items() if not model.unread(path)
         }
@@ -252,6 +252,7 @@ class _Form:
                 # Beside none no part applies: each is drawn off, whatever the file holds.
                 value = False
                 held = held or "The correction is none: no part of it applies."
+        change = self.changes.get(path)
         field = FormField(
             id=path,
             label=label or spec.label,
@@ -259,9 +260,17 @@ class _Form:
             value=value,
             unit=spec.unit or None,
             choices=choices,
-            # A reset gives a correction its validated value, and not the schema's ``none``.
-            default=self.corrections.get(path, showable(model.unset(path))),
-            changed=self.changes.get(path),
+            # A reset gives a correction its validated value, and not the schema's ``none``. A
+            # changed value's default is the one its mark is told from.
+            default=self.corrections.get(
+                path,
+                showable(
+                    model.unset(path)
+                    if change is None or change.default is None
+                    else change.default
+                ),
+            ),
+            changed=None if change is None else change.kind,
             terms=TERMS.get(path),
             term=term_of(path),
             hint=hint,
