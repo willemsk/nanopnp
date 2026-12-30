@@ -285,6 +285,33 @@ def pin_drift(golden: StabilityGolden, record: Mapping[str, object]) -> tuple[fl
     )
 
 
+def _check_reference(golden: StabilityGolden, record: Mapping[str, object], what: str) -> None:
+    where = record["environment"]
+    if where != golden.reference_environment:
+        raise FoldError(
+            f"{record['walk']}: {what} is recorded on the reference environment "
+            f"{golden.reference_environment}, not on {where}."
+        )
+
+
+def _alone(
+    golden: StabilityGolden, record: Mapping[str, object], ruled: str, *, otherwise: bool
+) -> StabilityGolden:
+    # The record as its walk's one mesh. A walk with no pin, and quantities that are not the
+    # pin's, are refused; no drift is.
+    if otherwise:
+        raise FoldError(
+            f"{record['walk']}: the ruled re-pin of {ruled} is neither an update nor a replacement."
+        )
+    _check_reference(golden, record, "a ruled re-pin")
+    pin_drift(golden, record)
+    mesh = str(record["mesh_hash"])
+    values = dict(record["values"])  # type: ignore[call-overload]
+    entry = MeshEntry(values=values, seen_on=[str(record["environment"])])
+    walk = WalkGolden(reference_mesh=mesh, moved_tolerance=None, meshes={mesh: entry})
+    return golden.model_copy(update={"walks": {**golden.walks, str(record["walk"]): walk}})
+
+
 def fold(
     golden: StabilityGolden,
     record: Mapping[str, object],
@@ -292,6 +319,7 @@ def fold(
     replace: bool = False,
     update: bool = False,
     bound: float | None = None,
+    ruled: str | None = None,
 ) -> StabilityGolden:
     """Return ``golden`` with one recorded walk folded in, its tolerance re-derived.
 
@@ -306,13 +334,17 @@ def fold(
     bound
         With ``update``, the largest relative drift from the pin the update may carry; the walk
         then keeps the record's mesh alone, a re-pin of a changed algorithm on its one mesh.
+    ruled
+        The author's ruling on this move. The walk keeps the record's mesh alone, at any drift from
+        the pin.
 
     Raises
     ------
     FoldError
-        If a known mesh's values differ without ``replace`` or ``update``, an update's record is
-        not the reference environment's or drifts beyond the ceiling or the bound, a bound is
-        given without ``update`` or above the ceiling, or the tolerance exceeds the ceiling.
+        If a known mesh's values differ without ``replace``, ``update`` or ``ruled``, the record of
+        an update or a ruled re-pin is not the reference environment's, an update drifts beyond the
+        ceiling or the bound, a bound is given without ``update`` or above the ceiling, a ruled
+        re-pin is also another kind of re-pin, or the tolerance exceeds the ceiling.
     """
     if record.get("schema") != SCHEMA:
         raise FoldError(f"The record's schema is {record.get('schema')!r}. It must be {SCHEMA!r}.")
@@ -328,12 +360,10 @@ def fold(
             f"{walk}: a bound of {bound:g} is refused. A bound lies above zero and within the "
             f"ceiling {golden.ceiling:g}."
         )
+    if ruled is not None:
+        return _alone(golden, record, ruled, otherwise=update or replace)
     if update:
-        if where != golden.reference_environment:
-            raise FoldError(
-                f"{walk}: an update is recorded on the reference environment "
-                f"{golden.reference_environment}, not on {where}."
-            )
+        _check_reference(golden, record, "an update")
         drift, quantity = pin_drift(golden, record)
         if drift > golden.ceiling:
             raise FoldError(

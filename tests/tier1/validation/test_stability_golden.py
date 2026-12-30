@@ -213,6 +213,40 @@ def test_ver62_a_bounded_update_refuses_a_drift_past_the_bound_and_keeps_one_mes
     assert walk.moved_tolerance is None
 
 
+def test_ver62_a_ruled_record_past_the_ceiling_is_stored_alone_and_only_as_ruled() -> None:
+    golden = _golden(
+        _record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT),
+        _record(MESH_C, 1.0e-10 * (1 + 2e-7), ELSEWHERE),
+    )
+    current = 1.0e-10 * (1 + 20 * CEILING)
+    for mesh in (MESH_B, MESH_A):
+        far = _record(mesh, current, REFERENCE_ENVIRONMENT)
+        for options in ({}, {"update": True}, {"replace": True}):
+            with pytest.raises(FoldError):
+                fold(golden, far, **options)
+        walk = fold(golden, far, ruled="RUL-1.01-1").walks["walk"]
+        assert walk.reference_mesh == mesh and set(walk.meshes) == {mesh}
+        assert walk.meshes[mesh].floats() == _values(current)
+        assert walk.meshes[mesh].seen_on == [REFERENCE_ENVIRONMENT]
+        assert walk.moved_tolerance is None
+
+
+def test_ver62_a_ruled_record_needs_the_reference_environment_and_the_pins_quantities() -> None:
+    golden = _golden(_record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT))
+    near = _record(MESH_B, 1.0e-10, REFERENCE_ENVIRONMENT)
+    with pytest.raises(FoldError, match="a ruled re-pin is recorded on the reference environment"):
+        fold(golden, _record(MESH_B, 1.0e-10, ELSEWHERE), ruled="RUL-1.01-1")
+    with pytest.raises(FoldError, match="neither an update nor a replacement"):
+        fold(golden, near, ruled="RUL-1.01-1", update=True)
+    with pytest.raises(FoldError, match="no such walk"):
+        fold(golden, {**near, "walk": "other"}, ruled="RUL-1.01-1")
+    with pytest.raises(FoldError, match="zero or not finite"):
+        fold(golden, _record(MESH_B, 0.0, REFERENCE_ENVIRONMENT), ruled="RUL-1.01-1")
+    lacking = {**near, "values": dict(list(near["values"].items())[:1])}
+    with pytest.raises(FoldError, match="the record holds"):
+        fold(golden, lacking, ruled="RUL-1.01-1")
+
+
 @pytest.mark.skipif(
     f"{sys.platform}-{platform.machine()}" != REFERENCE_ENVIRONMENT.partition("/")[0],
     reason="the cap sets the mesh of the reference environment's platform alone",

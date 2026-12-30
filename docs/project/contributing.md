@@ -38,9 +38,11 @@ change:
   A stability mismatch is always investigated rather than blindly re-pinned. Only after confirming
   a deliberate numerical fix (and updating the corresponding specification clause) are new pins
   recorded, by running the walks with `NANOPNP_RECORD_STABILITY=<dir>` set and merging with
-  `uv run tests/tier2/data/merge_number_stability.py <dir> --replace`. To register a new platform
-  mesh, pass `--entry <file>` with the record that a CI leg printed, and have it reviewed in the
-  pull request.
+  `uv run tests/tier2/data/merge_number_stability.py <dir> --replace`. A change that moves a value by
+  more than 10⁻³ needs a recorded decision by the maintainer: pass `--ruled <name of the decision>` in
+  place of `--replace`. Each walk then keeps its new mesh alone, and the script prints each old and
+  new value. To register a new platform mesh, pass `--entry <file>` with the record that a CI leg
+  printed, and have it reviewed in the pull request.
 
 ## Adding an interactive page
 
