@@ -19,7 +19,15 @@ import yaml
 
 from nanopnp import Project
 from nanopnp.agent import actions
-from nanopnp.agent.actions import ACTIONS, Answer, Arguments, perform
+from nanopnp.agent.actions import (
+    ACTIONS,
+    Answer,
+    Arguments,
+    Call,
+    Outcome,
+    begin,
+    perform,
+)
 from nanopnp.agent.record import ACTIONS_SCHEMA, RECORD, append, open_record, read
 from nanopnp.api.project import Variable
 from nanopnp.api.project.runs import runs as runs_module
@@ -109,6 +117,23 @@ def test_ver140_a_each_kind_of_call_leaves_one_line_with_what_was_asked_and_how_
             "arguments": arguments,
             "outcome": outcome,
         }, name
+
+
+def test_ver140_a_a_call_that_ends_with_its_question_open_leaves_one_line_that_says_so(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Written as done, the line would say that a solve had started.
+    call = begin(root, "run_study", {"study": "any"}, actor=ACTOR)
+    assert isinstance(call, Call)
+    assert read(root) == ()
+    asked = Outcome("asked", message="The user is asked.")
+    assert call.end(asked) == asked
+    [line] = read(root)
+    assert (line["kind"], line["outcome"]) == ("solve", "asked")
+    assert main(["agent", "record", str(root)]) == 0
+    said = capsys.readouterr().out
+    assert "run_study  asked" in said
+    assert "The user is asked." in said
 
 
 def test_ver140_a_a_call_whose_line_cannot_be_opened_does_nothing(

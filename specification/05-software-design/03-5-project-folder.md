@@ -253,8 +253,9 @@ into place whole, so a refused or failed export leaves nothing.
 `agent/actions.jsonl` is the **record of actions** (FR-56; RUL-15.02-2; WP15.02; VER-140), made at the first call of an
 action and written by nothing else: one JSON object on a line for each call, UTF-8, each line ended by a line feed. A
 line holds `schema` (`nanopnp/actions/v0.11`), `at` (UTC, to the second), `actor` (the assistant's program), `action`,
-`kind` (`read`, `change` or `delete`, and null for a name that is no action), `arguments` and `outcome` (`done`,
-`refused` or `failed`), and where they apply `message`, `item`, `before`, `removed`, `outside` and `also` (each other
+`kind` (`read`, `change`, `delete` or `solve`, the last for an action that starts a solve, and null for a name that is
+no action), `arguments` and `outcome` (`done`, `refused`, `failed` or `asked`, the last for a call that ended with its
+question to the user still open; WP15.03), and where they apply `message`, `item`, `before`, `removed`, `outside` and `also` (each other
 item that the call made or changed and that its arguments do not name). A line is added under the project's lock and never
 changed. The record is no item and no part of the history, and an open workbench does not
 follow it. An export SHALL copy it byte for byte, so whoever receives the copy reads each action, its time and the program's

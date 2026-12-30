@@ -16,15 +16,9 @@ from nanopnp.agent.actions.base import (
     outside_entries,
     own_value,
     resolved,
-    within,
 )
-from nanopnp.agent.actions.project import (
-    CONTINUATION,
-    STUDY,
-    held,
-    held_study,
-    switched_off,
-)
+from nanopnp.agent.actions.project import CONTINUATION, STUDY, switched_off
+from nanopnp.agent.named import held, held_study, within
 from nanopnp.api.case import Case
 from nanopnp.api.project import (
     MODEL_KINDS,

@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING
 from pydantic import Field
 from pydantic_core import to_jsonable_python
 
-from nanopnp.agent.actions.base import Action, Answer, Arguments, held_folder, within
+from nanopnp.agent.actions.base import Action, Answer, Arguments
 from nanopnp.agent.actions.project import RUN
+from nanopnp.agent.named import held_folder, within
 from nanopnp.api.case import case_schema, field_at
 from nanopnp.api.project import ModelKind, ResultsFile
 from nanopnp.api.project.exports import Positive

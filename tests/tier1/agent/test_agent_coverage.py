@@ -59,20 +59,18 @@ def test_ver139_a_each_part_of_a_project_is_among_the_classes_read(
 def test_ver139_a_each_public_call_is_an_actions_or_is_left_out_with_its_reason() -> None:
     assert _faults(_public(PARTS), _offered(), NOT_OFFERED) == []
     for call, reason in {
-        "ProjectStudies.run": "solves",
-        "ProjectRuns.rebuild": "solves",
-        "Project.session": "solves",
+        "Project.session": "no written form",
         "ProjectInputs.fetch": "reaches another host",
         "ProjectModels.name_structure": "no written form",
         "ProjectRuns.remove_deleted": "reached through another action",
     }.items():
         assert NOT_OFFERED[call] == reason, call
-    assert {call for call, reason in NOT_OFFERED.items() if reason == "solves"} == {
-        "ProjectStudies.run",
-        "ProjectRuns.rebuild",
-        "ProjectRuns.rebuild_apart",
-        "Project.session",
-    }
+    # What starts a solve stands under the two actions that ask the user first, and no other.
+    solving = {"ProjectStudies.run", "ProjectRuns.rebuild_apart"}
+    asking = {name for name, action in ACTIONS.items() if solving & set(action.calls)}
+    assert solving <= _offered()
+    assert asking == {name for name, action in ACTIONS.items() if action.kind == "solve"}
+    assert asking == {name for name, action in ACTIONS.items() if action.propose is not None}
     whole = {call for call, reason in NOT_OFFERED.items() if reason == "not of the served project"}
     assert whole == {"Project.open", "Project.reload", "Project.create", "Project.discard"}
 
@@ -85,7 +83,7 @@ def test_ver139_a_a_call_that_the_library_gains_is_named_until_it_has_a_place() 
 
     # The other two faults: a place for a call that is gone, and two places for one.
     public = _public(PARTS)
-    gone = {**NOT_OFFERED, "ProjectRuns.lost": "solves"}
+    gone = {**NOT_OFFERED, "ProjectRuns.lost": "no written form"}
     assert _faults(public, offered, gone) == ["ProjectRuns.lost is no call"]
-    twice = {**NOT_OFFERED, "ProjectStorage.clean": "solves"}
+    twice = {**NOT_OFFERED, "ProjectStorage.clean": "no written form"}
     assert _faults(public, offered, twice) == ["ProjectStorage.clean has two places"]

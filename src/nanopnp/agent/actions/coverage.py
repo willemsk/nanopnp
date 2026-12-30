@@ -6,7 +6,6 @@ from collections.abc import Mapping
 from typing import Literal
 
 Reason = Literal[
-    "solves",
     "reaches another host",
     "no written form",
     "not of the served project",
@@ -14,9 +13,9 @@ Reason = Literal[
 ]
 """Why no action stands on a call.
 
-``solves``: it starts a solve or a build, which takes the user's yes. ``no written form``: it takes
-or returns what no plain data gives, such as a function, a case, arrays or a figure. ``not of the
-served project``: it opens, makes or takes away a project as a whole.
+``no written form``: it takes or returns what no plain data gives, such as a function, a case,
+arrays, a figure or a session. ``not of the served project``: it opens, makes or takes away a
+project as a whole.
 """
 
 NOT_OFFERED: Mapping[str, Reason] = {
@@ -28,7 +27,7 @@ NOT_OFFERED: Mapping[str, Reason] = {
     "Project.name": "reached through another action",
     "Project.reads_back": "reached through another action",
     "Project.root": "reached through another action",
-    "Project.session": "solves",
+    "Project.session": "no written form",
     "ProjectInputs.fetch": "reaches another host",
     "ProjectInputs.path_for": "reached through another action",
     "ProjectModels.build_case": "no written form",
@@ -54,8 +53,7 @@ NOT_OFFERED: Mapping[str, Reason] = {
     "ProjectRuns.kept_of": "reached through another action",
     "ProjectRuns.member": "reached through another action",
     "ProjectRuns.of": "reached through another action",
-    "ProjectRuns.rebuild": "solves",
-    "ProjectRuns.rebuild_apart": "solves",
+    "ProjectRuns.rebuild": "reached through another action",
     "ProjectRuns.refuse_deleted": "reached through another action",
     "ProjectRuns.remove_deleted": "reached through another action",
     "ProjectRuns.stage_times": "reached through another action",
@@ -63,8 +61,6 @@ NOT_OFFERED: Mapping[str, Reason] = {
     "ProjectRuns.staleness": "reached through another action",
     "ProjectRuns.standing": "reached through another action",
     "ProjectStorage.kept": "reached through another action",
-    "ProjectStudies.agreed_key": "reached through another action",
     "ProjectStudies.ladder_off": "reached through another action",
-    "ProjectStudies.run": "solves",
 }
 """Each public call of a project and of its parts that no action's ``calls`` names."""

@@ -16,6 +16,7 @@ import pytest
 from nanopnp import Project
 from nanopnp.agent.actions import ACTIONS, Outcome, perform
 from nanopnp.agent.actions.project import SetValue
+from nanopnp.agent.solves import ServerSolves
 from nanopnp.api.project import ResultsFile
 from nanopnp.api.results import RunData, compare_runs
 from nanopnp.api.trust import trust_summary
@@ -67,6 +68,7 @@ class Solved:
             "list_plugin_items": {},
             "read_plugin_item": {"kind": KIND, "name": "first"},
             "read_inputs": {},
+            "read_solves": {},
         }
 
 
@@ -115,7 +117,7 @@ def asked(
     root: Path, name: str, arguments: Mapping[str, object] | None = None, *, record: bool = False
 ) -> Outcome:
     """Perform an action, by default with no line of the record, so that two trees compare."""
-    return perform(root, name, arguments, actor="a test", record=record)
+    return perform(root, name, arguments, actor="a test", record=record, solves=ServerSolves())
 
 
 def _read(value: object) -> Any:  # noqa: ANN401 - what JSON holds

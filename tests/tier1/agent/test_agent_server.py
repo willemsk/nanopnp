@@ -20,7 +20,6 @@ from mcp_types import CallToolResult, Implementation, TextContent, Tool
 from nanopnp import Project
 from nanopnp.agent import server
 from nanopnp.agent.actions import ACTIONS, Outcome, perform
-from nanopnp.agent.actions.coverage import NOT_OFFERED
 from nanopnp.agent.record import read
 from nanopnp.agent.server import INSTRUCTIONS, build
 from nanopnp.agent.skill import skill_folder
@@ -82,9 +81,6 @@ def test_ver141_a_the_tools_are_the_actions_and_none_that_changes_is_announced_a
         # None would leave it to the program, whose reading of a missing hint is not ours.
         assert hints.destructive_hint is (None if action.kind == "read" else True), tool.name
         assert hints.open_world_hint is False, tool.name
-    solving = {call for call, reason in NOT_OFFERED.items() if reason == "solves"}
-    assert solving
-    assert not solving & {call for action in ACTIONS.values() for call in action.calls}
 
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])

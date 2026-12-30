@@ -32,6 +32,7 @@ from nanopnp.api.project.runs.read import (
 from nanopnp.api.project.runs.records import (
     DeletedStudy,
     PointStatus,
+    RebuildForecast,
     Staleness,
     SweepPoint,
     _Change,
@@ -72,7 +73,7 @@ from nanopnp.sweep.run import MEMBERS_DIRNAME
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken, Progress
     from nanopnp.io.artefact import SweepArtefact
-    from nanopnp.io.runs import RunRecord
+    from nanopnp.io.runs import RunRecord, StageRecord
     from nanopnp.sweep.plan import Point
     from nanopnp.sweep.run import MemberResult
 
@@ -514,6 +515,30 @@ class ProjectRuns:
         """
         return reproduce(
             self._run_folder(run), store=self._folder.store(), progress=progress, cancel=cancel
+        )
+
+    def rebuild_forecast(self, run: str | Path) -> RebuildForecast:
+        """Return what :meth:`rebuild` of a run would build and reuse; no stage runs.
+
+        Raises
+        ------
+        ProjectError
+            The folder holds no run.
+        RunRecordError
+            The run's record is not one this version reads.
+        """
+        record, store = read_record(self._run_folder(run)), self._folder.store()
+        builds: list[StageRecord] = []
+        reuses: list[StageRecord] = []
+        for stage in record.stages:
+            held = store.get(stage.schema_, stage.hash, mark=False) is not None
+            (reuses if held else builds).append(stage)
+        took = [stage.took for stage in builds if stage.took is not None]
+        return RebuildForecast(
+            builds=tuple(stage.name for stage in builds),
+            reuses=tuple(stage.name for stage in reuses),
+            seconds=sum(took) if len(took) == len(builds) else None,
+            key=record.manifest,
         )
 
     def rebuild_apart(

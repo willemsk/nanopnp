@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict
@@ -16,11 +16,14 @@ from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 
-ActionKind = Literal["read", "change", "delete"]
-"""What an action does to the project."""
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.agent.proposal import Proposal
 
-Status = Literal["done", "refused", "failed"]
-"""How a call of an action ended."""
+ActionKind = Literal["read", "change", "delete", "solve"]
+"""What an action does to the project; ``solve`` starts a solve, once the user has said yes."""
+
+Status = Literal["done", "refused", "failed", "asked"]
+"""How a call of an action ended; ``asked`` ended with the question to the user still open."""
 
 
 class Arguments(BaseModel):
@@ -76,7 +79,13 @@ class Action:
     calls
         The library's calls that it stands on, each as ``<class>.<method>``.
     run
-        Performs it on an open project with the arguments read.
+        Performs it on an open project with the arguments read. One that takes the solves is given
+        them last. One of the kind ``solve`` is given the proposal in place of the arguments.
+    solves
+        Whether it starts, reads or stops solves, and so needs what runs them.
+    propose
+        Returns what the user is asked for a yes to, of the arguments read. An action of the kind
+        ``solve`` has it, and no other.
     """
 
     name: str
@@ -84,7 +93,9 @@ class Action:
     summary: str
     arguments: type[Arguments]
     calls: tuple[str, ...]
-    run: Callable[[Project, Any], Answer]
+    run: Callable[..., Answer]
+    solves: bool = False
+    propose: Callable[[Project, Any], Proposal] | None = None
 
 
 @dataclass(frozen=True)
@@ -96,7 +107,7 @@ class Outcome:
     payload
         The answer of a call that is done, else None.
     message
-        Why a call was refused or failed, else None.
+        Why a call was refused or failed, or what a question still waits for; else None.
     """
 
     status: Status
@@ -145,12 +156,6 @@ def resolved(project: Project, path: str | Path) -> Path:
         raise ProjectError(f"{path} names no folder of this computer. {error}") from None
 
 
-def within(project: Project, path: Path) -> str:
-    """Return a path as an answer gives it: from the project folder, or whole outside it."""
-    root = project.root
-    return (path.relative_to(root) if path.is_relative_to(root) else path).as_posix()
-
-
 def outside_entries(
     project: Project, paths: Iterable[Path], did: str = "read"
 ) -> tuple[dict[str, str], ...]:
@@ -160,24 +165,6 @@ def outside_entries(
         for path in dict.fromkeys(paths)
         if not path.is_relative_to(project.root)
     )
-
-
-def held_folder(project: Project, path: str) -> Path:
-    """Return the project's folder of a run or a sweep.
-
-    Raises
-    ------
-    ProjectError
-        If the path leaves the project.
-    """
-    folder = project.root / path
-    # Not resolved, so that a project whose runs lie on another disk behind a link keeps them.
-    if ".." in folder.parts or folder == project.root or not folder.is_relative_to(project.root):
-        raise ProjectError(
-            f"{path} is not a folder of the project. Name a run or a sweep by its path in the "
-            "project, as the list of the project gives it."
-        )
-    return folder
 
 
 def own_value(project: Project, kind: ItemKind, name: str, path: str) -> Canonicalisable:
