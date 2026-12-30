@@ -53,17 +53,19 @@ leaves out the boards' stand-in tools, which a suite's own tools would meet. A s
 a package's two single terms installed (``composer_terms.py``), which the composer's states add to
 a model; one that names ``{"project": "pore"}`` in place of a state opens a fresh copy of its own
 of the pore's whole project (``pore.py``), built once into ``<git dir>/wp8.08/pore-<digest>``, the
-digest of its script, so that a changed script builds afresh; ``{"project": "empty"}`` a new
-project with no item (``empty.py``); ``{"project": "fine"}`` a copy of the finely meshed tube
-(``fine.py``); ``{"project": "big"}`` the one build of the big project (``big.py``), served where
-it lies, about 17 minutes to build; ``{"project": "solved"}`` a project of its own solved as the
-state ``solved`` is (``solved.py``), which outlives the server under
-``<out>/projects/<server>/solved`` for ``exact.py analysis``. With ``--frames <out>`` in place of
-``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states file's ``measures``,
-or, with ``--measures <name>`` after the states file, over the entry of that name in its
-``named_measures``, which has a server and steps of its own. ``NANOPNP_GUI_CACHE`` names the folder
-that holds ``wp8.01/fixture`` and the built projects' ``wp8.08/`` in place of the repository's
-common git folder. Exits with the script's status, or 1 if a server did not start.
+digest of its script, so that a changed script builds afresh; ``{"project": "empty"}`` a new project
+with no item (``empty.py``); ``{"project": "asked", "variant": "three"}`` a project in which an
+assistant's requests wait, built afresh as its variant says, with that variant's budget in the
+server's settings folder (``asked.py``); ``{"project": "fine"}`` a copy of the finely meshed tube
+(``fine.py``); ``{"project": "big"}`` the one build of the big project (``big.py``), served where it
+lies, about 17 minutes to build; ``{"project": "solved"}`` a project of its own solved as the state
+``solved`` is (``solved.py``), which outlives the server under ``<out>/projects/<server>/solved``
+for ``exact.py analysis``. With ``--frames <out>`` in place of ``--kit``, ``frames.cjs --states``
+measures C1, C2, K7 and P2 over the states file's ``measures``, or, with ``--measures <name>`` after
+the states file, over the entry of that name in its ``named_measures``, which has a server and steps
+of its own. ``NANOPNP_GUI_CACHE`` names the folder that holds ``wp8.01/fixture`` and the built
+projects' ``wp8.08/`` in place of the repository's common git folder. Exits with the script's
+status, or 1 if a server did not start.
 """
 
 from __future__ import annotations
@@ -247,12 +249,13 @@ def fixture_folder() -> Path:
     return Path(common) / "wp8.01" / "fixture"
 
 
-PROJECTS = ("pore", "solved", "empty", "fine", "big")
+PROJECTS = ("pore", "solved", "empty", "asked", "fine", "big")
 """The projects a states file's server may open, each a kept script's of this folder."""
 
-BUILT_IN_PLACE = ("solved", "empty")
+BUILT_IN_PLACE = ("solved", "empty", "asked")
 """The projects built afresh for each server where it serves them, not copied from one built once:
-their records name their folders whole (``solved.py``)."""
+their records name their folders whole (``solved.py``), or a budget's file is named by the
+project's path (``asked.py``)."""
 
 SERVED_IN_PLACE = ("big",)
 """The projects built once, where every server serves them: too long a build to make afresh, and
@@ -263,10 +266,11 @@ BUILDING = threading.Lock()
 """Held while a project is built, which the servers' threads start at once."""
 
 
-def project_folder(name: str, out: Path, server: str) -> Path:
+def project_folder(name: str, out: Path, server: str, variant: str | None = None) -> Path:
     """Return the project ``name`` for ``server``, built once and then copied afresh under ``out``.
 
-    One of ``BUILT_IN_PLACE`` is built afresh there, and one of ``SERVED_IN_PLACE`` is the build.
+    One of ``BUILT_IN_PLACE`` is built afresh there, as its ``variant`` where the server names one,
+    and one of ``SERVED_IN_PLACE`` is the build.
     """
     if name not in PROJECTS:
         raise SystemExit(f"no project {name}: the projects are {', '.join(PROJECTS)}")
@@ -275,7 +279,7 @@ def project_folder(name: str, out: Path, server: str) -> Path:
         shutil.rmtree(copy, ignore_errors=True)
         # One solve at a time: two threads of one process in NGSolve crash, or solve to NaN.
         with BUILDING:
-            kept_script(name).build(copy)
+            kept_script(name).build(copy, *([] if variant is None else [variant]))
         return copy
     digest = hashlib.sha256((HERE / f"{name}.py").read_bytes()).hexdigest()[:12]
     cache = fixture_folder().parent.parent / "wp8.08" / f"{name}-{digest}"
@@ -321,10 +325,11 @@ def start(
     listed = SPEC["servers"] if servers is None else servers
     state, recent = listed[name].get("state"), listed[name]["recent"]
     project, terms = listed[name].get("project"), listed[name].get("terms", False)
+    variant = listed[name].get("variant")
     opened = (
         ["--state", state]
         if project is None
-        else ["--project", str(project_folder(project, out, name))]
+        else ["--project", str(project_folder(project, out, name, variant))]
     )
     extra: dict[str, str] = {}
     if listed[name].get("fixture"):
@@ -351,6 +356,10 @@ def start(
         "PYTHONPATH": os.pathsep.join(paths),
         **extra,
     }
+    if project == "asked":
+        # In a process of its own, so that the budget goes to the server's settings folder.
+        budget = [sys.executable, str(HERE / "asked.py"), "budget", opened[1], variant]
+        subprocess.run(budget, env=environment, check=True)
     process = subprocess.Popen(
         [
             sys.executable,

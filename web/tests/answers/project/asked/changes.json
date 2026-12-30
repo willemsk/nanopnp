@@ -1,0 +1,44 @@
+[
+ {
+  "item": "molecular/charged-tube",
+  "changes": [
+   {"path": "inputs.pqr.format", "kind": "value", "owner": "molecular", "value": "pqr", "default": "not set", "label": "PQR format", "target": "molecular/charged-tube", "tool": null},
+   {"path": "inputs.pqr.path", "kind": "value", "owner": "molecular", "value": "../../inputs/atoms.pqr", "default": "not set", "label": "PQR file", "target": "molecular/charged-tube", "tool": null}
+  ]
+ },
+ {
+  "item": "continuum/charged-tube",
+  "changes": [
+   {"path": "geometry.reservoir.radius_nm", "kind": "value", "owner": "continuum", "value": "30 nm", "default": "250 nm", "label": "Reservoir radius", "target": "continuum/charged-tube", "tool": null},
+   {"path": "inputs.profile.path", "kind": "value", "owner": "continuum", "value": "../../inputs/profile.yaml", "default": "not set", "label": "Outline file", "target": "continuum/charged-tube", "tool": null},
+   {"path": "numerics.mesh.size_scale", "kind": "value", "owner": "continuum", "value": "5", "default": "1", "label": "Size scale", "target": "continuum/charged-tube", "tool": null}
+  ]
+ },
+ {
+  "item": "physics/charged-tube",
+  "changes": [
+   {"path": "physics.model", "kind": "value", "owner": "physics", "value": "pnp-ns", "default": "epnp-ns", "label": "Model", "target": "physics/charged-tube", "tool": null},
+   {"path": "physics.solid_permittivities", "kind": "value", "owner": "physics", "value": "protein 20, membrane 3.2", "default": "none", "label": "Solid permittivities", "target": "physics/charged-tube", "tool": null}
+  ]
+ },
+ {
+  "item": "study/charged-tube",
+  "changes": [
+   {"path": "numerics.continuation", "kind": "value", "owner": "study", "value": "none", "default": "default_ladder", "label": "Continuation", "target": "study/charged-tube", "tool": "study:setup"}
+  ]
+ },
+ {
+  "item": "study/tube-100mV",
+  "changes": [
+   {"path": "boundary_conditions.bias_V", "kind": "override", "owner": "physics", "value": "100 mV", "default": "50 mV", "label": "Bias", "target": "study/tube-100mV", "tool": "study:setup"},
+   {"path": "numerics.continuation", "kind": "value", "owner": "study", "value": "none", "default": "default_ladder", "label": "Continuation", "target": "study/tube-100mV", "tool": "study:setup"}
+  ]
+ },
+ {
+  "item": "study/tube-iv",
+  "changes": [
+   {"path": "boundary_conditions.bias_V", "kind": "override", "owner": "physics", "value": "10 mV", "default": "50 mV", "label": "Bias", "target": "study/tube-iv", "tool": "study:setup"},
+   {"path": "numerics.continuation", "kind": "value", "owner": "study", "value": "none", "default": "default_ladder", "label": "Continuation", "target": "study/tube-iv", "tool": "study:setup"}
+  ]
+ }
+]

@@ -7,6 +7,7 @@ import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { Refused, server } from "../platform/server";
 import type { Sending } from "../workbench-api";
+import { type RequestsView, tellOf } from "./asked";
 
 export interface Item {
   name: string;
@@ -169,6 +170,7 @@ export type Dialog =
   | "rename-model"
   | "import-case"
   | "export"
+  | "requests"
   | "quit"
   | "confirm"
   | "file"
@@ -293,6 +295,8 @@ export interface FrameState {
   problems: Problem[];
   changes: ChangedItem[];
   queue: QueueView;
+  /** The requests of an assistant and their budget; null before the first read. */
+  requests: RequestsView | null;
   log: Line[];
   settings: SettingView[];
   theme: ThemeView | null;
@@ -407,6 +411,9 @@ const PROJECT_WRITES = new Set([
   "clear-finished",
   "cancel-all",
   "retry",
+  "approve-request",
+  "decline-request",
+  "agent-budget",
 ]);
 
 // The project this page laid out, by its folder, as the first read of the project found it; undefined before it.
@@ -420,6 +427,7 @@ let current: FrameState = {
   problems: [],
   changes: [],
   queue: { entries: [], status: "Queue empty" },
+  requests: null,
   log: [],
   settings: [],
   theme: null,
@@ -524,6 +532,11 @@ function byStudy(): Promise<unknown> {
   return studied;
 }
 
+/** Read the requests again where their dialog is open: what one builds turns on its study, its models and the runs. */
+const asked = async (): Promise<void> => {
+  if (current.dialog === "requests") await store.requests();
+};
+
 /** The runs a queue holds, each with its status. */
 const ran = (queue: QueueView): string =>
   queue.entries
@@ -587,6 +600,14 @@ export const store = {
       set({ queue });
       // A run that started or ended moves what the run records say; its steps between do not.
       if (moved) byStudy().catch((error: unknown) => console.error("the project by study was not read", error));
+      if (moved) void asked().catch((error: unknown) => console.error("the requests were not read", error));
+    });
+  },
+  /** Read the requests of an assistant, which tells the server that this page shows them. */
+  async requests(): Promise<void> {
+    await latest<RequestsView>("requests", (requests) => {
+      set({ requests });
+      tellOf(requests.requests);
     });
   },
   async log(): Promise<void> {
@@ -616,8 +637,13 @@ export const store = {
   async start(): Promise<void> {
     const topics: Record<string, () => Promise<unknown>> = {
       "frame:project": () => Promise.all([store.project(), byStudy()]),
+      "frame:requests": store.requests,
       // A study's own write may name this alone, and moves the models it names.
-      "study:study": byStudy,
+      "study:study": () => Promise.all([byStudy(), asked()]),
+      "molecular:model": asked,
+      "continuum:model": asked,
+      "physics:model": asked,
+      "frame:store": asked,
       // What an edit would leave out of date is counted without the runs that are so already.
       "study:stale": byStudy,
       "frame:problems": store.problems,

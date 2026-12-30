@@ -32,6 +32,7 @@ import { Info } from "./Info";
 import { Icon } from "./icons";
 import { PendingButton } from "./PendingButton";
 import { RecentProject } from "./Recent";
+import { Requests } from "./Requests";
 import { copied } from "./RowStates";
 import { selectItem } from "./selecting";
 import { plainEntry, store, useFrame, type Dialog as Which } from "./store";
@@ -691,6 +692,7 @@ const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
   "rename-model": ModelDialog,
   "import-case": ImportCase,
   export: Export,
+  requests: Requests,
   quit: Quit,
   confirm: Confirm,
   file: ChooseFile,

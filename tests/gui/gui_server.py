@@ -76,6 +76,8 @@ GALLERY = SCRIPTS / "gallery" / "gallery.py"
 PORE = "pore"
 RESIDUES = (100, 130)
 """The residues of chains A to L the tests' pore project holds."""
+ASKED = "asked"
+"""The project in which three requests of an assistant wait, on a budget (``asked.py``)."""
 EMPTY_PROJECT = "empty-project"
 """A server of a project ``Project.create`` makes, holding no item, given to the command line."""
 
@@ -145,6 +147,11 @@ def gallery() -> ModuleType:
 def pore() -> ModuleType:
     """Return the pore's kept script, loaded from its file."""
     return script(SCRIPTS / "pore.py", "pore_fixture")
+
+
+def asked() -> ModuleType:
+    """Return the kept script of an assistant's requests, loaded from its file."""
+    return script(SCRIPTS / "asked.py", "asked_fixture")
 
 
 def require_front_end() -> None:
@@ -606,6 +613,10 @@ class Servers:
             given, entry = (
                 ([str(copy)], CLI) if state == PORE else (["--project", str(copy)], MODULE)
             )
+        elif state == ASKED:
+            # Built where it is served: a budget's file is named by its project's path.
+            given = ["--project", str(asked().build(self._factory.mktemp("project-asked") / "p"))]
+            entry = MODULE
         elif state == EMPTY_PROJECT:
             made = Project.create(self._factory.mktemp(f"project-{state}") / "project", "empty")
             given, entry = [str(made.root)], CLI
@@ -618,6 +629,9 @@ class Servers:
             patch.setenv("PYTHONPATH", os.pathsep.join(paths))
             # A test's save to the library of the user goes to a folder of its own.
             patch.setenv("NANOPNP_LIBRARY", str(config / "library"))
+            if state == ASKED:
+                patch.setenv("NANOPNP_CONFIG", str(config))
+                asked().plant_budget(given[1])
             process, found = _start(*given, entry=entry, config=config)
         try:
             return process, served_at(found.group(1), config)

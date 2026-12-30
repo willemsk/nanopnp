@@ -12,6 +12,7 @@
   "frame/settings": {"file": "settings.json", "type": "json", "model": "gui.workbench.frame.SettingView[]"},
   "frame/theme": {"file": "theme.json", "type": "json", "model": "gui.workbench.frame.ThemeView"},
   "frame/glossary": {"file": "glossary.json", "type": "json", "model": "gui.workbench.frame.Term[]"},
+  "frame/requests": {"like": "panes/charged-tube:frame/requests", "type": "json", "model": "gui.workbench.requests.RequestsView"},
   "frame/history": {"file": "history.json", "type": "json", "model": null},
   "frame/route?study=": {"file": "route.json", "type": "json", "model": "gui.web.route.RouteView"},
   "frame/workspace": {"file": "workspace.json", "type": "json", "model": "io.project.Workspace"},

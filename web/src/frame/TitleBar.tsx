@@ -19,7 +19,18 @@ const MENUS: [string, NonNullable<Command["menu"]>, string[]][] = [
   [
     "File",
     "file",
-    ["app:new-project", "app:open-project", "-", "app:import-case", "app:export", "-", "app:settings", "-", "app:quit"],
+    [
+      "app:new-project",
+      "app:open-project",
+      "-",
+      "app:import-case",
+      "app:export",
+      "-",
+      "app:requests",
+      "app:settings",
+      "-",
+      "app:quit",
+    ],
   ],
   ["Edit", "edit", ["app:undo", "app:redo"]],
   [

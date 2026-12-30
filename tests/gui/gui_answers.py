@@ -39,6 +39,7 @@ from nanopnp.pipeline.registrar import Registrar
 from tests import REPOSITORY
 from tests.gui.gui_frame import PANES_SITE
 from tests.gui.gui_server import (
+    ASKED,
     EMPTY_PROJECT,
     GALLERY_SITE,
     PORE,
@@ -55,7 +56,7 @@ WRITES = REPOSITORY / "web" / "tests" / "writes.json"
 """The arguments of each write, by which the component tests refuse one the server would."""
 SITES: dict[str, Site] = {site.name: site for site in (GALLERY_SITE, PANES_SITE)}
 """The fixture plugins. A component test sends the writes of these and of the workbench alone."""
-FOLDER_STATES = (*STATES, SOLVED, SHARED, PORE, EMPTY_PROJECT)
+FOLDER_STATES = (*STATES, SOLVED, SHARED, PORE, ASKED, EMPTY_PROJECT)
 """The states a folder may be named after."""
 
 ROOT = "/project"
@@ -64,8 +65,9 @@ VERSION = "0.0.0"
 """The package's version in every recorded answer."""
 WIDTH = 120
 """The longest line, less its indent, that an object or an array holding others is kept on."""
-UNFINISHED = tuple(each.encode() for each in (NOT_KNOWN, TIME_UNKNOWN))
-"""What *Points* and Sweep's form say of a sweep whose plan is not known yet."""
+UNFINISHED = tuple(each.encode() for each in (NOT_KNOWN, TIME_UNKNOWN, '"working":true'))
+"""What *Points* and Sweep's form say of a sweep whose plan is not known yet, and what a request of
+an assistant holds while it is worked out."""
 _RUN_ID = re.compile(r"\b[0-9a-f]{12}\b")
 """What names a run's folder, which differs from build to build."""
 
@@ -174,7 +176,22 @@ def standing(served: Served) -> Standing:
     status, _, body = fetched(served, "GET", "/api/read/analysis/tree")
     runs = _RUN_ID.findall(body.decode("utf-8")) if status == 200 else []
     pairs += [(run, f"{k:012d}") for k, run in enumerate(dict.fromkeys(runs), start=1)]
+    pairs += [(key, f"{k:064d}") for k, key in enumerate(_agreed(served), start=1)]
     return Standing((*pairs, (__version__, VERSION)))
+
+
+def _agreed(served: Served) -> list[str]:
+    # The key of each request, once it is worked out: a hash that the scan for secrets would take
+    # for one.
+    body = b""
+
+    def whole() -> bool:
+        nonlocal body
+        _, _, body = fetched(served, "GET", "/api/read/frame/requests")
+        return not any(each in body for each in UNFINISHED)
+
+    until(whole, "what the requests build")
+    return [each["key"] for each in json.loads(body)["value"]["requests"] if each["key"]]
 
 
 # -- The live answer and its record ----------------------------------------------------------------
@@ -195,7 +212,7 @@ def _address(key: str, stands: Standing) -> str:
 def live(served: Served, key: str, kind: Media, stands: Standing) -> Answer:
     """Return what ``served`` answers now to ``key``, a recorded read, as it would be recorded.
 
-    A sweep's plan that is still being worked out is asked for until it is known.
+    A plan or a request that is still being worked out is asked for until it is known.
     """
     status, media, body = fetched(served, "GET", _address(key, stands))
     if kind == "json" and any(each in body for each in UNFINISHED):
