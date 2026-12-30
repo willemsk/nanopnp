@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from nanopnp.agent.actions import deleting as _deleting
 from nanopnp.agent.actions import models as _models
 from nanopnp.agent.actions import project as _project
 from nanopnp.agent.actions import reading as _reading
@@ -49,7 +50,13 @@ logger = logging.getLogger(__name__)
 
 ACTIONS: Mapping[str, Action] = {
     action.name: action
-    for action in (*_project.ACTIONS, *_reading.ACTIONS, *_models.ACTIONS, *_results.ACTIONS)
+    for action in (
+        *_project.ACTIONS,
+        *_reading.ACTIONS,
+        *_models.ACTIONS,
+        *_results.ACTIONS,
+        *_deleting.ACTIONS,
+    )
 }
 """Every action by its name."""
 
