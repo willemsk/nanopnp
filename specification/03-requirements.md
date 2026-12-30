@@ -370,14 +370,21 @@ beyond every compared one. The reason SHALL name what was compared at the neares
 run out of the class above. The range is data, read from the comparison's record and written in no code. A stored run
 keeps the class it was given, with the range that gave it.
 
-NOTE (FR-56, the user's yes and the budget; RUL-P15.1-1, RUL-P15.1-5, RUL-P15.1-6): the user's confirmation is an
-answer that the user gives to a question naming the study, what the run would build and its estimated time, or that no
-estimate exists. It is given in the assistant's own program where that program can show a server's question, or by
-*Approve* in a workbench that has the project open. Where neither can ask, the server SHALL start nothing and SHALL
-give the command that runs the study. A yes that the assistant reports SHALL start nothing. The budget is a time and a
-number of solves, whichever is reached first, and until the user has set both no solve starts. No action offered to an
-assistant sets or raises either. The time of solves that
-run at once is added up. A sweep, and the ladder of FR-46, asks once and counts each of its points. A solve that
+NOTE (FR-56, the user's yes and the budget; RUL-P15.1-1, RUL-P15.1-5, RUL-P15.1-6; RUL-15.03-1 to RUL-15.03-3): the
+user's confirmation is an answer that the user gives to a question naming the study, what the run would build and its
+estimated time, or that no estimate exists. It is given in the assistant's own program where that program can show a
+server's question, or by *Approve* in a workbench that has the project open. Where neither can ask, the server SHALL
+start nothing and SHALL give the command that runs the study. A yes that the assistant reports SHALL start nothing, and
+a yes SHALL hold only for the study as the question showed it: where the study has changed before its solve starts,
+nothing is solved. Where the program cannot ask, the server writes the request into the project folder, naming the study
+and what of it is to run. It stays there until the user answers it in a workbench, also after the server has ended, or
+until an assistant withdraws it. The workbench works out what the run would build itself, as the study is then, and on
+*Approve* runs it in its own queue, so no confirmation passes between the two programs (RUL-15.03-3). The budget is a
+time and a number of solves, whichever is reached first, and until the user has set both no solve starts. The user sets
+them for each project with `nanopnp agent budget` or in the workbench, and they are kept in the user's own settings
+folder, outside the project (RUL-15.03-1). A budget lasts until it is used up or set again: what is spent is kept with
+it, whatever is started anew (RUL-15.03-2). No action offered to an assistant sets or raises either. The time of solves
+that run at once is added up. A sweep, and the ladder of FR-46, asks once and counts each of its points. A solve that
 reaches the time SHALL be stopped, and a request beyond the number SHALL be refused before it starts. These rules bind
 the server and the assistant of FR-57. They cannot bind a command typed in a terminal: the skill tells an assistant to
 state the forecast, ask the user and pass a time limit, and the permission of the program that holds the terminal
