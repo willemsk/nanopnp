@@ -15,8 +15,8 @@
 #
 # The layer order, lowest first, is LAYER_ORDER of nanopnp_dev.modularity:
 # core, io, structure, density, symmetry, geometry, mesh, numerics, charge, materials,
-# physics, solve, post, plot, pipeline, sweep, api, validation, cli, gui, nanopnp. `io` is the
-# base, which imports only core and io at module scope; `pipeline` is the assembler
+# physics, solve, post, plot, pipeline, sweep, api, validation, agent, cli, gui, nanopnp. `io`
+# is the base, which imports only core and io at module scope; `pipeline` is the assembler
 # (section 5.1). An edge pointing up that order is annotated with the finding that
 # explains it: io's annotation-only imports of the electrolyte, the Newton settings
 # and the model declaration are MOD-04's, and core's of the stage-input types is
@@ -46,6 +46,8 @@
 # context.ops and context.geometry alone (section 5.4.4; QR-13). tests/tier1/architecture/test_backend_guard.py
 # asserts the record equals the defining modules in both directions.
 edges:
+  - {from: agent, to: api, relation: static, finding: null}
+  - {from: agent, to: core, relation: static, finding: null}
   - {from: api, to: core, relation: static, finding: null}
   - {from: api, to: io, relation: static, finding: null}
   - {from: api, to: materials, relation: static, finding: null}

@@ -30,18 +30,33 @@ from nanopnp.api.project.studies import Preflight, ProjectStudies, StudyValue
 from nanopnp.api.project.window import ProjectWindow
 from nanopnp.api.session import Session
 from nanopnp.io.defaults import Change
+from nanopnp.io.models import MODEL_KINDS, LibrarySource, ModelKind, owner_of
 from nanopnp.io.project import (
     ItemKind,
+    Layer,
     ProjectFile,
     ProjectFormatError,
+    Workspace,
     is_plugin_kind,
     item_reference,
+    project_lock,
     read_project,
+    split_reference,
 )
+from nanopnp.io.results import Column, ErrorColumn, ResultsFile
+from nanopnp.io.variables import Variable
 
 __all__ = [
     "BUILD_UPTO",
+    "MODEL_KINDS",
+    "Change",
+    "Column",
+    "ErrorColumn",
+    "ItemKind",
+    "Layer",
     "LibraryModel",
+    "LibrarySource",
+    "ModelKind",
     "Preflight",
     "Problem",
     "Project",
@@ -55,11 +70,17 @@ __all__ = [
     "ProjectStorage",
     "ProjectStudies",
     "ProjectWindow",
+    "ResultsFile",
     "ResultsProblem",
     "RunState",
     "StudyValue",
     "Update",
+    "Variable",
+    "Workspace",
     "own_outline",
+    "owner_of",
+    "project_lock",
+    "split_reference",
 ]
 
 

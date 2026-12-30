@@ -1,0 +1,125 @@
+"""What an action is, what it answers with, and how it reads the paths it is given."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from nanopnp.api.project import Project, ProjectError
+from nanopnp.core.hashing import Canonicalisable
+
+ActionKind = Literal["read", "change", "delete"]
+"""What an action does to the project."""
+
+Status = Literal["done", "refused", "failed"]
+"""How a call of an action ended."""
+
+
+class Arguments(BaseModel):
+    """The arguments of an action; one that takes none takes this."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+@dataclass(frozen=True)
+class Answer:
+    """What an action gives back.
+
+    Parameters
+    ----------
+    payload
+        The answer as JSON-ready data.
+    detail
+        What a command's text needs and the payload does not hold.
+    item
+        The item changed or deleted, as ``<kind>/<name>``; None where the change is of none.
+    before
+        Each value that the call replaced or removed, by its path or name, None where the item
+        held none; None itself for an action that keeps none.
+    removed
+        What a call took away; None where it takes nothing.
+    outside
+        Each path outside the project that the call read or wrote, as its ``path`` and what it
+        ``did``: ``read``, ``written`` or ``replaced``.
+    """
+
+    payload: dict[str, Canonicalisable]
+    detail: Any = None
+    item: str | None = None
+    before: Mapping[str, Canonicalisable] | None = None
+    removed: Mapping[str, Canonicalisable] | None = None
+    outside: tuple[Mapping[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class Action:
+    """One thing that an assistant may do in a project.
+
+    Parameters
+    ----------
+    summary
+        What it does, in a sentence or two for the assistant.
+    arguments
+        The model of its arguments.
+    calls
+        The library's calls that it stands on, each as ``<class>.<method>``.
+    run
+        Performs it on an open project with the arguments read.
+    """
+
+    name: str
+    kind: ActionKind
+    summary: str
+    arguments: type[Arguments]
+    calls: tuple[str, ...]
+    run: Callable[[Project, Any], Answer]
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """How a call of an action ended: its answer, or why there is none.
+
+    Parameters
+    ----------
+    payload
+        The answer of a call that is done, else None.
+    message
+        Why a call was refused or failed, else None.
+    """
+
+    status: Status
+    payload: dict[str, Canonicalisable] | None = None
+    message: str | None = None
+
+
+def resolved(project: Project, path: str | Path) -> Path:
+    """Return the file or folder that a path names, a relative one read from the project folder."""
+    return (project.root / Path(path).expanduser()).resolve()
+
+
+def within(project: Project, path: Path) -> str:
+    """Return a path as an answer gives it: from the project folder, or whole outside it."""
+    root = project.root
+    return (path.relative_to(root) if path.is_relative_to(root) else path).as_posix()
+
+
+def held_folder(project: Project, path: str) -> Path:
+    """Return the project's folder of a run or a sweep.
+
+    Raises
+    ------
+    ProjectError
+        If the path leaves the project.
+    """
+    folder = project.root / path
+    # Not resolved, so that a project whose runs lie on another disk behind a link keeps them.
+    if ".." in folder.parts or folder == project.root or not folder.is_relative_to(project.root):
+        raise ProjectError(
+            f"{path} is not a folder of the project. Name a run or a sweep by its path in the "
+            "project, as the list of the project gives it."
+        )
+    return folder
