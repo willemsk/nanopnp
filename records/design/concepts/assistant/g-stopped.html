@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G · When something is held or fails</title>
+<link rel="stylesheet" href="board.css">
+<script src="../library/icons.js"></script>
+<script src="icons.js"></script>
+<script src="scene.js"></script>
+<script src="../library/frame.js"></script>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>G · When something is held or fails</h1>
+    <p>What a solve can come to, what a service can answer, an answer with no linked number, and the assistant after a restart and folded.</p>
+    <span class="tag">Drawn, not built</span>
+  </div>
+  <div class="states">
+    <div class="state-col">
+      <h2>Solves</h2>
+      <section class="talkpane" data-region="solves">
+        <div class="talk">
+          <div data-part="held"></div>
+          <div class="did"><div class="top"><i data-i="run"></i><b>Run of tube-iv</b><span class="state">Declined</span></div></div>
+          <div class="did"><div class="top"><i data-i="run"></i><b>Run of tube-iv</b><span class="state">In the queue</span></div></div>
+          <div class="did"><div class="top"><i data-i="run"></i><b>Run of tube-iv</b><span class="state">Running, 12 s</span></div></div>
+          <div class="did"><div class="top"><i data-i="run"></i><b>Run of tube-iv</b><span class="state ok"><i data-i="check" class="s"></i>Solved</span></div><p><i>Continue</i> sends one more request, so that the assistant reads the run.</p><div class="low"><span class="acts"><span class="btn">Open run</span><span class="btn primary">Continue</span></span></div></div>
+          <div class="did"><div class="top"><i data-i="run"></i><b>Run of tube-iv</b><span class="state err"><i data-i="close" class="s"></i>Failed</span></div><p>The solve did not converge at 75 mV.</p><div class="low"><span class="acts"><span class="btn">Open run</span></span></div></div>
+          <div class="did"><div class="top"><i data-i="run"></i><b>Run of tube-iv</b><span class="state warn"><i data-i="warning" class="s"></i>Stopped</span></div><p>The time of the budget was used up, so the solve was stopped.</p><div class="low"><span class="acts"><span class="btn">Show the budget</span></span></div></div>
+        </div>
+      </section>
+    </div>
+    <div class="state-col">
+      <h2>The service</h2>
+      <section class="talkpane" data-region="service">
+        <div data-part="head"></div>
+        <div class="talk">
+          <div class="you">Which studies have no run?</div>
+          <div class="step no"><i data-i="close" class="s mark"></i><span>models.example.org refused the key. <a>Paste another</a></span></div>
+          <div class="step no"><i data-i="close" class="s mark"></i><span>models.example.org did not answer within 10 min. <a>Ask again</a></span></div>
+          <div class="step no"><i data-i="close" class="s mark"></i><span>models.example.org answered with the error 500: “The model is overloaded.” <a>Ask again</a></span></div>
+          <div class="step no"><i data-i="close" class="s mark"></i><span>The answer was cut short at the service's limit. Nothing that it asked for was done.</span></div>
+          <div class="step no"><i data-i="close" class="s mark"></i><span>The conversation is too long for large-chat. <a>New conversation</a></span></div>
+          <div class="step no"><i data-i="close" class="s mark"></i><span>Your message holds a structure file, so it was not sent.</span></div>
+          <div class="step"><i data-i="stop" class="s full"></i><span>You stopped the answer.</span></div>
+          <div class="step"><i data-i="info" class="s "></i><span>25 requests were sent for this question, the most for one. <a>Continue</a></span></div>
+        </div>
+        <div data-part="say"></div>
+      </section>
+    </div>
+    <div class="state-col">
+      <h2>Every number marked</h2>
+      <section class="talkpane short" data-region="marks">
+        <div class="talk">
+          <div class="you">Which bias gives 5 nA?</div>
+          <div class="count-line"><i data-i="warning" class="s"></i><span>No number in this answer is from a run or a setting.</span></div>
+          <p>At <n-m>34.33 nS</n-m> a current of <n-m>5 nA</n-m> needs about <n-m>146 mV</n-m>. Around that bias:</p>
+          <table class="t"><thead><tr><th class="r">Bias</th><th class="r">Current</th></tr></thead><tbody>
+            <tr><td class="r"><n-m>120 mV</n-m></td><td class="r"><n-m>4.1 nA</n-m></td></tr>
+            <tr><td class="r"><n-m>140 mV</n-m></td><td class="r"><n-m>4.8 nA</n-m></td></tr>
+            <tr><td class="r"><n-m>160 mV</n-m></td><td class="r"><n-m>5.5 nA</n-m></td></tr></tbody></table>
+          <div class="tip">Not from a run or a setting. The model wrote this number.</div>
+        </div>
+      </section>
+      <h2>After a restart</h2>
+      <section class="talkpane short" data-region="again">
+        <div class="talk">
+          <div class="did"><div class="top"><i data-i="study"></i><b>Bias of study tube-iv</b><span class="state ok"><i data-i="check" class="s"></i>Changed</span></div><div class="low"><span class="nb"><span class="from">10 mV</span> → 75 mV</span><span class="acts"><span class="btn">Show value</span><span class="btn" aria-disabled="true"><i data-i="undo" class="s"></i>Undo</span></span></div><p class="muted">The workbench was started again, so its edits can no longer be undone.</p></div>
+        </div>
+      </section>
+      <h2>Folded, while a request waits</h2>
+      <section class="talkpane short" data-region="folded">
+        <div class="strips"><div class="titlebar"><span class="right"><span class="pill opener shut"><i data-i="assistant" class="s"></i> Assistant</span><span class="pill">Commands <kbd>Ctrl K</kbd></span></span></div>
+          <div class="bottom"><span>Queue: <span class="ok">✓ 2 done</span></span><span>1 request</span><span>0 problems</span></div></div>
+      </section>
+    </div>
+  </div>
+</div>
+</body>
+</html>

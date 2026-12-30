@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · A view</title>
+<link rel="stylesheet" href="board.css">
+<script src="../library/icons.js"></script>
+<script src="icons.js"></script>
+<script src="scene.js"></script>
+<script src="../library/frame.js"></script>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>A · A view</h1>
+    <p>A view among the others: you can put it beside a map or close it. It covers the view behind it, and you open it again in each suite.</p>
+    <span class="tag">Drawn, not built</span>
+  </div>
+  <div class="screen" data-suite="study" data-where="Study" data-project="tubes" data-changed="13" data-bar="library">
+    <div class="body">
+      <div class="area">
+        <div data-part="tree"></div>
+        <div data-part="properties"></div>
+        <section class="views" data-region="views">
+          <div class="tabs"><span>Case</span><span class="on">Assistant</span></div>
+          <div class="talkpane" data-region="assistant" style="flex:1">
+            <div data-part="bare"></div>
+            <div data-part="talk"></div>
+            <div data-part="say"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

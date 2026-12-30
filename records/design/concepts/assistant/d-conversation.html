@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D · The conversation</title>
+<link rel="stylesheet" href="board.css">
+<script src="../library/icons.js"></script>
+<script src="icons.js"></script>
+<script src="scene.js"></script>
+<script src="../library/frame.js"></script>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>D · The conversation</h1>
+    <p>An edit is done at once, and Undo takes back the last one. A deletion and a solve wait for your press. A number that nanopnp wrote links to its run or setting, and any other is marked.</p>
+    <span class="tag">Drawn, not built</span>
+  </div>
+  <div class="states">
+    <div class="state-col">
+      <h2>Edits</h2>
+      <section class="talkpane" data-region="edits">
+        <div data-part="head"></div>
+        <div class="talk">
+          <div class="you">Set tube-iv to 75 mV and 0.5 M, with a reservoir of 0 nm and the model npp.</div>
+          <div class="did"><div class="top"><i data-i="study"></i><b>Bias of study tube-iv</b><span class="state ok"><i data-i="check" class="s"></i>Changed</span></div><div class="low"><span class="nb"><span class="from">10 mV</span> → 75 mV</span><span class="acts"><span class="btn">Show value</span><span class="btn" aria-disabled="true"><i data-i="undo" class="s"></i>Undo</span></span></div><p class="muted">Undo the later edit first.</p></div>
+          <div class="did"><div class="top"><i data-i="study"></i><b>Reservoir radius of study tube-iv</b><span class="state warn"><i data-i="warning" class="s"></i>1 problem</span></div><div class="low"><span class="nb"><span class="from">30 nm</span> → 0 nm</span><span class="acts"><span class="btn">Show value</span><span class="btn"><i data-i="undo" class="s"></i>Undo</span></span></div><p class="why"><i data-i="warning" class="s"></i><span>Radius &gt; 0. The study cannot run with this value.</span></p></div>
+          <div class="did undone"><div class="top"><i data-i="study"></i><b>Concentration of study tube-iv</b><span class="state">Undone</span></div><div class="low"><span class="nb"><span class="from">1 M</span> → 0.5 M</span></div></div>
+          <div class="step no"><i data-i="close" class="s mark"></i><span>The model of study tube-iv was not set to npp. Use epnp-ns, pnp-ns, pnp, pb, pb-linear or poisson.</span></div>
+          <p>The bias is set. The reservoir needs a radius above <n-m>0 nm</n-m>, and no model is named npp.</p>
+          <div class="count-line"><i data-i="warning" class="s"></i><span>1 number is not from a run or a setting. Check it before you use it.</span></div>
+        </div>
+        <div data-part="say"></div>
+      </section>
+    </div>
+    <div class="state-col">
+      <h2>A deletion holds the answer</h2>
+      <section class="talkpane short" data-region="deletes">
+        <div data-part="head"></div>
+        <div class="talk">
+          <div class="you">Delete tube-100mV, and run tube-iv.</div>
+          <div class="waits"><div class="top"><i data-i="delete"></i><b>Delete the study tube-100mV?</b></div><p>Its file and its sweep's setup are removed. Undo brings them back until the workbench stops. Its 2 runs stay until you remove them in Settings › Runs and storage.</p><div class="low"><span class="state">Waits for you</span><span class="acts"><span class="btn">Keep</span><span class="btn danger">Delete</span></span></div></div>
+        </div>
+        <div data-part="working"></div>
+      </section>
+      <h2>A solve waits after it</h2>
+      <section class="talkpane" data-region="waits">
+        <div class="talk">
+          <div data-part="run"></div>
+        </div>
+        <div data-part="say"></div>
+      </section>
+    </div>
+    <div class="state-col">
+      <h2>Numbers</h2>
+      <section class="talkpane" data-region="numbers">
+        <div data-part="head"></div>
+        <div class="talk">
+          <div class="you">How much does the current grow from 50 mV to 100 mV?</div>
+          <div class="step"><i data-i="check" class="s ok"></i><span>Compared the runs of charged-tube and tube-100mV</span></div>
+          <table class="t"><thead><tr><th>Study</th><th class="r">Bias</th><th class="r">Current</th></tr></thead><tbody>
+            <tr><td>charged-tube</td><td class="r"><n-l>50 mV</n-l></td><td class="r"><n-l>1.712 nA</n-l></td></tr>
+            <tr><td>tube-100mV</td><td class="r"><n-l>100 mV</n-l></td><td class="r"><span class="nb linked pointed">3.433 nA</span></td></tr></tbody></table>
+          <div class="tip" data-region="tip"><dl class="kv"><dt>Current</dt><dd class="nb">3.4331611822535974 × 10⁻⁹ A</dd><dt>Run</dt><dd>tube-100mV, ff60e7e99772</dd></dl><a>Open run</a></div>
+          <p>The current grows by a factor of <n-m>2.0</n-m>. The bias of tube-iv is <n-l>10 mV</n-l> <span class="since">(changed since)</span>.</p>
+          <div class="count-line"><i data-i="warning" class="s"></i><span>1 number is not from a run or a setting. Check it before you use it.</span></div>
+        </div>
+        <div data-part="say"></div>
+      </section>
+    </div>
+  </div>
+</div>
+</body>
+</html>

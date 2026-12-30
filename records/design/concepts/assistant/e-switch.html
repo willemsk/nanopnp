@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E · The service and the switch</title>
+<link rel="stylesheet" href="board.css">
+<script src="../library/icons.js"></script>
+<script src="icons.js"></script>
+<script src="scene.js"></script>
+<script src="../library/frame.js"></script>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>E · The service and the switch</h1>
+    <p>You name a service and switch the assistant on for one project. Nothing is sent before that. A new address or format asks again.</p>
+    <span class="tag">Drawn, not built</span>
+  </div>
+  <div class="states">
+    <div class="state-col">
+      <h2>Before the first use</h2>
+      <section class="talkpane" data-region="first">
+        <div class="talkhead"><i data-i="assistant"></i><b>Assistant</b><span class="model">Off</span><span class="tools"><span class="btn quiet" title="Fold the assistant"><i data-i="chevron"></i></span></span></div>
+        <div class="form">
+          <p>An assistant reads runs and changes studies, through a service that you choose.</p>
+          <div class="row"><label>Address <i data-i="info" class="s"></i></label><div class="box">https://models.example.org/v1</div><span class="hint">Requests go to https://models.example.org/v1/chat/completions</span></div>
+          <div class="pair"><div class="row"><label>Format <i data-i="info" class="s"></i></label><div class="box sel">OpenAI</div></div><div class="row"><label>Model <i data-i="info" class="s"></i></label><div class="box">large-chat</div></div></div>
+          <span class="hint muted" style="font-size:12px;margin-top:-6px">Context of the model: 32,000 tokens or more.</span>
+          <div class="row"><label>Key</label><div class="box muted">From NANOPNP_ASSISTANT_KEY</div><span class="hint">This key goes to models.example.org. Paste one to send that instead.</span></div>
+          <div class="group"><h3>Sent to models.example.org</h3>
+            <ul><li>Everything that you write to the assistant, and the instructions and actions that it gets</li><li>What it reads of this project: names, settings, results and names of files</li><li>The whole conversation again with each request</li></ul>
+            <p>Structure files, whole fields and the names of folders outside the project are never sent.</p></div>
+          <div class="group"><h3>On this computer</h3>
+            <ul><li>An edit takes effect at once, and you can undo it. A deletion or a solve waits for you.</li><li>Conversations are kept until you delete them.</li></ul></div>
+        </div>
+        <div class="formfoot bills"><p class="warns"><i data-i="warning" class="s"></i><span>The service may bill you for each request.</span></p><span class="btn primary">Switch on for this project</span></div>
+      </section>
+    </div>
+    <div class="state-col">
+      <h2>Switched on</h2>
+      <section class="talkpane" data-region="on">
+        <div class="talkhead"><i data-i="assistant"></i><b>Assistant</b><span class="model">Service</span><span class="tools"><span class="btn quiet" title="Fold the assistant"><i data-i="chevron"></i></span></span></div>
+        <div class="form">
+          <div class="on"><i data-i="check"></i>On for this project</div>
+          <dl class="kv"><dt>Address</dt><dd>https://models.example.org<wbr>/v1/chat/completions</dd><dt>Format</dt><dd>OpenAI</dd><dt>Model</dt><dd>large-chat</dd><dt>Key</dt><dd>Pasted. Held until the workbench stops.</dd></dl>
+          <div style="display:flex;gap:6px"><span class="btn">Change…</span><span class="btn">Forget key</span><span class="btn">Switch off</span></div>
+          <div class="group"><h3>Conversations</h3>
+            <div class="old"><a class="name" title="Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it.">Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it.</a><span class="when">30 December, 14:02</span><a>Sent data</a><span class="btn quiet" title="Delete conversation"><i data-i="delete"></i></span></div>
+            <div class="old"><a class="name" title="Which studies have no run?">Which studies have no run?</a><span class="when">28 December, 09:41</span><a>Sent data</a><span class="btn quiet" title="Delete conversation"><i data-i="delete"></i></span></div>
+            <div class="old"><a class="name" title="Set up three salts">Set up three salts</a><span class="when">21 December, 16:15</span><a>Sent data</a><span class="btn quiet" title="Delete conversation"><i data-i="delete"></i></span></div>
+            <p class="muted">Kept on this computer, outside the project, until you delete them. The list of sent data goes with its conversation.</p></div>
+        </div>
+      </section>
+    </div>
+    <div class="state-col">
+      <h2>Changed address</h2>
+      <section class="talkpane short" data-region="changed">
+        <div class="talkhead"><i data-i="assistant"></i><b>Assistant</b><span class="model">Off</span><span class="tools"><span class="btn quiet" title="Fold the assistant"><i data-i="chevron"></i></span></span></div>
+        <div class="form">
+          <div class="on off"><i data-i="warning"></i>The address changed</div>
+          <dl class="kv"><dt>Before</dt><dd>https://models.example.org<wbr>/v1/chat/completions</dd><dt>Now</dt><dd>http://localhost:11434<wbr>/v1/chat/completions</dd></dl>
+          <p>Nothing goes to the new address until you switch the assistant on again. Then the same things are sent there, in a new conversation.</p>
+          <p>Your key was for the old address. Paste one if the new service needs it.</p>
+          <p><a>3 conversations</a></p>
+        </div>
+        <div class="formfoot"><span class="btn">Change…</span><span class="btn primary">Switch on for this address</span></div>
+      </section>
+      <h2>Refused address</h2>
+      <section class="talkpane short" data-region="refused">
+        <div class="form">
+          <div class="row"><label>Address <i data-i="info" class="s"></i></label><div class="box bad">http://gpu.example.org:8000/v1</div>
+            <span class="why"><i data-i="close" class="s"></i><span>This address is not encrypted. Use one that starts with https, or a service on this computer.</span></span></div>
+        </div>
+      </section>
+      <h2>No key in a variable</h2>
+      <section class="talkpane short" data-region="nokey">
+        <div class="form">
+          <div class="row"><label>Key</label><div class="box"></div><span class="hint">Empty: no key is sent. Held until the workbench stops.</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</body>
+</html>
