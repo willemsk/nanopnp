@@ -30,6 +30,9 @@ logger = logging.getLogger(__name__)
 SPEND_S = 2.0
 """How often the time that a solve has taken is written to the budget, in seconds."""
 
+_LAST_WRITES = 3
+"""How often the time of a solve that has ended is tried to be written."""
+
 State = Literal["running", "stopping", "finished", "failed", "cancelled", "limit"]
 """Where a solve stands; ``limit`` is one that the budget's time stopped."""
 
@@ -55,7 +58,8 @@ class SolveState:
     sweep
         The folder that holds the points of a sweep or of a mesh check, likewise.
     message
-        Why it failed, or why it was stopped; None otherwise.
+        Why it failed or was stopped, or how many points of a sweep or of a mesh check finished
+        where not all did; None otherwise.
     """
 
     id: str
@@ -239,13 +243,17 @@ class _Solve:
             end = _End("failed", 0.0, message=str(error))
         self._over.set()
         spender.join()
-        self._write_time()
+        over_at = self._clock()
+        for _ in range(_LAST_WRITES):
+            if self._write_time(over_at):
+                break
+            time.sleep(every_s)
         try:
             self._hold.close()
         except (NanopnpError, OSError) as error:
             logger.warning("The budget stays held for up to %g s: %s", HOLD_S, error)
         # Last, so that a solve that reads as ended holds the budget no more.
-        self._ended = replace(end, seconds=self._clock() - self._began)
+        self._ended = replace(end, seconds=over_at - self._began)
 
     def _follow(self) -> SolveOutcome:
         proposal, project = self._proposal, self._project
@@ -258,6 +266,7 @@ class _Solve:
                 cancel=self._cancel,
                 on_event=self._heard,
                 clock=self._reading,
+                agreed=proposal.key,
             )
         return project.studies.run(
             proposal.study,
@@ -273,8 +282,9 @@ class _Solve:
     def _reading(self) -> float:
         # Once the budget stops the solve, the clock stands past the limit that the solve started
         # with, so that it ends, and leaves behind, what one that reaches that limit does.
+        # A second past it, because the sum alone can round to a time under the limit.
         now = self._clock()
-        return now if self._stopped is None else max(now, self._began + self._limit_s)
+        return now if self._stopped is None else max(now, self._began + self._limit_s + 1.0)
 
     def _heard(self, event: RunEvent) -> None:
         if isinstance(event, Stage):
@@ -284,10 +294,10 @@ class _Solve:
 
     def _spend(self, every_s: float) -> None:
         while not self._over.wait(every_s):
-            self._write_time()
+            self._write_time(self._clock())
 
-    def _write_time(self) -> None:
-        now = self._clock()
+    def _write_time(self, now: float) -> bool:
+        # Whether nothing is left to write.
         try:
             left = self._hold.spend(now - self._spent_until)
         except HoldLostError as error:
@@ -297,10 +307,12 @@ class _Solve:
             # By then another program may take the budget, and nothing would keep the limit.
             if not now - self._spent_until < HOLD_S:
                 self._stop(f"The time that it takes cannot be written to the budget: {error}")
+            return False
         else:
             self._spent_until = now
             if not left > 0.0:
                 self._stop("")
+        return True
 
     def _stop(self, why: str) -> None:
         if self._stopped is None:
@@ -308,7 +320,8 @@ class _Solve:
 
     def _end(self, outcome: SolveOutcome) -> _End:
         if outcome.state == "finished":
-            return _End("finished", outcome.seconds, outcome.directory)
+            missed = self._missed(outcome.directory)
+            return _End("finished", outcome.seconds, outcome.directory, missed)
         if outcome.refusal is not None:
             return _End("failed", outcome.seconds, outcome.directory, str(outcome.refusal))
         if not outcome.limit_reached:
@@ -319,9 +332,20 @@ class _Solve:
             "limit",
             outcome.seconds,
             outcome.directory,
-            "The time of the budget for an assistant's solves was used up, so the solve was "
-            "stopped. The user sets the limits again with `nanopnp agent budget`.",
+            "The solve used up the time that it had of the budget for an assistant's solves, so it "
+            "was stopped. A longer time that was set as it ran holds for the next solve. The user "
+            "sets the limits again with `nanopnp agent budget`.",
         )
+
+    def _missed(self, folder: Path | None) -> str | None:
+        # A sweep ends as finished once its points are collected, whatever became of each.
+        if folder is None or self._proposal.what not in ("sweep", "mesh-check"):
+            return None
+        dataset = self._project.runs.dataset(folder).summary
+        finished, points = dict(dataset["counts"]).get("ok", 0), dataset["points"]
+        if finished == points:
+            return None
+        return f"{finished} of {points} points finished. Read the sweep for what the others did."
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import importlib.util
 import json
 import sys
@@ -13,6 +14,9 @@ from typing import TYPE_CHECKING
 from nanopnp.agent.skill import copy_skill, held_copy, skill_folder
 from nanopnp.cli.common import _common, _emit, _positive_int, _refuse
 from nanopnp.core.errors import EXIT_OK, InvalidValueError, worded
+
+if sys.platform == "win32":
+    import msvcrt
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.agent.budget import Budget
@@ -54,7 +58,7 @@ def _serve(args: argparse.Namespace) -> int:
 
 
 def _budget(args: argparse.Namespace) -> int:
-    from nanopnp.agent.budget import clear_budget, read_budget, set_budget
+    from nanopnp.agent.budget import budget_file, clear_budget, read_budget, set_budget
     from nanopnp.api.project import Project
 
     setting = args.time_limit is not None or args.solves is not None
@@ -63,7 +67,8 @@ def _budget(args: argparse.Namespace) -> int:
     if setting and (args.time_limit is None or args.solves is None):
         _refuse(args, "Give both --time-limit and --solves. Both limits are set together.")
     root = Project.open(args.project, index=False).root
-    if (setting or args.clear) and not (sys.stdin is not None and sys.stdin.isatty()):
+    typed = sys.stdin is not None and sys.stdin.isatty() and _is_console()
+    if (setting or args.clear) and not typed:
         raise InvalidValueError(
             "The budget is set and cleared only from a terminal, because the limits are the "
             "user's own. The standard input of this command is no terminal, so nothing was "
@@ -77,9 +82,19 @@ def _budget(args: argparse.Namespace) -> int:
             clear_budget(root)
     except OSError as error:
         raise InvalidValueError(
-            f"The budget cannot be written: {error.strerror or error}.", file=str(error.filename)
+            f"The budget cannot be written: {error.strerror or error}.",
+            file=str(error.filename or budget_file(root)),
         ) from error
     return _budget_said(root, read_budget(root), as_json=bool(getattr(args, "json", False)))
+
+
+def _is_console() -> bool:
+    # Windows takes its null device for a terminal too, and a program may start this with it.
+    if sys.platform == "win32":
+        handle = ctypes.c_void_p(msvcrt.get_osfhandle(sys.stdin.fileno()))
+        mode = ctypes.c_ulong()
+        return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+    return True
 
 
 def _budget_said(root: Path, budget: Budget | None, *, as_json: bool) -> int:

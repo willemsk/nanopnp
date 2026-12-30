@@ -7,6 +7,7 @@ import json
 import logging
 import multiprocessing
 import shutil
+import subprocess
 import sys
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -29,6 +30,7 @@ from nanopnp.agent.budget import (
     set_budget,
     take,
 )
+from nanopnp.cli import agent as command_line
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, EXIT_OK, EXIT_USAGE, InvalidValueError
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
@@ -205,6 +207,15 @@ def test_ver144_a_a_project_that_is_moved_or_whose_budget_is_copied_has_none(
     take(root, 1, "server")
 
 
+def test_ver144_a_a_project_named_in_another_letter_case_keeps_its_budget(root: Path) -> None:
+    # The assistant's program and the user each type the path, and a disk may take any case.
+    other = root.with_name(root.name.upper())
+    if not other.exists():
+        pytest.skip("this disk tells the two names apart")
+    set_budget(root, time_limit_s=60.0, solves=2)
+    assert read_budget(other) == _held(root)
+
+
 @pytest.mark.parametrize(
     ("time_limit_s", "solves"), [(0.0, 1), (float("nan"), 1), (float("inf"), 1), (60.0, 0)]
 )
@@ -336,6 +347,7 @@ def test_ver144_d_a_budget_that_is_cleared_ends_the_hold(root: Path) -> None:
 
 def _typed(monkeypatch: pytest.MonkeyPatch, *, terminal: bool) -> None:
     monkeypatch.setattr(sys.stdin, "isatty", lambda: terminal, raising=False)
+    monkeypatch.setattr(command_line, "_is_console", lambda: True)
 
 
 def test_ver144_e_the_command_sets_both_limits_prints_what_is_left_and_clears(
@@ -384,6 +396,21 @@ def test_ver144_e_a_command_that_no_one_typed_changes_no_budget_and_still_prints
     assert "terminal" in capsys.readouterr().err
     assert main(command) == EXIT_OK
     assert "limits  1 min and 2 solves" in capsys.readouterr().out
+
+
+def test_ver144_e_a_command_given_the_null_device_sets_no_budget(root: Path) -> None:
+    # Windows takes that device for a terminal, and an assistant's shell may give it.
+    code = "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))"
+    typed = ["agent", "budget", str(root), "--time-limit", "2h", "--solves", "10"]
+    ended = subprocess.run(
+        [sys.executable, "-P", "-c", code, *typed],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        check=False,
+        timeout=60,
+    )
+    assert ended.returncode == EXIT_CASE, ended.stderr
+    assert not budget_file(root).exists()
 
 
 @pytest.mark.parametrize(

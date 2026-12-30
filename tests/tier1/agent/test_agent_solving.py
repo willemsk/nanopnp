@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import math
 import multiprocessing
 import shutil
+import threading
 import time
 from collections.abc import Callable
+from multiprocessing.queues import Queue
+from multiprocessing.synchronize import Event as EventType
 from pathlib import Path
 
 import pytest
@@ -27,9 +29,12 @@ from nanopnp.agent.record import read
 from nanopnp.agent.solves import ServerSolves, SolveState
 from nanopnp.api import solver
 from nanopnp.api.project import project_lock
-from nanopnp.api.solver import SolverProcess
+from nanopnp.api.solver import Finished, RunEvent, RunRequest, SolverProcess
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.io.runs import read_record
+from nanopnp.sweep.collect import collect
+from nanopnp.sweep.plan import read_plan
 from tests.tier1.agent.test_agent_budget import config
 from tests.tier1.api.test_api_study_run import (
     AMPLE_S,
@@ -37,6 +42,7 @@ from tests.tier1.api.test_api_study_run import (
     _Clock,
     _finishes_after_its_cancel,
     _held_in_its_solve,
+    _solves_one,
     _swept,
     planted,
 )
@@ -47,6 +53,7 @@ __all__ = ["config", "planted", "tube"]
 EVERY_S = 0.02
 """How often a test's solve writes its time, so that a moved clock is read soon."""
 TIME_S = 36_000.0
+ROUNDED_S = 35_999.9
 SOLVES = 20
 
 
@@ -67,6 +74,10 @@ def started(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 def _budgeted(tube: Tube, *, time_s: float = TIME_S, solves: int = SOLVES) -> Path:
     set_budget(tube.project.root, time_limit_s=time_s, solves=solves)
     return tube.project.root
+
+
+def _budget_in(file: Path) -> Budget:
+    return Budget.model_validate(load_yaml(file.read_text(encoding="utf-8")))
 
 
 def _budget(root: Path) -> Budget:
@@ -253,6 +264,13 @@ def test_ver144_d_a_budget_that_changes_under_a_solve_stops_it_and_leaves_no_run
     # its run after the cancel, whose folder would stand beside a budget that does not hold it.
     planted(_finishes_after_its_cancel, grace_s=AMPLE_S)
     root, clock = _budgeted(tube), _Clock()
+    # A start whose sum with the limit rounds to a time under it, as about one in twenty does.
+    clock.now = next(
+        began
+        for began in (1000.0 + step / 1009.0 for step in range(10_000))
+        if (began + ROUNDED_S) - began < ROUNDED_S
+    )
+    set_budget(root, time_limit_s=ROUNDED_S, solves=SOLVES)
     solves = ServerSolves(clock=clock, every_s=EVERY_S)
     solves.start(tube.project, propose(tube.project, "study", TUBE))
     _in_its_stage(solves)
@@ -285,7 +303,40 @@ def test_ver144_d_a_solve_whose_time_cannot_be_written_stops_before_its_hold_is_
     clock.now += HOLD_S
     end = _ended(solves)
     assert (end.state, "no space is left" in (end.message or "")) == ("cancelled", True)
-    assert not math.isnan(_budget(root).spent_s)
+    assert _budget(root).hold is None
+
+
+def test_ver144_d_one_failed_read_of_the_budget_neither_stops_a_solve_nor_loses_its_time(
+    tube: Tube, planted: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Taken for a cleared budget, it ended a solve that had run for hours.
+    planted(_held_in_its_solve)
+    root, clock = _budgeted(tube), _Clock()
+    solves = ServerSolves(clock=clock, every_s=EVERY_S)
+    solve = solves.start(tube.project, propose(tube.project, "study", TUBE))
+    _in_its_stage(solves)
+    failed: list[str] = []
+    file, read_text = budget_file(root), Path.read_text
+
+    def fails(path: Path, *args: str | None, **more: str | None) -> str:
+        thread = threading.current_thread().name
+        # Each read of the thread that writes the time as the solve goes on, and the first one of
+        # the thread that writes it at the end.
+        if path == file and (thread.startswith("nanopnp-budget-") or thread not in failed):
+            failed.append(thread)
+            raise PermissionError("held by a virus scanner")
+        return read_text(path, *args, **more)
+
+    monkeypatch.setattr(Path, "read_text", fails)
+    _until(lambda: len(failed) > 2)
+    assert _state(solves).state == "running"
+    clock.now += 7.0
+    solves.cancel(solve)
+    assert _ended(solves).state == "cancelled"
+    monkeypatch.undo()
+    assert failed[-1] == f"nanopnp-solve-{solve}"
+    budget = _budget_in(file)
+    assert (budget.spent_s, budget.hold) == (7.0, None)
 
 
 def test_ver144_b_the_rebuild_of_a_run_whose_solve_is_stored_is_refused_and_counts_nothing(
@@ -325,6 +376,53 @@ def test_ver143_d_a_cleaned_run_is_solved_again_into_the_store(tube: Tube) -> No
     end = _ended(solves)
     assert (end.state, end.run) == ("finished", named), end
     assert tube.project.runs.state(run) == "solved"
+
+
+def test_ver143_c_a_rebuild_whose_folder_holds_another_run_by_then_solves_nothing(
+    tube: Tube, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Changed as the process starts, after the server's own look at the folder.
+    root, solves = _budgeted(tube), ServerSolves(every_s=EVERY_S)
+    run, _ = tube.run()
+    tube.project.studies.set_value(TUBE, BIAS, 0.07)
+    other, _ = tube.run()
+    tube.project.storage.clean(everything=True)
+    call, proposal = _asked(root, "rebuild_run", run=run.relative_to(root).as_posix())
+    start = SolverProcess.start
+
+    def replaced(process: SolverProcess) -> None:
+        shutil.rmtree(run)
+        shutil.copytree(other, run)
+        start(process)
+
+    monkeypatch.setattr(SolverProcess, "start", replaced)
+    assert call.perform(solves, proposal).status == "done"
+    end = _ended(solves)
+    assert (end.state, end.stage) == ("failed", None), end
+    assert "Another run stands" in (end.message or "")
+    assert tube.project.runs.state(run) == "removed"
+
+
+def _collects_one_point(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
+    _solves_one(request, events)
+    assert request.plan is not None
+    plan = Path(request.plan)
+    collect(read_plan(plan), plan.parent)
+    events.put(Finished(str(plan.parent)))
+
+
+def test_ver143_d_a_sweep_that_ends_without_all_of_its_points_says_so(
+    tube: Tube, planted: Callable[..., None]
+) -> None:
+    # It ends as finished, and the last point's word alone may be ok.
+    planted(_collects_one_point)
+    _swept(tube.project)
+    _budgeted(tube)
+    solves = ServerSolves(every_s=EVERY_S)
+    solves.start(tube.project, propose(tube.project, "sweep", TUBE))
+    end = _ended(solves)
+    assert end.state == "finished"
+    assert (end.message or "").startswith("1 of 3 points finished.")
 
 
 def test_ver144_b_a_sweep_and_a_mesh_check_count_each_point_before_anyone_is_asked(

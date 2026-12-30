@@ -5,9 +5,12 @@ from __future__ import annotations
 import hashlib
 import logging
 import math
+import os
 import re
 import secrets
+import sys
 from collections.abc import Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,6 +23,9 @@ from nanopnp.api.project import atomic_write_bytes, project_lock
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.core.paths import config_root
+
+if sys.platform == "darwin":
+    import fcntl
 
 __all__ = [
     "BUDGETS_FOLDER",
@@ -179,15 +185,16 @@ class Hold:
             _write(self.root, held, hold=None)
 
     def _held(self) -> Budget:
-        budget = read_budget(self.root)
+        # A read that fails for a moment, which raises here, is no budget that was cleared.
+        budget = _read(self.root)
         if budget is None:
             raise HoldLostError(
                 "The budget for an assistant's solves was cleared, so the solve stops."
             )
         if budget.hold is None or budget.hold.id != self.id:
             raise HoldLostError(
-                "Another program holds the budget for an assistant's solves now, so this solve "
-                "stops."
+                "Another program took the budget for an assistant's solves, or the user cleared it "
+                "and set it again, so this solve stops."
             )
         return budget
 
@@ -203,13 +210,23 @@ def budget_file(root: str | Path) -> Path:
 
 def read_budget(root: str | Path) -> Budget | None:
     """Return a project's budget; None where none is set, or where its file does not read."""
+    try:
+        return _read(root)
+    except OSError as error:
+        logger.warning(
+            "The budget in %s does not read, so none is set: %s", budget_file(root), error
+        )
+        return None
+
+
+def _read(root: str | Path) -> Budget | None:
     file = budget_file(root)
     with project_lock(root):
         try:
             text = file.read_text(encoding="utf-8")
         except FileNotFoundError:
             return None
-        except (OSError, UnicodeDecodeError) as error:
+        except UnicodeDecodeError as error:
             logger.warning("The budget in %s does not read, so none is set: %s", file, error)
             return None
     try:
@@ -236,7 +253,8 @@ def read_budget(root: str | Path) -> Budget | None:
 def set_budget(root: str | Path, *, time_limit_s: float, solves: int) -> Budget:
     """Set both limits of a project's budget, with nothing spent, and return it.
 
-    A program that solves on the budget goes on, and is stopped once the new time is spent.
+    A solve of an assistant's server that runs meanwhile is stopped once the new time is spent,
+    and no later than at the time that was left as it started.
 
     Raises
     ------
@@ -298,7 +316,8 @@ def ready_budget(root: str | Path, solves: int) -> Budget:
         if budget.hold is not None and budget.hold.live:
             raise BudgetError(
                 f"{_HOLDERS[budget.hold.program]} is solving on this project's budget now. Wait "
-                "until it has ended, and ask again."
+                "until it has ended, and ask again. A program that was closed as it solved lets "
+                f"the budget go within {time_words(HOLD_S)}."
             )
     return budget
 
@@ -354,7 +373,17 @@ def time_words(seconds: float) -> str:
 
 
 def _named(root: str | Path) -> str:
-    return str(Path(root).resolve())
+    folder = str(Path(root).resolve())
+    if sys.platform == "darwin":
+        # A path there may be typed in any case of its letters, and resolving it keeps them. This
+        # gives the path as the disk holds it, and a folder that is gone has none.
+        with suppress(OSError):
+            opened = os.open(folder, os.O_RDONLY)
+            try:
+                return os.fsdecode(fcntl.fcntl(opened, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))
+            finally:
+                os.close(opened)
+    return folder
 
 
 def _check_left(budget: Budget, solves: int) -> None:

@@ -103,8 +103,9 @@ ACTIONS: tuple[Action, ...] = (
         "read",
         "Read the user's budget for your solves, null where none is set, and each solve that you "
         "started since this server started: whether it runs, has finished with its run or sweep, "
-        "failed, was cancelled, or was stopped at the budget's time. Read it now and then, and do "
-        "not wait for a solve in a loop.",
+        "failed, was cancelled, or was stopped at the budget's time. A sweep that finished says "
+        "in its message where not all of its points did. Read it now and then, and do not wait "
+        "for a solve in a loop.",
         Arguments,
         (),
         _read_solves,

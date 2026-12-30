@@ -91,8 +91,9 @@ class RunRequest:
         it into the project's store, in place of ``case``, and fails naming each scalar that
         moved.
     agreed
-        The key of the study as its run was agreed to, of a sweep the plan's hash: the child
-        solves nothing where the study it reads has another. ``None`` checks nothing.
+        The key of the study as its run was agreed to, of a sweep the plan's hash, and of a
+        rebuild the hash of the run's manifest: the child solves nothing where what it reads has
+        another. ``None`` checks nothing.
     study
         The study's file that ``agreed`` is the key of, for a mesh check: its plan is made on a
         copy of the study, which no later change reaches.

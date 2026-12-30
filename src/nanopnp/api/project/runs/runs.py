@@ -551,12 +551,14 @@ class ProjectRuns:
         cancel: CancelToken | None = None,
         on_event: Callable[[RunEvent], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        agreed: str | None = None,
     ) -> SolveOutcome:
         """Rebuild a run as :meth:`rebuild` does, in a process of its own, to its end.
 
         The run's folder stays as it is, however the rebuild ends: a drift, a refusal and a
         failed solve are outcomes and are not raised. The other parameters are those of
-        :meth:`ProjectStudies.run <nanopnp.api.project.ProjectStudies.run>`.
+        :meth:`ProjectStudies.run <nanopnp.api.project.ProjectStudies.run>`, but that ``agreed``
+        is the :attr:`RebuildForecast.key` of the run.
 
         Raises
         ------
@@ -575,6 +577,7 @@ class ProjectRuns:
             runs=str(root / RUNS_FOLDER),
             threads=threads,
             rebuild=str(folder),
+            agreed=agreed,
         )
         return follow_solve(
             SolverProcess(request),

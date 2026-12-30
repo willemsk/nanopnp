@@ -17,7 +17,7 @@ from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
 from nanopnp.agent.actions import ACTIONS, Action, Outcome, perform
-from nanopnp.agent.asking import ACTING, Asking, break_off_all
+from nanopnp.agent.asking import ACTING, Asking, break_off_all, sendable
 from nanopnp.agent.record import json_ready
 from nanopnp.agent.skill import skill_folder
 from nanopnp.agent.solves import ServerSolves, Solves
@@ -92,7 +92,7 @@ def build(root: Path, solves: Solves | None = None) -> Server[Any]:
         if outcome.payload is None:
             return types.CallToolResult(content=[_text(outcome.message or "")], is_error=True)
         payload = json_ready(outcome.payload)
-        words = _sendable(json.dumps(payload, allow_nan=False, ensure_ascii=False))
+        words = sendable(json.dumps(payload, allow_nan=False, ensure_ascii=False))
         return types.CallToolResult(content=[_text(words)], structured_content=json.loads(words))
 
     server: Server[Any] = Server(
@@ -194,10 +194,4 @@ def _actor(context: ServerRequestContext[Any, Any]) -> str:
 
 
 def _text(words: str) -> types.TextContent:
-    return types.TextContent(text=_sendable(words))
-
-
-def _sendable(words: str) -> str:
-    # A file name that is not UTF-8 reads as a lone surrogate, which the protocol has no form for:
-    # the library would end the server on it. Two that pair are one letter.
-    return words.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    return types.TextContent(text=sendable(words))
