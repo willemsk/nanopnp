@@ -28,6 +28,7 @@ from tests.gui.gui_server import (
     log_end,
     post,
     require_front_end,
+    run_apart,
     served_at,
     until,
 )
@@ -211,7 +212,7 @@ def test_ver137_e_ver141_b_the_agents_server_answers_over_its_pipes_and_reaches_
             async with Client(server, client_info=program) as client:
                 return [await client.call_tool(name, given) for name, given, _ in calls]
 
-    results = anyio.run(talk)
+    results = run_apart(talk)
     lines = read(root)
     assert [line["action"] for line in lines] == [name for name, _, _ in calls]
     assert {line["actor"] for line in lines} == {"a program 2.1"}
