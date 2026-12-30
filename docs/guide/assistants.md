@@ -2,14 +2,14 @@
 
 An AI assistant, such as Claude Code or Codex, can work on a [workbench project](workbench.md) with
 you. It can read the project, compare runs, change models and studies, and say what a run would
-build. `nanopnp` offers two ways to do this, and you can use both:
+build. With your approval, it can also run studies. `nanopnp` offers two ways to do this, and you can use both:
 
 | | The skill | The server |
 |---|---|---|
 | What it is | A text file that teaches an assistant the `nanopnp` commands | A program that offers one project's actions to an assistant |
 | What the assistant needs | A terminal | Support for the [Model Context Protocol](https://modelcontextprotocol.io) (MCP) |
 | Extra to install | None | `mcp` |
-| Can start a solve | Yes, with `nanopnp project run` | No |
+| Can start a solve | Yes, with `nanopnp project run` | Yes, after you approve it and within your budget |
 | Record of actions | None | One line for each action, in the project |
 
 !!! warning "Keep a copy of your project"
@@ -48,7 +48,7 @@ command leaves it unchanged and exits with code `3`; add `--force` to replace it
 ## The server
 
 `nanopnp agent serve` serves a single project over standard input and output. It opens no network
-port, starts no solve, and downloads nothing. It needs the `mcp` extra, which you install like any
+port and downloads nothing, and it starts a solve only [after you approve it](#solves). It needs the `mcp` extra, which you install like any
 other [optional extra](../getting-started.md#optional-extras).
 
 You do not run the command yourself. Instead, tell your assistant's program how to start it. In
@@ -85,6 +85,7 @@ The server also offers the skill to programs that can take a skill from a server
 | Studies and models | Set and reset values; make, copy, rename, and fork studies and models; take models from your library and save models to it |
 | Inputs and results | Add input files and measured data; change definitions, probes, cuts, and plot groups; export figures, data, and the whole project |
 | Window and plugins | Open and close items, change the window's layout and the project's settings, and change the items of installed plugins |
+| Solve | Run a study, its sweep, or its mesh check; rebuild a run whose stored solve was removed; follow and cancel its own solves |
 | Delete | Delete studies, models, and plugin items; clear stored results and the runs of deleted studies |
 
 A change of a study or a model passes the same checks as in the workbench, and an invalid value is
@@ -103,12 +104,51 @@ writes that file wherever it is, with your own permissions:
 - Saving a model to your library changes the library that all your projects share.
 - A relative path starts from the project folder, and `~` stands for your home folder.
 
-### Starting a run
+### Solves
 
-The server can forecast a run but never starts one. An assistant with a terminal can use
-`nanopnp project run`, which the skill teaches it to do only after you agree to the forecast and to
-a [time limit](running.md#projects-from-a-terminal). Otherwise, start the run in the workbench or in a
-terminal yourself.
+An assistant can ask the server to run a study, a sweep, or a mesh check, or to rebuild a run whose
+stored solve was removed. Nothing starts until you have done two things: set a budget, and approved
+that solve.
+
+**The budget** is a total time and a number of solves. Set both for each project, in a terminal:
+
+```console
+$ nanopnp agent budget my-project --time-limit 2h --solves 10
+```
+
+- A sweep or a mesh check counts one solve for each of its points. A solve counts once it has
+  started, even if it then fails or you cancel it.
+- A solve that is still running when the time is used up is stopped and leaves no run. A sweep keeps
+  the points that finished.
+- The budget lasts until it is used up, also when the assistant's program starts again. Setting it
+  again starts from zero.
+- Run the command with no option to see what is spent and what is left. Add `--clear` to remove the
+  budget, which also stops a running solve.
+- The budget is stored in your own settings folder and not in the project. The server gives the
+  assistant no action that sets it, and the command changes it only from a terminal. If you move
+  the project, set the budget again.
+
+**The question** appears in the assistant's program. It names the study, the stages that the run
+builds and reuses, the time that they took before, the number of solves that it counts, and what is
+left of your budget. Accept it to start the solve. If you decline it, close it, or leave it
+unanswered for an hour, nothing starts. Your approval holds for the study as it was when you were
+asked: if the study or one of its input files changes before the solve starts, nothing is solved.
+
+If the program cannot show questions, nothing starts, and the assistant gives you a command to run
+yourself.
+
+!!! warning "Programs that answer for you"
+    Some programs can answer a server's question automatically, for example with a hook in Claude
+    Code. `nanopnp` cannot tell such an answer from yours. If you use one, exclude this server from
+    it. Your budget still applies.
+
+The assistant can follow its solves and cancel them. **A solve that the server runs ends when the
+assistant's program closes.** For a long solve, start the run in the workbench or in a terminal.
+
+These limits do not apply to an assistant that has a terminal. It can use `nanopnp project run`,
+which the skill teaches it to do only after you agree to the forecast and to a
+[time limit](running.md#projects-from-a-terminal). Your program's own permissions decide whether it
+may.
 
 ## The record of actions
 
@@ -120,7 +160,8 @@ $ nanopnp agent record my-project
 ```
 
 Each line gives the time, the assistant's program, the action with its arguments, the item that it
-changed where the arguments do not name it, and the outcome.
+changed where the arguments do not name it, and the outcome. The outcome `asked` marks a call that
+ended while a question to you was open; the call that brought your answer has its own line.
 For a change of a study's or a model's value, it also gives the earlier value, so that you can set it
 back by hand; for a change of the window or of a model's layers, it gives only the new one. For a
 deletion, it names what was removed. Every path outside the project is listed. The printed text
