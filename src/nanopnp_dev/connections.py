@@ -8,6 +8,9 @@ import socket
 import sys
 from pathlib import Path
 
+if sys.platform == "win32":  # pragma: no cover - the Windows runners
+    import msvcrt
+
 LOG_VARIABLE = "NANOPNP_DEV_CONNECTIONS"
 """The environment variable that names the log to every watched process."""
 
@@ -43,8 +46,9 @@ watch(Path(os.environ["{LOG_VARIABLE}"]))
 def watch(log: Path) -> None:
     """Write each call of this process to another host to ``log``, and refuse it, to its end.
 
-    The log takes one line at a time: ``watching <pid>`` now, ``outside <pid> <event> <host>`` for
-    each refused call, and ``named <pid> <name>`` where the process imports the solver's module.
+    The log takes one line at a time: ``watching <pid> <parent pid>`` now,
+    ``outside <pid> <event> <host>`` for each refused call, and ``named <pid> <name>`` where the
+    process imports the solver's module.
     An audit hook cannot be taken out again, so watch only a process that is started for it.
     """
 
@@ -59,7 +63,7 @@ def watch(log: Path) -> None:
             raise OSError(f"{REFUSED} {event} to {host}.")
 
     sys.addaudithook(hook)
-    _write(log, f"watching {os.getpid()}")
+    _write(log, f"watching {os.getpid()} {os.getppid()}")
 
 
 def guarded(folder: Path, log: Path) -> dict[str, str]:
@@ -110,10 +114,18 @@ def _process_name() -> str:
     return "MainProcess" if module is None else str(module.current_process().name)
 
 
-# One write to a file opened for appending, so that the lines of two processes never mix.
+# One write to a file opened for appending, so that the lines of two processes never mix. Windows
+# appends by a seek and then a write, so there each writer first takes a lock on the log's first
+# byte, which is where a descriptor just opened stands.
 def _write(log: Path, line: str) -> None:
-    descriptor = os.open(log, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0)
+    descriptor = os.open(log, flags, 0o600)
     try:
+        if sys.platform == "win32":  # pragma: no cover - the Windows runners
+            msvcrt.locking(descriptor, msvcrt.LK_LOCK, 1)
         os.write(descriptor, f"{line}\n".encode())
+        if sys.platform == "win32":  # pragma: no cover - the Windows runners
+            os.lseek(descriptor, 0, os.SEEK_SET)
+            msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
     finally:
         os.close(descriptor)

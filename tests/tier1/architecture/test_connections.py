@@ -64,7 +64,7 @@ PLANTED = {
 @dataclass(frozen=True)
 class Log:
     outside: list[str]
-    watching: set[str]
+    watching: dict[str, str]  # each watched process and its parent
     named: dict[str, str]
 
 
@@ -95,7 +95,7 @@ class Guard:
         lines = [line.split(" ", 2) for line in self._log.read_text(encoding="utf-8").splitlines()]
         return Log(
             outside=[" ".join(line) for line in lines if line[0] == "outside"],
-            watching={line[1] for line in lines if line[0] == "watching"},
+            watching={line[1]: line[2] for line in lines if line[0] == "watching"},
             named={
                 line[1]: line[2]
                 for line in lines
@@ -109,11 +109,22 @@ def guard(tmp_path: Path) -> Guard:
     return Guard(tmp_path / "guard")
 
 
+# On Windows, python.exe of a virtual environment is a launcher that runs the interpreter as its
+# child, so the watched process is not the one that was started but the one whose parent it is.
+def _interpreter(log: Log, started: int) -> str:
+    if str(started) in log.watching or sys.platform != "win32":
+        return str(started)
+    behind = [process for process, parent in log.watching.items() if parent == str(started)]
+    assert len(behind) == 1, f"no single watched interpreter behind {started}: {log.watching}"
+    return behind[0]
+
+
 def _solved_in_silence(guard: Guard, *started: int) -> None:
     log = guard.read()
     assert log.outside == []
     assert log.named, "no process that solves was watched"
-    assert {*map(str, started), *log.named} <= log.watching
+    interpreters = [_interpreter(log, process) for process in started]
+    assert {*interpreters, *log.named} <= log.watching.keys()
 
 
 @pytest.mark.ci
@@ -234,4 +245,4 @@ def test_ver137_d_a_planted_request_leaves_its_line_and_is_refused(
     _, sender, *seen = outside.split()
     assert seen == [f"socket.{event}", host]
     assert sender in log.watching
-    assert (sender == str(started)) is (place == "process")
+    assert (sender == _interpreter(log, started)) is (place == "process")
