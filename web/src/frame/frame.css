@@ -3643,6 +3643,16 @@ code {
 /* The marks and the button stand under a name that they would break inside its words: a deep row's in a narrow tree,
    and every row's where the tree is narrower still, as beside the tiles. */
 @container (width < 240px) {
+  /* Each row takes the tree's own space at its sides too, which a time four levels deep needs in a font wider than
+     Inter. The focus ring then stands inside the row, where the pane's edge cannot cut it. */
+  [data-suite-tree] [role="row"] {
+    margin-inline: -4px;
+  }
+
+  [data-suite-tree] [role="row"][data-focus-visible] {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+
   [data-suite-tree] :is([data-level="3"], [data-level="4"]) .np-RowText:has(> .np-RowEnd) {
     display: flex;
     flex-wrap: wrap;
@@ -3671,6 +3681,17 @@ code {
   }
 }
 
+/* Four levels deep, the longest part of a time fits no narrower tree whole in a font wider than Inter. */
+@container (width < 176px) {
+  [data-suite-tree] .np-Time > span:last-child {
+    white-space: normal;
+  }
+
+  [data-suite-tree] .np-TimeOffset {
+    display: inline;
+  }
+}
+
 @container (width < 170px) {
   /* A closer indent gives the longest part of a time its room four levels deep. The tree holds the query, so that its
      rows take the indent and the guides after it. */
@@ -3678,14 +3699,6 @@ code {
     --tree-indent: 10px;
     --np-guide-2: calc(var(--tree-indent) + 41px);
     --np-guide-3: calc(2 * var(--tree-indent) + 41px);
-  }
-
-  [data-suite-tree] .np-Time > span:last-child {
-    white-space: normal;
-  }
-
-  [data-suite-tree] .np-TimeOffset {
-    display: inline;
   }
 
   [data-suite-tree] .np-RowText:has(> .np-RowEnd) {

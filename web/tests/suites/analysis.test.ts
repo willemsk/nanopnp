@@ -6,7 +6,7 @@ import { commands, userEvent, page as window_ } from "vitest/browser";
 import type { MapHead, Marks, PlotScene, RevolvedHead, TableScene } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
 import { answersOf } from "../answers";
-import { clipboard, drag, middle, tabs } from "../browser";
+import { clipboard, drag, middle, tabs, wideFont } from "../browser";
 import { all, areas, eventually, type Field, first, focused, found, named, pressed } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
@@ -368,9 +368,12 @@ test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_giv
   const times = [...tree.querySelectorAll(".np-Time > span")];
   expect(times.length).toBeGreaterThan(0);
   const right = tree.getBoundingClientRect().left + tree.clientWidth;
-  await eventually(() => Math.max(...times.map((time) => time.getBoundingClientRect().right))).toBeLessThanOrEqual(
-    right,
-  );
+  const end = (): number => Math.max(...times.map((time) => time.getBoundingClientRect().right));
+  await eventually(end).toBeLessThanOrEqual(right);
+  // Nor in the wider font of a machine without the workbench's own.
+  wideFont();
+  await page.quiet();
+  expect(end()).toBeLessThanOrEqual(right);
   await page.execute("workspace:reset-layout", { asked: true });
   await eventually(() => opened().length).toBe(1);
   await eventually(frame).toEqual(start);
@@ -470,6 +473,26 @@ test("test_ver112_i_no_line_of_a_name_in_the_tree_ends_inside_a_word_or_a_time_o
   expect([window.innerWidth, window.innerHeight]).toEqual([1440, 900]);
   const names = all("[data-region='rail'] [data-suite-tree] .np-Row[data-node] .np-RowLabel");
   expect(names.length).toBeGreaterThan(points.length);
+  wholeLines(names);
+  // Nor in the wider font of a machine without the workbench's own.
+  wideFont();
+  await page.quiet();
+  wholeLines(names);
+  // Nor does a tree dragged a little narrower, which breaks a time before its offset too, cut one at its row's end.
+  const width = frame().rail_px;
+  await drag(middle(first("[data-separator='rail_px']")), { x: -8, y: 0 });
+  await eventually(() => frame().rail_px).toBe(width - 8);
+  await page.quiet();
+  const past = names.flatMap((name) => {
+    const { right } = (name.closest("[role='row']") as HTMLElement).getBoundingClientRect();
+    return [...name.querySelectorAll(".np-Time > span")].map((time) => time.getBoundingClientRect().right - right);
+  });
+  expect(past.length).toBeGreaterThan(points.length);
+  expect(Math.max(...past)).toBeLessThanOrEqual(0);
+});
+
+/** Each name's lines break where they may and end in the row, under none of its marks. */
+function wholeLines(names: HTMLElement[]): void {
   const range = document.createRange();
   for (const name of names) {
     // The name's letters, each with the text it stands in: a time in the name has two of its own.
@@ -509,7 +532,7 @@ test("test_ver112_i_no_line_of_a_name_in_the_tree_ends_inside_a_word_or_a_time_o
         expect(across > 1 && down > 3, said).toBe(false);
       }
   }
-});
+}
 
 test("test_ver102_q_a_suites_tree_scrolls_under_its_panes_head_its_counts_in_one_column_and_its_guides_unbroken", async () => {
   const rail = first("[data-region='rail']");
