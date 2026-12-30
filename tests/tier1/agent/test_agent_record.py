@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import multiprocessing
 import os
@@ -456,6 +457,31 @@ def test_ver140_d_the_words_say_what_a_call_that_broke_off_had_done_and_what_els
     for said in (done, failed):
         assert "/elsewhere/b.csv" in said
         assert f"also made or changed: {', '.join(others)}" in said
+
+
+def test_ver140_d_the_words_name_the_item_that_changed_and_a_value_that_was_not_set(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    line = {
+        "at": "2026-12-30T12:00:00+00:00",
+        "actor": ACTOR,
+        "action": "reset_value",
+        "kind": "change",
+        "arguments": {"kind": "study", "name": "tube", "path": "species.salt", "label": "水"},
+        "outcome": "done",
+        "item": "physics/tube",
+        "before": {"species.salt": None},
+    }
+    append(root, open_record(root), line)
+    # As Windows opens an output that is a file, whose code page has no such letter.
+    written = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(written, encoding="cp1252"))
+    assert main(["agent", "record", str(root)]) == 0
+    sys.stdout.flush()
+    said = written.getvalue().decode("cp1252")
+    assert "item: physics/tube" in said
+    assert "before: species.salt = not set" in said
+    assert "label \\u6c34" in said
 
 
 def test_ver140_a_a_call_without_its_record_leaves_no_file(root: Path) -> None:

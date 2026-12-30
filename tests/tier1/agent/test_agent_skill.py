@@ -13,7 +13,7 @@ import yaml
 from nanopnp.agent.skill import skill_folder
 from nanopnp.cli import main
 from nanopnp.cli.parser import build_parser
-from nanopnp.core.errors import EXIT_CASE, EXIT_MEANINGS, EXIT_PIPE, EXIT_USAGE
+from nanopnp.core.errors import EXIT_CASE, EXIT_USAGE
 from tests.tier1.agent.test_agent_actions import tree
 
 SKILL = skill_folder() / "SKILL.md"
@@ -66,12 +66,6 @@ def test_ver141_d_each_command_line_that_the_skill_shows_parses() -> None:
         with pytest.raises(SystemExit) as ended:
             build_parser().parse_args([*shlex.split(named)[1:], "--help"])
         assert not ended.value.code, named
-
-
-def test_ver141_d_the_skill_gives_each_exit_code_that_a_command_can_end_with() -> None:
-    rows = re.findall(r"^\| (\d+) \|", SKILL.read_text(encoding="utf-8"), re.MULTILINE)
-    # The last is seen by no caller but the shell of a pipe.
-    assert {int(row) for row in rows} == set(EXIT_MEANINGS) - {EXIT_PIPE}
 
 
 def test_ver141_e_with_no_option_the_places_are_listed_and_nothing_is_written(

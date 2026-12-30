@@ -19,6 +19,10 @@ generated:
 verified:
 - by: process:tests/tier1/agent/test_agent_server.py::test_an_interrupt_ends_the_server_while_its_input_is_open
   at: '2026-12-30T00:00:00Z'
+- by: process:tests/tier1/agent/test_agent_server.py::test_ver141_a_a_name_that_is_not_utf_8_ends_no_server
+  at: '2026-12-30T00:00:00Z'
+- by: process:tests/tier1/agent/test_agent_server.py::test_ver141_d_a_release_that_takes_no_skill_still_serves_the_actions
+  at: '2026-12-30T00:00:00Z'
 - by: process:tests/tier1/agent/test_agent_server.py::test_ver141_a_of_two_calls_at_once_the_second_finds_what_the_first_left
   at: '2026-12-30T00:00:00Z'
 - by: process:tests/tier1/agent/test_agent_server.py::test_ver141_d_the_server_lists_the_skill_and_returns_its_file_byte_for_byte
@@ -38,11 +42,15 @@ Found while nanopnp got its agent server and its skill (FR-56; VER-141), with `m
 
 - **An interrupt does not end it.** The library reads standard input in a worker thread, and that
   thread holds the process until the input closes. `nanopnp.agent.server.serve` therefore ends the
-  process itself on an interrupt or a request to end, once the action that runs has left its line
+  process itself on an interrupt, a request to end or the closing of its terminal, once the action that runs has left its line
   **[tested: tests/tier1/agent/test_agent_server.py::test_an_interrupt_ends_the_server_while_its_input_is_open]**.
 - **Two calls can overlap.** The low-level `Server` starts a second call while the first is in its
   worker thread, so a server whose calls read and then write holds a lock of its own
   **[tested: tests/tier1/agent/test_agent_server.py::test_ver141_a_of_two_calls_at_once_the_second_finds_what_the_first_left]**.
+- **A lone surrogate in an answer ends it.** Python reads a file name that is not UTF-8 with one, and
+  the library's writer raises on it outside any call, so that every task of the server ends. The
+  server therefore sends U+FFFD in its place
+  **[tested: tests/tier1/agent/test_agent_server.py::test_ver141_a_a_name_that_is_not_utf_8_ends_no_server]**.
 - **A stray print stays out of the protocol.** While it serves, `stdio_server` points file
   descriptor 1 at standard error and keeps the pipe on a private copy, so a line that a compiled
   library prints does no harm **[verified]**[^mcp].
@@ -66,7 +74,9 @@ Found while nanopnp got its agent server and its skill (FR-56; VER-141), with `m
 
 - **It is provisional.** Its docstrings say that it may change in a minor release of 2.x
   **[verified]**[^mcp]. `mcp.extensions.skills` itself exports no name, so its classes come from the
-  modules `catalog`, `server` and `client`.
+  modules `catalog`, `server` and `client`. The server imports them where it offers the skill, and
+  goes without it where they fail
+  **[tested: tests/tier1/agent/test_agent_server.py::test_ver141_d_a_release_that_takes_no_skill_still_serves_the_actions]**.
 - **Its catalogue refuses a linked file** unless it is made with `follow_symlinks=True`, and the
   refusal takes down the whole server. An installer that links files from its cache leaves such a
   package **[tested: tests/tier1/agent/test_agent_server.py::test_ver141_d_the_server_lists_the_skill_and_returns_its_file_byte_for_byte]**.

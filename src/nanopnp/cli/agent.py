@@ -32,19 +32,22 @@ def _serve(args: argparse.Namespace) -> int:
     from nanopnp.core import extensions
     from nanopnp.core.stages import MissingExtraError
 
+    missing = MissingExtraError(
+        "nanopnp agent serve needs the 'mcp' extra, which is not installed or holds another "
+        "release of mcp than nanopnp needs. Install the extras with `uv sync --all-extras`.",
+        name="mcp",
+    )
     if importlib.util.find_spec("mcp") is None:
-        raise MissingExtraError(
-            "nanopnp agent serve needs the 'mcp' extra, which is not installed. Install the extras "
-            "with `uv sync --all-extras`.",
-            name="mcp",
-        )
+        raise missing
+    try:
+        from nanopnp.agent.server import serve
+    except ImportError as error:
+        # The first major release, which another package may bring, lacks parts that this needs.
+        raise missing from error
     # Before the server starts, so that a folder that is no project, or an extension that is
     # refused, stops the command and not an assistant's first call.
     extensions.load()
     project = Project.open(args.project, index=False)
-
-    from nanopnp.agent.server import serve
-
     serve(project.root)
     return EXIT_OK
 
@@ -56,14 +59,19 @@ def _skill(args: argparse.Namespace) -> int:
             _refuse(args, "--user and --force need one of --claude, --agents and --to.")
         return _skill_places(as_json=as_json)
     folder = _below(args.skills, user=args.user)
-    held = held_copy(folder)
-    if held == "differs" and not args.force:
+    try:
+        held = held_copy(folder)
+        if held == "differs" and not args.force:
+            raise InvalidValueError(
+                f"{folder} holds a copy of the skill that differs from this one. Give --force to "
+                "replace it."
+            )
+        if held != "same":
+            copy_skill(folder)
+    except OSError as error:
         raise InvalidValueError(
-            f"{folder} holds a copy of the skill that differs from this one. Give --force to "
-            "replace it."
-        )
-    if held != "same":
-        copy_skill(folder)
+            f"The skill cannot be copied to {folder}: {error.strerror or error}."
+        ) from error
     did = {"absent": "written", "same": "unchanged", "differs": "replaced"}[held]
     said = {
         "written": f"copied the skill to {folder}",
@@ -95,9 +103,14 @@ def _skill_places(*, as_json: bool) -> int:
 
 
 def _below(skills: Path, *, user: bool) -> Path:
-    base = Path.home() if user else Path.cwd()
-    # A program takes a skill only from a folder of the skill's own name.
-    return base / skills.expanduser() / skill_folder().name
+    try:
+        base = Path.home() if user else Path.cwd()
+        # A program takes a skill only from a folder of the skill's own name.
+        return base / skills.expanduser() / skill_folder().name
+    except RuntimeError as error:
+        raise InvalidValueError(
+            f"{skills} names no folder of this computer. {str(error).rstrip('.')}."
+        ) from error
 
 
 def _record(args: argparse.Namespace) -> int:
@@ -120,8 +133,10 @@ def _record(args: argparse.Namespace) -> int:
         for number, line in enumerate(held.split(b"\n"), start=1)
         if line.strip()
     ]
+    # A file or a pipe on Windows takes the letters of one code page alone.
+    encoding = sys.stdout.encoding or "utf-8"
     for said in lines or ["no action is recorded"]:
-        print(said)
+        print(said.encode(encoding, "backslashreplace").decode(encoding))
     return EXIT_OK
 
 
@@ -137,10 +152,15 @@ def _line_words(number: int, written: bytes) -> str:
     # A deletion is final, so its line names all that went.
     width = None if line.get("kind") == "delete" else _WIDTH
     arguments = line.get("arguments")
-    if isinstance(arguments, Mapping) and arguments:
+    if not isinstance(arguments, Mapping):
+        arguments = {}
+    if arguments:
         said.append(", ".join(f"{_plain(key)} {_brief(arguments[key])}" for key in arguments))
     if line.get("message"):
         said.append(_plain(line["message"]))
+    # A change can fall on another item than its arguments name, such as a study's model.
+    if "item" in line and line["item"] != arguments.get("item"):
+        said.append(f"item: {_brief(line['item'], None)}")
     if "before" in line:
         said.append(f"before: {_brief(line['before'])}")
     # A call that broke off names what it had done by then, which its outcome alone would deny.
@@ -155,6 +175,8 @@ def _line_words(number: int, written: bytes) -> str:
 
 
 def _brief(value: object, width: int | None = _WIDTH) -> str:
+    if isinstance(value, Mapping):
+        value = {key: "not set" if held is None else held for key, held in value.items()}
     said = _plain("not set" if value is None else worded(value))
     return said if width is None or len(said) <= width else f"{said[: width - 3]}..."
 
