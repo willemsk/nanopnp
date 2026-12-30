@@ -24,6 +24,7 @@ __all__ = [
     "json_ready",
     "open_record",
     "read",
+    "sendable",
 ]
 
 logger = logging.getLogger(__name__)
@@ -141,6 +142,13 @@ def json_ready(value: Mapping[str, object]) -> dict[str, Any]:
     ready = _finite(to_jsonable_python(value, serialize_unknown=True))
     assert isinstance(ready, dict)
     return ready
+
+
+def sendable(words: str) -> str:
+    """Return a text in a form that the protocol can send, each lone surrogate as U+FFFD."""
+    # A file name that is not UTF-8 reads as a lone surrogate, which the protocol has no form for:
+    # the library would end the server on it. Two that pair are one letter.
+    return words.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
 
 
 def _finite(value: object) -> object:

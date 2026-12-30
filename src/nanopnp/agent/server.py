@@ -17,8 +17,8 @@ from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
 from nanopnp.agent.actions import ACTIONS, Action, Outcome, perform
-from nanopnp.agent.asking import ACTING, Asking, break_off_all, sendable
-from nanopnp.agent.record import json_ready
+from nanopnp.agent.asking import ACTING, Asking, break_off_all
+from nanopnp.agent.record import json_ready, sendable
 from nanopnp.agent.skill import skill_folder
 from nanopnp.agent.solves import ServerSolves, Solves
 from nanopnp.core.errors import EXIT_CANCELLED

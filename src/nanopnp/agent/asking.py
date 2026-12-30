@@ -20,6 +20,7 @@ from pydantic import ValidationError
 from nanopnp.agent.actions import Answer as Given
 from nanopnp.agent.actions import Call, Outcome, begin
 from nanopnp.agent.budget import read_budget, time_words
+from nanopnp.agent.record import sendable
 from nanopnp.agent.requests import Request, answered, leave_request, shown_call, waiting
 from nanopnp.core.errors import NanopnpError
 
@@ -30,7 +31,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.agent.proposal import Proposal
     from nanopnp.agent.solves import Solves
 
-__all__ = ["ACTING", "ASK_WAIT_S", "SHOWN_WAIT_S", "Asking", "break_off_all", "sendable"]
+__all__ = ["ACTING", "ASK_WAIT_S", "SHOWN_WAIT_S", "Asking", "break_off_all"]
 
 logger = logging.getLogger(__name__)
 
@@ -255,13 +256,6 @@ def break_off_all() -> None:
     """End each call whose question is open, with its line in the record; :data:`ACTING` is held."""
     for question in tuple(_OPEN.values()):
         question.broken_off()
-
-
-def sendable(words: str) -> str:
-    """Return a text in a form that the protocol can send, each lone surrogate as U+FFFD."""
-    # A file name that is not UTF-8 reads as a lone surrogate, which the protocol has no form for:
-    # the library would end the server on it. Two that pair are one letter.
-    return words.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
 
 
 def _acting[T](work: Callable[[], T]) -> T:

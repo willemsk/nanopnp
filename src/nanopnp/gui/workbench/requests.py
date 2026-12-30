@@ -422,7 +422,13 @@ class Requests:
         outcome = Outcome("failed", message="The press was broken off.")
         try:
             with refused(project, context.look):
-                work()
+                try:
+                    work()
+                except OSError as error:
+                    raise InvalidValueError(
+                        "The budget's file, or one of the project, cannot be read or written: "
+                        f"{error.strerror or error}. Try again in a moment."
+                    ) from error
             outcome = Outcome("done", {})
         except InvalidValueError as error:
             outcome = Outcome("refused", message=str(error))
@@ -458,9 +464,14 @@ class Requests:
                 self._waiting(project, request.id)
                 if solving is None:
                     hold = take(root, points, "workbench")
+                    try:
+                        left = hold.spend(0.0)
+                    except BaseException:
+                        _let_go(hold)
+                        raise
                     now = self._clock()
                     queue = self._opened.queues_for(root)
-                    solving = _Solving(project, queue, hold, hold.spend(0.0), now, now)
+                    solving = _Solving(project, queue, hold, left, now, now)
                 else:
                     solving.hold.count(points)
                 try:
@@ -492,7 +503,7 @@ class Requests:
             )
         elif request.run is not None:
             run = held_folder(project, request.run)
-            entries = (queue_rebuild(queue, project, run, threads=threads),)
+            entries = (queue_rebuild(queue, project, run, threads=threads, agreed=key),)
         else:
             entry = queue_run(queue, project, request.study, threads=threads, agreed=key)
             entry.voided = lambda: _late(solving, entry)
@@ -551,10 +562,18 @@ class Requests:
                 states = [(each, _state(each, solving, closed=True)) for each in solving.approved]
             if not root.is_dir():
                 return
-            try:
-                solving.hold.spend(seconds)
-            except (NanopnpError, OSError) as error:
-                logger.warning("The time of the solves was not written: %s", error)
+            for last in (False, False, True):
+                try:
+                    solving.hold.spend(seconds)
+                    break
+                except NanopnpError as error:
+                    logger.warning("The time of the solves was not written: %s", error)
+                    break
+                except OSError as error:
+                    # Such as a file that another program reads for a moment.
+                    logger.warning("The time of the solves is not written yet: %s", error)
+                    if not last:
+                        time.sleep(SPEND_S)
             _say(root, states)
             _let_go(solving.hold)
 
