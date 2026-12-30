@@ -7,12 +7,42 @@ import json
 import logging
 import sys
 from pathlib import Path
+from typing import Any
 
-from nanopnp_dev.stability import FoldError, StabilityGolden, fold, pin_drift
+from nanopnp_dev.stability import (
+    FoldError,
+    StabilityGolden,
+    WalkGolden,
+    fold,
+    pin_drift,
+    relative_drift,
+)
 
 GOLDEN = Path(__file__).resolve().parent / "number_stability.json"
 
+HISTORY = Path(__file__).resolve().parents[3] / "specification" / "history"
+
 logger = logging.getLogger("merge_number_stability")
+
+
+def _recorded(ruling: str) -> bool:
+    row = f"| {ruling} |"
+    return any(row in path.read_text(encoding="utf-8") for path in sorted(HISTORY.glob("*.md")))
+
+
+def _log_moves(before: WalkGolden, record: dict[str, Any], ruling: str) -> None:
+    pinned = before.meshes[before.reference_mesh].floats()
+    for name, text in sorted(record["values"].items()):
+        old, new = pinned[name], float.fromhex(text)
+        logger.info(
+            "%s, %s: %.10e -> %.10e, moved %.3e (%s)",
+            record["walk"],
+            name,
+            old,
+            new,
+            relative_drift(new, old),
+            ruling,
+        )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,7 +63,18 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         help="with --update, the largest drift from each pin; each walk keeps its new mesh alone",
     )
+    parser.add_argument(
+        "--ruled",
+        metavar="RULING",
+        help="re-pin each walk at any drift, on the author's ruling of this name; each walk keeps "
+        "its new mesh alone",
+    )
     arguments = parser.parse_args(argv)
+    if arguments.ruled is not None:
+        if arguments.update or arguments.replace:
+            parser.error("--ruled is taken without --update and --replace")
+        if not _recorded(arguments.ruled):
+            parser.error(f"no record of specification/history/ holds the ruling {arguments.ruled}")
     if arguments.bound is not None and not arguments.update:
         parser.error("--bound is taken by --update alone")
     golden = StabilityGolden.read(GOLDEN) if GOLDEN.exists() else StabilityGolden.empty()
@@ -60,9 +101,12 @@ def main(argv: list[str] | None = None) -> int:
                 replace=arguments.replace,
                 update=arguments.update,
                 bound=arguments.bound,
+                ruled=arguments.ruled,
             )
         except FoldError as error:
             raise SystemExit(f"{path}: {error}") from error
+        if arguments.ruled is not None and before is not None:
+            _log_moves(before, record, arguments.ruled)
         walk = golden.walks[record["walk"]]
         for mesh in sorted(set(before.meshes if before else {}) - set(walk.meshes)):
             logger.info("%s: mesh %s removed", record["walk"], mesh[:12])
