@@ -55,6 +55,8 @@ class Answer:
     also
         Each other item that the call made or changed beside ``item`` and that the arguments do
         not name, as ``<kind>/<name>``.
+    request
+        The request in the project that the call left or withdrew; None for none.
     """
 
     payload: dict[str, Canonicalisable]
@@ -64,6 +66,7 @@ class Answer:
     removed: Mapping[str, Canonicalisable] | None = None
     outside: tuple[Mapping[str, str], ...] = ()
     also: tuple[str, ...] = ()
+    request: str | None = None
 
 
 @dataclass(frozen=True)
@@ -105,7 +108,7 @@ class Outcome:
     Parameters
     ----------
     payload
-        The answer of a call that is done, else None.
+        The answer of a call that is done, or that left its request in the project; else None.
     message
         Why a call was refused or failed, or what a question still waits for; else None.
     """

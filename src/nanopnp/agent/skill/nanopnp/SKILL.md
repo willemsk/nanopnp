@@ -114,8 +114,11 @@ again whose stored solve was removed.
   then. Do not wait in a loop. `cancel_solve` stops a solve.
 - **A solve ends when your program ends the server.** For a long one, give the user the command of
   *Run a study* above.
-- Where your program cannot show the question, nothing starts and the answer holds a command. Give
-  it to the user, and do not run it yourself.
+- **Where your program cannot show the question,** nothing starts, and the state is `waiting`. The
+  request stays in the project until the user approves or declines it in the workbench, days later
+  too. Tell the user that it waits there. If the answer holds a command, give it to the user as
+  well, and do not run it yourself. `read_solves` says what became of the request, and
+  `cancel_solve` withdraws one that is no longer wanted.
 
 ## Read and compare runs
 

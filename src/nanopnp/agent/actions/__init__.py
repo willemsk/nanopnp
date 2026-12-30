@@ -29,7 +29,7 @@ from nanopnp.agent.actions.base import (
     own_value,
     resolved,
 )
-from nanopnp.agent.budget import ready_budget
+from nanopnp.agent.budget import read_budget, ready_budget
 from nanopnp.agent.record import ACTIONS_SCHEMA, append, open_record
 from nanopnp.api.project import PROJECT_FILENAME, Project
 from nanopnp.core.errors import InvalidValueError, NanopnpError
@@ -151,10 +151,16 @@ class Call:
     actor: str
     descriptor: int
 
-    def propose(self) -> tuple[Proposal, Budget] | Outcome:
+    def propose(self, *, funded: bool = True) -> tuple[Proposal, Budget | None] | Outcome:
         """Return what the user is asked for a yes to, with the budget, or why nobody is asked.
 
-        It is refused where the budget would let the solve not start. The call goes on.
+        The call goes on.
+
+        Parameters
+        ----------
+        funded
+            Whether it is refused where the budget would not let the solve start. A request that
+            waits in the project is not, because the user sets the limits beside it.
         """
 
         def work() -> Answer:
@@ -162,7 +168,8 @@ class Call:
             if action.propose is None:
                 raise InvalidValueError(f"The action {self.name} starts no solve.")
             proposal = action.propose(Project.open(self.root, index=False), given)
-            return Answer({}, detail=(proposal, ready_budget(self.root, proposal.points)))
+            budget = ready_budget(self.root, proposal.points) if funded else read_budget(self.root)
+            return Answer({}, detail=(proposal, budget))
 
         outcome, answer = _tried(self.name, work)
         if answer is None or outcome.status != "done":
@@ -273,6 +280,8 @@ def _line(
     if answer is not None:
         named = {"item": answer.item, "before": answer.before, "removed": answer.removed}
         line |= {key: held for key, held in named.items() if held is not None}
+        if answer.request is not None:
+            line["request"] = answer.request
         if answer.outside:
             line["outside"] = answer.outside
         if answer.also:
