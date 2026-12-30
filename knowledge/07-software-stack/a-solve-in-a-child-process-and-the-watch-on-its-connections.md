@@ -70,10 +70,11 @@ package above it. A hook that raises stops the call, so nothing is sent
   about was watched.
 - **On Windows the process that was started is not the watched one.** `python.exe` of a virtual
   environment is a launcher that runs the interpreter as its child, so `Popen.pid` is the
-  launcher's and `os.getpid()` in the program is the child's
-  **[tested: tests/tier1/architecture/test_connections.py::test_ver137_d_a_planted_request_leaves_its_line_and_is_refused]**.
-  The watch therefore writes each process's parent beside it, and a check takes the one watched
-  child of the process that it started.
+  launcher's and `os.getpid()` in the program is the child's. No test shows this by itself: the
+  checks that compared the two failed on the Windows runners of 30 December 2026, on Python 3.12 to
+  3.14, and passed on Linux. The watch therefore writes each process's parent beside it, and a check
+  takes the one watched child of the process that it started. It gives each process that it starts a
+  log of its own, because the system may give a later process the number of one that ended.
 - **A count of watched processes does not show the solving child.** On Linux and macOS, spawning a
   child also starts `multiprocessing`'s resource tracker, a Python process that imports
   `sitecustomize` too.

@@ -119,12 +119,17 @@ def _interpreter(log: Log, started: int) -> str:
     return behind[0]
 
 
-def _solved_in_silence(guard: Guard, *started: int) -> None:
+def _in_silence(guard: Guard, started: int) -> Log:
     log = guard.read()
     assert log.outside == []
+    assert _interpreter(log, started) in log.watching
+    return log
+
+
+def _solved_in_silence(guard: Guard, started: int) -> None:
+    log = _in_silence(guard, started)
     assert log.named, "no process that solves was watched"
-    interpreters = [_interpreter(log, process) for process in started]
-    assert {*interpreters, *log.named} <= log.watching.keys()
+    assert log.named.keys() <= log.watching.keys()
 
 
 @pytest.mark.ci
@@ -140,12 +145,15 @@ def test_ver137_a_a_study_run_through_the_library_reaches_no_other_host(
 
 @pytest.mark.ci
 def test_ver137_b_a_run_and_its_reading_from_the_command_reach_no_other_host(
-    tube: Tube, guard: Guard
+    tube: Tube, guard: Guard, tmp_path: Path
 ) -> None:
     ran, _ = guard.run(*COMMAND, "project", "run", str(tube.project.root), TUBE)
     (run,) = tube.project.runs.of(TUBE)
-    read, _ = guard.run(*COMMAND, "inspect", str(run))
-    _solved_in_silence(guard, ran, read)
+    # A log of its own: the system may give this process the number of one of the run's.
+    reading = Guard(tmp_path / "reading")
+    read, _ = reading.run(*COMMAND, "inspect", str(run))
+    _solved_in_silence(guard, ran)
+    _in_silence(reading, read)
 
 
 @pytest.mark.ci
