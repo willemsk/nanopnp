@@ -8,14 +8,23 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import anyio
 import pytest
 from mcp import Client, StdioServerParameters
-from mcp_types import CallToolResult, Implementation, TextContent
+from mcp.client.session import ClientRequestContext
+from mcp_types import (
+    CallToolResult,
+    ElicitRequestParams,
+    ElicitResult,
+    Implementation,
+    TextContent,
+)
 
 from nanopnp import Project
 from nanopnp.agent.actions import perform
+from nanopnp.agent.budget import set_budget
 from nanopnp.agent.record import read
 from nanopnp_dev.connections import REFUSED, guarded
 from tests.gui.gui_server import (
@@ -187,9 +196,12 @@ def test_ver137_c_the_server_reaches_no_other_host_from_its_start_to_its_stop(
 
 @pytest.mark.ci
 def test_ver137_e_ver141_b_the_agents_server_answers_over_its_pipes_and_reaches_no_other_host(
-    tube: Tube, guard: Guard, tmp_path: Path
+    tube: Tube, guard: Guard, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    config = str(tmp_path / "config")
+    monkeypatch.setenv("NANOPNP_CONFIG", config)
     root = tube.project.root
+    set_budget(root, time_limit_s=COMMAND_WAIT_S, solves=1)
     study = f"study/{TUBE}"
     tube.project.studies.clone(TUBE, "second")
     calls: tuple[tuple[str, dict[str, object], str | None], ...] = (
@@ -203,17 +215,31 @@ def test_ver137_e_ver141_b_the_agents_server_answers_over_its_pipes_and_reaches_
     server = StdioServerParameters(
         command=sys.executable,
         args=[*COMMAND, "agent", "serve", str(root)],
-        env=guard.environment,
+        env={**guard.environment, "NANOPNP_CONFIG": config},
     )
 
-    async def talk() -> list[CallToolResult]:
+    async def accepts(context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+        return ElicitResult(action="accept", content={})
+
+    async def solved(client: Client) -> dict[str, Any]:
+        assert not (await client.call_tool("run_study", {"study": TUBE})).is_error
+        while True:
+            answer = (await client.call_tool("read_solves", {})).structured_content
+            assert isinstance(answer, dict)
+            [solve] = answer["solves"]
+            if solve["state"] != "running":
+                return dict(solve)
+            await anyio.sleep(0.1)
+
+    async def talk() -> tuple[list[CallToolResult], dict[str, Any]]:
         with anyio.fail_after(COMMAND_WAIT_S):
             program = Implementation(name="a program", version="2.1")
-            async with Client(server, client_info=program) as client:
-                return [await client.call_tool(name, given) for name, given, _ in calls]
+            async with Client(server, client_info=program, elicitation_callback=accepts) as client:
+                answers = [await client.call_tool(name, given) for name, given, _ in calls]
+                return answers, await solved(client)
 
-    results = run_apart(talk)
-    lines = read(root)
+    results, solve = run_apart(talk)
+    lines = read(root)[: len(calls)]
     assert [line["action"] for line in lines] == [name for name, _, _ in calls]
     assert {line["actor"] for line in lines} == {"a program 2.1"}
     for result, line, (name, given, refusal) in zip(results, lines, calls, strict=True):
@@ -231,10 +257,12 @@ def test_ver137_e_ver141_b_the_agents_server_answers_over_its_pipes_and_reaches_
     project = Project.open(root)
     assert project.value("study", TUBE, BIAS) == 0.02
     assert not project.path("study", "second").exists()
+    assert solve["state"] == "finished", solve
+    assert [run.relative_to(root).as_posix() for run in project.runs.of(TUBE)] == [solve["run"]]
+    _solved_in_silence(guard)
     log = guard.read()
-    assert log.outside == []
-    # The test's own process is not watched, so the server or a child of it wrote this.
-    assert log.watching
+    # The test's own process is not watched, so the server or a helper of it wrote this.
+    assert log.watching - log.named.keys()
 
 
 @pytest.mark.parametrize("event", PLANTED)
