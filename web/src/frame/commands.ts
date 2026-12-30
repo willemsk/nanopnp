@@ -388,6 +388,7 @@ const APP: Command[] = [
     enabled: hasProject,
     run: async () => {
       open("requests");
+      store.set({ said: null });
       // A budget set in a terminal names no topic, so it is read as the dialog opens.
       await store.requests();
     },

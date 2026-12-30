@@ -11,16 +11,22 @@ import { IconButton } from "./FormAction";
 const SHOWN_MS = 8000;
 
 let snapshot: Notice[] = notices.list();
-notices.on(() => {
+const kept = (): void => {
   snapshot = notices.list();
-});
+};
+notices.on(kept);
+notices.onReworded(kept);
+/** Hear each notice sent and each reworded. */
+const heard = (changed: () => void): (() => void) => {
+  const off = [notices.on(changed), notices.onReworded(changed)];
+  return () => {
+    for (const each of off) each();
+  };
+};
 
 /** Every notice the tab has been sent, in order. */
 export function useNotices(): Notice[] {
-  return useSyncExternalStore(
-    (changed) => notices.on(changed),
-    () => snapshot,
-  );
+  return useSyncExternalStore(heard, () => snapshot);
 }
 
 /** A notice's link, as a button that runs its command. */
@@ -53,6 +59,10 @@ export function Notices() {
     return off;
   }, []);
   useEffect(() => notices.onWithdrawn((id) => setShown(without(id))), []);
+  useEffect(
+    () => notices.onReworded((notice) => setShown((now) => now.map((each) => (each.id === notice.id ? notice : each)))),
+    [],
+  );
   // The first notice that does not stay goes after a while; one that stays waits to be withdrawn or closed.
   const going = shown.find((notice) => !notice.stays);
   useEffect(() => {

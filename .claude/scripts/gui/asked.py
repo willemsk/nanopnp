@@ -69,6 +69,10 @@ VARIANTS = {
     "used-up": Variant((RUN,), spent=(4300.0, 10)),
     "gone": Variant((Asked("study", GONE, timedelta(days=2)),)),
     "sweep": Variant((Asked("sweep", SWEPT, timedelta(minutes=5)),), limits=(8.0, 20)),
+    # The sweep takes longer than the time that is left.
+    "over": Variant(
+        (Asked("sweep", SWEPT, timedelta(minutes=5)),), limits=(2.0, 20), spent=(7196.0, 3)
+    ),
     "mesh-check": Variant((Asked("mesh-check", TUBE, timedelta(minutes=5)),)),
 }
 

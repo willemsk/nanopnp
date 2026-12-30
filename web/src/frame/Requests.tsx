@@ -4,12 +4,13 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, Dialog, Heading, Input, Label, TextField } from "react-aria-components";
+import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { reasonOf } from "../platform/words";
 import { type BudgetView, type RequestView, titleOf } from "./asked";
 import { Info } from "./Info";
 import { PendingButton } from "./PendingButton";
-import { store, useFrame } from "./store";
+import { type Said, Stale, store, useFrame } from "./store";
 
 const AGO = new Intl.RelativeTimeFormat("en", { numeric: "always" });
 const SPANS = [
@@ -25,6 +26,15 @@ function ago(at: Date): string {
   return span === undefined ? "just now" : AGO.format(-Math.floor(seconds / span[1]), span[0]);
 }
 
+/** Draw what calls it again each minute, so that how long ago a request was made stays true. */
+function useMinutes(): void {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick((minutes) => minutes + 1), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+}
+
 const dated = (at: Date): string =>
   at.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -34,6 +44,15 @@ const counted = (solves: number): string => (solves === 1 ? "1 solve" : `${solve
 function timeOf({ builds, time }: RequestView): string {
   if (time === null) return "There is no estimate of the time.";
   return Object.keys(builds ?? {}).length === 0 ? "It takes little time." : `Time by earlier runs: ${time}.`;
+}
+
+/** Where a request is answered: the dialog says what came of it in a line of its own, the tab in a notice. */
+type Place = "dialog" | "tab";
+
+/** Say what came of an answer given in `place`; the open dialog covers the notices. */
+function say(place: Place, said: Said): void {
+  if (place === "dialog" && store.get().dialog === "requests") store.set({ said });
+  else notices.notify("frame", said.text, said.link);
 }
 
 type Answering = "approve-request" | "decline-request";
@@ -48,31 +67,50 @@ interface Answer {
   give: (name: Answering) => void;
 }
 
-/** What the user answers `request` with; `answered` hears that it was approved or declined. */
-function useAnswer(request: RequestView, answered: () => void): Answer {
+/** What the user answers `request` with in `place`; `answered` hears that it waits no more, once its item is gone. */
+function useAnswer(request: RequestView, place: Place, answered: () => void): Answer {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [acting, setActing] = useState<Answering | null>(null);
   const give = (name: Answering): void => {
     if (acting !== null) return;
     setActing(name);
     setRefusal(null);
-    void store
-      .write(name, name === "approve-request" ? { id: request.id, key: request.key } : { id: request.id })
-      .then(() => {
-        if (name === "approve-request")
-          notices.notify("frame", `Approved: ${titleOf(request)}. It is in the queue.`, {
-            label: "Show the queue",
-            command: "app:show-queue",
-          });
+    store.set({ said: null });
+    const approves = name === "approve-request";
+    const work = async (): Promise<void> => {
+      const refused = await store
+        .write(name, approves ? { id: request.id, key: request.key } : { id: request.id })
+        .then(
+          () => null,
+          (error: unknown) => ({ error }),
+        );
+      // The buttons wait for the list as it now is. A refusal may tell of a study that moved, whose new forecast then
+      // stands beside it, or of a request that waits no more.
+      const read = await store.requests().then(
+        () => true,
+        () => false,
+      );
+      const waits = !read || store.get().requests?.requests.some(({ id }) => id === request.id);
+      if (refused === null) {
+        say(
+          place,
+          approves
+            ? {
+                text: `Approved: ${titleOf(request)}. It is in the queue.`,
+                link: { label: "Show the queue", command: "app:show-queue" },
+              }
+            : { text: `Declined: ${titleOf(request)}.` },
+        );
         answered();
-      })
-      // The refusal may tell of a study that moved, or of a request that waits no more: the list is read again.
-      .catch((error: unknown) => {
-        setRefusal(reasonOf(error));
-        return store.requests();
-      })
-      .catch((error: unknown) => console.error("the requests were not read", error))
-      .finally(() => setActing(null));
+      } else if (waits) {
+        setRefusal(reasonOf(refused.error));
+      } else {
+        // Its item is gone with the place where a refusal stands; a stale page's own notice says why already.
+        if (!(refused.error instanceof Stale)) say(place, { text: reasonOf(refused.error), refused: true });
+        answered();
+      }
+    };
+    void work().finally(() => setActing(null));
   };
   const held = request.working ? "The workbench is working out what it builds." : request.blocked;
   return { refusal, acting, held, give };
@@ -91,6 +129,7 @@ function Buttons({
   why: string;
 }) {
   const { acting, held, give } = answer;
+  const noted = held !== null || request.over !== null;
   return (
     <>
       <PendingButton
@@ -103,7 +142,7 @@ function Buttons({
       </PendingButton>
       <PendingButton
         className="np-Button np-Primary"
-        aria-describedby={held === null ? title : `${title} ${why}`}
+        aria-describedby={noted ? `${title} ${why}` : title}
         isDisabled={held !== null || request.key === null}
         isPending={acting === "approve-request"}
         onPress={() => give("approve-request")}
@@ -121,10 +160,43 @@ const Refusal = ({ text }: { text: string | null }) =>
     </p>
   );
 
+/** That a solve is likely to take longer than the time left. */
+const Over = ({ text, id }: { text: string; id: string }) => (
+  <p className="np-Over" id={id}>
+    <span aria-hidden="true">▲</span> {text}
+  </p>
+);
+
+/** The requests on their way, or why they were not read, with a way to read them again; `back` takes the focus then. */
+function Unread({ back }: { back: () => void }) {
+  const { requests, unread } = useFrame();
+  const [acting, setActing] = useState(false);
+  if (unread === null) return requests === null && <p className="np-Muted">Reading the requests…</p>;
+  const again = (): void => {
+    if (acting) return;
+    setActing(true);
+    // A read that fails again leaves its reason here.
+    void store
+      .requests()
+      .then(back, () => undefined)
+      .finally(() => setActing(false));
+  };
+  return (
+    <div className="np-Unread">
+      <p className="np-Refusal" role="alert">
+        The requests cannot be read. {unread}
+      </p>
+      <PendingButton className="np-Button" isPending={acting} onPress={again}>
+        Try again
+      </PendingButton>
+    </div>
+  );
+}
+
 /** One request in the dialog, said whole; one that *Details…* opened takes the focus, which brings it into view. */
 function Waiting({ request, opened, answered }: { request: RequestView; opened: boolean; answered: () => void }) {
   const id = useId();
-  const answer = useAnswer(request, answered);
+  const answer = useAnswer(request, "dialog", answered);
   const title = useRef<HTMLHeadingElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: as the dialog opens alone
   useEffect(() => {
@@ -145,6 +217,7 @@ function Waiting({ request, opened, answered }: { request: RequestView; opened: 
           {request.forecast} {timeOf(request)} It counts as {counted(request.points)}.
         </p>
       )}
+      {answer.held === null && request.over !== null && <Over text={request.over} id={`${id}-why`} />}
       <Refusal text={answer.refusal} />
       <div className="np-DialogActions">
         {answer.held !== null && (
@@ -175,7 +248,7 @@ const shortTime = ({ builds, time }: RequestView): string => {
 /** One request as a row of the tab, with why it cannot be approved, or was not, under what it builds. */
 function WaitingRow({ request, answered }: { request: RequestView; answered: () => void }) {
   const id = useId();
-  const answer = useAnswer(request, answered);
+  const answer = useAnswer(request, "tab", answered);
   const at = new Date(request.at);
   const title = titleOf(request);
   const known = request.points !== null;
@@ -199,16 +272,18 @@ function WaitingRow({ request, answered }: { request: RequestView; answered: () 
             {answer.held}
           </p>
         )}
+        {answer.held === null && request.over !== null && <Over text={request.over} id={`${id}-why`} />}
         <Refusal text={answer.refusal} />
       </td>
-      <td>{known && shortTime(request)}</td>
+      <td className="np-Took">{known && shortTime(request)}</td>
       <td className="np-Num">{request.points}</td>
       <td>
         <div className="np-RowActions">
           <Button
             className="np-Button np-Quiet"
+            data-details
             aria-describedby={`${id}-title`}
-            onPress={() => store.set({ dialog: "requests", opening: request.id })}
+            onPress={() => store.set({ dialog: "requests", opening: request.id, said: null })}
           >
             Details…
           </Button>
@@ -220,7 +295,7 @@ function WaitingRow({ request, answered }: { request: RequestView; answered: () 
 }
 
 /** The budget's two limits, set together or cleared: what is typed stays while the rest is read again. */
-function Budget({ budget }: { budget: BudgetView | null }) {
+function Budget({ budget, place }: { budget: BudgetView | null; place: Place }) {
   const id = useId();
   const [typed, setTyped] = useState<{ time?: string; solves?: string }>({});
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -238,6 +313,43 @@ function Budget({ budget }: { budget: BudgetView | null }) {
       .catch((error: unknown) => setRefusal(reasonOf(error)))
       .finally(() => setActing(false));
   };
+  /** The question before a budget is cleared takes the dialog's place, which opens again after it. */
+  const back = (): void => {
+    if (place === "dialog") store.set({ dialog: "requests", opening: "" });
+  };
+  /** Clear the budget once the user said yes to it. */
+  const cleared = async (): Promise<void> => {
+    back();
+    try {
+      await store.write("agent-budget", { time_limit: null, solves: null });
+    } catch (error) {
+      if (!(error instanceof Stale)) say(place, { text: reasonOf(error), refused: true });
+    }
+    await store.requests().catch(() => undefined);
+  };
+  const clear = async (): Promise<void> => {
+    if (acting) return;
+    setActing(true);
+    setRefusal(null);
+    // What this page knows may be from before a solve started, or a budget cleared in a terminal. A read that fails
+    // says so above, and clears nothing.
+    const read = await store.requests().then(
+      () => true,
+      () => false,
+    );
+    setActing(false);
+    const now = store.get().requests?.budget;
+    if (!read || now == null) return;
+    if (now.solving)
+      store.askFirst({
+        title: "Clear the budget?",
+        text: "The assistant's solves that wait or run are stopped.",
+        action: "Clear",
+        run: cleared,
+        cancel: back,
+      });
+    else set(null, null);
+  };
   return (
     <form
       className="np-Budget"
@@ -252,13 +364,15 @@ function Budget({ budget }: { budget: BudgetView | null }) {
           Budget
         </h3>
         <Info name="Budget" id={`${id}-about`}>
-          An assistant's solves stop once the time is used up. A budget that is set again has nothing spent.
+          An assistant's solves stop once the time is used up. A budget that is set again has nothing spent. Type a time
+          such as 90s, 30min or 2h.
         </Info>
       </div>
-      <p data-budget-left>
+      {/* Said as the user changes it, and not as a solve spends it, every 2 s. */}
+      <p data-budget-left role="status" aria-live={budget?.solving ? "off" : "polite"}>
         {budget === null
           ? "No budget is set, so no solve of an assistant starts."
-          : `Left: ${budget.left} of ${budget.time_limit}, and ${budget.left_solves} of ${counted(budget.solves)}.`}
+          : `Left: ${budget.left} of ${budget.limit}, and ${budget.left_solves} of ${counted(budget.solves)}.`}
       </p>
       <div className="np-BudgetRow">
         <TextField value={time} onChange={(value) => setTyped({ ...typed, time: value })} className="np-Text">
@@ -272,7 +386,7 @@ function Budget({ budget }: { budget: BudgetView | null }) {
         <PendingButton type="submit" className="np-Button" isPending={acting}>
           Set budget
         </PendingButton>
-        <Button className="np-Button" isDisabled={budget === null || acting} onPress={() => set(null, null)}>
+        <Button className="np-Button" isDisabled={budget === null || acting} onPress={() => void clear()}>
           Clear
         </Button>
       </div>
@@ -281,31 +395,50 @@ function Budget({ budget }: { budget: BudgetView | null }) {
   );
 }
 
+/** What the dialog's line leads to, which the dialog would cover. */
+const SaidLink = ({ link }: { link: NonNullable<Said["link"]> }) => (
+  <Button
+    className="np-Link"
+    onPress={() => {
+      store.set({ dialog: null });
+      void commands.execute(link.command).catch((error: unknown) => console.warn(error));
+    }}
+  >
+    {link.label}
+  </Button>
+);
+
 /** The dialog of the requests. */
 export function Requests() {
-  const { requests, opening } = useFrame();
+  const { requests, opening, said } = useFrame();
+  useMinutes();
   const title = useRef<HTMLHeadingElement>(null);
+  const toTitle = (): void => title.current?.focus();
   const waiting = requests?.requests ?? [];
   return (
     <Dialog className="np-Dialog" aria-labelledby="np-requests-title">
       <Heading slot="title" id="np-requests-title" className="np-DialogTitle" ref={title} tabIndex={-1}>
-        Requests of an assistant
+        Assistant's requests
       </Heading>
+      <div className="np-Said" role="status">
+        {said !== null && (
+          <p className={said.refused ? "np-Refusal" : undefined}>
+            {said.text}
+            {said.link && <SaidLink link={said.link} />}
+          </p>
+        )}
+      </div>
+      <Unread back={toTitle} />
       {requests !== null && waiting.length === 0 && <p className="np-Muted">No request waits.</p>}
       {waiting.length > 0 && (
         <ul className="np-Requests">
           {waiting.map((request) => (
             // The request answered goes with its buttons, so the focus goes to the title.
-            <Waiting
-              key={request.id}
-              request={request}
-              opened={request.id === opening}
-              answered={() => title.current?.focus()}
-            />
+            <Waiting key={request.id} request={request} opened={request.id === opening} answered={toTitle} />
           ))}
         </ul>
       )}
-      {requests !== null && <Budget budget={requests.budget} />}
+      {requests !== null && <Budget budget={requests.budget} place="dialog" />}
       <div className="np-DialogActions">
         <Button className="np-Button" onPress={() => store.set({ dialog: null })}>
           Close
@@ -319,41 +452,61 @@ export function Requests() {
 export function RequestsTab() {
   const { project, requests } = useFrame();
   const host = useRef<HTMLDivElement>(null);
+  useMinutes();
   // A budget set in a terminal names no topic, so it is read as the tab opens.
   useEffect(() => {
     void store.requests().catch((error: unknown) => console.error("the requests were not read", error));
   }, []);
   if (project?.root == null) return <p className="np-Empty">No project is open.</p>;
-  if (requests === null) return null;
-  // The row answered goes with its buttons, so the focus goes to the tab (WCAG 2.2 2.4.3).
-  const answered = (): void =>
+  const toTab = (): void =>
     host.current?.closest(".np-Bottom")?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  if (requests === null)
+    return (
+      <div className="np-RequestsNone" ref={host}>
+        <Unread back={toTab} />
+      </div>
+    );
+  // The row answered goes with its buttons, so the focus goes to the next one's *Details…*, or to the last one's, and
+  // to the tab where none is left (WCAG 2.2 2.4.3).
+  const answered = (at: number): void => {
+    const others = [...requests.requests.slice(at + 1), ...requests.requests.slice(0, at).reverse()];
+    const next = others
+      .map(({ id }) => host.current?.querySelector<HTMLElement>(`tr[data-request="${CSS.escape(id)}"] [data-details]`))
+      .find((each) => each != null);
+    if (next) next.focus();
+    else toTab();
+  };
   return (
     <div className="np-RequestsTab" ref={host}>
-      {requests.requests.length === 0 ? (
-        <p className="np-Empty">No request waits.</p>
-      ) : (
-        <table className="np-Table">
-          <thead>
-            <tr>
-              <th scope="col">Request</th>
-              <th scope="col">Asked</th>
-              <th scope="col">Builds</th>
-              <th scope="col">Time</th>
-              <th scope="col">Solves</th>
-              <th scope="col">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {requests.requests.map((request) => (
-              <WaitingRow key={request.id} request={request} answered={answered} />
-            ))}
-          </tbody>
-        </table>
-      )}
-      <Budget budget={requests.budget} />
+      <div>
+        <Unread back={toTab} />
+        {requests.requests.length === 0 ? (
+          <p className="np-Empty">No request waits.</p>
+        ) : (
+          <table className="np-Table">
+            <thead>
+              <tr>
+                <th scope="col">Request</th>
+                <th scope="col">Asked</th>
+                <th scope="col">Builds</th>
+                <th scope="col">Time</th>
+                <th scope="col" className="np-Num">
+                  Solves
+                </th>
+                <th scope="col">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.requests.map((request, at) => (
+                <WaitingRow key={request.id} request={request} answered={() => answered(at)} />
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <Budget budget={requests.budget} place="tab" />
     </div>
   );
 }

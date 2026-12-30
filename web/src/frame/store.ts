@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { Refused, server } from "../platform/server";
+import { reasonOf } from "../platform/words";
 import type { Sending } from "../workbench-api";
 import { type RequestsView, tellOf } from "./asked";
 
@@ -176,6 +177,13 @@ export type Dialog =
   | "file"
   | "view";
 
+/** What came of an answer to a request: in words, whether as a refusal, and a link that runs a command. */
+export interface Said {
+  text: string;
+  refused?: boolean;
+  link?: { label: string; command: string };
+}
+
 /** The question a `confirm` dialog puts before an action that changes the project on disk (WCAG 2.2 3.3.4). */
 export interface Asking {
   title: string;
@@ -297,6 +305,10 @@ export interface FrameState {
   queue: QueueView;
   /** The requests of an assistant and their budget; null before the first read. */
   requests: RequestsView | null;
+  /** Why the last read of them failed; null where it did not. */
+  unread: string | null;
+  /** What the dialog of the requests says of the last answer given in it. */
+  said: Said | null;
   log: Line[];
   settings: SettingView[];
   theme: ThemeView | null;
@@ -429,6 +441,8 @@ let current: FrameState = {
   changes: [],
   queue: { entries: [], status: "Queue empty" },
   requests: null,
+  unread: null,
+  said: null,
   log: [],
   settings: [],
   theme: null,
@@ -610,10 +624,15 @@ export const store = {
   },
   /** Read the requests of an assistant, which tells the server that this page shows them. */
   async requests(): Promise<void> {
-    await latest<RequestsView>("requests", (requests) => {
-      set({ requests });
-      tellOf(requests.requests);
-    });
+    try {
+      await latest<RequestsView>("requests", (requests) => {
+        set({ requests, unread: null });
+        tellOf(requests);
+      });
+    } catch (error) {
+      set({ unread: reasonOf(error) });
+      throw error;
+    }
   },
   async log(): Promise<void> {
     const { lines } = await read<{ lines: Line[]; next: number }>("log", { after: current.log.length });

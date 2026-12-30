@@ -169,13 +169,17 @@ You can answer in two places:
 
 In both places, *Approve* adds the run to the workbench's queue, and *Decline* removes the request.
 *Approve* is disabled while the budget does not cover the request, and the reason stands beside it.
-You can set or clear the budget in the same place, also when no request waits.
+A warning (▲) shows when the estimated time is longer than the time that is left. You can still
+approve the request, but the budget stops the solve when its time is used up.
+You can set or clear the budget in the same place, also when no request waits. If solves run on the
+budget, the workbench asks before it clears it, because clearing it stops them.
 
 - The workbench works out the forecast from the study as it is now, not as it was when the assistant
   asked. If the study changes again before you approve, nothing is queued, and you see the new
   forecast.
 - An approved run continues after the assistant's program closes. It ends if you stop it in the queue
-  or stop the workbench, or when the time of the budget is used up.
+  or stop the workbench, or when the time of the budget is used up. When the budget stops a run, a
+  notice and the *Log* tab tell you which run it was and why.
 - If several approved runs solve at the same time, the time of each one counts.
 - The server and the workbench cannot use a project's budget at the same time. Wait until the solves
   of the other one have ended.

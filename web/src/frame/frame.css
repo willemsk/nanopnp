@@ -983,8 +983,37 @@ code {
 
 .np-Request p,
 .np-Budget p,
+.np-Said p,
 .np-RequestTitle {
   margin: 0;
+}
+
+/* What came of the last answer, and a read that failed, each with its button at its side. */
+.np-Said p,
+.np-Unread {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pad);
+}
+
+.np-Unread p {
+  margin: 0;
+}
+
+/* The line stands before it says anything, so that it is heard as it does: empty, it takes no gap of its own. */
+.np-Said:empty {
+  margin-top: calc(-1 * var(--pad));
+}
+
+.np-RequestsTab .np-Unread,
+.np-RequestsNone {
+  padding: var(--gap) calc(var(--pad) + 4px);
+}
+
+/* An estimate over the time left: it can be approved all the same. */
+.np-Over {
+  color: var(--warn);
+  font-size: var(--text-sm);
 }
 
 .np-RequestTitle {
@@ -1005,6 +1034,11 @@ code {
 .np-Why {
   margin: 0 auto 0 0;
   font-size: var(--text-sm);
+}
+
+/* Over the margins of a request's paragraphs: each reason starts at the left edge. */
+.np-Request .np-Why {
+  margin-right: auto;
 }
 
 .np-DialogTitle {
@@ -3559,11 +3593,15 @@ td > .np-Progress {
   padding-block: 4px;
 }
 
+.np-RequestsTab .np-Table .np-Num {
+  text-align: right;
+}
+
 .np-RequestsTab .np-Table tbody th {
   font-weight: 600;
 }
 
-.np-RequestsTab .np-Table :is(tbody th, time) {
+.np-RequestsTab .np-Table :is(tbody th, time, .np-Took) {
   white-space: nowrap;
 }
 

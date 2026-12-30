@@ -32,7 +32,7 @@ the guide then describes one complete way of working.
   `v0.10.0-alpha.4`. [WP15.02](wp15.02-the-skill-and-the-server-that-reads-and-edits.md) (VER-139 to VER-141), as the
   stack #1204 and #1207, tagged `v0.10.0-alpha.5`.
 - **Built:** [WP15.03](wp15.03-the-servers-solves.md)
-  ([RUL-15.03-1 to RUL-15.03-4](../../../specification/history/wp15.03-the-servers-solves.md); VER-143 to VER-146).
+  ([RUL-15.03-1 to RUL-15.03-5](../../../specification/history/wp15.03-the-servers-solves.md); VER-143 to VER-146).
   Part 1 is #1213, reviewed.
 - **Open items:** [REV-15.03-1](../../project/review/REV-15.03-1.md), the budget judged again after some use, and
   [REV-p1211-1](../../project/review/REV-p1211-1.md), a docstring of the browser tests, both for the phase's close.

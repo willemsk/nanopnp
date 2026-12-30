@@ -384,7 +384,9 @@ a yes SHALL hold only for the study as the question showed it: where the study h
 nothing is solved. Where the program cannot ask, the server writes the request into the project folder, naming the study
 and what of it is to run. It stays there until the user answers it in a workbench, also after the server has ended, or
 until an assistant withdraws it. The workbench works out what the run would build itself, as the study is then, and on
-*Approve* runs it in its own queue, so no confirmation passes between the two programs (RUL-15.03-3). The budget is a
+*Approve* runs it in its own queue, so no confirmation passes between the two programs (RUL-15.03-3). It says there
+where the estimated time is more than the time left, which does not hold the approval; it asks before it clears a budget
+that solves run on; and it tells the user, and not only the assistant, which solves the budget stopped, and why. The budget is a
 time and a number of solves, whichever is reached first, and until the user has set both no solve starts. The user sets
 them for each project with `nanopnp agent budget` or in the workbench, and they are kept in the user's own settings
 folder, outside the project (RUL-15.03-1). A budget lasts until it is used up or set again: what is spent is kept with

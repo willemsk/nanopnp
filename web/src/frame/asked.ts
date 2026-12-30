@@ -25,22 +25,31 @@ export interface RequestView {
   key: string | null;
   /** Why it cannot be approved now. */
   blocked: string | null;
+  /** What to expect where it can be, and its time is likely to be more than the time left. */
+  over: string | null;
   working: boolean;
 }
 
 /** The two limits on an assistant's solves, and what is left of each. */
 export interface BudgetView {
+  /** The time as the user types it, `2h`. */
   time_limit: string;
+  /** The same in words, `2 h`. */
+  limit: string;
   solves: number;
   spent: string;
   spent_solves: number;
   left: string;
   left_solves: number;
+  /** Whether a program solves on it now, which clearing it stops. */
+  solving: boolean;
 }
 
 export interface RequestsView {
   budget: BudgetView | null;
   requests: RequestView[];
+  /** The approved requests whose solves the budget stopped, by id, each with that and why in words. */
+  stopped: { id: string; said: string }[];
 }
 
 const KINDS: Record<RequestView["what"], string> = {
@@ -53,23 +62,44 @@ const KINDS: Record<RequestView["what"], string> = {
 /** What a request asks for, as its title says it: `Sweep of tube-iv`. */
 export const titleOf = ({ what, study }: RequestView): string => `${KINDS[what]} of ${study}`;
 
+const ASKED: Record<RequestView["what"], string> = {
+  study: "a run",
+  sweep: "a sweep",
+  "mesh-check": "a mesh check",
+  rebuild: "a repeated run",
+};
+
 /** The notice shown, and the requests that a notice has told of: one closed is told of no more. */
 let shown: { id: number; text: string } | null = null;
 let told: ReadonlySet<string> = new Set();
+/** The requests whose stop is known, null before the first read: the log tells of those before it. */
+let stops: ReadonlySet<string> | null = null;
 notices.onWithdrawn((id) => {
   if (shown?.id === id) shown = null;
 });
 
-/** Say in one notice which requests wait: again for a new one, and no more once none waits. */
-export function tellOf(requests: RequestView[]): void {
+/**
+ * Say in one notice which requests wait: again for a new one, in other words where one was answered, and no more once
+ * none waits. Say of each whose solves the budget stopped since the last read that it did, and why.
+ */
+export function tellOf({ requests, stopped }: RequestsView): void {
+  for (const { id, said } of stopped) {
+    if (stops === null || stops.has(id)) continue;
+    notices.notify("frame", said, { label: "Show the budget", command: "app:requests" });
+  }
+  stops = new Set(stopped.map(({ id }) => id));
   const fresh = requests.some(({ id }) => !told.has(id));
   told = new Set(requests.map(({ id }) => id));
   const text =
     requests.length === 1
-      ? `An assistant asks for a solve: ${titleOf(requests[0])}.`
+      ? `An assistant asks for ${ASKED[requests[0].what]} of ${requests[0].study}.`
       : `${requests.length} requests of an assistant wait for your answer.`;
-  if (shown?.text === text && !fresh) return;
-  const again = requests.length > 0 && (fresh || shown !== null);
+  if (requests.length > 0 && !fresh) {
+    if (shown === null || shown.text === text) return;
+    shown = { id: shown.id, text };
+    notices.reword(shown.id, text);
+    return;
+  }
   if (shown !== null) notices.withdraw(shown.id);
-  if (again) shown = { id: notices.notify("frame", text, { label: "Answer", command: "app:requests" }, true).id, text };
+  if (fresh) shown = { id: notices.notify("frame", text, { label: "Answer", command: "app:requests" }, true).id, text };
 }

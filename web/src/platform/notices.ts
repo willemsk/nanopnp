@@ -15,6 +15,7 @@ export interface Notice {
 const kept: Notice[] = [];
 const listeners = new Set<(notice: Notice) => void>();
 const withdrawn = new Set<(id: number) => void>();
+const reworded = new Set<(notice: Notice) => void>();
 const gone = new Set<number>();
 let serial = 0;
 
@@ -51,6 +52,25 @@ export const notices = {
         console.error("a listener of the notices failed", error);
       }
     }
+  },
+
+  /** Give a notice another text where it stands, in the tab's list too: what it tells of changed, and is not new. */
+  reword(id: number, text: string): void {
+    const notice = kept.find((each) => each.id === id);
+    if (notice === undefined) return;
+    notice.text = text;
+    for (const listener of [...reworded]) {
+      try {
+        listener({ ...notice });
+      } catch (error) {
+        console.error("a listener of the notices failed", error);
+      }
+    }
+  },
+
+  onReworded(listener: (notice: Notice) => void): () => void {
+    reworded.add(listener);
+    return () => void reworded.delete(listener);
   },
 
   onWithdrawn(listener: (id: number) => void): () => void {
