@@ -43,6 +43,13 @@ specification.
 
     Manifest sections and how deviations from the validated model are tracked and verified.
 
+-   :material-robot-outline:{ .lg .middle } **[AI assistants](assistants.md)**
+
+    ---
+
+    Letting an assistant such as Claude Code or Codex read and change a project, and the record of
+    what it did.
+
 </div>
 
 ## Structures, meshes and fields

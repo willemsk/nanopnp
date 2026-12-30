@@ -35,6 +35,7 @@ Every subcommand and flag is documented in full in the auto-generated
 | `nanopnp gui` | Launch the local browser workbench on `127.0.0.1` (requires `gui` extra; [guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
 | `nanopnp project …` | Manage workbench project folders (`new`, `import`, `embed`, `fetch`, `export`, `figure`, `data`), and read, change, and run what they hold (`list`, `get`, `set`, `forecast`, `run`; [below](#projects-from-a-terminal), [reference](../_generated/reference/cli.md#nanopnp-project)) |
 | `nanopnp model …` | Inspect, fork, tidy, and share a project's models (`list`, `users`, `stale`, `fork`, `send-back`, `tidy`, `take`, `save`, `updates`, `update`; [guide](python.md#a-projects-library-of-models), [reference](../_generated/reference/cli.md#nanopnp-model)) |
+| `nanopnp agent …` | Let an AI assistant work on a project: copy the skill that teaches it these commands, serve the project to it, and print what it did (`skill`, `serve`, `record`; [guide](assistants.md), [reference](../_generated/reference/cli.md#nanopnp-agent)) |
 | `nanopnp store prune` | List, or with `--remove` delete, stored artefacts written under an older schema version ([reference](../_generated/reference/cli.md#nanopnp-store)) |
 | `nanopnp env` | Print version, Python path, correction data locations, licence notice, user library path, and active store |
 

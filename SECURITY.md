@@ -27,6 +27,15 @@ store credentials of its own, the security issues we care most about are:
   from the list of running programs. With the code they can open your workbench and run code as you. On
   a computer that other people use, start with `nanopnp gui --no-browser` and paste the printed address
   into your browser yourself.
+- **Assistant server exposure:** the server for AI assistants (`nanopnp agent serve`) accepting
+  requests from anything but the program that started it, reaching another computer, starting a
+  solve, or performing an action that leaves no line in the project's record.
+  Its reach is known and accepted: the assistant's program acts with your permissions. Its actions can
+  delete studies, models, and stored results for good, change the model library that your projects
+  share, and read or overwrite a file outside the project folder. The server marks the actions that
+  can destroy, but the assistant's program decides whether to ask you first. Keep a backup, and review
+  each action in a project that you received from someone else, because text in it can mislead an
+  assistant. See [AI assistants](docs/guide/assistants.md).
 - **CI workflow safety:** a GitHub Actions workflow under `.github/workflows/` executing untrusted
   pull-request code with repository credentials.
 - **Supply-chain issues:** a dependency on the installed end-user path with a known security
