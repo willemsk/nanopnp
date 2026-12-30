@@ -87,21 +87,21 @@ def _weighted_stiffness_energy(mesh: ngs.Mesh, measures: Measures) -> tuple[floa
     return float(assembled), float(exact)
 
 
-def test_num07_weight_extra_order_closes_the_r_weight_deficit(axis_mesh: ngs.Mesh) -> None:
+def test_num07_the_default_closes_the_r_weight_deficit(axis_mesh: ngs.Mesh) -> None:
     default, exact = _weighted_stiffness_energy(axis_mesh, Measures())
-    raised, _ = _weighted_stiffness_energy(axis_mesh, Measures(weight_extra_order=1))
-    assert abs(default - exact) / exact > 1e-9, "the default should be one order short"
-    assert abs(raised - exact) / exact < 1e-13
+    estimated, _ = _weighted_stiffness_energy(axis_mesh, Measures(weight_extra_order=0))
+    assert abs(estimated - exact) / exact > 1e-9, "the estimate alone should be one order short"
+    assert abs(default - exact) / exact < 1e-13
 
 
 def test_num07_weight_extra_order_leaves_the_rest_alone() -> None:
+    estimated = Measures(weight_extra_order=0)
     default = Measures()
-    raised = Measures(weight_extra_order=1)
-    planar = Measures(symmetry="planar", weight_extra_order=1)
-    assert default._form_bonus(singular=False, extra=0) == default.bonus_order()
-    assert raised._form_bonus(singular=False, extra=1) == 2
-    assert raised._form_bonus(singular=True, extra=0) == default.bonus_order(singular=True)
+    planar = Measures(symmetry="planar")
+    assert estimated._form_bonus(singular=False, extra=0) == estimated.bonus_order()
+    assert default._form_bonus(singular=False, extra=1) == 2
+    assert default._form_bonus(singular=True, extra=0) == estimated.bonus_order(singular=True)
     assert planar._form_bonus(singular=False, extra=0) == 0
-    assert raised.integration_order() == default.integration_order()
+    assert default.integration_order() == estimated.integration_order()
     with pytest.raises(InvalidValueError, match="weight_extra_order"):
         Measures(weight_extra_order=-1)

@@ -141,8 +141,11 @@ def test_phy23_dielectric_gradient_forces_cannot_use_the_log_branch() -> None:
 
 def test_fr25_provenance_records_every_deviation_from_the_validated_default() -> None:
     electrolyte = Electrolyte.from_parameter_file()
-    default = CoupledModel(electrolyte=electrolyte)
+    default = CoupledModel(electrolyte=electrolyte, log_variables=True)
     assert default.provenance["deviations_from_validated_default"] == []
+    # Built alone, the model solves for the concentrations, which is away from it.
+    primitive = CoupledModel(electrolyte=electrolyte)
+    assert primitive.provenance["deviations_from_validated_default"] == ["numerics.log_variables"]
 
     deviant = CoupledModel(electrolyte=electrolyte, dielectric_gradient_forces=True, inertia=False)
     recorded = deviant.provenance["deviations_from_validated_default"]

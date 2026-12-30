@@ -7,7 +7,7 @@ import math
 import re
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -22,6 +22,7 @@ from nanopnp.charge.stage import ResolvedFields, read_fields
 from nanopnp.core.constants import thermal_voltage
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import content_hash
+from nanopnp.core.typing import Option
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import SOLUTION_SCHEMA
 from nanopnp.io.case import CaseValidationError
@@ -34,7 +35,7 @@ from nanopnp.mesh.adapter import from_ngsolve, write_msh41
 from nanopnp.mesh.ingest import MeshVocabularyError, deployed_mesh, ingest
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.mesh.sizing import case_debye_length_nm
-from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR, FixedCharge, Measures
 from nanopnp.physics import registry, steric
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
 from nanopnp.physics.interface import ModelBuilder, ModelDeclaration, ModelSolution
@@ -75,25 +76,27 @@ against (FR-25), and the two models that the cases of VER-138's harness state.
 Exempt from the literal rule only; none may compare with a model name or name a model class."""
 
 SOLVE_HASHES = {
-    "epnp-ns": "3fc35c2fae71943e80bac8ed4df69cd5b7870fa88b51902fdd7685b7271dc830",
-    "pnp-ns": "5f994cbbd5ac8d21241454606bd8ebad78e9753f3fc5a47eccc9a94686032c1c",
-    "pnp": "d420cb917dc066e067458e7429716ca9a88f12ef8474f20a9b2f43feddd5cd56",
-    "pb": "431d7cf162b1662082e905d8162015b12b995e509711a629fa02db37d47da9f1",
-    "pb-linear": "1f0713ebb62d717b6645a336e2c3d6b284124293d2dba36263fec2a377b47227",
+    "epnp-ns": "e91fe2356ef8a35b6af9ce83a70dce1695e83a3708887223def53a8bf2a579c5",
+    "pnp-ns": "bb18ba45eabe44c5e511a3d7aed44ed260ac11d1417e86352d718a9aec4151d9",
+    "pnp": "ec8026303eee0cc7e8e250e4fd9d852284566fdc0d6e1a3e858f6d33d9852dba",
+    "pb": "010e94e45e2c14177a2f6f2bd4b7bf493ec22dd452f6a8fade6c0c041eb8a5bc",
+    "pb-linear": "25d834fea86e63d45546bf8475ec3fe2de43e99b3d35e50a068b16cd4181349a",
 }
 """``content_hash(SOLUTION_SCHEMA, solve_provenance)`` of the quick-start variants,
 re-recorded in WP42, again when the key gained
-``field_floor_ratio`` and ``algorithm_revision`` (REV-71), and at revision 2 (WP7.09),
-each digest at revision 1 being the one before.
+``field_floor_ratio`` and ``algorithm_revision`` (REV-71), at revision 2 (WP7.09),
+each digest at revision 1 being the one before, and at revision 3 (WP12.01), each digest at
+revision 2 being the one before once ``log_variables: true``, which the two models with the flow
+now solve by default, is taken out of the model's options.
 
 The stage-10 key itself. Its inputs are the case's own values -- no float in it is
 computed -- so the digest is the same on every platform."""
 
 _PB = "e3e283c19d22981885507c78f84d525e032b48b4da15203f26dc3c19ce713137"
 _PB_SINH = "9b707ed86894cf206ce882d1f6dc10077c6ee97e908fae648f0078112f5a53e5"
-_EQUILIBRIUM = "f37738a5b03850c85d9e4552f1324c7ce345c8cf22eefd920471594901ea09f9"
-_FLOW = "f429b82ca88771e0c24354e9e5f8191cc1d80438b1c0cee8a3378b41b15b6d4a"
-_STERIC = "86e7a1b5c3bf3b9b8237dbc6f728806797b2a457039b5f7fb9821053a2883dab"
+_EQUILIBRIUM = "074049c0d4d24f7aa92980824a0aff5ccb68e11c0ea2b51ba1dc6e42a33ccfc8"
+_FLOW = "b1ebb610fde6118348150019ac8807ddf5f2b4bae00aedf3ea75d0f8e8ec8ac4"
+_STERIC = "4b55b42ffa9e803db06a1010c390865029bf8a8e8cb9a313152ab7fd8c7d3792"
 _BIAS = tuple((f"5-ramp-bias-+{mV}mV", _EQUILIBRIUM) for mV in (10, 20, 30, 40, 50))
 _SALT = ("9-salt-0.05946M", "9-salt-0.07071M", "9-salt-0.08409M", "9-salt-0.1M")
 RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -103,7 +106,7 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
         ("3-equilibrium-pnp", _EQUILIBRIUM),
         *_BIAS,
         ("6-flow", _FLOW),
-        ("7-corrections", "02c64188f2b9fc77082c058882892cd8f9d92e039aa388aa1f3cf59b5a2a604c"),
+        ("7-corrections", "f4933ba0b58edc79610b0f70ac906faf15666d2805812d13b37f38d513d2c592"),
         ("8-steric", _STERIC),
         *((name, _STERIC) for name in _SALT),
     ),
@@ -123,7 +126,10 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
 separately. Recorded from a worktree of ``e58b2bf`` and confirmed equal on this
 branch (WP26 Outcomes); re-recorded when the provenance's switches gained
 ``density_continuity``, each equal to the old digest with that key removed (WP7.09), and
-in the same way when they gained ``migration`` (WP0.1127)."""
+in the same way when they gained ``migration`` (WP0.1127). Re-recorded when each coupled rung's
+record gained ``pressure_unknown`` and its ions' logarithms (WP12.01): each equals the old digest
+with that key removed, ``log_variables`` set back to false and, on the rungs without the flow, its
+path taken out of the deviations."""
 
 
 def _registered_names() -> frozenset[str]:
@@ -1022,3 +1028,55 @@ def _with_supplied_mesh(case: str) -> str:
     if "\ninputs:\n" in text:
         return text.replace("\ninputs:\n", f"\ninputs:\n{supplied}", 1)
     return text.replace("\nelectrolyte:\n", f"\ninputs:\n{supplied}\nelectrolyte:\n", 1)
+
+
+_SINGULAR_SLOTS = 3
+"""The flow's integrals that take the 1/r floor: hoop strain, pressure and continuity."""
+
+
+def _orders(
+    monkeypatch: pytest.MonkeyPatch, name: str, measures: Measures, **supplied: FixedCharge
+) -> list[int | str]:
+    import ngsolve as ngs
+
+    found: list[int | str] = []
+
+    def recorded(measure: Callable[..., object]) -> Callable[..., object]:
+        def called(**kwargs: Option) -> object:
+            found.append("rule" if "intrules" in kwargs else int(kwargs["bonus_intorder"]))
+            return measure(**kwargs)
+
+        return called
+
+    model = registry.create(name, concentration_M=0.1)
+    space = model.space(mesh_cylinder_pore(CylinderPore(), maxh_nm=4.0))
+    with monkeypatch.context() as patched:
+        patched.setattr(ngs, "dx", recorded(ngs.dx))
+        patched.setattr(ngs, "ds", recorded(ngs.ds))
+        model.residual_form(
+            space, measures.at_order(model.order), surface_charge=ngs.CF(1.0), **supplied
+        )
+    return found
+
+
+@pytest.mark.parametrize("name", registry.MODELS.names())
+def test_num07_every_axisymmetric_integral_of_every_model_gains_one_order_for_the_weight(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    default = _orders(monkeypatch, name, AXISYMMETRIC)
+    estimated = _orders(monkeypatch, name, replace(AXISYMMETRIC, weight_extra_order=0))
+    pairs = list(zip(default, estimated, strict=True))
+    kept = [pair for pair in pairs if pair[0] == pair[1]]
+    flow = True in registry.declaration(name).switches["flow"]
+    assert kept == [(3, 3)] * (_SINGULAR_SLOTS if flow else 0)
+    assert {pair for pair in pairs if pair not in kept} == {(1, 0)}
+
+
+def test_num07_a_charge_on_a_rule_of_its_own_and_a_planar_form_gain_no_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ngsolve as ngs
+
+    charge = FixedCharge(density=ngs.CF(1.0), rule_order=8)
+    assert _orders(monkeypatch, "poisson", AXISYMMETRIC, fixed_charge=charge) == [1, "rule", 1]
+    assert set(_orders(monkeypatch, "pb", PLANAR)) == {0}

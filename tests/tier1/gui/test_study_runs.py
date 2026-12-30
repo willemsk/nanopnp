@@ -66,14 +66,14 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
     assert entry["note"].startswith("converged on entry")
     assert (entry["steps"], entry["closed_on"], entry["forced"]) == ("0", "—", "0")
     assert (forced["closed_on"], forced["forced"], forced["damping"]) == (
-        "residual test",
+        "residual",
         "1",
         "0.0625",
     )
     assert forced["last"] == "5.0\u2009\u00d7\u200910⁻⁷ > 10⁻⁸"
     assert "1 forced" in forced["note"]
     assert "NUM-" not in forced["note"]
-    assert (update["closed_on"], update["forced"], update["damping"]) == ("update test", "0", "1")
+    assert (update["closed_on"], update["forced"], update["damping"]) == ("update", "0", "1")
     assert update["last"] == "2.0\u2009\u00d7\u200910⁻⁹ ≤ 10⁻⁸"
 
     drawing = convergence_chart(model).json()

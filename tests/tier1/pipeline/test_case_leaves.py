@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -76,7 +77,7 @@ SOLVE_PROBES: tuple[tuple[str, tuple[Any, ...]], ...] = (
     ("numerics.elements.u", ("P3",)),
     ("numerics.elements.p", ("P2",)),
     ("numerics.stabilisation", ("supg", "willems2020")),
-    ("numerics.log_variables", (True,)),
+    ("numerics.log_variables", (False,)),
     ("numerics.wall_distance.sources", ("wall|membrane",)),
     ("numerics.wall_distance.max_distance_nm", (2.5,)),
 )
@@ -167,15 +168,21 @@ def put(document: dict[str, Any], path: str, value: object) -> dict[str, Any]:
     return edited
 
 
-def get(document: dict[str, Any], path: str) -> object:
-    from nanopnp.io.case_paths import schema_default
-
+def _stated(document: dict[str, Any], path: str) -> object:
     node: object = document
     for key in path.split("."):
         if not isinstance(node, dict) or key not in node:
-            return schema_default(path)[1]
+            return None
         node = node[key]
     return node
+
+
+def get(document: dict[str, Any], path: str) -> object:
+    from nanopnp.io.case_paths import read_default
+
+    stated = _stated(document, path)
+    # The ions' unknown is the one leaf whose default the others decide.
+    return read_default(path, partial(_stated, document))[1] if stated is None else stated
 
 
 def fingerprint(document: dict[str, Any]) -> tuple[object, ...]:

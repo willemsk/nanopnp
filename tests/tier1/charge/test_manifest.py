@@ -24,7 +24,6 @@ from nanopnp.charge.fields import (
 )
 from nanopnp.charge.stage import ResolvedFields
 from nanopnp.io import manifest as manifest_module
-from nanopnp.io import switches
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import (
     CaseDocument,
@@ -224,14 +223,13 @@ def test_ver24_the_model_and_the_case_agree_on_the_switches_they_share() -> None
         "physics.inertia",
         "physics.dielectric_gradient_forces",
         "electrolyte.corrections.steric.model",
+        # The forces refuse the logarithms that the default solves for.
+        "numerics.log_variables",
     }
 
 
-def test_fr25_the_manifest_records_the_orders_and_the_unknown_that_were_solved(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_fr25_the_manifest_records_the_orders_and_the_unknown_that_were_solved() -> None:
     # A case that states none of the three keys: the document alone does not tell a reader.
-    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
     plain = VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None})
     unset = _assigned(plain, {"numerics.elements.phi": None, "numerics.elements.c": None})
     default = _manifest(unset, unknowns=resolve(unset).unknowns).document()

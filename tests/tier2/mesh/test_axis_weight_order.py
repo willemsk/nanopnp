@@ -121,14 +121,16 @@ def test_num07_weight_order_on_the_coupled_manufactured_solution() -> None:
     assert min(convergence_rates(errors[0][PRESSURE], MESH_SIZES_NM)) > 1.8
 
 
-@pytest.fixture
-def weight_order(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    raised = replace(AXISYMMETRIC, weight_extra_order=1)
-    for name in STAGE_MODULES:
-        module = importlib.import_module(name)
-        assert module.AXISYMMETRIC is AXISYMMETRIC, f"{name} no longer binds AXISYMMETRIC"
-        monkeypatch.setattr(module, "AXISYMMETRIC", raised)
-    yield
+@contextlib.contextmanager
+def estimated_order() -> Iterator[None]:
+    assert AXISYMMETRIC.weight_extra_order == ORDERS[1], "the second solve takes the default"
+    estimated = replace(AXISYMMETRIC, weight_extra_order=ORDERS[0])
+    with pytest.MonkeyPatch.context() as patched:
+        for name in STAGE_MODULES:
+            module = importlib.import_module(name)
+            assert module.AXISYMMETRIC is AXISYMMETRIC, f"{name} no longer binds AXISYMMETRIC"
+            patched.setattr(module, "AXISYMMETRIC", estimated)
+        yield
 
 
 def _inner_wall_nm() -> tuple[np.ndarray, np.ndarray]:
@@ -253,16 +255,15 @@ def _cross_residuals(examples: Mapping[int, Path]) -> dict[tuple[int, int], floa
     return norms
 
 
-def test_num07_weight_order_on_example_05(tmp_path: Path, request: pytest.FixtureRequest) -> None:
+def test_num07_weight_order_on_example_05(tmp_path: Path) -> None:
     mesh = _coarse_reference_mesh(tmp_path / "clya-reference.msh")
     results: dict[int, tuple[dict[str, float], dict[str, float]]] = {}
     examples: dict[int, Path] = {}
     for extra in ORDERS:
         root = tmp_path / f"extra-{extra}"
         root.mkdir()
-        if extra:
-            request.getfixturevalue("weight_order")
-        quantities, in_pore, examples[extra] = _solve_example_05(root, mesh)
+        with estimated_order() if extra == ORDERS[0] else contextlib.nullcontext():
+            quantities, in_pore, examples[extra] = _solve_example_05(root, mesh)
         results[extra] = (quantities, in_pore)
     base_q, base_p = results[0]
     raised_q, raised_p = results[1]

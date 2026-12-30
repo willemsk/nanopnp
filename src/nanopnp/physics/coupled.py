@@ -131,7 +131,7 @@ def coupled_slots(
     sources
         The fields a manufactured source is given for.
     """
-    slots = list(potential_slots(fixed_charge_rule, 0))
+    slots = list(potential_slots(fixed_charge_rule))
     for name in species:
         field = concentration_field_name(name)
         slots += [

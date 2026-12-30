@@ -136,8 +136,10 @@ scratch and records the fallback reason in its manifest.
 Axes across which solutions cannot transfer cleanly act as **warm-start barriers**, starting an
 independent tree for each value along that axis:
 
-- model files (`models.`), physics model, flow switch, element orders, stabilisation mode, and
-  grounded electrode;
+- model files (`models.`), physics model, flow switch, element orders, stabilisation mode,
+  logarithmic concentrations, and grounded electrode;
+- `physics.dielectric_gradient_forces` and `physics.terms`, where they change the fields that the
+  solve finds;
 - anything that moves the mesh: `inputs.mesh`, `numerics.mesh`, `structure`, `geometry`,
   `inputs.profile`, and `charge.exclusion_offset_nm`; where the mesh is built from protonated atoms,
   also `charge.ph`, titration method, force field, and residue state or radius edits;

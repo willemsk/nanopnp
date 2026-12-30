@@ -137,7 +137,7 @@ validated default.
 | `inertia` | `physics.inertia` | true | Inertia | | |
 | `density_continuity` | `physics.density_continuity` | false | Density continuity | `flow`, `variable_density` | |
 | `dielectric_gradient_forces` | `physics.dielectric_gradient_forces` | false | Dielectric decrement, Dielectric-gradient force | `flow` | |
-| `log_variables` | `numerics.log_variables` | false | | | `dielectric_gradient_forces` |
+| `log_variables` | `numerics.log_variables` | by rule: true with the flow, but not under `willems2020` | | | `dielectric_gradient_forces` |
 
 A term is active when every switch record that names it is true, along with every switch those records require. `flow`
 also names Variable density so that Variable density is deactivated when flow is off. PHY-08 and PHY-23 bind the

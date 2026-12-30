@@ -124,12 +124,16 @@ and everything else that keys a solve, and the model record carries the §6.3 sc
 function of the concentration. The descriptor's keys SHALL therefore be partitioned into those that
 determine the **space** — the mesh, the ordered field record with each field's element, order,
 domain restriction and degree count, the total degree count, the boundary sets that fix which degrees
-of freedom are constrained, the declared field set, and the NUM-02 variable branch — and those that
-determine the **operator**. A warm-start load SHALL gate the space keys exactly as a restore does and
+of freedom are constrained, the declared field set, the NUM-02 variable branch, and whether the pressure
+field holds the whole pressure or the pressure less the ions' osmotic part (NUM-03's NOTE on the
+pressure's unknown) — and those that determine the **operator**. A warm-start load SHALL gate the space keys exactly as a restore does and
 SHALL record every operator key that differed; it SHALL NOT read the stored wall-distance vector,
 the operator being assembled belonging to the target run. The NUM-02 branch is in the first set
 because a log-variable model and a primitive one declare the same field names at the same order with
-the same degree count and mean different things by them, so no shape test would catch the confusion.
+the same degree count and mean different things by them, so no shape test would catch the confusion;
+the pressure's unknown is in it for the same reason. A sweep's plan SHALL pair no two points that differ in either
+(`numerics.log_variables`, and `physics.dielectric_gradient_forces` and `physics.terms` where they change what is solved
+for), since the later one's start would be refused.
 The partition SHALL be enumerated in both directions against the descriptor a solve actually
 produces, so that a key added later fails verification rather than silently becoming ungated.
 

@@ -16,6 +16,7 @@ from nanopnp.io.case import CaseDocument
 from nanopnp.mesh.ingest import ingest
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.physics.registry import case_model
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.solve.continuation import run_ladder
 from nanopnp.solve.state import (
@@ -324,6 +325,22 @@ def test_val01_a_warm_start_across_an_element_order_is_refused(neighbour: Neighb
 def test_ver37_the_log_variable_branch_is_a_space_key() -> None:
     assert "model.switches.log_variables" in SPACE_KEYS
     assert "model.switches.log_variables" not in OPERATOR_KEYS
+
+
+# NUM-03, NUM-14
+def test_ver37_a_state_of_the_whole_pressure_starts_no_run_that_splits_it(
+    neighbour: Neighbour,
+) -> None:
+    assert "model.pressure_unknown" in SPACE_KEYS
+    descriptor = _stored_descriptor(neighbour)
+    assert descriptor["model"]["pressure_unknown"] == "less the ions' osmotic part"
+    descriptor["model"]["pressure_unknown"] = "whole"
+    path = _rewritten(neighbour, descriptor, "whole-pressure.npz")
+    with pytest.raises(WarmStartError, match=r"a different model\.pressure_unknown"):
+        _load(neighbour, neighbour.document, path=path)
+
+    copied = case_model(resolve(_document(neighbour.mesh_path, stabilisation="willems2020")))
+    assert copied.provenance["pressure_unknown"] == "whole"
 
 
 def test_ver37_a_descriptor_this_version_cannot_gate_is_refused(neighbour: Neighbour) -> None:

@@ -82,6 +82,8 @@ def solved(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Solved]:
         "mesh": {"maxh_nm": 5.0, "wall_h_nm": lam / 5.0},
         "continuation": "none",
         "nonlinear": {"rtol": RTOL},
+        # The default with the flow, stated so that the model without it solves for the same.
+        "log_variables": True,
     }
     found: dict[str, Solved] = {}
     for name, given in {

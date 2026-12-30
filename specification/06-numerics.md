@@ -28,20 +28,23 @@ Rationale: the Taylor–Hood P2/P1 pair is inf-sup stable ([Taylor & Hood (1973)
 [Boffi, Brezzi & Fortin (2013)][boffi2013]), so the flow block needs no pressure stabilisation of
 its own.
 
-**NUM-02.** The Nernst–Planck equations SHALL be discretised in primitive concentrations `c_i` by
-default. A log-variable branch `c_i = exp(w_i)` SHALL be provided behind a flag. Slotboom variables ([Slotboom (1973)][slotboom1973])
+**NUM-02.** The Nernst–Planck equations SHALL be discretised in the logarithms of the concentrations,
+`c_i = exp(w_i)`, by default where the model solves the flow, and in primitive concentrations `c_i` by default
+elsewhere. Each branch SHALL be selectable by a flag. Slotboom variables ([Slotboom (1973)][slotboom1973])
 SHALL NOT be used.
 
 | Form | Positivity | Conditioning at ±200 mV | Status |
 |---|---|---|---|
-| Primitive `c_i` | not guaranteed | good | default |
+| Primitive `c_i` | not guaranteed | good | default without the flow, and under NUM-14's `willems2020` |
 | Slotboom `c_i = c₀ e^(−z_i φ̃) ρ_i` | yes | coefficient spread `e^(2φ̃)` ≈ 5.8 × 10⁶ | rejected |
-| Log / entropy `c_i = e^(w_i)` | exact | moderate, requires damping | fallback branch |
+| Log / entropy `c_i = e^(w_i)` | exact | moderate, requires damping | default with the flow |
 | Mixed / HDG | yes | locally conservative | deferred to post-v1 |
 
 Rationale: `φ̃ = φF/RT` spans ±7.78 over the ±200 mV envelope, so the Slotboom exponential weights
 span six decades within one solve. The log form ([Metti, Xu & Liu (2016)][metti2016]) gives provable positivity and a discrete energy law, at the cost of a harder nonlinear
-problem.
+problem. With the flow it is also what keeps the water at rest: at equilibrium `w_i = −z_i φ̃` lies in the discrete
+space, so each ion's flux is zero at every point and the ions' force is the gradient of their osmotic pressure
+(VER-138). Primitive concentrations of the same order leave ClyA's water at 0.2 mm/s at 0 mV.
 
 NOTE (NUM-02, the flag; §8.2.62 BL7; §8.2.63 BM1): the flag is the case key `numerics.log_variables`,
 owned by the physics model's file. Both a single rung and the NUM-18 ladder take it as set
@@ -60,8 +63,9 @@ where the model solves the flow, unless the stabilisation is NUM-14's `willems20
 `analyte_force` beside a fit of the permittivity, an unset key is false, and the potential and the ions are solved at
 third order unless the case states `numerics.log_variables`, or `phi` or `c` under `numerics.elements`. Such a case is a
 deviation, stated or not, because the default is of the flow and the mode alone. A mode that a package registers is not
-exempt, whatever pair it permits. The rule is written and not in force: until WP12.01's item 7 sets `LOG_WHERE_FLOW`, an
-unset key reads as false and an unset order as P2.
+exempt, whatever pair it permits. So that no sweep starts a point from a state in another unknown, `numerics.log_variables`
+is a warm-start barrier, and `physics.dielectric_gradient_forces` is one where it changes what an axis's points solve for
+(§5.3.2).
 
 **NUM-03.** The velocity–pressure element pair SHALL be configurable. Equal-order P1/P1 SHALL be
 selectable only together with the flow stabilisation of §6.4.2. The element degree of every field
@@ -71,6 +75,16 @@ The reference used P1+P1 for velocity and pressure and quadratic elements for po
 concentrations (NUM-01, last column). That flow pair is a known source of cross-implementation
 discrepancy: a stabilised P1+P1 solve and a Taylor–Hood solve are different discretisations of the
 same PDE, so only the converged velocity field is comparable, not the operator.
+
+NOTE (NUM-03, NUM-04, the pressure's unknown; RUL-12.01-1; VER-138): where the momentum balance applies the ions' force,
+PHY-08's *Body force*, the first-order pressure field SHALL hold `p′ = p − RT Σ_i (c_i − c_0)`, the pressure less the
+ions' osmotic part, `c_0` being the scaling concentration of NUM-09. The forms of NUM-04 read `p = p′ + RT Σ_i (c_i − c_0)`, so no equation and no
+boundary condition changes: a first-order field cannot follow the osmotic pressure of a double layer, and its error drove
+water along the wall at 0 mV, at up to 1.9 mm/s in ClyA on the default mesh. Two cases keep `p` itself as the unknown: a
+model that applies no such force, whose pressure has no osmotic part to balance, and a stabilisation that permits equal orders, whose
+flow terms read the whole pressure (NUM-14). The model's record names which it is (`pressure_unknown`), and every reader of a result is given `p`
+(§3.1's NOTE on a field read between its nodes). Between reservoirs of unequal salt the split has a small flow of its
+own, which VER-138 (d) limits.
 
 ### 6.2 Axisymmetric weak forms
 
@@ -156,10 +170,11 @@ terms at integration order 2. NUM-07 governs here irrespective of that setting.
 
 NOTE (NUM-07, NUM-08, the `r` weight and the default order): NGSolve's default order does not count
 the `r` weight, so non-singular P2 terms are integrated one order short; it is a consistency error, not
-a NaN, and it converges with the mesh. `poisson` assembles its stiffness, its source and PHY-09's
-prescribed surface charge with one extra order; the coupled models keep the default until WP12.01 gives every
-axisymmetric form the extra order, as the author ruled (RUL-12.01-2). A supplied field's source term is assembled at
-order 8 (PHY-19's NOTE on the consumer leg), which this does not change.
+a NaN, and it converges with the mesh. Every non-singular axisymmetric form of every model SHALL therefore be assembled
+one order above the backend's estimate, by one default of the measure (`Measures.weight_extra_order`; RUL-12.01-2). A form
+with a `1/r` factor already stands three orders above it and keeps that, and a planar form has no weight and gains
+nothing. A supplied field's source term is assembled at order 8 (PHY-19's NOTE on the consumer leg), which this does not
+change.
 Measurements: `knowledge/06-numerics-fem/02-axisymmetric-weak-forms.md` §2.2.
 
 ### 6.3 Scaling
@@ -285,6 +300,11 @@ therefore fixed here rather than left to the implementation.
   ([Hughes, Franca & Balestra (1986)][hughes1986]; [Shakib, Hughes & Johan (1991)][shakib1991]), so no configuration the reference
   itself ran is affected. A §7.4 comparison that pairs this mode with a stable element pair SHALL
   record that its residual is dominated by the flow terms rather than by the transport ones.
+
+NOTE (NUM-14, the unknowns; RUL-12.01-1, RUL-12.01-4; NUM-02, NUM-03): the mode SHALL keep the whole pressure as its
+unknown, and its ions SHALL stay primitive unless the case says otherwise, because it carries the reference's
+discretisation, which solves for both. Its water therefore still moves at 0 mV, by the error of the reference's own
+elements.
 
 NOTE (NUM-14, the zero-wind linearisation): every magnitude the mode takes of a vector SHALL be floored
 inside the square root. The parameters are evaluated at the iterate, so their derivative with

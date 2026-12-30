@@ -14,7 +14,7 @@ from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseDocument, CaseValidationError
 from nanopnp.io.case_paths import read_default, schema_default
 from nanopnp.io.defaults import VALIDATED_DEFAULT_CASE, deviations, mapping_changes, value_at
-from nanopnp.io.switches import PRIMITIVE_MODES, SWITCHES, Switch, conflicts, in_force
+from nanopnp.io.switches import PRIMITIVE_MODES, SWITCHES, Switch, conflicts, in_force, switch_at
 from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
@@ -145,21 +145,24 @@ def _assigned(document: CaseDocument, path: str, value: object) -> CaseDocument:
 def test_ver82_fr25_each_switch_off_its_default_is_a_deviation_of_the_case_and_the_model(
     record: Switch,
 ) -> None:
-    flipped = not record.default
-    document = _assigned(VALIDATED_DEFAULT_CASE, record.path, flipped)
+    # The one default by a rule is true here, since the validated case solves the flow.
+    default = record.by_rule or record.default
+    document = _assigned(VALIDATED_DEFAULT_CASE, record.path, not default)
     found = {deviation.path: deviation for deviation in deviations(document)}
-    assert set(found) == {record.path}
-    assert found[record.path].value is flipped
-    assert found[record.path].validated is record.default
+    # The forces take the ions off their logarithms, which is a second deviation.
+    refuses = record.name == "dielectric_gradient_forces"
+    expected = {record.path, "numerics.log_variables"} if refuses else {record.path}
+    assert set(found) == expected
+    assert found[record.path].value is (not default)
+    assert found[record.path].validated is default
 
     electrolyte = Electrolyte.from_parameter_file()
-    options = {record.name: flipped}
-    if record.name == "dielectric_gradient_forces":
-        options["flow"] = True
+    # Without the flow the rule reads as false.
+    options = {"log_variables": not refuses and record.name != "flow", record.name: not default}
     model = CoupledModel(electrolyte=electrolyte, **options)  # type: ignore[arg-type]
-    assert model.provenance["deviations_from_validated_default"] == [record.path]
-    default = CoupledModel(electrolyte=electrolyte)
-    assert default.provenance["deviations_from_validated_default"] == []
+    assert model.provenance["deviations_from_validated_default"] == sorted(expected)
+    validated = CoupledModel(electrolyte=electrolyte, log_variables=True)
+    assert validated.provenance["deviations_from_validated_default"] == []
 
 
 def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
@@ -171,7 +174,9 @@ def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
         held = None if record.by_rule else record.default
         assert schema_default(record.path) == (True, held), record.path
         assert value_at(VALIDATED_DEFAULT_CASE, record.path) is held, record.path
-        assert read_default(record.path, {}.get) == (True, record.default), record.path
+        # The rule reads the validated model, which solves the flow.
+        read = record.by_rule or record.default
+        assert read_default(record.path, {}.get) == (True, read), record.path
         assert set(record.terms) <= terms, record.name
         for relation in (*record.requires, *record.excludes):
             assert relation.switch in names, (record.name, relation)
@@ -194,15 +199,17 @@ def test_ver82_an_unset_key_moves_no_case_hash_and_no_model_option(path: str) ->
     single = _assigned(single, "numerics.continuation", "none")
     block, name = path.split(".")
     default = value_at(VALIDATED_DEFAULT_CASE, path)
-    solved = read_default(path, {}.get)[1]
+    record = switch_at(path)
+    assert record is not None
     assert name not in CaseArtefact(single).parameters[block]
     for value in (False, True):
         document = _assigned(single, path, value)
         parameters = CaseArtefact(document).parameters
         assert (name in parameters[block]) is (value is not default)
         options = resolve(document).model_options
-        assert (name in options) is (value is not solved)
-        if value is not solved:
+        # Whatever an unset key reads as, a solve's key holds the value that is not the record's.
+        assert (name in options) is (value is not record.default)
+        if name in options:
             assert options[name] is value
 
 
@@ -229,11 +236,6 @@ LOG_BY_DEFAULT = {
 }
 
 
-@pytest.fixture
-def ruled(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
-
-
 def _set(document: CaseDocument, values: Mapping[str, object]) -> CaseDocument:
     for path, value in values.items():
         document = _assigned(document, path, value)
@@ -252,7 +254,6 @@ def _log_deviates(document: CaseDocument) -> bool:
     return "numerics.log_variables" in {each.path for each in found}
 
 
-@pytest.mark.usefixtures("ruled")
 def test_ver82_num02_an_unset_unknown_is_the_logarithm_where_the_model_solves_the_flow() -> None:
     honoured = {
         (name, flow) for name in MODELS.names() for flow in declaration(name).switches["flow"]
@@ -276,10 +277,7 @@ def test_ver82_the_modes_that_keep_primitive_ions_are_those_that_admit_equal_ord
 
 
 @pytest.mark.parametrize("mode", ["none", "supg", "willems2020"])
-def test_ver82_the_case_and_its_model_agree_on_the_unknown_and_its_deviation(
-    monkeypatch: pytest.MonkeyPatch, mode: str
-) -> None:
-    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+def test_ver82_the_case_and_its_model_agree_on_the_unknown_and_its_deviation(mode: str) -> None:
     for value in (None, False, True):
         document = _single(
             **{"numerics.stabilisation": mode, "numerics.log_variables": value},
@@ -299,11 +297,11 @@ def test_ver82_the_rule_moves_no_solve_key_of_a_model_without_the_flow(
         moving = resolve(_single()).solve_provenance
         return content_hash("key", still), content_hash("key", moving)
 
-    before = keys()
-    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
-    after = keys()
-    assert after[0] == before[0]
-    assert after[1] != before[1]
+    ruled = keys()
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", False)
+    without = keys()
+    assert ruled[0] == without[0]
+    assert ruled[1] != without[1]
 
 
 FORCES = "physics.dielectric_gradient_forces"
@@ -314,7 +312,6 @@ FORCED: dict[str, dict[str, object]] = {
 """What each kind of case that refuses logarithms asks for."""
 
 
-@pytest.mark.usefixtures("ruled")
 @pytest.mark.parametrize("kind", FORCED)
 def test_ver82_num02_a_case_that_refuses_logarithms_and_states_nothing_takes_third_order(
     kind: str,
@@ -348,7 +345,6 @@ def test_ver82_num02_a_case_that_refuses_logarithms_and_states_nothing_takes_thi
     assert (kept.log_variables, kept.log_default, kept.phi) == (False, False, "P2")
 
 
-@pytest.mark.usefixtures("ruled")
 def test_ver82_a_force_on_an_analyte_refuses_logarithms_only_beside_a_fit() -> None:
     fit = "electrolyte.corrections.permittivity"
     asked = _single(outputs=["current", "analyte_force"])
@@ -367,20 +363,19 @@ def test_ver82_an_unset_order_keys_as_the_stated_one_only_where_it_reads_so(
         "plain": (_single(), _single(**orders)),
         kind: (_single(**FORCED[kind]), _single(**FORCED[kind], **orders)),
     }
-    for unset, stated in pairs.values():
-        assert CaseArtefact(unset).hash == CaseArtefact(stated).hash
-    before = {name: CaseArtefact(stated).hash for name, (_unset, stated) in pairs.items()}
-    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
     same = {
         name: CaseArtefact(unset).hash == CaseArtefact(stated).hash
         for name, (unset, stated) in pairs.items()
     }
     assert same == {"plain": True, kind: False}
-    # A case that states its orders keeps its hash whatever the rule says.
-    assert before == {name: CaseArtefact(stated).hash for name, (_unset, stated) in pairs.items()}
+    ruled = {name: CaseArtefact(stated).hash for name, (_unset, stated) in pairs.items()}
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", False)
+    for name, (unset, stated) in pairs.items():
+        # Without the rule every unset order reads as P2; a case that states its orders keeps its
+        # hash whatever the rule says.
+        assert CaseArtefact(unset).hash == CaseArtefact(stated).hash == ruled[name]
 
 
-@pytest.mark.usefixtures("ruled")
 def test_ver82_a_models_changes_are_told_from_what_its_unset_keys_read() -> None:
     def changed(numerics: dict[str, object], **physics: object) -> dict[str, object]:
         body = {"physics": {"model": "epnp-ns", **physics}, "numerics": numerics}

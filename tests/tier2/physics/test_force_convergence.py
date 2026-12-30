@@ -38,6 +38,9 @@ MESHES = ((1.2, 0.15), (0.8, 0.10), (0.53, 0.067))
 # NUM-29
 STEP_TOLERANCE_N = 1e-14
 
+# Double precision's 2.2e-16 times the terms that an assembled force sums.
+ROUND_OFF = 1e-12
+
 
 @dataclass(frozen=True)
 class Refinement:
@@ -178,7 +181,13 @@ def test_num29_the_reaction_route_converges_to_the_domain_route(
     study: tuple[Refinement, ...],
 ) -> None:
     gaps = [step.oracle_difference_N for step in study]
-    assert all(fine < coarse for coarse, fine in pairwise(gaps)), (
+    # The forms and the extraction integrate the r weight exactly, which leaves round-off alone:
+    # a gap that small has nothing left to fall by.
+    settled = [ROUND_OFF * abs(step.forces.forces.hd_N) for step in study]
+    assert all(
+        fine < max(coarse, floor)
+        for (coarse, fine), floor in zip(pairwise(gaps), settled[1:], strict=True)
+    ), (
         "the gap between the domain route's F^hd and the reaction route's does not fall "
         f"monotonically under refinement: {[f'{gap * 1e12:.2e}' for gap in gaps]} pN. C is exact "
         "on the discrete problem, so a gap that does not shrink with the solution points at the "

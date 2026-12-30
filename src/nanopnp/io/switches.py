@@ -24,7 +24,7 @@ __all__ = [
 ]
 
 
-LOG_WHERE_FLOW = False
+LOG_WHERE_FLOW = True
 """Whether a case that solves the flow solves for the logarithms of the ions by default."""
 
 PRIMITIVE_MODES = frozenset({"willems2020"})

@@ -25,7 +25,6 @@ from nanopnp.physics.spaces import set_boundary_values
 from nanopnp.physics.stabilisation import create as create_stabilisation
 
 __all__ = [
-    "RADIAL_WEIGHT_ORDER",
     "ElectrostaticModel",
     "PoissonModel",
 ]
@@ -216,11 +215,6 @@ class ElectrostaticModel(_SingleFieldModel):
         )
 
 
-# NGSolve's order estimate does not see the r weight;
-# knowledge/06-numerics-fem/02-axisymmetric-weak-forms.md#22-quadrature-verified-experimentally.
-RADIAL_WEIGHT_ORDER = 1
-
-
 @dataclass(frozen=True)
 class PoissonModel(_SingleFieldModel):
     """``poisson``: electrostatics over all of Omega, with no mobile ions.
@@ -330,11 +324,7 @@ class PoissonModel(_SingleFieldModel):
             else surface_charge_region(space.mesh, surface_charge_boundary),
         )
         context = potential_context(space, measures, inputs)
-        # An explicit rule replaces the bonus, so the r-weight order is added only where
-        # NGSolve's estimate is still the base.
-        slots = potential_slots(
-            None if fixed_charge is None else fixed_charge.rule_order, RADIAL_WEIGHT_ORDER
-        )
+        slots = potential_slots(None if fixed_charge is None else fixed_charge.rule_order)
         return compose(self.terms, slots, context)
 
     def solve(  # noqa: PLR0913

@@ -1471,8 +1471,48 @@ z
      <use xlink:href="#Inter-Regular-3da" transform="translate(1249.265625 0)"/>
      <use xlink:href="#Inter-Regular-5df" transform="translate(1323.734375 0)"/>
     </g>
-    <!-- boundary_conditions.ground -->
+    <!-- numerics.log_variables, -->
     <g style="fill: #646a76" transform="translate(348.192 204.689195) scale(0.08 -0.08)">
+     <defs>
+      <path id="Inter-Regular-3d6" d="M 1503 0 
+L 2094 0 
+L 3428 3494 
+L 2813 3494 
+L 2069 1422 
+C 1959 1119 1878 813 1800 522 
+C 1719 813 1638 1119 1528 1422 
+L 784 3494 
+L 169 3494 
+L 1503 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#Inter-Regular-307"/>
+     <use xlink:href="#Inter-Regular-395" transform="translate(59.078125 0)"/>
+     <use xlink:href="#Inter-Regular-300" transform="translate(118.203125 0)"/>
+     <use xlink:href="#Inter-Regular-267" transform="translate(205.796875 0)"/>
+     <use xlink:href="#Inter-Regular-356" transform="translate(264.09375 0)"/>
+     <use xlink:href="#Inter-Regular-2b2" transform="translate(303.296875 0)"/>
+     <use xlink:href="#Inter-Regular-24b" transform="translate(327.515625 0)"/>
+     <use xlink:href="#Inter-Regular-369" transform="translate(384.640625 0)"/>
+     <use xlink:href="#Inter-Regular-5e0" transform="translate(437.421875 0)"/>
+     <use xlink:href="#Inter-Regular-2e2" transform="translate(466.234375 0)"/>
+     <use xlink:href="#Inter-Regular-318" transform="translate(490.453125 0)"/>
+     <use xlink:href="#Inter-Regular-293" transform="translate(550.421875 0)"/>
+     <use xlink:href="#Inter-Regular-609" transform="translate(611.75 0)"/>
+     <use xlink:href="#Inter-Regular-3d6" transform="translate(649.453125 0)"/>
+     <use xlink:href="#Inter-Regular-1fc" transform="translate(705.171875 0)"/>
+     <use xlink:href="#Inter-Regular-356" transform="translate(761.328125 0)"/>
+     <use xlink:href="#Inter-Regular-2b2" transform="translate(800.53125 0)"/>
+     <use xlink:href="#Inter-Regular-1fc" transform="translate(824.75 0)"/>
+     <use xlink:href="#Inter-Regular-243" transform="translate(880.90625 0)"/>
+     <use xlink:href="#Inter-Regular-2e2" transform="translate(942.140625 0)"/>
+     <use xlink:href="#Inter-Regular-267" transform="translate(966.359375 0)"/>
+     <use xlink:href="#Inter-Regular-369" transform="translate(1024.65625 0)"/>
+     <use xlink:href="#Inter-Regular-5df" transform="translate(1077.4375 0)"/>
+    </g>
+    <!-- boundary_conditions.ground -->
+    <g style="fill: #646a76" transform="translate(348.192 218.240757) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-243"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(61.234375 0)"/>
      <use xlink:href="#Inter-Regular-395" transform="translate(121.203125 0)"/>
@@ -1501,9 +1541,9 @@ z
      <use xlink:href="#Inter-Regular-256" transform="translate(1284.59375 0)"/>
     </g>
     <!--  -->
-    <g style="fill: #646a76" transform="translate(348.192 216.098257) scale(0.08 -0.08)"/>
+    <g style="fill: #646a76" transform="translate(348.192 229.64982) scale(0.08 -0.08)"/>
     <!-- Also salt or temperature that changes the -->
-    <g style="fill: #646a76" transform="translate(348.192 231.696695) scale(0.08 -0.08)">
+    <g style="fill: #646a76" transform="translate(348.192 245.248257) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-2" d="M 163 0 
 L 794 0 
@@ -1567,7 +1607,7 @@ z
      <use xlink:href="#Inter-Regular-267" transform="translate(1893.21875 0)"/>
     </g>
     <!-- auto wall size; pH, titration, force field and -->
-    <g style="fill: #646a76" transform="translate(348.192 245.432007) scale(0.08 -0.08)">
+    <g style="fill: #646a76" transform="translate(348.192 258.98357) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-400" d="M 394 0 
 L 3141 0 
@@ -1661,7 +1701,7 @@ z
      <use xlink:href="#Inter-Regular-256" transform="translate(1927.828125 0)"/>
     </g>
     <!-- residue edits when protonated atoms shape -->
-    <g style="fill: #646a76" transform="translate(348.192 258.94232) scale(0.08 -0.08)">
+    <g style="fill: #646a76" transform="translate(348.192 272.493882) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-356"/>
      <use xlink:href="#Inter-Regular-267" transform="translate(35.984375 0)"/>
      <use xlink:href="#Inter-Regular-369" transform="translate(94.28125 0)"/>
@@ -1705,7 +1745,7 @@ z
      <use xlink:href="#Inter-Regular-267" transform="translate(2010.15625 0)"/>
     </g>
     <!-- the mesh; and sample axes. -->
-    <g style="fill: #646a76" transform="translate(348.192 272.398257) scale(0.08 -0.08)">
+    <g style="fill: #646a76" transform="translate(348.192 285.94982) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-37b"/>
      <use xlink:href="#Inter-Regular-29f" transform="translate(32.71875 0)"/>
      <use xlink:href="#Inter-Regular-267" transform="translate(91.84375 0)"/>
@@ -1784,18 +1824,6 @@ L 3400 4131
 L 3400 4656 
 L 563 4656 
 L 563 0 
-z
-" transform="scale(0.015625)"/>
-     <path id="Inter-Regular-3d6" d="M 1503 0 
-L 2094 0 
-L 3428 3494 
-L 2813 3494 
-L 2069 1422 
-C 1959 1119 1878 813 1800 522 
-C 1719 813 1638 1119 1528 1422 
-L 784 3494 
-L 169 3494 
-L 1503 0 
 z
 " transform="scale(0.015625)"/>
     </defs>

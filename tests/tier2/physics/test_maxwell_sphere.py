@@ -56,7 +56,7 @@ def _solve(
     )
     residual = ngs.BilinearForm(space)
     residual += compose(
-        POISSON, potential_slots(None, 0), potential_context(space, AXISYMMETRIC, inputs)
+        POISSON, potential_slots(None), potential_context(space, AXISYMMETRIC, inputs)
     )
     solve_step(residual, potential)
     return potential

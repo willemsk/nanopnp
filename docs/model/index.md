@@ -70,7 +70,7 @@ specification clause that defines its physics or numerics:
 | `numerics.stabilisation` | NUM-11–NUM-15 (§6.4 stabilisation modes) |
 | `numerics.nonlinear.*` | NUM-16, NUM-17 (damped Newton and per-step gates), NUM-20 (fallbacks) |
 | `numerics.continuation` | NUM-18 (continuation ladder) |
-| `numerics.log_variables` | NUM-02 (log-concentration formulation; opt-in fallback, incompatible with PHY-23) |
+| `numerics.log_variables` | NUM-02 (log-concentration formulation; on by default with the flow, incompatible with PHY-23) |
 | `numerics.linear.solver` | NUM-21 (sparse direct solver), CON-11 (default solver licence) |
 | `outputs` | NUM-23–NUM-29 (§6.7 dual current extraction, derived quantities, analyte forces) |
 

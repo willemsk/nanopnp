@@ -108,9 +108,7 @@ def residual_form(
         else surface_charge_region(space.mesh, surface_charge_boundary),
     )
     context = potential_context(space, measures, inputs)
-    slots = potential_slots(
-        None if fixed_charge is None else fixed_charge.rule_order, RADIAL_WEIGHT_ORDER
-    )
+    slots = potential_slots(None if fixed_charge is None else fixed_charge.rule_order)
     return compose(self.terms, slots, context)
 ```
 
@@ -123,9 +121,10 @@ Three conventions carry over to any model:
   state, which a stabilised coupled model needs and `poisson` ignores.
 - **Say what the quadrature is.** NGSolve estimates an integrand's order from its trial and test
   functions and does not see the `r` weight, so at P2 an axisymmetric stiffness term is integrated
-  one order short. `poisson`'s slots add that order, `RADIAL_WEIGHT_ORDER`, to its stiffness, its
-  volumetric source and its surface charge alike, the source only where its charge states no rule; without it the three-layer
-  capacitor is 3 % off next to the axis, and with it the error is round-off.
+  one order short. The measure adds that order, `Measures.weight_extra_order`, to every axisymmetric integral that states
+  no rule of its own and has no `1/r` factor, so a model does nothing for it. Without it `poisson`'s three-layer
+  capacitor is 3 % off next to the axis, and with it the error is round-off. A slot states `singular=True` for a `1/r` factor,
+  and `extra_order` only for what its own integrand needs besides.
 
 `solve` assembles the Jacobian of that same residual and takes one exact step from the essential
 data. The source is then integrated by the same form as the operator, as the coupled models carry

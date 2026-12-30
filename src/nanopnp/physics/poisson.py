@@ -90,8 +90,8 @@ def linearised_charge(context: Context) -> Expression:
     return _screening(context) * context.trial.functions[POTENTIAL]
 
 
-def potential_slots(fixed_charge_rule: int | None, extra_order: int) -> tuple[Slot, ...]:
-    """Return Poisson's four slots, each ``extra_order`` above the estimated rule.
+def potential_slots(fixed_charge_rule: int | None) -> tuple[Slot, ...]:
+    """Return Poisson's four slots.
 
     Parameters
     ----------
@@ -99,15 +99,14 @@ def potential_slots(fixed_charge_rule: int | None, extra_order: int) -> tuple[Sl
         The fixed charge's own rule, which takes no bonus, or None for the estimated one.
     """
     return (
-        Slot("poisson.stiffness", POTENTIAL, "omega", dot_test_gradient, extra_order=extra_order),
-        Slot("poisson.mobile_charge", POTENTIAL, "fluid", times_test, extra_order=extra_order),
+        Slot("poisson.stiffness", POTENTIAL, "omega", dot_test_gradient),
+        Slot("poisson.mobile_charge", POTENTIAL, "fluid", times_test),
         Slot(
             "poisson.fixed_charge",
             POTENTIAL,
             "omega",
             times_test,
             rule_order=fixed_charge_rule,
-            extra_order=0 if fixed_charge_rule is not None else extra_order,
         ),
         Slot(
             "poisson.surface_charge",
@@ -115,7 +114,6 @@ def potential_slots(fixed_charge_rule: int | None, extra_order: int) -> tuple[Sl
             "surface",
             times_test,
             kind="surface",
-            extra_order=extra_order,
         ),
     )
 
