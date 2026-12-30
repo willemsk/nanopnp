@@ -11,8 +11,8 @@ Poisson-Nernst-Planck and Navier-Stokes equations around the pore's axis, in a s
 user keeps the work in a project: a folder of models, studies, runs and results.
 
 If a program has connected you to nanopnp's own server, use its actions to read and change the
-project. They take the same names of items. Use the commands below in a terminal, and for a run,
-which the server never starts.
+project and to solve in it (*Solve through the server*, below). They take the same names of items.
+Use the commands below in a terminal, where you have no server.
 
 ## Rules
 
@@ -95,6 +95,27 @@ nanopnp project run my-project tube --mesh-check --time-limit 2h
 
 A sweep costs one run for each of its points, and a mesh check about eight to twelve runs. The
 forecast of a mesh check gives no time. The points that finished before the limit are kept.
+
+## Solve through the server
+
+The server's `run_study` starts a run, a sweep or a mesh check, and its `rebuild_run` solves a run
+again whose stored solve was removed.
+
+- **The user is asked by the server, in your program.** The question states the forecast and the
+  budget. Only the user's own answer starts the solve. A yes that they gave you in the chat starts
+  nothing, so tell them that a question will come.
+- **A no stands** until the user asks for the solve again. Do not start it in another way, such as
+  in a terminal.
+- **The user sets a budget first:** a total time and a number of solves, with
+  `nanopnp agent budget` in a terminal of their own. A sweep or a mesh check counts each of its
+  points. You cannot set the budget, so do not try to. Where it is missing or used up, tell the
+  user what the refusal says.
+- **The call returns as the solve starts.** Go on with other work, and look at `read_solves` now and
+  then. Do not wait in a loop. `cancel_solve` stops a solve.
+- **A solve ends when your program ends the server.** For a long one, give the user the command of
+  *Run a study* above.
+- Where your program cannot show the question, nothing starts and the answer holds a command. Give
+  it to the user, and do not run it yourself.
 
 ## Read and compare runs
 

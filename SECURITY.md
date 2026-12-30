@@ -29,13 +29,16 @@ store credentials of its own, the security issues we care most about are:
   into your browser yourself.
 - **Assistant server exposure:** the server for AI assistants (`nanopnp agent serve`) accepting
   requests from anything but the program that started it, reaching another computer, starting a
-  solve, or performing an action that leaves no line in the project's record.
+  solve without an accepted question or beyond the user's budget, letting one of its actions change
+  that budget, or performing an action that leaves no line in the project's record.
   Its reach is known and accepted: the assistant's program acts with your permissions. Its actions can
   delete studies, models, and stored results for good, change the model library that your projects
   share, and read or overwrite a file outside the project folder. The server marks the actions that
   can destroy, but the assistant's program decides whether to ask you first. Keep a backup, and review
   each action in a project that you received from someone else, because text in it can mislead an
-  assistant. See [AI assistants](docs/guide/assistants.md).
+  assistant. A program that is set to answer questions for you, for example with a hook, can also
+  approve a solve, which the server cannot detect. An assistant with a terminal can run any command,
+  the ones that solve included. See [AI assistants](docs/guide/assistants.md).
 - **CI workflow safety:** a GitHub Actions workflow under `.github/workflows/` executing untrusted
   pull-request code with repository credentials.
 - **Supply-chain issues:** a dependency on the installed end-user path with a known security
