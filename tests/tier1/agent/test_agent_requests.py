@@ -54,6 +54,21 @@ def _request(root: Path, study: str = "tube", actor: str = "a program 1.0") -> R
     return leave_request(root, actor=actor, study=study, what="study")
 
 
+def test_ver145_e_an_answer_that_names_a_file_whose_name_is_not_utf8_is_still_written(
+    root: Path,
+) -> None:
+    # The file has no form for a lone surrogate, and the assistant would read an old state for ever.
+    said = "caf\udce9 does not read"
+    for ended in (False, True):
+        request = _request(root, actor="caf\udce9 1.0")
+        answer_request(root, request.id, "queued", None if ended else said)
+        if ended:
+            move_answer(root, request.id, "failed", message=said)
+        answer = answered(root, request.id)
+        assert answer is not None
+        assert (answer.actor, answer.message) == ("caf\ufffd 1.0", "caf\ufffd does not read")
+
+
 def _files(root: Path) -> list[str]:
     return sorted(path.name for path in (root / REQUESTS_FOLDER).iterdir())
 

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from nanopnp.agent.actions import perform
-from nanopnp.agent.budget import BudgetError, clear_budget, set_budget, take
+from nanopnp.agent.budget import BudgetError, Hold, budget_file, clear_budget, set_budget, take
 from nanopnp.agent.proposal import What, propose
 from nanopnp.agent.record import read
 from nanopnp.agent.requests import (
@@ -34,6 +34,7 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_planned, queue_run
+from nanopnp.gui.workbench import requests as workbench_requests
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.requests import ACTOR, REQUESTS_TOPIC, Requests
@@ -342,6 +343,47 @@ def test_ver145_b_an_approval_that_does_not_hold_queues_nothing_and_counts_nothi
         assert desk.shown()[request.id]["blocked"]
 
 
+def test_ver145_b_a_run_replaced_after_the_page_showed_its_rebuild_is_not_solved(
+    desk: Desk, asked: list[RunRequest]
+) -> None:
+    # Without the manifest's hash the process solves whichever run stands there by then.
+    studies, made = desk.project.studies, Tube(desk.project)
+    run, _ = made.run()
+    studies.set_value(TUBE, BIAS, 0.07)
+    other, _ = made.run()
+    desk.project.storage.clean(everything=True)
+    kept = desk.root.parent / "kept"
+    shutil.copytree(run, kept)
+
+    def stands(source: Path) -> None:
+        shutil.rmtree(run)
+        shutil.copytree(source, run)
+
+    _limits(desk)
+    request = _leave(desk, "rebuild", run.relative_to(desk.root).as_posix())
+    key = desk.shown()[request.id]["key"]
+    asked.clear()
+    stands(other)
+    with pytest.raises(InvalidValueError, match="The run has changed"):
+        desk.approve(request, key)
+    assert desk.queue.entries == []
+    # Replaced once more after the press, while the rebuild waits in the queue.
+    stands(kept)
+    desk.queue.limit = 0
+    desk.approve(request, key)
+    assert asked == []
+    stands(other)
+    desk.until(lambda: _budget(desk.root).hold is None)
+    [entry] = desk.queue.entries
+    assert (entry.word, entry.run and entry.run.walked) == ("blocked", ())
+    assert [each.agreed for each in asked] == [key]
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert answer.state == "failed"
+    assert "Another run stands" in (answer.message or "")
+    assert desk.project.runs.state(run) == "removed"
+
+
 def test_ver145_c_a_request_stands_after_the_workbench_is_started_again_and_whatever_its_age(
     desk: Desk, planted: Callable[..., None]
 ) -> None:
@@ -449,6 +491,55 @@ def test_ver145_d_two_requests_share_one_hold_and_a_lower_budget_stops_both(
     desk.tick()
     assert desk.queue.entries[-1].status == "running"
     assert (_budget(desk.root).spent_solves, _budget(desk.root).hold) == (0, None)
+
+
+def test_ver145_d_a_failed_read_of_the_budget_neither_stops_a_solve_nor_loses_its_time(
+    desk: Desk, planted: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    planted(_held_in_its_solve)
+    monkeypatch.setattr(workbench_requests, "SPEND_S", 0.01)
+    _limits(desk, time_s=36_000.0)
+    desk.approve(_leave(desk))
+    desk.in_their_stages(1)
+    before = _budget(desk.root).spent_s
+    file, read_text = budget_file(desk.root), Path.read_text
+    left = [2]
+
+    def fails(path: Path, *args: str | None, **more: str | None) -> str:
+        if path == file and left[0] > 0:
+            left[0] -= 1
+            raise PermissionError("held by a virus scanner")
+        return read_text(path, *args, **more)
+
+    monkeypatch.setattr(Path, "read_text", fails)
+    desk.clock.now += 7.0
+    desk.until(lambda: left == [0])
+    desk.tick()
+    assert [entry.status for entry in desk.queue.entries] == ["running"]
+    assert _budget(desk.root).spent_s - before == pytest.approx(7.0)
+    # The last write as the workbench ends has no later one to make up for it.
+    left[0] = 1
+    desk.clock.now += 5.0
+    desk.opened.requests.stop()
+    budget = _budget(desk.root)
+    assert (budget.spent_s - before, budget.hold) == (pytest.approx(12.0), None)
+
+
+def test_ver145_d_a_budget_that_does_not_read_as_a_solve_starts_is_not_left_held(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Held by nothing that runs, it refused every solve for 30 s.
+    def fails(hold: Hold, seconds: float) -> float:
+        raise PermissionError("held by a virus scanner")
+
+    _limits(desk)
+    request = _leave(desk)
+    monkeypatch.setattr(Hold, "spend", fails)
+    with pytest.raises(InvalidValueError, match="virus scanner"):
+        desk.approve(request)
+    assert desk.queue.entries == []
+    assert _budget(desk.root).hold is None
+    assert [each.id for each in read_requests(desk.root)] == [request.id]
 
 
 @pytest.mark.parametrize("stood", [False, True], ids=["made", "stood-before"])

@@ -14,6 +14,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationErro
 
 from nanopnp.agent.budget import read_budget
 from nanopnp.agent.proposal import What
+from nanopnp.agent.record import sendable
 from nanopnp.api.project import atomic_write_bytes, project_lock
 from nanopnp.core.errors import InvalidValueError
 
@@ -165,8 +166,7 @@ def leave_request(
             made = Request(
                 id=secrets.token_hex(8),
                 at=_now(),
-                # A name that is not Unicode has no form in the file.
-                actor=actor.encode("utf-8", "replace").decode("utf-8"),
+                actor=sendable(actor),
                 study=study,
                 what=what,
                 run=run,
@@ -282,7 +282,7 @@ def answer_request(
             what=request.what,
             state=state,
             run=request.run,
-            message=message,
+            message=None if message is None else sendable(message),
         )
         # First, so that a program that dies here leaves a request that is answered.
         _write(_file(root, id_, "answer"), answer)
@@ -317,7 +317,8 @@ def move_answer(
                 "state": state,
                 "run": held.run if run is None else run,
                 "sweep": held.sweep if sweep is None else sweep,
-                "message": message,
+                # It may name a file whose name is not UTF-8, which the file cannot hold.
+                "message": None if message is None else sendable(message),
             }
         )
         _write(_file(root, id_, "answer"), moved)

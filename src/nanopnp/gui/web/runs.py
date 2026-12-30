@@ -206,7 +206,13 @@ def queue_run(
 
 
 def queue_rebuild(
-    queue: Queue, project: Project, run: Path, *, threads: int = 1, study: str | None = None
+    queue: Queue,
+    project: Project,
+    run: Path,
+    *,
+    threads: int = 1,
+    study: str | None = None,
+    agreed: str | None = None,
 ) -> Entry:
     """Queue the rebuild of a run whose solve was cleaned from the store.
 
@@ -217,6 +223,10 @@ def queue_rebuild(
     study
         The study the run belongs to; None takes its folder's parent, as a study's own run is
         filed. A sweep's member is filed in the store, and names its study here.
+    agreed
+        The hash of the run's manifest as its rebuild was agreed to: the entry fails, with nothing
+        solved, where another run stands in the folder as it starts. None rebuilds the run that
+        stands there then, and so does *Retry*, which is the user's own rebuild.
     """
     study = study or run.parent.name
     request = RunRequest(
@@ -225,6 +235,7 @@ def queue_rebuild(
         runs=str(project.root / RUNS_FOLDER),
         threads=threads,
         rebuild=str(run),
+        agreed=agreed,
     )
     entry = _queued(queue, f"{study}: solve {run.name[:12]} again", request, study=study)
 
