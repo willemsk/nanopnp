@@ -161,8 +161,10 @@ Included point and cell fields use SI units with explicit unit suffixes in their
 in nm): `phi_V`, `c_<species>_mol_m3`, `u_m_s`, `p_Pa`, `j_<species>_A_m2`, `rho_fixed_C_m3`,
 `wall_distance_nm`, plus cell-wise `material_id` and `eps_r`. Vector fields carry `(r, z, 0)`
 components for 3D viewers, and pointwise fields are not multiplied by `2π`. Export metadata
-(`schema: nanopnp/export/v0.8`) records the model, materials, nondimensionalisation scales, each
-field's polynomial order and `logarithmic` flag, and `wall_current_A`.
+(`schema: nanopnp/export/v0.10`) records the model, materials, nondimensionalisation scales, each
+field's polynomial order, `logarithmic` flag and `osmotic_Pa_m3_mol` factor, and `wall_current_A`.
+The exported pressure `p_Pa` is always the physical pressure. The factor is `R T` where the solver
+held the pressure without the ions' osmotic part, and 0 otherwise.
 
 ### Interpolation and file formats
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol, TypeAlias
+from typing import Any, Literal, Protocol, TypeAlias, cast
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed, worded
 from nanopnp.core.scaling import Scales
@@ -110,8 +110,12 @@ class ModelSolution:
     solid_fraction_gradient: Expression | None = None
     fixed_charge: FixedCharge | None = None
 
-    def component(self, name: str) -> Expression:
-        """Return one field of the solution by name; refuse one the model does not solve for."""
+    def solved(self, name: str) -> Expression:
+        """Return one unknown of the solve by name; refuse one the model does not solve for.
+
+        It is :meth:`component` except for the pressure of a model that splits it, whose unknown
+        lacks the ions' osmotic part. A kernel context, a stored state and a warm start take it.
+        """
         names = [f.name for f in self.model.fields]
         if name not in names:
             raise UnknownNameError(
@@ -120,6 +124,30 @@ class ModelSolution:
         if len(names) == 1:
             return self.state
         return self.state.components[names.index(name)]
+
+    def component(self, name: str) -> Expression:
+        """Return one field of the solution by name, the pressure as the physical one."""
+        value = self.solved(name)
+        part = self._osmotic_pressure(name)
+        return value if part is None else value + part[0]
+
+    def gradient(self, name: str) -> Expression:
+        """Return the gradient of :meth:`component`, which may be no solved function."""
+        import ngsolve as ngs
+
+        value = ngs.grad(self.solved(name))
+        part = self._osmotic_pressure(name)
+        return value if part is None else value + part[1]
+
+    def _osmotic_pressure(self, name: str) -> tuple[Expression, Expression] | None:
+        # The ions' part of the physical pressure and its gradient, where the unknown lacks it.
+        if name != PRESSURE or not getattr(self.model, "splits_pressure", False):
+            return None
+        model = cast("TransportModel", self.model)
+        part, gradient = model.osmotic_pressure({f.name: self.solved(f.name) for f in model.fields})
+        # A field reads 0 off the domain it is solved on, and the part of no ion does not.
+        fluid = self.space.mesh.MaterialCF({model.fluid: 1.0}, default=0.0)
+        return fluid * part, fluid * gradient
 
     @property
     def potential(self) -> Expression:
@@ -359,6 +387,17 @@ class TransportModel(PhysicsModel, Protocol):
     @property
     def undriven(self) -> bool:
         """Whether no term in force drives a current between equal reservoirs, at any bias."""
+        ...
+
+    @property
+    def splits_pressure(self) -> bool:
+        """Whether the solved pressure leaves out the ions' osmotic part."""
+        ...
+
+    def osmotic_pressure(
+        self, functions: Mapping[str, Expression]
+    ) -> tuple[Expression, Expression]:
+        """Return the ions' osmotic part of ``p~`` and its gradient, from the solved fields."""
         ...
 
     def terms_in_force(self) -> tuple[KernelTerm, ...]:

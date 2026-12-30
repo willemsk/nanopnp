@@ -512,6 +512,11 @@ model with its wall function, 45 to 54 iterations against 40 to 43 with the visc
 are direct, so the fallback carries a mesh whose vertex system a direct solve carries. The smoother presumes
 §5.2.2's gate: on elements stretched a thousand to one it reaches 300 iterations. At the stop, the true residual is
 at most 5.0 × 10⁻⁹ of the right-hand side's; a preconditioner that fails leaves it near 1, and 10⁻⁶ refuses that.
+Where the solved pressure leaves out the ions' osmotic part, a step of the ions moves that part in the momentum
+row, and the velocity's inexact cycle meets it as a force: 140 to 158 iterations on the charged 2D pore, against 41
+to 44 with the whole pressure. The caller therefore states the part's factor `S`, and the cycle takes `S Σ_i δc̃_i`
+from the pressure at each mesh vertex before it solves for the velocity: 44 to 48 (WP12.01). The factor holds on the
+primitive branch alone.
 The answer is held to the direct solve's at 10⁻⁸ per field, a hundredth of NUM-16's tolerance: the two solvers'
 converged states agree to 10⁻¹⁵, at equal Newton counts.
 

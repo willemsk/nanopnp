@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import tracemalloc
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -13,11 +13,13 @@ import numpy as np
 import pytest
 
 from nanopnp.api.project import Project
+from nanopnp.core.constants import FARADAY
 from nanopnp.core.typing import Expression, Mesh, Numeric
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.gui.web.analysis import UNKNOWN_DEVIATIONS, AnalysisModel, cut_extremes
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
+from nanopnp.physics import coupled_model
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
 from nanopnp.plot.data import (
@@ -122,8 +124,17 @@ def _populated(mesh: Mesh, values: dict[str, Linear]) -> ModelSolution:
     return ModelSolution(model=model, space=space, state=state, wall_distance_nm=distance)
 
 
-@pytest.fixture(scope="module")
-def runs() -> tuple[SolutionFields, SolutionFields, ModelSolution]:
+@pytest.fixture(scope="module", params=[False, True], ids=["whole", "split"])
+def runs(
+    request: pytest.FixtureRequest,
+) -> Iterator[tuple[SolutionFields, SolutionFields, ModelSolution]]:
+    # The pressure solved whole, and less the ions' osmotic part.
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(coupled_model, "SPLIT_PRESSURE", request.param)
+        yield _two_runs()
+
+
+def _two_runs() -> tuple[SolutionFields, SolutionFields, ModelSolution]:
     first = _populated(mesh_cylinder_pore(FIRST, maxh_nm=4.0, wall_h_nm=1.0), FIRST_FIELDS)
     second = _populated(mesh_cylinder_pore(SECOND, maxh_nm=3.0, wall_h_nm=0.7), SECOND_FIELDS)
     return fields_of(first), fields_of(second), first
@@ -132,6 +143,18 @@ def runs() -> tuple[SolutionFields, SolutionFields, ModelSolution]:
 def _scale(field: str, solution: ModelSolution) -> float:
     model_field = "velocity" if field.startswith("velocity") else field
     return field_scale(model_field, solution.model.scales)
+
+
+def _expected(
+    fields: dict[str, Linear], field: str, solution: ModelSolution, r: Numeric, z: Numeric
+) -> np.ndarray:
+    # What a run reads of the linear unknown set: a split pressure adds R T sum_i (c_i - c_0).
+    found = np.asarray(_scale(field, solution) * fields[field](r, z))
+    if field == "pressure" and solution.model.splits_pressure:
+        excess = fields["c_Na+"](r, z) + fields["c_Cl-"](r, z) - 2.0
+        scales = solution.model.scales
+        found = found + FARADAY * scales.potential_V * scales.concentration_mol_m3 * excess
+    return found
 
 
 def _one_cell(r_nm: float, z_nm: float) -> tuple[float, float, float, float]:
@@ -149,8 +172,8 @@ def test_fr32_each_fields_difference_is_the_analytic_one_on_the_overlap(
     for quantity, field in QUANTITIES:
         found = field_difference(first, second, quantity, cells=20_000)
         r, z = np.meshgrid(found.r_nm, found.z_nm)
-        scale = _scale(field, solution)
-        expected = scale * (SECOND_FIELDS[field](r, z) - FIRST_FIELDS[field](r, z))
+        analytic = _expected(FIRST_FIELDS, field, solution, r, z)
+        expected = _expected(SECOND_FIELDS, field, solution, r, z) - analytic
         kept = np.isfinite(found.difference)
         assert kept.sum() > 10_000, quantity
         span = np.ptp(expected[kept])
@@ -159,7 +182,7 @@ def test_fr32_each_fields_difference_is_the_analytic_one_on_the_overlap(
         )
         np.testing.assert_allclose(
             found.first[kept],
-            scale * FIRST_FIELDS[field](r, z)[kept],
+            analytic[kept],
             rtol=0.0,
             atol=EXACT * np.ptp(found.first[kept]),
             err_msg=quantity,
@@ -433,7 +456,7 @@ def test_fr27_a_fields_file_reads_back_array_equal_with_its_solve(
     read, solve = read_solution_fields(path)
     assert solve == "a" * 64
     with np.load(path, allow_pickle=False) as handle:
-        assert json.loads(str(handle["header"]))["schema"] == "nanopnp/solved-fields/v0.8"
+        assert json.loads(str(handle["header"]))["schema"] == "nanopnp/solved-fields/v0.10"
     assert read.model == first.model
     assert read.wall_extent_nm == first.wall_extent_nm
     assert read.bulk_mol_m3 == first.bulk_mol_m3

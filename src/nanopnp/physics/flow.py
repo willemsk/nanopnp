@@ -22,6 +22,8 @@ __all__ = [
     "hoop_stress",
     "inertia_force",
     "ionic_force",
+    "osmotic_gradient",
+    "osmotic_part",
     "permittivity_gradient",
     "pore_charge_force",
     "pressure",
@@ -46,6 +48,24 @@ def hoop_stress(context: Context) -> Expression | None:
 def pressure(context: Context) -> Expression:
     """Return the pressure's part of the stress against the test's divergence, ``-p~``."""
     return -context.trial.functions[PRESSURE]
+
+
+def osmotic_part(side: Side) -> Expression:
+    """Return the ions' osmotic part of the pressure, ``S sum_i (c~_i - 1)``."""
+    values = list(side.variables.values.values())
+    total = values[0] - 1.0
+    for value in values[1:]:
+        total = total + (value - 1.0)
+    return side.coefficients.screening * total
+
+
+def osmotic_gradient(side: Side) -> Expression:
+    """Return the gradient of the ions' osmotic part, ``S sum_i grad(c~_i)``."""
+    gradients = list(side.variables.gradients.values())
+    total = gradients[0]
+    for gradient in gradients[1:]:
+        total = total + gradient
+    return side.coefficients.screening * total
 
 
 def continuity(context: Context) -> Expression:

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import math
 import threading
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -14,6 +15,7 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from nanopnp.charge.stage import ResolvedFields, fixed_charge_density, read_fields
+from nanopnp.core.constants import FARADAY
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.core.scaling import Scales
@@ -26,7 +28,7 @@ from nanopnp.io.vocabulary import (
 )
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
 from nanopnp.physics.interface import DIRICHLET_BULK, ModelSolution, PhysicsModel
-from nanopnp.physics.registry import solves_transport, transport_model
+from nanopnp.physics.registry import solves_transport, splits_pressure, transport_model
 from nanopnp.post.fields import (
     FIELDS_FILE_SCHEMA,
     FieldInfo,
@@ -61,6 +63,7 @@ __all__ = [
     "attribute_name",
     "check_recorded",
     "current_density_name",
+    "excess",
     "export_fields",
     "export_solution",
     "field_keys",
@@ -68,6 +71,7 @@ __all__ = [
     "fields_of",
     "logarithmic_fields",
     "lumen_extent_nm",
+    "osmotic_factor",
     "p2_nodes",
     "p3_nodes",
     "read_export_metadata",
@@ -83,7 +87,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-EXPORT_SCHEMA = "nanopnp/export/v0.8"
+EXPORT_SCHEMA = "nanopnp/export/v0.10"
 
 OMEGA_STEM = "fields_omega"
 
@@ -105,12 +109,13 @@ _ELEMENT_BOUNDARY_ORDER = 5
 
 
 class ExportedField(BaseModel):
-    """One sampled field of an export: its element order and NUM-02 branch."""
+    """One sampled field of an export: how it is read between its nodes, as `FieldInfo` states."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     order: int = Field(ge=1, le=3)
     logarithmic: bool
+    osmotic_Pa_m3_mol: float = 0.0
 
 
 class ExportMetadata(BaseModel):
@@ -123,7 +128,7 @@ class ExportMetadata(BaseModel):
     domain_materials
         The materials of the pair's own domain, ``omega`` or ``omega_w``.
     fields
-        Each sampled field's order and branch, by attribute name.
+        How each sampled field is read between its nodes, by attribute name.
     wall_current_A
         Each species' current into the boundary ``wall``; None where the model solves no
         transport.
@@ -225,6 +230,24 @@ def logarithmic_fields(model: PhysicsModel) -> frozenset[str]:
     if not model.species or not transport_model(model).log_variables:
         return frozenset()
     return frozenset(concentration_field_name(species) for species in model.species)
+
+
+def osmotic_factor(model: PhysicsModel) -> float:
+    """Return ``F V_T``, the pressure in Pa of 1 mol/m^3 of ions, where the solve left it out.
+
+    0 where the solved pressure is the physical one.
+    """
+    if not splits_pressure(model):
+        return 0.0
+    return FARADAY * model.scales.potential_V
+
+
+def excess(concentrations: Sequence[np.ndarray], scales: Scales) -> np.ndarray:
+    """Return ``sum_i (c_i - c_0)`` in mol/m^3, what the ions' osmotic pressure is of."""
+    total = concentrations[0] - scales.concentration_mol_m3
+    for values in concentrations[1:]:
+        total = total + (values - scales.concentration_mol_m3)
+    return total
 
 
 def p2_nodes(mesh: Mesh, *, materials: str | None = None) -> CellNodes:
@@ -555,7 +578,7 @@ class SampledFields:
         Field arrays by attribute name; ``(n,)`` for a scalar and ``(n, 2)`` for the
         ``(r, z)`` velocity.
     info
-        Each field's order and branch, by attribute name.
+        How each field is read between its nodes, by attribute name.
     carriers
         The carrier spaces built on the way, for the caller to reuse.
     """
@@ -612,7 +635,7 @@ def sampled_fields(
         name = attribute_name(field.name)
         values = sample_at(
             mesh,
-            solution.component(field.name),
+            solution.solved(field.name),
             omega.points_nm if field.domain is None else omega_w.points_nm,
             order=field.order,
             dimension=2 if field.element == "vector_h1" else 1,
@@ -625,6 +648,15 @@ def sampled_fields(
         target = whole if field.domain is None else restricted
         target[name] = values if field.element == "vector_h1" else values[:, 0]
         info[name] = FieldInfo(field.order, field.name in logarithmic)
+    osmotic = osmotic_factor(model)
+    if osmotic:
+        name = attribute_name(PRESSURE)
+        ions = [
+            restricted[attribute_name(concentration_field_name(species))]
+            for species in model.species
+        ]
+        restricted[name] = restricted[name] + osmotic * excess(ions, scales)
+        info[name] = dataclasses.replace(info[name], osmotic_Pa_m3_mol=osmotic)
     return SampledFields(omega, omega_w, whole, restricted, info, carriers)
 
 
@@ -894,7 +926,7 @@ def export_fields(
             domain=domain,
             domain_materials=list(nodes.materials),
             fields={
-                name: ExportedField(order=info.order, logarithmic=info.logarithmic)
+                name: ExportedField(**dataclasses.asdict(info))
                 for name, info in sorted(sampled.info.items())
                 if name in held
             },

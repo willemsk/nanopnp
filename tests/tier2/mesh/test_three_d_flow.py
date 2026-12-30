@@ -165,7 +165,7 @@ def test_ver87_a_charged_pores_flow_in_3d_matches_its_axisymmetric_twin(
         PLANAR_3D,
         potential_values=_potential(mesh, model),
         surface_charge=ngs.CF(SURFACE_CHARGE),
-        solver=partial(SplitGmres, measures=PLANAR_3D),
+        solver=partial(SplitGmres, measures=PLANAR_3D, osmotic=model.osmotic_screening),
     )
     quantities = _quantities(solution, PLANAR_3D)
     assert quantities.agreement is not None, "the two current routes must be cross-checked"

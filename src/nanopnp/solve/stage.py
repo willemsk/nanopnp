@@ -34,6 +34,7 @@ from nanopnp.core.threads import pinned_threads, thread_count
 from nanopnp.io.artefact import FIELD_NORMS, Artefact, SolutionArtefact, StageInputs
 from nanopnp.io.defaults import ContributedDeviation
 from nanopnp.io.manifest import ManifestRecord, mapping_in
+from nanopnp.io.vocabulary import PRESSURE
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.mesh.primitives import CoupledBoundaries
@@ -41,7 +42,13 @@ from nanopnp.numerics.gates import GateViolationError
 from nanopnp.numerics.iterative import IterativeSolveError
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import NewtonDivergenceError
-from nanopnp.physics.registry import TERMS_PATH, composition, declaration
+from nanopnp.physics.registry import (
+    TERMS_PATH,
+    composition,
+    declaration,
+    splits_pressure,
+    transport_model,
+)
 from nanopnp.solve.continuation import LadderResult, Rung, RungResult, run_ladder
 from nanopnp.solve.state import (
     NEWTON_HISTORY_FILENAME,
@@ -103,8 +110,12 @@ def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[
         if field.element == "number":
             continue
         value = solution.component(field.name)
-        # The squared value of an order-p field times r is of degree 2p + 1.
-        extra = max(0, 2 * field.order + 1 - measures.integration_order())
+        gradient = solution.gradient(field.name)
+        # The squared value of an order-p field times r is of degree 2p + 1. A pressure holds the
+        # ions' osmotic part, of their order.
+        whole = field.name == PRESSURE and splits_pressure(solution.model)
+        order = max(field.order, transport_model(solution.model).order) if whole else field.order
+        extra = max(0, 2 * order + 1 - measures.integration_order())
 
         def squared_norm(
             integrand: Expression, what: str, name: str = field.name, extra: int = extra
@@ -121,9 +132,7 @@ def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[
 
         entry = {
             "l2": squared_norm(ngs.InnerProduct(value, value), "norm"),
-            "gradient": squared_norm(
-                ngs.InnerProduct(ngs.grad(value), ngs.grad(value)), "gradient norm"
-            ),
+            "gradient": squared_norm(ngs.InnerProduct(gradient, gradient), "gradient norm"),
         }
         components = (value,) if field.element == "h1" else (value[0], value[1])
         for index, component in enumerate(components):

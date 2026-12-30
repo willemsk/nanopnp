@@ -38,9 +38,11 @@ from nanopnp.physics.coefficients import (
     SATURATED_WALL_DISTANCE_NM,
     NondimensionalCoefficients,
     mesh_unit_scales,
+    screening,
     species_concentrations_SI,
 )
 from nanopnp.physics.coupled import (
+    BODY_FORCE,
     COUPLED_TERMS,
     PRESSURE_CONSTRAINT,
     SOURCES,
@@ -51,6 +53,7 @@ from nanopnp.physics.coupled import (
     slot_families,
 )
 from nanopnp.physics.dielectric import relative_permittivity_field, solid_blend
+from nanopnp.physics.flow import osmotic_gradient, osmotic_part
 from nanopnp.physics.interface import (
     DIRICHLET_BULK,
     Field,
@@ -79,6 +82,9 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 _STERIC_LEAF = "electrolyte.corrections.steric.model"
+
+SPLIT_PRESSURE = False
+"""Whether a model solves for the pressure less the ions' osmotic part, where it can."""
 
 
 @dataclass(frozen=True)
@@ -430,7 +436,7 @@ class CoupledModel:
 
     def relative_permittivity(self, solution: ModelSolution) -> Expression:
         """Return ``eps~_r`` as the solve used it, at the converged state."""
-        values = {field.name: solution.component(field.name) for field in self.fields}
+        values = {field.name: solution.solved(field.name) for field in self.fields}
         coefficients = self.coefficients(
             self.concentration_variables(values), solution.wall_distance_nm
         )
@@ -522,6 +528,37 @@ class CoupledModel:
         return tuple(term for term in self.terms if self._in_force(term))
 
     @property
+    def splits_pressure(self) -> bool:
+        """Whether the solved pressure leaves out the ions' osmotic part.
+
+        The part balances the ions' force, so it is left in where that force is not assembled, and
+        under a stabilisation that permits equal orders, whose flow terms read the whole pressure.
+        """
+        return (
+            SPLIT_PRESSURE
+            and self.flow
+            and not self.stabilisation_model.permits_equal_order
+            and any(term.name == BODY_FORCE for term in self.terms_in_force())
+        )
+
+    @property
+    def osmotic_screening(self) -> float:
+        """The factor of ``sum_i (c~_i - 1)`` that the solved pressure lacks; 0 if it is whole."""
+        return screening(self.scales) if self.splits_pressure else 0.0
+
+    def osmotic_pressure(
+        self, functions: Mapping[str, Expression]
+    ) -> tuple[Expression, Expression]:
+        """Return the ions' osmotic part of ``p~`` and its gradient, from the solved fields."""
+        variables = self.concentration_variables(functions)
+        side = Side(
+            functions=functions,
+            given_variables=variables,
+            given_coefficients=self.coefficients(variables, SATURATED_WALL_DISTANCE_NM),
+        )
+        return osmotic_part(side), osmotic_gradient(side)
+
+    @property
     def undriven(self) -> bool:
         """Whether no term in force drives a current between equal reservoirs, at any bias."""
         return all(term.name in UNDRIVING for term in self.terms_in_force())
@@ -567,6 +604,10 @@ class CoupledModel:
         variables = self.concentration_variables(functions)
         coefficients = self.coefficients(variables, wall_distance_nm)
         variable_density = any(term.name == VARIABLE_DENSITY for term in self.terms_in_force())
+        if self.splits_pressure and PRESSURE in functions:
+            # Every term reads the physical pressure; the unknown lacks the ions' part of it.
+            part, _ = self.osmotic_pressure(functions)
+            functions = {**functions, PRESSURE: functions[PRESSURE] + part}
         return Side(
             functions=functions,
             given_variables=variables,
@@ -595,7 +636,7 @@ class CoupledModel:
         Parameters
         ----------
         trial
-            Each field's function by name: the trial functions, or a state's components.
+            Each solved field's function by name: the trial functions, or a state's components.
         tests
             Each field's test function by name; the permittivity is built only with the potential's.
         lagged

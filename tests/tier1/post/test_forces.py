@@ -425,7 +425,7 @@ def test_ver81_the_force_split_reads_each_density_in_force(
         **options,
     )
     model = solution.model
-    functions = {field.name: solution.component(field.name) for field in model.fields}
+    functions = {field.name: solution.solved(field.name) for field in model.fields}
     variables = model.concentration_variables(functions)
     coefficients = model.coefficients(variables, solution.wall_distance_nm)
     velocity, field = functions[VELOCITY], ngs.grad(functions[POTENTIAL])
@@ -490,7 +490,9 @@ def test_ver81_the_force_split_reads_each_density_in_force(
         return scale * AXISYMMETRIC.integrate(integrand, mesh, definedon=fluid, what="a work")
 
     works = {name: work(ngs.InnerProduct(f, extension)) for name, f in densities.items()}
-    viscous = hydrodynamic_stress(ngs.grad(velocity), functions[PRESSURE], coefficients.viscosity())
+    viscous = hydrodynamic_stress(
+        ngs.grad(velocity), solution.component(PRESSURE), coefficients.viscosity()
+    )
     stress_work = -work(ngs.InnerProduct(viscous, ngs.grad(extension)))
     medium = model.relative_permittivity(solution)
     maxwell = -work(ngs.InnerProduct(maxwell_stress(field, medium), ngs.grad(extension)))
