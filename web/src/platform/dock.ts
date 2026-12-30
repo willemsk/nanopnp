@@ -364,7 +364,8 @@ export class Dock extends DockPanel {
    */
   moveHandle(handle: HTMLDivElement, delta: number): void {
     (this.layout as DockLayout).moveHandle(handle, handle.offsetLeft + delta, handle.offsetTop + delta);
-    this.syncHandles();
+    // Laid out now: the layout read before Lumino's own update, as `saveLayout` does, holds the sizes before the move.
+    MessageLoop.sendMessage(this, Widget.Msg.UpdateRequest);
     MessageLoop.postMessage(this, new ConflatableMessage("layout-modified"));
   }
 

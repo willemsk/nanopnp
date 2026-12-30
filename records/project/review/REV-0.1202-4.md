@@ -3,7 +3,7 @@ id: REV-0.1202-4
 title: Grow active area and Shrink active area do nothing from the Commands palette
 area: workbench
 severity: low
-status: open
+status: fixed
 ruling: none; found by WP0.1202's item 8, 30 December 2026, on today's workbench at b6d427c
 ---
 
@@ -18,3 +18,7 @@ press that the copy plays on the separator; whether the palette stops Lumino's i
 
 *Recommendation:* find the cause and move the separator from the palette too, in a chore for the open phase
 ([WP0.1202](../../plans/standalone/wp0.1202-dockview-trial.md), item 10: Lumino stays).
+
+**Fixed** on 30 December 2026. The cause: closing the palette redraws the frame, which reads the dock's rows and area count
+through Lumino's `saveLayout` before Lumino's update has laid the move out, and that read puts the sizes from before back.
+`Dock.moveHandle` now lays the move out at once.

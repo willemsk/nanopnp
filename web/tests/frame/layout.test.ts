@@ -795,3 +795,23 @@ test("test_ver102_q_a_view_closed_from_the_palette_gives_the_focus_to_the_tab_sh
   await eventually(tabFocused).not.toBeNull();
   expect(document.activeElement?.classList.contains("lm-mod-current")).toBe(true);
 });
+
+test.each([
+  ["grow", "Grow active area", 1],
+  ["shrink", "Shrink active area", -1],
+] as const)(
+  "test_ver102_q_%s_chosen_in_the_palette_moves_the_separator_as_in_the_view_menu",
+  { tags: ["ci"] },
+  async (_, label, sign) => {
+    await opened("1", "2");
+    await page.execute("workspace:split-right");
+    await eventually(() => groups().length).toBe(2);
+    await settled(page);
+    const own = decodeURIComponent(active());
+    const widthOf = async (): Promise<number> =>
+      (await areas(page)).find((each) => each.views.includes(own))?.width ?? 0;
+    const before = await widthOf();
+    await chosen(label);
+    expect(sign * ((await widthOf()) - before)).toBeGreaterThan(30);
+  },
+);
