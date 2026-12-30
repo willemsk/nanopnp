@@ -20,6 +20,7 @@ __all__ = [
     "SATURATED_WALL_DISTANCE_NM",
     "NondimensionalCoefficients",
     "mesh_unit_scales",
+    "screening",
     "species_concentrations_SI",
 ]
 
@@ -39,6 +40,16 @@ def mesh_unit_scales(electrolyte: Electrolyte, concentration_M: float) -> Scales
         temperature_K=electrolyte.temperature_K,
         viscosity_Pa_s=electrolyte.viscosity_0,
         relative_permittivity=electrolyte.permittivity_0,
+    )
+
+
+def screening(scales: Scales) -> float:
+    """Return the Poisson and body-force coefficient ``S = F c_0 L_0^2 / (eps V_T)``."""
+    return (
+        FARADAY
+        * scales.concentration_mol_m3
+        * scales.length_m**2
+        / (scales.permittivity * scales.potential_V)
     )
 
 
@@ -131,12 +142,7 @@ class NondimensionalCoefficients:
     @property
     def screening(self) -> float:
         """Return the Poisson and body-force coefficient ``S = F c_0 L_0^2 / (eps V_T)``."""
-        return (
-            FARADAY
-            * self.scales.concentration_mol_m3
-            * self.scales.length_m**2
-            / (self.scales.permittivity * self.scales.potential_V)
-        )
+        return screening(self.scales)
 
     @property
     def peclet(self) -> float:

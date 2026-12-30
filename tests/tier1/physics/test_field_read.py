@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from nanopnp.core.constants import FARADAY
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.typing import Expression, Mesh, Numeric
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
+from nanopnp.physics import coupled_model
 from nanopnp.physics.interface import ModelSolution, PhysicsModel
 from nanopnp.physics.registry import create
 from nanopnp.post.export import (
@@ -116,6 +118,7 @@ class Run:
     solution: ModelSolution
     polynomials: dict[str, Polynomial]
     logarithmic: bool
+    split: bool
 
     def expected(self, quantity: str, r_nm: np.ndarray, z_nm: np.ndarray) -> np.ndarray:
         field, component = next((f, c) for q, f, c in QUANTITIES if q == quantity)
@@ -123,24 +126,47 @@ class Run:
         value = np.asarray(self.polynomials[name](r_nm, z_nm), dtype=np.float64)
         if self.logarithmic and field.startswith("c_"):
             value = np.exp(value)
-        return value * field_scale(field, self.solution.model.scales)
+        scales = self.solution.model.scales
+        value = value * field_scale(field, scales)
+        if self.split and field == "pressure":
+            # The unknown was set, so the physical pressure is it and R T sum_i (c_i - c_0).
+            for species in ("c_Na+_mol_m3", "c_Cl-_mol_m3"):
+                excess = self.expected(species, r_nm, z_nm) - scales.concentration_mol_m3
+                value = value + FARADAY * scales.potential_V * excess
+        return value
 
 
 def _run(**options: object) -> Run:
     model = create("epnp-ns", **options)
     polynomials = _polynomials(model)
     solution = _populated(model, mesh_cylinder_pore(PORE, maxh_nm=4.0, wall_h_nm=1.0), polynomials)
-    return Run(fields_of(solution), solution, polynomials, bool(options.get("log_variables")))
+    return Run(
+        fields_of(solution),
+        solution,
+        polynomials,
+        bool(options.get("log_variables")),
+        model.splits_pressure,
+    )
+
+
+@pytest.fixture(scope="module", params=[False, True], ids=["whole", "split"])
+def split(request: pytest.FixtureRequest) -> Iterator[bool]:
+    # Whether the solver's unknown is the pressure less the ions' osmotic part.
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(coupled_model, "SPLIT_PRESSURE", request.param)
+        yield request.param
 
 
 @pytest.fixture(scope="module")
-def logarithmic() -> Run:
+def logarithmic(split: bool) -> Run:
     return _run(log_variables=True)
 
 
 @pytest.fixture(scope="module", params=["primitive", "logarithmic"])
 def run(request: pytest.FixtureRequest, logarithmic: Run) -> Run:
-    return _run() if request.param == "primitive" else logarithmic
+    run = _run() if request.param == "primitive" else logarithmic
+    assert run.split == coupled_model.SPLIT_PRESSURE
+    return run
 
 
 def _key(quantity: str) -> str:
@@ -190,6 +216,25 @@ def test_ver91_the_logarithmic_branch_is_read_through_ln_c(logarithmic: Run) -> 
         expected = run.expected(quantity, at[:, 0], at[:, 1])
         missed = np.abs(field_at(primitive, quantity, at[:, 0], at[:, 1]) - expected).max()
         assert missed > MISSED * np.abs(expected).max(), quantity
+
+
+def test_ver91_a_split_pressure_read_without_its_mark_misses_between_the_nodes(
+    split: bool, logarithmic: Run
+) -> None:
+    # (g): the ions' part follows exp(ln c) between the nodes, which no basis of the pressure's
+    # nodal values gives. A run whose pressure is whole carries no mark.
+    info = logarithmic.fields.info["p_Pa"]
+    assert (info.osmotic_Pa_m3_mol != 0.0) is split
+    if not split:
+        return
+    unmarked = dataclasses.replace(
+        logarithmic.fields,
+        info={**logarithmic.fields.info, "p_Pa": FieldInfo(info.order)},
+    )
+    at = _inside_cells(logarithmic.fields, "p_Pa", 10_000, 5)
+    expected = logarithmic.expected("p_Pa", at[:, 0], at[:, 1])
+    missed = np.abs(field_at(unmarked, "p_Pa", at[:, 0], at[:, 1]) - expected).max()
+    assert missed > MISSED * np.abs(expected).max()
 
 
 def test_ver91_the_read_at_every_node_is_the_nodal_value(run: Run) -> None:
@@ -271,7 +316,7 @@ def _assert_file(run: Run, directory: Path) -> None:
 
 
 @pytest.fixture(scope="module", params=["primitive", "logarithmic"])
-def cubic(request: pytest.FixtureRequest) -> Run:
+def cubic(request: pytest.FixtureRequest, split: bool) -> Run:
     return _run(order=3, log_variables=request.param == "logarithmic")
 
 
@@ -335,7 +380,7 @@ def test_ver96_a_cubic_is_exported_as_vtk_cubic_triangles_in_vtks_node_order(
         assert metadata["schema"] == EXPORT_SCHEMA
         assert metadata["scales"] == cubic.solution.model.scales.summary()
         assert metadata["fields"] == {
-            key: {"order": info.order, "logarithmic": info.logarithmic}
+            key: dataclasses.asdict(info)
             for key, info in cubic.fields.info.items()
             if key in values
         }

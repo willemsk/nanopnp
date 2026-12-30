@@ -58,6 +58,7 @@ __all__ = [
     "register_variant",
     "role_conditions",
     "solves_transport",
+    "splits_pressure",
     "terms_in_force",
     "transport_model",
     "unfit_terms",
@@ -236,6 +237,11 @@ def transport_model(subject: PhysicsModel | ModelSolution) -> TransportModel:
             rule=("NUM-27", "NUM-28"),
         )
     return cast(TransportModel, model)
+
+
+def splits_pressure(model: PhysicsModel) -> bool:
+    """Return whether the pressure that ``model`` solves for lacks the ions' osmotic part."""
+    return solves_transport(model) and transport_model(model).splits_pressure
 
 
 if TYPE_CHECKING:  # pragma: no cover - checked by mypy, never executed

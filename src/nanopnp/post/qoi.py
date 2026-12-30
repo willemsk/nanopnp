@@ -106,7 +106,7 @@ def _check_indicator_matches(
 
 
 def _functions(solution: ModelSolution) -> dict[str, Expression]:
-    return {field.name: solution.component(field.name) for field in solution.model.fields}
+    return {field.name: solution.solved(field.name) for field in solution.model.fields}
 
 
 def _context(

@@ -132,6 +132,18 @@ def _layout(space: FESpace, lo: int, hi: int) -> _Layout:
     )
 
 
+def _vertex_unknowns(space: FESpace, velocity: int) -> tuple[Option, list[Option]]:
+    import numpy as np
+
+    # Each H1 space numbers its mesh's vertices first, so one index is one vertex in every field.
+    pressure = space.Range(velocity + 1)
+    free = np.array(list(space.FreeDofs())[pressure.start : pressure.stop], dtype=bool)
+    held = np.flatnonzero(free[: space.mesh.nv])
+    # The fields before the velocity are the potential, then the ions.
+    ions = [space.Range(index).start + held for index in range(1, velocity)]
+    return pressure.start + held, ions
+
+
 class SplitGmres:
     """GMRES with a multiplicative block preconditioner, built for one space.
 
@@ -139,6 +151,9 @@ class SplitGmres:
     ----------
     measures
         The measure of the pressure's mass matrix; needed where the space has a velocity.
+    osmotic
+        The dimensionless ``S`` of a pressure that the model solves for less the ions' osmotic
+        part ``S sum_i (c~_i - 1)``; 0 where it solves for the whole pressure.
 
     Attributes
     ----------
@@ -155,7 +170,9 @@ class SplitGmres:
 
     name: str = "split-gmres"
 
-    def __init__(self, space: FESpace, measures: Measures | None = None) -> None:
+    def __init__(
+        self, space: FESpace, measures: Measures | None = None, *, osmotic: float = 0.0
+    ) -> None:
         import ngsolve as ngs
 
         self.space = space
@@ -163,6 +180,7 @@ class SplitGmres:
         self.iterations: list[int] = []
         velocity = _velocity_index(space)
         self._mass: Expression | None = None
+        self._osmotic = osmotic
         if velocity is None:
             self._lo = self._hi = space.ndof
         else:
@@ -180,6 +198,9 @@ class SplitGmres:
             self._mass.Assemble()
         self._free = space.FreeDofs()
         self._layout = _layout(space, self._lo, self._hi)
+        self._vertices: tuple[Option, list[Option]] | None = None
+        if osmotic and velocity is not None:
+            self._vertices = _vertex_unknowns(space, velocity)
 
     def solve(
         self,
@@ -276,6 +297,7 @@ class SplitGmres:
                 shifted.Inverse(layout.pressure, inverse="umfpack"),
             )
         scratch = matrix.CreateColVector()
+        vertices, osmotic = self._vertices, self._osmotic
 
         class _Cycle(ngs.BaseMatrix):  # type: ignore[misc]
             def __init__(self) -> None:
@@ -298,6 +320,14 @@ class SplitGmres:
                 smoother.SmoothBack(y, x, 1)
                 if flow is None:
                     return
+                if vertices is not None:
+                    # A step of the ions moves their osmotic pressure in the momentum's row. The
+                    # unknown pressure takes it back here, or the velocity's inexact solve meets
+                    # it as a force.
+                    pressure, ions = vertices
+                    unknowns = y.FV().NumPy()
+                    for ion in ions:
+                        unknowns[pressure] -= osmotic * unknowns[ion]
                 velocity_coarse, velocity_smoother, schur = flow
                 scratch.data = x - matrix * y
                 y.data += velocity_coarse * scratch

@@ -94,6 +94,9 @@ def test_ver127_a_term_left_out_of_the_list_moves_its_own_slots_alone(
     (term,) = (each for each in model.terms if each.name == left_out)
     moved = {name for name in whole if name.split(":")[0] in term.slots}
     assert moved
+    if model.splits_pressure is not built.splits_pressure:
+        # Without the ions' force there is no osmotic pressure to balance: the unknown is whole.
+        moved.add("momentum.pressure")
     for name, vector in whole.items():
         other = without.get(name, np.zeros_like(vector))
         if name in moved:

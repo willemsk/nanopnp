@@ -399,7 +399,7 @@ def test_num17_plain_galerkin_trips_positivity_where_willems2020_converges(
 
 def _transport_states(solution: ModelSolution) -> dict[str, stabilisation_module.TransportState]:
     model = solution.model
-    functions = {field.name: solution.component(field.name) for field in model.fields}
+    functions = {field.name: solution.solved(field.name) for field in model.fields}
     context = model.context(
         solution.space.mesh,
         AXISYMMETRIC,

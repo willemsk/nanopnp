@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
@@ -15,6 +16,8 @@ from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import Expression, Mesh, Numeric, Option
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
+from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.physics import coupled_model
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
 from nanopnp.post.export import (
@@ -28,10 +31,15 @@ from nanopnp.post.export import (
     wall_currents,
 )
 from nanopnp.post.qoi import current_densities
+from nanopnp.solve.continuation import transfer
+from nanopnp.solve.stage import _field_norms
+from nanopnp.validation.compare import PRESSURE_FIELD, probe_domains, sample_on_probe
+from nanopnp.validation.probe import ProbeDocument, ProbeGrid
 from tests import REPOSITORY
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import meshio
+    import numpy as np
 
     from nanopnp.charge.stage import ResolvedFields
     from nanopnp.io.resolved import ResolvedCase
@@ -216,8 +224,174 @@ def test_ver33_the_pressure_is_exact_at_the_midside_nodes_it_did_not_ask_for(
 
     grid = _read(exported, OMEGA_W_STEM)
     scales = _scales(exported)
-    expected = _pressure(grid.points[:, 0], grid.points[:, 1]) * scales.pressure_Pa
+    x, y = grid.points[:, 0], grid.points[:, 1]
+    expected = _pressure(x, y) * scales.pressure_Pa
+    if coupled_model.SPLIT_PRESSURE:
+        excess = NONDIMENSIONAL["c_Na+"](x, y) + NONDIMENSIONAL["c_Cl-"](x, y) - 2.0
+        thermal = FARADAY * scales.potential_V * scales.concentration_mol_m3
+        expected = expected + thermal * excess
     assert np.abs(grid.point_data["p_Pa"] - expected).max() < EXACT_NM * abs(scales.pressure_Pa)
+
+
+@pytest.fixture(scope="module", params=["primitive", "logarithmic"])
+def split(request: pytest.FixtureRequest, mesh: Mesh) -> Iterator[ModelSolution]:
+    # A state whose unknown is the pressure less the ions' osmotic part, in both branches.
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(coupled_model, "SPLIT_PRESSURE", True)
+        yield _populated(mesh, log_variables=request.param == "logarithmic")
+
+
+def _physical(solution: ModelSolution) -> tuple[Expression, Expression]:
+    # p~' + S sum_i (c~_i - 1) and its gradient, written out from the polynomials set.
+    import ngsolve as ngs
+
+    scales = solution.model.scales
+    screening = FARADAY * scales.potential_V * scales.concentration_mol_m3 / scales.pressure_Pa
+    value = _pressure(ngs.x, ngs.y)
+    slopes = [ngs.CF(0.8), ngs.CF(-1.3)]
+    for name in ("c_Na+", "c_Cl-"):
+        ions = NONDIMENSIONAL[name](ngs.x, ngs.y)
+        if solution.model.log_variables:
+            ions = ngs.exp(ions)
+        value = value + screening * (ions - 1.0)
+        slopes = [
+            slope + screening * ions.Diff(at)
+            for slope, at in zip(slopes, (ngs.x, ngs.y), strict=True)
+        ]
+    return value, ngs.CF(tuple(slopes))
+
+
+def _close(found: Expression, expected: Expression, mesh: Mesh, what: str) -> None:
+    import ngsolve as ngs
+
+    fluid = mesh.Materials(ELECTROLYTE_DOMAINS)
+
+    def norm(of: Expression) -> float:
+        squared = ngs.InnerProduct(of, of)
+        return float(ngs.Integrate(squared, mesh, order=8, definedon=fluid)) ** 0.5
+
+    assert norm(found - expected) < EXACT_NM * norm(expected), what
+
+
+def test_num04_a_reader_of_the_solution_gets_the_physical_pressure(split: ModelSolution) -> None:
+    # A reader that takes the unknown reports a pressure without the ions' part of it.
+    value, gradient = _physical(split)
+    mesh = split.space.mesh
+    assert split.model.splits_pressure
+    _close(split.component("pressure"), value, mesh, "the pressure")
+    _close(split.gradient("pressure"), gradient, mesh, "its gradient")
+    _close(split.solved("pressure"), _pressure(*_axes()), mesh, "the unknown")
+
+
+def _axes() -> tuple[Expression, Expression]:
+    import ngsolve as ngs
+
+    return ngs.x, ngs.y
+
+
+def test_num04_the_pressure_is_zero_off_the_fluid(split: ModelSolution) -> None:
+    # The part of no ions is -2 S and not zero, so an integral over the mesh would count it.
+    solid = split.space.mesh(PORE.pore_radius_nm + 1.0, 0.0)
+    assert split.component("pressure")(solid) == 0.0
+
+
+def test_num04_a_context_reads_the_physical_pressure_of_the_unknown(split: ModelSolution) -> None:
+    # The part added where the context is built, and once: a caller that passes the physical
+    # pressure counts it twice.
+    functions = {field.name: split.solved(field.name) for field in split.model.fields}
+    context = split.model.context(split.space.mesh, AXISYMMETRIC, trial=functions)
+    found = context.trial.functions["pressure"]
+    _close(found, _physical(split)[0], split.space.mesh, "the trial side's pressure")
+
+
+def test_num04_the_nodes_hold_the_physical_pressure_and_its_mark(split: ModelSolution) -> None:
+    import numpy as np
+
+    fields = fields_of(split)
+    points, _, values = fields.fluid
+    scales = split.model.scales
+    x, y = 1e9 * points[:, 0], 1e9 * points[:, 1]
+    expected = _physical_Pa(split, x, y)
+    assert np.abs(values["p_Pa"] - expected).max() < EXACT_NM * np.abs(expected).max()
+    info = fields.info["p_Pa"]
+    assert info.order == 1 and not info.logarithmic
+    assert info.osmotic_Pa_m3_mol == pytest.approx(FARADAY * scales.potential_V, rel=1e-14)
+    marked = [name for name, each in fields.info.items() if each.osmotic_Pa_m3_mol]
+    assert marked == ["p_Pa"]
+
+
+def _physical_Pa(solution: ModelSolution, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    import numpy as np
+
+    scales = solution.model.scales
+    ions = [NONDIMENSIONAL[name](x, y) for name in ("c_Na+", "c_Cl-")]
+    if solution.model.log_variables:
+        ions = [np.exp(each) for each in ions]
+    thermal = FARADAY * scales.potential_V * scales.concentration_mol_m3
+    found: np.ndarray = _pressure(x, y) * scales.pressure_Pa + thermal * (ions[0] + ions[1] - 2.0)
+    return found
+
+
+def test_num04_a_probe_reads_the_physical_pressure_inside_the_cells(split: ModelSolution) -> None:
+    import numpy as np
+
+    points = np.random.default_rng(3).uniform((0.1, -2.5), (1.9, 2.5), (400, 2))
+    everywhere = np.ones(len(points), dtype=bool)
+    masks = dict.fromkeys(probe_domains(split), everywhere)
+    grid = ProbeGrid(cast(ProbeDocument, None), points, everywhere, masks, masks, {})
+    found = sample_on_probe(split, grid, scales=split.model.scales)[PRESSURE_FIELD]
+    expected = _physical_Pa(split, points[:, 0], points[:, 1])
+    assert np.abs(found - expected).max() < EXACT_NM * np.abs(expected).max()
+
+
+def test_num04_the_stored_norms_are_the_physical_pressures(split: ModelSolution) -> None:
+    # A norm of the unknown, or one that counts the solids, compares another quantity.
+    import ngsolve as ngs
+
+    mesh = split.space.mesh
+    value, gradient = _physical(split)
+    fluid = mesh.Materials(ELECTROLYTE_DOMAINS)
+    found = _field_norms(split, AXISYMMETRIC)["pressure"]
+    # The squared quadratic and r are of order 5; a sum of exponentials needs the same rule.
+    order = AXISYMMETRIC.integration_order()
+    assert order >= 5
+
+    def integral(of: Expression) -> float:
+        return AXISYMMETRIC.integrate(of, mesh, definedon=fluid)
+
+    expected = {
+        "l2": integral(value * value) ** 0.5,
+        "gradient": integral(ngs.InnerProduct(gradient, gradient)) ** 0.5,
+        "integral": integral(value),
+    }
+    assert found == pytest.approx(expected, rel=EXACT_NM)
+
+
+def test_num04_a_transfer_between_a_whole_and_a_split_pressure_carries_the_physical_one(
+    split: ModelSolution,
+) -> None:
+    # The two share the field's name, order and unknowns, so a copy of the vector would start a
+    # solve from a pressure that lacks the ions' part, or holds it twice.
+    import ngsolve as ngs
+
+    mesh = split.space.mesh
+    fluid = mesh.Materials(ELECTROLYTE_DOMAINS)
+    whole = replace(split.model, stabilisation="willems2020")
+    assert not whole.splits_pressure
+
+    def interpolated(value: Expression) -> Expression:
+        found = ngs.GridFunction(ngs.H1(mesh, order=1, definedon=fluid))
+        found.Set(value, definedon=fluid)
+        return found
+
+    there = transfer(split, whole, mesh)
+    physical = interpolated(_physical(split)[0])
+    _close(there.component("pressure"), physical, mesh, "the whole pressure")
+
+    part = _physical(split)[0] - _pressure(*_axes())
+    back = transfer(there, split.model, mesh)
+    unknown = interpolated(physical - part)
+    _close(back.solved("pressure"), unknown, mesh, "the unknown of the split")
 
 
 def test_ver33_the_fluid_file_holds_no_node_that_only_a_solid_element_carries(

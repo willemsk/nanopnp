@@ -12,7 +12,7 @@ from nanopnp.core.errors import EXIT_CONVERGENCE, InvalidValueError, NanopnpErro
 from nanopnp.core.scaling import debye_length_nm
 from nanopnp.core.stages import Cancelled
 from nanopnp.core.typing import Expression, GridFunction, Mesh, Option
-from nanopnp.io.vocabulary import concentration_field_name
+from nanopnp.io.vocabulary import PRESSURE, concentration_field_name
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES, CoupledBoundaries
 from nanopnp.numerics.gates import FieldSampler, PecletDiagnostic, PecletMeasurement
@@ -20,7 +20,13 @@ from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge, Measures
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
 from nanopnp.physics.interface import LADDER_TARGETS, ModelSolution, PhysicsModel
 from nanopnp.physics.kernel import wind_text
-from nanopnp.physics.registry import create, declaration, solves_transport, transport_model
+from nanopnp.physics.registry import (
+    create,
+    declaration,
+    solves_transport,
+    splits_pressure,
+    transport_model,
+)
 
 __all__ = [
     "LadderResult",
@@ -315,6 +321,18 @@ def _log_branch(model: PhysicsModel) -> bool:
     return solves_transport(model) and transport_model(model).log_variables
 
 
+def _pressure_for(previous: ModelSolution, model: PhysicsModel) -> Expression:
+    # Two models that split the pressure alike hold one unknown; from one that does not, the
+    # physical pressure less what the target leaves out.
+    if splits_pressure(previous.model) == splits_pressure(model):
+        return previous.solved(PRESSURE)
+    if not splits_pressure(model):
+        return previous.component(PRESSURE)
+    source = transport_model(previous.model)
+    solved = {name: previous.solved(name) for name in _fields_of(source)}
+    return previous.solved(PRESSURE) - source.osmotic_pressure(solved)[0]
+
+
 def _component(state: GridFunction, model: PhysicsModel, name: str) -> GridFunction:
     names = list(_fields_of(model))
     if len(names) == 1:
@@ -368,8 +386,11 @@ def transfer(
 
     space = model.space(mesh, boundaries)
     # A log-variable and a primitive model share names, order and ndof, so a shape
-    # test alone would copy w_i across as c~_i (NUM-02).
-    same_branch = _log_branch(previous.model) == _log_branch(model)
+    # test alone would copy w_i across as c~_i (NUM-02), or a pressure without its osmotic part
+    # across as the whole one.
+    same_branch = _log_branch(previous.model) == _log_branch(model) and splits_pressure(
+        previous.model
+    ) == splits_pressure(model)
     # Ordered items: a verbatim copy needs the product-space blocks in the same order.
     same_shape = list(target.items()) == list(source.items())
     if same_branch and same_shape and space.ndof == previous.space.ndof:
@@ -391,6 +412,8 @@ def transfer(
             value: Expression = previous.concentration(matched[0])
             if _log_branch(model):
                 value = ngs.log(value)
+        elif name == PRESSURE:
+            value = _pressure_for(previous, model)
         else:
             value = previous.component(name)
         _component(state, model, name).Set(value)

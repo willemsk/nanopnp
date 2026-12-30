@@ -89,10 +89,14 @@ class FieldInfo:
     logarithmic
         Whether the solver's unknown is ``ln c``, the logarithmic branch's; the nodal values
         hold ``c``.
+    osmotic_Pa_m3_mol
+        On a pressure solved without the ions' osmotic part, ``R T``: between the nodes, that part
+        follows the concentrations as each is read there. 0 on every other field.
     """
 
     order: int
     logarithmic: bool = False
+    osmotic_Pa_m3_mol: float = 0.0
 
     def __post_init__(self) -> None:
         if self.order not in ORDERS:
@@ -123,7 +127,7 @@ class SolutionFields:
         then each of those edges' two third-points, the one nearer the edge's first corner first,
         then its centroid. A vector field is ``(n, 2)`` in ``(r, z)``.
     info
-        Each field's order and branch, by attribute name.
+        How each field is read between its nodes, by attribute name.
     wall_current_A
         Each species' current into the boundary ``wall``, ``2π ∫ |j_i · n| r ds``, zero in the
         model; empty where the mesh names no wall, None for a model that solves no transport or
@@ -134,8 +138,8 @@ class SolutionFields:
     InvalidValueError
         A field without info, info without a field, a field in both sets, cells of neither six
         nor ten nodes or naming a node the set lacks, a field without one value per node, a
-        field of order 3 on six-node cells, or a trans bulk for species other than the cis
-        bulk's.
+        field of order 3 on six-node cells, a pressure whose osmotic part has no ion beside it,
+        or a trans bulk for species other than the cis bulk's.
     """
 
     model: str
@@ -207,6 +211,13 @@ class SolutionFields:
                     raise InvalidValueError(
                         f"The {name} set's field {key!r} is of order 3 on six-node cells. It "
                         "needs ten."
+                    )
+                if info.osmotic_Pa_m3_mol and not (
+                    self.bulk_mol_m3 and set(self.bulk_mol_m3) <= set(values)
+                ):
+                    raise InvalidValueError(
+                        f"The {name} set's field {key!r} holds the ions' osmotic pressure, and the "
+                        "set does not hold each ion's concentration."
                     )
             held.update(values)
         unheld = sorted(set(self.info) - held)
@@ -481,12 +492,23 @@ def _points(r_nm: np.ndarray, z_nm: np.ndarray) -> np.ndarray:
     return np.column_stack([r.ravel(), z.ravel()])
 
 
+def _between(basis: np.ndarray, nodal: np.ndarray, *, logarithmic: bool = False) -> np.ndarray:
+    import numpy as np
+
+    # A field at each point from its cell's nodal values, by the basis of ln c on that branch.
+    if logarithmic:
+        nodal = np.log(np.maximum(nodal, np.finfo(np.float64).tiny))
+    found: np.ndarray = np.einsum("nk,nk->n", basis, nodal)
+    return np.exp(found) if logarithmic else found
+
+
 @dataclass(frozen=True, eq=False)
 class Located:
     """Points located once in a run's node sets; each quantity is read there by its cells' basis.
 
     A value between nodes is the solved field's own: the quadratic or cubic of its cell, of
-    ``ln c`` on the logarithmic branch. It may leave the range of its cell's nodal values.
+    ``ln c`` on the logarithmic branch, and for a pressure solved without the ions' osmotic part
+    the polynomial with that part added. It may leave the range of its cell's nodal values.
 
     Parameters
     ----------
@@ -540,11 +562,16 @@ class Located:
         found = owner >= 0
         nodal = values[cells[owner[found]]]
         out = np.full(owner.shape[0], np.nan)
-        if self.fields.info[key].logarithmic:
-            logarithm = np.log(np.maximum(nodal, np.finfo(np.float64).tiny))
-            out[found] = np.exp(np.einsum("nk,nk->n", basis, logarithm))
-        else:
-            out[found] = np.einsum("nk,nk->n", basis, nodal)
+        info = self.fields.info[key]
+        out[found] = _between(basis, nodal, logarithmic=info.logarithmic)
+        if info.osmotic_Pa_m3_mol:
+            # The nodal values hold the whole pressure, so what the basis makes of the ions' part
+            # is taken out and the part put back as the concentrations have it at the point.
+            # Sorted, so a file's key order moves no last digit of the sum.
+            for species in sorted(self.fields.bulk_mol_m3):
+                ions = _held(self.fields, species)[2][cells[owner[found]]]
+                exact = _between(basis, ions, logarithmic=self.fields.info[species].logarithmic)
+                out[found] += info.osmotic_Pa_m3_mol * (exact - _between(basis, ions))
         return out.reshape(self.shape)
 
 
@@ -793,7 +820,7 @@ def joint_range(
     return float(np.nanmin(values)), float(np.nanmax(values))
 
 
-FIELDS_FILE_SCHEMA = "nanopnp/solved-fields/v0.8"
+FIELDS_FILE_SCHEMA = "nanopnp/solved-fields/v0.10"
 """The schema a fields file is written under."""
 
 FIELDS_FILENAME = "fields.npz"
@@ -807,11 +834,12 @@ class _Frozen(BaseModel):
 
 
 class FieldEntry(_Frozen):
-    """One field of a fields file: the node set holding it, its order and its branch."""
+    """One field of a fields file: the node set holding it, and what `FieldInfo` states of it."""
 
     domain: Domain
     order: Literal[1, 2, 3]
     logarithmic: bool
+    osmotic_Pa_m3_mol: float = 0.0
 
 
 class FieldsHeader(_Frozen):
@@ -858,6 +886,7 @@ def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> 
                 domain=name,
                 order=info.order,  # type: ignore[arg-type]  # FieldInfo checks it is 1, 2 or 3
                 logarithmic=info.logarithmic,
+                osmotic_Pa_m3_mol=info.osmotic_Pa_m3_mol,
             )
     header = FieldsHeader(
         solve=solve,
@@ -950,7 +979,7 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
             trans_bulk_mol_m3=dict(header.trans_bulk_mol_m3),
             wall_current_A=(None if header.wall_current_A is None else dict(header.wall_current_A)),
             info={
-                attribute: FieldInfo(entry.order, entry.logarithmic)
+                attribute: FieldInfo(entry.order, entry.logarithmic, entry.osmotic_Pa_m3_mol)
                 for attribute, entry in header.fields.items()
             },
         )

@@ -8,7 +8,7 @@ from nanopnp.io.vocabulary import POTENTIAL, VELOCITY
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import SlabGeometry
 from nanopnp.numerics.measures import Measures
-from nanopnp.physics import kernel
+from nanopnp.physics import coupled_model, kernel
 from nanopnp.physics import stabilisation as stab
 from nanopnp.physics.backend import NGSOLVE_OPERATORS, geometry_of
 from nanopnp.physics.coefficients import (
@@ -558,7 +558,9 @@ def test_num14_the_stabilisation_leaves_the_poisson_row_untouched() -> None:
 
 
 # NUM-18
-def test_num14_every_term_vanishes_at_a_state_with_no_wind() -> None:
+def test_num14_every_term_vanishes_at_a_state_with_no_wind(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
     from nanopnp.physics.registry import create
 
@@ -566,6 +568,9 @@ def test_num14_every_term_vanishes_at_a_state_with_no_wind() -> None:
     boundaries = CoupledBoundaries(
         potential="end", concentration="end", velocity="wall", velocity_axis="axis"
     )
+    # The mode keeps the whole pressure as its unknown, so the plain model must too: the
+    # difference is then the stabilisation's terms alone.
+    monkeypatch.setattr(coupled_model, "SPLIT_PRESSURE", False)
     plain = create("pnp-ns", fluid="electrolyte")
     stabilised = create("pnp-ns", fluid="electrolyte", stabilisation="willems2020")
     space = plain.space(mesh, boundaries)

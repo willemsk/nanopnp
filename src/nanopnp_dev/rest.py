@@ -46,11 +46,12 @@ from nanopnp.io.store import Store
 from nanopnp.mesh.idealised import IDEALISED_OPTIMISATION_STEPS, generate_idealised, write_gated_msh
 from nanopnp.mesh.sizing import GRADING, WALL_CEILING_NM, size_wall
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import registry
-from nanopnp.physics.coupled import BODY_FORCE, MOMENTUM
-from nanopnp.physics.kernel import Context, Contribution, KernelTerm, Side
+from nanopnp.physics import coupled_model, registry
+from nanopnp.physics.coupled import BODY_FORCE
+from nanopnp.physics.kernel import Context, KernelTerm, Side
 from nanopnp.physics.terms import Term
 from nanopnp.pipeline.checks import PROTONATION_KEYS
+from nanopnp.post import export
 from nanopnp.validation.explainers import pinned
 from nanopnp_dev.costs import CostStudyError, environment_record, peak_rss_mb, run_child
 
@@ -141,13 +142,6 @@ def _repository() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def _osmotic_part(context: Context) -> Expression:
-    # The ions' osmotic pressure, in the pressure's place in the stress: -S sum_i (c~_i - 1).
-    side = context.trial
-    total = sum(value - 1.0 for value in side.variables.values.values())
-    return -(side.coefficients.screening * total)
-
-
 def _osmotic_force(context: Context, side: Side) -> Expression:
     del context
     gradients = list(side.variables.gradients.values())
@@ -157,17 +151,9 @@ def _osmotic_force(context: Context, side: Side) -> Expression:
     return -side.coefficients.screening * total
 
 
-_SPLIT = "rest-split"
 _CONTROL = "rest-control"
 
 _VARIANTS: dict[str, KernelTerm] = {
-    _SPLIT: KernelTerm(
-        "Osmotic pressure",
-        "PHY-08",
-        Term("Osmotic pressure", "PHY-08", r"- \nabla \Pi", joins=MOMENTUM),
-        (Contribution("momentum.pressure", _osmotic_part),),
-        verified_by="VER-138",
-    ),
     _CONTROL: KernelTerm(
         "Osmotic gradient",
         "PHY-08",
@@ -176,7 +162,7 @@ _VARIANTS: dict[str, KernelTerm] = {
         verified_by="VER-138",
     ),
 }
-"""The two variants of the classical model that the trial solves, each by the term it adds."""
+"""The variant of the classical model that the trial solves, by the term it adds."""
 
 
 def _registered(model: str) -> None:
@@ -197,8 +183,9 @@ class Candidate:
         The physics model the case names.
     edits
         What the case sets besides, by dotted path.
-    osmotic
-        Whether the solved pressure lacks the ions' osmotic part.
+    split
+        Whether the solved pressure leaves out the ions' osmotic part; None leaves the program's
+        own.
     rounded
         Whether the pore's rims are rounded.
     biases_V
@@ -208,7 +195,7 @@ class Candidate:
     order: int | None
     model: str = CLASSICAL
     edits: Mapping[str, FieldValue] = field(default_factory=dict)
-    osmotic: bool = False
+    split: bool | None = False
     rounded: bool = False
     biases_V: tuple[float, ...] = BIASES_V
 
@@ -217,15 +204,13 @@ CANDIDATES: dict[str, Candidate] = {
     "today": Candidate(0),
     "baseline": Candidate(1),
     "rounded": Candidate(1, rounded=True),
-    "split": Candidate(1, model=_SPLIT, osmotic=True),
-    "split-log": Candidate(1, model=_SPLIT, osmotic=True, edits={"numerics.log_variables": True}),
-    "split-third": Candidate(
-        1, model=_SPLIT, osmotic=True, edits={"numerics.elements": {"phi": "P3", "c": "P3"}}
-    ),
+    "split": Candidate(1, split=True),
+    "split-log": Candidate(1, split=True, edits={"numerics.log_variables": True}),
+    "split-third": Candidate(1, split=True, edits={"numerics.elements": {"phi": "P3", "c": "P3"}}),
     "cubic": Candidate(1, edits={"numerics.elements": {"u": "P3", "p": "P2"}}),
     "control": Candidate(1, model=_CONTROL, edits={"numerics.log_variables": True}),
     "full": Candidate(1, model=FULL, biases_V=(0.0,)),
-    "shipped": Candidate(None),
+    "shipped": Candidate(None, split=None),
 }
 """The candidates by name; the baseline stands before each that is compared with it."""
 
@@ -553,29 +538,31 @@ def case_of(pore: str, candidate: str, mesh: PoreMesh, bias_V: float, folder: Pa
 
 
 @contextlib.contextmanager
-def discretisation(order: int | None) -> Iterator[None]:
-    """Solve what is inside with ``order`` extra quadrature orders; None leaves the default.
+def discretisation(order: int | None, split: bool | None) -> Iterator[None]:
+    """Solve what is inside with ``order`` extra quadrature orders and its pressure split or whole.
+
+    None leaves the program's own.
 
     Raises
     ------
     CostStudyError
         A module no longer binds the shared measure, so the order would not reach its forms.
     """
-    if order is None:
-        yield
-        return
     modules = [importlib.import_module(name) for name in MEASURE_MODULES]
     lost = [module.__name__ for module in modules if module.AXISYMMETRIC is not AXISYMMETRIC]
     if lost:
         raise CostStudyError(f"The shared axisymmetric measure is not bound by {listed(lost)}.")
-    stated = replace(AXISYMMETRIC, weight_extra_order=order)
+    stated = AXISYMMETRIC if order is None else replace(AXISYMMETRIC, weight_extra_order=order)
+    shipped = coupled_model.SPLIT_PRESSURE
     try:
         for module in modules:
             module.AXISYMMETRIC = stated  # type: ignore[attr-defined]
+        coupled_model.SPLIT_PRESSURE = shipped if split is None else split
         yield
     finally:
         for module in modules:
             module.AXISYMMETRIC = AXISYMMETRIC  # type: ignore[attr-defined]
+        coupled_model.SPLIT_PRESSURE = shipped
 
 
 def osmotic_pressure_Pa(fields: SolutionFields, temperature_K: float) -> np.ndarray:
@@ -603,7 +590,8 @@ def trans_pressure_Pa(fields: SolutionFields, pressure_Pa: np.ndarray) -> float:
         raise CostStudyError("The mesh has no edge on the trans reservoir's boundary.")
     first, second = kept.T
     length = np.hypot(r[second] - r[first], z[second] - z[first])
-    # The solved pressure is linear along an edge, and so is r, so Simpson's rule is exact.
+    # The solved pressure and r are linear along an edge. The ions' part is read at its ends too:
+    # it is constant on the boundary, whose concentration is held.
     ends_sum = r[first] * pressure_Pa[first] + r[second] * pressure_Pa[second]
     middle = (r[first] + r[second]) * (pressure_Pa[first] + pressure_Pa[second])
     weight = length * (r[first] + r[second]) / 2.0
@@ -625,7 +613,7 @@ def solve_row(
     chosen = CANDIDATES[candidate]
     store.mkdir(parents=True, exist_ok=True)
     case = case_of(pore, candidate, mesh, bias_V, store)
-    with discretisation(chosen.order):
+    with discretisation(chosen.order, chosen.split):
         result = Session(Store(store / "store")).run(case)
         solve = next(stage for stage in result.stages if stage.name == "solve")
         if solve.cached:
@@ -634,6 +622,8 @@ def solve_row(
                 "can have the same key. Give each row a store of its own."
             )
         peak_mb = peak_rss_mb()
+        # The process keeps the last restores by the solve's key, which two candidates can share.
+        export._RESTORED_FIELDS.clear()
         fields = RunData.open(result.directory).fields(write=True)
     if fields is None:
         raise CostStudyError(f"The run {result.directory} has no fields.")
@@ -642,10 +632,7 @@ def solve_row(
     fastest = int(np.argmax(speed))
     mean = None
     if pore == "unequal":
-        pressure = values["p_Pa"]
-        if chosen.osmotic:
-            pressure = pressure + osmotic_pressure_Pa(fields, case.electrolyte.temperature_K)
-        mean = trans_pressure_Pa(fields, pressure)
+        mean = trans_pressure_Pa(fields, values["p_Pa"])
     row = Row(
         pore=pore,
         candidate=candidate,

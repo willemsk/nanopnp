@@ -12,6 +12,8 @@ from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.iterative import SplitGmres
 from nanopnp.numerics.linear import SpaceSolverBuilder
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
+from nanopnp.physics import coupled_model
+from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
 from nanopnp.post import qoi
@@ -31,12 +33,12 @@ STEP_ITERATIONS_WITHOUT_FLOW = 40
 
 
 def _captured(
-    measures: Measures | None = None,
+    measures: Measures | None = None, *, osmotic: float = 0.0
 ) -> tuple[list[SplitGmres], Callable[..., SplitGmres]]:
     built: list[SplitGmres] = []
 
     def build(space: object) -> SplitGmres:
-        solver = SplitGmres(space, measures)
+        solver = SplitGmres(space, measures, osmotic=osmotic)
         built.append(solver)
         return solver
 
@@ -68,16 +70,20 @@ def _access_solve(solver: str | SpaceSolverBuilder) -> tuple[ModelSolution, floa
     return solution, qoi.extract(solution, AXISYMMETRIC, indicator, bias_V=bias_V).conductance_S
 
 
-def _charged_solve(
-    name: str, solver: str | SpaceSolverBuilder, *, pressure_constraint: bool = False
-) -> ModelSolution:
+def _charged_model(name: str, *, pressure_constraint: bool = False) -> CoupledModel:
     # pnp-ns is classical by its registration; pnp is told so.
     options = {"pressure_constraint": True} if pressure_constraint else {}
     if name == "pnp":
         options["classical"] = True
-    model = create(
+    return create(  # type: ignore[no-any-return]
         name, concentration_M=0.15, solid_permittivities=MEMBRANE_PERMITTIVITY, **options
     )
+
+
+def _charged_solve(
+    name: str, solver: str | SpaceSolverBuilder, *, pressure_constraint: bool = False
+) -> ModelSolution:
+    model = _charged_model(name, pressure_constraint=pressure_constraint)
     mesh = mesh_cylinder_pore(PORE, maxh_nm=PORE.reservoir_radius_nm / 12.0, wall_h_nm=0.25)
     return model.solve(
         mesh,
@@ -114,10 +120,17 @@ def test_num22_the_iterative_solve_reproduces_a_charged_pores_direct_solve() -> 
     _assert_step_iterations(built, STEP_ITERATIONS_WITHOUT_FLOW)
 
 
+@pytest.mark.parametrize("splits", [False, True], ids=["whole", "split"])
 @pytest.mark.parametrize("pressure_constraint", [False, True])
-def test_num22_the_split_reproduces_a_five_field_direct_solve(pressure_constraint: bool) -> None:
-    # The iteration bound catches a wrong-signed Schur approximation that still converges.
-    built, split = _captured(AXISYMMETRIC)
+def test_num22_the_split_reproduces_a_five_field_direct_solve(
+    pressure_constraint: bool, splits: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The iteration bound catches a wrong-signed Schur approximation that still converges, and a
+    # preconditioner that leaves a split pressure's osmotic part to the velocity: 140 to 158.
+    monkeypatch.setattr(coupled_model, "SPLIT_PRESSURE", splits)
+    model = _charged_model("pnp-ns", pressure_constraint=pressure_constraint)
+    assert model.splits_pressure is splits
+    built, split = _captured(AXISYMMETRIC, osmotic=model.osmotic_screening)
     direct = _charged_solve("pnp-ns", "umfpack", pressure_constraint=pressure_constraint)
     iterative = _charged_solve("pnp-ns", split, pressure_constraint=pressure_constraint)
 

@@ -480,7 +480,7 @@ def _integrands(
     _require_axisymmetric(measures)
     model = _coupled(solution)
     mesh = solution.space.mesh
-    functions = {field.name: solution.component(field.name) for field in model.fields}
+    functions = {field.name: solution.solved(field.name) for field in model.fields}
     distance = solution.wall_distance_nm if wall_distance_nm is None else wall_distance_nm
     context = model.context(
         mesh,
@@ -510,7 +510,7 @@ def _integrands(
         context=context,
         potential_gradient=ngs.grad(functions[POTENTIAL]),
         velocity_gradient=ngs.grad(velocity),
-        pressure=functions[PRESSURE],
+        pressure=context.trial.functions[PRESSURE],
         viscosity=coefficients.viscosity(),
         permittivity=permittivity,
         medium_permittivity=medium,

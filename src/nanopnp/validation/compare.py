@@ -6,10 +6,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from nanopnp.io.vocabulary import PRESSURE, VELOCITY
+from nanopnp.io.vocabulary import PRESSURE, VELOCITY, concentration_field_name
 from nanopnp.post.export import (
+    excess,
     field_scale,
     logarithmic_fields,
+    osmotic_factor,
     sample_at,
 )
 from nanopnp.validation.comsol import Golden, GoldenQuantities
@@ -156,7 +158,7 @@ def sample_on_probe(
         vector = field.element == "vector_h1"
         values = sample_at(
             mesh,
-            solution.component(field.name),
+            solution.solved(field.name),
             points,
             order=field.order,
             dimension=2 if vector else 1,
@@ -171,6 +173,10 @@ def sample_on_probe(
                 sampled[name] = values[:, index]
         else:
             sampled[PRESSURE_FIELD if field.name == PRESSURE else field.name] = values[:, 0]
+    osmotic = osmotic_factor(solution.model)
+    if osmotic:
+        ions = [sampled[concentration_field_name(name)] for name in solution.model.species]
+        sampled[PRESSURE_FIELD] = sampled[PRESSURE_FIELD] + osmotic * excess(ions, scales)
     for name, values in sampled.items():
         mask = grid.masks.get(name)
         if mask is None:  # pragma: no cover - probe_domains fixes the two key sets

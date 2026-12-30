@@ -59,9 +59,9 @@ for building the stage of the same name and key, and none where that record hold
 record without the key reads as one that holds no such time. `nanopnp inspect` alone lists a record of another schema, key by key (IF-02's NOTE on reading).
 
 NOTE (the solved-fields file; §8.2.50 AZ5; RUL-7.04-1; WP7.04): the library writes a run's solved fields,
-when asked, to `fields.npz` in the run directory, under `nanopnp/solved-fields/v0.8`: a header in the
+when asked, to `fields.npz` in the run directory, under `nanopnp/solved-fields/v0.10`: a header in the
 canonical encoding of §5.3.2, which holds the schema, the solve's hash, the model, each field's domain,
-element order and NUM-02 branch, each species' bulk value, the pore wall's extent and, for a model that solves
+element order and NUM-02 branch, the pressure's mark `osmotic_Pa_m3_mol`, each species' bulk value, the pore wall's extent and, for a model that solves
 transport, each species' current into the wall, `wall_current_A` (§3.1's NOTE on a definition over a solved run;
 RUL-7.11-2), beside the node
 coordinates, the cells of six or ten nodes and the nodal values in SI (§3.1's NOTE on a field read

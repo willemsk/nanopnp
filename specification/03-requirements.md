@@ -234,7 +234,8 @@ the quantity-of-interest extraction. Heavy data is compressed. An export holds e
 run's solved-fields file, sampled as that file samples them, each species' current density
 `j_<species>_A_m2` among them, and the fixed charge density, the wall distance, the material and the
 relative permittivity; its attribute `fields` states each sampled field's element order and NUM-02
-branch, its schema is `nanopnp/export/v0.8`, and it holds each species' current into the wall
+branch, and the pressure's mark `osmotic_Pa_m3_mol` (the NOTE below), its schema is
+`nanopnp/export/v0.10`, and it holds each species' current into the wall
 (§3.1's NOTE on a definition over a solved run). `nanopnp export` and `RunData.export` write it from a
 completed run, restored from the store, with the run's case file byte for byte (FR-28; WP7.11).
 
@@ -251,8 +252,14 @@ with no interpolation error, and no view refuses one (RUL-7.04-1). A field of NU
 branch is kept as `c_i` and read as the exponential of the basis's sum over `ln c_i` at the nodes, the
 solver's variable. On the primitive branch a value read between nodes is the solved polynomial's: it
 may leave the range of its nodal values, a concentration below zero among them, and SHALL NOT be
-clipped. The fields carry each field's order and branch beside its values, and fields that state
-neither for a field they hold SHALL be refused. A figure that shades a field over the mesh draws the
+clipped. A pressure is kept, exported and drawn as the physical one, `p`, whichever pressure the solve
+holds. Where the solve holds it less the ions' osmotic part `R T Σ_i (c_i − c_0)`, the kept pressure
+carries the mark `osmotic_Pa_m3_mol`, `R T`, and is read between the nodes as the basis's sum over its
+nodal values with `R T Σ_i (c_i − Σ_k N_k c_i,k)` added, `c_i` being each concentration as its own
+branch reads it there, `N_k` the cell's basis and `c_i,k` the nodal values. The added term is zero on
+the primitive branch. Every other field, and a pressure solved whole, carries a mark of zero. The
+fields carry each field's order and branch beside its values, and fields that state
+neither for a field they hold, or a marked pressure without the ions beside it, SHALL be refused. A figure that shades a field over the mesh draws the
 nodal values on each cell's split into linear triangles and reads none between them (REV-270).
 
 NOTE (a definition over a solved run; FR-32, FR-39; §8.2.31 AG2; RUL-P7.1-1; RUL-7.05-1 to RUL-7.05-5;

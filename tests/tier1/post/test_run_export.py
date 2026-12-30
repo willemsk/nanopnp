@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 
@@ -84,8 +85,7 @@ def test_ver96_the_export_states_each_fields_order_and_branch_under_its_schema(
         assert metadata.schema_ == EXPORT_SCHEMA
         assert metadata.wall_current_A == fields.wall_current_A
         assert {key: entry.model_dump() for key, entry in metadata.fields.items()} == {
-            key: {"order": fields.info[key].order, "logarithmic": fields.info[key].logarithmic}
-            for key in values
+            key: dataclasses.asdict(fields.info[key]) for key in values
         }
 
 
