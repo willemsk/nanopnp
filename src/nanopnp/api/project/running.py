@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import replace
@@ -34,6 +35,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken
 
 __all__ = ["RunKind", "plan_mesh_check", "plan_sweep", "run", "sweep_estimate"]
+
+logger = logging.getLogger(__name__)
 
 RunKind = Literal["study", "sweep", "mesh-check"]
 """What is run of a study: the study itself, its sweep, or its mesh check."""
@@ -118,14 +121,20 @@ def run(  # noqa: PLR0913
     def over() -> bool:
         return time_limit_s is not None and clock() - began >= time_limit_s
 
+    def refused(error: Exception) -> SolveOutcome:
+        # As the solving process gives the refusal of a study that it reads itself.
+        refusal = refusal_of(error)
+        return SolveOutcome("failed", None, refusal, refusal.exit_code, False, clock() - began)
+
     if what == "study":
-        # Every run there is, as a study's runs lie under its case's name, whatever its file's.
-        limited = time_limit_s is not None
-        held = frozenset((folder.root / RUNS_FOLDER).glob("*/*")) if limited else frozenset()
-        outcome = follow(folder.path("study", name))
+        try:
+            study = folder.path("study", name)
+        except ProjectError as error:
+            return refused(error)
+        outcome = follow(study)
         if outcome.limit_reached and outcome.directory is not None:
-            if outcome.directory not in held:
-                _removed(outcome.directory)
+            # Made by this run alone: the process names no folder that was there before it wrote.
+            _removed(outcome.directory)
             outcome = replace(outcome, directory=None)
         return outcome
     if what not in _PLANNERS:
@@ -146,20 +155,24 @@ def run(  # noqa: PLR0913
     try:
         planned = _PLANNERS[what](folder, name, between=between)
         between()
+        plan = planned.write()
     except Cancelled:
         return SolveOutcome("cancelled", None, None, EXIT_CANCELLED, limit_reached, clock() - began)
     except (NanopnpError, OSError) as error:
-        # As the solving process gives the refusal of a study that it reads itself.
-        refusal = refusal_of(error)
-        return SolveOutcome("failed", None, refusal, refusal.exit_code, False, clock() - began)
-    plan = planned.write()
+        return refused(error)
     outcome = follow(plan, plan)
-    if outcome.state == "cancelled":
-        # A process ended after its cancel's grace collected nothing; each point it finished
-        # left its record.
-        collect(read_plan(plan), planned.directory)
-        return replace(outcome, directory=planned.directory)
-    return outcome
+    return outcome if outcome.state == "finished" else _collected(outcome, plan)
+
+
+def _collected(outcome: SolveOutcome, plan: Path) -> SolveOutcome:
+    # A process ended after its cancel's grace, or killed, collected nothing; each point that it
+    # finished left its record.
+    try:
+        collect(read_plan(plan), plan.parent)
+    except (NanopnpError, OSError) as error:
+        logger.warning("The points that finished are in no dataset: %s", error)
+        return outcome
+    return replace(outcome, directory=plan.parent)
 
 
 _PLANNERS: dict[str, Callable[..., Sweep]] = {"sweep": plan_sweep, "mesh-check": plan_mesh_check}

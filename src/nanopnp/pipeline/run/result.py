@@ -86,7 +86,14 @@ def _nano(quantities: Mapping[str, Canonicalisable], key: str) -> float | None:
 
 @dataclass(frozen=True)
 class RunResult:
-    """One completed run: its artefacts, its manifest and where they were written."""
+    """One completed run: its artefacts, its manifest and where they were written.
+
+    Parameters
+    ----------
+    replaced
+        Whether ``directory`` was there before this run wrote it, as an earlier run of the same case
+        leaves it.
+    """
 
     directory: Path
     manifest: Manifest
@@ -94,6 +101,7 @@ class RunResult:
     stages: tuple[StageRecord, ...] = ()
     store: Store | None = None
     resolved: ResolvedCase | None = None
+    replaced: bool = False
 
     def figure(self, stage: str, *, scale: float = 1.0) -> Figure | None:
         """Draw one stage's artefact with the walk's own inputs; None where it has no figure.

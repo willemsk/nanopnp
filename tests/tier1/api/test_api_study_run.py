@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import multiprocessing
+import os
 import shutil
 import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,10 +19,11 @@ from nanopnp import Project
 from nanopnp.api import solver
 from nanopnp.api.processes import own_group
 from nanopnp.api.project import running
+from nanopnp.api.project.runs.read import _finer_points
 from nanopnp.api.solver import Finished, Progress, RunEvent, RunRequest, Stage, Started
 from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_UNEXPECTED
 from nanopnp.core.hashing import Canonicalisable
-from nanopnp.core.stages import CancelFlag
+from nanopnp.core.stages import CancelFlag, Cancelled
 from nanopnp.io.runs import read_record
 from nanopnp.sweep.collect import read_dataset
 from nanopnp.sweep.plan import read_plan
@@ -68,12 +70,24 @@ def _finishes_after_its_cancel(
     cancel.wait()
     assert request.runs is not None
     directory = Path(request.runs) / TUBE / LATE
+    replaced = directory.is_dir()
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "written").write_text("late", encoding="utf-8")
-    events.put(Finished(str(directory)))
+    events.put(Finished(str(directory), replaced=replaced))
 
 
 def _solves_one_point(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
+    _solves_one(request, events)
+    threading.Event().wait()
+
+
+def _dies_after_one_point(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
+    # As one killed for want of memory: it says nothing more.
+    _solves_one(request, events)
+    os._exit(9)
+
+
+def _solves_one(request: RunRequest, events: Queue[RunEvent]) -> None:
     own_group()
     events.put(Started(request.case, request.store))
     assert request.plan is not None and request.index is None
@@ -88,7 +102,6 @@ def _solves_one_point(request: RunRequest, events: Queue[RunEvent], cancel: Even
     )
     member.write(Path(request.plan).parent / MEMBERS_DIRNAME)
     events.put(Progress(1 / 3, "point 1 of 3: ok"))
-    threading.Event().wait()
 
 
 @pytest.fixture
@@ -100,11 +113,13 @@ def planted(monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[..., None]], 
     return plant
 
 
-def _swept(project: Project) -> None:
+def _swept(
+    project: Project, *, path: str = BIAS, values: Sequence[float] = (0.0, 0.02, 0.04)
+) -> None:
     (project.root / "sweeps").mkdir(exist_ok=True)
     (project.root / "sweeps" / f"{TUBE}.sweep.yaml").write_text(
         f"schema: nanopnp/sweep/v0.5\nname: {TUBE}\nbase: ../studies/{TUBE}.yaml\n"
-        f"axes:\n  - {{name: bias, path: {BIAS}, values: [0.0, 0.02, 0.04]}}\n",
+        f"axes:\n  - {{name: swept, path: {path}, values: {list(values)}}}\n",
         encoding="utf-8",
     )
 
@@ -173,27 +188,49 @@ def test_ver135_d_a_solve_that_never_ends_is_ended_at_the_limit_and_leaves_no_ru
     assert tube.project.runs.of(TUBE) == ()
 
 
-@pytest.mark.parametrize("before", [False, True], ids=["new folder", "earlier folder"])
+@pytest.mark.parametrize("before", ["", "started", "limit"], ids=["none", "earlier", "meanwhile"])
 def test_ver135_d_a_run_that_finishes_after_the_limit_is_cancelled_and_leaves_no_run_of_its_own(
-    tube: Tube, planted: Callable[..., None], before: bool
+    tube: Tube, planted: Callable[..., None], before: str
 ) -> None:
     # One limit would give two outcomes by chance; and a study run again writes into the folder of
-    # its earlier run, which is a result the user has.
+    # its earlier run, or of one that another program finished meanwhile: results the user has.
     planted(_finishes_after_its_cancel)
     folder = tube.project.root / "runs" / TUBE / LATE
-    if before:
+    if before == "started":
         folder.mkdir(parents=True)
     clock = _Clock()
 
     def on_event(event: RunEvent) -> None:
         if isinstance(event, Stage):
+            if before == "limit":
+                folder.mkdir(parents=True)
             clock.pass_the_limit()
 
     outcome = tube.project.studies.run(TUBE, time_limit_s=LIMIT_S, on_event=on_event, clock=clock)
     assert (outcome.state, outcome.exit_code) == ("cancelled", EXIT_CANCELLED)
     assert outcome.limit_reached
     assert outcome.directory is None
-    assert folder.is_dir() is before
+    assert folder.is_dir() is bool(before)
+
+
+def test_ver135_d_a_run_cancelled_as_its_last_stage_ends_writes_no_run_directory(
+    tube: Tube,
+) -> None:
+    # Nothing read the cancel once the last stage had ended, so a run at its limit could be ended
+    # with part of its directory written, which no one reports.
+    session, case = tube.project.session(), tube.project.studies.case(TUBE)
+    flag = CancelFlag()
+
+    def on_artefact(name: str, *_: object) -> None:
+        if name == "report":
+            flag.cancel()
+
+    with pytest.raises(Cancelled):
+        session.run(case, cancel=flag, on_artefact=on_artefact)
+    assert flag.cancelled()
+    assert not list(tube.project.root.glob("runs/*/*"))
+    # What tells the folder of an earlier run from one that the run made.
+    assert [session.run(case).replaced for _ in range(2)] == [False, True]
 
 
 def test_ver135_d_a_run_that_finishes_after_a_cancel_of_the_users_stands(
@@ -269,6 +306,17 @@ def test_ver135_e_a_sweep_ended_at_its_limit_keeps_the_point_that_finished(
     assert _statuses(outcome.directory) == ["ok", "not_dispatched", "not_dispatched"]
 
 
+def test_ver135_e_a_sweep_whose_process_dies_keeps_the_point_that_finished(
+    tube: Tube, planted: Callable[..., None]
+) -> None:
+    # The points solved before the computer ran out of memory were in no dataset.
+    planted(_dies_after_one_point)
+    _swept(tube.project)
+    outcome = tube.project.studies.run(TUBE, what="sweep")
+    assert (outcome.state, outcome.exit_code) == ("failed", EXIT_UNEXPECTED)
+    assert _statuses(outcome.directory) == ["ok", "not_dispatched", "not_dispatched"]
+
+
 def test_ver135_c_a_refused_study_or_sweep_is_a_failed_outcome_with_its_exit_code(
     tube: Tube,
 ) -> None:
@@ -277,8 +325,9 @@ def test_ver135_c_a_refused_study_or_sweep_is_a_failed_outcome_with_its_exit_cod
     assert (outcome.state, outcome.exit_code) == ("failed", EXIT_CASE)
     assert outcome.refusal is not None
     assert "has no sweep" in outcome.refusal.message
-    absent = tube.project.studies.run("absent")
-    assert (absent.state, absent.exit_code) == ("failed", EXIT_CASE)
+    for name in ("absent", "../no-name"):
+        absent = tube.project.studies.run(name)
+        assert (absent.state, absent.exit_code) == ("failed", EXIT_CASE)
 
 
 def test_ver135_f_the_mesh_check_plans_four_meshes_the_studys_own_first_and_writes_nothing(
@@ -297,6 +346,17 @@ def test_ver135_f_the_mesh_check_plans_four_meshes_the_studys_own_first_and_writ
         6.0 / 1.5**3,
     ]
     assert planned.plan.ladders == ((0, 1, 2, 3),)
+
+
+def test_ver135_f_a_written_ladder_counts_its_point_on_the_studys_own_mesh(tube: Tube) -> None:
+    # A ladder of the user's own may start at a coarser mesh, whose short times stood for the
+    # study's.
+    tube.project.studies.set_value(TUBE, SCALE, 6.0)
+    tube.project.studies.set_value(TUBE, "outputs", ["fields", "mesh_error"])
+    _swept(tube.project, path=SCALE, values=[12.0, 6.0, 4.0])
+    planned = tube.project.studies.plan_sweep(TUBE)
+    assert planned.plan.ladders == ((0, 1, 2),)
+    assert _finer_points(planned.write()) == {0, 2}
 
 
 @pytest.mark.ci
@@ -330,6 +390,10 @@ def test_ver135_f_a_mesh_check_leaves_its_finer_meshes_out_of_the_studys_times(t
     studies, runs = tube.project.studies, tube.project.runs
     tube.run()
     before = runs.stage_times(TUBE)
+    # Nor do the times of the study's mesh stand for the finer ones'.
+    foreseen = studies.sweep_estimate(TUBE, studies.plan_mesh_check(TUBE))
+    assert foreseen.seconds is None
+    assert "solve" in foreseen.untimed
     outcome = studies.run(TUBE, what="mesh-check")
     assert outcome.state == "finished"
     assert _statuses(outcome.directory) == ["ok"] * 4

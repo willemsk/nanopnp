@@ -170,10 +170,17 @@ class Progress:
 
 @dataclass(frozen=True)
 class Finished:
-    """The run completed and wrote its run directory."""
+    """The run completed and wrote its run directory.
+
+    Parameters
+    ----------
+    replaced
+        Whether the directory was there before the run wrote it, and so holds another run's result.
+    """
 
     directory: str
     exit_code: int = EXIT_OK
+    replaced: bool = False
 
 
 @dataclass(frozen=True)
@@ -374,7 +381,7 @@ def _worker(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> 
         # so the path that runs is the path tested.
         events.put(failure_event(error))
     else:
-        events.put(Finished(directory=str(result.directory)))
+        events.put(Finished(directory=str(result.directory), replaced=result.replaced))
 
 
 def _rebuilt(request: RunRequest, events: Queue[RunEvent], cancel: EventCancel) -> RunEvent:
@@ -602,9 +609,9 @@ def follow_solve(
 
     At the time limit the run is cancelled, and ended where it has not stopped
     :data:`CANCEL_GRACE_S` later. Whatever it still reports, it then ends as cancelled, and
-    ``directory`` names what it wrote after the cancel. A run that finishes after ``cancel`` was
-    set stands as finished. An exception, such as an interrupt, cancels the run and waits for its
-    end before it is raised.
+    ``directory`` names a folder that it still made, and none that was there before it. A run that
+    finishes after ``cancel`` was set stands as finished. An exception, such as an interrupt,
+    cancels the run and waits for its end before it is raised.
 
     Parameters
     ----------
@@ -659,6 +666,8 @@ def follow_solve(
     seconds = clock() - began
     directory = Path(last.directory) if isinstance(last, Finished) else None
     if limit_reached:
+        if isinstance(last, Finished) and last.replaced:
+            directory = None
         return SolveOutcome("cancelled", directory, None, EXIT_CANCELLED, True, seconds)
     if isinstance(last, Finished):
         return SolveOutcome("finished", directory, None, last.exit_code, False, seconds)

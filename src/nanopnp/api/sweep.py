@@ -25,7 +25,15 @@ from nanopnp.core.errors import (
     classify,
 )
 from nanopnp.core.hashing import Canonicalisable
-from nanopnp.core.stages import Cancelled, CancelToken, Progress, SolveHook, StageHook, report
+from nanopnp.core.stages import (
+    Cancelled,
+    CancelToken,
+    Progress,
+    SolveHook,
+    StageHook,
+    check_cancelled,
+    report,
+)
 from nanopnp.io.artefact import SOLUTION_SCHEMA, SWEEP_SCHEMA, Artefact, StageInputs, SweepArtefact
 from nanopnp.io.case import CaseDocument, CaseValidationError, FieldValue, dumps_case
 from nanopnp.io.case_paths import UnknownCasePathError, field_path, input_paths, substitute
@@ -180,7 +188,8 @@ class Sweep:
         Raises
         ------
         Cancelled
-            ``cancel`` was set. The dataset is collected first, and holds each point that ended.
+            ``cancel`` was set before every point had ended. The dataset is collected first, and
+            holds each point that did.
         InvalidValueError
             ``workers`` is over 1 and the session holds stages of its own, which no worker has.
         """
@@ -206,8 +215,8 @@ class Sweep:
             on_solve=on_solve,
         )
         result = SweepResult(collect(plan, self.directory), plan, self.directory)
-        if cancel is not None and cancel.cancelled():
-            finished = sum(1 for member in members if member.status != "cancelled")
+        finished = sum(1 for member in members if member.status != "cancelled")
+        if finished < points and cancel is not None and cancel.cancelled():
             raise Cancelled(
                 f"The sweep was cancelled after {finished} of its {points} points had finished. "
                 f"{self.directory / DATASET_FILENAME} holds them."
@@ -223,6 +232,11 @@ class Sweep:
             atomic_write_bytes(self.directory / name, text.encode("utf-8"))
         base = (self.directory / BASE_FILENAME).resolve()
         return replace(self, plan=replace(self.plan, base_path=base), unwritten={})
+
+
+def _polled(cancel: CancelToken | None) -> Callable[[], None]:
+    # Called between two points that are planned or keyed, which takes minutes over many of them.
+    return lambda: check_cancelled(cancel, "its points were planned")
 
 
 def _plain(value: FieldValue) -> FieldValue:
@@ -260,6 +274,7 @@ def sweep(  # noqa: PLR0913
         values=values,
         origin=origin,
         check_meshes=check_meshes,
+        between=_polled(cancel),
     )
     return planned.run(workers=workers, progress=progress, cancel=cancel)
 
@@ -278,7 +293,9 @@ def mesh_error(
 
     See :func:`plan_mesh_error` for the ladder and :meth:`Sweep.run` for the rest.
     """
-    planned = plan_mesh_error(case, session=session, meshes=meshes, ratio=ratio)
+    planned = plan_mesh_error(
+        case, session=session, meshes=meshes, ratio=ratio, between=_polled(cancel)
+    )
     return planned.run(workers=workers, progress=progress, cancel=cancel)
 
 
@@ -723,7 +740,7 @@ def run_plan(  # noqa: PLR0913
 
     selected = sorted(set(range(len(plan.points)) if indices is None else indices))
     if indices is None:
-        _announce(plan, session)
+        _announce(plan, session, cancel)
     waves: dict[int, list[int]] = {}
     for index in selected:
         waves.setdefault(plan.point(index).wave, []).append(index)
@@ -755,10 +772,14 @@ def run_plan(  # noqa: PLR0913
     return tuple(sorted(results, key=lambda member: member.index))
 
 
-def _announce(plan: SweepPlan, session: Session) -> None:
+def _announce(plan: SweepPlan, session: Session, cancel: CancelToken | None) -> None:
     # Advisory: a forecast that cannot be made must not stop the run it describes.
     try:
-        found = forecast(plan, store=session.store, stages=session.own_stages)
+        found = forecast(
+            plan, store=session.store, stages=session.own_stages, between=_polled(cancel)
+        )
+    except Cancelled:
+        return  # the run then starts no point
     except Exception as error:
         logger.warning("There is no forecast of the stages this sweep rebuilds: %s", error)
         return
@@ -901,7 +922,11 @@ class _Workers:
         if self._hooks.cancelled():
             return None
         started = time.perf_counter()
-        future = self._submit(index, session)
+        try:
+            future = self._submit(index, session)
+        except BrokenProcessPool:  # a worker killed while it held no point
+            self._renew()
+            future = self._submit(index, session)
         while not wait([future], timeout=_POLL_S).done:
             if self._hooks.cancelled():
                 self.stop()

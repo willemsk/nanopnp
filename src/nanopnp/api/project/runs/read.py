@@ -16,6 +16,7 @@ from typing import Any, cast
 import yaml
 
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _holds, _json_opened
+from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats, file_hash
 from nanopnp.io.case import CaseValidationError, FieldValue
 from nanopnp.io.case_paths import block_paths, schema_default
@@ -39,6 +40,7 @@ from nanopnp.io.stamps import KEPT_RUNS, Stamped, stamp_of
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.pipeline.run import case_project, check_run, recorded_base
 from nanopnp.sweep.collect import DATASET_FILENAME
+from nanopnp.sweep.plan import read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, member_from_row
 
 logger = logging.getLogger(__package__)
@@ -128,15 +130,27 @@ _FINER: Stamped[frozenset[int]] = Stamped()
 
 
 def _finer_points(plan: Path) -> frozenset[int]:
-    # The points of each ladder of meshes in a sweep but its coarsest, which come first.
+    # The points of each ladder of meshes in a sweep that solve another mesh than its base case's.
     def read(path: Path) -> frozenset[int]:
-        ladders = _json_opened(path).get("ladders")
-        listed = ladders if isinstance(ladders, list) else []
-        return frozenset(int(index) for ladder in listed for index in ladder[1:])
+        if not _json_opened(path).get("ladders"):
+            return frozenset()
+        held = read_plan(path)
+        try:
+            base = held.base_case()
+        except (NanopnpError, OSError, ValueError):
+            # The case moved or was edited. A mesh check starts at the case's own mesh.
+            return frozenset(index for ladder in held.ladders for index in ladder[1:])
+        own = base.numerics.mesh.size_scale
+        return frozenset(
+            index
+            for ladder in held.ladders
+            for index in ladder
+            if held.case(index, base=base).numerics.mesh.size_scale != own
+        )
 
     try:
         return _FINER(plan, read)
-    except OSError:
+    except (NanopnpError, OSError, ValueError, LookupError, TypeError):
         return frozenset()
 
 

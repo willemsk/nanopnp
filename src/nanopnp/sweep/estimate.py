@@ -172,6 +172,9 @@ def _base_of(path: Path) -> Path | None:
 def estimate(plan: SweepPlan, forecast: Forecast, times: StageTimes, *, workers: int) -> Estimate:
     """Return how long the sweep takes to run what ``forecast`` says is left to build.
 
+    A finer mesh of a ladder that estimates a mesh error has no recorded time: it takes many times
+    as long as the mesh whose times are on record.
+
     Parameters
     ----------
     workers
@@ -187,13 +190,14 @@ def estimate(plan: SweepPlan, forecast: Forecast, times: StageTimes, *, workers:
         first, second = (cold, warm) if point.parent is None else (warm, cold)
         return second if first is None else first
 
+    finer = {index for ladder in plan.ladders for index in ladder[1:]}
     untimed: dict[str, None] = {}
     cold_for_warm = False
     seconds: list[float] = []
     for point, stages in zip(plan.points, forecast.points, strict=True):
         total = 0.0
         for stage in stages:
-            time = took(point, stage)
+            time = None if point.index in finer else took(point, stage)
             if time is None:
                 untimed.setdefault(stage)
                 continue

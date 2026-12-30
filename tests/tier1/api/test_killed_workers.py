@@ -140,6 +140,30 @@ def test_fr24_a_killed_workers_points_run_again_alone_and_the_sweep_goes_on(
     assert not multiprocessing.active_children()
 
 
+def test_fr24_a_worker_killed_while_it_holds_no_point_costs_no_point(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The pool then refuses the next point as it is handed over, which ended the whole sweep.
+    monkeypatch.setattr(api_sweep, "_worker", _solved)
+    plan, directory = _planned(tmp_path)
+    workers = api_sweep._Workers(
+        plan, directory, 2, api_sweep._Hooks(lambda each: each, *[None] * 3)
+    )
+    session = Session(Store(tmp_path / "store"))
+    try:
+        first = workers._alone(0, session)
+        assert first is not None and first.status == "ok"
+        watcher = workers._pool._executor_manager_thread
+        for process in list(workers._pool._processes.values()):
+            process.kill()
+        watcher.join(60.0)
+        assert not watcher.is_alive()
+        second = workers._alone(1, session)
+        assert second is not None and second.status == "ok"
+    finally:
+        workers.stop()
+
+
 def test_fr24_an_interrupted_parallel_sweep_leaves_no_worker_running(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
