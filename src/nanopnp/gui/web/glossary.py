@@ -215,10 +215,11 @@ GLOSSARY: tuple[Term, ...] = (
     Term("Live link", "Two views that select together until unlinked.", "S6; WB-06"),
     Term(
         "Log concentrations",
-        "Solves for the logarithm of each concentration. It is a fallback for a run that "
-        "does not converge, and a deviation from the validated model.",
+        "Solves for the logarithm of each concentration, which keeps the false flow of water at "
+        "rest small. Left unset, it is on with the flow, except under the stabilisation of "
+        "Willems 2020 and beside a setting that refuses it.",
         "NUM-02",
-        "guide/workbench/physics/#equations",
+        "guide/case-files/#log-concentrations",
     ),
     Term(
         "Mesher",

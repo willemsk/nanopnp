@@ -3,7 +3,7 @@
  "requests": [
   {
    "id": "0000000000000001",
-   "at": "2026-12-21T22:45:47.886319Z",
+   "at": "2026-12-21T23:39:19.085235Z",
    "actor": "claude-code 2.1.0",
    "study": "tube-iv",
    "what": "sweep",
@@ -12,7 +12,7 @@
    "builds": {"case": 12, "solve": 12, "qoi": 12, "report": 12},
    "reuses": {"protonation": 12, "region": 12, "mesh": 12, "charge": 12, "materials": 12},
    "forecast": "It builds case, solve, qoi and report for each point, and reuses protonation, region, mesh, charge and materials for each point.",
-   "time": "11 s",
+   "time": "15 s",
    "key": "0000000000000000000000000000000000000000000000000000000000000001",
    "blocked": "It needs 12 solves, and the budget has 7 left. Set the limits again, with enough solves.",
    "over": null,
@@ -20,7 +20,7 @@
   },
   {
    "id": "0000000000000002",
-   "at": "2026-12-30T19:45:47.888355Z",
+   "at": "2026-12-30T20:39:19.087013Z",
    "actor": "claude-code 2.1.0",
    "study": "charged-tube",
    "what": "rebuild",
@@ -29,7 +29,7 @@
    "builds": {"solve": 1, "qoi": 1, "report": 1},
    "reuses": {"case": 1, "protonation": 1, "region": 1, "mesh": 1, "charge": 1, "materials": 1},
    "forecast": "It builds solve, qoi and report, and reuses case, protonation, region, mesh, charge and materials.",
-   "time": "under 1 s",
+   "time": "1 s",
    "key": "0000000000000000000000000000000000000000000000000000000000000002",
    "blocked": null,
    "over": null,
@@ -37,7 +37,7 @@
   },
   {
    "id": "0000000000000003",
-   "at": "2026-12-30T22:40:47.889593Z",
+   "at": "2026-12-30T23:34:19.089295Z",
    "actor": "claude-code 2.1.0",
    "study": "tube-100mV",
    "what": "study",
