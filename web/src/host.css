@@ -54,9 +54,27 @@ body {
   outline-offset: calc(-1 * var(--focus-width));
 }
 
+/* A pointer's target of 24 px (WB-24), its cross at the text's size, taking most of the tab's end padding. */
 .lm-TabBar-tabCloseIcon {
-  width: 1em;
-  height: 1em;
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  margin-inline-end: calc(2px - var(--pad));
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+.lm-TabBar-tabCloseIcon:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* The tab in front alone draws its close mark: on each tab it would leave a crowded bar no names, and a press meant
+   to show a narrow tab would land on it. */
+.lm-TabBar-tab:not(.lm-mod-current) > .lm-TabBar-tabCloseIcon {
+  display: none;
 }
 
 .lm-TabBar-tab.lm-mod-closable > .lm-TabBar-tabCloseIcon::before {
@@ -74,6 +92,11 @@ body {
 
 .lm-DockPanel-tabBar .lm-TabBar-tab {
   min-width: 4em;
+}
+
+/* The tab in front keeps room for its name and its close mark, the mark clear of its middle. */
+.lm-DockPanel-tabBar .lm-TabBar-tab.lm-mod-current.lm-mod-closable {
+  min-width: 7em;
 }
 
 .lm-DockPanel-tabBar .lm-TabBar-tabLabel {

@@ -75,9 +75,11 @@ class TabRenderer extends TabBar.Renderer {
     };
   }
 
+  // The mark is the element Lumino made: a copy of it is no `VirtualElement`, and its virtual DOM leaves it out.
   renderCloseIcon(data: TabBar.IRenderData<Widget>) {
     const icon = super.renderCloseIcon(data);
-    return { ...icon, attrs: { ...icon.attrs, "aria-hidden": "true" } } as typeof icon;
+    Object.assign(icon.attrs, { "aria-hidden": "true" });
+    return icon;
   }
 }
 
