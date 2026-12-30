@@ -38,6 +38,8 @@ DEFERRABLE: frozenset[str] = frozenset(
         # The console extra's IPython, and traitlets, which IPython installs and configures with.
         "IPython",
         "traitlets",
+        # The mcp extra's library, which the assistant's server is built on.
+        "mcp",
         "apbs_binary",
     }
 )

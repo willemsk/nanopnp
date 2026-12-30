@@ -136,6 +136,7 @@ The default installation provides the solver core. Optional extras add workflow 
 | `plot` | Matplotlib plotting via `nanopnp plot` and the Python API |
 | `notebook` | Interactive [marimo](https://marimo.io) notebooks in [`notebooks/`](notebooks/), and the workbench's *Open in Marimo* (includes `plot`) |
 | `console` | [IPython](https://ipython.org)'s prompt in the workbench's Python console, which otherwise runs a plain prompt |
+| `mcp` | The server that lets an AI assistant read and change a project (`nanopnp agent serve`) |
 | `examples` | Plotting support for the worked examples (includes `plot`) |
 | `gmsh` | Optional Gmsh mesher backend (GPL-2+; never imported by default) |
 

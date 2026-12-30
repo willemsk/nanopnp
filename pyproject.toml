@@ -73,6 +73,15 @@ notebook = ["nanopnp[plot]", "marimo>=0.26.0"]
 # The Python console of the workbench's bottom panel: IPython's prompt where it is installed, a plain
 # prompt otherwise (WB-123; RUL-8.25-3). BSD-3-Clause, vetted under CON-09 with what it brings.
 console = ["ipython>=9.19.1"]
+# The server that lets an assistant program read and change a project (FR-56): the Model Context Protocol's
+# library, MIT, vetted under CON-07 and CON-09 with what it brings. Its second major version renamed the
+# server's class, so the bound keeps a third from breaking an installed nanopnp.
+# cryptography, which it brings, has no wheel for a Mac with an Intel processor from 49.0 on, and a source
+# build is refused (CON-07), so that platform alone keeps the last release that has one.
+mcp = [
+    "mcp>=2.4.1,<3",
+    "cryptography<49 ; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
 # The worked examples' plots (examples/, WP16 D12). Never needed to run a case:
 # every example writes its numbers as CSV and plots only when this imports.
 examples = ["nanopnp[plot]"]

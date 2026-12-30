@@ -73,6 +73,7 @@ on your workflow:
 | `plot` | Generate Matplotlib figures with `nanopnp plot` and the Python API ([Outputs and quantities](guide/outputs.md#figures)) |
 | `notebook` | Run the [interactive marimo notebooks](guide/notebooks.md) and the workbench's *Open in Marimo* (includes `plot`) |
 | `console` | Run IPython's prompt in the workbench's [Python console](guide/workbench/python.md#the-console), which otherwise runs a plain prompt |
+| `mcp` | Let an AI assistant read and change a project through `nanopnp agent serve` |
 | `examples` | Generate plots for the worked examples (includes `plot`) |
 | `gmsh` | Optional GPL-2+ Gmsh mesher backend (never needed on the default path) |
 
