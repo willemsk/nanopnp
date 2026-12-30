@@ -254,8 +254,9 @@ into place whole, so a refused or failed export leaves nothing.
 action and written by nothing else: one JSON object on a line for each call, UTF-8, each line ended by a line feed. A
 line holds `schema` (`nanopnp/actions/v0.11`), `at` (UTC, to the second), `actor` (the assistant's program), `action`,
 `kind` (`read`, `change` or `delete`, and null for a name that is no action), `arguments` and `outcome` (`done`,
-`refused` or `failed`), and where they apply `message`, `item`, `before`, `removed` and `outside`. A line is added under
-the project's lock and never changed. The record is no item and no part of the history, and an open workbench does not
+`refused` or `failed`), and where they apply `message`, `item`, `before`, `removed`, `outside` and `also` (each other
+item that the call made or changed and that its arguments do not name). A line is added under the project's lock and never
+changed. The record is no item and no part of the history, and an open workbench does not
 follow it. An export SHALL copy it byte for byte, so whoever receives the copy reads each action, its time and the program's
 name. `nanopnp agent record` prints it.
 A **comparison** is an entry of the results file, below: two run folders of the project, first then second. Its
