@@ -27,6 +27,7 @@ from nanopnp.api.project.results import ProjectResults, ResultsProblem
 from nanopnp.api.project.runs import ProjectRuns, RunState
 from nanopnp.api.project.storage import ProjectStorage
 from nanopnp.api.project.studies import Preflight, ProjectStudies, StudyValue
+from nanopnp.api.project.transfer import case_files
 from nanopnp.api.project.window import ProjectWindow
 from nanopnp.api.session import Session
 from nanopnp.io.defaults import Change
@@ -77,6 +78,7 @@ __all__ = [
     "Update",
     "Variable",
     "Workspace",
+    "case_files",
     "own_outline",
     "owner_of",
     "project_lock",

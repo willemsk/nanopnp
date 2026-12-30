@@ -25,7 +25,13 @@ from nanopnp.api.project.folder import (
 from nanopnp.api.project.inputs import ProjectInputs, StagedInputs, staging
 from nanopnp.api.project.models import ProjectModels, _listed
 from nanopnp.api.project.studies import ProjectStudies
-from nanopnp.api.project.transfer import _Importer, importing, model_files, named_files
+from nanopnp.api.project.transfer import (
+    _followed,
+    _Importer,
+    importing,
+    model_files,
+    named_files,
+)
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import PRESETS_DIR, library_root
 from nanopnp.io.case import FieldValue
@@ -405,16 +411,49 @@ class ProjectLibrary:
             if source is None or not chosen:
                 return
             body = read_model_file(kind, source, rebase=False).body
-            sources = [
-                source.parent / value
-                for path, value in input_paths(body).items()
-                if any(path == row or path.startswith(f"{row}.") for row in chosen)
-            ]
+            sources = _inputs_at(body, source.parent, chosen)
         with (
             staging(self._folder, sources) as copies,
             importing(self._folder, self._inputs, copies) as importer,
         ):
             self._write_update(importer, kind, name, named)
+
+    def source_files(
+        self, kind: ModelKind, name: str, paths: Iterable[str] | None = None
+    ) -> tuple[Path, ...]:
+        """Return the files of the user's library that a taken model is read from.
+
+        They are its source's file, those that the source follows and the inputs they name. It is
+        empty where the model was taken from no library, its source is gone, or its source is a
+        shipped model.
+
+        Parameters
+        ----------
+        paths
+            Values that :meth:`update` lists: of the inputs, only those at these values, which
+            :meth:`take_update` reads.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model.
+        CaseValidationError
+            If the model's file or its source's is refused.
+        """
+        self._models._held(kind, name)
+        origin = read_model_file(kind, self._folder.path(kind, name), rebase=False).origin
+        if origin is None or origin.library != "user":
+            return ()
+        location = self._source(kind, origin)
+        if location is None:
+            return ()
+        source = read_model_file(kind, location, rebase=False)
+        inputs = (
+            model_files(source)
+            if paths is None
+            else _inputs_at(source.body, location.parent, list(paths))
+        )
+        return tuple(dict.fromkeys(each.resolve() for each in (*_followed(source), *inputs)))
 
     def _chosen(
         self, kind: ModelKind, name: str, paths: Sequence[str] | None
@@ -530,6 +569,15 @@ class ProjectLibrary:
         body.pop("origin", None)
         body.pop("version", None)
         self._models._checked_write(kind, name, {**head, "origin": origin.summary(), **body})
+
+
+def _inputs_at(body: Mapping[str, Any], base: Path, rows: Sequence[str]) -> list[Path]:
+    # Each input that a body names at one of these values of an update, or below one.
+    return [
+        base / value
+        for path, value in input_paths(body).items()
+        if any(path == row or path.startswith(f"{row}.") for row in rows)
+    ]
 
 
 def _read_at(body: Mapping[str, Any], path: str) -> FieldValue:
