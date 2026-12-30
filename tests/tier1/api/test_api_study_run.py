@@ -11,7 +11,7 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -37,6 +37,9 @@ if TYPE_CHECKING:
 __all__ = ["tube"]
 
 GRACE_S = 0.5
+"""The grace of a planted worker that never ends, so that it is ended soon."""
+AMPLE_S = 120.0
+"""A wait that no test uses up, so that a slow machine ends no child before its own word."""
 LIMIT_S = 60.0
 LATE = "0123456789ab"
 """The run folder that a planted worker writes after its cancel."""
@@ -76,6 +79,26 @@ def _finishes_after_its_cancel(
     events.put(Finished(str(directory), replaced=replaced))
 
 
+class _HeldAfterAPoint:
+    # A child's events: once a point's end is posted, the child stands until its cancel is set.
+    def __init__(self, events: Queue[RunEvent], cancel: EventType) -> None:
+        self._events = events
+        self._cancel = cancel
+
+    def put(self, event: RunEvent) -> None:
+        self._events.put(event)
+        if isinstance(event, Progress):
+            assert self._cancel.wait(AMPLE_S), "the cancel never reached the child"
+
+
+def _sweeps_up_to_its_cancel(
+    request: RunRequest, events: Queue[RunEvent], cancel: EventType
+) -> None:
+    # The real worker, which only the parent's module has replaced.
+    held = cast("Queue[RunEvent]", _HeldAfterAPoint(events, cancel))
+    solver._worker(request, held, cancel)
+
+
 def _solves_one_point(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
     _solves_one(request, events)
     threading.Event().wait()
@@ -105,10 +128,10 @@ def _solves_one(request: RunRequest, events: Queue[RunEvent]) -> None:
 
 
 @pytest.fixture
-def planted(monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[..., None]], None]:
-    def plant(worker: Callable[..., None]) -> None:
+def planted(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+    def plant(worker: Callable[..., None], *, grace_s: float = GRACE_S) -> None:
         monkeypatch.setattr(solver, "_worker", worker)
-        monkeypatch.setattr(solver, "CANCEL_GRACE_S", GRACE_S)
+        monkeypatch.setattr(solver, "CANCEL_GRACE_S", grace_s)
 
     return plant
 
@@ -194,13 +217,15 @@ def test_ver135_d_a_run_that_finishes_after_the_limit_is_cancelled_and_leaves_no
 ) -> None:
     # One limit would give two outcomes by chance; and a study run again writes into the folder of
     # its earlier run, or of one that another program finished meanwhile: results the user has.
-    planted(_finishes_after_its_cancel)
+    planted(_finishes_after_its_cancel, grace_s=AMPLE_S)
     folder = tube.project.root / "runs" / TUBE / LATE
     if before == "started":
         folder.mkdir(parents=True)
     clock = _Clock()
+    events: list[RunEvent] = []
 
     def on_event(event: RunEvent) -> None:
+        events.append(event)
         if isinstance(event, Stage):
             if before == "limit":
                 folder.mkdir(parents=True)
@@ -210,6 +235,8 @@ def test_ver135_d_a_run_that_finishes_after_the_limit_is_cancelled_and_leaves_no
     assert (outcome.state, outcome.exit_code) == ("cancelled", EXIT_CANCELLED)
     assert outcome.limit_reached
     assert outcome.directory is None
+    # One ended after its grace wrote nothing, and would pass the rest.
+    assert isinstance(events[-1], Finished)
     assert folder.is_dir() is bool(before)
 
 
@@ -236,32 +263,35 @@ def test_ver135_d_a_run_cancelled_as_its_last_stage_ends_writes_no_run_directory
 def test_ver135_d_a_run_that_finishes_after_a_cancel_of_the_users_stands(
     tube: Tube, planted: Callable[..., None]
 ) -> None:
-    planted(_finishes_after_its_cancel)
+    planted(_finishes_after_its_cancel, grace_s=AMPLE_S)
     flag = CancelFlag()
 
     def on_event(event: RunEvent) -> None:
         if isinstance(event, Stage):
             flag.cancel()
 
-    outcome = tube.project.studies.run(TUBE, time_limit_s=LIMIT_S, cancel=flag, on_event=on_event)
+    outcome = tube.project.studies.run(
+        TUBE, time_limit_s=LIMIT_S, cancel=flag, on_event=on_event, clock=_Clock()
+    )
     assert (outcome.state, outcome.exit_code) == ("finished", EXIT_OK)
     assert not outcome.limit_reached
     assert outcome.directory == tube.project.root / "runs" / TUBE / LATE
 
 
 def test_ver135_d_the_limit_counts_from_the_start_that_the_caller_took(
-    tube: Tube, planted: Callable[..., None]
+    tube: Tube, planted: Callable[..., None], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # A limit counted from this call alone forgives a command the time it took to open the project.
     # And a child ended while it still imports leads no group: a signal sent to the group alone
     # reached nothing, and the end waited out STOP_S.
     planted(_held_in_its_solve)
+    monkeypatch.setattr(solver, "STOP_S", AMPLE_S)
     clock = _Clock()
     began = time.monotonic()
     outcome = tube.project.studies.run(
         TUBE, time_limit_s=LIMIT_S, started=clock() - 2.0 * LIMIT_S, clock=clock
     )
-    assert time.monotonic() - began < GRACE_S + solver.STOP_S
+    assert time.monotonic() - began < AMPLE_S
     assert outcome.limit_reached
     assert outcome.seconds == 2.0 * LIMIT_S
 
@@ -360,22 +390,32 @@ def test_ver135_f_a_written_ladder_counts_its_point_on_the_studys_own_mesh(tube:
 
 
 @pytest.mark.ci
-def test_ver135_e_a_studys_sweep_runs_whole_in_one_process(tube: Tube) -> None:
+def test_ver135_e_a_studys_sweep_runs_whole_in_one_process(
+    tube: Tube, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Python lets a daemon process start no process of its own, so a pool in it would fail.
     _swept(tube.project)
     studies = tube.project.studies
     planned = studies.plan_sweep(TUBE)
     flag = CancelFlag()
+    events: list[RunEvent] = []
 
     def on_event(event: RunEvent) -> None:
+        events.append(event)
         if isinstance(event, Progress):
             flag.cancel()
 
-    stopped = studies.run(TUBE, what="sweep", cancel=flag, on_event=on_event)
+    # A child that went on would be inside another point, or done, when it read the cancel.
+    with monkeypatch.context() as patched:
+        patched.setattr(solver, "_worker", _sweeps_up_to_its_cancel)
+        patched.setattr(solver, "CANCEL_GRACE_S", AMPLE_S)
+        stopped = studies.run(TUBE, what="sweep", cancel=flag, on_event=on_event)
     assert stopped.state == "cancelled"
+    # The child's own word: one ended after its grace names no point.
+    assert isinstance(events[-1], solver.Cancelled)
+    assert "after 1 of its 3 points" in events[-1].where
     assert stopped.directory == planned.directory
-    assert _statuses(stopped.directory)[0] == "ok"
-    assert _statuses(stopped.directory)[-1] == "not_dispatched"
+    assert _statuses(stopped.directory) == ["ok", "not_dispatched", "not_dispatched"]
 
     outcome = studies.run(TUBE, what="sweep")
     assert (outcome.state, outcome.exit_code) == ("finished", EXIT_OK)

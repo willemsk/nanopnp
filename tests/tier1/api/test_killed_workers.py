@@ -5,6 +5,7 @@ from __future__ import annotations
 import multiprocessing
 import os
 import signal
+import threading
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,9 @@ from nanopnp.sweep.plan import SweepPlan, build_plan, read_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult, pin_threads
 from nanopnp.validation.charged_tube import write_charged_tube
 
+UNSEEN_S = 120.0
+"""How long a point stands beside a kill that is not seen, before it fails its test."""
+
 _SWEEP = """
 schema: nanopnp/sweep/v0.5
 name: killed
@@ -40,9 +44,18 @@ def _kill_self() -> None:
     os.kill(os.getpid(), getattr(signal, "SIGKILL", signal.SIGTERM))
 
 
+def _tries(directory: Path, index: int) -> int:
+    try:
+        return len((directory / f"attempts-{index}").read_text(encoding="utf-8").splitlines())
+    except FileNotFoundError:
+        return 0
+
+
 def _solved(arguments: tuple[str, int, Store, str]) -> dict[str, Canonicalisable]:
     # A point without its solve, which writes one line per attempt. ``once`` and ``always`` name
-    # the points whose worker is killed on the first attempt, and on every one.
+    # the points whose worker is killed on the first attempt, and on every one. ``beside`` names a
+    # point that stands until each of ``once`` has started again: one that runs beside them then
+    # still runs as they are killed.
     plan_path, index, _, directory = arguments
     point = read_plan(Path(plan_path)).point(index)
     attempts = Path(directory) / f"attempts-{index}"
@@ -53,6 +66,12 @@ def _solved(arguments: tuple[str, int, Store, str]) -> dict[str, Canonicalisable
         listed = (Path(directory) / name).read_text(encoding="utf-8").split()
         if str(index) in listed and times <= last:
             _kill_self()
+    if str(index) in (Path(directory) / "beside").read_text(encoding="utf-8").split():
+        again = (Path(directory) / "once").read_text(encoding="utf-8").split()
+        if any(_tries(Path(directory), int(each)) < 2 for each in again):
+            # Ended with the pool. A kill seen only once this point ends must not pass, nor stall.
+            threading.Event().wait(UNSEEN_S)
+            raise AssertionError("the kill beside this point was not seen")
     member = MemberResult(
         index=index,
         point_id=point.point_id,
@@ -74,6 +93,7 @@ def _planned(tmp_path: Path, *, once: str = "", always: str = "") -> tuple[Sweep
     write_plan(plan, directory)
     (directory / "once").write_text(once, encoding="utf-8")
     (directory / "always").write_text(always, encoding="utf-8")
+    (directory / "beside").write_text("", encoding="utf-8")
     return plan, directory
 
 
@@ -106,7 +126,7 @@ def test_qr06_one_pool_of_spawned_pinned_workers_serves_every_wave(
 
 
 def test_fr24_a_killed_workers_points_run_again_alone_and_the_sweep_goes_on(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     # The sweep waited for ever on the point, with no message.
     monkeypatch.setattr(api_sweep, "_worker", _solved)
@@ -116,6 +136,7 @@ def test_fr24_a_killed_workers_points_run_again_alone_and_the_sweep_goes_on(
     assert len(wide) == 3
     (directory / "once").write_text(f"{wide[0]}", encoding="utf-8")
     (directory / "always").write_text(f"{middle}", encoding="utf-8")
+    (directory / "beside").write_text(f"{wide[1]}", encoding="utf-8")
 
     members = run_plan(plan, directory, session=Session(Store(tmp_path / "store")), workers=2)
     assert [member.index for member in members] == [point.index for point in plan.points]
@@ -127,16 +148,15 @@ def test_fr24_a_killed_workers_points_run_again_alone_and_the_sweep_goes_on(
     # The record is on the disk too, so that a collection of the files finds the same.
     assert read_members(directory) == members
 
-    tries = {
-        point.index: len((directory / f"attempts-{point.index}").read_text().splitlines())
-        for point in plan.points
-    }
+    tries = {point.index: _tries(directory, point.index) for point in plan.points}
     assert tries[middle] == 2
     assert tries[wide[0]] == 2
     # Handed out one to a worker, no point waits in a queue to be interrupted with them: beside
     # each point killed at most the one other running then ran again.
     assert sum(tries.values()) <= len(plan.points) + 4
     assert tries[wide[2]] == 1
+    assert f"was killed while point {wide[0]} (" in caplog.text
+    assert f"was killed while point {wide[2]} (" not in caplog.text
     assert not multiprocessing.active_children()
 
 
