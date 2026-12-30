@@ -23,4 +23,5 @@ this workbench, and nothing here changes that verdict: the next Tab goes back in
 
 **Fixed** on 30 December 2026. `keepingFocus` of `web/src/platform/dock.ts` focuses the current tab after a view is closed,
 moved, split off or maximised where the focus was on the view or its area's tabs, and after the palette has given the focus
-back to a tab that the change replaced. *Delete* on a tab focuses the next one by the same `focusTab`.
+back to a tab that the change replaced. *Delete* on a tab, the close mark, *Close view* and *Close other views* all close a
+view through `ViewWidget.onCloseRequest`, which keeps the focus in the same way.

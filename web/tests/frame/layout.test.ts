@@ -752,13 +752,29 @@ async function chosen(label: string): Promise<void> {
 const tabFocused = (): string | null =>
   document.activeElement?.classList.contains("lm-TabBar-tab") ? (document.activeElement as HTMLElement).title : null;
 
-test("test_ver102_q_delete_on_a_tab_among_others_leaves_the_focus_on_the_tab_shown_next", async () => {
+test.each([
+  ["delete_on", () => userEvent.keyboard("{Delete}")],
+  ["the_close_mark_of", () => pressed(".lm-TabBar-tab[title='Pane 3'] .lm-TabBar-tabCloseIcon")],
+])("test_ver102_q_%s_a_focused_tab_among_others_leaves_the_focus_on_the_tab_shown_next", async (_, close) => {
   await opened("1", "2", "3");
   await focused(".lm-TabBar-tab[title='Pane 3']");
-  await userEvent.keyboard("{Delete}");
+  await close();
   await eventually(() => groups().flatMap((each) => each.views)).not.toContain(pane("3"));
   await eventually(tabFocused).not.toBeNull();
   expect(document.activeElement?.classList.contains("lm-mod-current")).toBe(true);
+});
+
+test("test_ver102_q_the_close_mark_of_the_active_view_makes_the_view_its_own_area_shows_next_active", {
+  tags: ["ci"],
+}, async () => {
+  await onItsTab(true);
+  await pressed(".lm-TabBar-tab[title='Pane 2']");
+  await eventually(active).toBe(pane("2"));
+  await page.execute("workspace:move-to-next");
+  await eventually(() => groups().at(-1)?.views).toEqual([pane("3"), pane("2")]);
+  await pressed(".lm-TabBar-tab[title='Pane 2'] .lm-TabBar-tabCloseIcon");
+  await eventually(() => groups().at(-1)?.views).toEqual([pane("3")]);
+  await eventually(active).toBe(pane("3"));
 });
 
 /** Three panes, in two areas where `split`, with the focus on the active view's tab, whose title it returns. */
@@ -779,6 +795,7 @@ test.each([
   ["split_right", "workspace:split-right", false],
   ["moved_to_the_next_area", "workspace:move-to-next", true],
   ["maximised", "workspace:maximise", true],
+  ["kept_as_the_others_close", "workspace:close-others", false],
 ])(
   "test_ver102_q_a_view_%s_by_its_focused_tab_leaves_the_focus_on_its_tab",
   { tags: ["ci"] },
@@ -808,7 +825,9 @@ test.each([
   },
 );
 
-test("test_ver102_q_a_view_closed_from_the_palette_gives_the_focus_to_the_tab_shown_next", async () => {
+test("test_ver102_q_a_view_closed_from_the_palette_gives_the_focus_to_the_tab_shown_next", {
+  tags: ["ci"],
+}, async () => {
   await onItsTab(false);
   // *Close other views* stands first of the two that "Close view" finds, so the list moves down once.
   await userEvent.keyboard("{Control>}k{/Control}");

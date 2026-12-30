@@ -594,7 +594,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     stops(composer);
     if (read instanceof HTMLElement) {
       const again = `[data-block="${CSS.escape(read.dataset.block ?? "")}"] > .np-views-equation-math`;
-      list.querySelector<HTMLElement>(again)?.focus({ preventScroll: true });
+      const now = list.querySelector<HTMLElement>(again);
+      // One that now fits, or is gone, takes no focus: its column holds it.
+      (now?.hasAttribute("tabindex") ? now : list).focus({ preventScroll: true });
     }
     shown = scene;
     if (slot?.dataset.slot !== undefined) {
