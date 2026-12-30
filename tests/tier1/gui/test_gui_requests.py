@@ -6,6 +6,7 @@ import json
 import shutil
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ import pytest
 
 from nanopnp.agent.actions import perform
 from nanopnp.agent.budget import BudgetError, Hold, budget_file, clear_budget, set_budget, take
-from nanopnp.agent.proposal import What, propose
+from nanopnp.agent.proposal import Proposal, What, propose
 from nanopnp.agent.record import read
 from nanopnp.agent.requests import (
     REQUESTS_FOLDER,
@@ -244,6 +245,36 @@ def test_ver145_a_a_request_shows_the_workbenchs_own_forecast(desk: Desk, what: 
     assert moved["key"] != view["key"]
 
 
+@pytest.mark.parametrize(
+    ("time_s", "solves", "over"),
+    [
+        (600.0, 20, "That time is more than the 10 min left. The budget will stop it."),
+        (10_800.0, 20, None),
+        # Why it cannot be approved stands alone.
+        (600.0, 1, None),
+    ],
+    ids=["too-long", "fits", "blocked"],
+)
+def test_ver145_a_a_request_says_where_its_estimate_is_longer_than_the_time_left(
+    desk: Desk,
+    monkeypatch: pytest.MonkeyPatch,
+    time_s: float,
+    solves: int,
+    over: str | None,
+) -> None:
+    # Approved unwarned, a long solve is stopped partway, with its solves counted.
+    def slow(project: Project, what: What, name: str) -> Proposal:
+        return replace(propose(project, what, name), seconds=10_800.0)
+
+    monkeypatch.setattr(workbench_requests, "propose", slow)
+    _swept(desk.project)
+    _limits(desk, time_s=time_s, solves=solves)
+    _leave(desk, "sweep")
+    [view] = desk.shown().values()
+    assert (view["time"], view["over"]) == ("3 h", over)
+    assert (view["blocked"] is None) is (solves > 1)
+
+
 def test_ver145_a_no_file_in_the_folder_starts_a_solve(desk: Desk) -> None:
     # An answer is the workbench's own word, so one that another program writes queues nothing.
     _limits(desk)
@@ -298,9 +329,9 @@ def test_ver145_b_an_approved_request_queues_its_study_once_and_is_followed_to_i
         ("changed", "has changed"),
         ("no-budget", "No budget is set"),
         ("time-used-up", "is used up"),
-        ("too-few-solves", "has 2 left"),
+        ("too-few-solves", "has 2 left. Set the limits again, with enough solves."),
         ("server-solves", "Another program is solving"),
-        ("study-gone", "holds no study"),
+        ("study-gone", f"The study {TUBE} is no longer in the project. Decline the request."),
         ("answered", "no longer waits"),
         ("withdrawn", "no longer waits"),
     ],
@@ -450,10 +481,18 @@ def test_ver145_d_the_times_of_points_that_run_at_once_are_added_up_and_stop_the
     desk.tick()
     assert _budget(desk.root).spent_s - before == pytest.approx(20.0)
     assert [entry.status for entry in desk.queue.entries].count("running") == 2
+    view: Any = desk.opened.requests.read(desk.context())
+    assert (view["budget"]["solving"], view["stopped"]) == (True, [])
     desk.clock.now += 21.0
     desk.tick()
     desk.until(lambda: _budget(desk.root).hold is None)
     assert [entry.word for entry in desk.queue.entries] == ["stopped"] * 4
+    # The user is told why too, once: the queue says of each point only that it was stopped.
+    said = f"The sweep of {TUBE} was stopped, because the time of the budget is used up."
+    view = desk.opened.requests.read(desk.context())
+    assert view["budget"]["solving"] is False
+    assert view["stopped"] == [{"id": request.id, "said": said}]
+    assert desk.queue.log.count(said) == 1
     answer = answered(desk.root, request.id)
     assert answer is not None
     assert answer.state == "stopped"
@@ -491,6 +530,26 @@ def test_ver145_d_two_requests_share_one_hold_and_a_lower_budget_stops_both(
     desk.tick()
     assert desk.queue.entries[-1].status == "running"
     assert (_budget(desk.root).spent_solves, _budget(desk.root).hold) == (0, None)
+
+
+def test_ver145_d_a_budget_cleared_stops_its_solves_and_says_so(
+    desk: Desk, planted: Callable[..., None]
+) -> None:
+    planted(_held_in_its_solve)
+    _limits(desk)
+    request = _leave(desk)
+    desk.approve(request)
+    desk.in_their_stages(1)
+    desk.opened.requests.set_limits(desk.context(), None, None, str(desk.root))
+    desk.until(lambda: desk.queue.entries[0].word == "stopped")
+    view: Any = desk.opened.requests.read(desk.context())
+    why = "the budget was cleared, or another program took it"
+    said = f"The run of {TUBE} was stopped, because {why}."
+    assert (view["budget"], view["stopped"]) == (None, [{"id": request.id, "said": said}])
+    # A project made anew in the folder is told nothing of it.
+    desk.opened.requests.forget(desk.root)
+    view = desk.opened.requests.read(desk.context())
+    assert view["stopped"] == []
 
 
 def test_ver145_d_a_failed_read_of_the_budget_neither_stops_a_solve_nor_loses_its_time(
@@ -648,11 +707,14 @@ def test_the_limits_are_set_as_typed_both_or_neither(desk: Desk) -> None:
     for time_limit, solves in (("2h", None), (None, "10"), ("", ""), ("2", "3"), ("2h", "0.5")):
         with pytest.raises(InvalidValueError):
             write(desk.context(), time_limit, solves, root)
+    with pytest.raises(InvalidValueError, match=r"^“soon” is not a time"):
+        write(desk.context(), "soon", "3", root)
     view: Any = desk.opened.requests.read(desk.context())
-    assert view == {"budget": None, "requests": []}
+    assert view == {"budget": None, "requests": [], "stopped": []}
     write(desk.context(), "90 min", "10", root)
     view = desk.opened.requests.read(desk.context())
     assert (view["budget"]["time_limit"], view["budget"]["solves"]) == ("90min", 10)
+    assert (view["budget"]["limit"], view["budget"]["solving"]) == ("1 h 30 min", False)
     assert (view["budget"]["left"], view["budget"]["left_solves"]) == ("1 h 30 min", 10)
     write(desk.context(), None, None, root)
     view = desk.opened.requests.read(desk.context())

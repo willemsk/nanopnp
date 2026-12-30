@@ -353,7 +353,7 @@ def seconds_of(text: str) -> float:
     found = _TIME.fullmatch(text.strip())
     if found is None:
         raise InvalidValueError(
-            f"{text!r} is not a time. Write a number with s, min or h, such as 90s or 2h."
+            f"“{text}” is not a time. Write a number with s, min or h, such as 90s or 2h."
         )
     number, unit = found.groups()
     seconds = float(number) * _SECONDS[unit]

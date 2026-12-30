@@ -2,13 +2,14 @@
 // in which three wait: the notice and the folded line's count, each request's words, the key that Approve sends, a
 // refusal in its place, and the budget's two boxes.
 
-import { beforeAll, beforeEach, expect, test } from "vitest";
+import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import type { RequestsView, RequestView } from "../../src/frame/asked";
 import { type OpenPage, openPage } from "../page";
 import { all, button, eventually, first, named, settled } from "./frame";
 
 const DIALOG = "[role='dialog']";
+const QUESTION = "[role='alertdialog']";
 const PANEL = "[data-region='bottom']";
 const [SWEEP, AGAIN, RUN] = [1, 2, 3].map((number) => String(number).padStart(16, "0"));
 const DAY_MS = 86_400_000;
@@ -28,6 +29,8 @@ const at = (id: string): string => `${DIALOG} [data-request='${id}']`;
 const shown = (): (string | undefined)[] => all(`${DIALOG} [data-request]`).map((each) => each.dataset.request);
 const notices = (): (string | null)[] => all(".np-Notice .np-NoticeText").map((each) => each.textContent);
 const approve = (id: string): Promise<HTMLButtonElement> => named(`${at(id)} button`, "Approve");
+/** What the dialog says of the last answer given in it. */
+const said = (): string | null => first(`${DIALOG} .np-Said`).textContent;
 /** What the element of `selector` says, and what describes it. */
 const described = (element: HTMLElement): string =>
   (element.getAttribute("aria-describedby") ?? "")
@@ -71,7 +74,7 @@ test("test_ver145_f_a_notice_tells_of_a_new_request_and_its_link_opens_the_dialo
   const only = { ...one, id: "a".repeat(16), what: "mesh-check", study: "tube-a" } as RequestView;
   page.answers["frame/requests"] = { ...given(), requests: [only] };
   page.changed("frame:requests");
-  await eventually(notices).toEqual(["An assistant asks for a solve: Mesh check of tube-a."]);
+  await eventually(notices).toEqual(["An assistant asks for a mesh check of tube-a."]);
 
   // One notice stands for all: a second request takes its place.
   page.answers["frame/requests"] = { ...given(), requests: [only, { ...only, id: "b".repeat(16) }] };
@@ -84,6 +87,35 @@ test("test_ver145_f_a_notice_tells_of_a_new_request_and_its_link_opens_the_dialo
   page.changed("frame:requests");
   await eventually(notices).toEqual([]);
   await eventually(() => first(DIALOG).textContent).toContain("No request waits.");
+});
+
+test("test_ver145_f_a_notice_that_stays_counts_again_in_its_place_as_a_request_is_answered", async () => {
+  page.changed("frame:requests");
+  await eventually(notices).toEqual(["3 requests of an assistant wait for your answer."]);
+  const notice = first(".np-Notice");
+  await page.execute("app:show-log");
+  const told = () => all(`${PANEL} .np-LogPane *`).filter((each) => /assistant/.test(each.textContent ?? "")).length;
+  await eventually(told).toBeGreaterThan(0);
+  const before = told();
+  gone(AGAIN);
+  await eventually(notices).toEqual(["2 requests of an assistant wait for your answer."]);
+  gone(SWEEP);
+  await eventually(notices).toEqual(["An assistant asks for a run of tube-100mV."]);
+  // The same notice, in the log's tab too: a new one for each answer would be told again each time.
+  expect(first(".np-Notice")).toBe(notice);
+  await eventually(() => first(PANEL).textContent).toContain("An assistant asks for a run of tube-100mV.");
+  expect(told()).toBe(before);
+});
+
+test("test_ver145_f_a_solve_that_the_budget_stopped_is_told_once_with_why", async () => {
+  const why = "The run of tube-100mV was stopped, because the time of the budget is used up.";
+  page.answers["frame/requests"] = { ...given(), requests: [], stopped: [{ id: RUN, said: why }] };
+  page.changed("frame:requests");
+  await eventually(notices).toEqual([why]);
+  await button("Close the notice", ".np-Notice");
+  page.changed("frame:requests");
+  await settled(page);
+  expect(notices()).toEqual([]);
 });
 
 test("test_ver145_f_a_notice_closed_stays_closed_until_another_request_comes", async () => {
@@ -134,8 +166,118 @@ test("test_ver145_f_approve_sends_the_key_that_the_page_showed_and_the_request_g
   expect(page.writes).toEqual([
     { name: "frame/approve-request", values: { root: "/project", id: RUN, key: KEY }, files: {} },
   ]);
-  // The pressed button went with its request, and the focus stays in the dialog.
-  expect(document.activeElement?.closest(DIALOG)).not.toBeNull();
+  // The pressed button went with its request, and the focus goes to the dialog's title.
+  await eventually(() => document.activeElement?.textContent).toBe("Assistant's requests");
+  // The dialog covers the notices, so it says itself that the press did something, and shows the queue.
+  await eventually(said).toBe("Approved: Run of tube-100mV. It is in the queue.Show the queue");
+  expect(first(`${DIALOG} .np-Said`).getAttribute("role")).toBe("status");
+  expect(notices().filter((each) => each?.startsWith("Approved"))).toEqual([]);
+  await button("Show the queue", DIALOG);
+  await eventually(() => all(DIALOG)).toEqual([]);
+  await eventually(() => first(`${PANEL} [role='tab'][aria-selected='true']`).textContent).toBe("Queue");
+});
+
+test("test_ver145_f_the_buttons_wait_until_the_list_is_read_again", async () => {
+  await opened();
+  let read = (): void => {};
+  page.answers["write/frame/approve-request"] = () => {
+    const after = { ...given(), requests: [asked(SWEEP), asked(AGAIN)] };
+    page.answers["frame/requests"] = () => new Promise((done) => (read = () => done(after)));
+    return null;
+  };
+  await button("Approve", at(RUN));
+  await eventually(() => page.asked.filter((each) => each === "frame/requests").length).toBeGreaterThan(1);
+  // Pressed again now, it would be refused as answered already.
+  expect((await approve(RUN)).dataset.pending).toBe("true");
+  read();
+  await eventually(shown).toEqual([SWEEP, AGAIN]);
+});
+
+test("test_ver145_f_a_refusal_of_a_request_that_is_gone_is_said_where_it_can_be_read", async () => {
+  const refusal = "The request no longer waits.";
+  const answeredElsewhere = (id: string) => () => {
+    page.answers["frame/requests"] = { ...given(), requests: given().requests.filter((each) => each.id !== id) };
+    throw { refusal };
+  };
+  await opened();
+  page.answers["write/frame/approve-request"] = answeredElsewhere(RUN);
+  await button("Approve", at(RUN));
+  await eventually(shown).toEqual([SWEEP, AGAIN]);
+  await eventually(said).toBe(refusal);
+  await eventually(() => document.activeElement?.textContent).toBe("Assistant's requests");
+  await button("Close", DIALOG);
+  await page.execute("app:show-requests");
+  await eventually(rows).toEqual([SWEEP, AGAIN]);
+  await settled(page);
+  page.answers["write/frame/decline-request"] = answeredElsewhere(AGAIN);
+  await button("Decline", row(AGAIN));
+  await eventually(rows).toEqual([SWEEP]);
+  await eventually(notices).toContain(refusal);
+  await eventually(() => document.activeElement).toBe(await named(`${row(SWEEP)} button`, "Details…"));
+});
+
+test("test_ver145_f_a_request_longer_than_the_time_left_says_so_and_can_be_approved", async () => {
+  const over = "That time is more than the 10 min left. The budget will stop it.";
+  Object.assign(asked(RUN), { over });
+  await opened();
+  expect(first(at(RUN)).textContent).toContain(over);
+  expect((await approve(RUN)).disabled).toBe(false);
+  expect(described(await approve(RUN))).toContain(over);
+  await button("Close", DIALOG);
+  await tabOpened();
+  expect(cells(RUN)[2]).toContain(over);
+  const press = await named<HTMLButtonElement>(`${row(RUN)} button`, "Approve");
+  expect([press.disabled, described(press).endsWith(over)]).toEqual([false, true]);
+});
+
+test("test_ver145_f_requests_that_cannot_be_read_say_why_and_are_read_again", async () => {
+  const kept = given();
+  let read = (): void => {};
+  page.answers["frame/requests"] = () => new Promise((_, fail) => (read = () => fail({ refusal: "It is held." })));
+  const { store } = await import("../../src/frame/store");
+  store.set({ requests: null });
+  void page.execute("app:requests").catch(() => undefined);
+  await eventually(() => first(DIALOG).textContent).toContain("Reading the requests…");
+  read();
+  await eventually(() => first(`${DIALOG} [role='alert']`).textContent).toBe(
+    "The requests cannot be read. It is held.",
+  );
+  page.answers["frame/requests"] = kept;
+  await button("Try again", DIALOG);
+  await eventually(shown).toEqual([SWEEP, AGAIN, RUN]);
+  expect(all(`${DIALOG} [role='alert']`)).toEqual([]);
+  await button("Close", DIALOG);
+  // A list read before stays, and is not passed off as the list of now.
+  await tabOpened();
+  page.answers["frame/requests"] = () => {
+    throw { refusal: "It is held." };
+  };
+  page.changed("frame:requests");
+  await eventually(() => all(`${PANEL} .np-Unread`).length).toBe(1);
+  expect(rows()).toEqual([SWEEP, AGAIN, RUN]);
+});
+
+test("test_ver145_f_how_long_ago_a_request_was_made_moves_on_by_itself", async () => {
+  asked(RUN).at = new Date(Date.now() - 8 * 60_000 - 5000).toISOString();
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"], now: Date.now() });
+  onTestFinished(() => void vi.useRealTimers());
+  await opened();
+  expect(first(at(RUN)).textContent).toContain("8 minutes ago");
+  vi.advanceTimersByTime(60_000);
+  await eventually(() => first(at(RUN)).textContent).toContain("9 minutes ago");
+});
+
+test("test_ver145_f_each_reason_starts_at_the_left_and_the_solves_are_aligned_right", async () => {
+  Object.assign(asked(RUN), { blocked: "It is held." });
+  await opened();
+  for (const id of [SWEEP, RUN]) {
+    const [reason, title] = [".np-Why", "h3"].map((each) => first(`${at(id)} ${each}`).getBoundingClientRect().left);
+    expect(reason, id).toBeCloseTo(title, 0);
+  }
+  await button("Close", DIALOG);
+  await tabOpened();
+  const solves = [await named(`${PANEL} th`, "Solves"), first(`${row(SWEEP)} td.np-Num`)];
+  expect(solves.map((each) => getComputedStyle(each).textAlign)).toEqual(["right", "right"]);
 });
 
 test("test_ver145_f_a_request_that_cannot_be_approved_says_why_and_can_be_declined", async () => {
@@ -149,6 +291,7 @@ test("test_ver145_f_a_request_that_cannot_be_approved_says_why_and_can_be_declin
   };
   await button("Decline", at(SWEEP));
   await eventually(shown).toEqual([AGAIN, RUN]);
+  await eventually(said).toBe("Declined: Sweep of tube-iv.");
   expect(page.writes.map(({ name, values }) => [name, values])).toEqual([
     ["frame/decline-request", { root: "/project", id: SWEEP }],
   ]);
@@ -190,7 +333,7 @@ test("test_ver145_f_the_dialog_reads_again_as_a_study_or_a_model_changes", async
 });
 
 test("test_ver145_f_the_two_limits_are_set_with_no_request_waiting", async () => {
-  page.answers["frame/requests"] = { budget: null, requests: [] };
+  page.answers["frame/requests"] = { budget: null, requests: [], stopped: [] };
   await page.execute("app:requests");
   await eventually(() => first(`${DIALOG} [data-budget-left]`).textContent).toBe(
     "No budget is set, so no solve of an assistant starts.",
@@ -203,15 +346,19 @@ test("test_ver145_f_the_two_limits_are_set_with_no_request_waiting", async () =>
   await settled(page);
   expect([await box("Time limit"), await box("Number of solves")]).toEqual(["90min", "4"]);
   page.answers["write/frame/agent-budget"] = () => {
-    const set = { time_limit: "1.5h", solves: 4, spent: "0 s", spent_solves: 0, left: "1 h 30 min", left_solves: 4 };
-    page.answers["frame/requests"] = { budget: set, requests: [] };
+    const full = { spent: "0 s", spent_solves: 0, left: "1 h 30 min", left_solves: 4, solving: false };
+    const budget = { time_limit: "1.5h", limit: "1 h 30 min", solves: 4, ...full };
+    page.answers["frame/requests"] = { budget, requests: [], stopped: [] };
     return null;
   };
   await button("Set budget", DIALOG);
   await eventually(() => first(`${DIALOG} [data-budget-left]`).textContent).toBe(
-    "Left: 1 h 30 min of 1.5h, and 4 of 4 solves.",
+    "Left: 1 h 30 min of 1 h 30 min, and 4 of 4 solves.",
   );
   await eventually(() => box("Time limit")).toBe("1.5h");
+  const left = first(`${DIALOG} [data-budget-left]`);
+  expect([left.getAttribute("role"), left.getAttribute("aria-live")]).toEqual(["status", "polite"]);
+  expect(first(`${DIALOG} form .np-InfoBox`).textContent).toContain("Type a time such as 90s, 30min or 2h.");
   await button("Clear", DIALOG);
   await eventually(() => page.writes.map(({ values }) => values)).toEqual([
     { root: "/project", time_limit: "90min", solves: "4" },
@@ -219,15 +366,52 @@ test("test_ver145_f_the_two_limits_are_set_with_no_request_waiting", async () =>
   ]);
 });
 
+test("test_ver145_f_a_budget_that_solves_run_on_is_cleared_only_after_a_question", async () => {
+  const budget = (): NonNullable<RequestsView["budget"]> => given().budget as NonNullable<RequestsView["budget"]>;
+  await opened();
+  // The solve started after this page last read the budget, as an assistant's own server may start one.
+  budget().solving = true;
+  await button("Clear", DIALOG);
+  await eventually(() => first(QUESTION).textContent).toContain("The assistant's solves that wait or run are stopped.");
+  // Its line is not said aloud each time that a solve spends some of it.
+  await button("Cancel", QUESTION);
+  await eventually(shown).toEqual([SWEEP, AGAIN, RUN]);
+  expect(first(`${DIALOG} [data-budget-left]`).getAttribute("aria-live")).toBe("off");
+  expect(page.writes).toEqual([]);
+  page.answers["write/frame/agent-budget"] = () => {
+    page.answers["frame/requests"] = { ...given(), budget: null };
+    return null;
+  };
+  await button("Clear", DIALOG);
+  await eventually(() => first(QUESTION).textContent).toContain("Clear the budget?");
+  await button("Clear", QUESTION);
+  await eventually(shown).toEqual([SWEEP, AGAIN, RUN]);
+  await eventually(() => first(`${DIALOG} [data-budget-left]`).textContent).toContain("No budget is set");
+  expect(page.writes.map(({ values }) => values)).toEqual([{ root: "/project", time_limit: null, solves: null }]);
+});
+
+test("test_ver145_f_a_budget_not_cleared_after_the_question_says_why", async () => {
+  Object.assign(given().budget as object, { solving: true });
+  page.answers["write/frame/agent-budget"] = () => {
+    throw { refusal: "The budget's file is held." };
+  };
+  await opened();
+  await button("Clear", DIALOG);
+  await eventually(() => first(QUESTION).textContent).toContain("Clear the budget?");
+  await button("Clear", QUESTION);
+  await eventually(shown).toEqual([SWEEP, AGAIN, RUN]);
+  await eventually(said).toBe("The budget's file is held.");
+});
+
 test("test_ver145_f_a_limit_refused_says_why_and_stays_typed", async () => {
   await opened();
   page.answers["write/frame/agent-budget"] = () => {
-    throw { refusal: "'soon' is not a time." };
+    throw { refusal: "“soon” is not a time." };
   };
   await typed("Time limit", "soon");
   await button("Set budget", DIALOG);
   await eventually(() => all(`${DIALOG} form [role='alert']`).map((each) => each.textContent)).toEqual([
-    "'soon' is not a time.",
+    "“soon” is not a time.",
   ]);
   expect(await box("Time limit")).toBe("soon");
 });
@@ -274,10 +458,12 @@ test("test_ver145_f_the_tab_sends_the_key_that_it_showed_and_the_focus_stays_in_
   };
   await button("Approve", row(RUN));
   await eventually(rows).toEqual([SWEEP, AGAIN]);
+  await eventually(notices).toContain("Approved: Run of tube-100mV. It is in the queue.");
   expect(page.writes).toEqual([
     { name: "frame/approve-request", values: { root: "/project", id: RUN, key: KEY }, files: {} },
   ]);
-  await eventually(() => document.activeElement?.getAttribute("role")).toBe("tab");
+  // The last row went, so the focus goes to the one before it; never to its *Approve*.
+  await eventually(() => document.activeElement).toBe(await named(`${row(AGAIN)} button`, "Details…"));
   page.writes.length = 0;
   page.answers["write/frame/decline-request"] = () => {
     gone(AGAIN);
@@ -288,6 +474,15 @@ test("test_ver145_f_the_tab_sends_the_key_that_it_showed_and_the_focus_stays_in_
   expect(page.writes.map(({ name, values }) => [name, values])).toEqual([
     ["frame/decline-request", { root: "/project", id: AGAIN }],
   ]);
+  await eventually(notices).toContain("Declined: Repeated run of charged-tube.");
+  await eventually(() => document.activeElement).toBe(await named(`${row(SWEEP)} button`, "Details…"));
+  page.answers["write/frame/decline-request"] = () => {
+    gone(SWEEP);
+    return null;
+  };
+  await button("Decline", row(SWEEP));
+  await eventually(rows).toEqual([]);
+  await eventually(() => document.activeElement?.getAttribute("role")).toBe("tab");
 });
 
 test("test_ver145_f_a_row_says_why_it_cannot_be_approved_and_why_it_was_refused", async () => {
@@ -345,7 +540,7 @@ test("test_ver145_f_the_tab_reads_again_while_it_is_open_alone", async () => {
 });
 
 test("test_ver145_f_the_tab_sets_the_two_limits_with_no_request_waiting", async () => {
-  page.answers["frame/requests"] = { budget: null, requests: [] };
+  page.answers["frame/requests"] = { budget: null, requests: [], stopped: [] };
   await page.execute("app:show-requests");
   await eventually(() => first(`${PANEL} [data-budget-left]`).textContent).toBe(
     "No budget is set, so no solve of an assistant starts.",

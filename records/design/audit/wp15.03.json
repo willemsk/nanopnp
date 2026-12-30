@@ -1,5 +1,5 @@
 {
-  "about": "WP15.03's screens of an assistant's requests measured against the Phase 8 plan's criterion 4 (item 21; criterion 9 of the Phase 15 plan), on 30 December 2026, at 1440 x 900 in Playwright's Chromium on SwiftShader, on abb09a2f0, over the 13 states of .claude/scripts/gui/frame.states.json whose id begins requests-: render_workbench.py --kit <r> --json --only k1,k2,k3,k11,cut --state-ids <the 13> --shots <r>/shots. The rest of this file is what it printed. K3 and K11 are the frame's own, over that file's keys and its dock. The tab at 320, 700, 1000 and 1120 px was measured in item 18, on K1, K2 and the check for cut text, with nothing found.",
+  "about": "WP15.03's screens of an assistant's requests measured against the Phase 8 plan's criterion 4 (item 21; criterion 9 of the Phase 15 plan), on 30 December 2026, at 1440 x 900 in Playwright's Chromium on SwiftShader, on 35ec81c64, after the fixes of the screens' review (RUL-15.03-5), over the 16 states of .claude/scripts/gui/frame.states.json whose id begins requests-: render_workbench.py --kit <r> --json --only k1,k2,k3,k11,cut --state-ids <the 16> --shots <r>/shots. The rest of this file is what it printed. K3 and K11 are the frame's own, over that file's keys and its dock. The tab and the dialog, requests-tab, requests-tab-over, requests-over and requests-three, at 320, 700, 1000 and 1120 px were measured on the same page, on K1, K2 and the check for cut text, with nothing found.",
   "script": "kit.cjs",
   "phase": "frame",
   "states": [
@@ -15,9 +15,12 @@
     "requests-tab-no-budget",
     "requests-details",
     "requests-folded",
+    "requests-over",
+    "requests-tab-over",
+    "requests-answered",
     "requests-none"
   ],
-  "when": "2026-12-30T18:53:12.444Z",
+  "when": "2026-12-30T20:47:21.825Z",
   "chromium": "159.0.8154.112",
   "gpu": {
     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -125,6 +128,30 @@
       "width": 962
     },
     {
+      "state": "requests-over",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-tab-over",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-answered",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
       "state": "requests-none",
       "viewport": [
         1440,
@@ -134,7 +161,7 @@
     }
   ],
   "k1": {
-    "runs": 26,
+    "runs": 32,
     "failing": 0,
     "met": true,
     "audits": [
@@ -200,6 +227,21 @@
       },
       {
         "theme": "light",
+        "state": "requests-over",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-tab-over",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-answered",
+        "violations": []
+      },
+      {
+        "theme": "light",
         "state": "requests-none",
         "violations": []
       },
@@ -265,13 +307,28 @@
       },
       {
         "theme": "dark",
+        "state": "requests-over",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-tab-over",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-answered",
+        "violations": []
+      },
+      {
+        "theme": "dark",
         "state": "requests-none",
         "violations": []
       }
     ]
   },
   "k2": {
-    "runs": 52,
+    "runs": 64,
     "failing": 0,
     "met": true,
     "checks": [
@@ -494,6 +551,60 @@
       {
         "theme": "light",
         "density": "medium",
+        "state": "requests-over",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-over",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-tab-over",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-tab-over",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-answered",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-answered",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
         "state": "requests-none",
         "contrast": [],
         "nontext": [],
@@ -728,6 +839,60 @@
       {
         "theme": "dark",
         "density": "medium",
+        "state": "requests-over",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-over",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-tab-over",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-tab-over",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-answered",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-answered",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
         "state": "requests-none",
         "contrast": [],
         "nontext": [],
@@ -746,7 +911,7 @@
     ]
   },
   "cut": {
-    "runs": 52,
+    "runs": 64,
     "failing": 0,
     "met": true,
     "cut": []
@@ -1693,14 +1858,16 @@
     "met": true
   },
   "origins": [
-    "http://127.0.0.1:36507",
-    "http://127.0.0.1:36587",
-    "http://127.0.0.1:36841",
-    "http://127.0.0.1:40131",
-    "http://127.0.0.1:40935",
-    "http://127.0.0.1:44607",
-    "http://127.0.0.1:46263",
-    "http://127.0.0.1:46433"
+    "http://127.0.0.1:34719",
+    "http://127.0.0.1:35191",
+    "http://127.0.0.1:35911",
+    "http://127.0.0.1:37461",
+    "http://127.0.0.1:37607",
+    "http://127.0.0.1:39065",
+    "http://127.0.0.1:39361",
+    "http://127.0.0.1:44107",
+    "http://127.0.0.1:44937",
+    "http://127.0.0.1:46635"
   ],
   "page_errors": []
 }

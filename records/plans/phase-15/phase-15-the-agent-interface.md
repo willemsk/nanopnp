@@ -148,7 +148,7 @@ below 49 on a Mac with an Intel processor.
 ### WP15.03 — delivered
 
 *Delivered 30 December 2026.* [The plan](wp15.03-the-servers-solves.md) (FR-56, IF-02, FR-46, CON-15; VER-143 to
-VER-146, and VER-137, VER-139 to VER-141 as amended; RUL-15.03-1 to RUL-15.03-4). Live: an action of the kind `solve`
+VER-146, and VER-137, VER-139 to VER-141 as amended; RUL-15.03-1 to RUL-15.03-5). Live: an action of the kind `solve`
 takes the project, a `Proposal` (`agent/proposal.py`) and what holds the running solves, the `Solves` of
 `agent/solves.py`. A yes holds for the proposal's key, which the solving process compares before its first stage, so a
 new way to start a solve passes `agreed`. One program holds a project's budget at a time (`agent/budget.py:take`). In

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable, Hashable, Iterable
+from collections.abc import Callable, Hashable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -27,7 +27,7 @@ from nanopnp.agent.budget import (
     time_words,
 )
 from nanopnp.agent.named import held_folder, held_study
-from nanopnp.agent.proposal import Proposal, propose
+from nanopnp.agent.proposal import Proposal, What, propose
 from nanopnp.agent.requests import (
     ENDED,
     REQUESTS_FOLDER,
@@ -75,6 +75,16 @@ ACTOR = "the user, in the workbench"
 WAIT_S = 1.0
 """How long a read of the requests waits for what they would build, in seconds."""
 
+STOPPED_MOST = 20
+"""How many of the requests whose solves the budget stopped each project keeps for its pages."""
+
+_KINDS: Mapping[What, str] = {
+    "study": "run",
+    "sweep": "sweep",
+    "mesh-check": "mesh check",
+    "rebuild": "repeated run",
+}
+
 _USED_UP = "The time of the budget was used up, so the solve was stopped."
 _CLOSED = "The workbench was closed before the solve ended."
 _GONE = (
@@ -89,16 +99,20 @@ class BudgetView(BaseModel):
     ----------
     time_limit
         The time as the user types it, such as ``2h``.
-    spent, left
+    limit, spent, left
         The solving time in words.
+    solving
+        Whether a program solves on it now, which clearing it stops.
     """
 
     time_limit: str
+    limit: str
     solves: int
     spent: str
     spent_solves: int
     left: str
     left_solves: int
+    solving: bool = False
 
 
 class RequestView(BaseModel):
@@ -118,6 +132,8 @@ class RequestView(BaseModel):
         What a yes holds for, which *Approve* sends back.
     blocked
         Why it cannot be approved now; None where it can, or where it is still worked out.
+    over
+        What to expect where it can be approved and is likely to take longer than the time left.
     working
         Whether it is still being worked out.
     """
@@ -135,14 +151,29 @@ class RequestView(BaseModel):
     time: str | None = None
     key: str | None = None
     blocked: str | None = None
+    over: str | None = None
     working: bool = False
 
 
+class StoppedView(BaseModel):
+    """An approved request whose solves the budget stopped, and that in words, with why."""
+
+    id: str
+    said: str
+
+
 class RequestsView(BaseModel):
-    """The budget, None where none is set, and the requests that wait, the oldest first."""
+    """The budget, None where none is set, and the requests that wait, the oldest first.
+
+    Parameters
+    ----------
+    stopped
+        What the budget stopped since the workbench was started, the oldest first.
+    """
 
     budget: BudgetView | None
     requests: list[RequestView]
+    stopped: list[StoppedView] = []
 
 
 @dataclass
@@ -196,6 +227,7 @@ class Requests:
         # the queue's lock alone, as the others do for what it reads.
         self._lock = threading.RLock()
         self._solving: dict[Path, _Solving] = {}
+        self._stopped: dict[Path, list[StoppedView]] = {}
         self._proposals: Behind[Proposal] = Behind()
 
     # What the page reads and writes.
@@ -218,7 +250,9 @@ class Requests:
                 show_request(root, request)
             except (NanopnpError, OSError) as error:
                 logger.warning("The request %s cannot be marked as shown: %s", request.id, error)
-        view = RequestsView(budget=_budget_view(budget), requests=views)
+        with LOCK:
+            stopped = list(self._stopped.get(root, ()))
+        view = RequestsView(budget=_budget_view(budget), requests=views, stopped=stopped)
         return view.model_dump(mode="json")
 
     def approve(self, context: Context, id: str, key: str, root: str | None = None) -> object:
@@ -306,7 +340,7 @@ class Requests:
                     entry.status == "running" for each in solving.approved for entry in each.entries
                 )
                 if solving.stopped is None and not solving.unspent < solving.left_s:
-                    _stop(solving, _USED_UP)
+                    self._stop(root, solving, _USED_UP, "the time of the budget is used up")
                 if solving.over and not solving.ending:
                     solving.ending = True
                     self._later(root, 0.0)
@@ -314,6 +348,8 @@ class Requests:
     def forget(self, root: Path) -> None:
         """End what is solved on the budget of the project at ``root``, whose folder is replaced."""
         self._close(root)
+        with LOCK:
+            self._stopped.pop(root, None)
 
     def stop(self) -> None:
         """Write the time of every solve that the server's end stopped, and let each budget go."""
@@ -352,6 +388,12 @@ class Requests:
         view.time = None if found.seconds is None else time_words(found.seconds)
         view.key = found.key
         view.blocked = self._blocked(project.root, budget, found.points)
+        if view.blocked is None and budget is not None and found.seconds is not None:
+            left = budget.left_s
+            if found.seconds > left:
+                view.over = (
+                    f"That time is more than the {time_words(left)} left. The budget will stop it."
+                )
         return view
 
     def _proposed(self, project: Project, request: Request, wait_s: float) -> Proposal | None:
@@ -393,7 +435,10 @@ class Requests:
             return "The time of the budget is used up. Set the limits again."
         if not points <= budget.left_solves:
             needs = "1 solve" if points == 1 else f"{points} solves"
-            return f"It needs {needs}, and the budget has {budget.left_solves} left."
+            return (
+                f"It needs {needs}, and the budget has {budget.left_solves} left. "
+                "Set the limits again, with enough solves."
+            )
         return None
 
     # How one is answered.
@@ -528,20 +573,26 @@ class Requests:
             try:
                 left = solving.hold.spend(seconds)
             except HoldLostError as error:
-                _stop(solving, str(error))
+                why = "the budget was cleared, or another program took it"
+                self._stop(root, solving, str(error), why)
             except (NanopnpError, OSError) as error:
                 logger.warning("The time of the solves is not written yet: %s", error)
                 written = False
                 # By then another program may take the budget, and nothing would keep the limit.
                 if not now - solving.written < HOLD_S:
                     written = True
-                    _stop(solving, f"The time cannot be written to the budget: {error}")
+                    self._stop(
+                        root,
+                        solving,
+                        f"The time cannot be written to the budget: {error}",
+                        "its time cannot be written to the budget",
+                    )
             else:
                 with LOCK:
                     solving.unspent -= seconds
                     solving.left_s, solving.written = left, now
                 if not left > 0.0:
-                    _stop(solving, _USED_UP)
+                    self._stop(root, solving, _USED_UP, "the time of the budget is used up")
             _say(root, states)
             if over and written:
                 _let_go(solving.hold)
@@ -550,6 +601,25 @@ class Requests:
             else:
                 self._later(root, SPEND_S)
         return (REQUESTS_TOPIC,)
+
+    def _stop(self, root: Path, solving: _Solving, why: str, because: str) -> None:
+        # Each waiting entry is dropped, and each running one cancelled. The assistant is told
+        # `why`, and the user, in the log and by the page, what was stopped and `because` of what.
+        with LOCK:
+            if solving.stopped is not None:
+                return
+            solving.stopped = why
+            for each in solving.approved:
+                going = [entry for entry in each.entries if not entry.ended]
+                for entry in going:
+                    solving.queue.drop(entry)
+                if going:
+                    asked = f"{_KINDS[each.request.what]} of {each.request.study}"
+                    said = f"The {asked} was stopped, because {because}."
+                    solving.queue.say(said, going[0])
+                    kept = self._stopped.setdefault(root, [])
+                    kept.append(StoppedView(id=each.request.id, said=said))
+                    del kept[:-STOPPED_MOST]
 
     def _close(self, root: Path) -> None:
         with self._lock:
@@ -594,6 +664,7 @@ _SETTLE = "requests-settle"
 def _agreed(project: Project, request: Request, key: str) -> tuple[Sweep | None, int]:
     # The plan of a sweep or a mesh check, and how many solves the request counts, where it is
     # still what the page showed.
+    _check_study(project, request)
     planned, studies = None, project.studies
     if request.what in ("sweep", "mesh-check"):
         study = held_study(project, request.study)
@@ -617,10 +688,19 @@ def _agreed(project: Project, request: Request, key: str) -> tuple[Sweep | None,
     return planned, points
 
 
+def _check_study(project: Project, request: Request) -> None:
+    # The refusal of `held_study` tells an assistant which studies there are; the user declines.
+    if request.run is None and request.study not in project.items("study"):
+        raise InvalidValueError(
+            f"The study {request.study} is no longer in the project. Decline the request."
+        )
+
+
 def _basis(project: Project, request: Request) -> Hashable:
     # What a proposal is made of.
     if request.run is not None:
         return stamp_of(held_folder(project, request.run) / MANIFEST_FILENAME)
+    _check_study(project, request)
     return plan_basis(StudyModel(project, held_study(project, request.study)))
 
 
@@ -629,11 +709,13 @@ def _budget_view(budget: Budget | None) -> BudgetView | None:
         return None
     return BudgetView(
         time_limit=_typed(budget.time_limit_s),
+        limit=time_words(budget.time_limit_s),
         solves=budget.solves,
         spent=time_words(budget.spent_s),
         spent_solves=budget.spent_solves,
         left=time_words(budget.left_s),
         left_solves=budget.left_solves,
+        solving=budget.hold is not None and budget.hold.live,
     )
 
 
@@ -644,17 +726,6 @@ def _typed(seconds: float) -> str:
         ("s", 1.0),
     )
     return f"{seconds / size:.10g}{unit}"
-
-
-def _stop(solving: _Solving, why: str) -> None:
-    # Each waiting entry is dropped, and each running one cancelled.
-    with LOCK:
-        if solving.stopped is not None:
-            return
-        solving.stopped = why
-        for each in solving.approved:
-            for entry in each.entries:
-                solving.queue.drop(entry)
 
 
 def _late(solving: _Solving, entry: Entry) -> bool:
