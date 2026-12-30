@@ -17,8 +17,9 @@ from nanopnp.api.sweep import plan_sweep
 from nanopnp.api.trust import TrustEntry, TrustSummary, trust_of, trust_summary
 from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.io.artefact import SWEEP_SCHEMA
+from nanopnp.io.manifest import ManifestHashError
 from nanopnp.sweep.collect import DATASET_FILENAME
-from nanopnp.sweep.plan import write_plan
+from nanopnp.sweep.plan import PLAN_FILENAME, write_plan
 from tests.tier1.api.test_project_results import _Solved, solved
 
 __all__ = ["solved"]
@@ -309,6 +310,10 @@ def test_ver136_c_every_matching_sweep_is_named_and_an_unread_one_passed_over(
     first = _sweep(solved, root / "sweeps" / "a", {0: solve, 4: "another"})
     (_sweep(solved, root / "sweeps" / "planned", {0: solve}) / DATASET_FILENAME).unlink()
     _sweep(solved, root / "sweeps" / "broken", {0: solve}, plan_hash="f" * 64)
+    damaged = _sweep(solved, root / "sweeps" / "damaged", {0: solve}) / PLAN_FILENAME
+    plan: Any = json.loads(damaged.read_bytes())
+    del plan["warnings"]
+    damaged.write_text(json.dumps(plan), encoding="utf-8")
     summary = trust_summary(RunData.open(run))
     assert summary == trust_of(
         record["quantities"], held, {"a": _entries(first)[:1], "b": _entries(second)}
@@ -317,3 +322,16 @@ def test_ver136_c_every_matching_sweep_is_named_and_an_unread_one_passed_over(
     assert mesh.values is not None
     assert [each["sweep"] for each in mesh.values["sweeps"]] == ["a", "b"]
     assert project.runs.trust(run) == project.runs.trust(solved.relative(solved.first)) == summary
+
+
+def test_ver136_the_summary_refuses_a_run_whose_manifest_was_edited(
+    solved: _Solved, tmp_path: Path
+) -> None:
+    # A deviation deleted from the manifest would read as a run on the validated defaults.
+    edited = Path(shutil.copytree(solved.second, tmp_path / "edited"))
+    held: Any = json.loads((edited / "manifest.json").read_bytes())
+    assert held["deviations"]["switches"]
+    held["deviations"].update(count=0, switches=[])
+    (edited / "manifest.json").write_text(json.dumps(held), encoding="utf-8")
+    with pytest.raises(ManifestHashError):
+        trust_summary(RunData.open(edited))

@@ -379,9 +379,10 @@ read from its record: the agreement of the two current routes (FR-23), the charg
 azimuthal variance (FR-06), the switches set away from the validated default (FR-25), the terms with no analytic case
 (FR-45), the mesh error where it was estimated (FR-46) and the run's class (FR-49). What the record does not hold is
 said to be not measured. A mesh error is held by a sweep and by no run, so it is read for the run whose stored solve
-the ladder's first point names, from each sweep of the project that holds one. The server's changes are those that the library's project calls make, the deletion of studies
-and models and the clearing of stored results among them, and it offers no way to run code. They are outside the
-workbench's undo history (ADR-004), so a deletion is final; the record of actions names what was changed or deleted.
+the ladder's first point names, from each sweep of the project that holds one. The server's changes are those that the
+library's project calls make, the deletion of studies and models and the clearing of stored results among them, and it
+offers no way to run code. They are outside the workbench's undo history (ADR-004), so a deletion is final; the record
+of actions names what was changed or deleted.
 
 NOTE (FR-57, what leaves the computer, and the key; RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11): the user enables the
 assistant for each project apart. Before that, nothing is sent. The setting shows the address that will be reached, and

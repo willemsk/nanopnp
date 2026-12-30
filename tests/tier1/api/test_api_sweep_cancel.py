@@ -90,6 +90,53 @@ def test_ver135_e_a_sweep_cancelled_after_its_first_point_keeps_it_in_its_datase
     assert [row["cached"] for row in result.rows] == [True, False, False]
 
 
+def test_ver135_e_a_sweep_cancelled_once_every_point_has_ended_is_whole(tube: Tube) -> None:
+    # A whole dataset reported as cancelled would be solved again, or thrown away.
+    planned = _planned(tube, BIAS, [0.0, 0.02])
+    flag = CancelFlag()
+
+    def progress(fraction: float, message: str) -> None:
+        if fraction == 1.0:
+            flag.cancel()
+
+    result = planned.run(progress=progress, cancel=flag)
+    assert flag.cancelled()
+    assert [row["status"] for row in result.rows] == ["ok", "ok"]
+
+
+def test_ver135_e_a_cancel_is_read_while_the_points_are_planned_and_forecast(
+    tube: Tube, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Both take minutes over thousands of points, and the sweep went on to the end of each.
+    def solved(*_: object, **__: object) -> None:
+        raise AssertionError("a point ran")
+
+    monkeypatch.setattr(api_sweep, "run_point", solved)
+    project, asked = tube.project, 0
+
+    def after(count: int) -> _Once:
+        nonlocal asked
+        asked = 0
+
+        def passed() -> bool:
+            nonlocal asked
+            asked += 1
+            return asked > count
+
+        return _Once(passed)
+
+    with pytest.raises(Cancelled, match="planned"):
+        project.session().sweep(
+            project.studies.case(TUBE), axis=BIAS, values=[0.0, 0.02, 0.04], cancel=after(1)
+        )
+    assert not (project.root / "sweeps").exists()
+    planned = _planned(tube, BIAS, [0.0, 0.02, 0.04])
+    with pytest.raises(Cancelled, match="after 0 of its 3 points"):
+        planned.run(cancel=after(1))
+    # Two reads in the forecast, one before the first wave and one for the error.
+    assert asked == 4
+
+
 def test_ver135_e_a_sweep_cancelled_inside_a_point_stops_that_point(tube: Tube) -> None:
     # The cancel reached no stage of a point, so a sweep of one long solve could not be stopped.
     planned = _planned(tube, BIAS, [0.0, 0.02, 0.04])

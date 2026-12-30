@@ -805,17 +805,22 @@ def _walk(  # noqa: PLR0913
     # not enough: a walk runs its target's input closure, so a target
     # walked last that reads only some of the stages before it is still truncated.
     complete = stages == selected_stages(walk.resolved, None, stages=walk.own)
+    directory = walk.store.run_directory(
+        document.name,
+        _run_key(manifest, document.physics.names),
+        upto=None if complete else stages[-1],
+    )
+    if write:
+        # The last check: a process ended while it writes could leave part of a run.
+        check_cancelled(cancel, "it wrote its run directory")
     result = RunResult(
-        directory=walk.store.run_directory(
-            document.name,
-            _run_key(manifest, document.physics.names),
-            upto=None if complete else stages[-1],
-        ),
+        directory=directory,
         manifest=manifest,
         artefacts=dict(walk.artefacts),
         stages=tuple(walk.records),
         store=walk.store,
         resolved=walk.resolved,
+        replaced=directory.is_dir(),
     )
     if write:
         result.write()

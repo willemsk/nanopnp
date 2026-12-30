@@ -12,7 +12,7 @@ from nanopnp.core.errors import NanopnpError
 from nanopnp.io.manifest import MANIFEST_FILENAME, UNVERIFIED
 from nanopnp.io.project import SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME
-from nanopnp.pipeline.run import project_of
+from nanopnp.pipeline.run import check_run, project_of
 from nanopnp.sweep.collect import DATASET_FILENAME, read_dataset
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -117,10 +117,13 @@ def trust_summary(run: RunData, *, sweeps: str | Path | None = None) -> TrustSum
     Raises
     ------
     MissingFileError
-        The run's folder holds no manifest.
+        The run's folder lacks its record, its manifest or its case.
+    RunRecordError
+        The record is not one this version reads.
     ManifestHashError
-        The manifest does not read.
+        The run's files do not belong together, or one was edited after the run.
     """
+    check_run(run.directory)
     if sweeps is None:
         project = project_of(run.directory)
         sweeps = None if project is None else project / SWEEPS_FOLDER
@@ -139,15 +142,15 @@ def _estimates(sweeps: Path, solve: str) -> dict[str, tuple[Mapping[str, Canonic
             continue
         try:
             summary = read_dataset(folder).summary
-        except (NanopnpError, OSError, ValueError):
-            # Planned, still running, or of another version: it says nothing of this run.
+            solutions = {row["index"]: row.get("solution") for row in summary.get("rows", ())}
+            matching = tuple(
+                entry
+                for entry in summary.get("mesh_error", ())
+                if solutions.get(entry["line"][0]) == solve
+            )
+        except (NanopnpError, OSError, ValueError, LookupError, TypeError, AttributeError):
+            # Planned, still running, damaged or of another version: it says nothing of this run.
             continue
-        solutions = {row["index"]: row.get("solution") for row in summary.get("rows", ())}
-        matching = tuple(
-            entry
-            for entry in summary.get("mesh_error", ())
-            if solutions.get(entry["line"][0]) == solve
-        )
         if matching:
             found[folder.name] = matching
     return found

@@ -264,7 +264,8 @@ class ProjectRuns:
     def stage_times(self, study: str, *, read: _ReadRecord = held_record) -> StageTimes:
         """Return what each stage took in the study's finished runs and its sweeps' points.
 
-        The finer points of a mesh check are left out, because the study's mesh is not theirs.
+        Of a ladder of meshes that estimates a mesh error, only the point on the study's own mesh
+        counts.
         ``read`` reads a run folder's record.
         """
         finished = self._finished(study, read=read, finer=False).items()
@@ -462,7 +463,7 @@ class ProjectRuns:
         ProjectError
             The folder is not a run's.
         RunRecordError, MissingFileError, ManifestHashError
-            The run's record or its manifest is missing or does not read.
+            One of the run's files is missing, does not read, or was edited after the run.
         """
         found = RunData.open(self._run_folder(run))
         return trust_summary(found, sweeps=self._folder.root / SWEEPS_FOLDER)
@@ -525,7 +526,7 @@ class ProjectRuns:
         self, study: str, *, read: _ReadRecord = held_record, finer: bool = True
     ) -> dict[Path, MemberResult]:
         # Each run folder a study's sweeps name, with the first point that names it; without
-        # ``finer``, not the points of a ladder of meshes after its first.
+        # ``finer``, not the points of a ladder of meshes on another mesh than the study's.
         found: dict[Path, MemberResult] = {}
         for sweep in self.sweeps(study):
             try:
