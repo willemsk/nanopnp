@@ -35,7 +35,7 @@ from nanopnp.api.project.transfer import (
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import PRESETS_DIR, library_root
 from nanopnp.io.case import FieldValue
-from nanopnp.io.case_paths import input_paths, rewrite_inputs, schema_default
+from nanopnp.io.case_paths import input_paths, read_default, rewrite_inputs, schema_default
 from nanopnp.io.models import (
     LIBRARY_SOURCES,
     MODEL_KINDS,
@@ -623,7 +623,9 @@ def _inputs_at(body: Mapping[str, Any], base: Path, rows: Sequence[str]) -> list
 
 def _read_at(body: Mapping[str, Any], path: str) -> FieldValue:
     # The value a case built of the body reads at the path: the body's, else the default.
-    if _holds(body, path):
-        return _value_in(body, path)
-    default: FieldValue = to_jsonable_python(schema_default(path)[1])
+    found = _value_in(body, path)
+    if found is not None:
+        return found
+    unset = read_default(path, lambda other: _value_in(body, other))[1]
+    default: FieldValue = to_jsonable_python(unset)
     return default

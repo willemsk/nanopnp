@@ -23,7 +23,7 @@ from nanopnp.gui.web.builds import dismiss_held
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.queue import LOCK
 from nanopnp.gui.workbench.held import busy_words, forget_retry, move_model
-from nanopnp.io.case_paths import UnknownCasePathError, schema_default
+from nanopnp.io.case_paths import UnknownCasePathError, read_default
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
     FOLDERS,
@@ -644,11 +644,12 @@ def value_changed(step: Step) -> tuple[str, object, object] | None:
     results = path.name == RESULTS_FILENAME
     values = []
     for held in (was, now):
+        stated = {".".join(key): each for key, each in held.items()}
         value = held.get(changed[0], _ABSENT)
         if value is _ABSENT:
             if results or changed[0][0] == "overrides":
                 return None
-            value = _default_of(name)
+            value = _default_of(name, stated.get)
         numeric = isinstance(value, int | float) and not isinstance(value, bool)
         if not numeric and (results or not isinstance(value, bool | str)):
             return None
@@ -656,9 +657,9 @@ def value_changed(step: Step) -> tuple[str, object, object] | None:
     return name, values[0], values[1]
 
 
-def _default_of(path: str) -> object:
+def _default_of(path: str, stated: Callable[[str], object]) -> object:
     try:
-        has_default, found = schema_default(path)
+        has_default, found = read_default(path, stated)
     except UnknownCasePathError:
         return None
     return found if has_default else None

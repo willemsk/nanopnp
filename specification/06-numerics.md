@@ -43,15 +43,25 @@ Rationale: `φ̃ = φF/RT` spans ±7.78 over the ±200 mV envelope, so the Slotb
 span six decades within one solve. The log form ([Metti, Xu & Liu (2016)][metti2016]) gives provable positivity and a discrete energy law, at the cost of a harder nonlinear
 problem.
 
-NOTE (NUM-02, the flag; §8.2.62 BL7; §8.2.63 BM1): the flag is the case key `numerics.log_variables`, off
-by default and owned by the physics model's file. Both a single rung and the NUM-18 ladder take it as set
+NOTE (NUM-02, the flag; §8.2.62 BL7; §8.2.63 BM1): the flag is the case key `numerics.log_variables`,
+owned by the physics model's file. Both a single rung and the NUM-18 ladder take it as set
 (RUL-12.01-3). It is a switch record (§5.4.4) that excludes PHY-23's
 switch, whose terms differentiate the permittivity in `c~_i`, so a case or a model with both is refused;
-on, it is a deviation in the FR-25 manifest. Off, the key is left out of the case artefact's parameters
-and of `model_options`, so a case that never sets it keeps its keys. A case asking for `analyte_force`
+a value that differs from the default is a deviation in the FR-25 manifest. Unset, the key is left out of the
+case artefact's parameters, and `model_options` holds it where it is solved as true, so a case solved without
+logarithms keeps its solve's key. A case asking for `analyte_force`
 beside it is refused at resolution where a fit of the permittivity applies, its concentration or its
 wall part: either makes `eps~_r` vary with the state, and the force's gradient of it is not given on the
 branch.
+
+NOTE (NUM-02, NUM-03, the default by a rule; RUL-12.01-4, RUL-12.01-7): an unset `numerics.log_variables` SHALL be true
+where the model solves the flow, unless the stabilisation is NUM-14's `willems2020`, and false elsewhere
+(`io/switches.py:log_by_default`). Where that default is true and the case refuses logarithms, by PHY-23's switch or by
+`analyte_force` beside a fit of the permittivity, an unset key is false, and the potential and the ions are solved at
+third order unless the case states `numerics.log_variables`, or `phi` or `c` under `numerics.elements`. Such a case is a
+deviation, stated or not, because the default is of the flow and the mode alone. A mode that a package registers is not
+exempt, whatever pair it permits. The rule is written and not in force: until WP12.01's item 7 sets `LOG_WHERE_FLOW`, an
+unset key reads as false and an unset order as P2.
 
 **NUM-03.** The velocity–pressure element pair SHALL be configurable. Equal-order P1/P1 SHALL be
 selectable only together with the flow stabilisation of §6.4.2. The element degree of every field

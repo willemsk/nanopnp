@@ -34,6 +34,7 @@ from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.states import boot
 from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
+from nanopnp.io import switches
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -1556,6 +1557,82 @@ def test_ver129_a_a_switch_at_its_equation_says_what_its_forms_field_said(bench:
     assert (block, chip["name"]) == ("Momentum", "Dielectric forces")
     assert chip["write"] == {"field": "physics.dielectric_gradient_forces", "value": False}
     assert any("log concentrations on" in said for said in chip["switch"]["notes"])
+
+
+LOG = "numerics.log_variables"
+ORDERS = ("numerics.elements.phi", "numerics.elements.c")
+FORCES = "physics.dielectric_gradient_forces"
+
+
+def _box(bench: Bench, path: str) -> dict[str, Any]:
+    (found,) = [each for each in _fields(bench.pane("equations")) if each["id"] == path]
+    return found
+
+
+def test_ver82_physics_side_the_switch_of_the_unknown_shows_what_an_unset_key_reads(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    assert (_box(bench, LOG)["value"], _box(bench, LOG)["hint"]) == (False, None)
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+    unset = _box(bench, LOG)
+    assert (unset["value"], unset["default"]) == (True, True)
+    assert unset["changed"] is None and not unset["resets"]
+    assert unset["hint"] == "On with the flow, until it is set."
+
+    bench.set("equations", field=FLOW, value=False)
+    still = _box(bench, LOG)
+    assert (still["value"], still["hint"]) == (False, "Off without the flow, until it is set.")
+    bench.set("equations", field=FLOW, reset=True)
+    bench.set("equations", field="numerics.stabilisation", value="willems2020")
+    kept = _box(bench, LOG)
+    assert (kept["value"], kept["hint"]) == (
+        False,
+        "Off with this stabilisation, until it is set.",
+    )
+    bench.set("equations", field="numerics.stabilisation", reset=True)
+
+    bench.set("equations", field=LOG, value=False)
+    stated = _box(bench, LOG)
+    assert (stated["value"], stated["default"], stated["hint"]) == (False, True, None)
+    assert stated["changed"] == "value" and stated["resets"]
+    bench.set("equations", field=LOG, reset=True)
+    assert bench.leaf(LOG) is None
+    assert _box(bench, LOG)["value"] is True
+
+
+def test_ver82_physics_side_an_unset_unknown_does_not_hold_the_dielectric_forces_off(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+    bench.project.models.choose_physics(bench.name, "epnp-ns")
+    _block, chip = _switches(_scene(bench))[FORCES]
+    assert chip["write"] == {"field": FORCES, "value": True}
+    bench.set("equations", field=FORCES, value=True)
+    log = _box(bench, LOG)
+    assert log["value"] is False
+    assert log["held"] == "With dielectric forces on, log concentrations cannot be on."
+    for path in ORDERS:
+        order = _box(bench, path)
+        assert order["value"] == "P3", path
+        assert order["hint"].startswith("P3 while dielectric forces keep log"), path
+        assert not order["resets"], path
+
+
+def test_ver82_physics_side_a_change_of_model_writes_no_unknown_that_follows_it(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+    for model in ("epnp-ns", "pnp", "pb", "pnp-ns"):
+        bench.project.models.choose_physics(bench.name, model)
+        assert bench.leaf(LOG) is None, model
+        # A flow that a model without one turned off stays off, and the unknown with it.
+        flow = bench.project.value("physics", bench.name, FLOW)
+        assert flow is (model == "epnp-ns"), model
+        assert bench.project.value("physics", bench.name, LOG) is flow, model
+    bench.project.models.set_value("physics", bench.name, LOG, True)
+    bench.project.models.choose_physics(bench.name, "pb")
+    assert bench.leaf(LOG) is None
 
 
 def test_ver129_a_a_refused_switch_whose_term_is_out_is_turned_off_at_its_chip(

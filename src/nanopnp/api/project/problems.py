@@ -26,7 +26,14 @@ from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import without_root
 from nanopnp.core.plugins import PluginKind, plugin_kinds
-from nanopnp.io.case_paths import block_keys, block_paths, input_paths, schema_default, value_at
+from nanopnp.io.case_paths import (
+    block_keys,
+    block_paths,
+    input_paths,
+    read_default,
+    schema_default,
+    value_at,
+)
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS, Change, mapping_changes
 from nanopnp.io.defaults import changes as case_changes
 from nanopnp.io.models import (
@@ -151,6 +158,9 @@ def value(
             # A file outside the project may bear a name that no item takes.
             own = valid_name(found.stem) and folder.path(path.removeprefix("models."), found.stem)
             return found.stem if own and own.resolve() == found.resolve() else str(found)
+        if found is None:
+            case = studies.case(name)
+            _, found = read_default(path, lambda other: value_at(case, other))
         read: JsonValue = to_jsonable_python(found)
         return read
     has_default, _ = schema_default(path)
@@ -176,7 +186,8 @@ def _read_at(kind: ItemKind, body: Mapping[str, Any], path: str) -> JsonValue:
     if held is None and kind == "physics" and path in read_corrections(body):
         return "none"
     if held is None:
-        held = to_jsonable_python(schema_default(path)[1])
+        _, default = read_default(path, lambda other: _value_in(body, other))
+        held = to_jsonable_python(default)
     return held
 
 

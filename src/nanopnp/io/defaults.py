@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, TypeAlias
 
@@ -11,10 +11,11 @@ from pydantic_core import to_jsonable_python
 from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
 from nanopnp.io.artefact import CASE_SCHEMA
 from nanopnp.io.case import CaseDocument
-from nanopnp.io.case_paths import UnknownCasePathError, schema_default
+from nanopnp.io.case_paths import UnknownCasePathError, read_default
 from nanopnp.io.case_paths import value_at as case_value_at
 from nanopnp.io.models import METADATA_KEYS, Kind, leaves, owner_of
-from nanopnp.io.switches import SWITCHES
+from nanopnp.io.switches import SWITCHES, log_by_default
+from nanopnp.io.unknowns import LOG_VARIABLES, Unknowns, document_unknowns
 
 SwitchValue: TypeAlias = Any
 
@@ -181,7 +182,8 @@ def _write_switch_defaults(document: dict[str, Any]) -> None:
         target = document
         for block in blocks:
             target = target.setdefault(block, {})
-        target[leaf] = record.default
+        # A default that follows a rule is no value of the document, which leaves the key unset.
+        target[leaf] = None if record.by_rule else record.default
 
 
 _write_switch_defaults(_VALIDATED_DEFAULTS)
@@ -247,14 +249,25 @@ def value_at(document: CaseDocument, path: str) -> SwitchValue:
         ) from None
 
 
-def deviations(document: CaseDocument) -> tuple[Deviation, ...]:
-    """Return every switch this case sets away from the validated default, sorted by path."""
+def deviations(
+    document: CaseDocument, *, unknowns: Unknowns | None = None
+) -> tuple[Deviation, ...]:
+    """Return every switch this case sets away from the validated default, sorted by path.
+
+    Parameters
+    ----------
+    unknowns
+        What the resolved case solves for; None reads it off the document alone.
+    """
+    solved = document_unknowns(document) if unknowns is None else unknowns
     found: list[Deviation] = []
     for path in SWITCH_PATHS:
         default = value_at(VALIDATED_DEFAULT_CASE, path)
         if _block_absent(document, path):
             continue
         value = value_at(document, path)
+        if path == LOG_VARIABLES:
+            default, value = solved.log_default, solved.log_variables
         if default != value:
             found.append(Deviation(path=path, validated=default, value=value))
     return tuple(sorted(found, key=lambda deviation: deviation.path))
@@ -303,21 +316,26 @@ class Change:
         }
 
 
-def _default_of(path: str) -> tuple[bool, SwitchValue]:
+def _default_of(path: str, stated: Callable[[str], object]) -> tuple[bool, SwitchValue]:
+    if path == LOG_VARIABLES:
+        flow, mode = stated("physics.flow"), stated("numerics.stabilisation")
+        return True, log_by_default(
+            flow=flow is None or bool(flow), stabilisation="none" if mode is None else str(mode)
+        )
     if path in SWITCH_PATHS:
         try:
             return True, to_jsonable_python(value_at(VALIDATED_DEFAULT_CASE, path))
         except UnknownSwitchPathError:
             pass
     try:
-        has_default, default = schema_default(path)
+        has_default, default = read_default(path, stated)
     except UnknownCasePathError:
         return False, None
     return has_default, to_jsonable_python(default)
 
 
-def _away(path: str, value: SwitchValue) -> Change | None:
-    has_default, default = _default_of(path)
+def _away(path: str, value: SwitchValue, stated: Callable[[str], object]) -> Change | None:
+    has_default, default = _default_of(path, stated)
     if value is None or not has_default or default == value:
         return None
     return Change(path, "value", owner_of(path), value, default)
@@ -328,9 +346,10 @@ def mapping_changes(body: Mapping[str, Any]) -> tuple[Change, ...]:
 
     The header and ``models:`` are a file's metadata, not values, and are never a change.
     """
+    held = dict(leaves(body))
     found = (
-        _away(path, value)
-        for path, value in leaves(body)
+        _away(path, value, held.get)
+        for path, value in held.items()
         if path.split(".", 1)[0] not in METADATA_KEYS
     )
     return tuple(sorted((c for c in found if c is not None), key=lambda c: c.path))
@@ -341,11 +360,13 @@ def changes(document: CaseDocument) -> tuple[Change, ...]:
 
     A leaf that has no default is a change only where a study overrides it.
     """
-    found = {c.path: c for c in mapping_changes(document.model_dump(by_alias=True, mode="json"))}
+    body = document.model_dump(by_alias=True, mode="json")
+    held = dict(leaves(body))
+    found = {c.path: c for c in mapping_changes(body)}
     record = document.models_record
     if record is not None:
         for path, (model, study) in record.overrides.items():
-            _, default = _default_of(path)
+            _, default = _default_of(path, held.get)
             found[path] = Change(
                 path, "override", owner_of(path), to_jsonable_python(study), default, model
             )

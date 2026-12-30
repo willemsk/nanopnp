@@ -159,7 +159,7 @@ class CoupledModel:
                 ),
             )
         listed = {term.name for term in self.terms}
-        for record in away(self.switch_values()):
+        for record in away(self.switch_values(), stabilisation=self.stabilisation):
             missing = [name for name in record.terms if name not in listed]
             if getattr(self, record.name) and missing:
                 raise InvalidValueError(
@@ -301,7 +301,9 @@ class CoupledModel:
         }
 
     def _deviations(self) -> set[str]:
-        deviations = {record.path for record in away(self.switch_values())}
+        deviations = {
+            record.path for record in away(self.switch_values(), stabilisation=self.stabilisation)
+        }
         if not self.steric or self.electrolyte.switches.steric != VALIDATED_STERIC_MODEL:
             deviations.add("electrolyte.corrections.steric.model")
         return deviations

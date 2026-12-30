@@ -43,6 +43,7 @@ from nanopnp.geometry.profile import (
 from nanopnp.geometry.shapes import MOUTH, edge_faces, name_by_faces
 from nanopnp.io.case import Pore, dump_case, validate_mapping
 from nanopnp.io.store import Store
+from nanopnp.io.unknowns import LOG_VARIABLES
 from nanopnp.mesh.idealised import IDEALISED_OPTIMISATION_STEPS, generate_idealised, write_gated_msh
 from nanopnp.mesh.sizing import GRADING, WALL_CEILING_NM, size_wall
 from nanopnp.numerics.measures import AXISYMMETRIC
@@ -200,16 +201,21 @@ class Candidate:
     biases_V: tuple[float, ...] = BIASES_V
 
 
+_PRIMITIVE: Mapping[str, FieldValue] = {LOG_VARIABLES: False}
+"""What each candidate that solves for the concentrations states, whatever the default is."""
+
 CANDIDATES: dict[str, Candidate] = {
-    "today": Candidate(0),
-    "baseline": Candidate(1),
-    "rounded": Candidate(1, rounded=True),
-    "split": Candidate(1, split=True),
-    "split-log": Candidate(1, split=True, edits={"numerics.log_variables": True}),
-    "split-third": Candidate(1, split=True, edits={"numerics.elements": {"phi": "P3", "c": "P3"}}),
-    "cubic": Candidate(1, edits={"numerics.elements": {"u": "P3", "p": "P2"}}),
-    "control": Candidate(1, model=_CONTROL, edits={"numerics.log_variables": True}),
-    "full": Candidate(1, model=FULL, biases_V=(0.0,)),
+    "today": Candidate(0, edits=_PRIMITIVE),
+    "baseline": Candidate(1, edits=_PRIMITIVE),
+    "rounded": Candidate(1, edits=_PRIMITIVE, rounded=True),
+    "split": Candidate(1, edits=_PRIMITIVE, split=True),
+    "split-log": Candidate(1, split=True, edits={LOG_VARIABLES: True}),
+    "split-third": Candidate(
+        1, split=True, edits={**_PRIMITIVE, "numerics.elements": {"phi": "P3", "c": "P3"}}
+    ),
+    "cubic": Candidate(1, edits={**_PRIMITIVE, "numerics.elements": {"u": "P3", "p": "P2"}}),
+    "control": Candidate(1, model=_CONTROL, edits={LOG_VARIABLES: True}),
+    "full": Candidate(1, model=FULL, edits=_PRIMITIVE, biases_V=(0.0,)),
     "shipped": Candidate(None, split=None),
 }
 """The candidates by name; the baseline stands before each that is compared with it."""

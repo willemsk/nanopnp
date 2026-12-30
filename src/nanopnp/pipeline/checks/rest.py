@@ -5,10 +5,10 @@ from __future__ import annotations
 import math
 
 from nanopnp.io.case import CaseDocument, CaseValidationError
-from nanopnp.materials.models import applies_part
 from nanopnp.physics.interface import PhysicsModel
 from nanopnp.physics.registry import TERMS_PATH, declaration
 from nanopnp.pipeline.checks.switches import _admitting
+from nanopnp.pipeline.checks.unknowns import PRIMITIVE_IONS, case_unknowns, fitted_permittivity
 from nanopnp.pipeline.reservoirs import check_reservoirs
 from nanopnp.post.definitions import DefinitionError, field_names
 from nanopnp.post.export import field_keys
@@ -64,20 +64,17 @@ def _check_outputs(document: CaseDocument) -> None:
     permittivity = document.electrolyte.corrections.permittivity
     # Any fit makes the permittivity vary with the state, and its gradient is then refused on
     # the log branch, the wall's fit as the concentration's.
-    fitted = [
-        f"electrolyte.corrections.permittivity.{part}"
-        for part in ("concentration", "wall")
-        if f"electrolyte.corrections.permittivity.{part}" not in declared.unread
-        and getattr(permittivity, part)
-        and applies_part(permittivity.model, "permittivity", part)
-    ]
-    if "analyte_force" in document.outputs and document.numerics.log_variables and fitted:
+    fitted = (
+        fitted_permittivity(document)
+        if "analyte_force" in document.outputs and case_unknowns(document).log_variables
+        else []
+    )
+    if fitted:
         raise CaseValidationError(
             "The list outputs: asks for analyte_force beside numerics.log_variables: true, and "
             f"permittivity model '{permittivity.model}' applies its fit at "
             f"{' and '.join(fitted)}. The force differentiates the permittivity that fit varies, "
-            "which the log branch does not give. Remove analyte_force, set "
-            "numerics.log_variables: false, or "
+            f"which the log branch does not give. Remove analyte_force, {PRIMITIVE_IONS}, or "
             f"set {' and '.join(f'{path}: false' for path in fitted)}.",
             case_paths=("outputs", "numerics.log_variables", *fitted),
             rule=("NUM-02",),

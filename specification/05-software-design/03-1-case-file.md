@@ -86,7 +86,7 @@ numerics:
   stabilisation: none                # NUM-11; `supg` is its flag, `willems2020` matches §6.4
   wall_distance: {sources: wall, max_distance_nm: 3.0}                         # PHY-02
   linear: {solver: umfpack}          # see §6.6; MUMPS requires a source build
-  log_variables: false               # NUM-02's log branch; a deviation when true
+  # log_variables: true              # optional: NUM-02's log branch; unset, by NUM-02's rule
 
 outputs: [current, transport_numbers, rectification, eof_rate, fields]
 ```
@@ -142,7 +142,7 @@ numerics:
   stabilisation: none                # NUM-11; `supg` is its flag, `willems2020` matches §6.4
   wall_distance: {sources: wall, max_distance_nm: 3.0}                         # PHY-02
   linear: {solver: umfpack}          # see §6.6; MUMPS requires a source build
-  log_variables: false               # NUM-02's log branch; a deviation when true
+  # log_variables: true              # optional: NUM-02's log branch; unset, by NUM-02's rule
 
 outputs: [current, transport_numbers, rectification, eof_rate, fields]
 ```
@@ -866,11 +866,17 @@ one by declaring it (`permits_equal_order`). `willems2020` names the published m
 mode copies (RUL-12.01-5). A name that no mode has, the mode's old name `reference` among them, SHALL be refused as any
 unregistered name is, with the registered names listed (RUL-12.01-6).
 
-NOTE (`numerics.log_variables`, NUM-02): `true` solves for `w_i = ln c~_i` in place of each concentration,
-the fallback branch of NUM-02, which the validated model does not take; it is a deviation in the FR-25
-manifest. It excludes `physics.dielectric_gradient_forces` (§8.2.63 BM1). Either value of
-`numerics.continuation` takes it, the NUM-18 ladder solving every rung that has ions in it (RUL-12.01-3). Off, it is
-left out of the case's hash.
+NOTE (`numerics.log_variables`, `numerics.elements`, NUM-02): `true` solves for `w_i = ln c~_i` in place of each
+concentration, the log branch of NUM-02, and `false` for the concentration. A value that differs from the default is a
+deviation in the FR-25 manifest. `true` excludes `physics.dielectric_gradient_forces` (§8.2.63 BM1). Either value of
+`numerics.continuation` takes it, the NUM-18 ladder solving every rung that has ions in it (RUL-12.01-3).
+
+- **Unset:** The key, and `phi` and `c` under `numerics.elements`, may be left unset or null, and are then read by
+  NUM-02's rule (RUL-12.01-4, RUL-12.01-7). The resolved case and the manifest hold what was solved.
+- **The case's hash:** An unset `log_variables` is left out, and a stated one is in it. An unset `phi` or `c` enters as
+  `P2`, except in a case whose unset orders NUM-02's rule may read as `P3`, from which it is left out. So no such case
+  shares a hash with one that states `P2`.
+- **The solve's key:** `log_variables` enters it where it is solved as `true`, and the orders always as solved.
 
 NOTE (`physics.density_continuity`, PHY-07, NUM-04; RUL-7.09-1): `true` adds PHY-07's density continuity, `u·∇ϱ`,
 to the continuity row, which the validated model leaves out; it is a deviation in the FR-25 manifest. It

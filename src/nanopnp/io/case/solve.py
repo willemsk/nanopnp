@@ -182,8 +182,21 @@ class Physics(_Strict):
 class Elements(_Strict):
     """Element orders per field; an equal-order pair needs a stabilising flow mode."""
 
-    phi: str = "P2"
-    c: str = "P2"
+    phi: str | None = Field(
+        default=None,
+        description=(
+            "The potential's element order, which must be the concentrations'; none takes P2, or "
+            "P3 in a case that would solve for the logarithms of the ions but for a setting that "
+            "refuses them."
+        ),
+    )
+    c: str | None = Field(
+        default=None,
+        description=(
+            "The concentrations' element order, which must be the potential's; none takes the "
+            "order that an unset potential takes."
+        ),
+    )
     u: str = "P2"
     p: str = "P1"
 
@@ -296,11 +309,11 @@ class Numerics(_Strict):
     wall_distance: WallDistance = Field(default_factory=WallDistance)
     linear: Linear = Field(default_factory=Linear)
     # NUM-02.
-    log_variables: Annotated[bool, KEYED_WHEN_SET] = Field(
-        default=False,
+    log_variables: Annotated[bool | None, KEYED_WHEN_SET] = Field(
+        default=None,
         description=(
-            "Solve for w_i = ln(c~_i) in place of each concentration: a numerical "
-            "fallback, off by default and a deviation when on. It excludes "
+            "Solve for w_i = ln(c~_i) in place of each concentration. None takes the default of "
+            "the case, and a value that differs from it is a deviation. It excludes "
             "physics.dielectric_gradient_forces."
         ),
     )

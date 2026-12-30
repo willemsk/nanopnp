@@ -149,7 +149,8 @@ because no record names either term alone. The `requires` and `excludes` fields 
 record, and `epnp-ns` with `flow` off and both at their defaults must remain valid, which a `requires` constraint would
 reject. The `log_variables` record activates no term; it belongs to the numerical settings, and its field `on_ladder`
 says that the NUM-18 ladder takes it as the case sets it, where the ladder rejects every other switch set away from its
-default. Each model declaration names the switch records it honours, using
+default. Its field `by_rule` says that its default depends on the case: `log_by_default` gives it from the flow and the
+stabilisation mode, and the schema leaves the key unset so that a stated value can be told from the default (NUM-02). Each model declaration names the switch records it honours, using
 the value sets in §5.4.3's NOTE. Any value set away from its default is recorded as a deviation in the manifest (FR-25),
 read directly from the switch record.
 

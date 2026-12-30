@@ -29,6 +29,7 @@ from nanopnp.io.case import (
     extra_annotation,
     said,
 )
+from nanopnp.io.unknowns import CONCENTRATION_ORDER, LOG_VARIABLES, POTENTIAL_ORDER, choose
 
 
 def _literal_options(annotation: FieldType) -> tuple[str, ...] | None:
@@ -389,6 +390,39 @@ def schema_default(path: str) -> tuple[bool, FieldValue]:
         # A number of a block of keys, such as the cylinder's radius, is its shape's to require.
         return False, None
     return True, info.get_default(call_default_factory=True)
+
+
+def read_default(path: str, stated: Callable[[str], object]) -> tuple[bool, FieldValue]:
+    """Return whether a key has a default, and what a file that leaves it unset reads there.
+
+    Parameters
+    ----------
+    stated
+        Gives the value that the file states at a path, or None where it states none.
+    """
+    if path not in (LOG_VARIABLES, POTENTIAL_ORDER, CONCENTRATION_ORDER):
+        return schema_default(path)
+
+    def given(other: str) -> object:
+        found = None if other == path else stated(other)
+        return schema_default(other)[1] if found is None else found
+
+    def order(other: str) -> str | None:
+        found = given(other)
+        return None if found is None else str(found)
+
+    log = given(LOG_VARIABLES)
+    found = choose(
+        flow=bool(given("physics.flow")),
+        stabilisation=str(given("numerics.stabilisation")),
+        refuses_log=bool(given("physics.dielectric_gradient_forces")),
+        log_variables=None if log is None else bool(log),
+        phi=order(POTENTIAL_ORDER),
+        c=order(CONCENTRATION_ORDER),
+    )
+    if path == LOG_VARIABLES:
+        return True, found.log_variables
+    return True, found.phi if path == POTENTIAL_ORDER else found.c
 
 
 def schema_bounds(path: str) -> tuple[float | None, float | None]:

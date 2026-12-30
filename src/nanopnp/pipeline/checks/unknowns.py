@@ -1,0 +1,57 @@
+"""What a case solves for, with the settings beside it that refuse the ions' logarithms."""
+
+from __future__ import annotations
+
+from nanopnp.core.errors import MissingFileError
+from nanopnp.io.case import CaseDocument
+from nanopnp.io.case_paths import value_at
+from nanopnp.io.switches import SWITCHES
+from nanopnp.io.unknowns import (
+    CONCENTRATION_ORDER,
+    LOG_VARIABLES,
+    POTENTIAL_ORDER,
+    PRIMITIVE_ORDER,
+    Unknowns,
+    document_unknowns,
+)
+from nanopnp.materials.models import applies_part
+from nanopnp.physics.registry import declaration
+
+PRIMITIVE_IONS = (
+    f"set {LOG_VARIABLES}: false, with {POTENTIAL_ORDER} and {CONCENTRATION_ORDER} at "
+    f"{PRIMITIVE_ORDER}"
+)
+"""How a case that states logarithms, and cannot have them, says what to use instead."""
+
+
+def fitted_permittivity(document: CaseDocument) -> list[str]:
+    """Return the case path of each part of a permittivity fit that the case applies."""
+    permittivity = document.electrolyte.corrections.permittivity
+    unread = declaration(document.physics.model).unread
+    found = []
+    for part in ("concentration", "wall"):
+        path = f"electrolyte.corrections.permittivity.{part}"
+        if path in unread or not getattr(permittivity, part):
+            continue
+        try:
+            applied = applies_part(permittivity.model, "permittivity", part)
+        except MissingFileError:
+            # A file is found against the case's folder, which resolution knows and a document
+            # does not: until then it is taken to hold a fit.
+            applied = True
+        if applied:
+            found.append(path)
+    return found
+
+
+def case_unknowns(document: CaseDocument) -> Unknowns:
+    """Return what a case solves for: the ions' unknown and the order of each scalar field."""
+    forced = "analyte_force" in document.outputs and bool(fitted_permittivity(document))
+    return document_unknowns(document, refuses_log=forced)
+
+
+def switch_values(document: CaseDocument) -> dict[str, bool]:
+    """Return the value of each switch record as the case solves it, by its name."""
+    values = {record.name: bool(value_at(document, record.path)) for record in SWITCHES}
+    solved = next(record for record in SWITCHES if record.path == LOG_VARIABLES)
+    return {**values, solved.name: case_unknowns(document).log_variables}

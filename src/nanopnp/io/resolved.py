@@ -23,6 +23,7 @@ from nanopnp.io.case import (
 )
 from nanopnp.io.keying import unkeyed
 from nanopnp.io.switches import SWITCHES
+from nanopnp.io.unknowns import Unknowns
 
 if TYPE_CHECKING:
     from nanopnp.materials.electrolyte import Electrolyte
@@ -114,6 +115,7 @@ class ResolvedCase:
     extensions: tuple[Registration, ...] = ()
     # The names of the terms left out whole because the model lacks a slot they add to.
     unfit_terms: tuple[str, ...] = ()
+    unknowns: Unknowns = dataclass_field(default_factory=Unknowns)
 
     @property
     def contour_spacing_nm(self) -> float:

@@ -443,6 +443,7 @@ def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifes
             (term.name, term.clause, term.verified_by)
             for term in terms_in_force(case_model(walk.resolved))
         ],
+        unknowns=walk.resolved.unknowns,
     )
 
 

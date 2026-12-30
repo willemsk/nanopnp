@@ -24,7 +24,7 @@ from nanopnp.api.project.models.read import _ModelRead
 from nanopnp.api.project.models.writing import _ModelWriting
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.case import SCHEMA, FieldValue
-from nanopnp.io.case_paths import schema_default
+from nanopnp.io.case_paths import read_default, schema_default
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.models import (
     EXPOSED,
@@ -115,10 +115,11 @@ class _ModelCases:
         for record in SWITCHES:
             path = record.path
             honoured = declared.switches[record.name]
-            value = own[path] if path in own else schema_default(path)[1]
+            # What the model reads unset, beside the values that are set for it above.
+            _, unset = read_default(path, {**own, **wanted}.get)
+            value = unset if own.get(path) is None else own[path]
             if value not in honoured:
-                _, default = schema_default(path)
-                wanted[path] = None if honoured[0] == default else honoured[0]
+                wanted[path] = None if honoured[0] == unset else honoured[0]
         for path, value in own.items():
             if path in declared.unread:
                 has_default, default = schema_default(path)

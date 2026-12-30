@@ -46,11 +46,10 @@ from nanopnp.gui.workbench.suites.physics.words import (
 )
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
-    default,
     fork_of,
     misread_field,
     problem_words,
-    shown_default,
+    showable,
     to_field,
     unloaded,
 )
@@ -261,7 +260,7 @@ class _Form:
             unit=spec.unit or None,
             choices=choices,
             # A reset gives a correction its validated value, and not the schema's ``none``.
-            default=self.corrections.get(path, shown_default(path)),
+            default=self.corrections.get(path, showable(model.unset(path))),
             changed=self.changes.get(path),
             terms=TERMS.get(path),
             term=term_of(path),
@@ -287,7 +286,7 @@ class _Form:
         """Return the field's refusal and its tone where the shown study's problem names it."""
         if self.card is None or self.card.path != path:
             return {}
-        unset = self.model.own(path) is None and default(path) is None
+        unset = self.model.own(path) is None and self.model.unset(path) is None
         return {
             "refusal": "Type a value." if unset else "Change this value.",
             "tone": "blocks" if self.card.tone == "error" else "preview",

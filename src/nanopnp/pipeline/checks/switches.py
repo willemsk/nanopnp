@@ -9,13 +9,11 @@ from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.io.case import CaseDocument, CaseValidationError, Charge
 from nanopnp.io.case_paths import case_fields, schema_default, value_at
 from nanopnp.io.switches import SWITCHES, Conflict, away, conflicts, switch
+from nanopnp.io.unknowns import LOG_VARIABLES
 from nanopnp.materials.models import PropertyKind, applies_part
 from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal, permittivity_paths
 from nanopnp.physics.registry import MODELS, composed, declaration
-
-
-def _switch_values(document: CaseDocument) -> dict[str, bool]:
-    return {record.name: bool(value_at(document, record.path)) for record in SWITCHES}
+from nanopnp.pipeline.checks.unknowns import PRIMITIVE_IONS, switch_values
 
 
 def _check_ladder_can_honour(document: CaseDocument) -> None:
@@ -23,7 +21,8 @@ def _check_ladder_can_honour(document: CaseDocument) -> None:
     # stage-6 rung and the others sit at the CoupledModel defaults, so a case setting one would
     # be ignored.
     fixed = [record for record in SWITCHES if not record.on_ladder]
-    mismatched = [record for record in away(_switch_values(document)) if record in fixed]
+    set_off = away(switch_values(document), stabilisation=document.numerics.stabilisation)
+    mismatched = [record for record in set_off if record in fixed]
     if not mismatched:
         return
     named = ", ".join(record.path for record in mismatched)
@@ -75,9 +74,8 @@ def _conflict_message(
     other = switch(conflict.other).path
     why = conflict.why[0].upper() + conflict.why[1:]
     if conflict.kind == "excludes":
-        return (
-            f"{path} is true, and so is {other}. {why}. Set {other}: false, or set {path}: false."
-        )
+        off = PRIMITIVE_IONS if path == LOG_VARIABLES else f"set {path}: false"
+        return f"{path} is true, and so is {other}. {why}. Set {other}: false, or {off}."
     remedy = (
         f"Set {other}: true, or set {path}: false."
         if True in honoured[conflict.other]
@@ -103,7 +101,7 @@ def _check_physics_switches(document: CaseDocument) -> None:
     physics = document.physics
     model = physics.model
     declared = declaration(model)
-    values = _switch_values(document)
+    values = switch_values(document)
     refused = conflicts(values)
     if refused:
         raise CaseValidationError(
