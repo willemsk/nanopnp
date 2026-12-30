@@ -2,30 +2,21 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import math
-import os
 import re
 import secrets
-import sys
 from collections.abc import Mapping
-from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Final, Literal
 
-import yaml
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat, ValidationError
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat
 
-from nanopnp.api.project import atomic_write_bytes, project_lock
-from nanopnp.core.documents import load_yaml
+from nanopnp.agent.own import Own, named, own_file, read_own, write_own
+from nanopnp.api.project import project_lock
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
-from nanopnp.core.paths import config_root
-
-if sys.platform == "darwin":
-    import fcntl
 
 __all__ = [
     "BUDGETS_FOLDER",
@@ -85,12 +76,10 @@ class HoldLostError(BudgetError):
     """The budget was cleared, or another program holds it, so this one's solves have to stop."""
 
 
-class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
-
-
-class Holding(_Strict):
+class Holding(BaseModel):
     """The program that solves on a budget now, as the budget's file names it."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: str
     program: Program
@@ -104,12 +93,10 @@ class Holding(_Strict):
         return abs((_now() - self.beat).total_seconds()) <= HOLD_S
 
 
-class Budget(_Strict):
+class Budget(Own):
     """The two limits that the user set for a project, and what is spent of each."""
 
     schema_: Literal["nanopnp/budget/v0.11"] = Field(default=BUDGET_SCHEMA, alias="schema")
-    project: str
-    """The project's folder, so that a budget holds for no other project."""
     time_limit_s: Annotated[FiniteFloat, Field(gt=0.0)]
     solves: Annotated[int, Field(ge=1)]
     set_at: AwareDatetime
@@ -216,8 +203,7 @@ def budget_file(root: str | Path) -> Path:
 
     It is named by the project's path, so a project that is moved or copied has no budget.
     """
-    digest = hashlib.sha256(_named(root).encode("utf-8", "surrogateescape")).hexdigest()
-    return config_root() / BUDGETS_FOLDER / f"{digest[:16]}.yaml"
+    return own_file(root, BUDGETS_FOLDER, ".yaml")
 
 
 def read_budget(root: str | Path) -> Budget | None:
@@ -232,34 +218,7 @@ def read_budget(root: str | Path) -> Budget | None:
 
 
 def _read(root: str | Path) -> Budget | None:
-    file = budget_file(root)
-    with project_lock(root):
-        try:
-            text = file.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            return None
-        except UnicodeDecodeError as error:
-            logger.warning("The budget in %s does not read, so none is set: %s", file, error)
-            return None
-    try:
-        budget = Budget.model_validate(load_yaml(text))
-    except ValidationError as error:
-        places = {".".join(map(str, each["loc"])) for each in error.errors()}
-        logger.warning(
-            "The budget in %s does not read, so none is set. Look at: %s",
-            file,
-            ", ".join(sorted(places)) or "the whole file",
-        )
-        return None
-    except (yaml.YAMLError, InvalidValueError) as error:
-        logger.warning("The budget in %s does not read, so none is set: %s", file, error)
-        return None
-    if budget.project != _named(root):
-        logger.warning(
-            "The budget in %s is for the project in %s, so none is set.", file, budget.project
-        )
-        return None
-    return budget
+    return read_own(root, budget_file(root), Budget, "budget")
 
 
 def set_budget(root: str | Path, *, time_limit_s: float, solves: int) -> Budget:
@@ -283,7 +242,7 @@ def set_budget(root: str | Path, *, time_limit_s: float, solves: int) -> Budget:
         stood = read_budget(root)
         hold = stood.hold if stood is not None else None
         made = Budget(
-            project=_named(root),
+            project=named(root),
             time_limit_s=time_limit_s,
             solves=solves,
             set_at=_now(),
@@ -384,20 +343,6 @@ def time_words(seconds: float) -> str:
     return " ".join(f"{number} {unit}" for number, unit in parts if number) or "0 s"
 
 
-def _named(root: str | Path) -> str:
-    folder = str(Path(root).resolve())
-    if sys.platform == "darwin":
-        # A path there may be typed in any case of its letters, and resolving it keeps them. This
-        # gives the path as the disk holds it, and a folder that is gone has none.
-        with suppress(OSError):
-            opened = os.open(folder, os.O_RDONLY)
-            try:
-                return os.fsdecode(fcntl.fcntl(opened, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))
-            finally:
-                os.close(opened)
-    return folder
-
-
 def _check_left(budget: Budget, solves: int) -> None:
     again = "The user sets the limits again with `nanopnp agent budget`."
     if not budget.left_s:
@@ -414,8 +359,5 @@ def _check_left(budget: Budget, solves: int) -> None:
 
 def _write(root: str | Path, budget: Budget, **changes: object) -> Budget:
     made = budget.model_copy(update=changes)
-    file = budget_file(root)
-    file.parent.mkdir(parents=True, exist_ok=True)
-    held = made.model_dump(mode="json", by_alias=True, exclude_none=True)
-    atomic_write_bytes(file, yaml.safe_dump(held, sort_keys=False).encode("utf-8"))
+    write_own(budget_file(root), made)
     return made

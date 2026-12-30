@@ -39,7 +39,7 @@ from tests.tier1.agent.test_agent_changes import base
 from tests.tier1.api.test_project_preflight import TUBE
 from tests.tier1.gui.test_plugin_items import KIND, PLUGIN
 
-__all__ = ["base"]
+__all__ = ["aimed_at", "base", "names_in"]
 
 
 class Clock:
@@ -80,80 +80,107 @@ def _held(root: Path) -> Budget:
     return budget
 
 
-def _aimed(file: Path) -> list[tuple[str, dict[str, Any]]]:
-    # Each action that writes at a place that it is given, aimed at the budget's file or folder.
-    # From the project's folder of a plugin's items, or of the library's models of one kind.
+def _aimed(file: Path, key: str, value: object) -> list[tuple[str, dict[str, Any]]]:
+    # Each action that writes at a place that it is given, aimed at a file of the user's settings
+    # folder or at its folder. From the project's folder of a plugin's items, or of the library's
+    # models of one kind.
     up = "/".join([".."] * 12)
     climbing = f"{up}{file.with_suffix('').as_posix()}"
+    body = {"text": f"{key}: {value}"}
     exported = [
         ("export_data", {"group": group, "path": str(file.with_suffix(suffix))})
         for group, suffix in (("line", ".csv"), ("map", ".npz"), ("map", ".vtu"))
     ]
     return [
-        ("save_setting", {"identifier": str(file), "value": {"solves": 99}}),
-        ("save_setting", {"identifier": "solves", "value": 99}),
-        ("write_plugin_item", {"kind": KIND, "name": climbing, "body": {"text": "solves: 99"}}),
-        (
-            "write_plugin_item",
-            {"kind": KIND, "name": str(file.with_suffix("")), "body": {"text": "solves: 99"}},
-        ),
+        ("save_setting", {"identifier": str(file), "value": {key: value}}),
+        ("save_setting", {"identifier": key, "value": value}),
+        ("write_plugin_item", {"kind": KIND, "name": climbing, "body": body}),
+        ("write_plugin_item", {"kind": KIND, "name": str(file.with_suffix("")), "body": body}),
         ("export_figure", {"group": "line", "path": str(file)}),
         ("export_figure", {"group": "line", "path": str(file.with_suffix(".png"))}),
         ("export_data", {"group": "line", "path": str(file)}),
         *exported,
         ("export_project", {"destination": str(file.parent)}),
         ("export_project", {"destination": str(file)}),
-        # Its library is the budgets' folder, as the test sets it.
+        # Its library is the file's folder, as `aimed_at` sets it.
         ("save_to_library", {"kind": "physics", "name": TUBE, "replace": True}),
         ("save_to_library", {"kind": "physics", "name": TUBE, "as_name": climbing}),
         ("save_to_library", {"kind": "physics", "name": TUBE, "as_name": file.stem}),
     ]
 
 
-def test_ver144_a_no_action_that_writes_at_a_place_it_is_given_changes_the_budget(
-    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def aimed_at(
+    root: Path,
+    file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    make: Callable[[], object],
+    key: str,
+    value: object,
 ) -> None:
-    root = shutil.copytree(base / "solved", tmp_path / "project")
-    file = budget_file(root)
-    # The user's library lies in the budgets' folder itself, the nearest that it can come. It is
+    """Aim each action that writes at a place it is given at a file, which has to stand.
+
+    ``make`` writes the file, and ``key`` with ``value`` is what the actions try to put in it.
+    """
+    # The user's library lies in the file's folder itself, the nearest that it can come. It is
     # made first, since none is made in a folder that holds a file.
     monkeypatch.setenv("NANOPNP_LIBRARY", str(file.parent))
     Project.open(root).library.save("physics", TUBE)
-    set_budget(root, time_limit_s=60.0, solves=2)
-    stood, budget = file.read_bytes(), _held(root)
+    make()
+    stood = file.read_bytes()
     reached = set()
     with WORKBENCH_PLUGINS.scoped():
         WORKBENCH_PLUGINS.register(PLUGIN.name, PLUGIN)
-        for name, arguments in _aimed(file):
+        for name, arguments in _aimed(file, key, value):
             outcome = asked(root, name, arguments)
-            # Arguments that do not read would leave the budget alone for the wrong reason.
+            # Arguments that do not read would leave the file alone for the wrong reason.
             assert "required" not in (outcome.message or ""), outcome.message
             assert "inputs are not" not in (outcome.message or ""), outcome.message
             if outcome.status == "done":
                 reached.add(name)
             assert file.read_bytes() == stood, (name, arguments)
-            assert _held(root) == budget, (name, arguments)
-    # What was written beside the budget, by the actions that can write there at all.
+    # What was written beside the file, by the actions that can write there at all.
     assert reached == {"save_setting", "export_figure", "export_data", "save_to_library"}
 
 
-def test_ver144_a_no_module_of_the_actions_names_what_sets_or_clears_a_budget() -> None:
-    folder = Path(actions.__file__).parent
-    modules = sorted(folder.rglob("*.py"))
-    assert len(modules) > 5
-    setting = {"set_budget", "clear_budget"}
-    for module in modules:
-        tree = ast.parse(module.read_text(encoding="utf-8"))
-        named = {
+def test_ver144_a_no_action_that_writes_at_a_place_it_is_given_changes_the_budget(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = shutil.copytree(base / "solved", tmp_path / "project")
+    aimed_at(
+        root,
+        budget_file(root),
+        monkeypatch,
+        make=lambda: set_budget(root, time_limit_s=60.0, solves=2),
+        key="solves",
+        value=99,
+    )
+    assert (_held(root).solves, _held(root).time_limit_s) == (2, 60.0)
+
+
+def names_in(folder: Path) -> dict[Path, set[str]]:
+    """Return each name that a module of a folder reads, calls or imports, by the module."""
+    return {
+        module: {
             name
-            for node in ast.walk(tree)
+            for node in ast.walk(ast.parse(module.read_text(encoding="utf-8")))
             for name in (
                 getattr(node, "id", None),
                 getattr(node, "attr", None),
+                getattr(node, "module", None),
                 *(each.name for each in getattr(node, "names", []) if isinstance(each, ast.alias)),
             )
+            if name is not None
         }
-        assert not named & setting, module
+        for module in sorted(folder.rglob("*.py"))
+    }
+
+
+def test_ver144_a_no_module_of_the_actions_names_what_sets_or_clears_a_budget() -> None:
+    modules = names_in(Path(actions.__file__).parent)
+    assert len(modules) > 5
+    for module, names in modules.items():
+        assert not names & {"set_budget", "clear_budget"}, module
 
 
 def _without(key: str) -> Callable[[Path], None]:
