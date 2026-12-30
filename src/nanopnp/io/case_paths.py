@@ -787,6 +787,13 @@ def block_paths() -> tuple[str, ...]:
     return tuple(sorted(blocks))
 
 
+def block_keys(path: str) -> tuple[str, ...]:
+    """Return the keys that a block of the case schema declares, in its order."""
+    model = _model_of(field_at(path).annotation)
+    fields = {} if model is None else model.model_fields
+    return tuple(field.alias or name for name, field in fields.items())
+
+
 @cache
 def extra_blocks() -> dict[str, FieldType]:
     """Return each block that admits keys it does not declare, with the type it gives them."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import multiprocessing
 import os
 import shutil
@@ -159,9 +160,10 @@ def _statuses(directory: Path | None) -> list[Canonicalisable]:
 
 @pytest.mark.ci
 def test_ver135_c_a_study_run_apart_names_the_artefacts_of_one_run_in_this_process(
-    tube: Tube,
+    tube: Tube, caplog: pytest.LogCaptureFixture
 ) -> None:
     # A process given another store or case than the study's own solves something else in silence.
+    caplog.set_level(logging.INFO)
     events: list[RunEvent] = []
     outcome = tube.project.studies.run(TUBE, on_event=events.append)
     assert (outcome.state, outcome.exit_code, outcome.refusal) == ("finished", EXIT_OK, None)
@@ -170,6 +172,9 @@ def test_ver135_c_a_study_run_apart_names_the_artefacts_of_one_run_in_this_proce
     assert isinstance(events[0], Started)
     assert outcome.directory is not None
     assert tube.project.runs.of(TUBE) == (outcome.directory,)
+    # What the solve logs was lost with its process, so a log of it held no rung and no step.
+    solved = [record for record in caplog.records if record.process != os.getpid()]
+    assert any(record.levelno == logging.INFO for record in solved)
 
     apart = read_record(outcome.directory)
     assert not any(stage.cached for stage in apart.stages)

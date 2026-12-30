@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from pydantic import JsonValue
@@ -14,6 +15,7 @@ from nanopnp.api.project.folder import (
     ProjectFolder,
     create_folder,
     discard_folder,
+    open_folder,
     read_file,
 )
 from nanopnp.api.project.inputs import ProjectInputs
@@ -33,6 +35,7 @@ from nanopnp.io.project import (
     ProjectFile,
     ProjectFormatError,
     is_plugin_kind,
+    item_reference,
     read_project,
 )
 
@@ -127,8 +130,11 @@ class Project:
         return discard_folder(self.root)
 
     @classmethod
-    def open(cls, folder: str | Path) -> Project:
+    def open(cls, folder: str | Path, *, index: bool = True) -> Project:
         """Open a project folder; a file in an item folder the index lacks is appended to it.
+
+        With ``index=False`` it is appended in memory alone, so that a caller that only reads the
+        project writes nothing to it.
 
         Raises
         ------
@@ -136,6 +142,8 @@ class Project:
             If the folder holds no project file of this release.
         """
         root = Path(folder).expanduser().resolve()
+        if not index:
+            return cls(root, open_folder(root).file)
         project = cls(root, read_file(root))
         project._folder.index()
         return project
@@ -241,10 +249,27 @@ class Project:
         """
         return _problems.changes(self._folder, self.studies, kind, name)
 
+    def problems_since(
+        self, stood: Sequence[Problem], kind: ItemKind, name: str, path: str
+    ) -> tuple[Problem, ...]:
+        """Return the problems that a change of one value of an item gave the project.
+
+        A refusal that the change only made shorter, or that stood behind the value it put right,
+        is not of its making.
+
+        Parameters
+        ----------
+        stood
+            What :meth:`problems` gave before the change.
+        """
+        now = self.problems()
+        return _problems.caused(stood, now, item_reference(kind, name), path)
+
     def value(self, kind: ItemKind, name: str, path: str) -> JsonValue:
         """Return the value an item reads at a case path: its own, its source's, or the default.
 
-        A study's is the one it runs with, and ``models.<kind>`` gives the model's name.
+        A study's is the one it runs with, and ``models.<kind>`` gives the model's name. A block of
+        a model holds each field of its kind.
 
         Raises
         ------

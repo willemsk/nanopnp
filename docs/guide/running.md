@@ -82,6 +82,9 @@ prints these names. `forecast` and `run` take the study's name alone.
 $ nanopnp project set my-project study/tube variables.salt 0.15 --unit mol/L
 ```
 
+A variable that already exists keeps its unit when you leave out `--unit`. A list, such as the ion
+species, is one value: give the whole list.
+
 Put `--` before a value that starts with a hyphen and is not a plain number, such as
 `-- -2e-2`.
 
@@ -89,9 +92,8 @@ Put `--` before a value that starts with a hyphen and is not a plain number, suc
 time, and `--mesh-check` solves the study on its own mesh and on three finer ones to
 [estimate the mesh error](sweeps.md#the-mesh-error). `forecast` takes the same two options; for a
 mesh check it lists the stages to build and gives no time, because the times of earlier runs do not
-apply to the finer meshes. To solve
-several points of a sweep at once, use [`nanopnp sweep run --workers`](sweeps.md#running-a-sweep-locally),
-which has no time limit.
+apply to the finer meshes. To solve several points of a sweep at once, use
+[`nanopnp sweep run --workers`](sweeps.md#running-a-sweep-locally), which has no time limit.
 
 **Time limits.** `--time-limit` takes a number with `s`, `min`, or `h`, such as `90s` or `2h`. It
 counts everything from the start of the command: reading the files, building the mesh, solving, and

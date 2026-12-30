@@ -188,6 +188,31 @@ def _build_layer(*, idealised: bool) -> dict[str, Any]:
     return layer
 
 
+def _check_fields(paths: Iterable[str]) -> None:
+    # A path that is no field has no default to go back to: a typing error, which would leave the
+    # value meant as it is, or a place in a list, which is set whole.
+    for path in paths:
+        try:
+            field_at(path)
+        except UnknownCasePathError as error:
+            raise CaseValidationError(str(error), case_paths=(path,)) from None
+        if any(part.isdigit() for part in path.split(".")):
+            raise CaseValidationError(
+                f"{path} is in a list, which is set or reset whole.", case_paths=(path,)
+            )
+
+
+def _named_for(error: CaseValidationError, staged: Path, location: Path) -> CaseValidationError:
+    # The refusal of a staged file, which is gone once the refusal is read, about the file it is of.
+    return CaseValidationError(
+        error.message.replace(staged.name, location.name),
+        error.errors,
+        case_paths=error.case_paths,
+        file=None if error.file is None else error.file.replace(staged.name, location.name),
+        rule=error.rule,
+    )
+
+
 def _check_leaf(path: str, value: FieldValue, location: Path) -> None:
     try:
         field_at(path).validate(value)

@@ -105,8 +105,10 @@ NOTE (IF-02, a project; from v0.11; RUL-P15.1-1; RUL-15.01-1, RUL-15.01-3): the 
 the workbench and the console call (IF-01; QR-13), so a change made by one is checked, refused and written as theirs
 is. `nanopnp project list` names the project's models, studies, runs, sweeps and problems, `get` reads the values of a
 study or a model, `set` changes or resets one and names each problem that the project has because of it, and
-`forecast` says what a run of a study, of its sweep or of its mesh check would build, and writes nothing. It gives no
-time for a mesh check, nor for a sweep with a finer mesh of such a ladder still to build (§5.3.4). An item is named
+`forecast` says what a run of a study, of its sweep or of its mesh check would build. `list`, `get` and `forecast`
+write no file. A value is read as YAML reads it, unless its field takes the text alone, as a model's name `1.10`. A
+list is one value, set and reset whole; a reset of a path that names no field is refused; and a variable whose unit is
+not given keeps the one it has. A forecast gives no time for a mesh check, nor for a sweep with a finer mesh of such a ladder still to build (§5.3.4). An item is named
 `study/<name>` or `<kind>/<name>` of a model, and a reset changes the item named and no other. Changing a value writes
 the model's or the study's file, which is where the value lives, so the configuration NOTE above is not breached. The
 time limit of a study's run selects how long the command may work and changes no number. It counts all of the

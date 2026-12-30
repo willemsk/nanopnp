@@ -25,10 +25,10 @@ _LIBRARIES = ("user", "presets")
 _SOURCES: tuple[ModelSource, ...] = ("project", "user", "presets")
 
 
-def _open(args: argparse.Namespace) -> Project:
+def _open(args: argparse.Namespace, *, index: bool = True) -> Project:
     from nanopnp.api.project import Project
 
-    return Project.open(args.project)
+    return Project.open(args.project, index=index)
 
 
 def _print(

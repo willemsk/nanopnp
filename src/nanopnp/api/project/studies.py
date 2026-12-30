@@ -87,6 +87,8 @@ class StudyValue:
         The value the study's model gives the field; ``None`` for a key the study owns.
     study
         The study's own value or override, resolved; ``None`` where the study sets none.
+    own
+        Whether the study's value stands, which ``study`` alone does not say of one set to nothing.
     """
 
     kind: Kind
@@ -97,11 +99,12 @@ class StudyValue:
     high: float | None
     model: JsonValue
     study: JsonValue
+    own: bool
 
     @property
     def value(self) -> JsonValue:
         """The value the study runs with: its own where it sets one, else its model's."""
-        return self.study if self.study is not None else self.model
+        return self.study if self.own else self.model
 
 
 @dataclass(frozen=True)
@@ -343,9 +346,11 @@ class ProjectStudies:
         *,
         value: float | None = None,
         expression: str | None = None,
-        unit: str = "dimensionless",
+        unit: str | None = None,
     ) -> None:
         """Define a variable of a study by its value or its expression; with neither, remove it.
+
+        Without ``unit`` the variable keeps the one it has, and a new one is dimensionless.
 
         Raises
         ------
@@ -368,7 +373,10 @@ class ProjectStudies:
                 raise ProjectError(f"The study {name!r} defines no variable {variable!r}.")
         else:
             entry = {"value": value} if value is not None else {"expression": expression}
-            block[variable] = {**entry, "unit": unit}
+            if unit is None:
+                held = block.get(variable)
+                unit = held.get("unit") if isinstance(held, dict) else None
+            block[variable] = {**entry, "unit": unit or "dimensionless"}
         head: dict[str, Any] = {key: body.pop(key) for key in ("schema", "name") if key in body}
         body.pop("variables", None)
         if block:
@@ -409,7 +417,7 @@ class ProjectStudies:
             builds=builds,
             reuses=tuple(stage for stage, identity in walk.items() if not identity.built),
             timed=self._timed(name, builds, read),
-            own=tuple(value.path for value in self._values(name, case) if value.study is not None),
+            own=tuple(value.path for value in self._values(name, case) if value.own),
             outputs=tuple(case.outputs),
         )
 
@@ -534,6 +542,7 @@ class ProjectStudies:
                         exposed.high,
                         _case_value(case, exposed.path, exposed.default) if own is None else own[0],
                         None if own is None else own[1],
+                        own is not None,
                     )
                 )
         shown = {value.path for value in found}
@@ -543,9 +552,13 @@ class ProjectStudies:
                 continue
             if owner_of(path) == "study":
                 own_value = to_jsonable_python(value_at(case, path))
-                found.append(StudyValue("study", path, path, *described(path), None, own_value))
+                found.append(
+                    StudyValue("study", path, path, *described(path), None, own_value, True)
+                )
         for path, (model, study) in sorted(overrides.items()):
-            found.append(StudyValue(owner_of(path), path, path, *described(path), model, study))
+            found.append(
+                StudyValue(owner_of(path), path, path, *described(path), model, study, True)
+            )
         return tuple(found)
 
     def _model_path(self, kind: ModelKind, model: str) -> str:

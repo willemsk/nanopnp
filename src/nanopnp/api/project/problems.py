@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import JsonValue
@@ -16,6 +18,7 @@ from nanopnp.api.project.folder import (
     _delete,
     _holds,
     _linked,
+    _overlap,
 )
 from nanopnp.api.project.models import ProjectModels, read_corrections
 from nanopnp.api.project.plugins import refusal_of
@@ -23,7 +26,7 @@ from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import without_root
 from nanopnp.core.plugins import PluginKind, plugin_kinds
-from nanopnp.io.case_paths import input_paths, schema_default, value_at
+from nanopnp.io.case_paths import block_keys, block_paths, input_paths, schema_default, value_at
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS, Change, mapping_changes
 from nanopnp.io.defaults import changes as case_changes
 from nanopnp.io.models import (
@@ -44,10 +47,11 @@ from nanopnp.io.project import (
     Suite,
     item_reference,
     read_project,
+    valid_name,
 )
 from nanopnp.pipeline.case import resolve
 
-__all__ = ["Problem", "changes", "problems", "reset", "value"]
+__all__ = ["Problem", "caused", "changes", "problems", "reset", "value"]
 
 
 @dataclass(frozen=True)
@@ -63,12 +67,15 @@ class Problem:
     suite
         The suite whose tool edits the item or the path: the library's, or a plugin's; ``None``
         for the project file itself.
+    paths
+        Every case path the refusal names, ``path`` the first.
     """
 
     item: str | None
     path: str | None
     message: str
     suite: str | None
+    paths: tuple[str, ...] = ()
 
     def summary(self) -> dict[str, str | None]:
         """Return this problem as plain data."""
@@ -123,7 +130,8 @@ def value(
     """Return the value an item reads at a case path: its own, its source's, or the default.
 
     A study's is the one it runs with, and ``models.<kind>`` gives the model's name. A correction
-    that a physics model's equations read and no file sets is off, so it is ``none``.
+    that a physics model's equations read and no file sets is off, so it is ``none``. A block of a
+    model holds each of its fields so, without those that another kind of model or the study owns.
 
     Raises
     ------
@@ -140,11 +148,12 @@ def value(
                 return shown.value
         found = value_at(studies.case(name), path)
         if isinstance(found, Path) and path.startswith("models."):
-            own = folder.path(path.removeprefix("models."), found.stem)
-            return found.stem if own.resolve() == found.resolve() else str(found)
+            # A file outside the project may bear a name that no item takes.
+            own = valid_name(found.stem) and folder.path(path.removeprefix("models."), found.stem)
+            return found.stem if own and own.resolve() == found.resolve() else str(found)
         read: JsonValue = to_jsonable_python(found)
         return read
-    has_default, default = schema_default(path)
+    has_default, _ = schema_default(path)
     owner = owner_of(path)
     if owner != kind:
         raise ProjectError(
@@ -152,17 +161,35 @@ def value(
             case_paths=(path,),
         )
     body = read_model_file(kind, folder.path(kind, name), rebase=False).body
-    held: JsonValue = to_jsonable_python(_value_in(body, path))
-    if held is not None:
-        return held
-    if kind == "physics" and path in read_corrections(body):
-        return "none"
-    if not has_default:
+    if path in block_paths():
+        return _block_read(kind, body, path)
+    held = _read_at(kind, body, path)
+    if held is None and not has_default:
         raise ProjectError(
             f"The {kind} model {name!r} sets no {path}, which has no default.", case_paths=(path,)
         )
-    read = to_jsonable_python(default)
-    return read
+    return held
+
+
+def _read_at(kind: ItemKind, body: Mapping[str, Any], path: str) -> JsonValue:
+    held: JsonValue = to_jsonable_python(_value_in(body, path))
+    if held is None and kind == "physics" and path in read_corrections(body):
+        return "none"
+    if held is None:
+        held = to_jsonable_python(schema_default(path)[1])
+    return held
+
+
+def _block_read(kind: ItemKind, body: Mapping[str, Any], path: str) -> JsonValue:
+    held = _value_in(body, path)
+    if held is None and schema_default(path) == (True, None):
+        return None  # an optional block that the model leaves out
+    keys = dict.fromkeys((*block_keys(path), *(held if isinstance(held, dict) else ())))
+    return {
+        key: _block_read(kind, body, at) if at in block_paths() else _read_at(kind, body, at)
+        for key in keys
+        if owner_of(at := f"{path}.{key}") == kind
+    }
 
 
 def reset(
@@ -252,8 +279,33 @@ def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, .
             and any(other.message == message for other in shown)
         ):
             continue
-        shown.append(Problem(problem.item, problem.path, message, problem.suite))
+        shown.append(replace(problem, message=message))
     return tuple(shown)
+
+
+def caused(
+    stood: Sequence[Problem], now: Iterable[Problem], item: str, path: str
+) -> tuple[Problem, ...]:
+    """Return the problems of ``now`` that a change of ``path`` in ``item`` gave the project.
+
+    ``stood`` holds the problems before the change.
+    """
+    said = {(each.item, each.message) for each in stood}
+    refused = {(each.item, at) for each in stood for at in each.paths}
+    # The items that were refused for this value. A refusal may name the first of several bad values
+    # alone, so one put right shows the next; a model's hides those of each study that reads it.
+    mended = {each.item for each in stood if _overlap((path,), each.paths)}
+
+    def stands(problem: Problem) -> bool:
+        if (problem.item, problem.message) in said:
+            return True
+        if _overlap((path,), problem.paths):
+            return False
+        if mended & {problem.item, item}:
+            return True
+        return bool(problem.paths) and all((problem.item, at) in refused for at in problem.paths)
+
+    return tuple(problem for problem in now if not stands(problem))
 
 
 def _problems_of(
@@ -288,7 +340,7 @@ def _problems_of(
         resolved = folder.resolved(kind, value)
         if not resolved.is_file():
             where = ITEM_SUITES[kind] if kind != "study" else _owner_suite(dotted)
-            found.append(Problem(item, dotted, f"{resolved} does not exist", where))
+            found.append(Problem(item, dotted, f"{resolved} does not exist", where, (dotted,)))
     try:
         if kind == "study":
             # Resolved as well as read, so a study its own models cannot run with is listed.
@@ -299,7 +351,8 @@ def _problems_of(
     except (NanopnpError, FileNotFoundError, ValueError) as error:
         where_path = _error_path(error)
         refused = _owner_suite(where_path) if where_path and kind == "study" else suite
-        found.append(Problem(item, where_path, str(error), refused))
+        paths = error.case_paths if isinstance(error, NanopnpError) else ()
+        found.append(Problem(item, where_path, str(error), refused, paths))
     return found
 
 

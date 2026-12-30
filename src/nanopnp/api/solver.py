@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import logging
+import logging.handlers
 import multiprocessing
 import queue as queue_module
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
@@ -89,6 +90,9 @@ class RunRequest:
         A project's run directory whose solve was cleaned from the store: the child reproduces
         it into the project's store, in place of ``case``, and fails naming each scalar that
         moved.
+    log_level
+        The least level of the log records that the child sends, which this process then handles as
+        its own; :class:`SolverProcess` sets it to the level that this process logs at.
     """
 
     case: str
@@ -100,6 +104,7 @@ class RunRequest:
     plan: str | None = None
     index: int | None = None
     rebuild: str | None = None
+    log_level: int = logging.WARNING
 
 
 @dataclass(frozen=True)
@@ -352,6 +357,11 @@ def _worker(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> 
     from nanopnp.core.stages import Cancelled as CancelledError
     from nanopnp.io.store import Store
 
+    if multiprocessing.parent_process() is not None:
+        # A spawned process has none of its parent's log handlers, so its records go to them.
+        logging.basicConfig(
+            level=request.log_level, handlers=[logging.handlers.QueueHandler(events)]
+        )
     events.put(Started(case=request.case, store=request.store))
     try:
         # Resolved here rather than left to the Session, so the root every
@@ -480,7 +490,11 @@ class SolverProcess:
         self._cancel = context.Event()
         self._process = context.Process(
             target=_worker,
-            args=(self.request, self._events, self._cancel),
+            args=(
+                replace(self.request, log_level=logger.getEffectiveLevel()),
+                self._events,
+                self._cancel,
+            ),
             name=f"nanopnp-solve-{Path(self.request.case).stem}",
             daemon=True,
         )
@@ -524,9 +538,13 @@ class SolverProcess:
             return found
         while True:
             try:
-                found.append(self._events.get_nowait())
+                event = self._events.get_nowait()
             except queue_module.Empty:
                 return found
+            if isinstance(event, logging.LogRecord):
+                logging.getLogger(event.name).handle(event)
+            else:
+                found.append(event)
 
     def _stop(self) -> None:
         with self._lock:

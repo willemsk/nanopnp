@@ -88,7 +88,7 @@ def case_rows(model: StudyModel, case: Case, *, whole: bool) -> list[tuple[str, 
 def value_mark(value: StudyValue) -> Literal["value", "override"] | None:
     """Return a value's changed mark: an override of a model's, a value away from its default."""
     default = default_of(value.path)
-    if value.study is not None:
+    if value.own:
         return "value" if value.kind == "study" else "override"
     if value.model is not None and default is not None and value.model != default:
         return "value"

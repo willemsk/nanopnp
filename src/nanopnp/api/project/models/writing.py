@@ -23,9 +23,11 @@ from nanopnp.api.project.folder import (
     _text,
 )
 from nanopnp.api.project.models.helpers import (
+    _check_fields,
     _check_leaf,
     _exposes,
     _listed,
+    _named_for,
     _own_layer,
     _replaced,
     _same_as_source,
@@ -147,6 +149,7 @@ class _ModelWriting:
                     case_paths=(path,),
                 )
         own = {path for path in defaults if _delete(body, path)}
+        _check_fields(path for path in defaults if path not in own)
         for path, value in values.items():
             if value is None:
                 if not _delete(body, path):
@@ -514,7 +517,7 @@ class _ModelWriting:
                 except CaseValidationError as error:
                     held = partial(self._check_file, kind, name, location, location)
                     if not _corrected(edited, held, error):
-                        raise
+                        raise _named_for(error, staged, location) from None
             _flush(staged)
         except BaseException:
             staged.unlink(missing_ok=True)

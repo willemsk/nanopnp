@@ -9,8 +9,9 @@ import math
 import re
 import warnings
 from collections.abc import Sequence
+from contextlib import suppress
 from pathlib import Path
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, Literal, TypeAlias, cast
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +19,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import RuledValueError, listed
 from nanopnp.core.quantities import unit_of
+from nanopnp.io.case import CaseValidationError, FieldValue
+from nanopnp.io.case_paths import UnknownCasePathError, field_at
 
 __all__ = [
     "FIGURES",
@@ -33,6 +36,7 @@ __all__ = [
     "rounded",
     "sampled",
     "steps",
+    "typed_value",
     "with_unit",
 ]
 
@@ -242,6 +246,26 @@ def cell_value(text: str) -> object:
     if isinstance(found, str) and _EXPONENT.fullmatch(found.strip()):
         return float(found)
     return found
+
+
+def typed_value(path: str, text: str) -> object:
+    """Return a typed value as the field at ``path`` takes it.
+
+    It is read as :func:`cell_value` reads it, unless the field refuses that and takes the text: a
+    name such as ``1.10`` or ``on`` stays the name.
+    """
+    found = cell_value(text)
+    if found is None or isinstance(found, str):
+        return found
+    try:
+        field = field_at(path)
+        with suppress(CaseValidationError):
+            field.validate(cast("FieldValue", found))
+            return found
+        field.validate(text)
+    except (UnknownCasePathError, CaseValidationError):
+        return found
+    return text
 
 
 def points_from_csv(path: Path) -> tuple[tuple[dict[str, object], ...], str]:

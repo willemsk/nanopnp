@@ -35,7 +35,8 @@ nanopnp folder (`$NANOPNP_CONFIG`, else the operating system's configuration fol
 read, or a folder in it that is not absolute, counts as no setting. The window, the command line and Python read the
 same (`core/paths.py:library_root`; RUL-8.31-1; WP8.32). While the variable is set, the setting is drawn held with its
 reason, and a write of it is refused.
-The folder is the truth: a file the index lacks is appended on opening, and an indexed name without its
+The folder is the truth: a file the index lacks is appended on opening, in memory alone where the caller asks to write
+nothing (`Project.open(…, index=False)`), and an indexed name without its
 file is a problem, never a refusal to open. A workbench plugin's kind of item, `<plugin>:<noun>` (§5.5), is files of the project as a model is
 (RUL-8.23-1; WP8.23): an item is `plugins/<plugin>/<noun>/<name>.yaml`, its `name:` its stem, indexed by kind under
 the project file's `library.plugins`, which a kind with no item leaves unwritten. `Project.plugin_items` makes it of the
@@ -185,8 +186,8 @@ known by its last two parts, `studies/<name>.yaml`, since a project may have mov
 among the study's runs. A project's mesh check varies a copy of the study's file, so its plan records the study, as
 `study`, and it is the study's own by that record (`ProjectStudies.plan_mesh_check`; WP15.01). A run of another case,
 and a sweep of one, a library's sweep of a case held in memory included, are no study's own, whatever name they bear;
-such a sweep's plan records no study, and neither does one that an earlier build wrote. While a run or a sweep of its own is kept, the project file's
-`deleted` names the study. `Project.studies.relist` takes off a name that is a study again and lists a study whose file
+such a sweep's plan records no study, and neither does one that an earlier build wrote. While a run or a sweep of its
+own is kept, the project file's `deleted` names the study. `Project.studies.relist` takes off a name that is a study again and lists a study whose file
 went by another way, as an undo's; `Project.runs.deleted` gives each listed study with what it keeps, and
 `Project.runs.kept_of` the same of any name. A new study, a clone and an imported case are each refused a listed name,
 since the runs would show as theirs. `Project.storage.clear_deleted` removes the listed studies' own runs and sweeps
