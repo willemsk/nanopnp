@@ -1,6 +1,6 @@
 # Phase 15 (The agent interface): an assistant works on a project, and each solve and each number can be checked
 
-**Status: in progress. Delivered: WP15.01. Six packages, WP15.01 to WP15.06, planned on 29 December 2026 by Opus 5.6 at `xhigh`
+**Status: in progress. Delivered: WP15.01, WP15.02. Six packages, WP15.01 to WP15.06, planned on 29 December 2026 by Opus 5.6 at `xhigh`
 effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.11, or the next minor version if
 Phase 12 closes later (§2.7).**
 
@@ -128,19 +128,22 @@ plan under it runs one point at a time. `ProjectStudies.set_value` and `set_vari
 caller that reads a typed value refuses an empty one itself, as `nanopnp project set` does. `compare_runs` is the one
 comparison of two runs. A sweep that a project plans over a copy of a study's file names the study in
 `SweepPlan.study`, as `plan_mesh_check` does, or a deleted study's clean-up leaves it. The entry `run_class` of `api/trust.py` reads *not measured* until FR-49 is built.
-`nanopnp_dev/connections.py:guarded` watches a process and all below it, and WP15.02 adds the server's leg to
-`tests/tier1/architecture/test_connections.py`.
+`nanopnp_dev/connections.py:guarded` watches a process and all below it, and
+`tests/tier1/architecture/test_connections.py` holds a leg for each program.
 
-### WP15.02 — The skill, and the server that reads and edits (FR-56; RUL-P15.1-10)
+### WP15.02 — delivered
 
-- **Scope:** The layer of named actions, between `api` and `gui`; the extra `nanopnp[mcp]` with its server, over
-  standard input and output alone; every action that reads, compares, forecasts, changes and deletes; the record of
-  actions; the skill, which ships in the wheel; the guide's pages, which say that a deletion is final; `SECURITY.md`'s
-  part on the server.
-- **Proposed tests, Tier 1:** The actions' module imports nothing of the package but `api` and `core`. Each number in an
-  answer equals the stored one exactly, since it is read and not computed. Every call leaves one line in the record, a
-  refused or failed one too, and the line of a change or a deletion names its item. A client of the library's own drives
-  the server from end to end, under WP15.01's guard on connections.
+*Delivered 30 December 2026.* [The plan](wp15.02-the-skill-and-the-server-that-reads-and-edits.md) (FR-56, IF-02,
+CON-15; VER-137, VER-139 to VER-141; RUL-15.02-1 to RUL-15.02-3). Live: `agent/actions/` holds every action in
+`ACTIONS`, and `perform` runs one and writes its line, so WP15.03 and WP15.04 add to that registry and call it. Its
+modules import `nanopnp.api` and `nanopnp.core` alone. A new changing call of `Project` or of its parts fails VER-139
+(a) until an action or `NOT_OFFERED` in `agent/actions/coverage.py` names it; the calls listed there as `solves` wait
+for WP15.03. `save_setting` and `write_plugin_item` write what they are given, so WP15.03 keeps the two limits, and
+WP15.04 the assistant's switch and its address, out of what either writes. The server performs one call at a time, so
+a solve that is waited for inside a call would hold every other. The record keeps no earlier state of a change of the
+window, of a model's layers, pairing or exposed list, or of a plugin item's body, and `ProjectModels.name_structure`
+is not offered: WP15.06 carries both as open decisions if the trial misses them. The extra `mcp` holds `cryptography`
+below 49 on a Mac with an Intel processor.
 
 ### WP15.03 — The server's solves (FR-56, FR-46; RUL-P15.1-2, RUL-P15.1-5, RUL-P15.1-6)
 
@@ -197,7 +200,7 @@ comparison of two runs. A sweep that a project plans over a copy of a study's fi
 |---|---|---|
 | 1 | The commands, the additions, the trial, the order, the user's yes, the budget, the services, the key, the numbers, the outside assistant's reach, the switch for each project, the trial's model | **Settled by the author, 29 December 2026** (RUL-P15.1-1 to RUL-P15.1-12) |
 | 2 | The commands' names, and what the time limit counts besides the solve | **Settled at WP15.01:** `nanopnp project list`, `get`, `set`, `forecast` and `run` (its plan's D1), and everything from the start (RUL-15.01-1) |
-| 3 | Where the record of actions lies, whether an exported project carries it, and how a user installs the skill | WP15.02's plan |
+| 3 | Where the record of actions lies, whether an exported project carries it, and how a user installs the skill | **Settled by the author at WP15.02:** in the project, and in an exported copy (RUL-15.02-2); by `nanopnp agent skill`, and from the server (RUL-15.02-3) |
 | 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | WP15.03's plan, which asks the author |
 | 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | The author, at WP15.04's design round |
 | 6 | Whether a conversation is kept after the workbench stops | WP15.04's plan, which asks the author |
