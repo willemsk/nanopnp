@@ -94,7 +94,7 @@ test("test_ver142_m_a_label_that_names_a_term_explains_it_behind_the_symbol_with
   expect(all(`[data-term='${term.id}']`, box)).toEqual([]);
   const link = first<HTMLAnchorElement>("a", box);
   expect(link.textContent).toMatch(/^Read more/);
-  expect(link.getAttribute("href")).toBe(`https://nanopnp.readthedocs.io/${term.page}`);
+  expect(link.getAttribute("href")).toBe(`https://nanopnp.readthedocs.io/en/latest/${term.page}`);
   expect(link.target).toBe("_blank");
   // The help comes first, and a label with neither has no symbol.
   const parts = all(".np-InfoPart", one("panes.salt")).map((each) => each.textContent);

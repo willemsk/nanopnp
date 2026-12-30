@@ -2452,8 +2452,12 @@ code {
     height: auto;
     min-height: 100vh;
     grid-template-columns: minmax(0, 1fr);
-    /* Each area that stands under another adds its own least height: two shared one's, and a map kept 40 px of it. */
-    grid-template-rows: auto auto auto auto max(480px * var(--np-view-rows, 1), 85vh) 4px var(--np-bottom);
+    /* Each area that stands under another adds its own least height, 480 px, and 16 px for the separator over it and the
+       dock's edges: two shared one's, and a map kept 40 px of it. */
+    grid-template-rows:
+      auto auto auto auto
+      max(480px * var(--np-view-rows, 1) + 16px * (var(--np-view-rows, 1) - 1), 85vh)
+      4px var(--np-bottom);
     grid-template-areas: "title" "suites" "rail" "properties" "views" "bsep" "bottom";
   }
 

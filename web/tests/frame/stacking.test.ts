@@ -66,11 +66,11 @@ async function columned(count: number): Promise<string[][]> {
   await settled(page);
   const boxes = (await areas(page)).toSorted((one, other) => one.top - other.top);
   const { height } = first("[data-region='views']").getBoundingClientRect();
-  expect(height).toBeGreaterThanOrEqual(480 * count);
   for (const [at, box] of boxes.entries()) {
     // The area's own margin at each side.
     expect(box.width).toBeGreaterThanOrEqual(NARROW[0] - 2 * 8);
     expect(box.height).toBeGreaterThan((0.95 * height) / count);
+    if (count > 1) expect(box.height).toBeGreaterThanOrEqual(480);
     if (at > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[at - 1].top + boxes[at - 1].height);
   }
   return boxes.map((box) => box.views);

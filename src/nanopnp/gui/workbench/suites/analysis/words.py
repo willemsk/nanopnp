@@ -580,9 +580,10 @@ def _in_unit(
 ) -> tuple[str, str]:
     # A value of a key in its display unit: its number, a true minus where negative, and its unit.
     # A variable's unit is the one of ``units``, its sweep's. A ``recorded`` value keeps its
-    # trailing zeros (WB-21).
+    # trailing zeros (WB-21), of which a count and a zero have none.
     symbol, factor = swept_in(look, key, units or {})
-    form = f"{'+' if signed else ''}{'#' if recorded else ''}.{figures}g"
+    kept = recorded and not isinstance(value, int) and value != 0
+    form = f"{'+' if signed else ''}{'#' if kept else ''}.{figures}g"
     number = f"{value * factor:{form}}".removesuffix(".").replace("-", "\u2212")
     return number, symbol
 

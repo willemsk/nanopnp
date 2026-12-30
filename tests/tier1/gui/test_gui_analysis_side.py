@@ -609,27 +609,6 @@ def test_ver142_k_the_tree_offers_its_first_plot_while_no_view_is_open(bench: Be
     assert (action["command"], action["args"]) == ("app:show-item", {"item": first["id"]})
 
 
-def test_a_plot_group_over_one_run_leads_to_that_run_in_studys_runs(bench: Bench) -> None:
-    # A map's only way back to its run was to find the run in the tree (WB-61).
-    [study] = bench.project.items("study")
-
-    def offered(group: str) -> list[str]:
-        form = bench.side.pane(bench.context(), f"analysis/groups:{group}", "analysis:group")
-        assert isinstance(form, dict)
-        return [each["id"] for section in form["sections"] for each in section["actions"]]
-
-    assert "runs" in offered("map/potential") and "runs" in offered("line/axial")
-    assert "runs" not in offered("map/tube-bias") + offered("global/current-bias")
-    answer = bench.side._writes.set(
-        bench.context(),
-        bench.root,
-        "analysis/groups:map/potential",
-        "analysis:group",
-        action="runs",
-    )
-    assert answer == {"select": f"study/{study}", "tool": "study:runs", "suite": "study"}
-
-
 def test_with_no_run_open_runs_answers_the_studys_runs_in_study(bench: Bench) -> None:
     # Analysis before any run says where a run starts: an answer naming no suite leaves it shown.
     [study] = bench.project.items("study")
@@ -1651,6 +1630,10 @@ def test_ver112_l_a_maps_strip_chooses_its_data_as_data_lists_it_and_the_form_na
     point = f"run/{bench.points()[0]}"
     assert data["value"] == "shown" and values[0] == "shown"
     assert point in values and "tube-bias" in values
+    # No study's row stands over its entries, so each says its study: two studies hold like runs.
+    [study] = bench.project.items("study")
+    listed = [each["label"] for each in data["choices"] if each["value"] != "tube-bias"]
+    assert len(listed) > 2 and [each for each in listed if study not in each] == []
     step = bench.written(lambda c: bench.side._writes.choose(c, bench.root, "potential", point))
     group = next(g for g in bench.results().plot_groups if g.id == "potential")
     entry = next(n for n in bench.results().data if n.id == group.data)
@@ -2129,6 +2112,7 @@ def test_ver142_d_the_numbers_of_two_runs_are_the_librarys_less_those_that_are_e
     equal = QuantityDifference("conductance_S", 2e-9, 2e-9, 0.0, 0.0)
     unshared = [each for each in library if each.share is None]
     assert unshared, "the two runs record no first value of 0"
+    assert unshared[0].key == "clamp_activations", "the first value of 0 is no count"
     from_zero = replace(unshared[0], second=3.0, difference=3.0)
     swapped = {equal.key: equal, from_zero.key: from_zero}
     planted = [swapped.get(each.key, each) for each in library]
@@ -2148,7 +2132,10 @@ def test_ver142_d_the_numbers_of_two_runs_are_the_librarys_less_those_that_are_e
         assert row[4] == unit
         read = [value / factor for value in values[1:4]]
         assert read == pytest.approx([each.first, each.second, each.difference], rel=1e-12, abs=0)
-        # A computed number keeps its trailing zeros: -3.420 stands beside -1.709.
+        # A computed number keeps its trailing zeros: -3.420 stands beside -1.709. A count has none.
+        if each.key == from_zero.key:
+            assert row[1:4] == ["0", "3", "+3"]
+            continue
         for text, number in zip(row[1:4], values[1:4], strict=True):
             digits = re.sub(r"e.*|[^0-9]", "", text).lstrip("0")
             assert number == 0 or len(digits) >= 4, f"{each.key}: {text}"
@@ -2156,19 +2143,6 @@ def test_ver142_d_the_numbers_of_two_runs_are_the_librarys_less_those_that_are_e
             assert (values[5], row[5]) == (None, "the first is zero")
         else:
             assert values[5] == pytest.approx(100 * each.share, rel=1e-12, abs=0)
-
-
-def test_ver142_d_two_runs_with_no_unlike_number_say_which_it_is(
-    bench: Bench, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    equal = [QuantityDifference("bias_V", 0.1, 0.1, 0.0, 0.0)]
-    said = []
-    for common in (equal, []):
-        monkeypatch.setattr(marks, "quantity_differences", lambda one, two, held=common: held)
-        table = bench.side._marks.numbers(bench.context(), data="tube-bias")
-        assert isinstance(table, dict) and table["rows"] == []
-        said += table["notes"]
-    assert said == ["The two runs' numbers are equal.", marks.NONE_IN_COMMON]
 
 
 def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_cases(

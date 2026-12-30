@@ -6,7 +6,7 @@ import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { treebox } from "../platform/trees";
 import { workspace } from "../platform/workspace";
-import type { Command } from "../workbench-api";
+import type { Command, TreeLayout } from "../workbench-api";
 import { aimed, hasProject, openViews } from "./selecting";
 import { store } from "./store";
 
@@ -14,16 +14,18 @@ import { store } from "./store";
 const layingOut = new Map<string, Promise<void>>();
 
 /**
- * Run a layout of `suite`'s, `owner`'s plugin's, which arranges its views as in a wide window. One layout at a time: one asked while another runs, as a reset while
- * the suite is first shown, waits for it, then closes what that one opened and lays out afresh.
+ * Run a layout of `suite`'s, `owner`'s plugin's, which arranges its views as in a wide window. One layout at a time: one
+ * asked while another runs, as a reset while the suite is first shown, waits for it, then closes what that one opened
+ * and lays out afresh.
  */
-function layOutBy(suite: string, owner: string, layOut: () => void | Promise<void>): void {
+function layOutBy(suite: string, owner: string, layOut: TreeLayout["layOut"]): void {
+  const shown = (): boolean => store.get().suite === suite;
   const running = layingOut.get(suite);
   const done: Promise<void> = (running ?? Promise.resolve())
     .then(() => {
-      if (store.get().suite !== suite) return;
+      if (!shown()) return;
       if (running !== undefined) workspace.closeAll();
-      return workspace.layingOut(layOut);
+      return workspace.layingOut(() => layOut(shown));
     })
     .catch((error: unknown) => console.warn(`the layout of ${suite} by ${owner} failed`, error))
     .finally(() => {

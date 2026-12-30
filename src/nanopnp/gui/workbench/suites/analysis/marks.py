@@ -304,16 +304,17 @@ class _AnalysisMarks:
             # A species' current reads in a current's unit.
             key, _, species = found.key.partition(".")
             shown = "current_A" if key == "currents_A" else key
-            first, second, unit = _in_unit_apart(
-                look, shown, found.first, found.second, recorded=True
-            )
-            difference, _ = _in_unit(look, shown, found.difference, signed=True, recorded=True)
+            sizes = (found.first, found.second, found.difference)
+            # A count is a whole number in the records and a float in their difference.
+            counted = all(isinstance(run.record.quantities.get(key), int) for run in (one, two))
+            read = [int(size) for size in sizes] if counted else sizes
+            first, second, unit = _in_unit_apart(look, shown, read[0], read[1], recorded=True)
+            difference, _ = _in_unit(look, shown, read[2], signed=True, recorded=True)
             share = None if found.share is None else found.share * PERCENT
             said = "the first is zero" if share is None else f"{share:+.3g}".replace("-", MINUS)
             name = f"{ion_label(species)} current" if species else recorded_name(key)
             rows.append((name, first, second, difference, unit, said))
             _, factor = swept_in(look, shown, {})
-            sizes = (found.first, found.second, found.difference)
             values.append((None, *(size * factor for size in sizes), None, share))
         none = "The two runs' numbers are equal." if common else NONE_IN_COMMON
         return scenes.table(

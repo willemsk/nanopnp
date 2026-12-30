@@ -17,7 +17,8 @@ and technical names explain themselves. No equation, stored result or computed n
   - In the plugin interface, still version 0: a table's row takes `folds`, `swatch` and `shown`, which make it one line that
     opens in place, over its fields and then its actions; a form's field takes `term`, the glossary entry that its label
     names; a map's lines layer takes `cased`, which draws an edge along its lines; a tree's read may hold `closed`, the note
-    shown while no view is open; and the command `app:settings` takes `search`.
+    shown while no view is open; the command `app:settings` takes `search`; and a layout is given `shown()`, which says
+    whether its suite is still shown.
 - **Changed**
   - The project file holds the key `shown: false` for a layer that is hidden, and is written as before where none is.
     *Migration*: an earlier version refuses a project that holds the key. Show the layer again before you open the project

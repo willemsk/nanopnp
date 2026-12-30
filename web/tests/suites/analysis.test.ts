@@ -287,6 +287,30 @@ test("test_ver142_k_a_run_selected_keeps_its_form_as_the_first_plot_opens", asyn
   expect(page.state().selection).toBe(SHOWN);
 });
 
+test("test_ver142_k_a_suite_gone_to_before_the_tree_is_read_is_not_left_again", async () => {
+  // The layout waits for the tree: opened after the user had gone on, the plot brought Analysis back.
+  const tree = page.answers["analysis/tree"];
+  let answer = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  let asked = 0;
+  page.answers["analysis/tree"] = async () => {
+    asked += 1;
+    await held;
+    return tree;
+  };
+  await page.execute("workspace:reset-layout", { asked: true });
+  await eventually(() => asked).toBeGreaterThan(0);
+  // Clicked at once: `pressed` and `execute` would wait for the read.
+  first("[data-region='suites'] [data-suite='study']").click();
+  await eventually(() => page.state().suite).toBe("study");
+  answer();
+  await page.quiet();
+  expect(page.state().suite).toBe("study");
+  expect(opened().filter((each) => each.includes("analysis"))).toEqual([]);
+});
+
 test("test_ver142_k_with_every_view_closed_the_area_says_so_and_offers_the_first_plot", async () => {
   const [head] = branch("groups");
   await eventually(said).toEqual(["Note: No plot open", `Open ${head.label} No plot open`]);

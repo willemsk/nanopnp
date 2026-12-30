@@ -129,13 +129,15 @@ const groupsOf = (tree: ReadTree): string[] =>
 
 /**
  * Open Analysis on the plot group selected, else on its first, with its form (WB-71, WB-113). Another node of the tree
- * selected, as the run that *Show result* leads to, keeps its form, and the first group's views open beside it.
+ * selected, as the run that *Show result* leads to, keeps its form, and the first group's views open beside it. A user
+ * who has gone to another suite before the tree is read stays there.
  */
-async function layOut(workbench: WorkbenchApi): Promise<void> {
+async function layOut(workbench: WorkbenchApi, shown: () => boolean): Promise<void> {
   const project = await workbench.server.read<{ root: string | null }>("frame/project");
   if (!project.root) return;
   const tree = await workbench.server.read<ReadTree>("tree");
   remember(tree);
+  if (!shown()) return;
   const groups = groupsOf(tree);
   const selected = workbench.state.selection();
   const [first] = groups;
@@ -420,7 +422,7 @@ const plugin: Plugin = {
       read: "tree",
       write: "act",
       topics: TOPICS,
-      layOut: () => layOut(workbench),
+      layOut: (shown) => layOut(workbench, shown),
       layouts: [{ id: "tiles", label: "tiles", layOut: () => layOutTiles(workbench) }],
     });
     // The names of the tree's nodes title their views: read once a project is open, and again on each of the

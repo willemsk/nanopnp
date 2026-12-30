@@ -380,9 +380,11 @@ export interface Tree {
    * Lay out the suite's views where its arrangement is empty: the first time the suite is shown, and after the
    * layout's reset, in place of its tools' views for none. It may open views, move them with `workspace:split-right`
    * and `workspace:split-down`, and fold or size the side panes with `app:toggle-rail` and `app:toggle-properties`
-   * given `{folded, px}`: `folded` true or false, and `px` a width, held within the pane's limits.
+   * given `{folded, px}`: `folded` true or false, and `px` a width, held within the pane's limits. `shown` says whether
+   * the suite is still the one shown: a layout that waited for a read asks it before it opens a view or selects an
+   * item, which would else land in another suite or bring the user back.
    */
-  layOut?(): void | Promise<void>;
+  layOut?(shown: () => boolean): void | Promise<void>;
   /**
    * Other layouts of the suite, each one command away while the suite is shown: the host registers
    * `<plugin>:lay-out-<id>`, labelled `Lay out as <label>`, in the palette and the View menu. Run, it asks first as
@@ -397,7 +399,7 @@ export interface TreeLayout {
   id: string;
   /** The layout's name, as `Lay out as <label>` names its command. */
   label: string;
-  layOut(): void | Promise<void>;
+  layOut(shown: () => boolean): void | Promise<void>;
 }
 
 /**

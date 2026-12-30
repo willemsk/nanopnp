@@ -449,12 +449,12 @@ test("test_ver102_q_stacked_each_area_under_another_adds_its_own_height", async 
   await openOwn("under");
   await page.execute("workspace:split-down");
   await eventually(() => groups().length).toBe(2);
-  await eventually(height).toBe(960);
-  expect(Math.min(...(await areas(page)).map((each) => each.height))).toBeGreaterThan(400);
+  await eventually(height).toBe(976);
+  expect(Math.min(...(await areas(page)).map((each) => each.height))).toBeGreaterThanOrEqual(480);
   await page.execute("workspace:maximise");
   await eventually(height).toBe(480);
   await page.execute("workspace:maximise");
-  await eventually(height).toBe(960);
+  await eventually(height).toBe(976);
 });
 
 /** How far `box` cuts, at its left or its top, the ring that stands 4 px out from a control, scrolled to its start. */

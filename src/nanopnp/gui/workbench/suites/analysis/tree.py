@@ -262,7 +262,8 @@ class _AnalysisTree:
                     )
                 )
             if held:
-                _leave_out(f"{study}, ", held, own)
+                if marked:  # A chooser draws no study's row over its entries.
+                    _leave_out(f"{study}, ", held, own)
                 nodes.append(_node("data", f"study/{study}", title, "data", tool=None, nodes=held))
         # Run entries of a sweep's point, of a lost run or following the project's newest, then
         # the comparisons, the sets, the revolutions and the measured files.
