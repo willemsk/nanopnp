@@ -2,7 +2,8 @@
 // its tools, each served (WB-54). The plugin's Python side reads the tree, builds each node's form, takes each value
 // and serves each plot group's scene; this module registers the tree, the tools and the views each node opens.
 //
-// Analysis opens with layout B (WB-113): a node of the tree opens its views, and the suite lays out no view of its own.
+// Analysis opens with layout B (WB-113): a node of the tree opens its views, and the suite opens on the plot group
+// selected, else on its first.
 // Layout tiles, one command away as *Lay out as tiles*, narrows the tree, folds the properties and lays out four
 // areas two by two: a map, a line, the quantities and the plot against the bias.
 //
@@ -60,7 +61,7 @@ const GROUP_VIEWS: Record<string, { kind: string; read: string; side?: string }[
 /** Each node's name as the tree's last read gave it, by id: a group's view is titled as its row is named. */
 const named = new Map<string, string>();
 
-/** How each plot group is drawn as the tree's last read gave it, by its node's id. */
+/** How each node with views is drawn as the tree's last read gave it, by its id: a plot group, or two runs compared. */
 const drawn = new Map<string, string>();
 
 /** Hold each node's name, and each group's drawing, from a read of the tree. */
@@ -75,10 +76,18 @@ function remember(tree: ReadTree): void {
   for (const branch of tree.branches) walk(branch.nodes);
 }
 
-/** The views a node opens: a plot group's, `analysis/groups:<kind>/<id>`, by how it is drawn; another node none. */
+/**
+ * The views a node opens: a plot group's, `analysis/groups:<kind>/<id>`, by how it is drawn; the table of the numbers
+ * of two runs compared, `analysis/data:<id>`; another node none.
+ */
 function views(noun: string, item: string | null): ViewRef[] {
-  if (noun !== "group" || item === null) return [];
+  if (item === null) return [];
   const key = item.slice(item.indexOf(":") + 1);
+  if (noun === "data" && drawn.get(item) === "numbers") {
+    const title = `Numbers, ${named.get(item) ?? key}`;
+    return [{ kind: "views:table", subject: { source: `${NAME}/numbers`, item, data: key, title } }];
+  }
+  if (noun !== "group") return [];
   const at = key.indexOf("/");
   if (at < 0) return [];
   const opened = GROUP_VIEWS[drawn.get(item) ?? key.slice(0, at)];
@@ -104,7 +113,7 @@ const NARROWEST_PX = 0;
 interface ReadNode {
   id: string;
   label: string;
-  /** How a plot group is drawn: a key of `GROUP_VIEWS`. */
+  /** How a plot group is drawn, a key of `GROUP_VIEWS`; `numbers` for two runs compared. */
   draws?: string;
   nodes?: ReadNode[];
 }
@@ -114,6 +123,33 @@ interface ReadTree {
   branches: { id: string; nodes: ReadNode[] }[];
 }
 
+/** The plot groups the tree lists, by their nodes' ids. */
+const groupsOf = (tree: ReadTree): string[] =>
+  tree.branches.find((branch) => branch.id === "groups")?.nodes.map((node) => node.id) ?? [];
+
+/**
+ * Open Analysis on the plot group selected, else on its first, with its form (WB-71, WB-113). Another node of the tree
+ * selected, as the run that *Show result* leads to, keeps its form, and the first group's views open beside it.
+ */
+async function layOut(workbench: WorkbenchApi): Promise<void> {
+  const project = await workbench.server.read<{ root: string | null }>("frame/project");
+  if (!project.root) return;
+  const tree = await workbench.server.read<ReadTree>("tree");
+  remember(tree);
+  const groups = groupsOf(tree);
+  const selected = workbench.state.selection();
+  const [first] = groups;
+  if (first === undefined) return;
+  if (selected?.startsWith(`${NAME}/`) && !groups.includes(selected)) {
+    for (const view of views("group", first)) workbench.views.open(view.kind, view.subject);
+    // A view opened selects its own node: the one selected before it is selected again.
+    await workbench.commands.execute("app:show-item", { item: selected });
+    return;
+  }
+  const item = selected !== null && groups.includes(selected) ? selected : first;
+  await workbench.commands.execute("app:show-item", { item });
+}
+
 /**
  * Lay out Analysis's views as tiles, over the plot groups the tree lists: a kind's group of the defaults' id where it
  * holds one, else its first. A group it lacks leaves its area out.
@@ -121,7 +157,7 @@ interface ReadTree {
 async function layOutTiles(workbench: WorkbenchApi): Promise<void> {
   const tree = await workbench.server.read<ReadTree>("tree");
   remember(tree);
-  const groups = tree.branches.find((branch) => branch.id === "groups")?.nodes.map((node) => node.id) ?? [];
+  const groups = groupsOf(tree);
   const head = `${NAME}/groups:`;
   const groupView = (kind: string, id: string): ViewRef | null => {
     const found =
@@ -384,6 +420,7 @@ const plugin: Plugin = {
       read: "tree",
       write: "act",
       topics: TOPICS,
+      layOut: () => layOut(workbench),
       layouts: [{ id: "tiles", label: "tiles", layOut: () => layOutTiles(workbench) }],
     });
     // The names of the tree's nodes title their views: read once a project is open, and again on each of the
@@ -403,13 +440,13 @@ const plugin: Plugin = {
     const quietly = (): void => void reread().catch(() => undefined);
     for (const topic of [...TOPICS, "frame:project"]) workbench.server.on(topic, quietly);
     quietly();
-    // A group a write made and selected at once, as *Turn in 3D* does, is asked for its views before the tree's
-    // read names it, and so before its drawing is known: its views open once the read names it, where it is still
-    // selected.
-    const openOnceNamed = async (item: string): Promise<void> => {
+    // A group, or two runs compared, that a write made and selected at once, as *Turn in 3D* does, is asked for its
+    // views before the tree's read names it, and so before its drawing is known: its views open once the read names it,
+    // where it is still selected.
+    const openOnceNamed = async (noun: string, item: string): Promise<void> => {
       remember(await workbench.server.read<ReadTree>("tree"));
-      if (named.has(item) && workbench.state.selection() === item) {
-        await workbench.commands.execute("app:show-tool", { item, tool: `${NAME}:group` });
+      if (drawn.has(item) && workbench.state.selection() === item) {
+        await workbench.commands.execute("app:show-tool", { item, tool: `${NAME}:${noun}` });
       }
     };
     const listed = await workbench.server.read<Listed[]>("tools");
@@ -423,8 +460,8 @@ const plugin: Plugin = {
         topics: tool.topics,
         served: { read: `${NAME}/pane`, write: `${NAME}/set` },
         views: (item) => {
-          if (noun === "group" && item !== null && !named.has(item)) {
-            void openOnceNamed(item).catch(() => undefined);
+          if ((noun === "group" || noun === "data") && item !== null && !named.has(item)) {
+            void openOnceNamed(noun, item).catch(() => undefined);
             return [];
           }
           return views(noun, item);

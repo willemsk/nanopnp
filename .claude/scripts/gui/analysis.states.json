@@ -271,13 +271,30 @@
         "@show",
         "[data-region=\"rail\"] [data-node=\"analysis/data:tube-bias\"]",
         {
-          "until": "document.querySelector('[data-region=\"properties\"] [data-table=\"numbers\"]') !== null"
-        },
-        {
-          "until": "(document.querySelector('[data-region=\"properties\"] [data-table=\"numbers\"]').scrollIntoView({block: 'center'}), true)"
+          "until": "document.querySelector('[data-region=\"views\"] [data-view-id*=\"analysis%2Fnumbers\"] table') !== null"
         },
         {
           "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "closed",
+      "server": "solved",
+      "steps": [
+        "@show",
+        "[data-region=\"rail\"] [data-node=\"analysis/data:tube-bias\"]",
+        {
+          "wait": 1500
+        },
+        {
+          "execute": "workspace:close-others"
+        },
+        {
+          "execute": "workspace:close-view"
+        },
+        {
+          "until": "document.querySelector('[data-nothing-yet] [data-action=\"open-first\"]') !== null"
         }
       ]
     },

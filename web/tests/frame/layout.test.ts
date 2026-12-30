@@ -548,7 +548,7 @@ async function besideOneWithAForm(): Promise<void> {
 }
 const FOLLOWS = "[data-region='properties'] [data-follows='view']";
 
-test("test_ver125_l_at_320_px_a_press_in_a_view_leaves_the_views_where_they_were", async () => {
+test("test_ver125_l_at_320_px_a_press_in_a_view_leaves_the_views_where_they_were", { tags: ["ci"] }, async () => {
   // The section that the press adds above the views moved them some 600 px, and a drag begun there was lost.
   // Split first: in the narrow window *Split right* is held.
   await besideOneWithAForm();

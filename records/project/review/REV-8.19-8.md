@@ -3,7 +3,7 @@ id: REV-8.19-8
 title: Analysis' tree, data forms, tables and empty view area
 area: interface
 severity: medium
-status: deferred
+status: fixed
 ruling: 'none; found by the screen review and the plugin''s critique of WP8.19''s stack at its ship. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change. Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
@@ -25,3 +25,10 @@ All are older than WP8.19, except that its wrapping names make the tree's gaps l
 
 *Carried* (27 December 2026). Deferred to the project's re-plan by the session that carries WP8.19, not by the author, on
 the author's delegation, and open to their change. The re-plan holds it next.
+
+**Fixed** by WP0.1201's items 2 and 8 (WB-61, WB-83, WB-113, WB-160). Analysis opens on a plot, its closed area says
+*No plot open* with a button, two runs' numbers stand in a table, and a run under its study leaves the study's name
+out. Item 2 did the guide of level 4, the head that stays, the counts' column and the names shown whole. A table's title
+takes the view's width, an ion's current has one name, and a plot group over one run offers *Open in Runs*. The list of
+a view's strip takes the view's width, so that a run's time stays in sight. VER-142 (d) and (k) hold the two larger
+points.

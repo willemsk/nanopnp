@@ -124,6 +124,7 @@ class AnalysisSide:
             "pair_value": functools.partial(self._marks.value, drawn="pair"),
             "difference_value": functools.partial(self._marks.value, drawn="difference"),
             "quantities": self._tree._dated(self._marks.quantities),
+            "numbers": self._tree._dated(self._marks.numbers),
             "probes": self._tree._dated(self._marks.probes),
             "cuts": self._tree._dated(self._marks.cuts),
         }

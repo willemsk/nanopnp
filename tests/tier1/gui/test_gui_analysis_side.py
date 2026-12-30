@@ -22,8 +22,14 @@ from scipy.interpolate import RegularGridInterpolator
 
 from nanopnp.api.project import Project
 from nanopnp.api.project.results import ProjectResults
-from nanopnp.api.results import RunData, differences, quantity_differences
+from nanopnp.api.results import (
+    QuantityDifference,
+    RunData,
+    differences,
+    quantity_differences,
+)
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.quantities import unit_of
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
@@ -58,6 +64,7 @@ from nanopnp.gui.workbench.suites.analysis import (
     _Run,
     _told_apart,
     arrow_segments,
+    marks,
     segments,
     streamline_segments,
 )
@@ -411,10 +418,12 @@ def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_ord
     ]
     assert [row[1:] for row in table["rows"]] == expected
     assert table["rows"][0][0] == "current"
-    # The library keeps the record's key; the table raises the ion's charge in it.
+    # The library keeps the record's key; the table names an ion's current as its curve does.
     assert "currents (Na+)" in named and "currents (Cl-)" in named
-    raised = {"currents (Na+)": "currents (Na⁺)", "currents (Cl-)": "currents (Cl⁻)"}
+    raised = {"currents (Na+)": "Na⁺ current", "currents (Cl-)": "Cl⁻ current"}
     assert [row[0] for row in table["rows"]] == [raised.get(name, name) for name in named]
+    # The column sorts and aligns by the numbers that its cells say.
+    assert [[None, float(value), None] for value, _ in expected] == table["values"]
 
 
 def test_ver112_k_a_probes_row_holds_the_located_read_and_moves_with_its_probe(
@@ -546,6 +555,53 @@ def test_ver112_b_data_lists_the_shown_run_then_each_study_then_the_comparisons(
         f"analysis/data:run/{point}" for point in bench.points()
     ]
     assert not any(node["id"].startswith("analysis/data:kind/") for node in data["nodes"])
+    # The study's row says its name: a row under it repeats none, and a name given stays as typed.
+    under = [*held, *sweep["nodes"]]
+    assert [node["label"] for node in under if study in node["label"]] == []
+    assert study in data["nodes"][0]["label"]
+    entry = f"{study}, as typed"
+    answer = bench.side._writes.act(bench.context(), bench.root, own[0]["id"], "map")
+    assert isinstance(answer, dict)
+    made = next(node for node in bench.results().data if node.id not in ("shown", "tube-bias"))
+    typed = {"field": "label", "value": entry}
+    item = f"analysis/data:{made.id}"
+    bench.side._writes.set(bench.context(), bench.root, item, "analysis:data", **typed)
+    tree = bench.side.tree(bench.context())
+    assert isinstance(tree, dict)
+    held = tree["branches"][0]["nodes"][1]["nodes"]
+    assert [node["label"] for node in held if node["id"] == item] == [entry]
+
+
+def test_ver142_k_the_tree_offers_its_first_plot_while_no_view_is_open(bench: Bench) -> None:
+    # The page draws the words that the tree's read gives it: none left the area blank.
+    tree = bench.side.tree(bench.context())
+    assert isinstance(tree, dict)
+    first = tree["branches"][-1]["nodes"][0]
+    assert tree["closed"]["title"] == "No plot open"
+    (action,) = tree["closed"]["actions"]
+    assert action["label"] == f"Open {first['label']}"
+    assert (action["command"], action["args"]) == ("app:show-item", {"item": first["id"]})
+
+
+def test_a_plot_group_over_one_run_leads_to_that_run_in_studys_runs(bench: Bench) -> None:
+    # A map's only way back to its run was to find the run in the tree (WB-61).
+    [study] = bench.project.items("study")
+
+    def offered(group: str) -> list[str]:
+        form = bench.side.pane(bench.context(), f"analysis/groups:{group}", "analysis:group")
+        assert isinstance(form, dict)
+        return [each["id"] for section in form["sections"] for each in section["actions"]]
+
+    assert "runs" in offered("map/potential") and "runs" in offered("line/axial")
+    assert "runs" not in offered("map/tube-bias") + offered("global/current-bias")
+    answer = bench.side._writes.set(
+        bench.context(),
+        bench.root,
+        "analysis/groups:map/potential",
+        "analysis:group",
+        action="runs",
+    )
+    assert answer == {"select": f"study/{study}", "tool": "study:runs", "suite": "study"}
 
 
 def test_with_no_run_open_runs_answers_the_studys_runs_in_study(bench: Bench) -> None:
@@ -2027,19 +2083,70 @@ def test_ver114_k_a_cut_turned_two_point_keeps_its_line_and_its_ends_are_the_map
     assert low is not None and high is not None
 
 
-def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_numbers(
+NAMED = {
+    "current_A": "current",
+    "conductance_S": "conductance",
+    "bias_V": "bias",
+    "currents_A.Cl-": "Cl⁻ current",
+    "currents_A.Na+": "Na⁺ current",
+}
+"""How a table names each number that the tube's runs record, an ion's charge raised."""
+
+
+def test_ver142_d_the_numbers_of_two_runs_are_the_librarys_less_those_that_are_equal(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A value rounded before it is subtracted, or an equal pair among them, would read as a
+    # difference that the runs do not have.
+    first, second = bench.project.results.runs_of("tube-bias")
+    library = quantity_differences(RunData.open(first), RunData.open(second))
+    equal = QuantityDifference("conductance_S", 2e-9, 2e-9, 0.0, 0.0)
+    unshared = [each for each in library if each.share is None]
+    assert unshared, "the two runs record no first value of 0"
+    from_zero = replace(unshared[0], second=3.0, difference=3.0)
+    swapped = {equal.key: equal, from_zero.key: from_zero}
+    planted = [swapped.get(each.key, each) for each in library]
+    monkeypatch.setattr(marks, "quantity_differences", lambda one, two: planted)
+    table = bench.side.reads()["numbers"](bench.context(), data="tube-bias", item="", title="")
+    assert isinstance(table, dict)
+    kept = [each for each in planted if each.first != each.second]
+    assert equal in planted and from_zero in kept and len(kept) == len(library) - 1 > 1
+    names = [NAMED.get(each.key, "") for each in kept if each.key in NAMED]
+    assert [row[0] for row in table["rows"] if row[0] in NAMED.values()] == names
+    assert len(table["rows"]) == len(kept)
+    heads = ["Quantity", "First", "Second", "Difference", "Unit", "Share (%)"]
+    assert table["columns"] == heads
+    for each, row, values in zip(kept, table["rows"], table["values"], strict=True):
+        shown = "current_A" if each.key.startswith("currents_A.") else each.key
+        unit, factor = Look().display(unit_of(shown))
+        assert row[4] == unit
+        read = [value / factor for value in values[1:4]]
+        assert read == pytest.approx([each.first, each.second, each.difference], rel=1e-12, abs=0)
+        if each.share is None:
+            assert (values[5], row[5]) == (None, "the first is zero")
+        else:
+            assert values[5] == pytest.approx(100 * each.share, rel=1e-12, abs=0)
+
+
+def test_ver142_d_two_runs_with_no_unlike_number_say_which_it_is(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    equal = [QuantityDifference("bias_V", 0.1, 0.1, 0.0, 0.0)]
+    said = []
+    for common in (equal, []):
+        monkeypatch.setattr(marks, "quantity_differences", lambda one, two, held=common: held)
+        table = bench.side._marks.numbers(bench.context(), data="tube-bias")
+        assert isinstance(table, dict) and table["rows"] == []
+        said += table["notes"]
+    assert said == ["The two runs' numbers are equal.", marks.NONE_IN_COMMON]
+
+
+def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_cases(
     bench: Bench,
 ) -> None:
     form = bench.side.pane(bench.context(), "analysis/data:tube-bias", "analysis:data")
     assert isinstance(form, dict)
-    table = next(
-        t for section in form["sections"] for t in section.get("tables", []) if t["id"] == "numbers"
-    )
     first, second = bench.project.results.runs_of("tube-bias")
-    found = quantity_differences(RunData.open(first), RunData.open(second))
-    assert found and [row["id"] for row in table["rows"]] == [each.key for each in found]
-    current = next(row for row in table["rows"] if row["id"] == "current_A")
-    assert current["label"] == "current" and "\u202fnA" in current["lines"][0]
     # Two points of a sweep differ in their bias, and in the name each point's case is given,
     # which is no difference a reader looks for.
     cases = next(
@@ -2062,9 +2169,12 @@ def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_numb
         "+100.01\u202fmV",
     ]
     assert _both(look, "boundary_conditions.bias_V", 0.1, 0.1) == ["+100\u202fmV"] * 2
-    # An ion's current is named with its charge raised, as every other table names the ion.
-    species = {row["id"]: row["label"] for row in table["rows"] if row["id"].startswith("currents")}
-    assert species == {"currents_A.Cl-": "Cl⁻ current", "currents_A.Na+": "Na⁺ current"}
+    # The comparison opens the table of its numbers, which the form leaves to it.
+    tree = bench.side.tree(bench.context())
+    assert isinstance(tree, dict)
+    drawn = {node["id"]: node.get("draws") for node in tree["branches"][0]["nodes"]}
+    assert drawn["analysis/data:tube-bias"] == "numbers"
+    assert drawn["analysis/data:shown"] is None
 
 
 PARTED = re.compile(r"\d[)]? +(?:nm|[mpnk]?[VAS]|m?M|%)(?![\w])")
@@ -2107,7 +2217,7 @@ def test_ver125_g_a_name_analysis_writes_parts_a_number_from_its_unit(bench: Ben
     names |= {f"cut {name}": _cut_label(cut) for name, cut in cuts.items()}
     names |= {f"along {name}": _along(cut) for name, cut in cuts.items()}
     names["probe"] = _probe_label(Probe(id="p1", r_nm=0.5, z_nm=-1.0))
-    assert "\u202fmV" in names["tube-bias"] and "\u202fnA" in names["numbers current_A"]
+    assert "\u202fmV" in names["tube-bias"]
     assert {name: said for name, said in names.items() if PARTED.search(said)} == {}
     assert names["cut axis"] == "Cut axis, r\u00a0=\u00a00\u202fnm"
     assert names["along wall"] == "along r at z\u00a0=\u00a0\u22121.5\u202fnm"

@@ -5,25 +5,33 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import NanopnpError
+from nanopnp.api.results import RunData, quantity_differences
+from nanopnp.core.errors import InvalidValueError, NanopnpError
+from nanopnp.core.quantities import ion_label
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     cut_extremes,
     field_title,
     probe_quantities,
+    recorded_name,
     row_name,
+    swept_in,
 )
+from nanopnp.gui.web.numbers import MINUS
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.suites.analysis.read import _AnalysisRead
 from nanopnp.gui.workbench.suites.analysis.tree import MAP_TOPICS, NO_RUN, SCENE_TOPICS
 from nanopnp.gui.workbench.suites.analysis.words import (
     NAME,
+    PERCENT,
     _cut_label,
     _Drawn,
     _entry,
     _halved,
     _headed,
+    _in_unit,
+    _in_unit_apart,
     _names,
     _number,
     _places,
@@ -45,8 +53,18 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 NO_VALUE = "no value here"
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
+NO_PAIR = "No two runs are compared yet. Choose Compare with shown in a run's menu."
+NONE_IN_COMMON = "The two runs record no number in common."
 type _Half = tuple[float, list[float | None]]
 """One half of a map: the sign of r it is drawn at, and its values at the points asked."""
+
+
+def _held_number(text: str) -> float | None:
+    # What a quantity's text holds, by which its column sorts and aligns; None for a word.
+    try:
+        return float(text)
+    except ValueError:
+        return None
 
 
 class _AnalysisMarks:
@@ -258,7 +276,50 @@ class _AnalysisMarks:
             f"Quantities, {self._read.label_of(project, context.look, runs[0])}",
             ("Quantity", "Value", "Unit"),
             rows,
+            values=[(None, _held_number(value), None) for _, value, _ in rows],
             notes=[] if rows else ["The shown run records none of the quantities listed."],
+            topics=SCENE_TOPICS,
+        )
+
+    def numbers(self, context: Context, data: str = "", **_view: str) -> object:
+        """Return the numbers that two runs compared both record and that differ, as a table.
+
+        ``data`` names the comparison's entry. Each row holds the first run's value, the
+        second's, the second less the first, and that difference's share of the first's size.
+        """
+        project = self._read.project(context)
+        look = context.look
+        heads = ("Quantity", "First", "Second", "Difference", "Unit", "Share (%)")
+        if not data:
+            return scenes.table("Numbers", heads, [], notes=[NO_PAIR], topics=SCENE_TOPICS)
+        node = _entry(self._read.results(project, look), data)
+        if not isinstance(node, ComparisonNode):
+            raise InvalidValueError(f"{data} compares no two runs.")
+        one, two = (RunData.open(project.root / each) for each in node.runs)
+        common = quantity_differences(one, two)
+        rows, values = [], []
+        for found in common:
+            if found.first == found.second:
+                continue
+            # A species' current reads in a current's unit.
+            key, _, species = found.key.partition(".")
+            shown = "current_A" if key == "currents_A" else key
+            first, second, unit = _in_unit_apart(look, shown, found.first, found.second)
+            difference, _ = _in_unit(look, shown, found.difference, signed=True)
+            share = None if found.share is None else found.share * PERCENT
+            said = "the first is zero" if share is None else f"{share:+.3g}".replace("-", MINUS)
+            name = f"{ion_label(species)} current" if species else recorded_name(key)
+            rows.append((name, first, second, difference, unit, said))
+            _, factor = swept_in(look, shown, {})
+            sizes = (found.first, found.second, found.difference)
+            values.append((None, *(size * factor for size in sizes), None, share))
+        none = "The two runs' numbers are equal." if common else NONE_IN_COMMON
+        return scenes.table(
+            f"Numbers, {self._read.entry_label(project, look, node)}",
+            heads,
+            rows,
+            values=values,
+            notes=[] if rows else [none],
             topics=SCENE_TOPICS,
         )
 

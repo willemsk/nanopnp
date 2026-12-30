@@ -29,6 +29,8 @@
   "analysis/cuts": {"file": "analysis-cuts.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
   "analysis/probes": {"file": "analysis-probes.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
   "analysis/quantities": {"file": "analysis-quantities.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "analysis/numbers?data=tube-bias": {"file": "analysis-numbers-tube-bias.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "analysis/pane?item=analysis/data:tube-bias&tool=analysis:data": {"file": "analysis-pane-tube-bias-data.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "analysis/global?group=current-bias": {"file": "analysis-global-current-bias.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
   "analysis/line?group=axial": {"file": "analysis-line-axial.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
   "analysis/map?group=potential": {"file": "analysis-map-potential.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},

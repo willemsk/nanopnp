@@ -15,6 +15,8 @@ export const RULES = `
 }
 .np-views-sheet { border-collapse: collapse; margin: var(--gap) var(--pad); font-family: var(--font-ui); }
 .np-views-sheet caption { padding: var(--gap) var(--pad); text-align: start; font-weight: 600; }
+/* A title takes the view's width, and gives the table none of it. */
+.np-views-title { --wide: calc(100cqi - 4 * var(--pad)); display: block; width: var(--wide); margin-inline-end: calc(-1 * var(--wide)); }
 [data-short] > .np-views-sheet { margin-block: 0; }
 [data-short] > .np-views-sheet caption {
   position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;

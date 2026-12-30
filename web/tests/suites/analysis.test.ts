@@ -30,17 +30,37 @@ beforeEach(async () => {
   // The pointer rests on a map in some tests, which asks for the value there.
   page.answers["analysis/value"] = () => ({ value: null, text: "no value here" });
   await commands.mouse([{ do: "move", x: 0, y: 0 }]);
-  // The plugin holds how each group is drawn, which the test before may have changed.
+  // Each test starts with no view open. With no plot group listed the suite opens none, whose map each test would else
+  // draw and close.
+  const listed = page.answers["analysis/tree"] as Tree;
+  page.answers["analysis/tree"] = {
+    ...listed,
+    branches: listed.branches.map((each) => (each.id === "groups" ? { ...each, nodes: [] } : each)),
+  };
   page.changed("analysis:results");
   await page.execute("app:suite-analysis");
   await found(row(SHOWN));
   await page.execute("workspace:reset-layout", { asked: true });
   await eventually(() => groups().length).toBe(0);
   await page.quiet();
+  page.answers["analysis/tree"] = listed;
+  // The plugin holds how each group is drawn, which the test before may have changed.
+  page.changed("analysis:results");
+  await found(row(POTENTIAL));
+  await page.quiet();
   before = { ...(page.state().revs as Record<string, number>) };
 });
 /** Each view's draws at the test's start: the page counts them over its life. */
 let before: Record<string, number>;
+
+/** Every view closed, the one that the suite opens on too, once its layout has run. */
+async function emptied(): Promise<void> {
+  await page.execute("workspace:reset-layout", { asked: true });
+  await eventually(() => opened().length).toBeGreaterThan(0);
+  await page.quiet();
+  while (opened().length > 0) await page.execute("workspace:close-view");
+  await eventually(() => groups().length).toBe(0);
+}
 
 // -- What the page shows ------------------------------------------------------------------------------------------
 
@@ -224,6 +244,62 @@ test("test_ver112_i_data_lists_the_shown_run_then_each_study_then_comparisons_an
   await viewOf(TURNED, "views:revolved");
 });
 
+const TWO_RUNS = "analysis/data:tube-bias";
+/** What the area says while no view is open, as a reader hears it: the note's title and its buttons. */
+const said = (): (string | null)[] =>
+  all("[data-nothing-yet] :is(.np-FormNoteTitle, [data-action])").map((each) => each.textContent);
+
+test("test_ver142_k_analysis_opens_on_the_plot_group_selected_else_on_its_first_with_its_form", {
+  tags: ["ci"],
+}, async () => {
+  // An area with no view, no word and no button left the user to guess that a row of the tree opens one.
+  const [head] = branch("groups");
+  await select(POTENTIAL);
+  await page.execute("workspace:reset-layout", { asked: true });
+  await viewOf(POTENTIAL);
+  expect(viewsOf(head.id)).toEqual([]);
+  expect(page.state().selection).toBe(POTENTIAL);
+  // Shown first with an item of another suite selected, Analysis opens its first group.
+  await emptied();
+  await page.execute("app:suite-study");
+  await page.execute("app:show-item", { item: "study/charged-tube" });
+  await page.quiet();
+  await page.execute("app:suite-analysis");
+  await viewOf(head.id);
+  expect(page.state().selection).toBe(head.id);
+  await found(form("group", "[data-field='data']"));
+});
+
+test("test_ver142_k_a_run_selected_keeps_its_form_as_the_first_plot_opens", async () => {
+  // *Show result* leads to the run: the plot that opens beside it must not take its place.
+  await select(SHOWN, "data");
+  await page.execute("workspace:reset-layout", { asked: true });
+  await viewOf(branch("groups")[0].id);
+  await page.quiet();
+  expect(page.state().selection).toBe(SHOWN);
+});
+
+test("test_ver142_k_with_every_view_closed_the_area_says_so_and_offers_the_first_plot", async () => {
+  const [head] = branch("groups");
+  await eventually(said).toEqual(["Note: No plot open", `Open ${head.label} No plot open`]);
+  await pressed("[data-nothing-yet] [data-action='open-first']");
+  await viewOf(head.id);
+  expect(said()).toEqual([]);
+});
+
+test("test_ver142_k_a_comparison_selected_opens_the_table_of_its_numbers", async () => {
+  const numbers = page.answers["analysis/numbers?data=tube-bias"] as { columns: string[]; rows: string[][] };
+  await select(TWO_RUNS, "data");
+  const table = panel(await viewOf(TWO_RUNS, "views:table"));
+  expect(all("thead th", table).map((each) => each.textContent)).toEqual(numbers.columns);
+  const cells = all("tbody tr", table).map((each) => all("th, td", each).map((cell) => cell.textContent));
+  expect(cells).toEqual(numbers.rows);
+  // Its title takes the view's width, and not the table's, which is narrower.
+  const [title, sheet] = [first(".np-views-title", table), first("table", table)];
+  expect(title.getBoundingClientRect().width).toBeGreaterThan(sheet.getBoundingClientRect().width);
+  expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth);
+});
+
 interface Frame {
   rail_folded: boolean;
   properties_folded: boolean;
@@ -256,7 +332,7 @@ test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_giv
   await eventually(() => frame().properties_folded).toBe(true);
   await eventually(() => frame().rail_px).toBeLessThan(start.rail_px);
   await page.execute("workspace:reset-layout", { asked: true });
-  await eventually(() => groups().length).toBe(0);
+  await eventually(() => opened().length).toBe(1);
   await eventually(frame).toEqual(start);
 });
 
@@ -415,7 +491,7 @@ test("test_ver102_q_a_suites_tree_scrolls_under_its_panes_head_its_counts_in_one
   expect(guides).toEqual([1, 2, 3]);
 });
 
-test("test_ver102_q_the_head_of_a_node_of_a_suites_tree_names_the_node_alone", async () => {
+test("test_ver102_q_the_head_of_a_node_of_a_suites_tree_names_the_node_alone", { tags: ["ci"] }, async () => {
   await select(POTENTIAL);
   const [node] = branch("groups").filter((each) => each.id === POTENTIAL);
   await eventually(() => first("[data-region='properties'] .np-PaneHead").textContent).toBe(node.label);

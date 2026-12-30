@@ -253,7 +253,7 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Outline tolerance",
-        "How far the simplified outline may lie from the smoothed one. A larger one leaves "
+        "How far the simplified outline can lie from the smoothed one. A larger one leaves "
         "fewer vertices.",
         "§5.2.1",
         _CONTOUR,

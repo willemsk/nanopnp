@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.api.project.results import SHOWN
-from nanopnp.api.results import RunData, quantity_differences
+from nanopnp.api.results import RunData
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.gui.web.analysis import (
     UNKNOWN_DEVIATIONS,
@@ -40,7 +40,6 @@ from nanopnp.gui.workbench.suites.analysis.words import (
     _case_differences,
     _checks,
     _cut_label,
-    _differs,
     _draws,
     _entry,
     _export_section,
@@ -205,7 +204,6 @@ class _AnalysisForms:
                 )
                 for path, a, b in _case_differences(one, two)
             ]
-            numbers = [_differs(context.look, each) for each in quantity_differences(one, two)]
             return [
                 FormSection(
                     fields=[label],
@@ -221,12 +219,6 @@ class _AnalysisForms:
                             title="Differences",
                             rows=rows,
                             empty="The two cases are equal.",
-                        ),
-                        FormTable(
-                            id="numbers",
-                            title="Numbers",
-                            rows=numbers,
-                            empty="The two runs record no number in common.",
                         ),
                     ],
                 )
@@ -333,9 +325,7 @@ class _AnalysisForms:
                 actions.append(Action(id="follow", label="Follow newest"))
         else:
             actions.append(Action(id="show", label="Show"))
-        study = self._read._listed_study(project, run)
-        held = _gone(study) if study and study not in project.items("study") else None
-        actions.append(Action(id="runs", label="Open in Runs", held=held))
+        actions.append(self._to_runs(project, run))
         facts = [
             *heading,
             ("Run", self._read.label_of(project, context.look, run)),
@@ -358,6 +348,12 @@ class _AnalysisForms:
                 ],
             ),
         ]
+
+    def _to_runs(self, project: Project, run: Path) -> Action:
+        # Study's Runs with the run's study, held where that study is deleted.
+        study = self._read._listed_study(project, run)
+        held = _gone(study) if study and study not in project.items("study") else None
+        return Action(id="runs", label="Open in Runs", held=held)
 
     def _deviations_note(
         self, project: Project, model: AnalysisModel, run: Path
@@ -392,6 +388,29 @@ class _AnalysisForms:
         group = next((each for each in results.plot_groups if each.id == ident), None)
         if group is None:
             raise InvalidValueError(f"The results hold no plot group {ident}.")
+        sections = self._group_sections(context, project, results, group)
+        # A group over one run leads back to it: under what it draws, over its export.
+        run = self._one_run(project, results, group)
+        if run is None:
+            return sections
+        actions = [*sections[0].actions, self._to_runs(project, run)]
+        return [sections[0].model_copy(update={"actions": actions}), *sections[1:]]
+
+    @staticmethod
+    def _one_run(project: Project, results: ResultsFile, group: PlotGroup) -> Path | None:
+        if isinstance(group, GlobalGroup):
+            return None
+        node = next((each for each in results.data if each.id == group.data), None)
+        if not isinstance(node, RunNode):
+            return None
+        try:
+            return next(iter(project.results.runs_of(node.id)), None)
+        except NanopnpError:
+            return None
+
+    def _group_sections(
+        self, context: Context, project: Project, results: ResultsFile, group: PlotGroup
+    ) -> list[FormSection]:
         entries = [
             Choice(value=node.id, label=self._read.entry_label(project, context.look, node))
             for node in results.data

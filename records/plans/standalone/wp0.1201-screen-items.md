@@ -3,7 +3,7 @@
 **Status: in progress, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, one helper of
 `/np-carry` resumed after the author's answers; the model is the author's choice, given with the request ("planning goes
 to `Opus xhigh`"). [The review's findings](../../code_reviews/wp0.1201.md) were applied by a fresh helper on the same
-model and effort. Items 1 to 7 are built; `/np-implement wp 0.1201` goes on at item 8. It
+model and effort. Items 1 to 8 are built; `/np-implement wp 0.1201` goes on at item 9. It
 inherits the ten items that
 [RUL-p1150-18](../../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md) and RUL-0.1151-10 name, and
 carries [RUL-0.1201-1 to RUL-0.1201-3](../../../specification/history/wp0.1201-screen-items.md).
@@ -322,6 +322,10 @@ group: its title *No plot open*, its action *Open <the first group's name>* with
 `SuiteTree` keeps it beside `empty`, and `NothingYet` draws it where the dock is empty and the tree is not. The
 plugin's `layOut` runs the same command for the node selected where it is a plot group, else for the first.
 
+> **Outcome — a run selected keeps its form.** A node of another branch selected as the layout runs, such as the run
+> that *Show result* leads to, is selected again once the first group's view stands, because the layout and
+> `analysis:show-run` run at once and the layout took the selection from the run.
+
 **The digest's earlier pictures (D17).** The plan's renders of today's screens are in `<git common
 dir>/wp0.1201/before/<states file>/`. Where they are gone, item 1 renders them again before it changes anything:
 `render_workbench.py --kit <dir> --states <file> --only cut --state-ids <ids> --shots <dir>`, with the ids `map`,
@@ -371,7 +375,7 @@ decision's own words stays.
   copy; WB-72 and WB-119, and rule 8 of `.claude/agents/gui-reviewer.md`; REV-8.26-2 fixed (D4). Done when
   `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_molecular_side.py`, `test_gui_answers.py` and
   `test_gui_plugin_side.py`, `web/tests/frame/{form,dialogs}.test.ts` and VER-142 (c) and (m) pass. **Executor:** main
-- [ ] 8. Analysis: `S/analysis/{words,tree,forms,marks,writes,side}.py`, `W/analysis/charts.py`,
+- [x] 8. Analysis: `S/analysis/{words,tree,forms,marks,writes,side}.py`, `W/analysis/charts.py`,
   `web/plugins/analysis/index.ts`, `F/{SuiteTree,ViewArea}.tsx`, `web/src/platform/trees.ts`, and the caption of
   `V/table/look.ts`, which takes the view's width; *Quantities* sends its `values` (D13); WB-113, VER-112 (i) and
   VER-114 (k), whose test reads the table in place of the form's; REV-8.19-8 fixed (D6, D7, D8). `words.py` holds 956

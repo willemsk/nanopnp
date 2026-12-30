@@ -94,9 +94,9 @@ function NoTools({ title }: { title: string }) {
   );
 }
 
-/** What a suite with nothing in its tree says in the place of its views: no blank area. */
+/** What a suite with no view open says in the place of its views, where its tree is empty and where not: no blank area. */
 function NothingYet({ suite }: { suite: string }) {
-  const found = treebox.emptyOf(suite);
+  const found = [...treebox.emptyOf(suite), ...treebox.closedOf(suite)];
   if (found.length === 0) return null;
   return (
     <div className="np-NothingYet" data-nothing-yet="">

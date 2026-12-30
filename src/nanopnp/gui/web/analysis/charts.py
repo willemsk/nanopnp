@@ -43,6 +43,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 _BIAS = "boundary_conditions.bias_V"
 
 _BRACKETED = re.compile(r"\(([^()]+)\)")
+_ION_CURRENT = re.compile(r"currents \(([^()]+)\)")
 
 
 def probe_quantities(fields: SolutionFields) -> tuple[str, ...]:
@@ -299,7 +300,14 @@ def recorded_name(key: str) -> str:
 
 
 def row_name(name: str) -> str:
-    """Return a row's name of the library's quantities with each ion's charge raised."""
+    """Return a row's name of the library's quantities as every table reads it.
+
+    An ion's current is *Cl⁻ current*, as its curve and its difference are named; any other
+    ion's charge is raised in its brackets.
+    """
+    current = _ION_CURRENT.fullmatch(name)
+    if current is not None:
+        return f"{ion_label(current[1])} current"
     return _BRACKETED.sub(lambda found: f"({ion_label(found[1])})", name)
 
 

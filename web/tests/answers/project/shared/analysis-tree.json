@@ -6,7 +6,7 @@
    "nodes": [
     {
      "id": "analysis/data:shown",
-     "label": "Shown: charged-tube, +50 mV, 2026-12-30T14:24:28+00:00",
+     "label": "Shown: charged-tube, +50 mV, 2026-12-30T14:59:09+00:00",
      "icon": "run",
      "tool": "analysis:data",
      "mark": "warning",
@@ -26,7 +26,7 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/charged-tube/000000000001",
-       "label": "charged-tube, +50 mV, 2026-12-30T14:24:28+00:00",
+       "label": "+50 mV, 2026-12-30T14:59:09+00:00",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
@@ -44,7 +44,7 @@
       },
       {
        "id": "analysis/data:charged-tube-000000000002",
-       "label": "charged-tube, bias −50 to +50 mV",
+       "label": "bias −50 to +50 mV",
        "icon": "sweep",
        "tool": "analysis:data",
        "actions": [
@@ -55,7 +55,7 @@
        "nodes": [
         {
          "id": "analysis/data:run/runs/charged-tube-000000000003/000000000004",
-         "label": "charged-tube, −50 mV",
+         "label": "−50 mV",
          "icon": "run",
          "tool": "analysis:data",
          "mark": "warning",
@@ -73,7 +73,7 @@
         },
         {
          "id": "analysis/data:run/runs/charged-tube-000000000005/000000000006",
-         "label": "charged-tube, +50 mV, 2026-12-30T14:24:32+00:00",
+         "label": "+50 mV, 2026-12-30T14:59:14+00:00",
          "icon": "run",
          "tool": "analysis:data",
          "mark": "warning",
@@ -102,7 +102,8 @@
       {"id": "map", "label": "Plot map", "primary": false, "beside": false},
       {"id": "section", "label": "Plot over sections", "primary": false, "beside": false},
       {"id": "delete", "label": "Delete", "primary": false, "beside": false}
-     ]
+     ],
+     "draws": "numbers"
     }
    ]
   },
@@ -246,6 +247,24 @@
   "title": "No results yet",
   "lines": ["Run a study to see its results here."],
   "actions": [{"id": "runs", "label": "Open Runs", "primary": false, "beside": false}],
+  "verdict": false,
+  "quiet": false
+ },
+ "closed": {
+  "id": "closed",
+  "tone": "info",
+  "title": "No plot open",
+  "lines": [],
+  "actions": [
+   {
+    "id": "open-first",
+    "label": "Open Potential φ map, bias +50 or −50 mV",
+    "primary": false,
+    "beside": false,
+    "command": "app:show-item",
+    "args": {"item": "analysis/groups:map/tube-bias"}
+   }
+  ],
   "verdict": false,
   "quiet": false
  }

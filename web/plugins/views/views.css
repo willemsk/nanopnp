@@ -74,14 +74,16 @@
 .np-views-chooser {
   display: inline-flex;
   align-items: center;
-  gap: var(--gap);
+  /* In a narrow view the list stands under its name, so that a run's name keeps its time in sight. */
+  flex-wrap: wrap;
+  gap: 2px var(--gap);
   min-width: 0;
   max-width: 100%;
   color: var(--ink);
 }
 .np-views-chooser select {
   min-height: var(--target-min, 24px);
-  max-width: min(28em, 100%);
+  max-width: 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
