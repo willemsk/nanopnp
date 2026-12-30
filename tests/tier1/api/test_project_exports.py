@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import struct
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal, cast
@@ -169,6 +170,25 @@ def test_ver140_d_an_exported_project_carries_the_record_of_actions_byte_for_byt
     copy = project.export(tmp_path / "copy")
     assert (copy / ACTIONS_RECORD).read_bytes() == record.read_bytes()
     assert Project.open(copy).problems() == ()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
+@pytest.mark.parametrize("folder", [False, True], ids=["the-file", "its-folder"])
+def test_ver140_d_an_exported_project_carries_no_file_that_its_record_links_to(
+    tmp_path: Path, folder: bool
+) -> None:
+    project = Project.create(tmp_path / "project")
+    kept = tmp_path / "kept" / "actions.jsonl"
+    kept.parent.mkdir()
+    kept.write_text("the user's own\n", encoding="utf-8")
+    record = project.root / ACTIONS_RECORD
+    if folder:
+        record.parent.symlink_to(kept.parent, target_is_directory=True)
+    else:
+        record.parent.mkdir()
+        record.symlink_to(kept)
+    copy = project.export(tmp_path / "copy")
+    assert not (copy / ACTIONS_RECORD).parent.exists()
 
 
 def test_ver114_i_a_line_groups_csv_and_npz_hold_the_cut_the_library_samples(

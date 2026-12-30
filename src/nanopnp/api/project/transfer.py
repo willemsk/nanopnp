@@ -55,6 +55,7 @@ from nanopnp.io.project import (
     STORE_FOLDER,
     SWEEPS_FOLDER,
     ItemKind,
+    linked_record,
     new_identity,
     valid_name,
     write_project,
@@ -396,10 +397,13 @@ def _write_export(
     partial.mkdir(parents=True)
     # The copy is a project of its own, told from one that stood in its folder before.
     write_project(partial, read_file(root).model_copy(update={"identity": new_identity()}))
-    for beside in (RESULTS_FILENAME, RENAMES_FILENAME, ACTIONS_RECORD):
+    for beside in (RESULTS_FILENAME, RENAMES_FILENAME):
         if (root / beside).is_file():
-            (partial / beside).parent.mkdir(exist_ok=True)
             shutil.copyfile(root / beside, partial / beside)
+    # Behind a link lies a file that is not the project's, and the copy goes to someone else.
+    if linked_record(root) is None and (root / ACTIONS_RECORD).is_file():
+        (partial / ACTIONS_RECORD).parent.mkdir()
+        shutil.copyfile(root / ACTIONS_RECORD, partial / ACTIONS_RECORD)
     for relative, body in plan.items.items():
         place = partial / relative
         place.parent.mkdir(parents=True, exist_ok=True)

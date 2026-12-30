@@ -101,9 +101,14 @@ def _below(skills: Path, *, user: bool) -> Path:
 
 
 def _record(args: argparse.Namespace) -> int:
-    from nanopnp.api.project import ACTIONS_RECORD, Project
+    from nanopnp.api.project import ACTIONS_RECORD, Project, linked_record
 
-    file = Project.open(args.project, index=False).root / ACTIONS_RECORD
+    root = Project.open(args.project, index=False).root
+    if (link := linked_record(root)) is not None:
+        raise InvalidValueError(
+            "The record of a project is not kept behind a link.", file=str(link)
+        )
+    file = root / ACTIONS_RECORD
     held = file.read_bytes() if file.is_file() else b""
     if getattr(args, "json", False):
         # As written, which a text stream would not leave a line's end on Windows.
@@ -138,10 +143,14 @@ def _line_words(number: int, written: bytes) -> str:
         said.append(_plain(line["message"]))
     if "before" in line:
         said.append(f"before: {_brief(line['before'])}")
+    # A call that broke off names what it had done by then, which its outcome alone would deny.
+    when = "" if line.get("outcome") == "done" else " before it stopped"
     if "removed" in line:
-        said.append(f"removed: {_brief(line['removed'], width)}")
+        said.append(f"removed{when}: {_brief(line['removed'], width)}")
     if "outside" in line:
-        said.append(f"outside the project: {_brief(line['outside'], None)}")
+        said.append(f"outside the project{when}: {_brief(line['outside'], None)}")
+    if "also" in line:
+        said.append(f"also made or changed: {_brief(line['also'], None)}")
     return "  ".join(said)
 
 

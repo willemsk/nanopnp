@@ -258,7 +258,8 @@ line holds `schema` (`nanopnp/actions/v0.11`), `at` (UTC, to the second), `actor
 item that the call made or changed and that its arguments do not name). A line is added under the project's lock and never
 changed. The record is no item and no part of the history, and an open workbench does not
 follow it. An export SHALL copy it byte for byte, so whoever receives the copy reads each action, its time and the program's
-name. `nanopnp agent record` prints it.
+name. A record that is a link, or lies in a folder that is one, is not the project's own: an action refuses it, an export
+leaves it out, and `nanopnp agent record`, which prints the record, refuses it too.
 A **comparison** is an entry of the results file, below: two run folders of the project, first then second. Its
 difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity

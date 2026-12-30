@@ -184,6 +184,7 @@ def test_ver140_a_a_record_behind_a_link_writes_to_no_file_of_the_users(
     assert "behind a link" in (outcome.message or "")
     assert kept.read_text("utf-8") == "the user's own\n"
     assert Project.open(root).items("physics") == ()
+    assert main(["agent", "record", str(root)]) == 3
 
 
 def test_ver140_a_what_json_has_no_form_for_is_still_recorded(root: Path) -> None:
@@ -429,6 +430,32 @@ def test_ver140_d_the_command_prints_one_line_of_words_for_each_line_or_the_line
     assert main([*command, "--json"]) == 0
     assert capfdbinary.readouterr().out == (root / RECORD).read_bytes()
     assert tree(root) == before
+
+
+def test_ver140_d_the_words_say_what_a_call_that_broke_off_had_done_and_what_else_changed(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    others = [f"physics/{'long' * 10}-{number}" for number in range(9)]
+    line = {
+        "at": "2026-12-30T12:00:00+00:00",
+        "actor": ACTOR,
+        "action": "an_action",
+        "kind": "change",
+        "arguments": {},
+        "removed": {"files": ["a.yaml"]},
+        "outside": [{"path": "/elsewhere/b.csv", "did": "written"}],
+        "also": others,
+    }
+    for outcome in ("done", "failed"):
+        append(root, open_record(root), {**line, "outcome": outcome})
+    assert main(["agent", "record", str(root)]) == 0
+    done, failed = capsys.readouterr().out.splitlines()
+    assert "before it stopped" not in done
+    assert "removed before it stopped: files = a.yaml" in failed
+    assert "outside the project before it stopped: " in failed
+    for said in (done, failed):
+        assert "/elsewhere/b.csv" in said
+        assert f"also made or changed: {', '.join(others)}" in said
 
 
 def test_ver140_a_a_call_without_its_record_leaves_no_file(root: Path) -> None:
