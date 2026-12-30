@@ -120,6 +120,11 @@ process fails, and the command names the dataset beside the failure. The command
 `--sweep` it runs the study's sweep, one point at a time; `nanopnp sweep run --workers` runs several at once, without
 a limit. With `--mesh-check` it runs FR-46's ladder on the study, into the project's sweeps and under the same limit;
 the ladder takes no flag, as `nanopnp mesh-error` takes none.
+`nanopnp agent budget <project> --time-limit <time> --solves <n>` sets both limits of an assistant's solves in a
+project (FR-56's NOTE on the user's yes and the budget; RUL-15.03-1), and one limit alone is a usage error. With no
+option the command prints the limits, what is spent, what is left and the file that holds them, and `--clear` removes
+them. It sets and clears them only where standard input is a terminal, and refuses with exit `3` elsewhere, since the
+limits are the user's own. They change no number either.
 
 NOTE (IF-02, generators): an idealised pore is geometry a case declares
 (`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the
