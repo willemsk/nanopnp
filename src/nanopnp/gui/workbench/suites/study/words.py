@@ -479,7 +479,7 @@ def _value_line(look: Look, value: StudyValue) -> str:
         return f"{text_at(look, value.path, number)} {unit}".strip()
 
     default = default_of(value.path)
-    if value.study is not None and value.kind != "study":
+    if value.own and value.kind != "study":
         given = "sets none" if value.model is None else f"gives {said(value.model)}"
         who = f"set by the study. The {value.kind} model {given}"
     elif value.kind == "study":

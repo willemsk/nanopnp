@@ -504,23 +504,24 @@ def _corrected(
     # refused for, ``left`` being its refusal for another. A file written by hand may hold two
     # refused values, and an edit writes one: neither could else be changed.
     paths = tuple(edited)
-
-    def among(refused: Sequence[str]) -> bool:
-        return any(
-            path == each or path.startswith(f"{each}.") or each.startswith(f"{path}.")
-            for path in paths
-            for each in refused
-        )
-
-    if not left.case_paths or among(left.case_paths):
+    if not left.case_paths or _overlap(paths, left.case_paths):
         return False
     try:
         read()
     except CaseValidationError as before:
-        return among(before.case_paths)
+        return _overlap(paths, before.case_paths)
     except (NanopnpError, OSError, ValueError):
         return False
     return False
+
+
+def _overlap(paths: Sequence[str], others: Sequence[str]) -> bool:
+    # Whether a path of the one is a path of the other, or lies inside or around it.
+    return any(
+        path == each or path.startswith(f"{each}.") or each.startswith(f"{path}.")
+        for path in paths
+        for each in others
+    )
 
 
 def _linked(body: Mapping[str, Any]) -> bool:

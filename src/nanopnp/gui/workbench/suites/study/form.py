@@ -387,7 +387,7 @@ class _Form:
                 unit=path_symbol(value.path),
                 default=value.model,
                 changed=value_mark(value),
-                resets=not formed or value.study is not None,
+                resets=not formed or value.own,
             )
             rows.append(
                 TableRow(

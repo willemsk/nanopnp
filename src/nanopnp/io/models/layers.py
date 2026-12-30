@@ -227,6 +227,16 @@ def _flat(mapping: Mapping[str, Any], path: str = "") -> Iterator[tuple[str, Any
 def _put(layer: dict[str, Any], path: str, value: FieldValue) -> None:
     *parents, last = path.split(".")
     cursor = layer
-    for part in parents:
-        cursor = cursor.setdefault(part, {})
+    for depth, part in enumerate(parents, start=1):
+        held = cursor.setdefault(part, {})
+        if not isinstance(held, dict):
+            block = ".".join(parents[:depth])
+            if held is None:
+                why = f"{block} is written as nothing. Reset {block} first"
+            elif isinstance(held, list):
+                why = f"{block} is a list, which is set whole. Give the whole list"
+            else:
+                why = f"{block} is one value, with nothing inside it. Set {block} itself"
+            raise CaseValidationError(f"{path} cannot be set: {why}.", case_paths=(path,))
+        cursor = held
     cursor[last] = value

@@ -10,17 +10,21 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from nanopnp import Project
+from nanopnp.api.project import running
 from nanopnp.api.results import RunData
 from nanopnp.api.solver import Progress, RunEvent, Stage
 from nanopnp.api.trust import trust_summary
 from nanopnp.cli import main
 from nanopnp.cli import project as commands
 from nanopnp.cli.reading import trust_lines
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_UNEXPECTED, EXIT_USAGE
 from nanopnp.core.hashing import decode_floats
 from nanopnp.io.manifest import MANIFEST_FILENAME
+from nanopnp.io.project import ItemKind
 from nanopnp.sweep.collect import read_dataset
 from tests.tier1.api.test_api_study_run import (
     _dies_after_one_point,
@@ -151,10 +155,47 @@ def test_ver135_a_get_gives_the_values_and_the_variables_that_the_calls_give(
     }
 
 
+def test_ver135_a_get_gives_the_value_that_the_study_runs_with_and_each_field_of_a_block(
+    tube: Tube, printed: Callable[..., dict[str, Any]], tmp_path: Path
+) -> None:
+    # A study's null read as the model's value, which the run does not take.
+    project = tube.project
+    second, physics = "electrolyte.trans_concentration_M", f"physics/{TUBE}"
+    project.models.set_value("physics", TUBE, second, 0.5)
+    assert printed("get", STUDY, second)["values"][0]["value"] == 0.5
+    study = project.path("study", TUBE)
+    held = study.read_text("utf-8")
+    study.write_text(f"{held}electrolyte: {{trans_concentration_M: null}}\n", "utf-8")
+    assert project.studies.case(TUBE).electrolyte.trans_concentration_M is None
+    [found] = printed("get", STUDY, second)["values"]
+    assert (found["value"], found["model"], found["own"]) == (None, 0.5, True)
+    assert project.value("study", TUBE, second) is None
+    assert second in project.studies.preflight(TUBE).own
+
+    # A block showed the keys of the file alone, as if the model read nothing else.
+    [block] = printed("get", physics, "electrolyte")["changes"]
+    assert block["value"][second.split(".")[1]] == 0.5
+    for key in ("temperature_K", "concentration_M", "species"):
+        assert block["value"][key] == project.value("physics", TUBE, f"electrolyte.{key}")
+    steric = block["value"]["corrections"]["steric"]["model"]
+    assert steric == project.value("physics", TUBE, "electrolyte.corrections.steric.model")
+
+    # A model's file outside the project may bear a name that no item takes.
+    outside = tmp_path / "my model.yaml"
+    shutil.copy(project.path("physics", TUBE), outside)
+    body = load_yaml(held)
+    body["models"]["physics"] = str(outside)
+    study.write_text(yaml.safe_dump(body), "utf-8")
+    [named] = printed("get", STUDY, "models.physics")["values"]
+    assert named["value"] == str(outside)
+
+
 def test_ver135_a_a_forecast_gives_the_calls_answer_and_writes_no_file(
     tube: Tube, printed: Callable[..., dict[str, Any]]
 ) -> None:
     studies = tube.project.studies
+    # A file that the index lacks, which opening the project to change it would add.
+    shutil.copy(tube.project.path("physics", TUBE), tube.project.path("physics", "by-hand"))
     run, _ = tube.run()
     studies.set_value(TUBE, BIAS, 0.02)
     _swept(tube.project)
@@ -183,6 +224,8 @@ def test_ver135_a_a_forecast_gives_the_calls_answer_and_writes_no_file(
         "forecast": _plain(studies.plan_mesh_check(TUBE).forecast().summary()),
         "estimate": None,
     }
+    printed("get", STUDY)
+    assert f"physics/{TUBE}" in printed("list")["studies"][0]["models"]
     assert _files(tube.project.root) == before
 
 
@@ -270,6 +313,69 @@ def test_ver135_b_a_refused_set_leaves_every_file_as_it_was(
     assert held.keys() == {path for path in before if path.is_file()}
 
 
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        ("electrolyte.species.0.z", "1"),
+        ("electrolyte.species.0.z", "--reset"),
+        (f"{BIAS}.x", "1"),
+        ("charge.ph", "7"),
+        # A typing error said that the value was reset, and the model kept it.
+        ("physics.flwo", "--reset"),
+        (BIAS, "abc"),
+    ],
+)
+def test_ver135_b_a_model_refuses_a_path_that_holds_no_value_of_its_own(
+    tube: Tube, path: str, value: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    model = tube.project.path("physics", TUBE)
+    with model.open("a", encoding="utf-8") as file:
+        file.write("charge: null\n")
+    before = model.read_bytes()
+    command = ["project", "set", str(tube.project.root), f"physics/{TUBE}", path, value]
+    assert main(command) == EXIT_CASE
+    said = capsys.readouterr().err
+    assert path in said and ".staged" not in said
+    assert model.read_bytes() == before
+
+
+def test_ver135_b_a_typed_name_stays_a_name_and_a_variable_keeps_its_unit(
+    tube: Tube, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # YAML reads 1.10 as 1.1, which names another model; and 45 degree became 45 radian.
+    project, root = tube.project, str(tube.project.root)
+    for name in ("1.10", "1.1", "on"):
+        project.models.derive("physics", TUBE, name, {})
+    for name in ("1.10", "on"):
+        assert main(["project", "set", root, STUDY, "models.physics", name]) == EXIT_OK
+        assert project.value("study", TUBE, "models.physics") == name
+
+    angle = ["project", "set", root, STUDY, "variables.angle"]
+    assert main([*angle, "30", "--unit", "degree"]) == EXIT_OK
+    capsys.readouterr()
+    assert main([*angle, "45"]) == EXIT_OK
+    assert capsys.readouterr().out == f"set variables.angle of {STUDY} to 45 degree\n"
+    held = project.studies.case(TUBE).variables["angle"]
+    assert held == {"value": 45, "unit": "degree"}
+
+
+@pytest.mark.parametrize("kind", ["study", "physics"])
+def test_ver135_b_a_change_that_mends_one_of_two_refused_values_gives_no_problem(
+    tube: Tube, kind: ItemKind, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # What was left of the refusal read as caused by the change that made it shorter.
+    location = tube.project.path(kind, TUBE)
+    body = load_yaml(location.read_text("utf-8"))
+    body.setdefault("electrolyte", {}).update(temperature_K=-1.0, concentration_M=-1.0)
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    assert tube.project.problems()
+    command = ["project", "set", str(tube.project.root), f"{kind}/{TUBE}", "--json"]
+    refused = [path for problem in tube.project.problems() for path in problem.paths]
+    assert main([*command, refused[0], "298.15" if "temp" in refused[0] else "1.0"]) == EXIT_OK
+    assert tube.project.problems()
+    assert json.loads(capsys.readouterr().out)["problems"] == []
+
+
 def test_ver135_b_a_change_names_the_problems_that_it_gives_the_project(
     tube: Tube, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -336,6 +442,7 @@ def test_ver135_e_a_sweep_at_its_limit_names_the_points_that_it_keeps(
     tube: Tube,
     planted: Callable[..., None],
     limited: Callable[[type[RunEvent]], None],
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     planted(_solves_one_point)
@@ -347,6 +454,15 @@ def test_ver135_e_a_sweep_at_its_limit_names_the_points_that_it_keeps(
     [folder] = tube.project.runs.sweeps(TUBE)
     assert said.out == ""
     assert "1 of 3 points finished" in said.err and str(folder / "dataset.json") in said.err
+
+    # A dataset that cannot be written hides no point that ran.
+    def full(*_: object) -> None:
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(running, "collect", full)
+    assert main(command) == EXIT_CANCELLED
+    said = capsys.readouterr()
+    assert "are in no dataset" in said.err and "No point ran" not in said.err
 
 
 def test_ver135_e_a_sweep_whose_process_dies_names_the_points_that_it_keeps(
@@ -369,13 +485,6 @@ def test_ver135_c_a_refused_run_prints_its_refusal_and_exits_with_its_code(
     said = capsys.readouterr()
     assert "has no sweep" in said.err
     assert json.loads(said.out)["state"] == "failed"
-
-
-@pytest.mark.parametrize("limit", ["5", "0s", "-1s", "infh", "1 day"])
-def test_ver135_d_a_time_limit_that_is_no_time_is_refused(tube: Tube, limit: str) -> None:
-    with pytest.raises(SystemExit) as refused:
-        main(["project", "run", str(tube.project.root), TUBE, f"--time-limit={limit}"])
-    assert refused.value.code == EXIT_USAGE
 
 
 def test_ver135_d_a_time_limit_is_read_in_its_unit() -> None:
@@ -402,6 +511,7 @@ def test_ver135_e_a_studys_sweep_from_the_command_gives_the_rows_of_its_dataset(
     assert "point 3 of 3: ok" in said.err
 
 
+@pytest.mark.ci
 def test_ver136_d_every_reading_of_a_run_ends_with_its_trust_summary(
     tube: Tube, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

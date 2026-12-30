@@ -568,7 +568,7 @@ def written_values(model: StudyModel) -> tuple[StudyValue, ...]:
     The value a model gives under one is not known, and reads None.
     """
     return tuple(
-        StudyValue(kind_of(path), path, path, *described(path), None, value)
+        StudyValue(kind_of(path), path, path, *described(path), None, value, True)
         for path, value in _own_leaves(model.body()).items()
     )
 
