@@ -461,10 +461,15 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   > [REV-0.1202-4](../../project/review/REV-0.1202-4.md) and [REV-0.1202-5](../../project/review/REV-0.1202-5.md).
 - [ ] 9. The report, `results.json` and the pictures (D3, D8), with U5 read from npm again; done when completion criteria 1 to 3
   hold but for the author's ruling, and `uv run just docs` passes. **Executor:** main
-- [ ] 10. The author's ruling on the dock, an `ASK` once the report is pushed: "Lumino stays" or "Dockview, by a package of its
+- [x] 10. The author's ruling on the dock, an `ASK` once the report is pushed: "Lumino stays" or "Dockview, by a package of its
   own", the one that D3's rule names first, with the marks, U1 and U2 of both in the question; done when the answer is a row of
   `specification/history/wp0.1202-dockview-trial.md`. **Executor:** main
-- [ ] 11. The close (D2): RSK-20 says what was ruled. If Lumino stays, ADR-004's table of alternatives gains Dockview with its
+
+  > **Outcome — Lumino stays** ([RUL-0.1202-4](../../../specification/history/wp0.1202-dockview-trial.md)). The main session asked on
+  > item 8's numbers, before the report was written, once the author had skipped the second round. The author also asked for
+  > an artifact on the key differences between the two docks, which the main session makes.
+
+- [ ] 11. The close (D2), once the artifact of RUL-0.1202-4 is made, because it needs both copies: RSK-20 says what was ruled. If Lumino stays, ADR-004's table of alternatives gains Dockview with its
   reason. If Dockview is ruled, RSK-20 names the switch as open and ADR-004 waits for its package. The holds of
   RUL-p1150-22, RUL-0.1202-1 and RUL-0.1202-3 follow; the words on the dock leave *Somebody else's* in
   `records/plans/current.md`, as WP0.1173's item 6 did with its own; a note in `knowledge/07-software-stack/` with its log

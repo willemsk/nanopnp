@@ -19,5 +19,5 @@ its own would keep the class. K11 counts the close controls that are good agains
 
 A pointer still closes a view through the *Commands* palette, and the other views of an area through its menu.
 
-*Recommendation:* draw the mark with `h.div`, in a chore for the open phase, if the author rules that Lumino stays
-([WP0.1202](../../plans/standalone/wp0.1202-dockview-trial.md), item 10). Dockview's copy draws it, so a switch would settle it.
+*Recommendation:* draw the mark with `h.div`, in a chore for the open phase
+([WP0.1202](../../plans/standalone/wp0.1202-dockview-trial.md), item 10: Lumino stays, RUL-0.1202-4). Dockview's copy draws it.
