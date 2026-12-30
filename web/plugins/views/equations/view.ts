@@ -24,7 +24,8 @@ const RULES = `
   .np-views-composer .np-views-cards, .np-views-composer .np-views-offers { min-height: auto; overflow: visible; }
   .np-views-offers { border-inline-end: 0; border-block-end: 1px solid var(--line); }
 }
-.np-views-cards:focus-visible, .np-views-offers:focus-visible {
+.np-views-cards:focus-visible, .np-views-offers:focus-visible,
+.np-views-equation-math:focus-visible, .np-views-offer-math:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
 .np-views-equation, .np-views-offer {
@@ -78,6 +79,25 @@ const RULES = `
   padding: 2px var(--pad) 2px 0; text-align: start; border-bottom: 1px solid var(--line);
 }
 `;
+
+/** The equations that scroll sideways where they are wider than their card or their column. */
+const SCROLLING = ".np-views-equation-math, .np-views-offer-math";
+
+/**
+ * Make each equation wider than its box a stop of the Tab key, named, which the arrow keys then scroll, and leave one
+ * that fits none (WCAG 2.2 2.1.1). One that holds the focus keeps its stop, or the focus would fall to the page.
+ */
+function stops(within: HTMLElement): void {
+  for (const box of within.querySelectorAll<HTMLElement>(SCROLLING)) {
+    if (box.scrollWidth > box.clientWidth) {
+      box.tabIndex = 0;
+      box.setAttribute("role", "group");
+      box.setAttribute("aria-label", box.dataset.name ?? "Equation");
+    } else if (box !== document.activeElement) {
+      for (const each of ["tabindex", "role", "aria-label"]) box.removeAttribute(each);
+    }
+  }
+}
 
 /** A sentence in a new element of `tag`, its mathematics set inline. */
 function said(workbench: WorkbenchApi, text: string, className: string, tag = "p"): Promise<HTMLElement> {
@@ -338,7 +358,9 @@ async function offerOf(
   const text = document.createElement("p");
   const why = term.write === null || drops ? term.why : null;
   text.textContent = [goes, why].filter(Boolean).join(" ");
-  row.append(head, await formula(workbench, latex, "np-views-offer-math"), text);
+  const equation = await formula(workbench, latex, "np-views-offer-math");
+  equation.dataset.name = `${term.name} equation`;
+  row.append(head, equation, text);
   return row;
 }
 
@@ -415,6 +437,7 @@ async function block(
     Promise.all(each.defines.map((define) => formula(workbench, define, "np-views-equation-define"))),
     Promise.all(each.notes.map((note) => said(workbench, note, "np-views-equation-note"))),
   ]);
+  if (equation !== null) equation.dataset.name = `${each.title} equation`;
   const chips = chipsOf(each, equation, item, press, reset);
   // Why an equation is not solved stands in its place, above its chips.
   section.append(title, ...(equation === null ? notes : [equation]), ...chips, ...defined);
@@ -561,11 +584,18 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const slot = at instanceof HTMLElement && composer.contains(at) ? at.closest<HTMLElement>("[data-slot]") : null;
     const from = slot !== null && column.contains(slot) ? column : list;
     const stood = slot?.getBoundingClientRect().top ?? 0;
+    // An equation that held the focus holds it again: a term's row, above, holds it for its own equation.
+    const read = at instanceof HTMLElement && at.matches(".np-views-equation-math") ? at.closest("[data-block]") : null;
     const scrolled = [list, column, composer].map((each) => [each, each.scrollTop] as const);
     list.replaceChildren(...parts);
     column.replaceChildren(...added);
     composes(Boolean(scene.writes?.set) || (scene.offers ?? []).length > 0);
     for (const [each, top] of scrolled) each.scrollTop = top;
+    stops(composer);
+    if (read instanceof HTMLElement) {
+      const again = `[data-block="${CSS.escape(read.dataset.block ?? "")}"] > .np-views-equation-math`;
+      list.querySelector<HTMLElement>(again)?.focus({ preventScroll: true });
+    }
     shown = scene;
     if (slot?.dataset.slot !== undefined) {
       // A switch and the term it governs may share a name, each at an equation of its own.
@@ -595,6 +625,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         workbench.views.refused(context.id, `The equations could not be set: ${reasonOf(error)}`),
       );
   });
+  // An equation is wider than its box as the view is narrowed, and as its mathematics' fonts arrive.
+  const measure = (): void => stops(composer);
+  const resized = new ResizeObserver(measure);
+  resized.observe(composer);
+  document.fonts.addEventListener("loadingdone", measure);
   await source.read();
 
   return {
@@ -602,6 +637,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       return { blocks, mathml: list.querySelectorAll(".np-views-equation-math math").length };
     },
     dispose() {
+      resized.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
       source.dispose();
     },
   };
