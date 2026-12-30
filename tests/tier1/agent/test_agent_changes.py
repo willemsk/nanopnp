@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -15,12 +15,24 @@ import yaml
 from nanopnp import Project
 from nanopnp.agent.actions import ACTIONS, perform
 from nanopnp.api.case import Case
-from nanopnp.api.project import Layer
+from nanopnp.api.project import Layer, ResultsFile, Variable, Workspace
+from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.io.project import PROJECT_FILENAME, STORE_FOLDER, read_project, write_project
+from nanopnp.io.results import (
+    Column,
+    Cut,
+    ErrorColumn,
+    FileDefinitions,
+    LineGroup,
+    MapGroup,
+    Probe,
+    RunNode,
+)
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests.gui import gui_server
 from tests.tier1.agent.test_agent_actions import tree
 from tests.tier1.api.test_project_preflight import BIAS, TUBE, charged
+from tests.tier1.gui.test_plugin_items import KIND, PLUGIN
 
 SALT = "electrolyte.concentration_M"
 WARM = "electrolyte.temperature_K"
@@ -30,6 +42,9 @@ STUDY = f"study/{TUBE}"
 PHYSICS = f"physics/{TUBE}"
 MOLECULAR = f"molecular/{TUBE}"
 EDITS = [{"residue": "GLU 110", "state": "neutral"}]
+NOTE = f"{KIND}/first"
+X = {"column": "V", "key": "bias_V", "unit": "mV"}
+Y = {"column": "I", "key": "current_A", "unit": "pA"}
 
 
 @dataclass(frozen=True)
@@ -42,20 +57,26 @@ class Row:
 
     Parameters
     ----------
+    arguments
+        The action's arguments, or what makes them of the folder of the side that it runs on.
     direct
         Makes the change on the other side's project, given the folder of the files outside.
     outside
         Each path outside the project with what was done to it, the path from the side's folder.
     removed
-        Reads, before the action, what it is to have taken away from the library.
+        Reads, before the action and in its side's folder, what it is to have taken away.
     prepare
         Readies the project before it is copied for the two sides, given its side's folder.
     writes
         Whether the action changes a file of the project.
+    exported
+        Each file or folder outside both projects that the call writes, from the side's folder.
+    again
+        Whether the library's call is made on the same project as the action, not on its copy.
     """
 
     action: str
-    arguments: Mapping[str, Any]
+    arguments: Mapping[str, Any] | Callable[[Path], Mapping[str, Any]]
     direct: Callable[[Project, Path], object]
     item: str | None = None
     before: Mapping[str, object] | None = None
@@ -65,6 +86,8 @@ class Row:
     base: str = "tube"
     writes: bool = True
     case: str = ""
+    exported: tuple[str, ...] = ()
+    again: bool = False
 
 
 def _donate(start: Path, *kinds: str) -> None:
@@ -119,9 +142,81 @@ def _other(project: Project, start: Path) -> None:
     other.studies.new("over-warm", TUBE, TUBE, "warm")
 
 
-def _replaced_model(shelf: Path) -> Mapping[str, object]:
-    held = (shelf / "models" / "molecular" / f"{TUBE}.yaml").read_text("utf-8")
+def _replaced_model(side: Path) -> Mapping[str, object]:
+    held = (side / "shelf" / "models" / "molecular" / f"{TUBE}.yaml").read_text("utf-8")
     return {"model": yaml.safe_load(held)}
+
+
+def _plain(results: ResultsFile) -> dict[str, Any]:
+    return results.model_dump(mode="json", by_alias=True)
+
+
+def _dropped(held: ResultsFile) -> ResultsFile:
+    # One entry changed under its id, and one of every other branch left out.
+    return held.model_copy(
+        update={
+            "data": [held.data[0].model_copy(update={"label": "First"})],
+            "definitions": held.definitions.model_copy(update={"own": {}}),
+            "probes": [],
+            "cuts": held.cuts[:1],
+            "quantities": [],
+            "plot_groups": held.plot_groups[:1],
+        }
+    )
+
+
+def _added(held: ResultsFile) -> ResultsFile:
+    return held.model_copy(update={"cuts": [*held.cuts, Cut(id="added", axis="r", at_nm=1.0)]})
+
+
+def _written_over(
+    change: Callable[[ResultsFile], ResultsFile],
+) -> Callable[[Path], Mapping[str, Any]]:
+    # As an assistant makes them: the file and its stamp as read_results gives them.
+    def arguments(side: Path) -> Mapping[str, Any]:
+        outcome = perform(side / "project", "read_results")
+        assert outcome.payload is not None, outcome.message
+        held = ResultsFile.model_validate(outcome.payload["results"])
+        return {"results": _plain(change(held)), "stamp": outcome.payload["stamp"]}
+
+    return arguments
+
+
+def _write(change: Callable[[ResultsFile], ResultsFile]) -> Callable[[Project, Path], object]:
+    return lambda project, _: project.results.write(change(project.results.read()))
+
+
+def _taken_out(side: Path) -> Mapping[str, object]:
+    held = _plain(Project.open(side / "project").results.read())
+    return {
+        "data": held["data"],
+        "probes": held["probes"],
+        "cuts": held["cuts"][1:],
+        "quantities": held["quantities"],
+        "plot_groups": held["plot_groups"][1:],
+        "definitions": held["definitions"]["own"],
+    }
+
+
+def _outside_file(name: str) -> Callable[[Project, Path], None]:
+    # A file that stands where an export is to write.
+    def prepare(_: Project, start: Path) -> None:
+        (start.parent / "outside" / name).write_bytes(b"what stood")
+
+    return prepare
+
+
+def _set_up(project: Project, _: Path) -> None:
+    project.window.save_setting("significant_figures", 4)
+
+
+def _opened(project: Project, _: Path) -> None:
+    project.window.open_item(MOLECULAR)
+
+
+def _noted(project: Project, _: Path) -> None:
+    project.plugin_items.new(KIND, "first")
+    project.window.open_item(NOTE)
 
 
 CASE_READ = tuple(
@@ -474,6 +569,220 @@ ROWS: tuple[Row, ...] = (
         outside=(("../outside/case/atoms.pqr", "read"),),
         prepare=_linked,
     ),
+    Row(
+        "write_results",
+        _written_over(_dropped),
+        _write(_dropped),
+        removed=_taken_out,
+        base="solved",
+        case="dropping",
+    ),
+    Row(
+        "write_results",
+        _written_over(_added),
+        _write(_added),
+        base="solved",
+        case="adding",
+    ),
+    Row(
+        "set_definition",
+        {"name": "bowl", "variable": {"expression": "k*r**2", "unit": "nm"}},
+        lambda project, _: project.results.set_definition(
+            "bowl", Variable(expression="k*r**2", unit="nm")
+        ),
+        before={"bowl": None},
+        base="solved",
+        case="new",
+    ),
+    Row(
+        "set_definition",
+        {"name": "k", "variable": {"value": 3.0, "unit": "1/nm"}},
+        lambda project, _: project.results.set_definition("k", Variable(value=3.0, unit="1/nm")),
+        before={"k": {"value": 2.0, "expression": None, "unit": "1/nm"}},
+        base="solved",
+        case="over-another",
+    ),
+    Row(
+        "set_definition",
+        {"name": "k"},
+        lambda project, _: project.results.set_definition("k", None),
+        before={"k": {"value": 2.0, "expression": None, "unit": "1/nm"}},
+        base="solved",
+        case="removing",
+    ),
+    Row(
+        "add_dataset",
+        {"path": "../../outside/iv.csv", "x": X, "y": Y},
+        lambda project, outside: project.results.add_dataset(
+            outside / "iv.csv", x=Column(**X), y=Column(**Y)
+        ),
+        outside=(("../outside/iv.csv", "read"),),
+    ),
+    Row(
+        "add_dataset",
+        {
+            "path": "../../outside/iv.csv",
+            "x": X,
+            "y": Y,
+            "error": {"column": "dI", "unit": "pA"},
+            "id": "measured",
+            "label": "Measured",
+        },
+        lambda project, outside: project.results.add_dataset(
+            outside / "iv.csv",
+            x=Column(**X),
+            y=Column(**Y),
+            error=ErrorColumn(column="dI", unit="pA"),
+            id="measured",
+            label="Measured",
+        ),
+        outside=(("../outside/iv.csv", "read"),),
+        case="with-its-errors",
+    ),
+    Row(
+        "write_default_results",
+        {},
+        lambda project, _: project.results.defaults(),
+        base="solved",
+    ),
+    Row(
+        "export_figure",
+        {"group": "line", "path": "../../outside/line.png", "width_mm": 100, "dpi": 150},
+        lambda project, outside: project.results.export_figure(
+            "line", outside / "line.png", width_mm=100, dpi=150
+        ),
+        outside=(("../outside/line.png", "written"),),
+        exported=("../outside/line.png",),
+        base="solved",
+        writes=False,
+        case="outside",
+    ),
+    Row(
+        "export_figure",
+        {"group": "map", "path": "../../outside/map.png", "positive": "red"},
+        lambda project, outside: project.results.export_figure(
+            "map", outside / "map.png", positive="red"
+        ),
+        outside=(("../outside/map.png", "replaced"),),
+        exported=("../outside/map.png",),
+        prepare=_outside_file("map.png"),
+        base="solved",
+        writes=False,
+        case="over-a-file",
+    ),
+    Row(
+        "export_data",
+        {"group": "line", "path": "exports/line.csv"},
+        lambda project, _: project.results.export_data("line", project.root / "exports/line.csv"),
+        base="solved",
+        case="into-the-project",
+    ),
+    Row(
+        "export_data",
+        {"group": "map", "path": "../../outside/map.npz"},
+        lambda project, outside: project.results.export_data("map", outside / "map.npz"),
+        outside=(("../outside/map.npz", "replaced"),),
+        exported=("../outside/map.npz",),
+        prepare=_outside_file("map.npz"),
+        base="solved",
+        writes=False,
+        case="npz",
+    ),
+    Row(
+        "export_data",
+        {"group": "map", "path": "../../outside/map.vtu"},
+        lambda project, outside: project.results.export_data("map", outside / "map.vtu"),
+        outside=(("../outside/map.vtu", "written"), ("../outside/map.json", "written")),
+        exported=("../outside/map.vtu", "../outside/map.json"),
+        base="solved",
+        writes=False,
+        case="vtu",
+    ),
+    Row(
+        "export_project",
+        {"destination": "../../outside/copy"},
+        lambda project, outside: project.export(outside / "copy"),
+        outside=(
+            ("../outside/copy", "written"),
+            ("../outside/case/atoms.pqr", "read"),
+            ("../outside/case/profile.yaml", "read"),
+        ),
+        exported=("../outside/copy",),
+        prepare=_linked,
+        base="solved",
+        writes=False,
+        again=True,
+        case="with-linked-inputs",
+    ),
+    Row(
+        "export_project",
+        {"destination": "../../outside/copy", "store": True},
+        lambda project, outside: project.export(outside / "copy", store=True),
+        outside=(("../outside/copy", "written"),),
+        exported=("../outside/copy",),
+        base="solved",
+        writes=False,
+        again=True,
+        case="with-the-store",
+    ),
+    Row(
+        "save_setting",
+        {"identifier": "significant_figures", "value": 4},
+        lambda project, _: project.window.save_setting("significant_figures", 4),
+        case="setting",
+    ),
+    Row(
+        "save_setting",
+        {"identifier": "significant_figures", "value": None},
+        lambda project, _: project.window.save_setting("significant_figures", None),
+        prepare=_set_up,
+        case="removing",
+    ),
+    Row(
+        "open_item",
+        {"item": MOLECULAR},
+        lambda project, _: project.window.open_item(MOLECULAR),
+        item=MOLECULAR,
+    ),
+    Row(
+        "close_item",
+        {"item": MOLECULAR},
+        lambda project, _: project.window.close_item(MOLECULAR),
+        item=MOLECULAR,
+        prepare=_opened,
+    ),
+    Row(
+        "save_workspace",
+        {"workspace": {"suite": "physics"}},
+        lambda project, _: project.window.save_workspace(Workspace(suite="physics")),
+    ),
+    Row(
+        "new_plugin_item",
+        {"kind": KIND, "name": "first"},
+        lambda project, _: project.plugin_items.new(KIND, "first"),
+        item=NOTE,
+    ),
+    Row(
+        "clone_plugin_item",
+        {"kind": KIND, "name": "first", "new": "second"},
+        lambda project, _: project.plugin_items.clone(KIND, "first", "second"),
+        item=f"{KIND}/second",
+        prepare=_noted,
+    ),
+    Row(
+        "rename_plugin_item",
+        {"kind": KIND, "old": "first", "new": "third"},
+        lambda project, _: project.plugin_items.rename(KIND, "first", "third"),
+        item=f"{KIND}/third",
+        prepare=_noted,
+    ),
+    Row(
+        "write_plugin_item",
+        {"kind": KIND, "name": "first", "body": {"count": 3, "text": "Bye"}},
+        lambda project, _: project.plugin_items.write(KIND, "first", {"count": 3, "text": "Bye"}),
+        item=NOTE,
+        prepare=_noted,
+    ),
 )
 
 
@@ -504,7 +813,36 @@ def base(tmp_path_factory: pytest.TempPathFactory) -> Path:
         )
         shutil.copytree(project.root, folder / "tube")
         Project.create(folder / "empty", "project")
+        _solve(Project.open(shutil.copytree(project.root, folder / "solved")))
     return folder
+
+
+def _solve(project: Project) -> None:
+    # The one stored run that every row of the results reads, and a results file over it. Its
+    # fields are read once here, because the first read writes their file into the run.
+    directory = project.session().run(project.studies.case(TUBE)).directory
+    run = directory.relative_to(project.root).as_posix()
+    project.results.fields(run)
+    project.results.write(
+        ResultsFile(
+            data=[RunNode(id="one", run=run), RunNode(id="spare", label="Spare", run=run)],
+            definitions=FileDefinitions(own={"k": Variable(value=2.0, unit="1/nm")}),
+            probes=[Probe(id="p1", r_nm=0.0, z_nm=0.0)],
+            cuts=[Cut(id="c1", axis="r", at_nm=0.5), Cut(id="c2", axis="r", at_nm=1.0)],
+            quantities=["current_A"],
+            plot_groups=[
+                LineGroup(id="line", data="one", cut="c1", quantities=["potential"]),
+                MapGroup(id="map", data="one", quantity="potential"),
+            ],
+        )
+    )
+
+
+@pytest.fixture(autouse=True)
+def plugins() -> Iterator[None]:
+    with WORKBENCH_PLUGINS.scoped():
+        WORKBENCH_PLUGINS.register(PLUGIN.name, PLUGIN)
+        yield
 
 
 @pytest.fixture(autouse=True)
@@ -519,6 +857,7 @@ def _outside(base: Path, folder: Path) -> Path:
     shutil.copy(base / "ring.pdb", outside / "ring.pdb")
     atoms = (outside / "case" / "atoms.pqr").read_text("utf-8")
     (outside / "more.pqr").write_text(atoms + "END\n", encoding="utf-8")
+    (outside / "iv.csv").write_text("V,I,dI\n100,12,1\n", encoding="utf-8")
     return outside
 
 
@@ -551,6 +890,25 @@ def _library(root: Path) -> dict[str, bytes]:
     return found
 
 
+def _taken(path: Path) -> dict[str, bytes]:
+    # What an export wrote, a file or a copy of a project, and then gone for the next one.
+    if not path.is_dir():
+        held = {"": path.read_bytes()}
+        path.unlink()
+        return held
+    held = {}
+    for each in sorted(path.rglob("*")):
+        if each.is_file():
+            lines = each.read_bytes()
+            if each.name == PROJECT_FILENAME:
+                lines = b"\n".join(
+                    line for line in lines.splitlines() if not line.startswith(b"identity:")
+                )
+            held[each.relative_to(path).as_posix()] = lines
+    shutil.rmtree(path)
+    return held
+
+
 def test_ver139_e_no_change_is_left_without_a_row() -> None:
     changing = {name for name, action in ACTIONS.items() if action.kind != "read"}
     assert {row.action for row in ROWS} == changing
@@ -565,7 +923,7 @@ def test_ver139_e_an_action_changes_what_the_librarys_calls_change_and_names_wha
     outside = _outside(base, tmp_path)
     start = _started(base, tmp_path, monkeypatch, row.prepare, row.base)
     one, two = (Path(shutil.copytree(start, tmp_path / side)) for side in ("a", "b"))
-    removed = None if row.removed is None else row.removed(one / "shelf")
+    removed = None if row.removed is None else row.removed(one)
     started = tree(one / "project")
     # A relative path of an argument is to be read from the project folder, and not from here.
     (tmp_path / "elsewhere").mkdir()
@@ -573,11 +931,14 @@ def test_ver139_e_an_action_changes_what_the_librarys_calls_change_and_names_wha
 
     monkeypatch.setenv("NANOPNP_LIBRARY", str(one / "shelf"))
     action = ACTIONS[row.action]
-    given = action.arguments.model_validate(dict(row.arguments))
+    arguments = row.arguments(one) if callable(row.arguments) else row.arguments
+    given = action.arguments.model_validate(dict(arguments))
     answer = action.run(Project.open(one / "project"), given)
+    exported = [_taken((one / path).resolve()) for path in row.exported]
     monkeypatch.setenv("NANOPNP_LIBRARY", str(two / "shelf"))
-    row.direct(Project.open(two / "project"), outside)
+    row.direct(Project.open((one if row.again else two) / "project"), outside)
 
+    assert [_taken((one / path).resolve()) for path in row.exported] == exported
     assert tree(one / "project") == tree(two / "project")
     assert _library(one / "shelf") == _library(two / "shelf")
     assert (tree(one / "project") != started) == row.writes
@@ -598,20 +959,55 @@ def test_ver139_e_the_deleted_studies_are_named_as_they_are_listed_afterwards(
 
 
 @pytest.mark.parametrize(
-    ("action", "arguments", "prepare", "words"),
+    ("action", "arguments", "prepare", "words", "start_from"),
     [
-        ("clone_study", {"study": TUBE, "name": TUBE}, None, "already holds"),
+        ("clone_study", {"study": TUBE, "name": TUBE}, None, "already holds", "tube"),
         (
             "derive_model",
             {"kind": "continuum", "parent": TUBE, "name": "salty", "values": {SALT: 0.5}},
             None,
             "belongs to",
+            "tube",
         ),
-        ("save_to_library", {"kind": "molecular", "name": TUBE}, _saved_molecular, "already holds"),
-        ("add_input", {"path": "../../outside/atoms.pqr"}, None, "different file"),
-        ("import_case", {"path": "../../outside/none.yaml"}, None, "is not a file"),
+        (
+            "save_to_library",
+            {"kind": "molecular", "name": TUBE},
+            _saved_molecular,
+            "already holds",
+            "tube",
+        ),
+        ("add_input", {"path": "../../outside/atoms.pqr"}, None, "different file", "tube"),
+        ("import_case", {"path": "../../outside/none.yaml"}, None, "is not a file", "tube"),
+        ("write_results", {"results": {}, "stamp": "0" * 64}, None, "results again", "solved"),
+        ("open_item", {"item": "study/none"}, None, "holds no study", "tube"),
+        (
+            "write_plugin_item",
+            {"kind": KIND, "name": "first", "body": {"count": "many"}},
+            _noted,
+            "is refused",
+            "tube",
+        ),
+        (
+            "export_data",
+            {"group": "line", "path": "../../outside/line.txt"},
+            None,
+            "is saved as",
+            "solved",
+        ),
+        ("export_project", {"destination": "../../outside"}, None, "is not empty", "solved"),
     ],
-    ids=["studies", "models", "library", "inputs", "a-missing-case"],
+    ids=[
+        "studies",
+        "models",
+        "library",
+        "inputs",
+        "a-missing-case",
+        "results",
+        "window",
+        "a-plugins-item",
+        "a-plot-groups-export",
+        "a-projects-export",
+    ],
 )
 def test_ver139_e_a_refused_change_leaves_every_file_as_it_was(
     base: Path,
@@ -621,15 +1017,16 @@ def test_ver139_e_a_refused_change_leaves_every_file_as_it_was(
     arguments: dict[str, Any],
     prepare: Callable[[Project, Path], None] | None,
     words: str,
+    start_from: str,
 ) -> None:
     outside = _outside(base, tmp_path)
     shutil.copy(outside / "more.pqr", outside / "atoms.pqr")
-    start = _started(base, tmp_path, monkeypatch, prepare)
-    before = tree(start / "project"), _library(start / "shelf")
+    start = _started(base, tmp_path, monkeypatch, prepare, start_from)
+    before = tree(start / "project"), _library(start / "shelf"), tree(outside)
     outcome = perform(start / "project", action, arguments)
     assert (outcome.status, outcome.payload) == ("refused", None), outcome.message
     assert words in (outcome.message or "")
-    assert (tree(start / "project"), _library(start / "shelf")) == before
+    assert (tree(start / "project"), _library(start / "shelf"), tree(outside)) == before
 
 
 def test_ver139_e_a_path_from_home_is_not_read_as_a_folder_of_the_project(
@@ -649,3 +1046,70 @@ def test_ver139_e_a_path_from_home_is_not_read_as_a_folder_of_the_project(
         read = {entry["path"] for entry in answer.outside}
         assert str((home / "case" / "atoms.pqr").resolve()) in read, name
     assert not (root / "~").exists()
+
+
+def test_ver139_e_write_results_does_not_write_over_what_was_saved_since_the_file_was_read(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _started(base, tmp_path, monkeypatch, None, "solved") / "project"
+    read = perform(root, "read_results").payload
+    assert read is not None
+    second = Project.open(root)
+    held = second.results.read()
+    added = MapGroup(id="since", data="one", quantity="potential")
+    second.results.write(held.model_copy(update={"plot_groups": [*held.plot_groups, added]}))
+    stale = perform(root, "write_results", {"results": read["results"], "stamp": read["stamp"]})
+    assert stale.status == "refused", stale.message
+    assert "Read the results again" in (stale.message or "")
+    assert added in Project.open(root).results.read().plot_groups
+
+    # The stamp that a write answers with is the one that the next read gives, and serves a write.
+    fresh = perform(root, "read_results").payload
+    assert fresh is not None
+    given = {"results": fresh["results"], "stamp": fresh["stamp"]}
+    done = perform(root, "write_results", given)
+    assert done.payload is not None, done.message
+    again = perform(root, "read_results").payload
+    assert again is not None
+    assert done.payload["stamp"] == again["stamp"]
+
+
+def test_ver139_e_an_export_lands_below_the_project_or_at_home_and_not_in_the_working_folder(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _started(base, tmp_path, monkeypatch, None, "solved") / "project"
+    home, elsewhere = tmp_path / "home", tmp_path / "elsewhere"
+    home.mkdir()
+    elsewhere.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.chdir(elsewhere)
+    project = Project.open(root)
+    action = ACTIONS["export_data"]
+    for path, made in (("out/line.csv", root / "out"), ("~/line.csv", home)):
+        given = action.arguments.model_validate({"group": "line", "path": path})
+        answer = action.run(project, given)
+        assert (made / "line.csv").is_file(), path
+        shown = "out/line.csv" if made != home else (home / "line.csv").resolve().as_posix()
+        assert answer.payload == {"files": [{"path": shown, "did": "written"}]}, path
+        outside = () if made != home else ({"path": str(Path(shown).resolve()), "did": "written"},)
+        assert answer.outside == outside, path
+    assert not list(elsewhere.iterdir())
+    assert not (root / "~").exists()
+
+
+def test_ver139_e_a_vtu_export_names_the_file_beside_it_and_a_second_one_that_it_wrote_over(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    outside = _outside(base, tmp_path).resolve()
+    root = _started(base, tmp_path, monkeypatch, None, "solved") / "project"
+    action = ACTIONS["export_data"]
+    given = action.arguments.model_validate({"group": "map", "path": str(outside / "map.vtu")})
+    for did in ("written", "replaced"):
+        answer = action.run(Project.open(root), given)
+        files = [outside / "map.vtu", outside / "map.json"]
+        assert answer.outside == tuple({"path": str(each), "did": did} for each in files)
+        assert answer.payload == {
+            "files": [{"path": each.as_posix(), "did": did} for each in files]
+        }
+        assert all(each.is_file() for each in files)
