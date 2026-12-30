@@ -138,8 +138,8 @@ independent tree for each value along that axis:
 
 - model files (`models.`), physics model, flow switch, element orders, stabilisation mode,
   logarithmic concentrations, and grounded electrode;
-- `physics.dielectric_gradient_forces` and `physics.terms`, where they change the fields that the
-  solve finds;
+- `physics.dielectric_gradient_forces`, `physics.terms`, the permittivity correction and `outputs`,
+  where they change the fields that the solve finds;
 - anything that moves the mesh: `inputs.mesh`, `numerics.mesh`, `structure`, `geometry`,
   `inputs.profile`, and `charge.exclusion_offset_nm`; where the mesh is built from protonated atoms,
   also `charge.ph`, titration method, force field, and residue state or radius edits;

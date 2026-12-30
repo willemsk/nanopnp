@@ -45,6 +45,7 @@ from nanopnp.sweep.plan.checks import (
     _parent_of,
     _planned_files,
     _shown,
+    _unknown_barriers,
     _variables_as_written,
     _wall_size_barriers,
     _warnings,
@@ -348,7 +349,8 @@ def outline_plan(
     shape = document.shape()
     origins = document.origins()
     grid = list(product(*(range(length) for length in shape))) if shape else [()]
-    barriers = _wall_size_barriers(document, base, grid, _barriers(document, base), beside)
+    barriers = _unknown_barriers(document, base, grid, _barriers(document, base))
+    barriers = _wall_size_barriers(document, base, grid, barriers, beside)
 
     seen: set[str] = set()
     enumerated: list[tuple[int, tuple[int, ...], str, Mapping[str, FieldValue]]] = []

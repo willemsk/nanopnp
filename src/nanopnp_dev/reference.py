@@ -32,7 +32,7 @@ from nanopnp.io.case_paths import (
     schema_default,
 )
 from nanopnp.io.defaults import SWITCH_PATHS, VALIDATED_DEFAULT_CASE, value_at
-from nanopnp.io.switches import governing
+from nanopnp.io.switches import PRIMITIVE_MODES, governing, switch_at
 from nanopnp.physics.coupled import STABILISATION
 from nanopnp.physics.registry import TERMS, Control, composes, controls
 from nanopnp.pipeline.checks import options_at, registered_terms
@@ -197,6 +197,14 @@ _SECTION_INTRO: dict[str, list[str]] = {
 }
 
 
+def _validated(path: str) -> str:
+    record = switch_at(path)
+    if record is None or not record.by_rule:
+        return _flow(value_at(VALIDATED_DEFAULT_CASE, path))
+    modes = " or ".join(f"`{mode}`" for mode in sorted(PRIMITIVE_MODES))
+    return f"true with the flow, but not under {modes}; else false"
+
+
 def render_case_reference() -> str:
     """Return the case-file reference: every editable field of the case schema."""
     lines = [
@@ -223,11 +231,7 @@ def render_case_reference() -> str:
         head = reference.path.split(".", 1)[0] if "." in reference.path else "document"
         has_default, default = schema_default(reference.path)
         options = options_at(reference.path)
-        validated = (
-            _flow(value_at(VALIDATED_DEFAULT_CASE, reference.path))
-            if reference.path in SWITCH_PATHS
-            else ""
-        )
+        validated = _validated(reference.path) if reference.path in SWITCH_PATHS else ""
         row = (
             f"| `{reference.path}` | {_cell(_type_name(reference.annotation))} | "
             f"{_cell(_flow(default)) if has_default else '**required**'} | "

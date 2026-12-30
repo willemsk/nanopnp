@@ -30,6 +30,7 @@ from nanopnp.numerics.gates import PACKING_LIMIT, PackingFractionGate, Positivit
 from nanopnp.physics.equations import FACTOR_MEANINGS
 from nanopnp.physics.registry import TERMS_PATH
 from nanopnp.pipeline.case import resolve
+from nanopnp.pipeline.checks import case_unknowns
 from nanopnp.post.export import attribute_name, fields_of
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE, RouteDisagreementError
 from nanopnp.post.stage import BAND_FRACTION
@@ -439,7 +440,10 @@ def joined(compiled: Compiled, parts: Sequence[Part], pins: Pins) -> Index:
             computed=computed,
             base=study.base_path().read_text(encoding="utf-8"),
             pins=pins,
-            deviations=[f"{each.path} = {each.value}" for each in deviations(compiled.base)],
+            deviations=[
+                f"{each.path} = {each.value}"
+                for each in deviations(compiled.base, unknowns=case_unknowns(compiled.base))
+            ],
             parameters=correction_parameters(compiled),
             mesh_check=_mesh_check(compiled, check_job, checks, outcomes),
             band_nm=_band_nm(compiled.base),
