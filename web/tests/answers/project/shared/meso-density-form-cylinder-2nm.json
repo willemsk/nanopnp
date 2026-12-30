@@ -300,7 +300,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null,
        "folds": true,

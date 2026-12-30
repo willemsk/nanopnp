@@ -191,13 +191,14 @@ function TableRowView({
 }
 
 /**
- * A row of one line that opens in place: its switch, its swatch, its label with its lines, its actions and the chevron
- * that shows its fields under it. A field's link finds the fields, which stay in the page, and opens the row.
+ * A row of one line that opens in place: its switch, its swatch, its label with its lines and the chevron that shows
+ * its fields under it, then its actions, which would take the label's room in the line. A field's link finds the
+ * fields, which stay in the page, and opens the row.
  */
 function FoldingRow({ row, open, turn, quiet }: { row: Row; open: boolean; turn: () => void; quiet: boolean }) {
   const id = useId();
   const named = row.label.replaceAll("$", "");
-  const values = `Values of ${named}`;
+  const settings = `Settings of ${named}`;
   // A held reason is said once a row, at its first field.
   const said = new Set<string>();
   const repeated = (held: string | undefined): boolean => {
@@ -205,6 +206,8 @@ function FoldingRow({ row, open, turn, quiet }: { row: Row; open: boolean; turn:
     said.add(held);
     return false;
   };
+  // In words, since the row has room for them under its fields; its reason is quiet where a field said it.
+  const actions = restOf(row).map((action) => ({ ...action, icon: undefined }));
   return (
     <li
       className="np-TableRow np-TableFolds"
@@ -232,7 +235,6 @@ function FoldingRow({ row, open, turn, quiet }: { row: Row; open: boolean; turn:
             </p>
           ))}
         </div>
-        <Actions actions={restOf(row)} label={named} />
         <TooltipTrigger delay={300}>
           <Button
             className="np-Button np-Quiet np-IconButton"
@@ -245,10 +247,10 @@ function FoldingRow({ row, open, turn, quiet }: { row: Row; open: boolean; turn:
             <span className="np-Chevron" aria-hidden="true">
               <Icon name="chevron" size={14} />
             </span>
-            <span className="sr-only">{values}</span>
+            <span className="sr-only">{settings}</span>
           </Button>
           <Tooltip className="np-Tooltip" offset={4}>
-            {values}
+            {settings}
           </Tooltip>
         </TooltipTrigger>
       </div>
@@ -257,6 +259,11 @@ function FoldingRow({ row, open, turn, quiet }: { row: Row; open: boolean; turn:
         {row.fields.map((field) => (
           <FieldRow key={field.id} field={field} repeated={repeated(field.held)} />
         ))}
+        <Actions
+          actions={actions}
+          label={named}
+          quiet={new Set(actions.filter(({ held }) => repeated(held)).map(({ id }) => id))}
+        />
       </div>
     </li>
   );

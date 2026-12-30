@@ -14,7 +14,7 @@ import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
 import vtkTexture from "@kitware/vtk.js/Rendering/Core/Texture";
 import { type Asked, type Deletable, type Stage, Staged, same } from "../stage";
 import { barOf, type Layer, type MapScene } from "./scene";
-import { lineOf } from "./words";
+import { dashOf, lineOf } from "./words";
 
 /** An RGB colour, each channel in [0, 1]. */
 export type Colour = [number, number, number];
@@ -76,6 +76,8 @@ interface Drawn {
   tiles?: Tile[];
   /** What it was coloured by last: the same again colours nothing. */
   painted?: unknown[];
+  /** A line whose core is dashed: its points, its dash and gap in CSS pixels, and the core's height. */
+  dashed?: { points: Float32Array; segments: boolean; dash: [number, number]; height: number };
 }
 
 /** A layer drawn, with what it was built from: the same again keeps its objects. */
@@ -189,6 +191,53 @@ function scalars(values: Float32Array | Uint8Array, components = 1): vtkDataArra
   return vtkDataArray.newInstance({ name: "values", values, numberOfComponents: components });
 }
 
+/** The least and the greatest r, then z, of what is in sight, in nm. */
+type Box = [number, number, number, number];
+
+/** The shares of the way from `a` to `b` between which it lies in the box; null where it does not. */
+function within(a: [number, number], b: [number, number], box: Box): [number, number] | null {
+  let [from, to] = [0, 1];
+  for (const k of [0, 1] as const) {
+    const [low, high] = [box[2 * k] - a[k], box[2 * k + 1] - a[k]];
+    const along = b[k] - a[k];
+    if (along === 0) {
+      if (low > 0 || high < 0) return null;
+      continue;
+    }
+    const [enters, leaves] = along > 0 ? [low / along, high / along] : [high / along, low / along];
+    from = Math.max(from, enters);
+    to = Math.min(to, leaves);
+  }
+  return from < to ? [from, to] : null;
+}
+
+/** The dashes of a line that lie in the box, as point pairs: a dash and its gap in nm, counted from the line's start. */
+function dashes(
+  points: Float32Array,
+  segments: boolean,
+  [on, off]: [number, number],
+  box: Box,
+): Float32Array<ArrayBuffer> {
+  const out: number[] = [];
+  let before = 0;
+  for (let k = 0; k + 3 < points.length; k += segments ? 4 : 2) {
+    const a: [number, number] = [points[k], points[k + 1]];
+    const b: [number, number] = [points[k + 2], points[k + 3]];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const seen = within(a, b, box);
+    const start = segments ? 0 : before;
+    before += length;
+    if (seen === null || length === 0) continue;
+    const [first, last] = [seen[0] * length, seen[1] * length];
+    for (let at = Math.floor((start + first) / (on + off)) * (on + off) - start; at < last; at += on + off) {
+      const [from, to] = [Math.max(at, first) / length, Math.min(at + on, last) / length];
+      if (from >= to) continue;
+      for (const share of [from, to]) out.push(a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1]));
+    }
+  }
+  return Float32Array.from(out);
+}
+
 /** The isolines of nodal values on linear triangles, at each level: segments as point pairs. */
 export function isolines(
   points: Float32Array,
@@ -255,6 +304,8 @@ export class Drawing extends Staged {
   private readonly turned = new Map<string, boolean>();
   private pointed: Camera | null = null;
   private drawnWith: Camera | null = null;
+  /** Where the camera looked when the dashes were last cut. */
+  private dashedAt = "";
 
   constructor(container: HTMLElement, asked: Asked) {
     super(container, asked);
@@ -284,6 +335,7 @@ export class Drawing extends Staged {
     this.turned.clear();
     this.lay();
     this.restyle(look);
+    this.dashedAt = "";
     this.retry();
   }
 
@@ -422,12 +474,35 @@ export class Drawing extends Staged {
   render(): boolean {
     const began = performance.now();
     if (this.canvas !== null) this.canvas.style.transform = "";
+    this.dash();
     if (!super.render()) return false;
     this.drawnWith = this.pointed;
     requestAnimationFrame(() => {
       this.frameMs = performance.now() - began;
     });
     return true;
+  }
+
+  // Cut each dashed line's core for where the camera looks: a dash is as long on the screen at any scale, and only
+  // those in sight are made, whatever the scale.
+  private dash(): void {
+    if (this.pointed === null) return;
+    const { centre, scale } = this.pointed;
+    const at = JSON.stringify([centre, scale, this.size]);
+    if (at === this.dashedAt) return;
+    this.dashedAt = at;
+    const [across, up] = this.size.map((pixels) => pixels / 2 / scale);
+    const box: Box = [centre[0] - across, centre[0] + across, centre[1] - up, centre[1] + up];
+    for (const each of this.drawn) {
+      if (each.dashed === undefined) continue;
+      const { points, segments, dash, height } = each.dashed;
+      const cut = dashes(points, segments, [dash[0] / scale, dash[1] / scale], box);
+      const core = each.actors[each.actors.length - 1];
+      const data = core.getMapper()?.getInputData() as vtkPolyData | undefined;
+      data?.getPoints().setData(lifted(cut, height), 3);
+      data?.setLines(lineCells(cut.length / 2, true));
+      data?.modified();
+    }
   }
 
   /** Whether a full drawing takes longer than a gesture's frame may: a gesture then moves the last one. */
@@ -609,7 +684,9 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
       const actors = layer.cased
         ? casedActors(points, z, layer.segments)
         : [linesActor(lifted(points, z), lineCells(points.length / 2, layer.segments))];
-      return { id: layer.id, actors, bar: null, table: null };
+      const dash = dashOf(layer);
+      const dashed = dash === null ? undefined : { points, segments: layer.segments, dash, height: coreAt(z) };
+      return { id: layer.id, actors, bar: null, table: null, dashed };
     }
     case "regions": {
       const actors = layer.rings.map((ring) => {
@@ -632,9 +709,12 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
   }
 }
 
+/** The height of a line over a picture, above its casing. */
+const coreAt = (z: number): number => z + STEP_Z / 2;
+
 /** A line over a picture: its casing, then its core. */
 function casedActors(points: Float32Array, z: number, segments: boolean): vtkActor[] {
-  return [z + STEP_Z / 4, z + STEP_Z / 2].map((height) =>
+  return [z + STEP_Z / 4, coreAt(z)].map((height) =>
     linesActor(lifted(points, height), lineCells(points.length / 2, segments)),
   );
 }

@@ -15,7 +15,7 @@ import { Icon } from "./icons";
 import { Sentence } from "./Math";
 import { onceReleased } from "./pointer";
 import { useFrame } from "./store";
-import { Marked, Term } from "./Term";
+import { Marked } from "./Term";
 
 function Mark({ field }: { field: FieldSpec }) {
   if (!field.changed) return null;
@@ -54,13 +54,13 @@ const DOCUMENTATION = "https://nanopnp.readthedocs.io/";
 export const explained = (field: FieldSpec): boolean => Boolean(field.help || field.term);
 
 /**
- * The (i) symbol by a field's name: its help, then the meaning of the glossary's term that the label names, with the
- * term marked and a link to the documentation's page on it.
+ * The (i) symbol by a field's name: its help, then the glossary's term that the label names over its meaning, and a
+ * link to the documentation's page on it.
  */
 export function Explanation({ field, id }: { field: FieldSpec; id: string }) {
   const { glossary } = useFrame();
   const term = glossary.find((each) => each.id === field.term);
-  // The term is marked by its name: its other words are marked where they stand first, in the help or in the meaning.
+  // The term itself is no marker over its own meaning; the other words are marked where they first stand.
   const others = (field.terms ?? []).filter((each) => each !== field.term);
   return (
     <Info name={field.label} id={id}>
@@ -71,7 +71,7 @@ export function Explanation({ field, id }: { field: FieldSpec; id: string }) {
       )}
       {term && (
         <span className="np-InfoPart" data-meaning={term.id}>
-          <Term id={term.id}>{term.name}</Term>
+          <span className="np-InfoTerm">{term.name}</span>
           <br />
           <Marked text={term.meaning} ids={field.help ? [] : others} />
         </span>

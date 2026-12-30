@@ -3,7 +3,7 @@
 **Status: in progress, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, one helper of
 `/np-carry` resumed after the author's answers; the model is the author's choice, given with the request ("planning goes
 to `Opus xhigh`"). [The review's findings](../../code_reviews/wp0.1201.md) were applied by a fresh helper on the same
-model and effort. Items 1 to 9 are built; `/np-implement wp 0.1201` goes on at item 10. It
+model and effort. Items 1 to 14 are built; `/np-implement wp 0.1201` goes on at item 15. It
 inherits the ten items that
 [RUL-p1150-18](../../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md) and RUL-0.1151-10 name, and
 carries [RUL-0.1201-1 to RUL-0.1201-3](../../../specification/history/wp0.1201-screen-items.md).
@@ -266,6 +266,10 @@ line reads *Everything, cartoon*, *Chain A, surface* or *GLU 57, 60-64, spheres*
 the first three of `CHAIN_COLOURS` for chain, the ends and middle of the table `diverging` for charge, `CHANGED` for
 changed residues, and empty for the tool's and for variation.
 
+> **Outcome — a layer's line without its removal.** At the pane's usual width the name had about 85 px and took two or three
+> lines, so *Remove layer* stands under the opened row's values. *Everything, cartoon* and *Chain A, surface* now take one
+> line, and *Charged residues, spheres* two. The digest's card on the list asks the author about it.
+
 **A label's term (D4).** `FormField` gains `term: str | None`, an entry's id. `W/fields.py` gains `term_of(path)`,
 over a map from case path to term beside `FIELDS`, and the four builders that *Grounding* names set it. `_prepare`
 hands `own` the term of `prepare.registration` itself, by an argument `term`, as any later field of a form's own does.
@@ -313,9 +317,24 @@ its role's width and 2 px. `words.ts` gains `legible(colour, look)`, the least m
 that stands 9:1 from `look.background`, by WCAG 2.2's contrast. `restyle` and the key of `furniture.ts` both take a
 cased line's colour from it.
 
+> **Outcome — two radii told apart by their dashes.** At 9:1 from the ground the four lines of Outline's map have nearly one
+> lightness, so *Probe radius* is dashed, 6 px and 4, and *Lumen radius* dotted, on the map and in the key. The
+> dashes are cut again for each place the camera looks, and only those in sight are made.
+
+> **Outcome — the pore's larger side fills the view.** A pore wider than it is tall, such as the fixture `pore`, takes
+> two thirds of the view's height by its width, so it is drawn no larger than before. The pore of the renders does by its
+> height. The page's measure of the atoms before the cut picks on a grid of 33 by 33 for it (VER-106 (m)).
+
 **A time's break (D5).** `F/breaks.tsx` puts a `<wbr>` after the `T` of a date and time, for the tree's names, a
 form's lines and notes, and a choice's value; `V/table/sheet.ts` does so for a row's name, whose cell is `nowrap`, so
 the `<wbr>` needs `white-space: normal` of its own. The text copied gains no character.
+
+> **Outcome — a break that `nowrap` does not hold.** Chromium breaks at a `<wbr>` in a text that may not wrap, so the
+> second one is drawn only in the narrow tree.
+
+> **Outcome — a second break beside the tiles.** *Lay out as tiles* leaves the tree 160 px, which cut a run's time at
+> the pane's edge. Under 170 px a time also breaks before its offset, and the tree's levels stand 10 px apart in place
+> of 12.
 
 **No plot open (D6).** The tree's read gains `closed`, a note like `empty`, absent where the results hold no plot
 group: its title *No plot open*, its action *Open <the first group's name>* with the command `app:show-item`.
@@ -338,6 +357,10 @@ names with `uv run just web-answers <suite>/<state>`, and never by hand. An item
 new file names the file in its row. A name that changes is changed in the design document, the guide and the
 specification in the same commit, as *Grounding* lists them; a quotation in `specification/history/`, `records/` or a
 decision's own words stays.
+
+> **Outcome — what items 11 and 12 settled.** Prepare's other fields stand under *Chains and symmetry*, since an untitled
+> section would read as part of *Structure file*. *Build ensemble* stays the name of Ensemble's own button. In *Every
+> combination* a row holds several fields, so its list keeps its place among them and takes the row's width.
 
 ### Work items
 
@@ -409,7 +432,7 @@ decision's own words stays.
   over `gallery/field`, its case in `tests/gui/views/test_gui_views_others.py`, and VER-103 (y); REV-p945-1 fixed
   (D18). Done when `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui/views/test_gui_views_others.py` passes, and
   fails with `embeddedHandles` left out of `drawings()`, which is then put back. **Executor:** main
-- [ ] 14. Compaction checkpoint. **Executor:** main
+- [x] 14. Compaction checkpoint. **Executor:** main
 - [ ] 15. The screens: `kit.cjs`'s marks over `frame.states.json`, and `cut` over every states file, into
   `records/design/audit/wp0.1201.json`; `/np-gui review`, and each finding settled; then the digest `screen-items`,
   its twelve change cards the layer list, the stacked views, the drawer, the folded tree, Analysis on entry,

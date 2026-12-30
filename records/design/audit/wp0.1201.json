@@ -1,0 +1,89 @@
+{
+  "about": "WP0.1201's screens measured (item 15) on 30 December 2026, at 1440 x 900 unless a state names its own size, in Playwright's Chromium on SwiftShader, four cores: f895a87 for the first run of each file, and that commit with item 15's fixes for analysis-2, meso-2, study-2 and K3. render_workbench.py --kit <r> --states <file> --json --only <marks> --shots <r>/shots: all of the frame's marks over frame.states.json, cut over every states file, and K1 and K2 too over the four suites that the package changes. analysis.states.json gains tiles-700, entry and tree-folded-700, and meso.states.json isolevel-help. The folders ending in -3 hold the states rendered again on 6e5fca5, after the findings of the screens' review were settled, with K1, K2 and cut in each.",
+  "marks": {
+    "K1": {
+      "met": "in every state run",
+      "failing": 0,
+      "runs": {
+        "frame": 118,
+        "analysis": 46,
+        "analysis-2": 10,
+        "meso": 42,
+        "meso-2": 2,
+        "molecular": 40,
+        "study": 72,
+        "study-2": 4,
+        "molecular-3": 6,
+        "meso-3": 8,
+        "study-3": 12,
+        "analysis-3": 10,
+        "frame-3": 10
+      }
+    },
+    "K2": {
+      "met": "in every state run",
+      "failing": 0,
+      "runs": {
+        "frame": 236,
+        "analysis": 92,
+        "analysis-2": 20,
+        "meso": 84,
+        "meso-2": 4,
+        "molecular": 80,
+        "study": 144,
+        "study-2": 8,
+        "molecular-3": 12,
+        "meso-3": 16,
+        "study-3": 24,
+        "analysis-3": 20,
+        "frame-3": 20
+      }
+    },
+    "cut": {
+      "met": "in every state run",
+      "failing": 0,
+      "runs": {
+        "frame": 236,
+        "analysis": 92,
+        "analysis-2": 20,
+        "meso": 84,
+        "meso-2": 4,
+        "molecular": 80,
+        "study": 144,
+        "study-2": 8,
+        "library": 44,
+        "physics": 100,
+        "continuum": 56,
+        "molecular-3": 12,
+        "meso-3": 16,
+        "study-3": 24,
+        "analysis-3": 20,
+        "frame-3": 20
+      },
+      "note": "It also lists two boxes of text that the user scrolls, and counts neither: Molecular's file-dialog, the box File, 476 px for 537, and Study's differences, the box Diff with, 155 px for 373, whose run's name is longer by its time in ISO form; since the review that name begins with the point, so the box shows which one is chosen."
+    },
+    "K3": {
+      "met": true,
+      "good_in_each_theme": {
+        "frame": "32 of 32"
+      },
+      "regions": "the six reached both ways in each theme, none unringed",
+      "note": "The first run gave 31 of 32: End on the bottom panel's tabs now reaches Field, the gallery's second tab, which item 13 added, and kit.cjs still expected Samples."
+    },
+    "K11": {
+      "met": true,
+      "files": "frame.states.json"
+    }
+  },
+  "view_area": {
+    "the states at 1440 x 900": 962
+  },
+  "faults_fixed": [
+    "Beside the tiles, where the tree is 160 px wide, a run's date and time was cut at the pane's edge: it also breaks before its offset there, and the tree's levels stand 10 px apart.",
+    "In Runs, a sweep's name was cut inside its date and time once its rows were open: the name takes up to four lines."
+  ],
+  "looks": [
+    "In the tree beside the tiles, the one word conductance breaks inside itself, as before this package (REV-0.1201-2)."
+  ],
+  "page_errors": 0
+}

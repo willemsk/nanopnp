@@ -246,6 +246,7 @@
 
 .np-study-map .np-study-change {
   color: var(--accent);
+  text-decoration: underline;
 }
 
 .np-study-map .np-study-action {

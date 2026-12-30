@@ -101,8 +101,10 @@ class _StudyRead:
             total = len(sweep.points)
             for point in sweep.points:
                 if point.record is not None:
-                    # Two sweeps of a study label their points alike.
-                    name = f"{sweep.named(labels)}, point {point.index + 1} of {total}"
+                    # Two sweeps of a study label their points alike. The point's place comes first,
+                    # so that a box narrower than the name shows it.
+                    named = sweep.named(labels)
+                    name = f"Point {point.index + 1} of {total}, {named[:1].lower()}{named[1:]}"
                     found[point.key] = (name, point.record)
         return found
 

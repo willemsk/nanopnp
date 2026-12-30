@@ -439,6 +439,7 @@ class _Form:
         source = self.field(SOURCE, label="File")
         fields = [self.field(path) for path in self.tool.fields if path != SOURCE]
         held_draft = draft(model) if self.structure else None
+        prepared = model.orientation_note() if self.structure else None
         # No angle or height takes a step: the field would snap an estimated or typed value to it.
         orientation = [
             self.own(
@@ -463,15 +464,9 @@ class _Form:
             id="cis",
             tone="info",
             lines=[
-                model.orientation_note() if self.structure else NO_STRUCTURE,
-                *(
-                    []
-                    if held_draft is None
-                    else [
-                        f"{held_draft.cis()[:1].upper()}{held_draft.cis()[1:]}.",
-                        "Flip makes the other end cis: cis and trans change places.",
-                    ]
-                ),
+                *([] if self.structure else [NO_STRUCTURE]),
+                *([] if prepared is None else [prepared]),
+                *([] if held_draft is None else [f"{held_draft.cis()}."]),
             ],
             terms=TERMS["cis"],
         )
@@ -515,16 +510,19 @@ class _Form:
             ),
         ]
         return [
-            self.source_section(source),
+            *self.source_sections(source),
             FormSection(title="Chains and symmetry", fields=fields, tables=[chains]),
             FormSection(title="Orientation", notes=[cis], fields=orientation, actions=moves),
             FormSection(title="Membrane", notes=[leaflets], fields=membrane),
         ]
 
-    def source_section(self, source: FormField) -> FormSection:
-        """Return *Structure file*: the file, and *PDB ID* and *Fetch* where the setting allows."""
+    def source_sections(self, source: FormField) -> list[FormSection]:
+        """Return *Structure file*: the file, and *PDB ID* and *Fetch* where the setting allows.
+
+        The file that a fetch replaces is named over *Fetch*, in a part of its own with no title.
+        """
         if self.side.opened.settings.value(FETCH_SETTING) is not True:
-            return FormSection(title="Structure file", fields=[source])
+            return [FormSection(title="Structure file", fields=[source])]
         held = self.held(path=SOURCE)
         typed = str(self.look["fetch"])
         opm = self.look["fetch_source"] == "opm"
@@ -537,7 +535,6 @@ class _Form:
                 "text",
                 typed or None,
                 help="Four characters, such as 2WCD. The download becomes the structure file.",
-                hint=None if replaced is None else f"Fetch replaces {replaced.name}.",
                 held=held,
             ),
             self.own(
@@ -567,7 +564,14 @@ class _Form:
             label="Fetch",
             held=held or (None if typed else FETCH_UNTYPED),
         )
-        return FormSection(title="Structure file", fields=fields, actions=[action])
+        notes = []
+        if replaced is not None:
+            line = f"Fetch replaces {replaced.name}."
+            notes.append(FormNote(id="replaces", tone="info", lines=[line]))
+        return [
+            FormSection(title="Structure file", fields=fields),
+            FormSection(notes=notes, actions=[action]),
+        ]
 
     def _ensemble(self) -> list[FormSection]:
         count = frame_count(self.model) if self.structure else 1

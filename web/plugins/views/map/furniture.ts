@@ -54,7 +54,7 @@ import {
 } from "./layout";
 import { paintBoxes, paintShapes, paintTexts, wrapWithin } from "./paint";
 import type { MapScene } from "./scene";
-import { lineOf } from "./words";
+import { dashOf, KEY_LINE_PX, lineOf } from "./words";
 
 /** The furniture of one map, built once into its element and drawn again on each change. */
 export class Furniture {
@@ -356,6 +356,18 @@ export class Furniture {
         const swatch = made("span", "np-map-key-line");
         swatch.style.borderTopColor = css(colour);
         swatch.style.borderTopWidth = `${Math.max(2, width)}px`;
+        const dash = dashOf(layer);
+        if (dash !== null) {
+          // Pieces of their own, which a saved picture draws as it draws any edge.
+          swatch.style.borderTopStyle = "none";
+          swatch.style.columnGap = `${dash[1]}px`;
+          for (let at = 0; at + dash[0] <= KEY_LINE_PX + 0.01; at += dash[0] + dash[1]) {
+            const piece = made("span", "np-map-key-dash");
+            piece.style.width = `${dash[0]}px`;
+            piece.style.borderTop = `${Math.max(2, width)}px solid ${css(colour)}`;
+            swatch.append(piece);
+          }
+        }
         key.push(this.keyRow(swatch, layer.title));
       } else if (layer.kind === "regions") {
         const fill = fillOf(layer, look);

@@ -273,7 +273,7 @@
      "id": "cis",
      "tone": "info",
      "title": null,
-     "lines": ["Prepared from pore.pdb, its axis covariance.", "Cis (+z): the wider end.", "Flip makes the other end cis: cis and trans change places."],
+     "lines": ["Prepared from pore.pdb, its axis covariance.", "Cis (+z) is the wider end."],
      "list": null,
      "terms": ["cis-and-trans"],
      "actions": [],
@@ -426,7 +426,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T15:58:06+00:00"],
+       "lines": ["2026-12-30T18:02:00+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

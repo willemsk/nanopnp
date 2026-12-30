@@ -68,10 +68,10 @@ export const RULES = `
 .np-views-sheet tr.np-views-group button::before, .np-views-sheet .np-views-opens::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform var(--motion-fast) var(--ease); }
 .np-views-sheet tr.np-views-group button[aria-expanded="true"]::before,
 .np-views-sheet .np-views-opens[aria-expanded="true"]::before { transform: rotate(90deg); }
-/* The name gives way to the columns beside it, down to a few words, before the table scrolls: on two lines, as a run's
-   name stands on, so that its time is in sight, and on one in a window's rows. */
+/* The name gives way to the columns beside it, down to a few words, before the table scrolls: on as many lines as
+   leave a sweep's time in sight after two of words, and on one in a window's rows. */
 .np-views-opens-name {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 8em; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; min-width: 8em; overflow: hidden;
   overflow-wrap: anywhere; text-align: start; white-space: normal;
 }
 .np-views-sheet[data-windowed] .np-views-opens-name { -webkit-line-clamp: 1; }

@@ -88,8 +88,10 @@ test("test_ver142_m_a_label_that_names_a_term_explains_it_behind_the_symbol_with
   Object.assign(salt, { term: term.id, help: "How salty." });
   page.changed("panes:form");
   const box = await found(`${SERVED} [data-field='panes.count'] .np-InfoBox`);
-  expect(first("[data-meaning] [data-term]", box).textContent).toBe(term.name);
+  expect(first("[data-meaning] .np-InfoTerm", box).textContent).toBe(term.name);
   expect(first("[data-meaning]", box).textContent).toBe(`${term.name}${term.meaning}`);
+  // A marker over the meaning would offer the same words in a second box.
+  expect(all(`[data-term='${term.id}']`, box)).toEqual([]);
   const link = first<HTMLAnchorElement>("a", box);
   expect(link.textContent).toMatch(/^Read more/);
   expect(link.getAttribute("href")).toBe(`https://nanopnp.readthedocs.io/${term.page}`);
@@ -525,6 +527,9 @@ test("test_ver142_j_a_row_that_folds_is_one_line_until_its_chevron_opens_it_and_
     "rgb(78, 154, 214)",
     "rgb(224, 145, 58)",
   ]);
+  // The label has the line's room: the row's own action waits under its fields.
+  expect(all("[data-action]", first(".np-FoldLine", row))).toEqual([]);
+  expect(first("[data-action='remove:0']", row).checkVisibility()).toBe(false);
   expect(chevron("0")().getAttribute("aria-expanded")).toBe("false");
   await press(chevron("0"));
   await expect.poll(lined).toEqual([["Core", "Size", "Name"], ["Shell"]]);
@@ -553,6 +558,7 @@ test("test_ver142_j_a_row_opens_where_an_action_of_the_page_added_it_and_not_whe
   await pressed(`${SERVED} [data-action='build']`);
   await expect.poll(lined).toEqual([["Core"], ["Shell"], ["Halo", "Size", "Name"]]);
   // The rows are named by their places: the first one gone, the open one keeps its own state under its new name.
+  await press(chevron("0"));
   await pressed(`${SERVED} [data-action='remove:0']`);
   await expect.poll(lined).toEqual([["Shell"], ["Halo", "Size", "Name"]]);
 });

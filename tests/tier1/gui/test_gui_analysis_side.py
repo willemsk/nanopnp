@@ -2114,7 +2114,7 @@ def test_ver142_d_the_numbers_of_two_runs_are_the_librarys_less_those_that_are_e
     names = [NAMED.get(each.key, "") for each in kept if each.key in NAMED]
     assert [row[0] for row in table["rows"] if row[0] in NAMED.values()] == names
     assert len(table["rows"]) == len(kept)
-    heads = ["Quantity", "First", "Second", "Difference", "Unit", "Share (%)"]
+    heads = ["Quantity", "First", "Second", "Difference", "Unit", "Share of first (%)"]
     assert table["columns"] == heads
     for each, row, values in zip(kept, table["rows"], table["values"], strict=True):
         shown = "current_A" if each.key.startswith("currents_A.") else each.key
@@ -2122,6 +2122,10 @@ def test_ver142_d_the_numbers_of_two_runs_are_the_librarys_less_those_that_are_e
         assert row[4] == unit
         read = [value / factor for value in values[1:4]]
         assert read == pytest.approx([each.first, each.second, each.difference], rel=1e-12, abs=0)
+        # A computed number keeps its trailing zeros: -3.420 stands beside -1.709.
+        for text, number in zip(row[1:4], values[1:4], strict=True):
+            digits = re.sub(r"e.*|[^0-9]", "", text).lstrip("0")
+            assert number == 0 or len(digits) >= 4, f"{each.key}: {text}"
         if each.share is None:
             assert (values[5], row[5]) == (None, "the first is zero")
         else:

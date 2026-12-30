@@ -1,0 +1,570 @@
+{
+ "title": "WP0.1201 The screen items",
+ "lede": "The workbench's screens lose the small faults that earlier rounds left. Each card shows one change, beside the same place before it where there is one. The windows are 1440 by 900 pixels unless a card says otherwise. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, the screen items",
+ "earlier": {
+  "render": "/home/user/nanopnp/.git/wp0.1201/digest/before",
+  "label": "Before this package"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "picks": [
+  {
+   "id": "layers",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "stands_for": [
+    "frame-view-layered-light"
+   ],
+   "title": "The list of layers",
+   "question": "Each layer is now one line, which opens in place. Can you see at a glance what is drawn, and find where to hide, change or remove a layer?",
+   "hint": "The switch hides a layer. The small square shows its colour; its edge is dashed where the tool's own colours are used. Remove layer stands under the opened values, so that the name has room; a long name, such as Charged residues, spheres, still takes two lines at this width.",
+   "region": [
+    246,
+    340,
+    232,
+    530
+   ],
+   "before": {
+    "shot": "frame-view-layered-light",
+    "region": [
+     246,
+     315,
+     232,
+     530
+    ],
+    "crop": [
+     234,
+     303,
+     256,
+     554
+    ],
+    "file": "cards/layers-before.png"
+   },
+   "record": "D2; RUL-0.1201-2; REV-8.14-3; VER-142 (b), (j).",
+   "file": "shots/frame-view-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    234,
+    328,
+    256,
+    554
+   ],
+   "after": "cards/layers-after.png",
+   "where": "cards/layers-where.png",
+   "members": [
+    "frame-view-layered-light"
+   ]
+  },
+  {
+   "id": "stacked",
+   "kind": "detail",
+   "shot": "frame-tiles-700-light",
+   "stands_for": [
+    "frame-tiles-700-light"
+   ],
+   "title": "Side-by-side views in a narrow window",
+   "question": "These four views stand two by two in a wide window. Here the window is 700 pixels wide, and they stand one under another. Is this what you want from a narrow or strongly zoomed window?",
+   "hint": "The two-by-two arrangement comes back as the window is made wide again. The picture shows the first views only.",
+   "region": [
+    0,
+    880,
+    700,
+    1240
+   ],
+   "record": "D3; RUL-0.1201-3; REV-8.19-5; VER-142 (h).",
+   "file": "shots/frame-tiles-700-light.png",
+   "size": [
+    700,
+    2700
+   ],
+   "crop": [
+    0,
+    868,
+    700,
+    1264
+   ],
+   "after": "cards/stacked-after.png",
+   "where": "cards/stacked-where.png",
+   "members": [
+    "frame-tiles-700-light"
+   ]
+  },
+  {
+   "id": "drawer",
+   "kind": "detail",
+   "shot": "frame-drawer-900-light",
+   "stands_for": [
+    "frame-drawer-900-light"
+   ],
+   "title": "The drawer in a narrow window",
+   "question": "The drawer now leaves the title bar and the suite bar in sight, and has a Close button. Is it clear how to open and close it?",
+   "region": [
+    0,
+    0,
+    480,
+    400
+   ],
+   "before": {
+    "shot": "frame-drawer-900-light",
+    "region": [
+     0,
+     0,
+     480,
+     400
+    ],
+    "crop": [
+     0,
+     0,
+     492,
+     412
+    ],
+    "file": "cards/drawer-before.png"
+   },
+   "record": "D16; REV-8.19-11; WB-73; VER-142 (i).",
+   "file": "shots/frame-drawer-900-light.png",
+   "size": [
+    900,
+    800
+   ],
+   "crop": [
+    0,
+    0,
+    492,
+    412
+   ],
+   "after": "cards/drawer-after.png",
+   "where": "cards/drawer-where.png",
+   "members": [
+    "frame-drawer-900-light"
+   ]
+  },
+  {
+   "id": "folded",
+   "kind": "detail",
+   "shot": "frame-tree-folded-700-light",
+   "stands_for": [
+    "frame-tree-folded-700-light"
+   ],
+   "title": "The tree folds after a pick",
+   "question": "In a window 700 pixels wide, picking an item folds the tree to its one line, Project, and brings the item's form up under it. Is that helpful, or do you lose your place?",
+   "hint": "Press Project to open the tree again. The fold is not remembered in a wide window.",
+   "region": [
+    0,
+    0,
+    700,
+    560
+   ],
+   "record": "D16; REV-8.19-11; WB-104; VER-142 (i).",
+   "file": "shots/frame-tree-folded-700-light.png",
+   "size": [
+    700,
+    900
+   ],
+   "crop": [
+    0,
+    0,
+    700,
+    572
+   ],
+   "after": "cards/folded-after.png",
+   "where": "cards/folded-where.png",
+   "members": [
+    "frame-tree-folded-700-light"
+   ]
+  },
+  {
+   "id": "entry",
+   "kind": "detail",
+   "shot": "frame-entry-light",
+   "stands_for": [
+    "frame-entry-light"
+   ],
+   "title": "Analysis as it opens",
+   "question": "Analysis now opens on a plot in place of an empty area. Is this the first thing you want to see?",
+   "hint": "It opens the selected plot, or else the first one in the tree.",
+   "region": [
+    0,
+    40,
+    1440,
+    830
+   ],
+   "before": {
+    "shot": "frame-run-light",
+    "region": [
+     0,
+     40,
+     1440,
+     830
+    ],
+    "crop": [
+     0,
+     28,
+     1440,
+     854
+    ],
+    "file": "cards/entry-before.png"
+   },
+   "record": "D6; REV-8.19-8; WB-113; VER-142 (k).",
+   "file": "shots/frame-entry-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    28,
+    1440,
+    854
+   ],
+   "after": "cards/entry-after.png",
+   "where": "cards/entry-where.png",
+   "members": [
+    "frame-entry-light"
+   ]
+  },
+  {
+   "id": "numbers",
+   "kind": "detail",
+   "shot": "frame-differences-light",
+   "stands_for": [
+    "frame-differences-light"
+   ],
+   "title": "Two runs' numbers in a table",
+   "question": "The numbers of two runs moved from sentences in the form to a table beside it. Is the difference easier to read, or should the heads First and Second name the runs, such as +50 mV and −50 mV?",
+   "hint": "Numbers that are equal are left out. The form at the left says which run is which.",
+   "region": [
+    244,
+    40,
+    990,
+    280
+   ],
+   "before": {
+    "shot": "frame-differences-light",
+    "region": [
+     244,
+     40,
+     480,
+     690
+    ],
+    "crop": [
+     232,
+     28,
+     504,
+     714
+    ],
+    "file": "cards/numbers-before.png"
+   },
+   "record": "D7; WB-141, WB-143; VER-114 (k); VER-142 (d), (k).",
+   "file": "shots/frame-differences-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    28,
+    1014,
+    304
+   ],
+   "after": "cards/numbers-after.png",
+   "where": "cards/numbers-where.png",
+   "members": [
+    "frame-differences-light"
+   ]
+  },
+  {
+   "id": "casing",
+   "kind": "detail",
+   "shot": "frame-outline-light",
+   "stands_for": [
+    "frame-outline-light"
+   ],
+   "title": "Lines over a map",
+   "question": "Each line over a map now has a pale edge on both sides, and the probe radius is dashed and the lumen radius dotted. Can you follow the outline and tell the two radii apart all along the map?",
+   "hint": "The level's own line is drawn only while it differs from the outline, which now names its level in the key.",
+   "region": [
+    960,
+    80,
+    470,
+    740
+   ],
+   "before": {
+    "shot": "frame-outline-light",
+    "region": [
+     960,
+     80,
+     470,
+     740
+    ],
+    "crop": [
+     948,
+     68,
+     492,
+     764
+    ],
+    "file": "cards/casing-before.png"
+   },
+   "record": "D9; WB-24; VER-117 (i); VER-142 (e), (n).",
+   "file": "shots/frame-outline-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    948,
+    68,
+    492,
+    764
+   ],
+   "after": "cards/casing-after.png",
+   "where": "cards/casing-where.png",
+   "members": [
+    "frame-outline-light"
+   ]
+  },
+  {
+   "id": "charge-outline",
+   "kind": "detail",
+   "shot": "frame-charge-light",
+   "stands_for": [
+    "frame-charge-light"
+   ],
+   "title": "The outline on the charge map",
+   "question": "The charge map now shows the pore's outline. Does it help you judge which charges lie at the surface, or is it in the way?",
+   "region": [
+    960,
+    80,
+    470,
+    740
+   ],
+   "before": {
+    "shot": "frame-charge-light",
+    "region": [
+     960,
+     80,
+     470,
+     740
+    ],
+    "crop": [
+     948,
+     68,
+     492,
+     764
+    ],
+    "file": "cards/charge-outline-before.png"
+   },
+   "record": "D9; VER-142 (e).",
+   "file": "shots/frame-charge-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    948,
+    68,
+    492,
+    764
+   ],
+   "after": "cards/charge-outline-after.png",
+   "where": "cards/charge-outline-where.png",
+   "members": [
+    "frame-charge-light"
+   ]
+  },
+  {
+   "id": "term",
+   "kind": "detail",
+   "shot": "frame-isolevel-help-light",
+   "stands_for": [
+    "frame-isolevel-help-light"
+   ],
+   "title": "What a name in a form means",
+   "question": "The (i) beside a technical name now explains it, with a link to the guide. Is the explanation short and clear enough?",
+   "hint": "About twenty names have one now, such as Smoothing, Tolerance, Force field and Stabilisation.",
+   "region": [
+    244,
+    75,
+    400,
+    260
+   ],
+   "record": "D4; REV-8.26-2; WB-72, WB-119; VER-142 (c), (m).",
+   "file": "shots/frame-isolevel-help-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    63,
+    424,
+    284
+   ],
+   "after": "cards/term-after.png",
+   "where": "cards/term-where.png",
+   "members": [
+    "frame-isolevel-help-light"
+   ]
+  },
+  {
+   "id": "prepare",
+   "kind": "detail",
+   "shot": "frame-prepare-fetch-light",
+   "stands_for": [
+    "frame-prepare-fetch-light"
+   ],
+   "title": "Three ways to a structure",
+   "question": "Browsing, a file from your computer and a PDB ID now stand in one section, and a line over Fetch says which file a fetch replaces. Is it clear that these are three ways to the same thing?",
+   "hint": "The two buttons at the foot are now Build and Save prepared, side by side.",
+   "region": [
+    244,
+    75,
+    232,
+    790
+   ],
+   "before": {
+    "shot": "frame-prepare-fetch-light",
+    "region": [
+     244,
+     75,
+     232,
+     790
+    ],
+    "crop": [
+     232,
+     63,
+     256,
+     814
+    ],
+    "file": "cards/prepare-before.png"
+   },
+   "record": "D12; REV-8.19-9; WB-103; VER-106 (b), (c); VER-116 (h).",
+   "file": "shots/frame-prepare-fetch-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    63,
+    256,
+    814
+   ],
+   "after": "cards/prepare-after.png",
+   "where": "cards/prepare-where.png",
+   "members": [
+    "frame-prepare-fetch-light"
+   ]
+  },
+  {
+   "id": "swept",
+   "kind": "detail",
+   "shot": "frame-sweep-long-light",
+   "stands_for": [
+    "frame-sweep-long-light"
+   ],
+   "title": "A swept value",
+   "question": "The list now takes the whole width, with its name, its (i) and its cross on the line above. Is it easier to read and to edit?",
+   "region": [
+    244,
+    75,
+    232,
+    225
+   ],
+   "before": {
+    "shot": "frame-sweep-long-light",
+    "region": [
+     244,
+     75,
+     232,
+     245
+    ],
+    "crop": [
+     232,
+     63,
+     256,
+     269
+    ],
+    "file": "cards/swept-before.png"
+   },
+   "record": "D13; REV-8.19-10; WB-82; VER-142 (l).",
+   "file": "shots/frame-sweep-long-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    63,
+    256,
+    249
+   ],
+   "after": "cards/swept-after.png",
+   "where": "cards/swept-where.png",
+   "members": [
+    "frame-sweep-long-light"
+   ]
+  },
+  {
+   "id": "names",
+   "kind": "detail",
+   "shot": "frame-map-light",
+   "stands_for": [
+    "frame-map-light"
+   ],
+   "title": "Shorter names",
+   "question": "Run remaining, at the top right, was Run all not run. Four more changed: Sweep type was Combine rows as, Builds was Stages it builds, Boundary ring was Boundary ring, of the interior's largest, and the commands Show panel, Hide panel, Hide project tree and Hide properties lost the word the. Would you change any of them back?",
+   "hint": "The names of tools and Change… on the map are now underlined, since each opens something. A dash marks a stage that this model does not build.",
+   "region": [
+    966,
+    80,
+    470,
+    240
+   ],
+   "before": {
+    "shot": "frame-map-light",
+    "region": [
+     966,
+     80,
+     470,
+     240
+    ],
+    "crop": [
+     954,
+     68,
+     486,
+     264
+    ],
+    "file": "cards/names-before.png"
+   },
+   "record": "D14, D15; WB-127; VER-121 (h), (m).",
+   "file": "shots/frame-map-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    954,
+    68,
+    486,
+    264
+   ],
+   "after": "cards/names-after.png",
+   "where": "cards/names-where.png",
+   "members": [
+    "frame-map-light"
+   ]
+  }
+ ],
+ "unjudged": {
+  "members": []
+ },
+ "total": 12
+}

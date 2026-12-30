@@ -289,7 +289,7 @@ class _AnalysisMarks:
         """
         project = self._read.project(context)
         look = context.look
-        heads = ("Quantity", "First", "Second", "Difference", "Unit", "Share (%)")
+        heads = ("Quantity", "First", "Second", "Difference", "Unit", "Share of first (%)")
         if not data:
             return scenes.table("Numbers", heads, [], notes=[NO_PAIR], topics=SCENE_TOPICS)
         node = _entry(self._read.results(project, look), data)
@@ -304,8 +304,10 @@ class _AnalysisMarks:
             # A species' current reads in a current's unit.
             key, _, species = found.key.partition(".")
             shown = "current_A" if key == "currents_A" else key
-            first, second, unit = _in_unit_apart(look, shown, found.first, found.second)
-            difference, _ = _in_unit(look, shown, found.difference, signed=True)
+            first, second, unit = _in_unit_apart(
+                look, shown, found.first, found.second, recorded=True
+            )
+            difference, _ = _in_unit(look, shown, found.difference, signed=True, recorded=True)
             share = None if found.share is None else found.share * PERCENT
             said = "the first is zero" if share is None else f"{share:+.3g}".replace("-", MINUS)
             name = f"{ion_label(species)} current" if species else recorded_name(key)

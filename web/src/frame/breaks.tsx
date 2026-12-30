@@ -1,5 +1,5 @@
 // Where a name or a path breaks over two lines: after a slash, a hyphen or an underscore, and in no word of it. A date
-// and time breaks after its `T` alone.
+// and time breaks after its `T` alone, and in a tree too narrow for that also before its offset (`frame.css`).
 
 import { Fragment, type ReactNode } from "react";
 
@@ -11,6 +11,9 @@ const SENTENCE_BREAKS = /(?<=[\w.]{2}\/)(?=[\w.]{2})|(?<=_)(?=[^\s_])/;
 
 /** A date and time in ISO form, to the second and with its offset, as the server writes a run's. */
 const TIME = /(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d)/;
+
+/** The length of the clock's part of one, before its offset. */
+const CLOCK = "17:08:24".length;
 
 function split(text: string, breaks: RegExp): ReactNode {
   const parts = text.split(breaks);
@@ -40,7 +43,11 @@ export function timed(text: string, rest: (part: string) => ReactNode = (part) =
           <span className="np-Time">
             <span>{date}T</span>
             <wbr />
-            <span>{time}</span>
+            <span>
+              {time?.slice(0, CLOCK)}
+              <wbr className="np-TimeOffset" />
+              {time?.slice(CLOCK)}
+            </span>
           </span>
         )}
       </Fragment>

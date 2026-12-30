@@ -10,6 +10,10 @@ import type { Bar, Layer } from "./scene";
 // How often in a row a map is laid out again for the size of its key and its bars.
 export const MOST_REFITS = 3;
 
+// Two radii that run along the outline are told from it and from each other by their dashes too, since at one contrast
+// from the ground no two colours stand apart in lightness (WCAG 2.2 1.4.1): a dash and its gap, in CSS pixels.
+const DASHES: Record<string, [number, number]> = { probe: [6, 4], lumen: [2, 8 / 3] };
+
 // A role's line: its token and its width in CSS pixels, as the Conditions view drew them.
 const ROLES: Record<string, [string, number]> = {
   contour: ["--accent", 2],
@@ -56,6 +60,13 @@ function legible(colour: Colour, look: Pick<Look, "ink" | "background">): Colour
   }
   return look.ink;
 }
+
+/** How long a line stands in the key, in CSS pixels, which its dashes fill. */
+export const KEY_LINE_PX = 16;
+
+/** A line's dash and its gap in CSS pixels, on the map and in the key; null for a whole line. */
+export const dashOf = (layer: Extract<Layer, { kind: "lines" }>): [number, number] | null =>
+  layer.cased ? (DASHES[layer.role] ?? null) : null;
 
 /** A line's colour and its width in CSS pixels, on the map and in the key: its own or its role's, or legible if cased. */
 export function lineOf(layer: Extract<Layer, { kind: "lines" }>, look: Look): { colour: Colour; width: number } {

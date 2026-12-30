@@ -576,21 +576,26 @@ def _in_unit(
     signed: bool = False,
     units: Mapping[str, str] | None = None,
     figures: int = FIGURES,
+    recorded: bool = False,
 ) -> tuple[str, str]:
     # A value of a key in its display unit: its number, a true minus where negative, and its unit.
-    # A variable's unit is the one of ``units``, its sweep's.
+    # A variable's unit is the one of ``units``, its sweep's. A ``recorded`` value keeps its
+    # trailing zeros (WB-21).
     symbol, factor = swept_in(look, key, units or {})
-    number = f"{value * factor:{'+' if signed else ''}.{figures}g}".replace("-", "\u2212")
+    form = f"{'+' if signed else ''}{'#' if recorded else ''}.{figures}g"
+    number = f"{value * factor:{form}}".removesuffix(".").replace("-", "\u2212")
     return number, symbol
 
 
-def _in_unit_apart(look: Look, key: str, one: float, two: float) -> tuple[str, str, str]:
+def _in_unit_apart(
+    look: Look, key: str, one: float, two: float, *, recorded: bool = False
+) -> tuple[str, str, str]:
     # Two values of a key in its display unit, a bias signed, in the figures that tell unlike ones
     # apart: their two numbers and their unit.
     signed = key.rpartition(".")[2] == "bias_V"
     for figures in range(FIGURES, EVERY_FIGURE + 1):
-        first, unit = _in_unit(look, key, one, signed=signed, figures=figures)
-        second, _ = _in_unit(look, key, two, signed=signed, figures=figures)
+        first, unit = _in_unit(look, key, one, signed=signed, figures=figures, recorded=recorded)
+        second, _ = _in_unit(look, key, two, signed=signed, figures=figures, recorded=recorded)
         if first != second or one == two:
             break
     return first, second, unit

@@ -665,6 +665,18 @@
       ]
     },
     {
+      "id": "isolevel-help",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@outline",
+        "[data-region=\"properties\"] [data-field=\"geometry.contour.isolevel\"] [data-info] button",
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
       "id": "density-layered",
       "server": "layered",
       "steps": [

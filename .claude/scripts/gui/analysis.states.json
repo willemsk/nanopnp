@@ -461,6 +461,48 @@
       ]
     },
     {
+      "id": "tiles-700",
+      "server": "solved",
+      "viewport": [
+        700,
+        2700
+      ],
+      "steps": [
+        "@show",
+        {
+          "execute": "analysis:lay-out-tiles",
+          "args": {
+            "asked": true
+          }
+        },
+        {
+          "until": "window.__nanopnp.state().boxes.length === 4"
+        },
+        {
+          "wait": 3000
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "server": "solved",
+      "steps": [
+        "@show"
+      ]
+    },
+    {
+      "id": "tree-folded-700",
+      "server": "solved",
+      "viewport": [
+        700,
+        900
+      ],
+      "steps": [
+        "@show",
+        "@map"
+      ]
+    },
+    {
       "id": "difference-arrows",
       "server": "arrows",
       "steps": [
