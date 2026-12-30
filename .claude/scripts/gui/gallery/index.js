@@ -2,8 +2,8 @@
 // draws nothing itself in those: the shared views of the plugin `views` draw every scene.
 //
 // It also adds what a plugin may add to the frame, for the measures of WP8.23: the tool *Sample*
-// under each sample of its suite, its form `gallery.py`'s; the bottom panel's tab *Samples*, a list
-// of the project's samples read again on a write to one; and *Open the samples*, in the View menu
+// under each sample of its suite, its form `gallery.py`'s; the bottom panel's tabs *Samples*, a list
+// of the project's samples read again on a write to one, and *Field*, the potential's map; and *Open the samples*, in the View menu
 // and in a sample's row menu, which opens the same list in the view area.
 
 const OPENS = [
@@ -98,6 +98,9 @@ export default {
       },
     });
     workbench.bottom.register({ id: SAMPLES, title: "Samples", suite: "gallery", view: { kind: SAMPLES } });
+    // A map outside the dock, for the test of the window's picture (VER-103 (y)).
+    const field = { source: "gallery/field", quantity: "potential" };
+    workbench.bottom.register({ id: "gallery:field", title: "Field", suite: "gallery", view: { kind: "views:map", subject: field } });
     workbench.tools.register({
       id: SAMPLE,
       suite: "gallery",

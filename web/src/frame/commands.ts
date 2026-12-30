@@ -171,7 +171,13 @@ async function step(back: boolean): Promise<void> {
 
 const APP: Command[] = [
   { id: "app:palette", label: "Command palette", keys: ["Accel K"], run: () => open("palette") },
-  { id: "app:settings", label: "Settings", keys: ["Accel Alt S"], run: () => open("settings") },
+  {
+    id: "app:settings",
+    label: "Settings",
+    keys: ["Accel Alt S"],
+    // A link to one setting opens the settings on it alone.
+    run: (args) => open("settings", typeof args?.search === "string" ? args.search : ""),
+  },
   { id: "app:route", label: "Guided route", run: openRoute },
   { id: "app:help", label: "Help", keys: ["F1"], run: () => open("help") },
   {

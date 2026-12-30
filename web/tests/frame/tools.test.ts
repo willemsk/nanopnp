@@ -1,4 +1,4 @@
-// VER-102 (k) to (o) and (v), and VER-112 (k), on the page's side: the project tree's tool rows, a tool's views beside
+// VER-102 (k) to (o) and (v), VER-112 (k) and VER-142 (o), on the page's side: the project tree's tool rows, a tool's views beside
 // one another, a suite's served tree with its nodes, and the bottom panel's tabs of a suite, over the fixture plugin
 // `panes`'s recorded tools and tree.
 
@@ -51,9 +51,45 @@ test("test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_i
     ).toContain(`, word ${state}`);
     expect(all(".np-ToolBar", row), state).toHaveLength(state === "building" ? 1 : 0);
   }
-  await eventually(() => all(`${toolRow("panes:other")} .np-ToolState`).map((each) => each.textContent)).toEqual([
-    "\u2013",
-  ]);
+});
+
+test("test_ver142_o_a_blocked_tool_says_why_and_a_tool_that_builds_nothing_has_no_mark", async () => {
+  await page.execute("app:show-field", { item: STUDY, path: "panes.count" });
+  const row = await found(toolRow("panes:served"));
+  const states = page.answers["panes/states"] as Record<string, Record<string, Record<string, string>>>;
+  const footer = `${PANE} .np-FooterState`;
+  const reason = "Type a number at Count.";
+  /** The mark and its tooltip on the row in the tree, then in the footer of the tool's form; null for no mark. */
+  const marks = () =>
+    [toolRow("panes:served"), footer].map((place) => {
+      const [mark] = all(`${place} .np-ToolState`);
+      return mark === undefined ? null : [mark.textContent, all(place)[0].title];
+    });
+  for (const [state, expected] of [
+    [
+      { state: "blocked", word: "blocked", tip: reason },
+      [
+        ["✕", `Served: ${reason}`],
+        ["✕", reason],
+      ],
+    ],
+    // A stage that the model does not walk: a dash with the reason.
+    [
+      { state: "none", word: "outline supplied" },
+      [
+        ["\u2013", "Served: outline supplied"],
+        ["\u2013", ""],
+      ],
+    ],
+    [{ state: "none", word: "" }, [null, null]],
+  ] as const) {
+    states[STUDY]["panes:served"] = state;
+    page.changed("panes:form");
+    await eventually(marks, JSON.stringify(state)).toEqual(expected);
+    // The footer says the word itself, so its tooltip adds a reason alone.
+    if (state.word) expect(all(footer)[0].textContent).toContain(state.word);
+  }
+  expect(row.isConnected).toBe(true);
 });
 
 /** The areas of the fixture's tool of three views, by the view each holds: `file`, `beside` it and `under` it. */

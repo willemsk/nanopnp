@@ -49,6 +49,7 @@ from nanopnp.gui.web.plane import (
     UNDRAWN_DIELECTRIC,
     Failed,
     Plane,
+    _model_loop,
     charge_ends,
     charge_plane,
     unit_text,
@@ -243,7 +244,8 @@ def plane(model: MesoModel, look: MesoLook, own: Look = _LOOK) -> Plane:
     """Return what a Meso tool's map draws, the residue picked marked and each failed check's place.
 
     Density and Outline draw in stage 1's frame; Charge map draws the lattice or the deployed
-    charge in the model's frame. ``own`` is how the user has the numbers of a check shown.
+    charge in the model's frame, under the pore's outline. Each line over a picture is marked
+    ``cased``. ``own`` is how the user has the numbers of a check shown.
 
     Raises
     ------
@@ -260,13 +262,17 @@ def plane(model: MesoModel, look: MesoLook, own: Look = _LOOK) -> Plane:
         markers = [] if atoms is None else atoms.markers(look.residue)
         level = isolevel(model) if look.tool == "outline" else None
         lines = isolevel_lines(model) if level is not None else NO_CONTOUR
-        return section_plane(
-            model,
-            look.tool,
-            image=look.picture,
-            marked=(atoms.group(look.residue), markers) if atoms and markers else None,
-            failed=failed,
-            isolevel=None if level is None or isinstance(lines, str) else (level, lines),
+        return _cased(
+            section_plane(
+                model,
+                look.tool,
+                image=look.picture,
+                marked=(atoms.group(look.residue), markers) if atoms and markers else None,
+                failed=failed,
+                isolevel=(
+                    None if level is None else (level, () if isinstance(lines, str) else lines)
+                ),
+            )
         )
     charge = model.artefacts().get("charge")
     charges = model.charges()
@@ -277,7 +283,7 @@ def plane(model: MesoModel, look: MesoLook, own: Look = _LOOK) -> Plane:
     )
     digest = "" if charge is None else charge.hash[:12]
     spanned = "" if look.span is None else f"&span={look.span:.6g}"
-    return charge_plane(
+    drawn = charge_plane(
         model.charge_map(),
         model.conservation(),
         image_url=(
@@ -292,7 +298,22 @@ def plane(model: MesoModel, look: MesoLook, own: Look = _LOOK) -> Plane:
         picked=(look.residue, markers) if markers else None,
         span=look.span,
         failed=failed,
+        outline=_model_loop(model),
     )
+    return _cased(drawn)
+
+
+def _cased(drawn: Plane) -> Plane:
+    # Over a picture a line stands on every colour of its map, so it takes a casing (WB-24).
+    layers: list[dict[str, Any]] = []
+    pictured = False
+    for layer in drawn.layers:
+        over = pictured and layer["kind"] in ("line", "polygon")
+        layers.append({**layer, "cased": True} if over else layer)
+        pictured = pictured or (
+            layer["kind"] == "image" or (layer["kind"] == "mesh" and not layer["categorical"])
+        )
+    return dataclasses.replace(drawn, layers=tuple(layers))
 
 
 def deployed_note(model: MesoModel, layer: str = "deployed") -> str:
@@ -469,11 +490,15 @@ def conservation_rows(view: ConservationView) -> list[LegRow]:
 
 @dataclass(frozen=True)
 class Figure:
-    """One figure of the conservation record: its name, its value and its unit's symbol."""
+    """One figure of the conservation record: its name, its value and its unit's symbol.
+
+    ``of`` says what a value that has no unit is a share of, after it.
+    """
 
     name: str
     value: float
     unit: str
+    of: str = ""
 
 
 _FIGURES = (
@@ -506,7 +531,7 @@ def conservation_figures(view: ConservationView) -> list[Figure]:
     ring = found.get("boundary_ring")
     ratio = _finite(ring.get("ratio")) if isinstance(ring, Mapping) else None
     if ratio is not None:
-        shown.append(Figure("Boundary ring, of the interior's largest", ratio, ""))
+        shown.append(Figure("Boundary ring", ratio, "", "of the interior's largest"))
     materials = found.get("material_charge_e")
     if isinstance(materials, Mapping):
         for material, charge in materials.items():

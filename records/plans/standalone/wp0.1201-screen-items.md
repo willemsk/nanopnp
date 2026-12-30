@@ -3,7 +3,7 @@
 **Status: in progress, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, one helper of
 `/np-carry` resumed after the author's answers; the model is the author's choice, given with the request ("planning goes
 to `Opus xhigh`"). [The review's findings](../../code_reviews/wp0.1201.md) were applied by a fresh helper on the same
-model and effort. Items 1 to 8 are built; `/np-implement wp 0.1201` goes on at item 9. It
+model and effort. Items 1 to 9 are built; `/np-implement wp 0.1201` goes on at item 10. It
 inherits the ten items that
 [RUL-p1150-18](../../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md) and RUL-0.1151-10 name, and
 carries [RUL-0.1201-1 to RUL-0.1201-3](../../../specification/history/wp0.1201-screen-items.md).
@@ -382,8 +382,8 @@ decision's own words stays.
   lines, so what D7 adds goes to `marks.py`. Done when `tests/tier1/gui/test_gui_analysis_side.py`,
   `web/tests/suites/analysis.test.ts` and `analysis.charged-tube.test.ts`, `web/tests/views/table.test.ts`,
   `tests/gui/suites/test_gui_analysis.py` and VER-142 (d) and (k) pass. **Executor:** main
-- [ ] 9. Compaction checkpoint. **Executor:** main
-- [ ] 10. Meso: the casing in `V/map/{draw,words,furniture}.ts`, `src/nanopnp/gui/workbench/scenes/{models,plane}.py`
+- [x] 9. Compaction checkpoint. **Executor:** main
+- [x] 10. Meso: the casing in `V/map/{draw,words,furniture}.ts`, `src/nanopnp/gui/workbench/scenes/{models,plane}.py`
   and `web/src/scenes.d.ts`; `W/plane/{view,layers}.py`, `W/meso/map.py` and `S/meso/form.py`; the camera in
   `W/molview/drawing.py`, by a factor of its own for a `SideView`, `SIDE_DISTANCE` staying Molecular's; the strip in
   `V/views.css`; the verdict kept with its mark by a no-break space, the caption's padding below 34rem in
@@ -393,19 +393,19 @@ decision's own words stays.
   `web/tests/suites/meso.test.ts`, `tests/gui/suites/test_gui_meso.py` and VER-142 (e) and (n) pass, the camera tests
   of VER-107 (c) and VER-106 (m) also hold the two distances, 1.2 and 2.5, and a render of `meso.states.json`'s
   `outline` and `charge` shows the pore about two thirds of its view's height. **Executor:** main
-- [ ] 11. Prepare: `S/molecular/form.py`, `W/builds.py`, `W/route.py`, the guide's `molecular.md` and `route.md`;
+- [x] 11. Prepare: `S/molecular/form.py`, `W/builds.py`, `W/route.py`, the guide's `molecular.md` and `route.md`;
   WB-103, VER-106 (b) and (c) and VER-116 (h); REV-8.19-9 fixed, naming REV-0.1201-1 for the list of assemblies and
   D10 for the bar (D12). Done when `tests/tier1/gui/test_gui_molecular_side.py` and `test_gui_route.py`,
   `web/tests/suites/molecular.test.ts`, `web/tests/frame/route.test.ts` and `tests/gui/suites/test_gui_molecular.py`
   pass. **Executor:** main
-- [ ] 12. Study: `S/study/{sweep_form,form,shown,words}.py`, `S/served.py` and its callers in
+- [x] 12. Study: `S/study/{sweep_form,form,shown,words}.py`, `S/served.py` and its callers in
   `S/{molecular,meso,continuum}`, `W/study/plans.py`, `W/map.py`, `web/plugins/study/{map.ts,study.css}`,
   `F/{FormTable,FormControl,RowStates,Properties}.tsx`, `F/{served,commands}.ts`; the names of D15 with the design
   document, the guide's `study.md` and VER-121 (h) and (m), and VER-102 (l); REV-8.19-10 fixed (D13, D14, D15). Done
   when `tests/tier1/gui/test_gui_study_side.py`, `test_study_runs.py` and `test_gui_continuum_side.py`,
   `web/tests/suites/study.test.ts`, `web/tests/frame/{form,tools,project}.test.ts`,
   `tests/gui/suites/test_gui_study.py` and VER-142 (f), (g), (l) and (o) pass. **Executor:** main
-- [ ] 13. The bottom panel's picture: a second tab of `.claude/scripts/gui/gallery/index.js` that shows `views:map`
+- [x] 13. The bottom panel's picture: a second tab of `.claude/scripts/gui/gallery/index.js` that shows `views:map`
   over `gallery/field`, its case in `tests/gui/views/test_gui_views_others.py`, and VER-103 (y); REV-p945-1 fixed
   (D18). Done when `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui/views/test_gui_views_others.py` passes, and
   fails with `embeddedHandles` left out of `drawings()`, which is then put back. **Executor:** main

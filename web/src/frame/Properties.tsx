@@ -35,7 +35,7 @@ import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
 import { KindIcon } from "./Rail";
-import { GLYPHS, useRowState } from "./RowStates";
+import { GLYPHS, marked, useRowState } from "./RowStates";
 import { shownTool, showTool, suiteFor, useSuites } from "./selecting";
 import { type ToolForm, useToolForm } from "./served";
 import { store, useFrame } from "./store";
@@ -314,14 +314,14 @@ function footerKept(footer: HTMLDivElement | null): (() => void) | undefined {
 function Footer({ tool, item, found }: { tool: Tool; item: string; found: ToolForm | null }) {
   const { actions, verdicts } = footerOf(found?.refusal === null ? found.form : null);
   const state = useRowState(item, tool.id);
-  if (actions.length === 0 && verdicts.length === 0 && state === undefined) return null;
+  if (actions.length === 0 && verdicts.length === 0 && !marked(state)) return null;
   const reason = actions.length > 1 && actions.every((each) => each.held === actions[0].held) ? actions[0].held : null;
   return (
     <div className="np-Footer" data-tool={tool.id} ref={footerKept}>
       {verdicts.length > 0
         ? verdicts.map((note) => <FormNoteView key={note.id} note={note} shown={2} />)
-        : state !== undefined && (
-            <p className="np-FooterState" data-state={state.state}>
+        : marked(state) && (
+            <p className="np-FooterState" data-state={state.state} title={state.tip ?? undefined}>
               <span className="np-ToolState" data-state={state.state} aria-hidden="true">
                 {GLYPHS[state.state]}
               </span>{" "}

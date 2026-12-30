@@ -19,6 +19,7 @@ from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameErro
 from nanopnp.core.paths import without_root
 from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, study_blocked, to_field, to_study
 from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED, STAGE_TITLES, tool_states
+from nanopnp.gui.web.checks import said as said_of
 from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, plain, value_in
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
@@ -538,22 +539,42 @@ def every_state(context: Context, kind: str, one: Callable[[str], object]) -> di
 
 
 def states_of(
-    model: BuiltModel, suite: str, tools: Sequence[Tool], held: Container[str] = ()
+    model: BuiltModel, suite: str, tools: Sequence[Tool], look: Look, held: Container[str] = ()
 ) -> dict[str, object]:
-    """Return each tool's state for a model, by ``<suite>:<tool>``, with a built stage's hash.
+    """Return each tool's state for a model, by ``<suite>:<tool>``, with its mark's tooltip.
 
+    A built stage's is its hash, and a blocked one's the reason that the tool's form gives.
     ``held`` names the tools of which the model lets no value be set.
     """
     with model.keyed_once():
+        blocked = blocked_words(model, look)
         return {
             f"{suite}:{tool}": ToolState(
                 state=state,
                 word=word,
-                tip=model.tip(tool, word) if state == "built" else None,
+                tip=model.tip(tool, word)
+                if state == "built"
+                else blocked
+                if state == "blocked"
+                else None,
                 held=True if tool in held else None,
             ).model_dump(mode="json", exclude_none=True)
             for tool, (state, word) in tool_states(model, tools).items()
         }
+
+
+def blocked_words(model: BuiltModel, look: Look) -> str | None:
+    """Return why a model's tools are blocked, as their forms say it, or None where none is.
+
+    A file that forms no case blocks each of them, and a build that a check refused its own stage.
+    """
+    problem, refused = model.problem(), model.refusal()
+    if problem is not None:
+        return problem_words(model, problem, look)
+    if refused is None:
+        return None
+    note = blocked_note(model, refused, said_of(refused[1], look), look)
+    return " ".join([f"{note.title}.", *note.lines])
 
 
 def recorded(model: BuiltModel, tool: str, look: Look) -> list[FormSection]:

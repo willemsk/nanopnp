@@ -5,8 +5,8 @@
   "meso:charge": {"state": "built", "word": "built", "tip": "built, 7d5ddd648fd9"}
  },
  "continuum/cylinder-2nm": {
-  "meso:density": {"state": "blocked", "word": "blocked"},
-  "meso:outline": {"state": "blocked", "word": "blocked"},
-  "meso:charge": {"state": "blocked", "word": "blocked"}
+  "meso:density": {"state": "blocked", "word": "blocked", "tip": "Continuum model cylinder-2nm draws its own pore. It deposits no molecule's charge."},
+  "meso:outline": {"state": "blocked", "word": "blocked", "tip": "Continuum model cylinder-2nm draws its own pore. It deposits no molecule's charge."},
+  "meso:charge": {"state": "blocked", "word": "blocked", "tip": "Continuum model cylinder-2nm draws its own pore. It deposits no molecule's charge."}
  }
 }

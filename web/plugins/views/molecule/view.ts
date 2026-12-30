@@ -417,7 +417,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return cutOf(node.children ?? (node as { root?: unknown }).root ?? null);
   };
 
-  // What a 17 by 17 grid over the canvas picks: how many points pick an atom, and how many of those
+  // What a 33 by 33 grid over the canvas picks: how many points pick an atom, and how many of those
   // atoms stand over 1 Å on the camera's side of the drawn document's cut.
   const front = (): { picks: number; ahead: number; cut: boolean } => {
     const canvas3d = viewer?.plugin.canvas3d;

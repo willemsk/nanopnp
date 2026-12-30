@@ -3,7 +3,7 @@ id: REV-8.19-9
 title: 'Meso''s and Molecular''s screens: marks, contrast and layout'
 area: interface
 severity: low
-status: deferred
+status: fixed
 ruling: 'none; found by the screen review and the plugin''s critique of WP8.19''s stack at its ship. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change. Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
@@ -23,3 +23,7 @@ All are older than WP8.19, except that its *PDB ID* section, now three fields, m
 
 *Carried* (27 December 2026). Deferred to the project's re-plan by the session that carries WP8.19, not by the author, on
 the author's delegation, and open to their change. The re-plan holds it next.
+
+**Fixed** by WP0.1201's items 2, 6, 10 and 11, but for two of its points. The molecule's charge bar keeps its pale middle,
+because it shows the colours that the atoms have, and a dark middle would hide neutral residues on the molecule's dark
+ground (WB-49; the plan's D10). The list of an entry's assemblies is REV-0.1201-1, for Phase 9.

@@ -250,7 +250,7 @@ class _Form:
             found.append(
                 Action(
                     id="save-prepared",
-                    label="Save prepared structure",
+                    label="Save prepared",
                     beside=True,
                     held=held or self.held() or (None if source is not None else NO_STRUCTURE),
                 )
@@ -412,7 +412,7 @@ class _Form:
         toggles = held or (GROUPED_HELD if "+" in chosen else None)
         chains = FormTable(
             id="chains",
-            title="Chains",
+            title="Chains in file",
             columns=["Chain"],
             rows=[
                 TableRow(
@@ -435,7 +435,9 @@ class _Form:
             folds=True,
             folded=True,
         )
-        fields = [self.field(path) for path in self.tool.fields]
+        # The section's title names the file, and its first field says it in one word.
+        source = self.field(SOURCE, label="File")
+        fields = [self.field(path) for path in self.tool.fields if path != SOURCE]
         held_draft = draft(model) if self.structure else None
         # No angle or height takes a step: the field would snap an estimated or typed value to it.
         orientation = [
@@ -513,26 +515,29 @@ class _Form:
             ),
         ]
         return [
-            FormSection(fields=fields, tables=[chains]),
-            *self.fetch(),
+            self.source_section(source),
+            FormSection(title="Chains and symmetry", fields=fields, tables=[chains]),
             FormSection(title="Orientation", notes=[cis], fields=orientation, actions=moves),
             FormSection(title="Membrane", notes=[leaflets], fields=membrane),
         ]
 
-    def fetch(self) -> list[FormSection]:
-        """Return *PDB ID* and *Fetch* where the setting allows a fetch, else nothing."""
+    def source_section(self, source: FormField) -> FormSection:
+        """Return *Structure file*: the file, and *PDB ID* and *Fetch* where the setting allows."""
         if self.side.opened.settings.value(FETCH_SETTING) is not True:
-            return []
+            return FormSection(title="Structure file", fields=[source])
         held = self.held(path=SOURCE)
         typed = str(self.look["fetch"])
         opm = self.look["fetch_source"] == "opm"
+        replaced = self.model.source() if self.structure else None
         fields = [
+            source,
             self.own(
                 FETCH_ID,
                 "PDB ID",
                 "text",
                 typed or None,
                 help="Four characters, such as 2WCD. The download becomes the structure file.",
+                hint=None if replaced is None else f"Fetch replaces {replaced.name}.",
                 held=held,
             ),
             self.own(
@@ -562,7 +567,7 @@ class _Form:
             label="Fetch",
             held=held or (None if typed else FETCH_UNTYPED),
         )
-        return [FormSection(title="PDB ID", fields=fields, actions=[action])]
+        return FormSection(title="Structure file", fields=fields, actions=[action])
 
     def _ensemble(self) -> list[FormSection]:
         count = frame_count(self.model) if self.structure else 1

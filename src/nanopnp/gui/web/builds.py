@@ -62,7 +62,7 @@ StageState = Literal["empty", "building", "built", "refused"]
 RowState = Literal["none", "empty", "building", "built", "stale", "blocked"]
 
 BUILDS: dict[str, tuple[str | None, str, str]] = {
-    "prepare": ("structure", "Build ensemble", "chain"),
+    "prepare": ("structure", "Build", "chain"),
     "ensemble": ("structure", "Build ensemble", "chain"),
     "protonation": ("protonation", "Build molecular model", "charge"),
     "edit": ("protonation", "Build molecular model", "changed"),
@@ -123,6 +123,9 @@ STATES = {
 
 NO_CASE = "blocked"
 """A tool's word where its model's file forms no case: it blocks every stage the suite builds."""
+
+NOT_WALKED = "not part of this model's build"
+"""Why a tool shows no state where its model's walk leaves its stage out and gives no reason."""
 
 MODEL_BLOCKED = "The model is blocked"
 """What a form or a view says of a model whose file forms no case: its own note says why."""
@@ -243,7 +246,7 @@ def tool_states(
         elif problem is not None:
             found[tool.id] = ("blocked", NO_CASE)
         elif (state := states.get(stage)) is None:
-            found[tool.id] = ("none", "")
+            found[tool.id] = ("none", NOT_WALKED)
         else:
             found[tool.id] = (_ROW_STATES[state], STATES[state][1])
     return found

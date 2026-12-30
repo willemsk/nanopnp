@@ -1,5 +1,5 @@
-// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-114 (k), VER-117 (k), VER-125 (d), (i) and (k), on the
-// page's side: the shared map over the gallery's recorded scenes. What a map does with the frame about it is
+// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-114 (k), VER-117 (k), VER-125 (d), (i) and (k) and VER-142 (n),
+// on the page's side: the shared map over the gallery's recorded scenes. What a map does with the frame about it is
 // linked.test.ts's.
 
 import type vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
@@ -1156,6 +1156,69 @@ function furnished(across: number): void {
     arrays: { ...arrays, ...level("low.points", 1.5), ...level("high.points", 1.6) },
   };
 }
+
+// -- VER-142 (n): a line over a picture -------------------------------------------------------------------------------
+
+/** Every role that Meso gives a line over a picture. */
+const OVER_A_PICTURE = ["contour", "original", "isolevel", "probe", "lumen", "membrane", "plane", "worst"];
+
+test("test_ver142_n_a_line_over_a_picture_stands_9_to_1_from_its_casing_and_is_keyed_in_its_colour", async () => {
+  const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  const scene = structuredClone(head) as unknown as MapHead;
+  const [r0, r1, z0, z1] = scene.window_nm;
+  // One line a role, up the window's whole height, over the picture alone.
+  const at = (k: number): number => r0 + ((k + 1) / (OVER_A_PICTURE.length + 1)) * (r1 - r0);
+  scene.layers = scene.layers.filter((layer) => layer.kind === "surface");
+  scene.layers.push(
+    ...OVER_A_PICTURE.map((role) => ({
+      ...({ kind: "lines", shown: true, segments: false, keyed: true, cased: true } as const),
+      ...{ id: role, role, title: role, points: `${role}.points` },
+    })),
+  );
+  const lines = OVER_A_PICTURE.map((role, k): [string, NamedArray] => {
+    const name = `${role}.points`;
+    return [
+      name,
+      { name, key: name, dtype: "float32", shape: [2, 2], values: Float32Array.from([at(k), z0, at(k), z1]) },
+    ];
+  });
+  answers["gallery/field?quantity=potential"] = {
+    head: scene as unknown as Arrays["head"],
+    arrays: { ...arrays, ...Object.fromEntries(lines) },
+  };
+  const view = await potential([900, 640]);
+  for (const theme of ["light", "dark"] as const) {
+    await scheme(theme);
+    await eventually(() => probe(view).theme).toBe(theme);
+    const shown = await settled(view);
+    const ground = token("--canvas-plot");
+    const { data, width } = await shot(one(view, "canvas"));
+    const box = one(view, "canvas").getBoundingClientRect();
+    const y = Math.round(pixel(shown, [0, (z0 + z1) / 2]).y - box.top);
+    OVER_A_PICTURE.forEach((role, k) => {
+      const row = all(view, `${KEY} li`).find((each) => each.textContent === role);
+      const swatch = row?.querySelector(".np-map-key-line");
+      if (!swatch) throw new Error(`the key names no ${role}`);
+      const colour = (getComputedStyle(swatch).borderTopColor.match(/\d+/g) ?? []).map(Number);
+      expect(contrast(colour, ground), `${role}, ${theme}`).toBeGreaterThanOrEqual(9);
+      // Across the line: its colour whole in one pixel at least, and on both sides within 2 px of it a pixel that is at
+      // least two thirds the ground's: a line that falls between two pixels shares its edges with the casing.
+      const x = Math.round(pixel(shown, [at(k), 0]).x - box.left);
+      const across = Array.from({ length: 17 }, (_, step) => {
+        const from = 4 * (y * width + x - 8 + step);
+        return [...data.subarray(from, from + 3)];
+      });
+      const off = (found: number[], wanted: number[]): number =>
+        Math.max(...found.map((channel, each) => Math.abs(channel - wanted[each])));
+      const line = across.map((found) => off(found, colour) <= 2);
+      const cased = across.map((found) => off(found, ground) <= off(colour, ground) / 3);
+      const [first, last] = [line.indexOf(true), line.lastIndexOf(true)];
+      expect(first, `${role}, ${theme}: ${across.join(" ")}`).toBeGreaterThanOrEqual(2);
+      expect(cased.slice(first - 2, first), `${role}, ${theme}: ${across.join(" ")}`).toContain(true);
+      expect(cased.slice(last + 1, last + 3), `${role}, ${theme}: ${across.join(" ")}`).toContain(true);
+    });
+  }
+});
 
 test("test_ver103_ab_a_key_stands_under_a_map_limited_by_its_width_and_beside_one_limited_by_its_height", async () => {
   furnished(2);

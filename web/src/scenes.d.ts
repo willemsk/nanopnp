@@ -115,7 +115,9 @@ export type Layer = { id: string; title: string; shown: boolean } & (
        * `#rrggbb`, where given and in its role's colour otherwise; `keyed` names it by its title, in
        * that colour, in the map's key. `pick` names it to a pick: a click within 6 px of it, or `[`,
        * `]` and Enter by keys, write `Marks.writes.pick` with it. `label` is written on a level line, one
-       * across the map at one z, over its right end: its height, which the key leaves out.
+       * across the map at one z, over its right end: its height, which the key leaves out. A `cased`
+       * line stands over a picture: it is drawn over a wider casing in the ground's colour, and it and
+       * its key take its colour moved towards the ink until it reads on that casing.
        */
       kind: "lines";
       points: string;
@@ -125,6 +127,7 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       keyed?: boolean;
       pick?: string | null;
       label?: string;
+      cased?: boolean;
     }
   | {
       /**

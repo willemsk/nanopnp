@@ -1,7 +1,7 @@
 {
  "continuum/charged-tube": {
-  "continuum:region": {"state": "blocked", "word": "blocked"},
-  "continuum:mesh": {"state": "blocked", "word": "blocked"},
+  "continuum:region": {"state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
+  "continuum:mesh": {"state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
   "continuum:exposed": {"state": "none", "word": ""}
  }
 }

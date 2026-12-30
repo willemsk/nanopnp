@@ -25,8 +25,8 @@ residues along with their distance in Gaussian kernel widths.
 - **Toolbar actions:** Hover any icon on the map toolbar for its label: *Insert vertex*, *Delete
   vertex*, *Select all*, *Smooth* (Taubin smoothing on the selection), *Snap to isolevel*, *Align
   r*, *Align z*, *Paste vertices*, *Undo*, and *Redo* (integrated with `Ctrl+Z`). *Zoom to* frames
-  the pore constriction or any failed geometric check, and changing the isolevel updates the
-  contour preview immediately.
+  the pore constriction or any failed geometric check. Changing the isolevel immediately draws
+  the contour line at the new level, and the map's key names the level of a built outline.
 - **Tabular & spreadsheet editing:** Open the *Vertices* tab beside *Residues* to edit `(r, z)`
   coordinates in nanometres directly, export via *Export → Copy CSV*, or paste two-column (`r, z`)
   or three-column (`index, r, z`) rows with `Ctrl+V` to replace the selected run (or the full
@@ -38,7 +38,8 @@ residues along with their distance in Gaussian kernel widths.
 ## Charge map
 
 **Charge map** displays the full charge-conservation report, adjustable colour-bar percentiles, a
-3D charge overlay on the structure, and a *One subunit* wedge toggle:
+3D charge overlay on the structure, and a *One subunit* wedge toggle. The map also shows the pore's
+outline over the charge:
 
 - **Charge probe:** Click the map (or press `P` and use arrow keys) to read the deposited volume
   charge density at that point, in e nm⁻³ or, with SI units chosen in

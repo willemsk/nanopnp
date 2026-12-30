@@ -45,7 +45,7 @@ test("test_ver120_i_each_row_shows_its_suite_and_tool_and_back_walks_them_all_th
 
 test("test_ver120_i_models_carry_their_marks_and_the_filter_keeps_what_is_changed", () => marked(page));
 
-test("test_ver120_i_a_model_in_no_study_stands_at_the_foot_while_it_is_selected", async () => {
+test("test_ver120_i_a_model_in_no_study_stands_at_the_foot_while_it_is_selected", { tags: ["ci"] }, async () => {
   const spare = "physics/spare";
   const row = "tr[data-key='project/physics/spare']";
   const foot = (): number => all(`${TREE} [data-item='${spare}']`).length;
@@ -154,7 +154,7 @@ interface Cell {
   state: string;
   change: string;
   first: number;
-  tools: { tool: string; state: string }[];
+  tools: { tool: string; state: string; word: string; tip: string }[];
   downstream: string[];
 }
 interface MapScene {
@@ -173,6 +173,35 @@ async function mapInFront(): Promise<void> {
 const cellOf = (id: string): string => `${MAP} [data-cell='${id}']`;
 const root = (): Promise<void> => pressed(`${TREE} [data-root] .np-RowLabel`);
 
+/** Each state's glyph on the map. */
+const GLYPHS: Record<string, string> = {
+  none: "\u2013",
+  empty: "○",
+  building: "●",
+  built: "✓",
+  stale: "↻",
+  blocked: "✕",
+};
+
+test("test_ver142_o_the_project_map_marks_a_blocked_tool_with_its_reason_and_one_not_walked_with_a_dash", async () => {
+  const [cell] = scene().cells.filter((each) => each.change === "continuum");
+  const [blocked, unwalked, idle] = cell.tools;
+  Object.assign(blocked, { state: "blocked", word: "blocked", tip: "The pore reaches outside the reservoir." });
+  Object.assign(unwalked, { state: "none", word: "outline supplied", tip: "" });
+  Object.assign(idle, { state: "none", word: "", tip: "" });
+  await mapInFront();
+  page.changed("study:study");
+  const shown = () =>
+    all(`${cellOf(cell.id)} [data-tool]`)
+      .slice(0, 3)
+      .map((tool) => [tool.querySelector(".np-study-state")?.textContent ?? null, tool.title]);
+  await eventually(shown).toEqual([
+    ["✕", "The pore reaches outside the reservoir."],
+    ["\u2013", "outline supplied"],
+    [null, ""],
+  ]);
+});
+
 test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reaches", { tags: ["ci"] }, async () => {
   await mapInFront();
   const { cells, columns } = scene();
@@ -183,9 +212,11 @@ test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reac
       line: cell.querySelector(".np-study-line")?.textContent ?? "",
       link: cell.dataset.link === "" ? null : Number(cell.dataset.link),
       state: cell.querySelector<HTMLElement>("[data-main] .np-study-state")?.dataset.state ?? "none",
+      // VER-142 (o): the glyph and the tooltip; no glyph for a tool that builds nothing.
       tools: all("[data-tool]", cell).map((tool) => [
         tool.dataset.tool,
-        tool.querySelector<HTMLElement>(".np-study-state")?.dataset.state ?? "none",
+        tool.querySelector(".np-study-state")?.textContent ?? null,
+        tool.title,
       ]),
     }));
   const byId = <T extends { id?: string }>(each: T[]): T[] =>
@@ -199,7 +230,13 @@ test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reac
         link,
         state,
         // A study's own cell opens its first tool by its title.
-        tools: (change ? tools : tools.slice(1)).filter((each) => each.tool).map((each) => [each.tool, each.state]),
+        tools: (change ? tools : tools.slice(1))
+          .filter((each) => each.tool)
+          .map(({ tool, state, word, tip }) => [
+            tool,
+            state === "none" && word === "" ? null : GLYPHS[state],
+            tip || word,
+          ]),
       })),
     ),
   );
@@ -250,7 +287,7 @@ test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reac
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver120_i_back_from_a_cell_of_the_map_shows_the_map_again", async () => {
+test("test_ver120_i_back_from_a_cell_of_the_map_shows_the_map_again", { tags: ["ci"] }, async () => {
   await mapInFront();
   await pressed(`${cellOf("physics@third")} [data-tool='physics:conditions']`);
   await stands(page, "physics", "physics/nacl-fork", "physics:conditions");

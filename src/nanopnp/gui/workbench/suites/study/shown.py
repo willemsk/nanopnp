@@ -39,9 +39,11 @@ from nanopnp.gui.web.study import (
     case_rows,
     listed,
     listed_runs,
+    number_held,
     pair_question,
     point_rows,
     point_states,
+    point_values,
     preflight,
     record_of,
 )
@@ -85,6 +87,7 @@ from nanopnp.gui.workbench.suites.study.words import (
     WAVE_NOTE,
     _convergence,
     _ended,
+    _ended_without,
     _heads,
     _none_unrun,
     _own_words,
@@ -119,7 +122,7 @@ class MapScene(BaseModel):
     before
         What the run of the one study drawn will do; None on the map of every study.
     unrun
-        How many studies *Run all not run* would start.
+        How many studies *Run remaining* would start.
     unrun_held
         Why it would start none; empty where it would start one.
     next
@@ -168,7 +171,17 @@ class _StudyShown:
             rows = listed_runs(model, self.opened.bench.queue)[:1]
             stale = self._read.stale(model, rows)
             state, word = run_state(rows[0] if rows else None, stale)
-            tip = stale_words(stale[rows[0].key], context.look) if state == "stale" else None
+            tip = None
+            if state == "stale":
+                tip = stale_words(stale[rows[0].key], context.look)
+            elif (
+                # A run that the user stopped has no reason to give.
+                (state, word) in (("blocked", "blocked"), ("blocked", "failed"))
+                and rows[0].record is None
+                and rows[0].entry is not None
+            ):
+                lines, _ = _ended_without(model, rows[0], rows[0].entry, context.look)
+                tip = " ".join(lines)
         return {
             f"{NAME}:{tool.id}": (
                 ToolState(state=state, word=word, tip=tip)
@@ -275,7 +288,7 @@ class _StudyShown:
         return [(model, study_blocked(model, context.look)) for model in models]
 
     def _starts(self, unrun: Sequence[tuple[StudyModel, Blocked | None]]) -> list[StudyModel]:
-        """Return the studies of ``unrun`` *Run all not run* starts.
+        """Return the studies of ``unrun`` *Run remaining* starts.
 
         It starts none that waits or runs, nor one that a check of its case or a stage refuses.
         """
@@ -375,13 +388,14 @@ class _StudyShown:
                 )
             states = point_states(model, queue, len(found.points))
             head, rows = point_rows(model, found, states, axis_paths(model), context.look)
+            values = point_values(model, found, context.look)
         notes = [CHECKING] if found.checking else [FORECASTING] if found.forecasting else []
         if any(point.wave for point in found.points):
             notes.append(WAVE_NOTE)
         plan = found.plan
         if plan is not None and plan.rectification:
             notes.append(f"Rectification pairs {len(plan.pairs)} points by their resolved bias.")
-        return scenes.table("Points", head, rows, notes=notes, topics=topics)
+        return scenes.table("Points", head, rows, values=values, notes=notes, topics=topics)
 
     # The button of a sweep with no point: to the axis it lacks, else to the form that says why
     # it is refused, where no axis can be added.
@@ -479,6 +493,13 @@ class _StudyShown:
             "Rungs",
             tuple(column["label"] for column in shown),
             [[row[column["field"]] for column in shown] for row in rows],
+            values=[
+                [
+                    number_held(row[column["field"]]) if column["align"] == "right" else None
+                    for column in shown
+                ]
+                for row in rows
+            ],
             notes=notes if rows else [said if found is None else "The run reported no rung yet."],
             topics=RUN_TOPICS,
             pace_ms=PACE_MS,

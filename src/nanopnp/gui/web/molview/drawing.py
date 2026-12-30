@@ -25,8 +25,10 @@ AXIS_RADIUS_A = 0.6
 AXIS_MARGIN_A = 15.0
 PLANE_RADIUS_A = 90.0
 PLANE_OPACITY = 0.35
-# The side view's distance from the axis, in pore lengths; one subunit's, from its centre.
+# How far a camera stands: from the axis, in pore heights; beside a map, in the larger of the pore's
+# height and width; one subunit's, from its centre, in pore heights.
 SIDE_DISTANCE = 2.5
+BESIDE_MAP_DISTANCE = 1.2
 ALONE_DISTANCE = 1.4
 
 
@@ -304,10 +306,11 @@ def scene(  # noqa: PLR0913 - each part of the view is a keyword of its own
             )
     if side_on is not None and extent is not None:
         middle = (extent[0] + extent[1]) / 2.0
-        # Fewer than two chains need not stand about the axis: framed to their reach as well.
+        # Fewer than two chains need not stand about the axis.
         few = side is not None and side.chain is None
-        across = 2.0 * side.reach_a if side is not None and few else 0.0
-        away = SIDE_DISTANCE * max(extent[1] - extent[0], across)
+        away = SIDE_DISTANCE * (extent[1] - extent[0])
+        if side is not None:
+            away = BESIDE_MAP_DISTANCE * max(extent[1] - extent[0], 2.0 * side.reach_a)
         # Fewer than two chains are aimed midway out to their reach, the axis at their left;
         # one subunit at its own centre, from nearer, so it fills the view.
         out = side.reach_a / 2.0 if side is not None and few else 0.0

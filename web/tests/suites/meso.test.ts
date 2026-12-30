@@ -193,11 +193,14 @@ function listed(title: string, columns: string[], rows: [string | null, string[]
   });
 }
 
+/** What the map's key calls a built outline. */
+const OUTLINED = "Outline, isolevel 0.25";
+
 /** Change what the views draw to what the server answers once `tool` is shown. */
 function showing(tool: string): void {
   if (tool === "outline") {
     pictured("mean");
-    line("contour", "Outline", [...LOOP, LOOP[0]]);
+    line("contour", OUTLINED, [...LOOP, LOOP[0]]);
     marks().writes = {};
     listed(`Residues, ${MODEL}`, ["Residue", "Moved", "Copies", "Atoms", "Charge per copy"], []);
   } else if (tool === "charge") {
@@ -792,15 +795,12 @@ test("test_ver117_o_a_typed_isolevel_draws_its_line_in_its_own_colour", { tags: 
   );
   await typed(field("outline", ISOLEVEL, "input"), "0.3");
   await eventually(layers).toContain("isolevel");
-  const key = (): HTMLElement | undefined =>
-    all(within(MAP_VIEW, ".np-map-key li")).find((each) => each.textContent?.trim() === "Isolevel 0.3");
-  await eventually(() => key() !== undefined).toBe(true);
-  const swatch = document.createElement("span");
-  swatch.style.color = "var(--canvas-plot-isolevel)";
-  key()?.append(swatch);
-  const token = getComputedStyle(swatch).color;
-  swatch.remove();
-  expect(getComputedStyle(key()?.querySelector(".np-map-key-line") as Element).borderTopColor).toBe(token);
+  const key = (name: string): HTMLElement | undefined =>
+    all(within(MAP_VIEW, ".np-map-key li")).find((each) => each.textContent?.trim() === name);
+  await eventually(() => key("Isolevel 0.3") !== undefined).toBe(true);
+  const colour = (name: string): string =>
+    getComputedStyle(key(name)?.querySelector(".np-map-key-line") as Element).borderTopColor;
+  expect(colour("Isolevel 0.3")).not.toBe(colour(OUTLINED));
   await eventually(() => map().shown).toContain("isolevel");
   expect(sent("set")).toEqual([set("outline", { field: ISOLEVEL, value: "0.3" })]);
   expect(page.errors).toEqual([]);

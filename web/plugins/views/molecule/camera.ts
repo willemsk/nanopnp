@@ -11,7 +11,7 @@ export const MOVE_MS = 0;
 /** The side of a plane an atom must stand on, beyond this, to count as in front of the cut, in Å. */
 export const FRONT_A = 1.0;
 /** The grid of the canvas's points `front` picks at, a side: fine enough to find a cut molecule's sparse atoms. */
-export const FRONT_GRID = 17;
+export const FRONT_GRID = 33;
 
 /** A camera in figures to a millionth of an ångström: two views whose cameras say the same stand alike. */
 export const cameraKey = (camera: CameraSnapshot): string =>

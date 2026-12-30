@@ -129,6 +129,8 @@ export const RULES = `
    so that a table of a few short columns fits its area. */
 @container (width < 34rem) {
   .np-views-sheet { margin-inline: 0; font-size: min(var(--text-sm), 1em); }
+  .np-views-sheet caption { padding-inline: calc(var(--pad) / 2); }
+  .np-views-title { --wide: calc(100cqi - var(--pad)); }
   .np-views-sheet th, .np-views-sheet td { padding-inline: calc(var(--pad) / 2); }
   .np-views-sheet { --set-in: calc(var(--pad) / 2); }
   .np-views-sheet tr[data-group] { --set-in: calc(var(--pad) / 2 + 1em); }

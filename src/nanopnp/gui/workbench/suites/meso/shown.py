@@ -103,7 +103,7 @@ class _MesoShown:
         return item_states(context, "continuum", item, lambda each: self._states(context, each))
 
     def _states(self, context: Context, item: str) -> object:
-        return states_of(self._read.model(context, item), NAME, _suite_tools())
+        return states_of(self._read.model(context, item), NAME, _suite_tools(), context.look)
 
     def scene(self, context: Context, model: str, **_view: str) -> object:
         """Return the molecule from the side, cut at the axis, or one subunit with its wedge."""

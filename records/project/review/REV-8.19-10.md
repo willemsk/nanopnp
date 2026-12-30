@@ -3,7 +3,7 @@ id: REV-8.19-10
 title: 'Study''s screens: marks, names and columns'
 area: interface
 severity: low
-status: deferred
+status: fixed
 ruling: 'none; found by the screen review and the plugin''s critique of WP8.19''s stack at its ship. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change. Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
@@ -24,3 +24,9 @@ All are older than WP8.19, except that a long list of values now wraps in a narr
 
 *Carried* (27 December 2026). Deferred to the project's re-plan by the session that carries WP8.19, not by the author, on
 the author's delegation, and open to their change. The re-plan holds it next.
+
+**Fixed** by WP0.1201's item 12, all seven points (VER-142 (f), (g), (l) and (o); WB-41, WB-120). A swept list's name, its
+(i) and its × stand over the box, which shows U+2212. A point that builds nothing says *nothing new*, and *Solves at once*
+links to its setting. The three names are *Run remaining*, *Sweep type* and *Builds*. Columns of numbers are
+right-aligned, a blocked tool's mark says why wherever it stands, a tool's name on the map is underlined, and *Physics*
+has no heads.

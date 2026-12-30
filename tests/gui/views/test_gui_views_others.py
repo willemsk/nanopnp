@@ -186,7 +186,7 @@ CANVAS_SHARE = 0.01
 SEEN = 16
 
 
-def _pictured_as_shown(page: Page, view: str) -> None:
+def _pictured_as_shown(page: Page, panel: str) -> None:
     page.mouse.move(0, 0)
     screen = np.asarray(Image.open(io.BytesIO(page.screenshot())).convert("RGB")).astype(int)
     address = page.evaluate("() => window.__nanopnp.execute('gallery:picture')")
@@ -199,7 +199,7 @@ def _pictured_as_shown(page: Page, view: str) -> None:
     left, top, right, bottom = page.evaluate(
         "(selector) => { const b = document.querySelector(selector).getBoundingClientRect();"
         " return [b.left, b.top, b.right, b.bottom].map(Math.round); }",
-        f"{_panel(view)} canvas",
+        f"{panel} canvas",
     )
     rows, columns = screen.shape[:2]
     top, left, bottom, right = max(top, 0), max(left, 0), min(bottom, rows), min(right, columns)
@@ -219,7 +219,18 @@ def test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_
     if view == MOLECULE:
         still(page, MOLECULE)
     quiet(page)
-    _pictured_as_shown(page, view)
+    _pictured_as_shown(page, _panel(view))
+
+
+# The bottom panel mounts a view outside the dock, whose drawings the picture asks for apart.
+def test_ver103_y_the_windows_picture_holds_a_map_in_the_bottom_panel_as_the_screen_shows_it(
+    page: Page,
+) -> None:
+    execute(page, "app:suite-gallery")
+    execute(page, "app:show-bottom", {"tab": "gallery:field"})
+    _drawn(page, f"bottom:{MAP}", wait_ms=BUILT_WAIT_MS)
+    quiet(page)
+    _pictured_as_shown(page, "[data-bottom-tab='gallery:field']")
 
 
 # Below 768 px the frame stacks and the page scrolls: the picture is the part the window shows, not
@@ -237,4 +248,4 @@ def test_ver103_y_a_scrolled_narrow_windows_picture_is_the_part_it_shows(
     )
     assert page.evaluate("() => document.scrollingElement.scrollTop") > 0
     quiet(page)
-    _pictured_as_shown(page, MAP)
+    _pictured_as_shown(page, _panel(MAP))

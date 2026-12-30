@@ -372,10 +372,12 @@ test("test_ver142_i_at_700_a_tool_picked_folds_the_tree_to_its_head_and_keeps_th
   await pressed(TOOL_ROW);
   await eventually(treeShown).toBe(false);
   await window_.viewport(1280, 800);
-  await eventually(treeShown).toBe(true);
+  // The sheet shows the tree in a wide window at once: the fold is let go once the page has heard of the width.
+  await eventually(() => first(RAIL).dataset.shut).toBeUndefined();
+  expect(treeShown()).toBe(true);
   await window_.viewport(700, 800);
   await eventually(() => width("rail")).toBe(700);
-  expect(treeShown()).toBe(true);
+  await eventually(treeShown).toBe(true);
 });
 
 test("test_ver142_i_at_600_the_page_opens_at_its_top_whatever_row_is_selected", async () => {
@@ -658,7 +660,9 @@ test.each([
   },
 );
 
-test("test_ver102_q_a_number_typed_in_a_tools_form_is_sent_as_a_key_shows_another_items_view", async () => {
+test("test_ver102_q_a_number_typed_in_a_tools_form_is_sent_as_a_key_shows_another_items_view", {
+  tags: ["ci"],
+}, async () => {
   // The tool's form goes with its item, and a key takes no focus from a box as a press does. A chord of Ctrl and Alt is
   // left to the box (WB-70), so the command runs here as the user's own key, or Cmd with Alt on macOS, runs it.
   anyModel(page);

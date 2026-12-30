@@ -6,7 +6,7 @@
    "fields": [
     {
      "id": "sweep-mode",
-     "label": "Combine rows as",
+     "label": "Sweep type",
      "kind": "choice",
      "value": "every",
      "unit": null,

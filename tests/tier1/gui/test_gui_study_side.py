@@ -62,6 +62,7 @@ from nanopnp.gui.web.runs import (
 )
 from nanopnp.gui.web.study import (
     NOT_KNOWN,
+    NOTHING_NEW,
     AxisRow,
     Listed,
     QueuePlaces,
@@ -850,7 +851,7 @@ def test_ver123_j_a_recipe_stands_in_the_file_and_its_row_lists_the_librarys_val
         ),
         (
             "stepped",
-            ["Axis", "Values"],
+            [],
             {"axis:0": ("Values of bias", "text", "-0.05, 0.05")},
             "Points from a CSV",
         ),
@@ -1877,7 +1878,11 @@ def test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked(bench: 
     assert table["rows"][0][1] == "blocked"
     states = bench.side.states(bench.context(), bench.item)
     assert isinstance(states, dict)
-    assert states["study:runs"] == {"state": "blocked", "word": "blocked"}
+    assert states["study:runs"] == {
+        "state": "blocked",
+        "word": "blocked",
+        "tip": "The run wrote no record. The log says why.",
+    }
     stopped = bench.entry()
     queue.drop(stopped)
     states = bench.side.states(bench.context(), bench.item)
@@ -1961,6 +1966,21 @@ def test_study_side_a_sweep_is_held_only_where_its_own_points_are_refused(bench:
             else:
                 assert reason == "Correct Membrane thickness first."
                 assert "to-field" in _actions(form)
+
+
+def test_ver142_f_a_refused_runs_mark_says_the_reason_that_its_form_says(bench: Bench) -> None:
+    # A mark whose tooltip says "blocked" alone gives no reason on the tree or on the map.
+    entry = bench.entry("running")
+    said = f"{THICKNESS} is -5.0. It is a length. It must be finite and positive."
+    assert entry.run is not None
+    entry.run.consume([Failed(Refusal("CaseValidationError", said, (THICKNESS,), None, EXIT_CASE))])
+    bench.opened.bench.queue.set(entry, "failed", "refused")
+    states = bench.side.states(bench.context(), bench.item)
+    assert isinstance(states, dict)
+    assert states["study:runs"] == {"state": "blocked", "word": "blocked", "tip": SAID}
+    assert SAID in _notes(bench.pane("runs"))["picked"]["lines"]
+    # A tool that builds nothing has no word, so its row draws no mark.
+    assert states["study:overview"] == {"state": "none", "word": ""}
 
 
 def test_study_side_a_run_a_check_refused_is_blocked_in_every_place_and_says_its_reason(
@@ -2526,14 +2546,14 @@ class Held:
 
 
 def _builds(table: dict[str, Any]) -> list[str]:
-    column = table["columns"].index("Stages it builds")
+    column = table["columns"].index("Builds")
     return [cells[column] for cells in table["rows"]]
 
 
 def test_ver124_r_points_holds_its_rows_before_what_they_build_is_known(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # An empty cell says that a point builds nothing, and a refusal that the sweep cannot run.
+    # "nothing new" says that a point builds nothing, and a refusal that the sweep cannot run.
     held = Held(bench, monkeypatch, "_checked")
     first, form = held.points(), bench.pane("sweep")
     assert _builds(first) == [NOT_KNOWN] * 2
@@ -2551,15 +2571,31 @@ def test_ver124_r_points_holds_its_rows_before_what_they_build_is_known(
     source = sweep_file(bench.project, bench.name)
     store = bench.project.session().store
     plan = build_plan(load_sweep(source), source=source, check_meshes=False)
-    known = [", ".join(stages) for stages in forecast(plan, store=store).points]
-    assert [bool(each) for each in _builds(last)] == [bool(each) for each in known]
-    column = first["columns"].index("Stages it builds")
+    known = [bool(stages) for stages in forecast(plan, store=store).points]
+    assert [each != NOTHING_NEW for each in _builds(last)] == known
+    column = first["columns"].index("Builds")
     assert last["columns"] == first["columns"]
     for before, after in zip(first["rows"], last["rows"], strict=True):
         assert before[:column] == after[:column]
         assert before[column + 1 :] == after[column + 1 :]
     until(lambda: "Builds:" in " ".join(_plan_said(bench)), "the form filled")
     assert _actions(bench.pane("sweep"))["sweep"]["held"] is None
+
+
+def test_ver142_g_a_point_whose_stages_are_all_stored_builds_nothing_new(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # An empty cell read as a value left out.
+    held = Held(bench, monkeypatch, "_forecasted")
+    source = sweep_file(bench.project, bench.name)
+    plan = build_plan(load_sweep(source), source=source, check_meshes=False)
+    known = forecast(plan, store=bench.project.session().store)
+    stored = replace(known, points=((), *known.points[1:]))
+    monkeypatch.setattr(study_plans, "forecast", lambda *_args, **_kept: stored)
+    assert NOTHING_NEW not in _builds(held.points())
+    builds = _builds(held.whole())
+    assert builds[0] == NOTHING_NEW
+    assert [each == NOTHING_NEW for each in builds[1:]] == [not each for each in known.points[1:]]
 
 
 def test_ver124_r_a_checked_sweep_may_run_before_what_it_builds_is_known(

@@ -1,7 +1,7 @@
 {
  "continuum/charged-tube": {
-  "meso:density": {"state": "blocked", "word": "blocked"},
-  "meso:outline": {"state": "blocked", "word": "blocked"},
-  "meso:charge": {"state": "blocked", "word": "blocked"}
+  "meso:density": {"state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
+  "meso:outline": {"state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
+  "meso:charge": {"state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."}
  }
 }

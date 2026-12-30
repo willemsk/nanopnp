@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import without_root
-from nanopnp.gui.web.blocked import blocked_by, study_blocked
+from nanopnp.gui.web.blocked import study_blocked
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import label_of, output_label, plain, term_of
 from nanopnp.gui.web.physics import field_tex
@@ -64,6 +64,7 @@ from nanopnp.gui.workbench.suites.study.words import (
     OUTPUTS,
     WHOLE,
     _convergence,
+    _ended_without,
     _field,
     _more_offered,
     _moving,
@@ -90,7 +91,6 @@ from nanopnp.sweep.collect import DATASET_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project.runs import Staleness
-    from nanopnp.gui.web.queue import Entry
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
 
@@ -176,7 +176,7 @@ class _Form:
                     FormTable(
                         id="physics",
                         title="Physics",
-                        columns=["Value", "Set to"],
+                        columns=[],
                         rows=physics,
                         empty=f"{NO_CASE}, so its physics is not shown.",
                         next=None if physics else to_blocked(self.model, self.context.look),
@@ -541,7 +541,7 @@ class _Form:
             title = row.name
             lines.append(f"State: {run_state(row)[1]}.")
             if row.entry is not None:
-                said, links = self._ended_without(row, row.entry)
+                said, links = _ended_without(self.model, row, row.entry, self.context.look)
                 lines += said
                 moving += _moving(row.entry)
             elif row.member is not None and row.member.error is not None:
@@ -622,20 +622,6 @@ class _Form:
             held=held or (None if chosen is not None else "Choose a run under Diff with."),
         )
         return [box], action
-
-    # What is said of an entry that holds no record, and the link to what refused it.
-    def _ended_without(self, row: Listed, entry: Entry) -> tuple[list[str], list[Action]]:
-        refusal = None if entry.run is None else entry.run.refusal
-        if entry.word == "blocked" and refusal is not None:
-            cause = blocked_by(self.model, refusal, self.context.look)
-            return [cause.reason], to_field(cause)
-        if not entry.ended:
-            return [], []
-        if entry.status == "failed":
-            return ["The run wrote no record. The log says why."], []
-        if row.point:
-            return ["The point's record is not in the sweep's folder."], []
-        return ["The run's record is not among the study's runs."], []
 
     def _picked_sweep(self, sweep: ListedSweep) -> FormSection:
         folder = self.model.project.root / SWEEPS_FOLDER / sweep.folder

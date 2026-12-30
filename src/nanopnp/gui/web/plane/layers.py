@@ -263,12 +263,13 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
     picked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
     span: float | None = None,
     failed: Sequence[Failed] = (),
+    outline: np.ndarray | None = None,
 ) -> Plane:
     """Return the charge on the mesh: the lattice, the deployed charge or chi, with its bar.
 
-    Each worst plane of the conservation record is a dashed line across the map, in the warning
-    colour where its leg is over its tolerance, and a picked residue's charged atoms are rings in
-    the charge's own colours. A click asks about its point.
+    The pore's outline is drawn over the picture. Each worst plane of the conservation record is a
+    line across the map, in the warning colour where its leg is over its tolerance, and a picked
+    residue's charged atoms are rings in the charge's own colours. A click asks about its point.
 
     Parameters
     ----------
@@ -286,6 +287,8 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
         How far the scale runs each side of zero; by default the layer's clip.
     failed
         The places where a check of the charge's build failed, marked with their titles.
+    outline
+        The pore's outline in the model's frame, in nm, drawn where there is a picture.
     """
     palette = _charge_palette(positive)
     layers: list[dict[str, Any]] = []
@@ -330,6 +333,8 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
                 "largest": shown.limit,
             }
         )
+    if layers and outline is not None:
+        layers.append(_polygon("contour", "contour", outline, "Outline"))
     if extent is not None and layers and conservation is not None:
         over = {leg.name for leg in conservation.legs if leg.ratio is not None and leg.ratio > 1.0}
         for label, z_nm in conservation.planes:

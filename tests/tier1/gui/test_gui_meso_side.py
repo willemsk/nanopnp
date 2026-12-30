@@ -15,6 +15,7 @@ from typing import Any, cast
 
 import numpy as np
 import pytest
+import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
@@ -630,14 +631,78 @@ def test_ver117_j_the_conservation_table_is_labelled_conservation_checks(charged
     assert titles == ["Conservation checks"]
 
 
-def test_ver117_j_the_built_outline_is_keyed_outline(pore_bench: Bench) -> None:
-    meso = _meso(pore_bench)
-    meso._writes.shown(
-        pore_bench.context(), str(pore_bench.root), f"continuum/{PORE}", "meso:outline"
-    )
-    head, _ = _map(Edited(pore_bench, meso, str(pore_bench.root)))
+def _shown_layers(edited: Edited, tool: str) -> dict[str, dict[str, Any]]:
+    context, item = edited.bench.context(), f"continuum/{PORE}"
+    edited.meso._writes.shown(context, edited.root, item, f"meso:{tool}")
+    head, _ = _map(edited)
+    return {layer["id"]: layer for layer in head["layers"]}
+
+
+def test_ver142_e_a_built_outline_is_keyed_with_its_level_and_hides_the_isolevels_line(
+    pore_bench: Bench,
+) -> None:
+    built = Edited(pore_bench, _meso(pore_bench), str(pore_bench.root))
+    layers = _shown_layers(built, "outline")
+    level = web_meso.isolevel(_model(built))
+    assert layers["contour"]["title"] == f"Outline, isolevel {level:g}"
+    assert "isolevel" not in layers
+
+
+def test_ver142_e_the_isolevels_line_stands_while_an_edit_is_open(edited: Edited) -> None:
+    head, _ = _map(edited)
+    found = {layer["id"]: layer["title"] for layer in head["layers"]}
+    level = web_meso.isolevel(_model(edited))
+    assert found["isolevel"] == f"Isolevel {level:g}"
+    assert "contour" in found
+
+
+def test_ver142_e_the_isolevels_line_stands_alone_where_no_outline_is_built(
+    pore_bench: Bench,
+) -> None:
+    pored = Edited(pore_bench, _meso(pore_bench), str(pore_bench.root))
+    _shown_layers(pored, "outline")
+    _set(pored, "outline", field=ISOLEVEL, value=0.3)
+    layers = _shown_layers(pored, "outline")
+    assert layers["isolevel"]["title"] == "Isolevel 0.3"
+    assert "contour" not in layers
+
+
+def test_ver142_e_the_charge_map_holds_the_outline_region_draws(charged: Edited) -> None:
+    from nanopnp.gui.web.plane import _model_loop
+
+    _shown_layers(charged, "charge")
+    head, arrays = _map(charged)
     (layer,) = [layer for layer in head["layers"] if layer["id"] == "contour"]
-    assert layer["title"] == "Outline"
+    loop = _model_loop(_model(charged))
+    assert loop is not None
+    # Closed, and to the 10^-5 nm that every layer of a map is served in.
+    expected = np.round(np.vstack([loop, loop[:1]]), 5).astype(np.float32)
+    assert np.array_equal(arrays[layer["points"]], expected)
+
+
+# The lines that each tool's map draws over its picture, at the least.
+OVER = {
+    "density": {"membrane-cis", "membrane-trans"},
+    "outline": {"contour", "membrane-cis", "membrane-trans"},
+    "charge": {"contour", "worst-lattice", "worst-mesh"},
+}
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_ver142_n_every_line_over_a_picture_is_cased(charged: Edited, tool: str) -> None:
+    drawn = _shown_layers(charged, tool).values()
+    lines = {layer["id"]: layer.get("cased") for layer in drawn if layer["kind"] == "lines"}
+    assert lines.keys() >= OVER[tool]
+    assert set(lines.values()) == {True}
+
+
+def test_ver142_n_no_line_is_cased_where_there_is_no_picture(pore_bench: Bench) -> None:
+    pored = Edited(pore_bench, _meso(pore_bench), str(pore_bench.root))
+    _shown_layers(pored, "density")
+    _set(pored, "density", field="geometry.density.grid_spacing_nm", value=0.11)
+    layers = _shown_layers(pored, "density")
+    assert layers, "the map draws nothing, not even the membrane"
+    assert not any("cased" in layer for layer in layers.values())
 
 
 def test_ver117_j_a_supplied_outline_says_density_and_outline_do_not_run(edited: Edited) -> None:
@@ -787,6 +852,14 @@ def test_ver107_c_the_structure_is_cut_through_the_axis_on_the_side_its_camera_l
     # The viewer drops the side the plane's normal points into.
     assert not params.get("invert")
     assert np.allclose(np.asarray(params["normal"]), towards / np.linalg.norm(towards), atol=1e-12)
+    # It stands at 1.2 times the larger of the pore's height and width, both read from the atoms.
+    atoms = web_meso.held_atoms(_model(dense))
+    assert atoms.table is not None
+    xyz = np.asarray(atoms.table.positions_nm[: int(atoms.table.frame_offsets[1])]) * 10.0
+    chains = np.asarray(atoms.table.chain[: len(xyz)])
+    first = xyz[chains == chains[0]]
+    size = max(float(np.ptp(xyz[:, 2])), 2.0 * float(np.hypot(*first[:, :2].T).max()))
+    assert float(np.linalg.norm(towards)) == pytest.approx(1.2 * size, rel=1e-9)
 
 
 def _chain_centre(model: MesoModel) -> tuple[float, int]:
@@ -967,7 +1040,7 @@ def test_ver107_g_conservation_leads_the_form_and_says_each_leg_and_figure(
             leg.name,
             [
                 f"{_text(charged, leg.value)} against {_text(charged, leg.tolerance, exact=True)}: "
-                f"{leg.glyph} {leg.word}"
+                f"{leg.glyph}\u00a0{leg.word}"
                 if leg.value is not None
                 else leg.word,
                 *([leg.location] if leg.location else []),
@@ -978,7 +1051,13 @@ def test_ver107_g_conservation_leads_the_form_and_says_each_leg_and_figure(
     figures = [
         (figure.name, [_text(charged, figure.value, figure.unit)])
         for figure in web_meso.conservation_figures(view)
+        if figure.name != "Boundary ring"
     ]
+    # The ring's figure is a share, and says of what after it, which its short name leaves out.
+    ring: Any = view.figures["boundary_ring"]
+    figures.insert(
+        4, ("Boundary ring", [f"{_text(charged, ring['ratio'])} of the interior's largest"])
+    )
     titled = [each["title"] for each in sections if each["title"] is not None]
     assert titled[0] == "Conservation"
     assert [name for name, _ in legs] == [
@@ -1287,6 +1366,37 @@ def _refused(edited: Edited, level: float) -> dict[str, Any]:
     return dict(note)
 
 
+def _tip(edited: Edited, tool: str) -> str | None:
+    found = edited.meso.states(edited.bench.context(), f"continuum/{PORE}")
+    assert isinstance(found, dict)
+    assert found[f"meso:{tool}"]["state"] == "blocked"
+    tip = found[f"meso:{tool}"].get("tip")
+    return None if tip is None else str(tip)
+
+
+def test_ver142_f_a_refused_stages_mark_says_the_reason_that_its_form_says(dense: Edited) -> None:
+    _shown(dense, "outline")
+    note = _refused(dense, ABOVE_THE_MAP)
+    assert _tip(dense, "outline") == " ".join([f"{note['title']}.", *note["lines"]])
+
+
+def test_ver142_f_a_file_that_forms_no_case_blocks_each_tool_with_its_forms_reason(
+    dense: Edited,
+) -> None:
+    location = dense.bench.project.path("continuum", PORE)
+    body = yaml.safe_load(location.read_text("utf-8"))
+    body.setdefault("geometry", {}).setdefault("contour", {})["isolevel"] = "wide"
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    for tool in TOOLS:
+        (note,) = [
+            note
+            for section in _pane(dense, tool)
+            for note in section["notes"]
+            if note["id"] == "problem"
+        ]
+        assert [_tip(dense, tool)] == note["lines"], tool
+
+
 def test_ver107_l_a_blocked_outline_is_said_with_its_numbers_linked_to_its_value_and_marked(
     dense: Edited,
 ) -> None:
@@ -1323,7 +1433,8 @@ def test_ver107_n_a_supplied_outlines_tools_hold_no_state_or_value_and_edit_open
     assert states["meso:charge"]["state"] == "built"
     for tool in ("density", "outline"):
         assert states[f"meso:{tool}"]["state"] == "none"
-        assert states[f"meso:{tool}"]["word"]
+        # VER-142 (f): a stage that the model does not walk is drawn a dash, with this reason.
+        assert states[f"meso:{tool}"]["word"] == "outline supplied"
         found = meso.pane(bench.context(), item, f"meso:{tool}")
         assert isinstance(found, dict)
         held = [

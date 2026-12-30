@@ -98,7 +98,7 @@
     {
      "id": "physics",
      "title": "Physics",
-     "columns": ["Value", "Set to"],
+     "columns": [],
      "rows": [],
      "empty": "The study is blocked, so its physics is not shown.",
      "next": {

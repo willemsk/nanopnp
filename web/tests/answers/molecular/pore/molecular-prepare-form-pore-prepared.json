@@ -6,19 +6,19 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "save-prepared", "label": "Save prepared structure", "icon": null, "symbol": null, "primary": false, "beside": true, "held": null, "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "save-prepared", "label": "Save prepared", "icon": null, "symbol": null, "primary": false, "beside": true, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "build", "label": "Build", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
   },
   {
-   "title": null,
+   "title": "Structure file",
    "notes": [],
    "fields": [
     {
      "id": "structure.source.path",
-     "label": "Structure file",
+     "label": "File",
      "kind": "file",
      "value": "../../inputs/pore-d1aa6ee0097d.pdb",
      "unit": null,
@@ -43,7 +43,17 @@
      "lines": null,
      "search": false,
      "columns": null
-    },
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Chains and symmetry",
+   "notes": [],
+   "fields": [
     {"id": "structure.source.chains", "label": "Chains", "kind": "text", "value": "all", "unit": null, "reads": null, "choices": null, "default": "all", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "structure.symmetry.point_group",
@@ -110,7 +120,7 @@
    "tables": [
     {
      "id": "chains",
-     "title": "Chains",
+     "title": "Chains in file",
      "columns": ["Chain"],
      "rows": [
       {
@@ -416,7 +426,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T14:59:24+00:00"],
+       "lines": ["2026-12-30T15:58:06+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

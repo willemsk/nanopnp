@@ -61,7 +61,9 @@ function servedForm(raw: unknown, tool: Tool, item: string | null, written: () =
     const args = each.args !== null && typeof each.args === "object" ? (each.args as Raw) : undefined;
     // A field of another item, given by the frame's own command, is drawn as the link a field of the form's item is.
     const there = command === "app:show-field" && typeof args?.path === "string" ? args.path : undefined;
-    const path = typeof each.field === "string" ? each.field : there;
+    // So is a setting, by its name.
+    const setting = command === "app:settings" && typeof args?.search === "string" ? args.search : undefined;
+    const path = typeof each.field === "string" ? each.field : (there ?? setting);
     return {
       id,
       label: String(each.label),
