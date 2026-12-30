@@ -50,3 +50,6 @@ and technical names explain themselves. No equation, stored result or computed n
   - A long choice in a form is shown whole, on as many lines as it needs, where it was cut.
   - A narrow plot of several curves has its key under the curves, where the key left them little width.
   - Analysis' tree scrolls under its title, and an ion's current has one name in every table.
+  - The link to the user guide in the help opens the guide, where it led to a page that does not exist.
+  - *Lay out as tiles* opens no view of Analysis in another suite that you go to before the tiles are laid out.
+  - The *+* at the head of a branch stays inside a narrow tree where the page has a wide font.

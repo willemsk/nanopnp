@@ -325,7 +325,9 @@ export function SuiteTree({ suite, selection }: { suite: string; selection: stri
                   <Button slot="chevron" className="np-Chevron" aria-label={`Show or hide ${branch.title}`}>
                     <Icon name="chevron" size={14} />
                   </Button>
-                  {branch.title}
+                  <span className="np-HeadTitle" title={branch.title}>
+                    {branch.title}
+                  </span>
                   {/* Nodes that count what they stand for are not counted themselves. */}
                   {!branch.nodes.some((node) => typeof node.count === "number" && !node.mark) && (
                     <span className="np-Count">{branch.nodes.length}</span>

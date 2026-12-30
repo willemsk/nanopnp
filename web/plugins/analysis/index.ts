@@ -154,11 +154,13 @@ async function layOut(workbench: WorkbenchApi, shown: () => boolean): Promise<vo
 
 /**
  * Lay out Analysis's views as tiles, over the plot groups the tree lists: a kind's group of the defaults' id where it
- * holds one, else its first. A group it lacks leaves its area out.
+ * holds one, else its first. A group it lacks leaves its area out. A user who has gone to another suite before the tree is
+ * read stays there, and Analysis opens nothing in it.
  */
-async function layOutTiles(workbench: WorkbenchApi): Promise<void> {
+async function layOutTiles(workbench: WorkbenchApi, shown: () => boolean): Promise<void> {
   const tree = await workbench.server.read<ReadTree>("tree");
   remember(tree);
+  if (!shown()) return;
   const groups = groupsOf(tree);
   const head = `${NAME}/groups:`;
   const groupView = (kind: string, id: string): ViewRef | null => {
@@ -423,7 +425,7 @@ const plugin: Plugin = {
       write: "act",
       topics: TOPICS,
       layOut: (shown) => layOut(workbench, shown),
-      layouts: [{ id: "tiles", label: "tiles", layOut: () => layOutTiles(workbench) }],
+      layouts: [{ id: "tiles", label: "tiles", layOut: (shown) => layOutTiles(workbench, shown) }],
     });
     // The names of the tree's nodes title their views: read once a project is open, and again on each of the
     // tree's topics. A selected group whose drawing a read finds changed, as two runs chosen drawn mirrored, has its

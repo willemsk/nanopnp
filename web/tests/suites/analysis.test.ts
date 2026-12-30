@@ -287,29 +287,33 @@ test("test_ver142_k_a_run_selected_keeps_its_form_as_the_first_plot_opens", asyn
   expect(page.state().selection).toBe(SHOWN);
 });
 
-test("test_ver142_k_a_suite_gone_to_before_the_tree_is_read_is_not_left_again", async () => {
-  // The layout waits for the tree: opened after the user had gone on, the plot brought Analysis back.
-  const tree = page.answers["analysis/tree"];
-  let answer = (): void => undefined;
-  const held = new Promise<void>((resolve) => {
-    answer = resolve;
-  });
-  let asked = 0;
-  page.answers["analysis/tree"] = async () => {
-    asked += 1;
-    await held;
-    return tree;
-  };
-  await page.execute("workspace:reset-layout", { asked: true });
-  await eventually(() => asked).toBeGreaterThan(0);
-  // Clicked at once: `pressed` and `execute` would wait for the read.
-  first("[data-region='suites'] [data-suite='study']").click();
-  await eventually(() => page.state().suite).toBe("study");
-  answer();
-  await page.quiet();
-  expect(page.state().suite).toBe("study");
-  expect(opened().filter((each) => each.includes("analysis"))).toEqual([]);
-});
+test.each(["workspace:reset-layout", "analysis:lay-out-tiles"])(
+  "test_ver142_k_a_suite_gone_to_before_%s_has_read_the_tree_is_left_alone",
+  async (layout) => {
+    // Each layout waits for the tree. Run on after the user had gone, the plot brought Analysis back, and the tiles
+    // opened in the other suite.
+    const tree = page.answers["analysis/tree"];
+    let answer = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    let asked = 0;
+    page.answers["analysis/tree"] = async () => {
+      asked += 1;
+      await held;
+      return tree;
+    };
+    await page.execute(layout, { asked: true });
+    await eventually(() => asked).toBeGreaterThan(0);
+    // Clicked at once: `pressed` and `execute` would wait for the read.
+    first("[data-region='suites'] [data-suite='study']").click();
+    await eventually(() => page.state().suite).toBe("study");
+    answer();
+    await page.quiet();
+    expect(page.state().suite).toBe("study");
+    expect(opened().filter((each) => each.includes("analysis"))).toEqual([]);
+  },
+);
 
 test("test_ver142_k_with_every_view_closed_the_area_says_so_and_offers_the_first_plot", async () => {
   const [head] = branch("groups");
@@ -374,6 +378,8 @@ test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_giv
   wideFont();
   await page.quiet();
   expect(end()).toBeLessThanOrEqual(right);
+  // There the + of a branch's head passed the pane's edge, and the tree scrolled sideways.
+  expect(tree.scrollWidth).toBeLessThanOrEqual(tree.clientWidth);
   await page.execute("workspace:reset-layout", { asked: true });
   await eventually(() => opened().length).toBe(1);
   await eventually(frame).toEqual(start);

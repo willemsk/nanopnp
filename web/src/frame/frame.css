@@ -3701,6 +3701,23 @@ code {
     --np-guide-3: calc(2 * var(--tree-indent) + 41px);
   }
 
+  /* A head's parts stand closer, so that its + stays in the row beside a whole title in a font wider than Inter. A title
+     that is still too wide is cut at its end, whole in its tooltip. */
+  [data-suite-tree] .np-RowHead {
+    gap: 2px;
+    padding-right: 2px;
+  }
+
+  [data-suite-tree] .np-RowHead > :is(.np-HeadAdd, .np-AddSlot) {
+    margin-left: 0;
+  }
+
+  [data-suite-tree] .np-HeadTitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   [data-suite-tree] .np-RowText:has(> .np-RowEnd) {
     display: flex;
     flex-wrap: wrap;

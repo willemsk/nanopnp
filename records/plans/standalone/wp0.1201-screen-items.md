@@ -370,7 +370,7 @@ plugin's `layOut` runs the same command for the node selected where it is a plot
 > sub-agents, 8.6 agent hours and 5 touches; `claude-opus-5-6` 0.84 M tokens out and 188 M cached, `claude-sonnet-5-6`
 > 0.36 M out and 60 M cached. The In brief estimated about 2 sessions, 9 to 13 agent hours and 10 touches. The review's
 > two findings in older code are REV-0.1201-5 and REV-0.1201-6, and the review of
-> the CI fix left a third, REV-0.1201-7.
+> the CI fix left a third, REV-0.1201-7. The author pulled the three into this package, which fixes them.
 
 **The digest's earlier pictures (D17).** The plan's renders of today's screens are in `<git common
 dir>/wp0.1201/before/<states file>/`. Where they are gone, item 1 renders them again before it changes anything:

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
 from tests.gui.gui_physics import FORM_WAIT_MS, WRITTEN_WAIT_MS, drawn, root, served, state
+from tests.gui.gui_server import quiet
 from tests.gui.gui_views import execute
 
 if TYPE_CHECKING:
@@ -35,15 +36,25 @@ def row(node: str) -> str:
 
 
 def show_analysis(page: Page) -> None:
-    """Show Analysis with its tree read, laid out afresh as it opens: no view open."""
+    """Show Analysis with its tree read and its frame as it opens, then every view closed.
+
+    Analysis opens a plot group by itself once it has read its tree, so "no view open" just after a
+    reset only says that the plot is still to come. The views are closed once the layout has ended,
+    and none opens after that until a test asks for one.
+    """
     execute(page, "app:suite-analysis")
     # The tree read; its row is drawn hidden where the project's saved frame folds the rail.
     page.wait_for_selector(row(SHOWN), state="attached", timeout=FORM_WAIT_MS)
+    # The layout of the suite's first showing ends first: a reset during it would lay out twice.
+    quiet(page)
     execute(page, "workspace:reset-layout", {"asked": True})
     page.wait_for_selector(row(SHOWN), timeout=FORM_WAIT_MS)
-    page.wait_for_function(
-        "() => window.__nanopnp.state().groups.length === 0", timeout=FORM_WAIT_MS
-    )
+    page.wait_for_function("() => window.__nanopnp.state().groups.length > 0", timeout=FORM_WAIT_MS)
+    quiet(page)
+    while opened_views(page):
+        execute(page, "workspace:close-view")
+    quiet(page)
+    assert opened_views(page) == []
 
 
 def form(tool: str, inner: str = "") -> str:
