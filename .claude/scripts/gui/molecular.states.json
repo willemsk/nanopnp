@@ -690,6 +690,10 @@
           },
           "reloads": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
         },
+        "[data-region=\"properties\"] [data-table=\"layers\"] [data-row=\"1\"] [data-fold]",
+        {
+          "hover": "[data-region=\"properties\"] .np-PaneHead"
+        },
         {
           "wait": 2500
         }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import io
 import shutil
 import threading
@@ -22,6 +23,8 @@ from nanopnp.core.paths import config_root
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web import builds, theme
 from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.fields import FIELDS, term_of
+from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.numbers import size_text
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_run
@@ -43,6 +46,7 @@ from nanopnp.gui.workbench.suites.molecular import FETCH_OFF
 from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.project import PROJECT_FILENAME, ItemKind
 from nanopnp.validation.charged_tube import write_charged_tube
+from tests import REPOSITORY
 from tests.conftest import write_tube_pdb
 from tests.gui.gui_named import Named
 from tests.gui.gui_server import run_apart, until
@@ -885,3 +889,50 @@ def test_ver102_y_removing_every_result_empties_the_store_and_makes_no_step(
     assert str(said).startswith(f"removed {before['entries']} stored results, ")
     assert (frame.NAME, "store-clean") in frame.UNRECORDED
     assert configured.history(context) == history
+
+
+# -- VER-142 (c): the terms that labels name ------------------------------------------------------
+
+
+def _anchors_of(page: str) -> tuple[Path, set[str]]:
+    # The file of a page of the site, and its headings' anchors, as the links' own check reads them.
+    path = REPOSITORY / ".claude" / "scripts" / "links.py"
+    spec = importlib.util.spec_from_file_location("links_of_the_site", path)
+    assert spec is not None and spec.loader is not None
+    links = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(links)
+    file = REPOSITORY / "docs" / f"{page.partition('#')[0].strip('/')}.md"
+    return file, links._anchors(file) if file.is_file() else set()
+
+
+def test_ver142_c_each_term_a_label_names_is_listed_and_its_page_is_a_heading_of_the_guide() -> (
+    None
+):
+    # A term that the glossary lacks leaves the label's box empty, and a heading renamed sends the
+    # reader to the page's top, each with no error on screen.
+    entries = {term.id: term for term in GLOSSARY}
+    named = {path: term_of(path) for path in FIELDS if term_of(path) is not None}
+    assert named["geometry.contour.isolevel"] == "isolevel"
+    assert {path: each for path, each in named.items() if each not in entries} == {}
+    assert [each for each in named.values() if each and not entries[each].page] == []
+    pages = {term.page for term in GLOSSARY if term.page}
+    wrong = []
+    for page in pages:
+        file, anchors = _anchors_of(page)
+        anchor = page.partition("#")[2]
+        if not file.is_file() or (anchor and anchor not in anchors):
+            wrong.append(page)
+    assert wrong == []
+
+
+def test_ver142_c_ph_and_layer_name_no_term() -> None:
+    # The entry on pKa explains no pH: a box that opened on it would explain another thing.
+    assert term_of("charge.ph") is None
+    served = {str(each["id"]): each for each in _glossary()}
+    assert served["isolevel"]["page"] == "guide/geometry/#stage-4-contour-extraction"
+    assert "page" not in served["pka"]
+
+
+def _glossary() -> list[dict[str, object]]:
+    side = FrameSide(Opened(Workbench("terms")), stop=lambda: None)
+    return cast("list[dict[str, object]]", side._shown.glossary(Context(project=None)))

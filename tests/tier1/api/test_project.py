@@ -958,6 +958,38 @@ def test_ver116_g_a_project_file_written_before_the_layers_reads_as_it_did(tmp_p
     assert Project.open(project.root).models.layers("pore") == [Layer()]
 
 
+def test_ver142_b_the_project_file_names_a_layer_as_hidden_only_where_one_is(
+    tmp_path: Path,
+) -> None:
+    # A key written for every layer would change each file on its next save; one dropped would
+    # show the layer again at the next start.
+    project = Project.create(tmp_path / "project")
+    project.models.new("molecular", "pore")
+    path = project.root / PROJECT_FILENAME
+    layers = [Layer(style="surface", opacity=0.4), Layer(draws="chain", of="B")]
+    project.models.set_layers("pore", layers)
+    seen = path.read_bytes()
+    before_the_key = {
+        "draws": "all",
+        "of": "",
+        "style": "surface",
+        "colour": "tool",
+        "tint": "#b9bcc2",
+        "opacity": 0.4,
+    }
+    assert yaml.safe_load(seen)["layers"]["pore"][0] == before_the_key
+
+    project.models.set_layers("pore", [layers[0].model_copy(update={"shown": False}), layers[1]])
+    held = yaml.safe_load(path.read_bytes())["layers"]["pore"]
+    assert [each.get("shown") for each in held] == [False, None]
+    assert [each.shown for each in Project.open(project.root).models.layers("pore")] == [
+        False,
+        True,
+    ]
+    project.models.set_layers("pore", layers)
+    assert path.read_bytes() == seen
+
+
 def test_fr32_two_open_copies_of_a_project_changed_in_turn_keep_each_others_changes(
     tmp_path: Path,
 ) -> None:

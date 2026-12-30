@@ -325,7 +325,10 @@ class _FrameShown:
     def glossary(self, context: Context) -> object:
         """Return the terms of the glossary: the workbench's, then each plugin's."""
         own = [
-            Term(id=term.id, name=term.name, meaning=term.meaning).model_dump() for term in GLOSSARY
+            Term(
+                id=term.id, name=term.name, meaning=term.meaning, page=term.page or None
+            ).model_dump()
+            for term in GLOSSARY
         ]
         added = [
             Term(id=f"{plugin.name}:{slug(term.name)}", name=term.name, meaning=term.meaning)

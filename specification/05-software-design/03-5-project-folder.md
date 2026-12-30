@@ -12,7 +12,8 @@ to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21; WB-13, WP8.04): a workbench
 the workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
 is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), each molecular model's
 layers where they were set (`layers`, one to eight a model, which a rename carries, a deletion drops, an export
-holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), each study that is gone while runs of its own are kept (`deleted`, below, written only where
+holds and the history undoes, a file without the key reading as one with none; a layer's `shown` is written only where
+it is `false`, which hides the layer; WB-125, WB-163; RUL-8.14-4, RUL-0.1201-2), each study that is gone while runs of its own are kept (`deleted`, below, written only where
 it holds a name), the project's identity (`identity`, below), and no physics), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `results.yaml` (below),
 `plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25; and those of chosen runs, `<name>.py`, below; WP15.03) and `agent/actions.jsonl` (the record of an assistant's actions, below; WP15.02), and `agent/requests/` (the solves that an assistant asks for, below; WP15.03). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`; a project file

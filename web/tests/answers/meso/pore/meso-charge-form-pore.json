@@ -42,7 +42,7 @@
       {
        "id": "leg-2",
        "label": "Mesh against a finer quadrature",
-       "lines": ["2.144 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
+       "lines": ["2.204 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -51,7 +51,7 @@
       {
        "id": "leg-3",
        "label": "Worst plane (lattice)",
-       "lines": ["1.202 × 10⁻¹⁵ against 0.001: ✓ within", "z = 0.6863 nm"],
+       "lines": ["1.402 × 10⁻¹⁵ against 0.001: ✓ within", "z = 1.67 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -215,7 +215,7 @@
    "title": "View",
    "notes": [],
    "fields": [
-    {"id": "charge.dielectric_transition_nm", "label": "Dielectric transition width", "kind": "number", "value": 0.0, "unit": "nm", "reads": null, "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": "How far the solid fraction falls from 1 to 0 across the protein's surface. At 0, each material takes its constant permittivity.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "charge.dielectric_transition_nm", "label": "Dielectric transition width", "kind": "number", "value": 0.0, "unit": "nm", "reads": null, "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "dielectric-transition-width", "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "look.layer",
      "label": "Layer",
@@ -262,12 +262,12 @@
    "tables": [
     {
      "id": "layers",
-     "title": null,
-     "columns": ["Layer", "Draws", "Residues or chain", "Style", "Colour", "One colour", "Opacity"],
+     "title": "Layers",
+     "columns": [],
      "rows": [
       {
        "id": "0",
-       "label": "Layer 1",
+       "label": "Everything, cartoon",
        "lines": [],
        "fields": [
         {
@@ -304,7 +304,6 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A, or residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
@@ -375,14 +374,16 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
         {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
        ],
-       "group": null
+       "group": null,
+       "folds": true,
+       "swatch": [],
+       "shown": {"id": "layers.0.shown", "label": "Show layer 1", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
       }
      ],
      "empty": null,
@@ -491,7 +492,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T12:30:54+00:00"],
+       "lines": ["2026-12-30T14:25:00+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -590,7 +591,7 @@
       {
        "id": "11",
        "label": "charge, conservation, per plane, grid worst plane z",
-       "lines": ["686.3 pm"],
+       "lines": ["1.670 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -599,7 +600,7 @@
       {
        "id": "12",
        "label": "charge, conservation, per plane, grid worst relative error",
-       "lines": ["1.202 × 10⁻¹⁵"],
+       "lines": ["1.402 × 10⁻¹⁵"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -716,7 +717,7 @@
       {
        "id": "25",
        "label": "charge, conservation, quadrature agreement, relative error",
-       "lines": ["2.144 × 10⁻¹⁴"],
+       "lines": ["2.204 × 10⁻¹⁴"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -905,7 +906,7 @@
       {
        "id": "46",
        "label": "charge, lattice, grid digest",
-       "lines": ["a7cf806cfd92891902c1feab3fbab083c93f7634044c263327bfda64741bc777"],
+       "lines": ["8d9c4b6212a59fc76dc11f86872c10aeceeb6e7e62d02fefc943664c11d21d81"],
        "fields": [],
        "pressed": null,
        "actions": [],

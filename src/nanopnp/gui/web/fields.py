@@ -28,6 +28,7 @@ __all__ = [
     "labelled",
     "output_label",
     "plain",
+    "term_of",
     "uncited",
     "value_in",
 ]
@@ -165,6 +166,32 @@ FIELDS: dict[str, Field] = {
 }
 """Every value a suite's tool sets, by case path."""
 
+_TERMS = {
+    "structure.symmetry.point_group": "point-group",
+    "charge.forcefield": "force-field",
+    "charge.titration": "titration",
+    "charge.exclusion_offset_nm": "ion-exclusion-offset",
+    "charge.dielectric_transition_nm": "dielectric-transition-width",
+    "geometry.density.grid_spacing_nm": "grid-spacing",
+    "geometry.density.sharpness": "kernel-sharpness",
+    "geometry.density.atoms": "smeared-atoms",
+    "geometry.contour.isolevel": "isolevel",
+    "geometry.contour.smoothing": "outline-smoothing",
+    "geometry.contour.simplify_tol_nm": "outline-tolerance",
+    "numerics.mesh.backend": "mesher",
+    "numerics.mesh.size_scale": "size-scale",
+    "numerics.stabilisation": "stabilisation",
+    "numerics.log_variables": "log-concentrations",
+    "numerics.continuation": "continuation",
+    "numerics.wall_distance.max_distance_nm": "distance-cap",
+    "electrolyte.driver": "concentration-driver",
+    **{f"electrolyte.corrections.{name}.model": "correction" for name in CORRECTED},
+    "electrolyte.corrections.steric.model": "steric-flux",
+    "boundary_conditions.ground": "grounded-side",
+}
+"""The glossary's term that a field's label names, by case path: only where the term's entry
+explains what the label names, and not another word of its help."""
+
 NAMED = {
     "geometry.analyte.shape": "Analyte shape",
     "geometry.analyte.a_nm": "Analyte semi-axis a",
@@ -242,6 +269,11 @@ def label_of(path: str) -> str:
         return f"{words[:1].upper()}{words[1:]} of edit {int(index) + 1}"
     leaf = last.replace("_", " ")
     return leaf[:1].upper() + leaf[1:]
+
+
+def term_of(path: str) -> str | None:
+    """Return the id of the glossary's term that a case value's label names, None for none."""
+    return _TERMS.get(path)
 
 
 def output_label(word: str) -> str:

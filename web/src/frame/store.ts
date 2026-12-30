@@ -142,6 +142,8 @@ export interface GlossaryTerm {
   id: string;
   name: string;
   meaning: string;
+  /** The documentation's section on it, under the site's own address; absent where it has none. */
+  page?: string;
 }
 
 export interface FrameSizes {

@@ -3,7 +3,7 @@
 **Status: in progress, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, one helper of
 `/np-carry` resumed after the author's answers; the model is the author's choice, given with the request ("planning goes
 to `Opus xhigh`"). [The review's findings](../../code_reviews/wp0.1201.md) were applied by a fresh helper on the same
-model and effort. Items 1 to 5 build first, then `/np-implement wp 0.1201` goes on at the first unticked item. It
+model and effort. Items 1 to 7 are built; `/np-implement wp 0.1201` goes on at item 8. It
 inherits the ten items that
 [RUL-p1150-18](../../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md) and RUL-0.1151-10 name, and
 carries [RUL-0.1201-1 to RUL-0.1201-3](../../../specification/history/wp0.1201-screen-items.md).
@@ -359,14 +359,14 @@ decision's own words stays.
   when `web/tests/frame/{layout,tools}.test.ts`, VER-142 (h) among them with one test for each kind of change,
   `web/tests/suites/analysis.test.ts`, *Lay out as tiles* at 700 px among it, `web/tests/views/plot.test.ts` and
   `tests/gui/frame/{test_gui_frame,test_gui_frame_robust}.py` pass. **Executor:** main
-- [ ] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. The layer list: `W/{forms,layers}.py`, `W/meso/map.py`, `S/molecular/scenes.py`, `io/project.py:Layer`,
+- [x] 5. Compaction checkpoint. **Executor:** main
+- [x] 6. The layer list: `W/{forms,layers}.py`, `W/meso/map.py`, `S/molecular/scenes.py`, `io/project.py:Layer`,
   `web/src/workbench-api.d.ts` with its copy in `examples/plugin/src/`, `F/FormTable.tsx`, `F/served.ts`, `frame.css`;
   §5.3.5's sentence on `layers`; a new WB row for RUL-0.1201-2, with WB-125's pointer to it; VER-116 (g) and (i);
   `docs/guide/workbench/molecular.md`, *Layers*; REV-8.14-3 fixed (D2). Done when `tests/tier1/api/test_project.py`,
   `tests/tier1/gui/test_gui_{molecular,meso,plugin}_side.py`, `web/tests/frame/form.test.ts`,
   `web/tests/suites/molecular.test.ts` and VER-142 (b) and (j) pass. **Executor:** main
-- [ ] 7. The terms of labels: `W/{glossary,fields,forms}.py`, `S/{molecular,continuum,physics,study}/form.py`,
+- [x] 7. The terms of labels: `W/{glossary,fields,forms}.py`, `S/{molecular,continuum,physics,study}/form.py`,
   `src/nanopnp/gui/workbench/frame/shown.py`, `F/{Form,FormTable,Info}.tsx`, `web/src/workbench-api.d.ts` with its
   copy; WB-72 and WB-119, and rule 8 of `.claude/agents/gui-reviewer.md`; REV-8.26-2 fixed (D4). Done when
   `tests/tier1/gui/test_gui_frame_side.py`, `test_gui_molecular_side.py`, `test_gui_answers.py` and

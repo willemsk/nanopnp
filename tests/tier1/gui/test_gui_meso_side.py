@@ -748,6 +748,23 @@ def _nodes(node: object, kind: str) -> list[dict[str, Any]]:
     return found
 
 
+def test_ver142_b_a_layer_hidden_is_not_in_mesos_molecule_nor_is_its_colour_bar(
+    charged: Edited,
+) -> None:
+    # Meso drawing a layer that Molecular hides would show one model two ways.
+    _set(charged, "charge", action="add-layer")
+    for part, value in (("draws", "all"), ("colour", "one")):
+        _set(charged, "charge", field=f"layers.1.{part}", value=value)
+    both = _scene(charged)
+    assert both["bar"]["title"] == "Residue charge"
+    _set(charged, "charge", field="layers.0.shown", value=False)
+    hidden = _scene(charged)
+    of_both = _nodes(both["document"]["root"], "component")
+    assert len(of_both) == 2
+    assert _nodes(hidden["document"]["root"], "component") == of_both[1:]
+    assert hidden["bar"] is None
+
+
 def _structure_part(edited: Edited) -> tuple[object, int]:
     (component,) = _nodes(_scene(edited)["document"]["root"], "component")
     return component["params"]["selector"], len(_nodes(component, "clip"))

@@ -215,6 +215,33 @@ def test_ver122_d_the_glossarys_terms_equal_the_servers(asked: Asked) -> None:
     assert _picked(kept) == _picked(asked.live(SERVED, key))
 
 
+def _terms(value: object) -> Iterator[str]:
+    if isinstance(value, dict):
+        term = value.get("term")
+        if isinstance(term, str) and "kind" in value and "label" in value:
+            yield term
+        for each in value.values():
+            yield from _terms(each)
+    elif isinstance(value, list):
+        for each in value:
+            yield from _terms(each)
+
+
+def test_ver142_c_each_term_that_a_recorded_forms_label_names_is_in_the_glossary() -> None:
+    # A form's own field, which no case path names, may name a term too.
+    kept = recorded(SERVED, index_of(SERVED).answers["frame/glossary"])
+    listed = {each["id"] for each in _picked(kept)}
+    named = {
+        term
+        for folder in folders()
+        for entry in index_of(folder).answers.values()
+        if entry.file is not None and entry.type == "json"
+        for term in _terms(recorded(folder, entry).value)
+    }
+    assert {"isolevel", "registration-residues", "continuation", "correction"} <= named
+    assert named <= listed
+
+
 def test_ver122_d_each_settings_section_title_scope_and_choices_equal_the_servers(
     asked: Asked,
 ) -> None:

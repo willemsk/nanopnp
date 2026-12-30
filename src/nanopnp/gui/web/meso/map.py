@@ -15,6 +15,7 @@ from nanopnp.gui.charge import ConservationView, Leg
 from nanopnp.gui.web.builds import MODEL_BLOCKED
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.layers import components
+from nanopnp.gui.web.layers import drawn as drawn_layers
 from nanopnp.gui.web.look import Look
 from nanopnp.gui.web.meso.atoms import (
     MesoLook,
@@ -111,7 +112,7 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     colour, edit = colouring(model, look)
     alone = look.subunit and seen.chain is not None
     structure_url = address("structure", {"v": key})
-    layers = layers_of(model)
+    layers = drawn_layers(layers_of(model))
     used = tuple(
         dict.fromkeys(
             colour if layer.colour == "tool" else layer.colour

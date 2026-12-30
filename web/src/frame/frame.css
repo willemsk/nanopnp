@@ -2766,6 +2766,10 @@ code {
   background: var(--bg);
 }
 
+.np-TableRow:nth-child(even) .np-Quiet[data-hovered] {
+  background: var(--panel);
+}
+
 /* A group's rows under its header, which folds them; they share the box's columns as the table's own rows do. */
 .np-TableGroup {
   grid-column: 1 / -1;
@@ -2882,8 +2886,18 @@ code {
   max-width: 100%;
 }
 
+/* A stripe of a row's swatch. */
+.np-RowStripe {
+  flex: 1;
+}
+
 .np-TableLabel {
   overflow-wrap: anywhere;
+}
+
+/* A folding row's label breaks inside a word only where the word alone is wider than its line. */
+.np-FoldText > .np-TableLabel {
+  overflow-wrap: break-word;
 }
 
 /* A row's label breaks inside a word only where the word alone is wider than its column. */
@@ -2934,6 +2948,65 @@ code {
 .np-Field-compact .np-Switch {
   min-height: 24px;
   min-width: 26px;
+}
+
+/* With no word beside it, the place of its knob says whether the switch is on. */
+.np-Field-compact .np-Switch-track::after {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--control-edge);
+}
+
+.np-Field-compact .np-Switch[data-selected] .np-Switch-track::after {
+  margin-left: 14px;
+  background: var(--panel);
+}
+
+/* A row that folds is one line, its fields under it once it is open, drawn as a section draws them. */
+.np-TableRow.np-TableFolds {
+  display: block;
+}
+
+.np-FoldLine {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.np-FoldText {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.np-FoldLine .np-Actions {
+  padding: 0;
+}
+
+.np-FoldLine > .np-Field {
+  flex: none;
+}
+
+[data-off] > .np-FoldLine .np-TableLabel {
+  color: var(--muted);
+}
+
+.np-FoldBody {
+  padding: calc(var(--gap) - 2px) 0;
+}
+
+/* What the row stands for is coloured by, a stripe a colour: an empty square where it takes another's colours. */
+.np-RowSwatch {
+  display: flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+  overflow: hidden;
 }
 
 .np-TableToggle {
@@ -3346,6 +3419,23 @@ code {
   color: var(--ink);
   font-size: var(--text-sm);
   overflow-wrap: break-word;
+}
+
+/* The help and the term's meaning, each a paragraph of its own. */
+.np-InfoPart {
+  display: block;
+  margin-bottom: var(--gap);
+}
+
+.np-InfoPart:last-child {
+  margin-bottom: 0;
+}
+
+/* It stands on a line of its own, so it is a target of 24 px (WCAG 2.2 2.5.8). */
+.np-InfoMore {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 
 /* It takes the focus from a press on its text alone, and is no stop of the Tab key. */

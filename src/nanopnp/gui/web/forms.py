@@ -102,6 +102,9 @@ class FormField(_Part):
     help
         What the field does, in a sentence or two: the host shows it in a box behind an (i)
         symbol by the field's name.
+    term
+        The id of the glossary's term that the label names: the host shows its meaning, with a
+        link to the documentation, in the box behind the (i) symbol. It is served only where set.
     hint
         One sentence in sight under the box: a value, as what an empty box stands for or the
         largest it takes. What explains the field is its ``help``.
@@ -148,6 +151,7 @@ class FormField(_Part):
     tone: Literal["blocks", "preview"] | None = None
     help: str | None = None
     terms: list[str] | None = None
+    term: str | None = Field(default=None, exclude_if=lambda given: given is None)
     hint: str | None = None
     held: str | None = None
     aside: str | None = None
@@ -275,6 +279,8 @@ class FormNote(_Part):
 class TableRow(_Part):
     """One row of a table: its label and lines, its fields, whether it is pressed, its actions.
 
+    The keys of a folding row are served only where they are set.
+
     Parameters
     ----------
     pressed
@@ -283,6 +289,14 @@ class TableRow(_Part):
     group
         The group the row stands in, None for none: a header that folds its rows stands over
         each run of rows of one group.
+    folds
+        Whether the row is one line that opens in place: its switch, swatch, label, lines and
+        actions, then a chevron that shows its fields under it, one under another.
+    swatch
+        The colours of a folding row's square, one stripe each, as ``#rrggbb``: an empty square
+        for an empty list, and none where None.
+    shown
+        A folding row's switch, a ``toggle`` in its line, as whether what it stands for is drawn.
     """
 
     id: str
@@ -292,6 +306,18 @@ class TableRow(_Part):
     pressed: bool | None = None
     actions: list[Action] = Field(default_factory=list)
     group: str | None = None
+    folds: bool = Field(default=False, exclude_if=lambda given: not given)
+    swatch: list[str] | None = Field(default=None, exclude_if=lambda given: given is None)
+    shown: FormField | None = Field(default=None, exclude_if=lambda given: given is None)
+
+    @model_validator(mode="after")
+    def _lined(self) -> Self:
+        # The host draws a switch and a swatch in a folding row's line alone.
+        if not self.folds and (self.swatch is not None or self.shown is not None):
+            raise ValueError("Only a row that folds has a swatch or a switch in its line.")
+        if self.shown is not None and self.shown.kind != "toggle":
+            raise ValueError(f"A row's switch is a toggle, not a {self.shown.kind}.")
+        return self
 
 
 class FormTable(_Part):

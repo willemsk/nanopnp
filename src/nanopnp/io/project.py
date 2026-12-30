@@ -254,6 +254,8 @@ class Layer(_Strict):
     colour
         As the tool colours, by chain, by residue charge, the changed residues, the variation
         over the frames, or ``one``, the colour ``tint``.
+    shown
+        Whether the layer is drawn; the file holds the key only where it is not.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -264,6 +266,7 @@ class Layer(_Strict):
     colour: LayerColour = "tool"
     tint: str = Field(default="#b9bcc2", pattern=r"^#[0-9a-fA-F]{6}$")
     opacity: float = Field(default=1.0, ge=0.1, le=1.0)
+    shown: bool = Field(default=True, exclude_if=lambda given: given)
 
 
 LayerList = Annotated[list[Layer], Field(min_length=1, max_length=MAX_LAYERS)]

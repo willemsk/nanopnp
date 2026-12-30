@@ -57,7 +57,7 @@
    "title": null,
    "notes": [],
    "fields": [
-    {"id": "geometry.density.grid_spacing_nm", "label": "Grid spacing", "kind": "number", "value": 0.05, "unit": "nm", "reads": null, "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.density.grid_spacing_nm", "label": "Grid spacing", "kind": "number", "value": 0.05, "unit": "nm", "reads": null, "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "grid-spacing", "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "geometry.density.sharpness",
      "label": "Kernel sharpness",
@@ -70,8 +70,9 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Each atom's kernel width is its radius times the kernel sharpness.",
+     "help": null,
      "terms": ["kernel-width", "kernel-sharpness"],
+     "term": "kernel-sharpness",
      "hint": null,
      "held": null,
      "aside": null,
@@ -103,6 +104,7 @@
      "tone": null,
      "help": null,
      "terms": null,
+     "term": "smeared-atoms",
      "hint": null,
      "held": null,
      "aside": null,
@@ -117,7 +119,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "structure.symmetry.point_group", "label": "Point group", "kind": "text", "value": "C12", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set in Molecular, Prepare, of pore-prepared.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "structure.symmetry.point_group", "label": "Point group", "kind": "text", "value": "C12", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "point-group", "hint": null, "held": "Set in Molecular, Prepare, of pore-prepared.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -174,12 +176,12 @@
    "tables": [
     {
      "id": "layers",
-     "title": null,
-     "columns": ["Layer", "Draws", "Residues or chain", "Style", "Colour", "One colour", "Opacity"],
+     "title": "Layers",
+     "columns": [],
      "rows": [
       {
        "id": "0",
-       "label": "Layer 1",
+       "label": "Everything, cartoon",
        "lines": [],
        "fields": [
         {
@@ -216,7 +218,6 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A, or residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
@@ -287,14 +288,16 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
         {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
        ],
-       "group": null
+       "group": null,
+       "folds": true,
+       "swatch": [],
+       "shown": {"id": "layers.0.shown", "label": "Show layer 1", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
       }
      ],
      "empty": null,
@@ -362,7 +365,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T12:30:44+00:00"],
+       "lines": ["2026-12-30T14:24:52+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -518,7 +521,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T12:30:47+00:00"],
+       "lines": ["2026-12-30T14:24:54+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

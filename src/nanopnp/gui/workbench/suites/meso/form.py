@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from nanopnp.gui.web import meso
 from nanopnp.gui.web.checks import POINT_GROUP, said
 from nanopnp.gui.web.continuum import SUPPLIED
-from nanopnp.gui.web.fields import plain
+from nanopnp.gui.web.fields import plain, term_of
 from nanopnp.gui.web.layers import section
 from nanopnp.gui.web.meso import IMAGE_TITLES, OVERLAY_TITLES, MesoLook, MesoModel
 from nanopnp.gui.web.plane import IMAGES, STAGE_THREE
@@ -41,7 +41,6 @@ WEDGE = "The overlay shows the charge in this subunit's wedge, a neighbour's sha
 SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
 STOPPED = "The drawing stopped before it finished."
 SHARPNESS = "geometry.density.sharpness"
-SHARPNESS_HELP = "Each atom's kernel width is its radius times the kernel sharpness."
 POINT_HELP = "Probe a point of the map, or type one."
 NEAREST_HELP = "The residues listed are the five nearest, by distance in kernel widths."
 LAYER_HELP = (
@@ -53,10 +52,6 @@ DRAWN_WORDS = {"charge": "the deployed charge", "chi": "the dielectric"}
 """What each layer on the mesh draws, as the form's notes name it."""
 BRANCHES = {"solid": "Solid", "fluid": "Fluid"}
 """The side a material's mean solid fraction must lie on, as *Materials* says it."""
-TRANSITION_HELP = (
-    "How far the solid fraction falls from 1 to 0 across the protein's surface. At 0, each "
-    "material takes its constant permittivity."
-)
 TERMS = {
     "density": ["kernel-width", "kernel-sharpness"],
     "layer": ["deployed-charge"],
@@ -110,6 +105,7 @@ class _MesoForm(_Form):
                 label="Point group",
                 kind="text",
                 value=str(case.structure.symmetry.point_group),
+                term=term_of(POINT_GROUP),
                 held=f"Set in Molecular, Prepare, of {molecular}.",
             )
         ]
@@ -138,10 +134,14 @@ class _MesoForm(_Form):
     def layers(self) -> FormSection:
         # The molecular model's list; none where the pore is the continuum model's own.
         named = self.usable and self.meso.molecular() is not None
-        return section(meso.layers_of(self.meso), None if named else NO_ATOMS)
+        return section(
+            meso.layers_of(self.meso),
+            None if named else NO_ATOMS,
+            positive=self.shown.positive,
+        )
 
     def own_fields(self) -> list[FormField]:
-        named = {"help": SHARPNESS_HELP, "terms": TERMS["density"]}
+        named = {"terms": TERMS["density"]}
         return [
             self.field(path).model_copy(update=named if path == SHARPNESS else {})
             for path in self.tool.fields
@@ -473,7 +473,7 @@ class _MesoForm(_Form):
             help=LAYER_HELP,
             terms=TERMS["layer"],
         )
-        width = self.field(TRANSITION).model_copy(update={"help": TRANSITION_HELP})
+        width = self.field(TRANSITION)
         fields = [width, layer]
         shown = meso.map_range(model, held.layer, held.spans.get(held.layer)) if built else None
         if shown is not None:

@@ -14,7 +14,8 @@ import { Info } from "./Info";
 import { Icon } from "./icons";
 import { Sentence } from "./Math";
 import { onceReleased } from "./pointer";
-import { Marked } from "./Term";
+import { useFrame } from "./store";
+import { Marked, Term } from "./Term";
 
 function Mark({ field }: { field: FieldSpec }) {
   if (!field.changed) return null;
@@ -46,11 +47,40 @@ function symbolsKept(title: string): ReactNode {
   );
 }
 
-/** The (i) symbol that holds a field's help, by the field's name. */
+/** Where the documentation stands, which a term's page is a part of. */
+const DOCUMENTATION = "https://nanopnp.readthedocs.io/";
+
+/** Whether a field has anything to say behind the (i) symbol: its help, or the term that its label names. */
+export const explained = (field: FieldSpec): boolean => Boolean(field.help || field.term);
+
+/**
+ * The (i) symbol by a field's name: its help, then the meaning of the glossary's term that the label names, with the
+ * term marked and a link to the documentation's page on it.
+ */
 export function Explanation({ field, id }: { field: FieldSpec; id: string }) {
+  const { glossary } = useFrame();
+  const term = glossary.find((each) => each.id === field.term);
+  // The term is marked by its name: its other words are marked where they stand first, in the help or in the meaning.
+  const others = (field.terms ?? []).filter((each) => each !== field.term);
   return (
     <Info name={field.label} id={id}>
-      <Marked text={field.help ?? ""} ids={field.terms ?? []} />
+      {field.help && (
+        <span className="np-InfoPart">
+          <Marked text={field.help} ids={others} />
+        </span>
+      )}
+      {term && (
+        <span className="np-InfoPart" data-meaning={term.id}>
+          <Term id={term.id}>{term.name}</Term>
+          <br />
+          <Marked text={term.meaning} ids={field.help ? [] : others} />
+        </span>
+      )}
+      {term?.page && (
+        <a className="np-Link np-InfoMore" href={`${DOCUMENTATION}${term.page}`} target="_blank" rel="noreferrer">
+          Read more<span className="sr-only"> about {term.name.toLowerCase()}, in a new tab</span>
+        </a>
+      )}
     </Info>
   );
 }
@@ -174,7 +204,7 @@ export function FieldRow({
       field.hint && `${id}-hint`,
       field.held && `${id}-held`,
       field.aside && `${id}-aside`,
-      field.help && helpId,
+      explained(field) && helpId,
       refusal && `${id}-refusal`,
     ]
       .filter(Boolean)
@@ -194,7 +224,7 @@ export function FieldRow({
       {!compact && <Mark field={field} />}
     </Label>
   );
-  const about = field.help && explainedBy === undefined && <Explanation field={field} id={helpId} />;
+  const about = explained(field) && explainedBy === undefined && <Explanation field={field} id={helpId} />;
   const named = about ? (
     <div className="np-LabelLine">
       {label}
