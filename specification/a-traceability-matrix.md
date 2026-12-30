@@ -81,7 +81,7 @@ needed.
 | FR-58 | None yet; Phase 16: a figure's settings read back as set, the exported revolution, and a published page that fetches nothing (RUL-p1150-9) |
 | FR-59 | None yet; Phase 10: a wall charge given as an expression integrated to its total, and its runs' class (RUL-p1150-20) |
 | FR-60 | None yet; Phase 17: the install and the server's self-test on each platform (RUL-p1150-20) |
-| QR-01 | VER-12 to VER-22, in particular VER-17 and VER-18 |
+| QR-01 | VER-12 to VER-22, in particular VER-17 and VER-18; VER-138 (the water at rest in the classical model, from WP12.01) |
 | QR-02 | VAL-16, VAL-17 (gating v0.10, Phase 12's release); VAL-01, VAL-02 (kept, not required) |
 | QR-03 | VER-01, VER-29, VER-58, VAL-15 |
 | QR-04 | VER-11, VER-40 (the route disagreement as a resolution gate), VER-42 (the identity under a stabilisation mode); VER-130 (each term's current by the NUM-24 indicator form, adding up to the run's, from WP0.1127) |

@@ -1,29 +1,34 @@
 # Phase 12: where the stream stands
 
-**Status: planned and reviewed, 29 December 2026; no package started.**
+**Status: WP12.01 planned, 30 December 2026, its review and its merge waited for; nothing is built.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 12's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Phase 12 checks the program against your paper and against your measured currents, and then marks each
-run as validated, extrapolated or outside, with the reason. It is planned in eight packages: the water at rest; the
-averages inside the pore, with your data files; ClyA against the paper and the measurements; ClyA on the outline the
-program draws itself; PlyAB; the class of each run; the tutorials, PyPI and the DOI; and the close, version 0.10.
+**What changes.** The first package brings the water to rest. With no voltage, the classical model must hold the water
+still; in ClyA it moves at up to 5.6 millimetres a second beside the charged wall. The plan names the likely cause, a
+pressure drawn too coarsely, and the likely repair, which keeps the pore's shape. It sets the limit for *at rest* before
+any run, and a test holds it. Every model also adds up its equations one step more precisely, as you ruled.
 
-**Cost.** About 14 sessions, 71 agent hours and 93 times you act, and about 10 to 20 machine hours.
+**Cost.** About 2 sessions, 8 agent hours and 12 times you act, and a few machine hours. A solve may take up to about a
+tenth longer.
 
-**What could go wrong.** Correcting the water may move stored numbers, which you approve. A miss against the paper holds
-the release and comes to you. A missed measurement narrows the range called validated and holds nothing.
+**What could go wrong.** The repair may miss the limit by a little, or the cause may be another one. In either case the
+build stops and shows you the numbers.
 
-**Your call.** The merge of the plan. Then the plan of the first package, the water at rest.
+**Your call.** The merge of the package's plan. During the build, the approval of the stored check numbers that move, old
+beside new.
 
 ## Position
 
 - **Phase 12** ([the plan](phase-12-validation-of-the-published-model.md); [RUL-P12.1-1 to
   RUL-P12.1-12](../../../specification/history/phase-12.1-validation-of-the-published-model-planned.md)), `v0.10`.
 - **Merged:** none.
-- **Next:** `/np-plan wp 12.01`, once the author has merged the plan's pull request.
+- **Planned:** [WP12.01](wp12.01-the-water-at-rest.md), the water at rest ([RUL-12.01-1 and
+  RUL-12.01-2](../../../specification/history/wp12.01-the-water-at-rest.md)).
+- **Next:** `/np-plan wp 12.01 review`; then, once the author has merged the plan's pull request,
+  `/np-implement wp 12.01`.
 - **From another stream:** nothing is waited for. Phase 15's trust summary shows a run's class once WP12.06 has merged.
 - **Waiting on the author:** one session on the computer that holds the charge frames, for WP12.02, and one for WP12.04;
   before WP12.05, the two salts of a PlyAB measurement.
