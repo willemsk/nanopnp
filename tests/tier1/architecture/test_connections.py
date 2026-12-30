@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import anyio
 import pytest
+from mcp import Client, StdioServerParameters
+from mcp_types import CallToolResult, Implementation, TextContent
 
+from nanopnp import Project
+from nanopnp.agent.actions import perform
+from nanopnp.agent.record import read
 from nanopnp_dev.connections import REFUSED, guarded
 from tests.gui.gui_server import (
     MODULE,
@@ -24,7 +31,7 @@ from tests.gui.gui_server import (
     served_at,
     until,
 )
-from tests.tier1.api.test_project_preflight import TUBE, Tube, tube
+from tests.tier1.api.test_project_preflight import BIAS, TUBE, Tube, tube
 
 __all__ = ["tube"]
 
@@ -156,6 +163,58 @@ def test_ver137_c_the_server_reaches_no_other_host_from_its_start_to_its_stop(
     finally:
         ended(process)
     _solved_in_silence(guard, process.pid)
+
+
+@pytest.mark.ci
+def test_ver137_e_ver141_b_the_agents_server_answers_over_its_pipes_and_reaches_no_other_host(
+    tube: Tube, guard: Guard, tmp_path: Path
+) -> None:
+    root = tube.project.root
+    study = f"study/{TUBE}"
+    tube.project.studies.clone(TUBE, "second")
+    calls: tuple[tuple[str, dict[str, object], str | None], ...] = (
+        ("read_item", {"item": study, "path": BIAS}, None),
+        ("set_value", {"item": study, "path": BIAS, "value": 0.02}, None),
+        ("set_value", {"item": study, "path": BIAS, "value": "steep"}, BIAS),
+        ("solve_everything", {}, "There is no action"),
+        ("delete_study", {"study": "second"}, None),
+    )
+    twin = shutil.copytree(root, tmp_path / "twin")
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=[*COMMAND, "agent", "serve", str(root)],
+        env=guard.environment,
+    )
+
+    async def talk() -> list[CallToolResult]:
+        with anyio.fail_after(COMMAND_WAIT_S):
+            program = Implementation(name="a program", version="2.1")
+            async with Client(server, client_info=program) as client:
+                return [await client.call_tool(name, given) for name, given, _ in calls]
+
+    results = anyio.run(talk)
+    lines = read(root)
+    assert [line["action"] for line in lines] == [name for name, _, _ in calls]
+    assert {line["actor"] for line in lines} == {"a program 2.1"}
+    for result, line, (name, given, refusal) in zip(results, lines, calls, strict=True):
+        alone = perform(twin, name, given, actor="a test")
+        assert line["outcome"] == alone.status, name
+        assert result.is_error is (refusal is not None), name
+        if alone.payload is not None and "project" in alone.payload:
+            alone.payload["project"] = str(root)
+        assert result.structured_content == alone.payload, name
+        if refusal is not None:
+            (block,) = result.content
+            assert isinstance(block, TextContent)
+            assert refusal in block.text, name
+            assert block.text == line["message"], name
+    project = Project.open(root)
+    assert project.value("study", TUBE, BIAS) == 0.02
+    assert not project.path("study", "second").exists()
+    log = guard.read()
+    assert log.outside == []
+    # The test's own process is not watched, so the server or a child of it wrote this.
+    assert log.watching
 
 
 @pytest.mark.parametrize("event", PLANTED)
