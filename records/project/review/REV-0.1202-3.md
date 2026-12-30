@@ -3,7 +3,7 @@ id: REV-0.1202-3
 title: Closing, moving or splitting off a view by its focused tab leaves the keyboard focus on the page
 area: workbench
 severity: low
-status: open
+status: fixed
 ruling: none; found by WP0.1202's item 8, 30 December 2026, on today's workbench at b6d427c
 ---
 
@@ -20,3 +20,7 @@ this workbench, and nothing here changes that verdict: the next Tab goes back in
 
 *Recommendation:* give the focus to the tab that is current after the action, in a chore for the open phase
 ([WP0.1202](../../plans/standalone/wp0.1202-dockview-trial.md), item 10: Lumino stays).
+
+**Fixed** on 30 December 2026. `keepingFocus` of `web/src/platform/dock.ts` focuses the current tab after a view is closed,
+moved, split off or maximised where the focus was on the view or its area's tabs, and after the palette has given the focus
+back to a tab that the change replaced. *Delete* on a tab focuses the next one by the same `focusTab`.

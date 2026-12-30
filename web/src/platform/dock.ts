@@ -34,6 +34,38 @@ const STEP = 16;
 /** The name of the button that ends each tab bar and opens its area's menu. */
 export const AREA_MENU = "Arrange this area";
 
+/** Focus the current tab of a bar, which the bar first draws: a tab just closed or moved is not the one focused. */
+export function focusTab(bar: TabBar<Widget>): void {
+  MessageLoop.sendMessage(bar, Widget.Msg.UpdateRequest);
+  const tab = bar.contentNode.children[bar.currentIndex];
+  if (tab instanceof HTMLElement) tab.focus();
+}
+
+/**
+ * Close, move or maximise a view by `change`, and focus the tab that `bar` then names where the focus was on the view
+ * or on its area's tabs, which are drawn anew: it would else fall to the page (WCAG 2.2 2.4.3). A dialog that holds
+ * the focus, as the palette, gives it back a frame after it closes, to a tab the change has replaced.
+ */
+export function keepingFocus(view: Widget, bar: () => TabBar<Widget> | undefined, change: () => void): void {
+  const focused = document.activeElement;
+  const held = view.node.contains(focused) || (bar()?.node.contains(focused) ?? false);
+  const inDialog = focused?.closest("[role='dialog']") != null;
+  change();
+  const give = (): void => {
+    const to = bar();
+    if (to) focusTab(to);
+  };
+  if (held) {
+    if (!view.node.contains(document.activeElement)) give();
+  } else if (inDialog) {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) give();
+      }),
+    );
+  }
+}
+
 class TabRenderer extends TabBar.Renderer {
   createTabARIA(data: TabBar.IRenderData<Widget>) {
     return {
@@ -495,8 +527,9 @@ export class Dock extends DockPanel {
       if (index < 0 || !bar.titles[index].closable) continue;
       event.preventDefault();
       bar.titles[index].owner.close();
-      const next = this.node.querySelector<HTMLElement>(".lm-TabBar-tab.lm-mod-current");
-      next?.focus();
+      // A view alone in its area takes its area with it: the focus goes to the first area left.
+      const left = bar.isDisposed ? this.areas()[0] : bar;
+      if (left) focusTab(left);
       return;
     }
   }
