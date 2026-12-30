@@ -92,6 +92,10 @@ logger = logging.getLogger(__name__)
 RECORD_SCHEMA = "nanopnp/water-at-rest/v0.10"
 RECORD_PATH = Path("docs/project/water-at-rest.json")
 
+CLASSICAL = "pnp-ns"
+
+FULL = "epnp-ns"
+
 BIASES_V: tuple[float, float] = (0.0, 0.01)
 
 SPEED_MARK = 1e-2
@@ -177,8 +181,8 @@ _VARIANTS: dict[str, KernelTerm] = {
 
 def _registered(model: str) -> None:
     if model in _VARIANTS and registry.MODELS.find(model) is None:
-        builder, declared = registry.coupled_variant(model, "pnp-ns", (_VARIANTS[model],))
-        registry.register_variant(model, "pnp-ns", builder, declared)
+        builder, declared = registry.coupled_variant(model, CLASSICAL, (_VARIANTS[model],))
+        registry.register_variant(model, CLASSICAL, builder, declared)
 
 
 @dataclass(frozen=True)
@@ -202,7 +206,7 @@ class Candidate:
     """
 
     order: int | None
-    model: str = "pnp-ns"
+    model: str = CLASSICAL
     edits: Mapping[str, FieldValue] = field(default_factory=dict)
     osmotic: bool = False
     rounded: bool = False
@@ -214,9 +218,13 @@ CANDIDATES: dict[str, Candidate] = {
     "baseline": Candidate(1),
     "rounded": Candidate(1, rounded=True),
     "split": Candidate(1, model=_SPLIT, osmotic=True),
+    "split-log": Candidate(1, model=_SPLIT, osmotic=True, edits={"numerics.log_variables": True}),
+    "split-third": Candidate(
+        1, model=_SPLIT, osmotic=True, edits={"numerics.elements": {"phi": "P3", "c": "P3"}}
+    ),
     "cubic": Candidate(1, edits={"numerics.elements": {"u": "P3", "p": "P2"}}),
     "control": Candidate(1, model=_CONTROL, edits={"numerics.log_variables": True}),
-    "full": Candidate(1, model="epnp-ns", biases_V=(0.0,)),
+    "full": Candidate(1, model=FULL, biases_V=(0.0,)),
     "shipped": Candidate(None),
 }
 """The candidates by name; the baseline stands before each that is compared with it."""
@@ -236,7 +244,8 @@ class Row(_Frozen):
     trans_pressure_Pa
         The mean physical pressure on the trans boundary, between unequal reservoirs.
     velocity_change_m_s
-        The largest difference from the baseline's velocity at a node, on the same mesh and bias.
+        The largest difference from the baseline's velocity at a node of the baseline's, on the same
+        mesh and bias.
     peak_mb
         The peak resident memory of the process, the mesh's reading included.
     """
@@ -724,6 +733,17 @@ def judge(rows: Sequence[Row]) -> list[Verdict]:
     return [verdict for verdict in found if verdict is not None]
 
 
+def _change_m_s(fields: SolutionFields, earlier: Path) -> float | None:
+    # The baseline's nodes are not those of third-order ions, so the velocity is read at them.
+    import numpy as np
+
+    with np.load(earlier) as kept:
+        located = fields.locate(*(1e9 * kept["points_m"]).T)
+        radial, axial = (located.read("u_m_s", component) for component in (0, 1))
+        change = np.hypot(radial - kept["u_m_s"][:, 0], axial - kept["u_m_s"][:, 1])
+    return float(change.max()) if np.isfinite(change).all() else None
+
+
 def _child(pore: str, candidate: str, bias_V: float, mesh: PoreMesh, velocity: Path) -> Row:
     # One row in this process, its velocities kept for the comparison with the baseline's.
     import numpy as np
@@ -739,10 +759,7 @@ def _child(pore: str, candidate: str, bias_V: float, mesh: PoreMesh, velocity: P
             f"{_label(pore, 'baseline', mesh.triangles, bias_V)}{velocity.suffix}"
         )
         if earlier.is_file():
-            with np.load(earlier) as kept:
-                if np.array_equal(kept["points_m"], points):
-                    change = np.hypot(*(values["u_m_s"] - kept["u_m_s"]).T)
-                    row = row.model_copy(update={"velocity_change_m_s": float(change.max())})
+            row = row.model_copy(update={"velocity_change_m_s": _change_m_s(fields, earlier)})
     velocity.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(velocity, points_m=points, u_m_s=values["u_m_s"], p_Pa=values["p_Pa"])
     return row
@@ -762,7 +779,7 @@ def _write(record: Record, out: Path) -> None:
 
 def _defaults(pore: str) -> list[str]:
     if pore == "unequal":
-        return ["baseline", "split"]
+        return ["baseline", "split", "split-log", "split-third"]
     return [name for name in CANDIDATES if name != "shipped"]
 
 
