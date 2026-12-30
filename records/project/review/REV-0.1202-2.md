@@ -23,5 +23,5 @@ A second gap hides behind it: a view that is active before it is mounted is not 
 properties stay without it until something else draws them.
 
 *Recommendation:* have `ViewWidget` take no part in the activate request and leave the active view to `workspace.open`, and
-tell the properties once a view is mounted, in a chore for the open phase, if the author rules that Lumino stays
-([WP0.1202](../../plans/standalone/wp0.1202-dockview-trial.md), item 10). Dockview's copy does both.
+tell the properties once a view is mounted, in a chore for the open phase
+([WP0.1202](../../plans/standalone/wp0.1202-dockview-trial.md), item 10: Lumino stays, RUL-0.1202-4). Dockview's copy does both.
