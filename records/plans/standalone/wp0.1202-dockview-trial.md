@@ -286,7 +286,9 @@ of Lumino's, so it has no row, and U1 alone counts its code.
 - **The page's marks:** the element `#workspace`, a view's `np-View`, `data-view-kind`, `data-view-id` and `data-active`, a
   bar's `data-active-area`, the menu's button `np-TabMenu`, and a tab's `title` with the whole title.
 - **Options:** `defaultRenderer: "onlyWhenVisible"`, `dndStrategy: "pointer"`, `disableFloatingGroups: true`, a theme class of
-  the project's own over `tokens.css`, and every other option at its default.
+  the project's own over `tokens.css`, and every other option at its default but two, each of which closes a gap:
+  `disableTabsOverflowList: true`, because the list of the tabs out of sight has no role, no name and no key, and `messages`,
+  for the British spelling of what a screen reader hears as an area is maximised.
 - **`SavedArea` to `fromJSON`:** a split is a branch and an area a leaf, its size the share of the host's present size, or of
   1,000 by 1,000 px where the host has none. A split inside one of its own direction is merged into it as Lumino merges it
   (*Grounding*), so that a project opens as it does today. `reuseExistingPanels` is true.
@@ -337,13 +339,43 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   > for it. No commercial package is installed, `web/patches/` holds its README alone, and npm verified the signatures of
   > all 225 packages.
 
-- [ ] 5. The look and the selectors, kept the same way (D7): `web/src/host.css`, `web/src/frame/frame.css`,
+- [x] 5. The look and the selectors, kept the same way (D7): `web/src/host.css`, `web/src/frame/frame.css`,
   `web/src/frame/App.tsx`, the five files of `web/tests/`, `tests/gui/frame/test_gui_frame.py` and the four states files that
   *Grounding* names; done when `uv run just web` passes in the second worktree, and there
   `uv run just web-test tests/frame tests/suites tests/views` and `NANOPNP_REQUIRE_BROWSER=1 uv run pytest
   tests/gui/frame/test_gui_frame.py tests/gui/frame/test_gui_tree.py` have run, with U6 filled in and each failure that the
   adapter causes fixed or named. **Executor:** main
-- [ ] 6. Compaction checkpoint. **Executor:** main
+
+  > **Outcome — U6 filled in, and *The needs* as the adapter found them.** Of the 498 component tests, 482 pass unchanged,
+  > 14 pass with a selector changed (seven of `tests/frame/tools.test.ts` through one helper) and two fail. Of the 16 browser
+  > tests, 15 pass unchanged and one, `test_ver102_c_…`, with a selector changed. The changed selectors stand in seven files
+  > of `web/tests/` and not five: `frame.ts` and `analysis.test.ts` found a hidden view by its element, which
+  > `onlyWhenVisible` takes out of the page.
+  >
+  > - `test_ver117_l_vertices_…` fails for that same reason: it reads the rows of a table behind another tab. A user sees no
+  >   difference.
+  > - `test_ver121_j_a_tab_dragged_…` fails on its distance. It drags a tab by the whole width of its neighbour and expects
+  >   the two to change places. Dockview decides by the neighbour's middle, which the pointer then misses by the gap; at
+  >   1.05 widths the test passes, in the scrolled bar too.
+  >
+  > The project's code or a patch closes these rows for Dockview: 2, 3, 4, 5, 6, and 7, because Dockview brings the current tab
+  > into sight as it becomes current and not as the bar narrows. Rows 1, 8, 9 and 10 are given. Six rows are new, each something
+  > that Lumino gives:
+  >
+  > | # | The workbench needs | Dockview |
+  > |---|---|---|
+  > | 11 | Escape during a drag leaves the tab where it was | Own code |
+  > | 12 | An area hidden by maximising, and its separators, leave the reading and keyboard order | Own style |
+  > | 13 | A view keeps where it was scrolled while its tab is hidden | Own code |
+  > | 14 | The focus stays in a view that a command moves | Own code |
+  > | 15 | The panel is described by the keys of the view it shows | Own code |
+  > | 16 | The dock's separators stay under the page's cards | Own style |
+  >
+  > Tried outside the results, K6, the saved form and K11 over `frame` are met on Dockview. The walk also found two faults of
+  > today's workbench, which no mark counts and which the measures of Lumino leave as they are: its tabs draw no close mark
+  > ([REV-0.1202-1](../../project/review/REV-0.1202-1.md)), and the active view may stand behind another
+  > ([REV-0.1202-2](../../project/review/REV-0.1202-2.md)).
+- [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. The marks on Dockview (D4): `trial.sh measure dockview`, a `RUN` with `alone: no`; faults of the adapter fixed, a `form`
   not met among them, and every mark measured again, twice at most, with `always` tried only on a miss of P1 or P3; done when
   `$G/dockview/<key>/` holds every mark but K4 under the key of the patch as committed. **Executor:** main
