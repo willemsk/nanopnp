@@ -6,7 +6,6 @@ import json
 import logging
 import os
 import signal
-import threading
 from pathlib import Path
 from types import FrameType
 from typing import Any
@@ -18,8 +17,10 @@ from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
 from nanopnp.agent.actions import ACTIONS, Action, Outcome, perform
+from nanopnp.agent.asking import ACTING, Asking, break_off_all
 from nanopnp.agent.record import json_ready
 from nanopnp.agent.skill import skill_folder
+from nanopnp.agent.solves import ServerSolves, Solves
 from nanopnp.core.errors import EXIT_CANCELLED
 from nanopnp.core.public import __version__
 
@@ -37,9 +38,13 @@ one nanopnp project: a folder of models, studies, runs and results. Start with l
 - A deletion is final: nothing in nanopnp brings back what it takes. Tell the user what will go
   before you delete. An export replaces a file of the same name without a question, and the user's
   model library is shared by all of their projects.
-- This server starts no solve and downloads nothing. When a study is to run, state what
-  forecast_study says and ask the user. A run is started in a terminal, with
-  `nanopnp project run <project> <study> --time-limit <time>`.
+- A solve starts only after the user's own yes. run_study and rebuild_run ask the user themselves,
+  in your program. A yes that you report starts nothing, and a no stands until the user asks for
+  the solve again. Never answer the question for the user, and never look for a way round it.
+- Solves stop at a time and a number that the user sets, with `nanopnp agent budget` in a terminal.
+  You cannot set them. After a solve has started, go on with other work and look at read_solves now
+  and then. Do not wait for it in a loop. A solve of this server's ends when the server ends.
+- This server downloads nothing.
 - A relative path is read from the project folder. Every call leaves a line in the project's record
   of actions, agent/actions.jsonl.
 """
@@ -48,11 +53,8 @@ one nanopnp project: a folder of models, studies, runs and results. Start with l
 UNKNOWN = "unknown"
 """The actor of a call whose program gives no name."""
 
-# Held while an action runs, by its thread.
-_ACTING = threading.Lock()
 
-
-def build(root: Path) -> Server[Any]:
+def build(root: Path, solves: Solves | None = None) -> Server[Any]:
     """Return the server of one project, whose tools are the named actions, with the skill.
 
     Where the installed library has changed how a skill is offered, the server goes without it.
@@ -61,9 +63,13 @@ def build(root: Path) -> Server[Any]:
     ----------
     root
         The project's folder.
+    solves
+        What runs the solves that the user says yes to; the server's own processes by default.
     """
+    runner = ServerSolves() if solves is None else solves
     # Two calls at once could each read the value that the other replaces.
     one_at_a_time = anyio.Lock()
+    asking = Asking(root, runner, one_at_a_time)
     tools = [_tool(action) for action in ACTIONS.values()]
 
     async def list_tools(
@@ -73,10 +79,16 @@ def build(root: Path) -> Server[Any]:
 
     async def call_tool(
         context: ServerRequestContext[Any, Any], asked: types.CallToolRequestParams
-    ) -> types.CallToolResult:
-        given = (root, asked.name, asked.arguments, _actor(context))
-        async with one_at_a_time:
-            outcome = await anyio.to_thread.run_sync(_performed, *given)
+    ) -> types.CallToolResult | types.InputRequiredResult:
+        action, actor = ACTIONS.get(asked.name), _actor(context)
+        if action is not None and action.kind == "solve":
+            outcome = await asking.call(context, asked, actor)
+            if isinstance(outcome, types.InputRequiredResult):
+                return outcome
+        else:
+            given = (root, asked.name, asked.arguments, actor, runner)
+            async with one_at_a_time:
+                outcome = await anyio.to_thread.run_sync(_performed, *given)
         if outcome.payload is None:
             return types.CallToolResult(content=[_text(outcome.message or "")], is_error=True)
         payload = json_ready(outcome.payload)
@@ -121,25 +133,34 @@ def serve(root: Path) -> None:
         The project's folder.
     """
     # The library's thread that reads the input would hold the process until the input closes, so
-    # a signal ends it here, and not before the action that runs has left its line.
-    for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"):
-        ending = getattr(signal, name, None)  # each platform lacks one
-        if ending is None:
-            continue
-        if name == "SIGHUP" and signal.getsignal(ending) is signal.SIG_IGN:
+    # a signal ends it here, and not before each call that runs or asks has left its line.
+    for ending in _endings():
+        if ending == getattr(signal, "SIGHUP", None) and signal.getsignal(ending) is signal.SIG_IGN:
             continue  # started to outlive its terminal
         signal.signal(ending, _ended)
     anyio.run(_serve, root)
 
 
+def _endings() -> list[signal.Signals]:
+    names = ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK")  # each platform lacks one
+    return [getattr(signal, name) for name in names if hasattr(signal, name)]
+
+
 def _ended(_: int, __: FrameType | None) -> None:
-    with _ACTING:
+    for ending in _endings():
+        # A second one's handler would wait for the lock that this one holds.
+        signal.signal(ending, signal.SIG_IGN)
+    # The thread of the event loop, which this runs in, takes the lock nowhere else.
+    with ACTING:
+        break_off_all()
         os._exit(EXIT_CANCELLED)
 
 
-def _performed(root: Path, name: str, arguments: dict[str, Any] | None, actor: str) -> Outcome:
-    with _ACTING:
-        return perform(root, name, arguments, actor=actor)
+def _performed(
+    root: Path, name: str, arguments: dict[str, Any] | None, actor: str, solves: Solves
+) -> Outcome:
+    with ACTING:
+        return perform(root, name, arguments, actor=actor, solves=solves)
 
 
 async def _serve(root: Path) -> None:

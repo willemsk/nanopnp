@@ -266,8 +266,11 @@ def register(subparsers: Subparsers) -> None:
             help="Serve one project to an assistant program.",
             description="Serve one project to an assistant program over standard input and output, "
             "with the Model Context Protocol. The assistant's program starts this command and "
-            "stops it. The server starts no solve and downloads nothing, and each call leaves a "
-            "line in the project's record of actions. It needs the 'mcp' extra.",
+            "stops it. The server starts a solve only after your own yes, for which the "
+            "assistant's program asks you. It solves within the budget that you set with "
+            "`nanopnp agent budget`, and a solve ends when the server ends. The server downloads "
+            "nothing, and each call leaves a line in the project's record of actions. It needs "
+            "the 'mcp' extra.",
         )
     )
     serve.add_argument("project", type=Path, help="The project folder.")

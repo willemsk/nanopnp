@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -14,21 +16,51 @@ from typing import Any, Literal
 import anyio
 import pytest
 from mcp import Client
+from mcp.client.session import ClientRequestContext, ElicitationFnT
 from mcp.extensions.skills.client import SkillsClientExtension
-from mcp_types import CallToolResult, Implementation, TextContent, Tool
+from mcp.shared.exceptions import MCPError
+from mcp_types import (
+    INTERNAL_ERROR,
+    CallToolResult,
+    ElicitRequestFormParams,
+    ElicitRequestParams,
+    ElicitResult,
+    ErrorData,
+    Implementation,
+    InputRequiredResult,
+    TextContent,
+    Tool,
+)
 
 from nanopnp import Project
-from nanopnp.agent import server
+from nanopnp.agent import asking, server
 from nanopnp.agent.actions import ACTIONS, Outcome, perform
 from nanopnp.agent.record import read
 from nanopnp.agent.server import INSTRUCTIONS, build
 from nanopnp.agent.skill import skill_folder
+from nanopnp.agent.solves import ServerSolves, Solves
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_CANCELLED
 from tests.gui.gui_server import run_apart
+from tests.tier1.agent.test_agent_budget import config
+from tests.tier1.agent.test_agent_solving import (
+    EVERY_S,
+    _budget,
+    _budgeted,
+    _ended,
+    _in_its_stage,
+    _state,
+    started,
+)
+from tests.tier1.api.test_api_study_run import _held_in_its_solve, _swept, planted
 from tests.tier1.api.test_project_preflight import BIAS, TUBE, Tube, tube
 
-__all__ = ["tube"]
+__all__ = ["config", "planted", "started", "tube"]
+
+type Mode = Literal["auto", "legacy"]
+
+MODES: tuple[Mode, ...] = ("auto", "legacy")
+"""The protocol of 28 July 2026, and the one before it."""
 
 PROGRAM = Implementation(name="a program", version="2.1")
 SERVED_WAIT_S = 60.0
@@ -42,14 +74,18 @@ def root(tmp_path: Path) -> Path:
 def _connected[T](
     root: Path,
     ask: Callable[[Client], Awaitable[T]],
-    mode: Literal["auto", "legacy"] = "auto",
+    mode: Mode = "auto",
+    *,
+    answer: ElicitationFnT | None = None,
+    solves: Solves | None = None,
 ) -> T:
     async def talk() -> T:
         async with Client(
-            build(root),
+            build(root, solves),
             client_info=PROGRAM,
             mode=mode,
             extensions=[SkillsClientExtension()],
+            elicitation_callback=answer,
         ) as client:
             return await ask(client)
 
@@ -259,3 +295,327 @@ def test_an_interrupt_ends_the_server_while_its_input_is_open(root: Path, ending
             assert process.wait(SERVED_WAIT_S) == EXIT_CANCELLED
         finally:
             process.kill()
+
+
+def _says(action: Literal["accept", "decline", "cancel"]) -> ElicitationFnT:
+    async def answer(context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+        return ElicitResult(action=action, content={} if action == "accept" else None)
+
+    return answer
+
+
+async def _refuses_to_ask(context: ClientRequestContext, params: ElicitRequestParams) -> ErrorData:
+    return ErrorData(code=INTERNAL_ERROR, message="no window is open")
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_ver143_a_an_accepted_question_starts_one_solve_and_the_question_names_it(
+    tube: Tube, planted: Callable[..., None], started: list[str], mode: Mode
+) -> None:
+    planted(_held_in_its_solve)
+    root, solves = _budgeted(tube), ServerSolves(every_s=EVERY_S)
+    shown: list[str] = []
+
+    async def answer(context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+        assert isinstance(params, ElicitRequestFormParams)
+        assert params.requested_schema == {"type": "object", "properties": {}}
+        assert started == [], "a solve started while the question was open"
+        shown.append(params.message)
+        return ElicitResult(action="accept", content={})
+
+    async def ask(client: Client) -> CallToolResult:
+        result = await client.call_tool("run_study", {"study": TUBE})
+        # Another call is answered while the solve runs, and the solve is ended by its cancel.
+        read_by = await client.call_tool("read_solves", {})
+        assert isinstance(read_by.structured_content, dict)
+        [running] = read_by.structured_content["solves"]
+        assert running["state"] == "running"
+        assert not (await client.call_tool("cancel_solve", {"solve": running["solve"]})).is_error
+        return result
+
+    result = _connected(root, ask, mode, answer=answer, solves=solves)
+    assert result.structured_content == {"state": "running", "solve": _state(solves).id}
+    assert _ended(solves).state == "cancelled"
+    assert len(started) == 1
+    [question] = shown
+    for words in (TUBE, "It builds", "no estimate", "1 solve", "10 h and 20 solves left"):
+        assert words in question, words
+    outcomes = [(line["action"], line["outcome"]) for line in read(root)]
+    asked = [("run_study", "asked")] if mode == "auto" else []
+    rest = [("run_study", "done"), ("read_solves", "done"), ("cancel_solve", "done")]
+    assert outcomes == [*asked, *rest]
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [
+        (_says("decline"), "declined"),
+        (_says("cancel"), "closed the question"),
+        (_refuses_to_ask, "did not show"),
+        (None, "did not show"),
+    ],
+    ids=["declined", "closed", "an-error", "no-forms"],
+)
+def test_ver143_a_no_other_answer_starts_a_solve_and_the_command_is_given_where_none_came(
+    tube: Tube, started: list[str], mode: Mode, answer: ElicitationFnT | None, said: str
+) -> None:
+    root = _budgeted(tube)
+
+    async def ask(client: Client) -> CallToolResult | None:
+        try:
+            return await client.call_tool("run_study", {"study": TUBE})
+        except MCPError:
+            return None  # the client's own end of a call whose question it could not show
+
+    result = _connected(root, ask, mode, answer=answer)
+    assert started == []
+    assert _budget(root).spent_solves == 0
+    line = read(root)[-1]
+    if result is None:
+        assert (mode, answer) == ("auto", _refuses_to_ask)
+        assert line["outcome"] == "asked"
+        return
+    assert result.is_error
+    assert line["outcome"] == "refused"
+    assert said in _words(result)
+    command = f"nanopnp project run {shlex.quote(str(root))} {TUBE} --time-limit 36000s"
+    assert (command in _words(result)) == (said != "declined") or sys.platform == "win32"
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_ver143_a_a_question_that_nobody_answers_in_time_starts_nothing(
+    tube: Tube, started: list[str], monkeypatch: pytest.MonkeyPatch, mode: Mode
+) -> None:
+    monkeypatch.setattr(asking, "ASK_WAIT_S", 0.05 if mode == "legacy" else 0.0)
+
+    async def answer(context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+        if mode == "legacy":
+            await anyio.sleep_forever()  # until the server withdraws the question
+        return ElicitResult(action="accept", content={})
+
+    result = _connected(
+        _budgeted(tube),
+        lambda client: client.call_tool("run_study", {"study": TUBE}),
+        mode,
+        answer=answer,
+    )
+    assert result.is_error
+    assert "Nobody answered" in _words(result)
+    assert "nanopnp project run" in _words(result)
+    assert started == []
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_ver143_b_a_yes_that_the_assistant_gives_starts_nothing(
+    tube: Tube, started: list[str], mode: Mode
+) -> None:
+    root = _budgeted(tube)
+    given = {"study": TUBE, "confirmed": True}
+    result = _connected(
+        root, lambda client: client.call_tool("run_study", given), mode, answer=_says("accept")
+    )
+    assert result.is_error
+    assert "confirmed" in _words(result)
+    assert started == []
+
+
+def test_ver143_b_only_the_answer_to_an_open_question_starts_its_solve_and_only_once(
+    tube: Tube, planted: Callable[..., None], started: list[str]
+) -> None:
+    planted(_held_in_its_solve)
+    tube.project.studies.clone(TUBE, "other")
+    root, solves = _budgeted(tube), ServerSolves(every_s=EVERY_S)
+    yes = {"yes": ElicitResult(action="accept", content={})}
+
+    async def ask(client: Client) -> None:
+        async def call(study: str, mark: str | None, **more: Any) -> CallToolResult:  # noqa: ANN401
+            result = await client.session.call_tool(
+                "run_study",
+                {"study": study},
+                request_state=mark,
+                allow_input_required=True,
+                **more,
+            )
+            assert isinstance(result, CallToolResult)
+            return result
+
+        async def question(study: str) -> str:
+            result = await client.session.call_tool(
+                "run_study", {"study": study}, allow_input_required=True
+            )
+            assert isinstance(result, InputRequiredResult)
+            assert result.request_state is not None
+            return result.request_state
+
+        for mark in ("made-up", None):
+            assert (await call(TUBE, mark, input_responses=yes)).is_error
+        # An answer to a question about another study, which also uses the question up.
+        mark = await question(TUBE)
+        assert (await call("other", mark, input_responses=yes)).is_error
+        assert (await call(TUBE, mark, input_responses=yes)).is_error
+        # A mark that comes back with no answer.
+        assert (await call(TUBE, await question(TUBE))).is_error
+        assert started == []
+        mark = await question(TUBE)
+        assert not (await call(TUBE, mark, input_responses=yes)).is_error
+        _in_its_stage(solves)
+        again = await call(TUBE, mark, input_responses=yes)
+        assert again.is_error
+        assert "no question that is open" in _words(again)
+        solves.cancel(_state(solves).id)
+
+    _connected(root, ask, answer=_says("accept"), solves=solves)
+    assert _ended(solves).state == "cancelled"
+    assert len(started) == 1
+    assert _budget(root).spent_solves == 1
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize("what", ["study", "sweep", "mesh-check"])
+def test_ver143_c_a_study_changed_while_its_question_is_open_is_not_solved(
+    tube: Tube, mode: Mode, what: str
+) -> None:
+    _swept(tube.project)
+    root, solves = _budgeted(tube), ServerSolves(every_s=EVERY_S)
+
+    async def answer(context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+        tube.project.studies.set_value(TUBE, BIAS, 0.07)
+        return ElicitResult(action="accept", content={})
+
+    given = {"study": TUBE, "what": what}
+    _connected(
+        root,
+        lambda client: client.call_tool("run_study", given),
+        mode,
+        answer=answer,
+        solves=solves,
+    )
+    end = _ended(solves)
+    assert end.state == "failed"
+    assert "has changed" in (end.message or "")
+    assert end.stage is None
+    assert not list(root.glob("runs/*/*"))
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_ver143_d_another_call_is_answered_while_a_question_is_open(tube: Tube, mode: Mode) -> None:
+    # A question within the lock on the calls would hold every other for as long as it is open.
+    root = _budgeted(tube)
+    inner: list[CallToolResult] = []
+
+    async def ask(client: Client) -> CallToolResult:
+        async def answer(
+            context: ClientRequestContext, params: ElicitRequestParams
+        ) -> ElicitResult:
+            with anyio.fail_after(SERVED_WAIT_S):
+                inner.append(await client.call_tool("list_project", {}))
+            return ElicitResult(action="decline")
+
+        answers.append(answer)
+        return await client.call_tool("run_study", {"study": TUBE})
+
+    answers: list[ElicitationFnT] = []
+
+    async def relay(
+        context: ClientRequestContext, params: ElicitRequestParams
+    ) -> ElicitResult | ErrorData:
+        return await answers[0](context, params)
+
+    result = _connected(root, ask, mode, answer=relay)
+    assert "declined" in _words(result)
+    assert [each.is_error for each in inner] == [False]
+    names = [(line["action"], line["outcome"]) for line in read(root)]
+    assert names[-2:] == [("list_project", "done"), ("run_study", "refused")]
+
+
+def _broken_off(root: Path) -> None:
+    [line] = read(root)
+    assert (line["action"], line["outcome"]) == ("run_study", "failed")
+    assert line["message"] == "The question was broken off, and nothing was started."
+    assert _budget(root).spent_solves == 0
+
+
+@pytest.mark.parametrize("by", ["the-call-withdrawn", "the-input-closed"])
+def test_ver143_d_a_question_that_the_program_breaks_off_leaves_its_line_and_starts_nothing(
+    tube: Tube, started: list[str], by: str
+) -> None:
+    root = _budgeted(tube)
+
+    async def ask(client: Client) -> None:
+        async with anyio.create_task_group() as calls:
+
+            async def answer(
+                context: ClientRequestContext, params: ElicitRequestParams
+            ) -> ElicitResult:
+                calls.cancel_scope.cancel()
+                with anyio.CancelScope(shield=by == "the-call-withdrawn"):
+                    # The answer comes after the call was withdrawn.
+                    while not read(root):
+                        await anyio.sleep(0.01)
+                return ElicitResult(action="accept", content={})
+
+            answers.append(answer)
+            calls.start_soon(client.call_tool, "run_study", {"study": TUBE})
+        if by == "the-call-withdrawn":
+            with anyio.fail_after(SERVED_WAIT_S):
+                while not read(root):
+                    await anyio.sleep(0.01)
+
+    answers: list[ElicitationFnT] = []
+
+    async def relay(
+        context: ClientRequestContext, params: ElicitRequestParams
+    ) -> ElicitResult | ErrorData:
+        return await answers[0](context, params)
+
+    _connected(root, ask, "legacy", answer=relay)
+    _broken_off(root)
+    assert started == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a process there is sent no signal alone")
+def test_ver143_d_a_signal_while_a_question_is_open_leaves_its_line_and_starts_nothing(
+    tube: Tube, config: Path
+) -> None:
+    root = _budgeted(tube)
+    code = "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))"
+    asked: tuple[dict[str, Any], ...] = (
+        {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {"elicitation": {}},
+                "clientInfo": {"name": "a program", "version": "2.1"},
+            },
+        },
+        {"method": "notifications/initialized"},
+        {
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "run_study", "arguments": {"study": TUBE}},
+        },
+    )
+    with subprocess.Popen(
+        [sys.executable, "-P", "-c", code, "agent", "serve", str(root)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        env={**os.environ, "NANOPNP_CONFIG": str(config)},
+    ) as process:
+        try:
+            assert process.stdin is not None and process.stdout is not None
+            for message in asked:
+                process.stdin.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+                process.stdin.flush()
+            sent = (json.loads(line) for line in process.stdout)
+            assert any(message.get("method") == "elicitation/create" for message in sent)
+            assert read(root) == ()
+            process.send_signal(signal.SIGTERM)
+            assert process.wait(SERVED_WAIT_S) == EXIT_CANCELLED
+        finally:
+            process.kill()
+    _broken_off(root)
+    assert not list(root.glob("runs/*/*"))
