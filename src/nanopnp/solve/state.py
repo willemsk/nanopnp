@@ -448,7 +448,8 @@ def _gate(stored: Mapping[str, Any], expected: Mapping[str, Any], path: Path) ->
         if stored[key] != expected[key]:
             raise StateMismatchError(
                 f"{path} was produced with a different {key}, so its coefficients do not "
-                f"describe this run and will not be adapted to it:\n"
+                f"describe this run and will not be adapted to it. Solve the case again, or open "
+                "the run in the version that solved it.\n"
                 f"  stored:   {json.dumps(stored[key], sort_keys=True)}\n"
                 f"  this run: {json.dumps(expected[key], sort_keys=True)}"
             )

@@ -64,8 +64,8 @@ where the model solves the flow, unless the stabilisation is NUM-14's `willems20
 third order unless the case states `numerics.log_variables`, or `phi` or `c` under `numerics.elements`. Such a case is a
 deviation, stated or not, because the default is of the flow and the mode alone. A mode that a package registers is not
 exempt, whatever pair it permits. So that no sweep starts a point from a state in another unknown, `numerics.log_variables`
-is a warm-start barrier, and `physics.dielectric_gradient_forces` is one where it changes what an axis's points solve for
-(§5.3.2).
+is a warm-start barrier, and each setting that can refuse logarithms is one where it changes what an axis's points solve
+for (§5.3.2).
 
 **NUM-03.** The velocity–pressure element pair SHALL be configurable. Equal-order P1/P1 SHALL be
 selectable only together with the flow stabilisation of §6.4.2. The element degree of every field

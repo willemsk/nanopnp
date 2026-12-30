@@ -266,6 +266,24 @@ def test_ver133_a_run_solved_from_an_earlier_case_is_refused_and_never_stands_fo
     assert project.models.impacts()["physics", TUBE].runs
 
 
+def test_ver126_i_a_run_that_states_no_unknown_of_its_ions_never_stands_for_its_study(
+    copied: Solved,
+) -> None:
+    # A version before the rule solved an unset unknown as concentrations under the hash that the
+    # case still has, so the false flow of its run would show as the study's result.
+    project, run = copied.project, copied.project.root / copied.runs["own"]
+    assert project.runs.standing(TUBE) == run
+    manifest = Manifest.from_document(json.loads((run / "manifest.json").read_text("utf-8")))
+    solver = {key: value for key, value in manifest.solver.items() if key != "log_variables"}
+    earlier = dataclasses.replace(manifest, solver=solver)
+    assert (earlier.case_hash, len(solver)) == (manifest.case_hash, len(manifest.solver) - 1)
+    earlier.write(run)
+    record = json.loads((run / "run.json").read_text("utf-8"))
+    (run / "run.json").write_text(json.dumps({**record, "manifest": earlier.hash}), "utf-8")
+    assert read_run(run).record.manifest == earlier.hash
+    assert project.runs.standing(TUBE) is None
+
+
 def test_ver119_c_the_impact_without_values_names_the_studies_and_their_finished_runs(
     copied: Solved,
 ) -> None:

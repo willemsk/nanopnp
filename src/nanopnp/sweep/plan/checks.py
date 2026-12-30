@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from math import prod
@@ -83,9 +83,15 @@ PROTONATION_BARRIERS: tuple[str, ...] = ("charge.ph", "charge.titration", "charg
 
 CHARGE_EDITS = "charge.edits"
 
-SOLVED_FOR_PATHS: tuple[str, ...] = ("physics.dielectric_gradient_forces", "physics.terms")
-"""Barriers too where they change what is solved for: the forces take the ions off their
-logarithms, and a list of terms without the body force leaves the pressure whole."""
+SOLVED_FOR_PATHS: tuple[str, ...] = (
+    "physics.dielectric_gradient_forces",
+    "physics.terms",
+    "electrolyte.corrections.permittivity",
+    "outputs",
+)
+"""Barriers too where they change what is solved for: the forces, and a force on an analyte beside a
+fit of the permittivity, take the ions off their logarithms, and a list of terms without the body
+force leaves the pressure whole."""
 
 
 class SweepPlanError(NanopnpError):
@@ -258,11 +264,6 @@ def _crossed(axis: Axis, base: CaseDocument) -> tuple[str, ...]:
             barriers = (*barriers, *PROTONATION_BARRIERS)
         if any(_under(path, (CHARGE_EDITS,)) for path in moved) and _edits_move_atoms(axis, base):
             barriers = (*barriers, CHARGE_EDITS)
-    if (
-        any(_under(path, SOLVED_FOR_PATHS) for path in moved)
-        and len({solved_for(member) for member in _members(axis, base)}) > 1
-    ):
-        barriers = (*barriers, *SOLVED_FOR_PATHS)
     return tuple(path for path in moved if _under(path, barriers))
 
 
@@ -280,6 +281,66 @@ WALL_SIZE_PATHS: tuple[str, ...] = (
 )
 
 
+def _solves_for(axis: Axis, base: CaseDocument) -> tuple[str, ...]:
+    # The fields this axis moves that may change what a point solves for, a block that holds one
+    # among them.
+    return tuple(
+        path
+        for path in _moved_paths(axis, base)
+        if _under(path, SOLVED_FOR_PATHS) or any(_under(each, (path,)) for each in SOLVED_FOR_PATHS)
+    )
+
+
+def _on_grid(
+    document: SweepDocument, base: CaseDocument, grid: Sequence[tuple[int, ...]]
+) -> Iterator[tuple[tuple[int, ...], CaseDocument]]:
+    # The base at each point of the grid; a point that is no case is refused elsewhere.
+    for coordinates in grid:
+        try:
+            assignments = merged(
+                [axis.points()[i] for axis, i in zip(document.axes, coordinates, strict=True)],
+                document.axes,
+            )
+            yield coordinates, substitute(base, assignments)
+        except (CaseValidationError, UnknownCasePathError, InvalidValueError):
+            continue
+
+
+def _varies_along(index: int, found: Mapping[tuple[int, ...], Hashable]) -> bool:
+    # Whether two points that differ along one axis alone differ in what was found of them.
+    lines: dict[tuple[int, ...], set[Hashable]] = {}
+    for coordinates, value in found.items():
+        lines.setdefault(coordinates[:index] + coordinates[index + 1 :], set()).add(value)
+    return any(len(values) > 1 for values in lines.values())
+
+
+def _unknown_barriers(
+    document: SweepDocument,
+    base: CaseDocument,
+    grid: Sequence[tuple[int, ...]],
+    barriers: Sequence[bool],
+) -> tuple[bool, ...]:
+    # Asked of the grid's own points, since what an axis changes depends on the others' values:
+    # the forces move no unknown under a mode whose ions are primitive.
+    candidates = [
+        index
+        for index, axis in enumerate(document.axes)
+        if not barriers[index] and _solves_for(axis, base)
+    ]
+    if not candidates:
+        return tuple(barriers)
+    found: dict[tuple[int, ...], Hashable] = {}
+    for coordinates, member in _on_grid(document, base, grid):
+        try:
+            found[coordinates] = solved_for(member)
+        except InvalidValueError:
+            continue  # a name that nothing registers, refused as the point resolves
+    flags = list(barriers)
+    for index in candidates:
+        flags[index] = _varies_along(index, found)
+    return tuple(flags)
+
+
 def _wall_size_barriers(
     document: SweepDocument,
     base: CaseDocument,
@@ -295,19 +356,9 @@ def _wall_size_barriers(
     ]
     if not candidates:
         return tuple(barriers)
-    sizes: dict[tuple[int, ...], float | None] = {}
-    for coordinates in grid:
-        try:
-            assignments = merged(
-                [axis.points()[i] for axis, i in zip(document.axes, coordinates, strict=True)],
-                document.axes,
-            )
-            member = substitute(base, assignments)
-        except (CaseValidationError, UnknownCasePathError, InvalidValueError):
-            sizes[coordinates] = None
-            continue
+    sizes: dict[tuple[int, ...], float] = {}
+    for coordinates, member in _on_grid(document, base, grid):
         if member.inputs.mesh is not None or member.numerics.mesh.wall_h_nm != "auto":
-            sizes[coordinates] = None
             continue
         try:
             parameters = load_corrections(
@@ -317,6 +368,10 @@ def _wall_size_barriers(
                 member, permittivity_0=parameters.solvent.permittivity.eps_r0
             ).wall_h_nm
         except (InvalidValueError, ValueError, FileNotFoundError) as error:
+            assignments = merged(
+                [axis.points()[i] for axis, i in zip(document.axes, coordinates, strict=True)],
+                document.axes,
+            )
             raise SweepPlanError(
                 f"The point {worded(dict(assignments))} generates its mesh with wall_h_nm: auto, "
                 "and "
@@ -324,13 +379,7 @@ def _wall_size_barriers(
             ) from None
     flags = list(barriers)
     for index in candidates:
-        lines: dict[tuple[int, ...], set[float]] = {}
-        for coordinates, size in sizes.items():
-            if size is None:
-                continue
-            rest = coordinates[:index] + coordinates[index + 1 :]
-            lines.setdefault(rest, set()).add(size)
-        flags[index] = any(len(values) > 1 for values in lines.values())
+        flags[index] = _varies_along(index, sizes)
     return tuple(flags)
 
 
@@ -424,7 +473,7 @@ def _warnings(
             )
             continue
         resized = (path for path in _moved_paths(axis, base) if _under(path, WALL_SIZE_PATHS))
-        crossed = sorted({*_crossed(axis, base), *resized})
+        crossed = sorted({*_crossed(axis, base), *resized, *_solves_for(axis, base)})
         found.append(
             # §5.3.2; NUM-18 for the ladder
             f"axis {axis.name!r} varies {listed(crossed)}. No solve can start from a neighbouring "

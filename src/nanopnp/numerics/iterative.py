@@ -153,7 +153,8 @@ class SplitGmres:
         The measure of the pressure's mass matrix; needed where the space has a velocity.
     osmotic
         The dimensionless ``S`` of a pressure that the model solves for less the ions' osmotic
-        part ``S sum_i (c~_i - 1)``; 0 where it solves for the whole pressure.
+        part ``S sum_i (c~_i - 1)``; 0 where it solves for the whole pressure. It holds only
+        where the ions' unknowns are the ``c~_i``, and not their logarithms.
 
     Attributes
     ----------

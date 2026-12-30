@@ -605,7 +605,8 @@ def default_ladder(  # noqa: C901, PLR0913
     solid_fraction_gradient
         Passed beside ``solid_fraction``.
     log_variables
-        Whether every rung that solves transport solves for ``ln c~_i``.
+        Whether every rung that solves transport solves for ``ln c~_i``. It does not follow the
+        flow as a case's unset key does, so a caller passes the case's.
     """
     import ngsolve as ngs
 

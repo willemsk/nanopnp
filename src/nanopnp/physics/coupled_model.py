@@ -103,6 +103,9 @@ class CoupledModel:
         Whether each ion drifts in the electric field; off is a deviation from the validated model.
     dielectric_gradient_forces
         Assembled together and never alone; a deviation from the validated model, default off.
+    log_variables
+        Whether each ion's unknown is ``ln c~_i``. It does not follow the flow as a case's unset
+        key does, so a caller who wants the validated model's unknown states it.
     velocity_order
         Element order of ``u``; None means ``order``.
     pressure_order
@@ -550,8 +553,12 @@ class CoupledModel:
 
     @property
     def osmotic_screening(self) -> float:
-        """The factor of ``sum_i (c~_i - 1)`` that the solved pressure lacks; 0 if it is whole."""
-        return screening(self.scales) if self.splits_pressure else 0.0
+        """The factor by which a step of each solved ``c~_i`` moves the part the pressure lacks.
+
+        0 where the solved pressure is whole, and on the logarithmic branch, where a step of
+        ``ln c~_i`` moves that part by a factor of the state.
+        """
+        return screening(self.scales) if self.splits_pressure and not self.log_variables else 0.0
 
     def osmotic_pressure(
         self, functions: Mapping[str, Expression]

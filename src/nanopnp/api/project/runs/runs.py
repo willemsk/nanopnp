@@ -439,8 +439,9 @@ class ProjectRuns:
         """Return the newest whole run of a study as its files stand now, None where none is.
 
         Where :meth:`stale` passes over the values the study sets itself, here every value of the
-        study's case is the one the run recorded, and each input file has the text it had. ``read``
-        reads each run folder's record.
+        study's case is the one the run recorded, and each input file has the text it had. A run
+        whose manifest does not state the ions' unknown is an earlier version's, and none stands.
+        ``read`` reads each run folder's record.
 
         Raises
         ------
@@ -466,7 +467,9 @@ class ProjectRuns:
                 continue
             try:
                 recorded = _recorded(run)
-                if all(
+                # An earlier version solved an unset unknown of the ions as the concentrations,
+                # under the case hash that the case still has, and stated no unknown.
+                if not recorded.states_unknown or all(
                     hash_at(root) != recorded.case_hash
                     for root in (self._folder.root, *self._earlier(recorded))
                 ):

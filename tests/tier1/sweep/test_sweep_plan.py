@@ -576,6 +576,8 @@ def test_fr24_points_whose_protonated_atoms_differ_share_no_warm_start(
     assert len(plan.warnings) == (meshes > 1)
 
 
+PERMITTIVITY = "electrolyte.corrections.permittivity"
+
 TERMS = [term.name for term in declaration("epnp-ns").terms]
 
 
@@ -599,6 +601,40 @@ def test_ver37_points_that_solve_for_other_unknowns_share_no_warm_start(
     base.write_text(text.replace("default_ladder", "none"), encoding="utf-8")
     plan = _plan(base, f"  - {{name: probe, path: {path}, values: {json.dumps(values)}}}\n")
     assert sum(point.parent is None for point in plan.points) == roots
+
+
+@pytest.mark.parametrize(
+    ("path", "values", "outputs", "roots"),
+    [
+        (f"{PERMITTIVITY}.model", ["none", "willems2020_nacl"], "[current, analyte_force]", 2),
+        (f"{PERMITTIVITY}.model", ["none", "willems2020_nacl"], "[current]", 1),
+        ("outputs", [["current"], ["current", "analyte_force"]], "[current]", 2),
+    ],
+    ids=["fit-beside-the-force", "fit-alone", "force"],
+)
+def test_ver37_a_fit_that_refuses_logarithms_beside_the_force_shares_no_warm_start(
+    base: Path, path: str, values: list[object], outputs: str, roots: int
+) -> None:
+    """The fit changes the ions' unknown and their order only where the force is asked for."""
+    text = base.read_text(encoding="utf-8")
+    text = text.replace("default_ladder", "none").replace(
+        "outputs: [current]", f"outputs: {outputs}"
+    )
+    base.write_text(text, encoding="utf-8")
+    plan = _plan(base, f"  - {{name: probe, path: {path}, values: {json.dumps(values)}}}\n")
+    assert sum(point.parent is None for point in plan.points) == roots
+
+
+def test_ver37_what_an_axis_solves_for_is_told_at_the_other_axes_values(base: Path) -> None:
+    """The base's mode keeps primitive ions, where the forces move no unknown; the other does."""
+    text = base.read_text(encoding="utf-8")
+    single = "continuation: none, stabilisation: willems2020"
+    base.write_text(text.replace("continuation: default_ladder", single), encoding="utf-8")
+    forces = "  - {name: forces, path: physics.dielectric_gradient_forces, values: [false, true]}\n"
+    alone = _plan(base, forces)
+    assert sum(point.parent is None for point in alone.points) == 1
+    mode = "  - {name: mode, path: numerics.stabilisation, values: [willems2020, none]}\n"
+    assert all(point.parent is None for point in _plan(base, mode + forces).points)
 
 
 def test_fr24_the_wall_sizes_read_the_parameter_file_beside_the_case(

@@ -162,7 +162,9 @@ its own run. `Project.runs.stale` lists a study's finished runs that are stale, 
 study's where its base is the study's file, or where its plan records the study as `study`, whatever the sweep's own
 `name:`; one over another case, as `Session.sweep` writes beside its plan, is the study's whose name it has.
 `Project.runs.standing` gives the newest whole run of a study as its files are now: every value of its case, those the
-study sets itself among them, is the one the run recorded, and each input file has the text it had. The guided route
+study sets itself among them, is the one the run recorded, and each input file has the text it had. A run whose manifest
+does not state the ions' unknown (`log_variables` of the Solver group, §5.3.3) SHALL NOT stand, because the version that
+solved it read an unset unknown as the concentrations, under the same case hash (NUM-02; WP12.01). The guided route
 takes a run for done by it (FR-36; WP8.17).
 `Project.models.impact` names, before an edit, the model's studies and the finished runs that recorded the model or a
 fork of it and are not stale, whichever models their studies name now; with the values of the edit, only those it
