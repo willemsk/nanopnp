@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, cast
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
-from nanopnp.gui.web.runs import recorded_convergence, sweep_label
+from nanopnp.gui.web.runs import mesh_label, recorded_convergence, sweep_label
 from nanopnp.gui.web.study.model import RECORD_KINDS, RUNS_LISTED, StudyModel, record_of
 from nanopnp.io.project import RUNS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME
@@ -222,13 +222,15 @@ def listed_sweeps(model: StudyModel, queue: Queue) -> list[ListedSweep]:
     return sorted(found, key=lambda sweep: (sweep.at, sweep.folder), reverse=True)
 
 
-# What a sweep's folder holds: its axes, its points and when the newest was written, else its plan.
+# What a sweep's folder holds: its axes, its points and when the newest was written, else its plan,
+# and whether it is a mesh check, whose plan alone names its study.
 @dataclass(frozen=True)
 class _Swept:
     written: float
     axes: tuple[tuple[str, tuple[str, ...]], ...] = ()
     points: tuple[SweepPoint, ...] = ()
     refusal: str | None = None
+    checks: bool = False
 
 
 def _sweep_stamp(folder: Path) -> Hashable:
@@ -245,11 +247,12 @@ def _read_sweep(project: Project, folder: Path) -> _Swept:
     written = max((stamp[0] for stamp in stamps if stamp is not None), default=0) / 1e9
     try:
         points = project.runs.sweep_points(folder, read=record_of)
-        drawn = cast("list[dict[str, Any]]", read_plan(folder / PLAN_FILENAME).document["axes"])
+        plan = read_plan(folder / PLAN_FILENAME)
+        drawn = cast("list[dict[str, Any]]", plan.document["axes"])
     except SweepPlanError as error:
         return _Swept(written, refusal=without_root(str(error), project.root))
     axes = tuple((str(axis["name"]), tuple(map(str, axis["paths"]))) for axis in drawn)
-    return _Swept(written, axes, points)
+    return _Swept(written, axes, points, checks=plan.study is not None)
 
 
 _SWEEPS: Stamped[_Swept] = Stamped(_sweep_stamp)
@@ -263,10 +266,11 @@ def _listed_sweep(
     at = max((entry.queued for entries in mine.values() for entry in entries), default=held.written)
     if held.refusal is not None:
         return ListedSweep(folder.name, at, refusal=held.refusal)
+    label = mesh_label if held.checks else sweep_label
     points = tuple(
         _listed_point(
             folder.name,
-            sweep_label(model.name, member.index, len(held.points)),
+            label(model.name, member.index, len(held.points)),
             member,
             mine.get(member.index, ()),
         )

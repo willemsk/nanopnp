@@ -38,7 +38,14 @@ RunState: TypeAlias = Literal["idle", "running", "finished", "failed", "cancelle
 
 @dataclass
 class RunModel:
-    """The run panel's state; every transition happens in :meth:`consume`."""
+    """The run panel's state; every transition happens in :meth:`consume`.
+
+    Parameters
+    ----------
+    replaced
+        Whether the folder of a finished run of a study stood before the run wrote into it. It is
+        false for a sweep's point, whichever is so.
+    """
 
     state: RunState = "idle"
     fraction: float = 0.0
@@ -49,6 +56,7 @@ class RunModel:
     diagnosis: str = ""
     refusal: Refusal | None = None
     directory: Path | None = None
+    replaced: bool = False
     convergence: ConvergenceModel = field(default_factory=ConvergenceModel)
     produced: tuple[Produced, ...] = ()
     walked: tuple[str, ...] = ()
@@ -68,6 +76,7 @@ class RunModel:
             self.diagnosis = ""
             self.refusal = None
             self.directory = None
+            self.replaced = False
             self.produced = ()
             self.walked = ()
             self.convergence.reset()
@@ -112,6 +121,7 @@ class RunModel:
             self.fraction = 1.0
             self.exit_code = event.exit_code
             self.directory = Path(event.directory)
+            self.replaced = event.replaced
             self._settle(finished=True)
             self._say(f"finished: {event.directory}")
         elif isinstance(event, Failed):

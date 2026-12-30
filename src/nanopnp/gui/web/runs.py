@@ -7,7 +7,7 @@ import logging
 import math
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import yaml
 
@@ -46,6 +46,9 @@ from nanopnp.sweep.plan import (
     read_plan,
 )
 
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.api.sweep import Sweep
+
 __all__ = [
     "OTHER_SOLVE_NOTE",
     "RUNG_COLUMNS",
@@ -55,6 +58,8 @@ __all__ = [
     "Scheduler",
     "cluster_script",
     "convergence_chart",
+    "mesh_label",
+    "queue_planned",
     "queue_points",
     "queue_rebuild",
     "queue_run",
@@ -97,6 +102,8 @@ def _request(
     upto: str | None = None,
     plan: Path | None = None,
     index: int | None = None,
+    agreed: str | None = None,
+    study: Path | None = None,
 ) -> RunRequest:
     return RunRequest(
         case=str(case),
@@ -106,6 +113,8 @@ def _request(
         threads=threads,
         plan=None if plan is None else str(plan),
         index=index,
+        agreed=agreed,
+        study=None if study is None else str(study),
     )
 
 
@@ -159,14 +168,29 @@ def _queued(
 
 
 def queue_run(
-    queue: Queue, project: Project, study: str, *, threads: int = 1, upto: str | None = None
+    queue: Queue,
+    project: Project,
+    study: str,
+    *,
+    threads: int = 1,
+    upto: str | None = None,
+    agreed: str | None = None,
 ) -> Entry:
     """Queue a study's walk, which writes its record into ``runs/<study>/``.
 
     It starts when the queue has a slot, its solve pinned to ``threads``. A whole walk is one of
     the study's runs, which Study's *Runs* counts and the queue's line names by its place there.
+
+    Parameters
+    ----------
+    agreed
+        The study's key as its run was agreed to: the run fails, with nothing solved, where the
+        study has another as it starts. None runs the study as it is then, and so does *Retry*,
+        which is the user's own run.
     """
-    request = _request(project, project.path("study", study), threads=threads, upto=upto)
+    request = _request(
+        project, project.path("study", study), threads=threads, upto=upto, agreed=agreed
+    )
     entry = _queued(
         queue, f"{study} run" if upto is None else f"{study} to {upto}", request, study=study
     )
@@ -214,6 +238,11 @@ def queue_rebuild(
 def sweep_label(study: str, index: int, total: int) -> str:
     """Return the queue's label of a sweep's point, its index counted from 0."""
     return f"{study} sweep, point {index + 1} of {total}"
+
+
+def mesh_label(study: str, index: int, total: int) -> str:
+    """Return the queue's label of a mesh check's solve, its index counted from 0."""
+    return f"{study} mesh check, mesh {index + 1} of {total}"
 
 
 def sweep_file(project: Project, study: str) -> Path:
@@ -364,10 +393,29 @@ def queue_sweep(
     queue: Queue, project: Project, study: str, *, threads: int = 1
 ) -> tuple[Entry, ...]:
     """Plan a study's sweep, write the plan, and queue every point of it (:func:`queue_points`)."""
-    plan, directory = _write_planned(project, study)
-    return queue_points(
-        queue, project, study, directory.name, range(len(plan.points)), threads=threads
-    )
+    return queue_planned(queue, project, study, project.studies.plan_sweep(study), threads=threads)
+
+
+def queue_planned(
+    queue: Queue,
+    project: Project,
+    study: str,
+    planned: Sweep,
+    *,
+    threads: int = 1,
+    agreed: str | None = None,
+) -> tuple[Entry, ...]:
+    """Write a planned sweep or mesh check of a study, and queue every point of it.
+
+    Parameters
+    ----------
+    agreed
+        As :func:`queue_points` takes it.
+    """
+    planned.write()
+    points = range(len(planned.plan.points))
+    folder = planned.directory.name
+    return queue_points(queue, project, study, folder, points, threads=threads, agreed=agreed)
 
 
 def queue_points(
@@ -378,6 +426,7 @@ def queue_points(
     indices: Iterable[int],
     *,
     threads: int = 1,
+    agreed: str | None = None,
 ) -> tuple[Entry, ...]:
     """Queue some points of the sweep of the folder ``sweep``, wave by wave, over its plan.
 
@@ -385,6 +434,13 @@ def queue_points(
     as its warm start needs. Its earlier entries lose their *Retry*, so that a point is queued
     again from its newest entry alone. The dataset is collected when the last entry of the sweep
     ends.
+
+    Parameters
+    ----------
+    agreed
+        The key of what was agreed to: a sweep's plan by its hash, and a mesh check's study, whose
+        plan is made on a copy of it. A point fails, with nothing solved, where the study has
+        changed as it starts. None checks nothing, and so does *Retry*.
 
     Raises
     ------
@@ -401,6 +457,8 @@ def queue_points(
             "Run the sweep again from Sweep.",
             file=plan_file.relative_to(project.root).as_posix(),
         ) from error
+    # A mesh check's plan alone names its study, because its base case is a copy of it.
+    checks = plan.study is not None
     chosen = sorted((plan.point(index) for index in set(indices)), key=lambda p: (p.wave, p.index))
 
     def gather() -> None:
@@ -416,8 +474,16 @@ def queue_points(
         queue.say(f"collected {study} sweep into {directory.relative_to(project.root)}")
 
     def member(index: int, after: tuple[Entry, ...]) -> Entry:
-        request = _request(project, plan_file, threads=threads, plan=plan_file, index=index)
-        label = sweep_label(study, index, len(plan.points))
+        request = _request(
+            project,
+            plan_file,
+            threads=threads,
+            plan=plan_file,
+            index=index,
+            agreed=agreed,
+            study=project.path("study", study) if checks and agreed is not None else None,
+        )
+        label = (mesh_label if checks else sweep_label)(study, index, len(plan.points))
         entry = _queued(queue, label, request, after=after, then=gather, study=study)
         entry.point, entry.sweep, entry.index = True, sweep, index
 
