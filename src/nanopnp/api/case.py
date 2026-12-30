@@ -45,7 +45,7 @@ from nanopnp.mesh.defaults import (
 from nanopnp.pipeline.checks import check_document
 from nanopnp.structure.orient import prepared_pore
 
-__all__ = ["DEFAULT_OUTPUTS", "Case", "CaseSource", "case_schema"]
+__all__ = ["DEFAULT_OUTPUTS", "Case", "CaseSource", "case_schema", "field_at"]
 
 DEFAULT_OUTPUTS: tuple[str, ...] = ("current", "transport_numbers", "eof_rate")
 
