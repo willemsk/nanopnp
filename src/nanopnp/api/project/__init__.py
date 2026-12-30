@@ -48,6 +48,7 @@ from nanopnp.io.project import (
     split_reference,
 )
 from nanopnp.io.results import Column, ErrorColumn, ResultsFile
+from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.variables import Variable
 
 __all__ = [
@@ -83,6 +84,7 @@ __all__ = [
     "Update",
     "Variable",
     "Workspace",
+    "atomic_write_bytes",
     "case_files",
     "linked_record",
     "own_outline",
