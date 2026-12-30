@@ -1,7 +1,8 @@
-// The dialog of an assistant's requests: each that waits, with what it builds as the server works it
-// out, its *Approve* and its *Decline*, and the budget that an approved solve is taken from.
+// An assistant's requests, in a dialog and in a tab of the bottom panel (WB-164): each that waits, with what it builds
+// as the server works it out, its *Approve* and its *Decline*, and the budget that an approved solve is taken from.
+// The dialog says each request whole; the tab gives it a row, whose *Details…* opens the dialog at it.
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, Dialog, Heading, Input, Label, TextField } from "react-aria-components";
 import { notices } from "../platform/notices";
 import { reasonOf } from "../platform/words";
@@ -35,23 +36,31 @@ function timeOf({ builds, time }: RequestView): string {
   return Object.keys(builds ?? {}).length === 0 ? "It takes little time." : `Time by earlier runs: ${time}.`;
 }
 
-/** One request, its refusal said in place; `answered` hears that it was approved or declined. */
-function Waiting({ request, answered }: { request: RequestView; answered: () => void }) {
-  const id = useId();
+type Answering = "approve-request" | "decline-request";
+
+interface Answer {
+  /** Why the last answer was refused. */
+  refusal: string | null;
+  /** The answer that is on its way. */
+  acting: Answering | null;
+  /** Why it cannot be approved now. */
+  held: string | null;
+  give: (name: Answering) => void;
+}
+
+/** What the user answers `request` with; `answered` hears that it was approved or declined. */
+function useAnswer(request: RequestView, answered: () => void): Answer {
   const [refusal, setRefusal] = useState<string | null>(null);
-  const [acting, setActing] = useState<"approve-request" | "decline-request" | null>(null);
-  const at = new Date(request.at);
-  const title = titleOf(request);
-  const held = request.working ? "The workbench is working out what it builds." : request.blocked;
-  const act = (name: "approve-request" | "decline-request", values: Record<string, unknown>): void => {
+  const [acting, setActing] = useState<Answering | null>(null);
+  const give = (name: Answering): void => {
     if (acting !== null) return;
     setActing(name);
     setRefusal(null);
     void store
-      .write(name, { id: request.id, ...values })
+      .write(name, name === "approve-request" ? { id: request.id, key: request.key } : { id: request.id })
       .then(() => {
         if (name === "approve-request")
-          notices.notify("frame", `Approved: ${title}. It is in the queue.`, {
+          notices.notify("frame", `Approved: ${titleOf(request)}. It is in the queue.`, {
             label: "Show the queue",
             command: "app:show-queue",
           });
@@ -65,10 +74,67 @@ function Waiting({ request, answered }: { request: RequestView; answered: () => 
       .catch((error: unknown) => console.error("the requests were not read", error))
       .finally(() => setActing(null));
   };
+  const held = request.working ? "The workbench is working out what it builds." : request.blocked;
+  return { refusal, acting, held, give };
+}
+
+/** *Decline* and *Approve*, described by the element `title` names, and by `why` where it cannot be approved. */
+function Buttons({
+  request,
+  answer,
+  title,
+  why,
+}: {
+  request: RequestView;
+  answer: Answer;
+  title: string;
+  why: string;
+}) {
+  const { acting, held, give } = answer;
+  return (
+    <>
+      <PendingButton
+        className="np-Button"
+        aria-describedby={title}
+        isPending={acting === "decline-request"}
+        onPress={() => give("decline-request")}
+      >
+        Decline
+      </PendingButton>
+      <PendingButton
+        className="np-Button np-Primary"
+        aria-describedby={held === null ? title : `${title} ${why}`}
+        isDisabled={held !== null || request.key === null}
+        isPending={acting === "approve-request"}
+        onPress={() => give("approve-request")}
+      >
+        Approve
+      </PendingButton>
+    </>
+  );
+}
+
+const Refusal = ({ text }: { text: string | null }) =>
+  text !== null && (
+    <p className="np-Refusal" role="alert">
+      {text}
+    </p>
+  );
+
+/** One request in the dialog, said whole; one that *Details…* opened takes the focus, which brings it into view. */
+function Waiting({ request, opened, answered }: { request: RequestView; opened: boolean; answered: () => void }) {
+  const id = useId();
+  const answer = useAnswer(request, answered);
+  const title = useRef<HTMLHeadingElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as the dialog opens alone
+  useEffect(() => {
+    if (opened) title.current?.focus();
+  }, []);
+  const at = new Date(request.at);
   return (
     <li className="np-Request" data-request={request.id} aria-labelledby={`${id}-title`}>
-      <h3 className="np-RequestTitle" id={`${id}-title`}>
-        {title}
+      <h3 className="np-RequestTitle" id={`${id}-title`} ref={title} tabIndex={-1}>
+        {titleOf(request)}
       </h3>
       <p className="np-Muted">
         Asked by {request.actor}, <time dateTime={request.at}>{`${ago(at)}, on ${dated(at)}`}</time>
@@ -79,36 +145,77 @@ function Waiting({ request, answered }: { request: RequestView; answered: () => 
           {request.forecast} {timeOf(request)} It counts as {counted(request.points)}.
         </p>
       )}
-      {refusal && (
-        <p className="np-Refusal" role="alert">
-          {refusal}
-        </p>
-      )}
+      <Refusal text={answer.refusal} />
       <div className="np-DialogActions">
-        {held !== null && (
+        {answer.held !== null && (
           <p className="np-Muted np-Why" id={`${id}-why`}>
-            {held}
+            {answer.held}
           </p>
         )}
-        <PendingButton
-          className="np-Button"
-          aria-describedby={`${id}-title`}
-          isPending={acting === "decline-request"}
-          onPress={() => act("decline-request", {})}
-        >
-          Decline
-        </PendingButton>
-        <PendingButton
-          className="np-Button np-Primary"
-          aria-describedby={held === null ? `${id}-title` : `${id}-title ${id}-why`}
-          isDisabled={held !== null || request.key === null}
-          isPending={acting === "approve-request"}
-          onPress={() => act("approve-request", { key: request.key })}
-        >
-          Approve
-        </PendingButton>
+        <Buttons request={request} answer={answer} title={`${id}-title`} why={`${id}-why`} />
       </div>
     </li>
+  );
+}
+
+const LISTED = new Intl.ListFormat("en-GB");
+
+/** The stages that a request builds, by name. */
+const builtBy = ({ builds }: RequestView): string => {
+  const stages = Object.keys(builds ?? {});
+  return stages.length === 0 ? "nothing" : LISTED.format(stages);
+};
+
+/** A request's time in a word or two, as its row says it. */
+const shortTime = ({ builds, time }: RequestView): string => {
+  if (time === null) return "no estimate";
+  return Object.keys(builds ?? {}).length === 0 ? "little" : time;
+};
+
+/** One request as a row of the tab, with why it cannot be approved, or was not, under what it builds. */
+function WaitingRow({ request, answered }: { request: RequestView; answered: () => void }) {
+  const id = useId();
+  const answer = useAnswer(request, answered);
+  const at = new Date(request.at);
+  const title = titleOf(request);
+  const known = request.points !== null;
+  return (
+    <tr data-request={request.id}>
+      <th scope="row" id={`${id}-title`}>
+        {/* A long name stands on one line, whole in its tooltip (WB-84). */}
+        <span className="np-Name" title={title}>
+          {title}
+        </span>
+      </th>
+      <td>
+        <time dateTime={request.at} title={dated(at)}>
+          {ago(at)}
+        </time>
+      </td>
+      <td>
+        {known && builtBy(request)}
+        {answer.held !== null && (
+          <p className="np-Muted" id={`${id}-why`}>
+            {answer.held}
+          </p>
+        )}
+        <Refusal text={answer.refusal} />
+      </td>
+      <td>{known && shortTime(request)}</td>
+      <td className="np-Num">{request.points}</td>
+      <td>
+        <div className="np-RowActions">
+          <Button
+            className="np-Button np-Quiet"
+            aria-describedby={`${id}-title`}
+            onPress={() => store.set({ dialog: "requests", opening: request.id })}
+          >
+            Details…
+          </Button>
+          <Buttons request={request} answer={answer} title={`${id}-title`} why={`${id}-why`} />
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -169,17 +276,14 @@ function Budget({ budget }: { budget: BudgetView | null }) {
           Clear
         </Button>
       </div>
-      {refusal && (
-        <p className="np-Refusal" role="alert">
-          {refusal}
-        </p>
-      )}
+      <Refusal text={refusal} />
     </form>
   );
 }
 
+/** The dialog of the requests. */
 export function Requests() {
-  const { requests } = useFrame();
+  const { requests, opening } = useFrame();
   const title = useRef<HTMLHeadingElement>(null);
   const waiting = requests?.requests ?? [];
   return (
@@ -192,7 +296,12 @@ export function Requests() {
         <ul className="np-Requests">
           {waiting.map((request) => (
             // The request answered goes with its buttons, so the focus goes to the title.
-            <Waiting key={request.id} request={request} answered={() => title.current?.focus()} />
+            <Waiting
+              key={request.id}
+              request={request}
+              opened={request.id === opening}
+              answered={() => title.current?.focus()}
+            />
           ))}
         </ul>
       )}
@@ -203,5 +312,48 @@ export function Requests() {
         </Button>
       </div>
     </Dialog>
+  );
+}
+
+/** The bottom panel's tab of the requests: a row for each, and the budget beside them. */
+export function RequestsTab() {
+  const { project, requests } = useFrame();
+  const host = useRef<HTMLDivElement>(null);
+  // A budget set in a terminal names no topic, so it is read as the tab opens.
+  useEffect(() => {
+    void store.requests().catch((error: unknown) => console.error("the requests were not read", error));
+  }, []);
+  if (project?.root == null) return <p className="np-Empty">No project is open.</p>;
+  if (requests === null) return null;
+  // The row answered goes with its buttons, so the focus goes to the tab (WCAG 2.2 2.4.3).
+  const answered = (): void =>
+    host.current?.closest(".np-Bottom")?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  return (
+    <div className="np-RequestsTab" ref={host}>
+      {requests.requests.length === 0 ? (
+        <p className="np-Empty">No request waits.</p>
+      ) : (
+        <table className="np-Table">
+          <thead>
+            <tr>
+              <th scope="col">Request</th>
+              <th scope="col">Asked</th>
+              <th scope="col">Builds</th>
+              <th scope="col">Time</th>
+              <th scope="col">Solves</th>
+              <th scope="col">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {requests.requests.map((request) => (
+              <WaitingRow key={request.id} request={request} answered={answered} />
+            ))}
+          </tbody>
+        </table>
+      )}
+      <Budget budget={requests.budget} />
+    </div>
   );
 }

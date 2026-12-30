@@ -1,0 +1,1706 @@
+{
+  "about": "WP15.03's screens of an assistant's requests measured against the Phase 8 plan's criterion 4 (item 21; criterion 9 of the Phase 15 plan), on 30 December 2026, at 1440 x 900 in Playwright's Chromium on SwiftShader, on abb09a2f0, over the 13 states of .claude/scripts/gui/frame.states.json whose id begins requests-: render_workbench.py --kit <r> --json --only k1,k2,k3,k11,cut --state-ids <the 13> --shots <r>/shots. The rest of this file is what it printed. K3 and K11 are the frame's own, over that file's keys and its dock. The tab at 320, 700, 1000 and 1120 px was measured in item 18, on K1, K2 and the check for cut text, with nothing found.",
+  "script": "kit.cjs",
+  "phase": "frame",
+  "states": [
+    "requests-notice",
+    "requests-one",
+    "requests-three",
+    "requests-no-budget",
+    "requests-used-up",
+    "requests-gone",
+    "requests-sweep",
+    "requests-mesh-check",
+    "requests-tab",
+    "requests-tab-no-budget",
+    "requests-details",
+    "requests-folded",
+    "requests-none"
+  ],
+  "when": "2026-12-30T18:53:12.444Z",
+  "chromium": "159.0.8154.112",
+  "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)"
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "view_area": [
+    {
+      "state": "requests-notice",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-one",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-three",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-no-budget",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-used-up",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-gone",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-sweep",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-mesh-check",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-tab",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-tab-no-budget",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-details",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-folded",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    {
+      "state": "requests-none",
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    }
+  ],
+  "k1": {
+    "runs": 26,
+    "failing": 0,
+    "met": true,
+    "audits": [
+      {
+        "theme": "light",
+        "state": "requests-notice",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-one",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-three",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-no-budget",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-used-up",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-gone",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-sweep",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-mesh-check",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-tab",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-tab-no-budget",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-details",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-folded",
+        "violations": []
+      },
+      {
+        "theme": "light",
+        "state": "requests-none",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-notice",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-one",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-three",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-no-budget",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-used-up",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-gone",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-sweep",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-mesh-check",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-tab",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-tab-no-budget",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-details",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-folded",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "state": "requests-none",
+        "violations": []
+      }
+    ]
+  },
+  "k2": {
+    "runs": 52,
+    "failing": 0,
+    "met": true,
+    "checks": [
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-notice",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-notice",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-one",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-one",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-three",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-three",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-no-budget",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-no-budget",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-used-up",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-used-up",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-gone",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-gone",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-sweep",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-sweep",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-mesh-check",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-mesh-check",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-tab",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-tab",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-tab-no-budget",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-tab-no-budget",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-details",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-details",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-folded",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-folded",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "medium",
+        "state": "requests-none",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "light",
+        "density": "compact",
+        "state": "requests-none",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-notice",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-notice",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-one",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-one",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-three",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-three",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-no-budget",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-no-budget",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-used-up",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-used-up",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-gone",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-gone",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-sweep",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-sweep",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-mesh-check",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-mesh-check",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-tab",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-tab",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-tab-no-budget",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-tab-no-budget",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-details",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-details",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-folded",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-folded",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "medium",
+        "state": "requests-none",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      },
+      {
+        "theme": "dark",
+        "density": "compact",
+        "state": "requests-none",
+        "contrast": [],
+        "nontext": [],
+        "targets": [],
+        "unmeasured": []
+      }
+    ]
+  },
+  "cut": {
+    "runs": 52,
+    "failing": 0,
+    "met": true,
+    "cut": []
+  },
+  "k3": {
+    "light": {
+      "theme": "light",
+      "actions": [
+        {
+          "action": "palette-open-views",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": false
+          },
+          "good": true
+        },
+        {
+          "action": "split-right",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": false
+          },
+          "good": true
+        },
+        {
+          "action": "resize",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "separator",
+            "label": "Resize the areas"
+          },
+          "good": true
+        },
+        {
+          "action": "move-tab",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": false
+          },
+          "good": true
+        },
+        {
+          "action": "close-view",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": false
+          },
+          "good": true
+        },
+        {
+          "action": "toggle-rail",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "li",
+            "role": "tab",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "toggle-bottom",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "li",
+            "role": "tab",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "show-problems",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "li",
+            "role": "tab",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "suite",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "help",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "button",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "close-dialog",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "open-project",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "button",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "close-dialog",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "theme-dark",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "rebind",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "run-rebound",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "unbind",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "run-unbound",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "suite-back",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "toggle-rail",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "suite-gallery",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "sample-tool",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "row",
+            "label": "Sample, keyed"
+          },
+          "good": true
+        },
+        {
+          "action": "level-up",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "input",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "tag-pore",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "input",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "row-menu",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "menuitem",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "row-menu-run",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "row",
+            "label": "keyed"
+          },
+          "good": true
+        },
+        {
+          "action": "bottom-tab",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "tab",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "route-open",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "section",
+            "role": "dialog",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "route-back",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "section",
+            "role": "dialog",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "route-show",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "input",
+            "role": null,
+            "label": "Bias"
+          },
+          "good": true
+        },
+        {
+          "action": "route-leave",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "main",
+            "role": null,
+            "label": "Views"
+          },
+          "good": true
+        },
+        {
+          "action": "suite-back",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "main",
+            "role": null,
+            "label": "Views"
+          },
+          "good": true
+        }
+      ],
+      "regions": {
+        "forward": {
+          "reached": [
+            "views",
+            "bottom",
+            "title",
+            "suites",
+            "rail",
+            "properties"
+          ],
+          "presses": 25,
+          "unringed": []
+        },
+        "backward": {
+          "reached": [
+            "rail",
+            "suites",
+            "title",
+            "bottom",
+            "views",
+            "properties"
+          ],
+          "presses": 26,
+          "unringed": []
+        }
+      },
+      "met": true
+    },
+    "dark": {
+      "theme": "dark",
+      "actions": [
+        {
+          "action": "palette-open-views",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": false
+          },
+          "good": true
+        },
+        {
+          "action": "split-right",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": false
+          },
+          "good": true
+        },
+        {
+          "action": "resize",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "separator",
+            "label": "Resize the areas"
+          },
+          "good": true
+        },
+        {
+          "action": "move-tab",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": false
+          },
+          "good": true
+        },
+        {
+          "action": "close-view",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": false
+          },
+          "good": true
+        },
+        {
+          "action": "toggle-rail",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "li",
+            "role": "tab",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "toggle-bottom",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "li",
+            "role": "tab",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "show-problems",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "li",
+            "role": "tab",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "suite",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "help",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "button",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "close-dialog",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "open-project",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "button",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "close-dialog",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "theme-dark",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "rebind",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "run-rebound",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "unbind",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "run-unbound",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "suite-back",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "toggle-rail",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "suite-gallery",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "h2",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "sample-tool",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "row",
+            "label": "Sample, keyed"
+          },
+          "good": true
+        },
+        {
+          "action": "level-up",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "input",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "tag-pore",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "input",
+            "role": null,
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "row-menu",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "menuitem",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "row-menu-run",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "row",
+            "label": "keyed"
+          },
+          "good": true
+        },
+        {
+          "action": "bottom-tab",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "div",
+            "role": "tab",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "route-open",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "section",
+            "role": "dialog",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "route-back",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "section",
+            "role": "dialog",
+            "label": null
+          },
+          "good": true
+        },
+        {
+          "action": "route-show",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "input",
+            "role": null,
+            "label": "Bias"
+          },
+          "good": true
+        },
+        {
+          "action": "route-leave",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "main",
+            "role": null,
+            "label": "Views"
+          },
+          "good": true
+        },
+        {
+          "action": "suite-back",
+          "ok": true,
+          "error": null,
+          "focus": {
+            "kept": true,
+            "ring": true,
+            "topmost": true,
+            "tag": "main",
+            "role": null,
+            "label": "Views"
+          },
+          "good": true
+        }
+      ],
+      "regions": {
+        "forward": {
+          "reached": [
+            "views",
+            "bottom",
+            "title",
+            "suites",
+            "rail",
+            "properties"
+          ],
+          "presses": 25,
+          "unringed": []
+        },
+        "backward": {
+          "reached": [
+            "rail",
+            "suites",
+            "title",
+            "bottom",
+            "views",
+            "properties"
+          ],
+          "presses": 26,
+          "unringed": []
+        }
+      },
+      "met": true
+    }
+  },
+  "k11": {
+    "dock": {
+      "tabs": 2,
+      "tabsWired": 2,
+      "separators": 1,
+      "separatorsGood": 1,
+      "closes": 0,
+      "closesGood": 0,
+      "tabsWithNestedControl": 0
+    },
+    "keys": {
+      "found": true,
+      "orientation": "vertical",
+      "moved": true,
+      "valueBefore": "50",
+      "valueAfter": "57"
+    },
+    "met": true
+  },
+  "origins": [
+    "http://127.0.0.1:36507",
+    "http://127.0.0.1:36587",
+    "http://127.0.0.1:36841",
+    "http://127.0.0.1:40131",
+    "http://127.0.0.1:40935",
+    "http://127.0.0.1:44607",
+    "http://127.0.0.1:46263",
+    "http://127.0.0.1:46433"
+  ],
+  "page_errors": []
+}

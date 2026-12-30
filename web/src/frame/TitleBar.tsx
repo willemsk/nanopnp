@@ -46,6 +46,7 @@ const MENUS: [string, NonNullable<Command["menu"]>, string[]][] = [
       "app:show-changes",
       "app:show-problems",
       "app:show-queue",
+      "app:show-requests",
       "app:show-log",
       "-",
       "workspace:split-right",

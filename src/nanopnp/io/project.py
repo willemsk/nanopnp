@@ -117,8 +117,8 @@ PROPERTIES_PX_LIMITS = (200, 560)
 """The narrowest and widest properties pane of the rebuilt workbench, in pixels."""
 
 BOTTOM_TAB = r"^[a-z][a-z0-9-]*(:[\w-]+)?$"
-"""The bottom panel's tab shown: the frame's `queue`, `log`, `problems` or `changes`, or a plugin's
-`<plugin>:<noun>`."""
+"""The bottom panel's tab shown: the frame's `queue`, `requests`, `log`, `problems` or `changes`, or
+a plugin's `<plugin>:<noun>`."""
 
 
 class FrameSizes(_Strict):

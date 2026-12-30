@@ -1544,6 +1544,12 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
+/* A count that tells of no fault, as the requests' is. */
+.np-Badge[data-tone="muted"] {
+  background: var(--sel);
+  color: var(--ink);
+}
+
 .np-Link {
   font: inherit;
   color: var(--accent);
@@ -2374,9 +2380,16 @@ code {
 .np-Notices {
   position: fixed;
   right: 16px;
-  bottom: 48px;
+  bottom: min(var(--np-notices), 100vh - 160px);
   z-index: 50;
   max-width: min(420px, calc(100vw - 32px));
+}
+
+/* Stacked, the panel is a part of the page that scrolls, and the notices stand at the window's foot. */
+@media (width < 768px) {
+  .np-Notices {
+    bottom: 48px;
+  }
 }
 
 .np-Notices ul {
@@ -3530,5 +3543,76 @@ td > .np-Progress {
 
   .np-RouteActions .np-Button {
     padding-inline: 5px;
+  }
+}
+
+/* The requests' tab: a row for each, and the budget at their right, under them where the panel is narrow. */
+.np-RequestsTab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  min-height: 100%;
+}
+
+.np-RequestsTab .np-Table :is(th, td) {
+  vertical-align: baseline;
+  padding-block: 4px;
+}
+
+.np-RequestsTab .np-Table tbody th {
+  font-weight: 600;
+}
+
+.np-RequestsTab .np-Table :is(tbody th, time) {
+  white-space: nowrap;
+}
+
+.np-RequestsTab .np-Name {
+  display: block;
+  max-width: 260px;
+}
+
+.np-RequestsTab .np-Table p {
+  margin: 2px 0 0;
+}
+
+.np-RowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--gap);
+}
+
+.np-RequestsTab > .np-Budget {
+  align-self: stretch;
+  border-top: 0;
+  border-left: 1px solid var(--line);
+  padding: var(--gap) calc(var(--pad) + 4px);
+}
+
+.np-RequestsTab .np-BudgetRow {
+  flex-wrap: wrap;
+}
+
+/* Each limit on a line of its own, its box beside its name. */
+.np-RequestsTab .np-BudgetRow > .np-Text {
+  flex: 1 1 100%;
+}
+
+.np-RequestsTab .np-Budget .np-Label {
+  flex: 0 0 116px;
+}
+
+@media (width < 1280px) {
+  .np-RequestsTab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .np-RequestsTab > .np-Budget {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .np-RequestsTab .np-BudgetRow > .np-Text {
+    flex: 0 1 260px;
   }
 }

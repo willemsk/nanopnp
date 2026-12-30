@@ -215,6 +215,8 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
     "--np-properties": `${properties}px`,
     "--np-psep": folded.properties ? "0px" : `${SEPARATOR_PX}px`,
     "--np-bottom": folded.bottom ? "auto" : `${frame.bottom_px}px`,
+    // The notices stand above the panel, open or folded, so that one that stays covers none of its controls.
+    "--np-notices": folded.bottom ? "48px" : `${frame.bottom_px + 16}px`,
     "--np-view-rows": rows,
   } as CSSProperties;
   return (

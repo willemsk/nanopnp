@@ -1,5 +1,5 @@
-// The bottom panel: the queue, the log, the problems and the changed values, as tabs; folded, its one
-// status line stays, each state with its glyph, its word and its colour (WB-20, WB-42). The queue draws a running
+// The bottom panel: the queue, an assistant's requests, the log, the problems and the changed values, as tabs; folded,
+// its one status line stays, each state with its glyph, its word and its colour (WB-20, WB-42). The queue draws a running
 // entry's progress, clears its ended entries, cancels them all and queues a failed one again; the log is drawn as
 // far as it is seen, searched by typed words and copied as shown (WB-23). The plugins' tabs follow them, each a view
 // mounted in its panel, those of the shown suite or of none (D7): while Analysis is shown, its *Probes*, *Quantities*
@@ -39,6 +39,7 @@ import { setChangedOnly } from "./ChangedOnly";
 import { CopyButton, IconButton } from "./FormAction";
 import { Icon } from "./icons";
 import { NoticeLink, useNotices } from "./Notices";
+import { RequestsTab } from "./Requests";
 import { selectItem } from "./selecting";
 import {
   type ChangedItem,
@@ -66,6 +67,7 @@ type BottomTab = FrameSizes["bottom_tab"];
 /** The frame's own tabs, before the plugins'. */
 const TABS: [BottomTab, string][] = [
   ["queue", "Queue"],
+  ["requests", "Requests"],
   ["log", "Log"],
   ["problems", "Problems"],
   ["changes", "Changed values"],
@@ -622,6 +624,7 @@ const reset = (item: string, change: NonNullable<ChangedItem["changes"]>[number]
 
 const PANELS: Partial<Record<BottomTab, ComponentType>> = {
   queue: Queue,
+  requests: RequestsTab,
   log: Log,
   problems: Problems,
   changes: Changes,
@@ -689,7 +692,8 @@ function QueueSummary({ stage = false }: { stage?: boolean }) {
 
 export function BottomPanel() {
   useBottomTabs();
-  const { frame, problems, queue, suite } = useFrame();
+  const { frame, problems, queue, requests, suite } = useFrame();
+  const waiting = requests?.requests.length ?? 0;
   const pluginTabs = bottombox.of(suite);
   const listed: [BottomTab, string][] = [...TABS, ...pluginTabs.map((tab): [BottomTab, string] => [tab.id, tab.title])];
   // A tab saved that the shown suite does not list, as Analysis's in another suite, opens the queue; the saved tab
@@ -698,7 +702,7 @@ export function BottomPanel() {
   // *Focus* folds the panel as it folds the panes.
   const folded = folds(frame).bottom;
   // A button that folds or opens the panel is drawn anew in its other state: the focus follows it there, or to
-  // the problems' tab the folded line's count opens, never to the page.
+  // the tab that a count of the folded line opens, never to the page.
   const refocus = useRef<"fold" | "tab" | null>(null);
   const foldButton = useRef<HTMLButtonElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -755,6 +759,17 @@ export function BottomPanel() {
         <div className="np-StatusLine">
           {fold}
           <QueueSummary stage />
+          {waiting > 0 && (
+            <Button
+              className="np-Button np-Quiet"
+              onPress={() => {
+                refocus.current = "tab";
+                show("requests");
+              }}
+            >
+              {waiting} {waiting === 1 ? "request" : "requests"}
+            </Button>
+          )}
           <Button
             className="np-Button np-Quiet"
             onPress={() => {
@@ -777,6 +792,11 @@ export function BottomPanel() {
               {listed.map(([id, title]) => (
                 <Tab key={id} id={id} className="np-Tab" {...ON_RELEASE}>
                   {title}
+                  {id === "requests" && waiting > 0 && (
+                    <span className="np-Badge" data-tone="muted">
+                      {waiting}
+                    </span>
+                  )}
                   {id === "problems" && problems.length > 0 && <span className="np-Badge">{problems.length}</span>}
                 </Tab>
               ))}

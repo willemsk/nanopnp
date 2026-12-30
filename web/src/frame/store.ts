@@ -332,7 +332,8 @@ export interface FrameState {
   viewing: Viewing | null;
   /**
    * The settings' search, the palette's text, the help's section and term (`glossary#<id>`), the kind of model *New
-   * model* makes, the model, `<kind>/<name>`, that *Clone* or *Rename* names, or the study *Clone study* copies.
+   * model* makes, the model, `<kind>/<name>`, that *Clone* or *Rename* names, the study *Clone study* copies, or the
+   * request of an assistant that *Details…* shows.
    */
   opening: string;
 }
@@ -532,9 +533,13 @@ function byStudy(): Promise<unknown> {
   return studied;
 }
 
-/** Read the requests again where their dialog is open: what one builds turns on its study, its models and the runs. */
+/**
+ * Read the requests again where their dialog or their tab is open: what one builds turns on its study, its models and
+ * the runs.
+ */
 const asked = async (): Promise<void> => {
-  if (current.dialog === "requests") await store.requests();
+  const tab = !folds(current.frame).bottom && current.frame.bottom_tab === "requests";
+  if (tab || current.dialog === "requests") await store.requests();
 };
 
 /** The runs a queue holds, each with its status. */

@@ -701,7 +701,8 @@ const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
 
 // The last focus outside a dialog and a menu. React Aria gives the focus back to what held it when a dialog opened;
 // a dialog a menu's item opens finds that item gone, so the focus goes back to the menu's button, held here, and
-// after a rename to the row then selected (WCAG 2.2 2.4.3).
+// after a rename to the row then selected (WCAG 2.2 2.4.3). Opened from a row of the bottom panel that is gone by then,
+// as a request that was answered, it goes to the panel's tab.
 let before: HTMLElement | null = null;
 
 function useFocusBack(open: boolean): void {
@@ -716,9 +717,11 @@ function useFocusBack(open: boolean): void {
     return () => document.removeEventListener("focusin", held, true);
   }, []);
   const opener = useRef<HTMLElement | null>(null);
+  const inPanel = useRef(false);
   useEffect(() => {
     if (open) {
       opener.current = before;
+      inPanel.current = before?.closest("[data-region='bottom']") != null;
       return;
     }
     const back = opener.current;
@@ -730,7 +733,9 @@ function useFocusBack(open: boolean): void {
       if (at !== null && at !== document.body) return;
       const row = inRail
         ? document.querySelector<HTMLElement>("[data-region='rail'] [role='row'][aria-selected='true']")
-        : null;
+        : inPanel.current
+          ? document.querySelector<HTMLElement>("[data-region='bottom'] [role='tab'][aria-selected='true']")
+          : null;
       (back.isConnected ? back : row)?.focus();
     });
     return () => cancelAnimationFrame(frame);

@@ -440,7 +440,7 @@ const APP: Command[] = [
       },
     }),
   ),
-  ...(["queue", "log", "problems", "changes"] as const).map(
+  ...(["queue", "requests", "log", "problems", "changes"] as const).map(
     (tab): Command => ({
       id: `app:show-${tab}`,
       label: `Show ${tab === "changes" ? "changed values" : tab}`,
@@ -455,7 +455,7 @@ const APP: Command[] = [
     run: (args) => {
       // A plugin's tab is shown by its id, as `console:show` shows the console's: one the shown suite lists.
       const tab = typeof args?.tab === "string" ? args.tab : "";
-      const own = ["queue", "log", "problems", "changes"].includes(tab);
+      const own = ["queue", "requests", "log", "problems", "changes"].includes(tab);
       if (!own && !bottombox.of(store.get().suite).some((listed) => listed.id === tab)) {
         throw new Error(`app:show-bottom takes a tab the bottom panel lists in this suite, not "${tab}"`);
       }
