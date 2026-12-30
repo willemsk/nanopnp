@@ -1,0 +1,343 @@
+"""The record of the agent's actions: a line for each call, and what each line names (VER-140)."""
+
+from __future__ import annotations
+
+import json
+import multiprocessing
+import os
+from collections.abc import Callable, Mapping
+from dataclasses import replace
+from datetime import UTC, datetime
+from functools import reduce
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from nanopnp import Project
+from nanopnp.agent import actions
+from nanopnp.agent.actions import ACTIONS, Answer, Arguments, perform
+from nanopnp.agent.record import ACTIONS_SCHEMA, RECORD, append, open_record, read
+from nanopnp.api.project import Variable
+from nanopnp.api.project.runs import runs as runs_module
+from nanopnp.gui.workbench.follow import _read as followed
+from nanopnp.gui.workbench.history import History
+from tests.tier1.agent.test_agent_actions import asked, tree
+from tests.tier1.agent.test_agent_changes import (
+    BIAS,
+    LADDER,
+    PHYSICS,
+    ROWS,
+    SALT,
+    STUDY,
+    TUBE,
+    WARM,
+    _changed_physics,
+    _deleted,
+    _shelved,
+    _started,
+    _warm_fork,
+    base,
+    plugins,
+    shelf,
+)
+
+__all__ = ["base", "plugins", "shelf"]
+
+ACTOR = "a client 1.0"
+LINES = 200
+
+
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """Return the folder of an empty project."""
+    return Project.create(tmp_path / "project").root
+
+
+def _ask(root: Path, name: str, arguments: Mapping[str, object] | None = None) -> dict[str, Any]:
+    """Perform an action with its record, and return the one line that it leaves."""
+    before = len(read(root))
+    outcome = perform(root, name, arguments, actor=ACTOR)
+    raw = (root / RECORD).read_bytes()
+    assert raw.endswith(b"\n")
+    assert b"\r" not in raw
+    lines = [json.loads(line) for line in raw.decode("utf-8").removesuffix("\n").split("\n")]
+    assert len(lines) == before + 1
+    line: dict[str, Any] = lines[-1]
+    assert line["outcome"] == outcome.status
+    assert line.get("message") == outcome.message
+    return line
+
+
+def _broken(_: Project, __: Arguments) -> Answer:
+    raise RuntimeError("the planted fault")
+
+
+def test_ver140_a_each_kind_of_call_leaves_one_line_with_what_was_asked_and_how_it_ended(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broken = replace(ACTIONS["read_window"], name="break", kind="change", run=_broken)
+    monkeypatch.setattr(actions, "ACTIONS", {**ACTIONS, "break": broken})
+    model = {"kind": "physics", "name": "fresh"}
+    calls: tuple[tuple[str, Mapping[str, object], str | None, str, str | None], ...] = (
+        ("new_model", model, "change", "done", None),
+        ("new_model", model, "change", "refused", "already holds"),
+        ("break", {}, "change", "failed", "the planted fault"),
+        ("read_run", {"walk": 1}, "read", "refused", "walk"),
+        ("solve_everything", {"now": True}, None, "refused", "There is no action"),
+        ("delete_model", model, "delete", "done", None),
+    )
+    for name, arguments, kind, outcome, words in calls:
+        started = datetime.now(UTC).replace(microsecond=0)
+        line = _ask(root, name, arguments)
+        said = line.pop("message", None)
+        assert (said is None) == (words is None), name
+        assert words is None or words in said, name
+        assert started <= datetime.fromisoformat(line.pop("at")) <= datetime.now(UTC), name
+        for key in ("item", "removed"):
+            assert (key in line) == (outcome == "done" and (key == "item" or kind == "delete"))
+            line.pop(key, None)
+        assert line == {
+            "schema": ACTIONS_SCHEMA,
+            "actor": ACTOR,
+            "action": name,
+            "kind": kind,
+            "arguments": arguments,
+            "outcome": outcome,
+        }, name
+
+
+def test_ver140_a_a_call_whose_line_cannot_be_opened_does_nothing(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _ask(root, "read_window")
+    before = tree(root)
+
+    def refused(_: Path) -> int:
+        raise PermissionError("the record is closed to writing")
+
+    monkeypatch.setattr(actions, "open_record", refused)
+    outcome = perform(root, "new_model", {"kind": "physics", "name": "fresh"}, actor=ACTOR)
+    assert outcome.status == "refused"
+    assert "closed to writing" in (outcome.message or "")
+    assert "Nothing was done" in (outcome.message or "")
+    assert tree(root) == before
+
+
+@pytest.mark.parametrize("partly", [False, True], ids=["none-of-it", "a-part-of-it"])
+def test_ver140_a_an_action_whose_line_is_not_written_says_that_it_was_done(
+    root: Path, monkeypatch: pytest.MonkeyPatch, partly: bool
+) -> None:
+    _ask(root, "read_window")
+    before = (root / RECORD).read_bytes()
+    write = os.write
+
+    def full(descriptor: int, data: bytes) -> int:
+        if partly:
+            return write(descriptor, data[:20])
+        raise OSError("no space is left")
+
+    given = {"kind": "physics", "name": "fresh"}
+    with monkeypatch.context() as patch:
+        patch.setattr("nanopnp.agent.record.os.write", full)
+        done = perform(root, "new_model", given, actor=ACTOR)
+        refused = perform(root, "new_model", given, actor=ACTOR)
+    assert done.status == "failed"
+    assert "was done" in (done.message or "")
+    assert Project.open(root).items("physics") == ("fresh",)
+    assert refused.status == "refused"
+    assert "already holds" in (refused.message or "")
+    assert "was not written" in (refused.message or "")
+    # A part of a line would leave the next one unread.
+    assert (root / RECORD).read_bytes() == before
+    assert _ask(root, "read_window")["outcome"] == "done"
+
+
+def test_ver140_a_a_project_that_is_gone_is_refused_and_not_made(tmp_path: Path) -> None:
+    outcome = perform(tmp_path / "none", "read_window", actor=ACTOR)
+    assert outcome.status == "refused"
+    assert not (tmp_path / "none").exists()
+
+
+def test_ver140_a_what_json_has_no_form_for_is_still_recorded(root: Path) -> None:
+    odd = {"kind": "physics", "name": "a\udc80\nb\u2028c", "more": [float("nan"), Path("x")]}
+    line = _ask(root, "new_model", odd)
+    assert line["arguments"] == {**odd, "more": ["nan", "x"]}
+
+
+def _own(kind: str, name: str, *paths: str) -> Callable[[Project], dict[str, object]]:
+    # The item's file as text gives it: the library's own reading leaves out what is a default.
+    def held(project: Project) -> dict[str, object]:
+        body = yaml.safe_load(project.path(kind, name).read_text("utf-8"))
+        return {
+            path: reduce(lambda part, key: (part or {}).get(key), path.split("."), body)
+            for path in paths
+        }
+
+    return held
+
+
+def _named(project: Project) -> dict[str, object]:
+    return {"models.physics": project.value("study", TUBE, "models.physics")}
+
+
+def _definition(project: Project) -> dict[str, object]:
+    own = project.results.read().definitions.own.get("k")
+    return {"k": None if own is None else own.model_dump(mode="json")}
+
+
+BEFORE: dict[str, tuple[Mapping[str, object], Any, str, Callable[[Project], dict[str, object]]]] = {
+    "set_value": (
+        {"item": PHYSICS, "path": SALT, "value": 0.7},
+        None,
+        "tube",
+        _own("physics", TUBE, SALT),
+    ),
+    "reset_value": (
+        {"kind": "study", "name": TUBE, "path": LADDER},
+        None,
+        "tube",
+        _own("study", TUBE, LADDER),
+    ),
+    "set_model_values": (
+        {"kind": "physics", "name": TUBE, "values": {SALT: 0.7, WARM: 300.0}, "resets": [BIAS]},
+        None,
+        "tube",
+        _own("physics", TUBE, SALT, WARM, BIAS),
+    ),
+    "choose_physics": (
+        {"name": TUBE, "model": "pnp-ns"},
+        None,
+        "tube",
+        lambda project: {
+            path: project.value("physics", TUBE, path)
+            for path in ("physics.model", "physics.variable_density")
+        },
+    ),
+    "send_back_model": (
+        {"kind": "physics", "name": "warm"},
+        _warm_fork,
+        "tube",
+        _own("physics", TUBE, SALT, WARM),
+    ),
+    "take_library_update": (
+        {"kind": "physics", "name": TUBE},
+        _changed_physics,
+        "tube",
+        _own("physics", TUBE, SALT, WARM),
+    ),
+    "fork_model_for_study": (
+        {"study": TUBE, "kind": "physics", "name": "own"},
+        None,
+        "tube",
+        _named,
+    ),
+    "take_library_model": (
+        {"source": "user", "kind": "physics", "name": "half", "study": TUBE},
+        _shelved,
+        "tube",
+        _named,
+    ),
+    "set_definition": ({"name": "k"}, None, "solved", _definition),
+}
+"""Each action that keeps what stood: its arguments, what readies it, and a reading of that."""
+
+
+def test_ver140_b_each_action_that_keeps_what_stood_is_read_here() -> None:
+    assert BEFORE.keys() == {row.action for row in ROWS if row.before is not None}
+
+
+@pytest.mark.parametrize("name", BEFORE)
+def test_ver140_b_a_change_of_a_value_holds_what_the_item_held_before(
+    name: str, base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arguments, prepare, start_from, held = BEFORE[name]
+    root = _started(base, tmp_path, monkeypatch, prepare, start_from) / "project"
+    stood = held(Project.open(root))
+    assert any(value is not None for value in stood.values())
+    line = _ask(root, name, arguments)
+    assert line["before"] == stood, line
+    assert held(Project.open(root)) != stood
+
+
+def test_ver140_b_a_definition_that_replaces_none_holds_that_none_stood(root: Path) -> None:
+    variable = Variable(value=2.0, unit="1/nm").model_dump(mode="json", exclude_none=True)
+    line = _ask(root, "set_definition", {"name": "k", "variable": variable})
+    assert line["before"] == {"k": None}
+
+
+def test_ver140_b_a_run_folder_that_stayed_is_not_among_those_removed(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _started(base, tmp_path, monkeypatch, _deleted) / "project"
+    project = Project.open(root)
+    [stays, *others] = [run.relative_to(root).as_posix() for run in project.runs.removable()]
+    assert others
+    remove = runs_module._removed
+
+    def but_one(folder: Path) -> None:
+        if folder != root / stays:
+            remove(folder)
+
+    monkeypatch.setattr(runs_module, "_removed", but_one)
+    line = _ask(root, "clear_deleted")
+    assert (root / stays).is_dir()
+    assert line["removed"]["runs"] == others
+    assert not any((root / run).exists() for run in others)
+
+
+def _append_many(root: str, actor: str) -> None:
+    for number in range(LINES):
+        line = {"actor": actor, "number": number, "long": "x" * 2000}
+        append(Path(root), open_record(Path(root)), line)
+
+
+def test_ver140_c_the_lines_of_two_processes_at_once_all_read_whole(root: Path) -> None:
+    context = multiprocessing.get_context("spawn")
+    writers = [
+        context.Process(target=_append_many, args=(str(root), actor)) for actor in ("a", "b")
+    ]
+    for writer in writers:
+        writer.start()
+    for writer in writers:
+        writer.join(60)
+    assert [writer.exitcode for writer in writers] == [0, 0]
+    raw = (root / RECORD).read_bytes()
+    assert raw.count(b"\n") == 2 * LINES
+    assert b"\r" not in raw
+    lines = [json.loads(line) for line in raw.splitlines()]
+    for actor in ("a", "b"):
+        assert [line["number"] for line in lines if line["actor"] == actor] == list(range(LINES))
+
+
+def test_ver140_c_a_line_that_does_not_read_hides_no_other(
+    root: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    assert read(root) == ()
+    _ask(root, "read_window")
+    with (root / RECORD).open("ab") as record:
+        record.write(b'{"half": \n[1]\n\n')
+    perform(root, "read_inputs", actor=ACTOR)
+    assert [line["action"] for line in read(root)] == ["read_window", "read_inputs"]
+    assert [each.args[0] for each in caplog.records if "does not read" in each.message] == [2, 3]
+
+
+def test_ver140_d_a_line_moves_nothing_that_the_workbench_follows_or_undoes(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _started(base, tmp_path, monkeypatch, None) / "project"
+    history = History(root)
+    stamps, tracked = followed(root), history.tracked()
+    assert stamps
+    assert tracked
+    _ask(root, "read_item", {"item": STUDY})
+    assert (root / RECORD).is_file()
+    assert followed(root) == stamps
+    assert history.tracked() == tracked
+
+
+def test_ver140_a_a_call_without_its_record_leaves_no_file(root: Path) -> None:
+    before = tree(root)
+    assert asked(root, "read_window").status == "done"
+    assert tree(root) == before

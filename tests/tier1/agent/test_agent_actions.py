@@ -6,7 +6,7 @@ import dataclasses
 import hashlib
 import json
 import shutil
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from nanopnp import Project
-from nanopnp.agent.actions import ACTIONS, perform
+from nanopnp.agent.actions import ACTIONS, Outcome, perform
 from nanopnp.agent.actions.project import SetValue
 from nanopnp.api.project import ResultsFile
 from nanopnp.api.results import RunData, compare_runs
@@ -111,13 +111,20 @@ def shelf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         yield
 
 
+def asked(
+    root: Path, name: str, arguments: Mapping[str, object] | None = None, *, record: bool = False
+) -> Outcome:
+    """Perform an action, by default with no line of the record, so that two trees compare."""
+    return perform(root, name, arguments, actor="a test", record=record)
+
+
 def _read(value: object) -> Any:  # noqa: ANN401 - what JSON holds
     # Without ``default``: an answer holds nothing that JSON cannot write.
     return json.loads(json.dumps(value))
 
 
 def _answer(solved: Solved, name: str, /, **arguments: object) -> dict[str, Any]:
-    outcome = perform(solved.root, name, arguments)
+    outcome = asked(solved.root, name, arguments)
     assert outcome.status == "done", outcome.message
     assert isinstance(outcome.payload, dict)
     found: dict[str, Any] = _read(outcome.payload)
@@ -255,7 +262,7 @@ def test_ver139_a_reading_says_what_each_change_would_act_on(solved: Solved) -> 
     assert note["body"] == {"name": "first", "count": 1, "text": "Hello"}
 
     assert _answer(solved, "read_schema", path=SCALE)["unit"] == "dimensionless"
-    wrong = perform(solved.root, "read_schema", {"path": "boundary_conditions.bias"})
+    wrong = asked(solved.root, "read_schema", {"path": "boundary_conditions.bias"})
     assert wrong.status == "refused"
     assert "bias_V" in (wrong.message or "")
 
@@ -266,20 +273,20 @@ def test_ver139_e_a_runs_path_that_leaves_the_project_is_refused(solved: Solved,
         solved.root / solved.runs[0], solved.root.parent / "elsewhere", dirs_exist_ok=True
     )
     given = {"first": solved.runs[0], "second": run}
-    outcome = perform(solved.root, "compare_runs", given)
+    outcome = asked(solved.root, "compare_runs", given)
     assert (outcome.status, outcome.payload) == ("refused", None)
     assert "not a folder of the project" in (outcome.message or "")
 
 
 def test_a_call_that_does_not_read_is_refused_in_words_and_never_raised(solved: Solved) -> None:
-    unknown = perform(solved.root, "run_study", {})
+    unknown = asked(solved.root, "run_study", {})
     assert (unknown.status, unknown.message) == ("refused", "There is no action run_study.")
-    extra = perform(solved.root, "read_item", {"item": STUDY, "given": 1})
+    extra = asked(solved.root, "read_item", {"item": STUDY, "given": 1})
     assert (extra.status, extra.message) == (
         "refused",
         "given: Extra inputs are not permitted",
     )
-    gone = perform(solved.root, "read_item", {"item": "study/gone"})
+    gone = asked(solved.root, "read_item", {"item": "study/gone"})
     assert gone.status == "refused"
     assert "The project holds no study gone." in (gone.message or "")
 
@@ -311,7 +318,7 @@ def test_ver139_e_a_set_that_reads_as_a_removal_is_refused_and_leaves_the_file(
     tube.project.studies.set_value(TUBE, BIAS, 0.02)
     tube.project.studies.set_variable(TUBE, "width", value=2.0)
     before = tree(tube.project.root)
-    outcome = perform(tube.project.root, "set_value", {"item": item, **arguments})
+    outcome = asked(tube.project.root, "set_value", {"item": item, **arguments})
     assert (outcome.status, outcome.payload) == ("refused", None)
     assert words in (outcome.message or "")
     assert tree(tube.project.root) == before
