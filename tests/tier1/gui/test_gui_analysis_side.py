@@ -2346,6 +2346,25 @@ def test_ver114_j_a_saved_map_and_its_script_follow_the_charge_colours_setting(
     assert saved["blue"] != saved["red"]
 
 
+def test_ver146_a_plot_group_does_not_open_the_notebook_of_runs_that_has_its_name(
+    bench: Bench,
+) -> None:
+    # The group was made after the notebook, whose runs then opened in place of its figure.
+    results = bench.project.results
+    node = results.read().data[0]
+    [run, *_] = results.runs_of(node.id)
+    held = bench.project.root / "notebooks" / "axial.py"
+    try:
+        results.write_notebook("chosen", [run]).rename(held)
+        before = held.read_bytes()
+        with pytest.raises(InvalidValueError, match="a notebook of chosen runs"):
+            bench.side.notebook(bench.context(), bench.root, "axial")
+        assert held.read_bytes() == before
+    finally:
+        # The module's tests share the project.
+        shutil.rmtree(held.parent)
+
+
 def test_ver115_n_a_revolutions_group_gives_no_script_and_no_notebook(bench: Bench) -> None:
     # Its script would save a flat map of the run, not the 3D view in front.
     _turned(bench, "potential")

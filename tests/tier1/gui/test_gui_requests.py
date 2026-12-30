@@ -102,10 +102,13 @@ def test_ver143_c_a_study_changed_while_its_agreed_run_waits_in_the_queue_is_not
         queue_run(queue, project, TUBE, agreed=studies.agreed_key(TUBE))
     elif what == "sweep":
         planned = studies.plan_sweep(TUBE)
+        planned.write()
         queue_planned(queue, project, TUBE, planned, agreed=planned.plan.hash)
     else:
         key = studies.agreed_key(TUBE, "mesh-check")
-        queue_planned(queue, project, TUBE, studies.plan_mesh_check(TUBE), agreed=key)
+        planned = studies.plan_mesh_check(TUBE)
+        planned.write()
+        queue_planned(queue, project, TUBE, planned, agreed=key)
     assert asked == []
     studies.set_value(TUBE, BIAS, 0.07)
     queue.limit = 4
@@ -128,6 +131,7 @@ def test_the_points_of_a_mesh_check_are_named_as_its_meshes_also_when_they_are_q
     monkeypatch.setattr(SolverProcess, "start", lambda process: started.append(process.request))
     key = project.studies.agreed_key(TUBE, "mesh-check")
     planned = project.studies.plan_mesh_check(TUBE)
+    planned.write()
     entries = queue_planned(queue, project, TUBE, planned, agreed=key)
     labels = [f"{TUBE} mesh check, mesh {k} of 4" for k in (1, 2, 3, 4)]
     assert [entry.label for entry in entries] == labels
@@ -275,6 +279,18 @@ def test_ver145_a_a_request_says_where_its_estimate_is_longer_than_the_time_left
     assert (view["blocked"] is None) is (solves > 1)
 
 
+def test_ver145_a_a_rebuild_under_another_studys_name_is_not_shown(desk: Desk) -> None:
+    # The user would approve the solve of one study under the title of another.
+    run, _ = Tube(desk.project).run()
+    desk.project.storage.clean(everything=True)
+    request = _leave(desk, "rebuild", run.relative_to(desk.root).as_posix())
+    assert list(desk.shown()) == [request.id]
+    file = desk.root / REQUESTS_FOLDER / f"{request.id}.json"
+    named = {**json.loads(file.read_text(encoding="utf-8")), "study": "small-test"}
+    file.write_text(json.dumps(named), encoding="utf-8")
+    assert desk.shown() == {}
+
+
 def test_ver145_a_no_file_in_the_folder_starts_a_solve(desk: Desk) -> None:
     # An answer is the workbench's own word, so one that another program writes queues nothing.
     _limits(desk)
@@ -374,6 +390,20 @@ def test_ver145_b_an_approval_that_does_not_hold_queues_nothing_and_counts_nothi
         assert desk.shown()[request.id]["blocked"]
 
 
+def test_ver145_b_a_page_hears_that_another_program_let_the_budget_go(desk: Desk) -> None:
+    # No file of the project tells it, and the request stayed blocked until it was opened again.
+    _limits(desk)
+    request = _leave(desk)
+    hold = take(desk.root, 1, "server")
+    assert "Another program" in desk.shown()[request.id]["blocked"]
+    late = time.monotonic() + 10.0
+    assert desk.opened.run_due(late) == ()
+    hold.close()
+    assert desk.opened.run_due(late) == (REQUESTS_TOPIC,)
+    assert desk.opened.run_due(late) == ()
+    assert desk.shown()[request.id]["blocked"] is None
+
+
 def test_ver145_b_a_run_replaced_after_the_page_showed_its_rebuild_is_not_solved(
     desk: Desk, asked: list[RunRequest]
 ) -> None:
@@ -446,6 +476,53 @@ def test_ver145_c_an_answer_left_by_a_workbench_that_is_gone_ends_as_the_project
     answer = answered(desk.root, request.id)
     assert answer is not None
     assert answer.state == "stopped"
+
+
+def test_ver145_c_an_answer_left_is_ended_though_the_first_tries_to_write_it_fail(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The assistant would read of a solve that runs for as long as the project stays open.
+    request = _leave(desk)
+    answer_request(desk.root, request.id, "queued")
+    settle, left = workbench_requests.settle_answers, [2]
+
+    def fails(root: Path) -> None:
+        if left[0] > 0:
+            left[0] -= 1
+            raise PermissionError("held by a virus scanner")
+        settle(root)
+
+    monkeypatch.setattr(workbench_requests, "settle_answers", fails)
+    again = Desk(Project.open(desk.root))
+    for wait_s in (1.0, 40.0, 40.0):
+        again.opened.run_due(time.monotonic() + wait_s)
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert (left, answer.state) == ([0], "stopped")
+
+
+def test_ver145_c_a_solves_end_that_cannot_be_written_yet_is_written_later(
+    desk: Desk, planted: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    planted(_held_in_its_solve)
+    _limits(desk)
+    request = _leave(desk)
+    desk.approve(request)
+    desk.in_their_stages(1)
+    move, left = workbench_requests.move_answer, [2]
+
+    def fails(*args: Any, **more: Any) -> object:  # noqa: ANN401 - as it was called
+        if left[0] > 0 and args[2] == "stopped":
+            left[0] -= 1
+            raise PermissionError("held by a virus scanner")
+        return move(*args, **more)
+
+    monkeypatch.setattr(workbench_requests, "move_answer", fails)
+    desk.queue.drop(desk.queue.entries[0])
+    desk.until(lambda: _budget(desk.root).hold is None)
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert (left, answer.state) == ([0], "stopped")
 
 
 def test_a_declined_request_starts_nothing_and_leaves_its_line(desk: Desk) -> None:
@@ -532,6 +609,32 @@ def test_ver145_d_two_requests_share_one_hold_and_a_lower_budget_stops_both(
     assert (_budget(desk.root).spent_solves, _budget(desk.root).hold) == (0, None)
 
 
+def test_ver145_d_a_solve_that_the_user_stopped_is_not_told_as_stopped_by_the_budget(
+    desk: Desk, planted: Callable[..., None]
+) -> None:
+    # The budget's reason took the place of the user's own stop once it stopped another solve.
+    planted(_held_in_its_solve)
+    desk.project.studies.clone(TUBE, "other")
+    _limits(desk, time_s=36_000.0)
+    first = _leave(desk)
+    second = leave_request(desk.root, actor="a program 2.1", study="other", what="study")
+    desk.approve(first)
+    desk.approve(second)
+    desk.in_their_stages(2)
+    desk.queue.drop(desk.queue.entries[0])
+    desk.until(lambda: desk.queue.entries[0].ended)
+    desk.tick()
+    told = answered(desk.root, first.id)
+    assert told is not None
+    assert (told.state, told.message) == ("stopped", "It was stopped in the workbench's queue.")
+    desk.clock.now += 40_000.0
+    desk.until(lambda: _budget(desk.root).hold is None)
+    assert answered(desk.root, first.id) == told
+    other = answered(desk.root, second.id)
+    assert other is not None
+    assert "used up" in (other.message or "")
+
+
 def test_ver145_d_a_budget_cleared_stops_its_solves_and_says_so(
     desk: Desk, planted: Callable[..., None]
 ) -> None:
@@ -597,8 +700,35 @@ def test_ver145_d_a_budget_that_does_not_read_as_a_solve_starts_is_not_left_held
     with pytest.raises(InvalidValueError, match="virus scanner"):
         desk.approve(request)
     assert desk.queue.entries == []
-    assert _budget(desk.root).hold is None
+    # What never started stays free to be approved again.
+    assert (_budget(desk.root).hold, _budget(desk.root).spent_solves) == (None, 0)
     assert [each.id for each in read_requests(desk.root)] == [request.id]
+
+
+@pytest.mark.parametrize("shared", [False, True], ids=["alone", "beside-another"])
+def test_ver145_b_an_approval_that_fails_as_it_is_queued_counts_nothing(
+    desk: Desk, planted: Callable[..., None], monkeypatch: pytest.MonkeyPatch, shared: bool
+) -> None:
+    # Counted all the same, solves that never ran used the budget up.
+    planted(_held_in_its_solve)
+    _limits(desk, time_s=36_000.0)
+    if shared:
+        desk.approve(_leave(desk))
+    desk.project.studies.clone(TUBE, "other")
+    request = leave_request(desk.root, actor="a program 2.1", study="other", what="study")
+    key = desk.shown()[request.id]["key"]
+
+    def fails(*args: object, **more: object) -> Entry:
+        raise PermissionError("held by a virus scanner")
+
+    monkeypatch.setattr(workbench_requests, "queue_run", fails)
+    with pytest.raises(InvalidValueError, match="virus scanner"):
+        desk.approve(request, key)
+    budget = _budget(desk.root)
+    assert (budget.spent_solves, budget.hold is not None) == (int(shared), shared)
+    answer = answered(desk.root, request.id)
+    assert answer is not None
+    assert answer.state == "failed"
 
 
 @pytest.mark.parametrize("stood", [False, True], ids=["made", "stood-before"])

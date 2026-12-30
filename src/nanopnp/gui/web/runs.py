@@ -405,7 +405,9 @@ def queue_sweep(
     queue: Queue, project: Project, study: str, *, threads: int = 1
 ) -> tuple[Entry, ...]:
     """Plan a study's sweep, write the plan, and queue every point of it (:func:`queue_points`)."""
-    return queue_planned(queue, project, study, project.studies.plan_sweep(study), threads=threads)
+    planned = project.studies.plan_sweep(study)
+    planned.write()
+    return queue_planned(queue, project, study, planned, threads=threads)
 
 
 def queue_planned(
@@ -417,14 +419,13 @@ def queue_planned(
     threads: int = 1,
     agreed: str | None = None,
 ) -> tuple[Entry, ...]:
-    """Write a planned sweep or mesh check of a study, and queue every point of it.
+    """Queue every point of a planned sweep or mesh check of a study, whose plan is written.
 
     Parameters
     ----------
     agreed
         As :func:`queue_points` takes it.
     """
-    planned.write()
     points = range(len(planned.plan.points))
     folder = planned.directory.name
     return queue_points(queue, project, study, folder, points, threads=threads, agreed=agreed)
@@ -471,6 +472,7 @@ def queue_points(
         ) from error
     # A mesh check's plan alone names its study, because its base case is a copy of it.
     checks = plan.study is not None
+    kind = "mesh check" if checks else "sweep"
     chosen = sorted((plan.point(index) for index in set(indices)), key=lambda p: (p.wave, p.index))
 
     def gather() -> None:
@@ -480,10 +482,10 @@ def queue_points(
         try:
             collect(read_plan(plan_file), directory)
         except (NanopnpError, OSError, ValueError) as error:
-            logger.warning("The sweep %s was not collected: %s", plan.name, error)
-            queue.say(f"{study} sweep not collected: {error}")
+            logger.warning("The %s %s was not collected: %s", kind, plan.name, error)
+            queue.say(f"{study} {kind} not collected: {error}")
             return
-        queue.say(f"collected {study} sweep into {directory.relative_to(project.root)}")
+        queue.say(f"collected {study} {kind} into {directory.relative_to(project.root)}")
 
     def member(index: int, after: tuple[Entry, ...]) -> Entry:
         request = _request(

@@ -21,7 +21,7 @@ from nanopnp.agent.actions import Answer as Given
 from nanopnp.agent.actions import Call, Outcome, begin
 from nanopnp.agent.budget import read_budget, time_words
 from nanopnp.agent.record import sendable
-from nanopnp.agent.requests import Request, answered, leave_request, shown_call, waiting
+from nanopnp.agent.requests import ENDED, Request, answered, leave_request, shown_call, waiting
 from nanopnp.core.errors import NanopnpError
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -57,8 +57,8 @@ _FORMS = types.ClientCapabilities(
 
 _BROKEN = Outcome("failed", message="The question was broken off, and nothing was started.")
 
-Answer = Literal["accept", "decline", "cancel", "silent", "unable"]
-"""What came of a question: the program's three words, no answer in time, or no way to ask."""
+Answer = Literal["accept", "decline", "cancel", "silent"]
+"""What came of a question: the program's three words, or no answer in time."""
 
 
 @dataclass
@@ -79,6 +79,10 @@ class _Question:
         else:
             said = "The call was broken off. Its request waits for the user in the workbench."
             call.end(Outcome("asked", message=said), Given({}, request=self.request.id))
+
+    def wait(self, call: Call, proposal: Proposal, budget: Budget | None) -> None:
+        self.call, self.proposal, self.budget = call, proposal, budget
+        _OPEN[id(self)] = self
 
     def take(self) -> Call | None:
         # With ACTING held, so that one of two that would end the call does.
@@ -157,7 +161,8 @@ class Asking:
     ) -> Outcome | types.InputRequiredResult:
         opening = partial(begin, self._root, asked.name, asked.arguments, actor=actor)
         if asked.request_state is not None or asked.input_responses is not None:
-            return await self._in_turn(partial(self._answered, opening, asked))
+            ended = await self._in_turn(partial(self._answered, opening, asked, question))
+            return ended if ended is not None else await self._requested(question)
         session = context.session
         can_ask = session.check_client_capability(_FORMS)
         refused = await self._in_turn(partial(_propose, opening, question, can_ask))
@@ -233,8 +238,12 @@ class Asking:
         )
 
     def _answered(
-        self, opening: Callable[[], Call | Outcome], asked: types.CallToolRequestParams
-    ) -> Outcome:
+        self,
+        opening: Callable[[], Call | Outcome],
+        asked: types.CallToolRequestParams,
+        question: _Question,
+    ) -> Outcome | None:
+        # None where the program could not show the question, which is then left as a request.
         call = opening()
         if isinstance(call, Outcome):
             return call
@@ -248,8 +257,12 @@ class Asking:
                 )
             )
         given = (asked.input_responses or {}).get(_KEY)
-        answer: Answer = given.action if isinstance(given, types.ElicitResult) else "unable"
-        return self._end(call, "silent" if held.silent else answer, held.proposal, held.budget)
+        if held.silent:
+            return self._end(call, "silent", held.proposal, held.budget)
+        if not isinstance(given, types.ElicitResult):
+            question.wait(call, held.proposal, held.budget)
+            return None
+        return self._end(call, given.action, held.proposal, held.budget)
 
 
 def break_off_all() -> None:
@@ -278,9 +291,7 @@ def _propose(
     found = call.propose(funded=funded)
     if isinstance(found, Outcome):
         return call.end(found)
-    question.proposal, question.budget = found
-    question.call = call
-    _OPEN[id(question)] = question
+    question.wait(call, *found)
     return None
 
 
@@ -344,7 +355,15 @@ def _left(root: Path, question: _Question) -> Outcome:
         )
     if answer is not None:
         payload = answer.document()
-        said = "The user approved it in the workbench, which solves it. Follow it with read_solves."
+        if answer.state in ENDED:
+            ended = "finished" if answer.state == "finished" else "ended without a result"
+            why = "" if answer.message is None else f" {answer.message}"
+            said = f"The user approved it in the workbench, where its solve has {ended}.{why}"
+        else:
+            said = (
+                "The user approved it in the workbench, which solves it. Follow it with "
+                "read_solves."
+            )
     else:
         payload = request.document()
         why = "Your program did not show the user the question, so the request waits for them"
@@ -379,6 +398,5 @@ def _words(answer: Answer, command: str) -> str:
     why = {
         "cancel": "The user closed the question without an answer",
         "silent": f"Nobody answered the question within {time_words(ASK_WAIT_S)}",
-        "unable": "Your program did not show the user the question",
     }[answer]
     return _by_command(f"{why}, so nothing was started", command)

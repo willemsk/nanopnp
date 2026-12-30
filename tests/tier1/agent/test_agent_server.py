@@ -432,9 +432,13 @@ def test_ver143_b_a_yes_that_the_assistant_gives_starts_nothing(
 
 
 def test_ver143_b_only_the_answer_to_an_open_question_starts_its_solve_and_only_once(
-    tube: Tube, planted: Callable[..., None], started: list[str]
+    tube: Tube,
+    planted: Callable[..., None],
+    started: list[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     planted(_held_in_its_solve)
+    monkeypatch.setattr(asking, "SHOWN_WAIT_S", 0.05)
     tube.project.studies.clone(TUBE, "other")
     root, solves = _budgeted(tube), ServerSolves(every_s=EVERY_S)
     yes = {"yes": ElicitResult(action="accept", content={})}
@@ -465,8 +469,11 @@ def test_ver143_b_only_the_answer_to_an_open_question_starts_its_solve_and_only_
         mark = await question(TUBE)
         assert (await call("other", mark, input_responses=yes)).is_error
         assert (await call(TUBE, mark, input_responses=yes)).is_error
-        # A mark that comes back with no answer.
-        assert (await call(TUBE, await question(TUBE))).is_error
+        # A mark that comes back with no answer: nobody saw the question, so the request waits.
+        unshown = await call(TUBE, await question(TUBE))
+        assert "did not show" in _words(unshown)
+        [held] = read_requests(root)
+        assert (read(root)[-1]["outcome"], read(root)[-1]["request"]) == ("asked", held.id)
         assert started == []
         mark = await question(TUBE)
         assert not (await call(TUBE, mark, input_responses=yes)).is_error

@@ -156,8 +156,8 @@ the workbench `gui/workbench/requests.py` holds it for every solve that it queue
 class; a second hold there would be refused. A solve of the server's ends with the server, and one of the workbench's
 with the workbench. No action reaches `agent-budgets/` in the user's settings folder, and WP15.04's own actions must
 not either. The workbench writes lines into the record of actions too, with the user as the actor, so WP15.04 names
-its assistant as another. Under the protocol of 28 July 2026 a program that fails to show the question leaves neither
-an answer nor a request, which WP15.06's trial should watch for. The budget is to be judged again once the author has
+its assistant as another. Under the protocol of 28 July 2026 a program that fails to show the question and never makes
+the call again leaves neither an answer nor a request, which WP15.06's trial should watch for. The budget is to be judged again once the author has
 used it ([REV-15.03-1](../../project/review/REV-15.03-1.md)).
 
 ### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-7 to RUL-P15.1-9, RUL-P15.1-11)

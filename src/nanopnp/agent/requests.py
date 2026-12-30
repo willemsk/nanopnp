@@ -7,7 +7,7 @@ import re
 import secrets
 from collections.abc import Iterator
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -100,6 +100,9 @@ class Request(_File):
     def _names_its_run(self) -> Request:
         if (self.run is None) == (self.what == "rebuild"):
             raise ValueError("A run is named for a rebuild, and for nothing else.")
+        # The page titles the request by its study, so another's name would hide what is solved.
+        if self.run is not None and PurePosixPath(self.run).parent.name != self.study:
+            raise ValueError("The run lies in the folder of another study than the one named.")
         return self
 
     def document(self) -> dict[str, Canonicalisable]:

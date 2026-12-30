@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
+from nanopnp.api.project.scripts import opens_runs
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.workbench.interface import Arrays
 from nanopnp.gui.workbench.notebooks import require_marimo
@@ -94,6 +95,11 @@ class _AnalysisSaving:
         # Refused before anything is written: without Marimo the notebook would not open.
         require_marimo()
         path = project.root / NOTEBOOKS_FOLDER / f"{found.id}.py"
+        if opens_runs(path):
+            raise InvalidValueError(
+                f"{NOTEBOOKS_FOLDER}/{path.name} is a notebook of chosen runs and not of this plot "
+                "group. Give that file another name, then open the plot group again."
+            )
         if not path.exists():
             with refused(project, context.look):
                 text = project.results.notebook(

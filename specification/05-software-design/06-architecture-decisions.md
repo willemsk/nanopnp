@@ -256,7 +256,9 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   the results file, each item's, plugin item's, sweep's and input's file and each assistant's request (§5.3.5;
   WP15.03) by time and size, each run folder by its `run.json` and each sweep's folder by its own time, before each served write, with each move of the queue and
   each second. It answers no other program: a request is a file that starts nothing, which the user answers in the
-  page, and what the page wrote to say that it showed one is not followed (RUL-15.03-3). A change no served call made sets the server's project to the files, forgetting what it held of an
+  page, and what the page wrote to say that it showed one is not followed (RUL-15.03-3). While another program holds
+  the budget of an assistant's solves, a page's read of the requests has the server look every 2 s whether it was let
+  go, and name the requests then. A change no served call made sets the server's project to the files, forgetting what it held of an
   item whose file went or changed as an undo does, and is named once by the topics of its kind; what a served write
   or read wrote itself is taken silently. The history records none of it, and its undo of a file changed so is
   refused. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the

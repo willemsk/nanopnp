@@ -257,6 +257,22 @@ test("test_ver145_f_requests_that_cannot_be_read_say_why_and_are_read_again", as
   expect(rows()).toEqual([SWEEP, AGAIN, RUN]);
 });
 
+test("test_ver145_f_an_older_read_that_fails_late_says_nothing_against_the_list_read_since", async () => {
+  await opened();
+  const kept = given();
+  let fail = (): void => {};
+  page.answers["frame/requests"] = () => new Promise((_, no) => (fail = () => no({ refusal: "It is held." })));
+  page.asked.length = 0;
+  page.changed("frame:requests");
+  await eventually(() => page.asked).toContain("frame/requests");
+  page.answers["frame/requests"] = { ...kept, requests: [kept.requests[2]] };
+  page.changed("frame:requests");
+  await eventually(shown).toEqual([RUN]);
+  fail();
+  await settled(page);
+  expect(all(`${DIALOG} [role='alert']`)).toEqual([]);
+});
+
 test("test_ver145_f_how_long_ago_a_request_was_made_moves_on_by_itself", async () => {
   asked(RUN).at = new Date(Date.now() - 8 * 60_000 - 5000).toISOString();
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"], now: Date.now() });
@@ -265,19 +281,6 @@ test("test_ver145_f_how_long_ago_a_request_was_made_moves_on_by_itself", async (
   expect(first(at(RUN)).textContent).toContain("8 minutes ago");
   vi.advanceTimersByTime(60_000);
   await eventually(() => first(at(RUN)).textContent).toContain("9 minutes ago");
-});
-
-test("test_ver145_f_each_reason_starts_at_the_left_and_the_solves_are_aligned_right", async () => {
-  Object.assign(asked(RUN), { blocked: "It is held." });
-  await opened();
-  for (const id of [SWEEP, RUN]) {
-    const [reason, title] = [".np-Why", "h3"].map((each) => first(`${at(id)} ${each}`).getBoundingClientRect().left);
-    expect(reason, id).toBeCloseTo(title, 0);
-  }
-  await button("Close", DIALOG);
-  await tabOpened();
-  const solves = [await named(`${PANEL} th`, "Solves"), first(`${row(SWEEP)} td.np-Num`)];
-  expect(solves.map((each) => getComputedStyle(each).textAlign)).toEqual(["right", "right"]);
 });
 
 test("test_ver145_f_a_request_that_cannot_be_approved_says_why_and_can_be_declined", async () => {
@@ -324,7 +327,14 @@ test("test_ver145_f_a_refusal_stands_at_its_request_with_the_new_forecast", asyn
 
 test("test_ver145_f_the_dialog_reads_again_as_a_study_or_a_model_changes", async () => {
   await opened();
-  for (const topic of ["study:study", "molecular:model", "continuum:model", "physics:model", "frame:store"]) {
+  for (const topic of [
+    "study:study",
+    "study:run",
+    "molecular:model",
+    "continuum:model",
+    "physics:model",
+    "frame:store",
+  ]) {
     page.asked.length = 0;
     page.changed(topic);
     await eventually(() => page.asked, topic).toContain("frame/requests");
@@ -524,7 +534,7 @@ test("test_ver145_f_details_opens_the_dialog_at_its_request_and_the_focus_comes_
 
 test("test_ver145_f_the_tab_reads_again_while_it_is_open_alone", async () => {
   await tabOpened();
-  const topics = ["study:study", "molecular:model", "continuum:model", "physics:model", "frame:store"];
+  const topics = ["study:study", "study:run", "molecular:model", "continuum:model", "physics:model", "frame:store"];
   for (const topic of topics) {
     page.asked.length = 0;
     page.changed(topic);

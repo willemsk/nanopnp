@@ -484,7 +484,14 @@ const taken = new Map<string, number>();
 async function latest<T>(name: string, take: (value: T) => void): Promise<void> {
   const generation = (generations.get(name) ?? 0) + 1;
   generations.set(name, generation);
-  const value = await read<T>(name);
+  let value: T;
+  try {
+    value = await read<T>(name);
+  } catch (error) {
+    // What a newer read brought stands, so an older one that fails late says nothing.
+    if (generation <= (taken.get(name) ?? 0)) return;
+    throw error;
+  }
   if (generation <= (taken.get(name) ?? 0)) return;
   taken.set(name, generation);
   take(value);
@@ -668,6 +675,8 @@ export const store = {
       "continuum:model": asked,
       "physics:model": asked,
       "frame:store": asked,
+      // A run that another program wrote is in no queue of this page's.
+      "study:run": asked,
       // What an edit would leave out of date is counted without the runs that are so already.
       "study:stale": byStudy,
       "frame:problems": store.problems,

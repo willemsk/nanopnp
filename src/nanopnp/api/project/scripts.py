@@ -18,7 +18,9 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project.results import ProjectResults
     from nanopnp.api.project.runs import ProjectRuns
 
-__all__ = ["notebook", "runs_notebook", "script", "write_runs_notebook"]
+__all__ = ["notebook", "opens_runs", "runs_notebook", "script", "write_runs_notebook"]
+
+_OF_RUNS = ": runs of the project "
 
 
 def _said(text: str) -> str:
@@ -183,7 +185,7 @@ def runs_notebook(owner: ProjectResults, runs: Sequence[Path], *, name: str, tit
     title
         The notebook's own name, said there too.
     """
-    line = f"{_said(title)}: runs of the project {_said(name)}"
+    line = f"{_said(title)}{_OF_RUNS}{_said(name)}"
     listed = "".join(f"        {_relative(run, owner.root)!r},\n" for run in runs)
     compared = _COMPARED if len(runs) > 1 else ""
     return f'''"""{line}, by nanopnp {__version__}."""
@@ -332,15 +334,32 @@ def write_runs_notebook(
     text = runs_notebook(owner, folders, name=project, title=name).encode()
     path = owner.root / NOTEBOOKS_FOLDER / f"{name}.py"
     path.parent.mkdir(exist_ok=True)
+    made = False
     try:
         with path.open("xb") as file:
+            made = True
             file.write(text)
     except FileExistsError:
         raise ProjectError(
             f"{NOTEBOOKS_FOLDER}/{path.name} is there already and is not written over. "
             "Name another."
         ) from None
+    except BaseException:
+        # A part of it would be broken, and would keep the name from the next call.
+        if made:
+            path.unlink(missing_ok=True)
+        raise
     return path
+
+
+def opens_runs(path: Path) -> bool:
+    """Return whether :func:`write_runs_notebook` wrote a notebook, by its first line."""
+    try:
+        with path.open(encoding="utf-8", errors="replace") as file:
+            first = file.readline()
+    except OSError:
+        return False
+    return _OF_RUNS in first and ", by nanopnp " in first
 
 
 def _module(name: str) -> bool:
