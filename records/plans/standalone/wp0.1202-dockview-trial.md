@@ -200,6 +200,7 @@ Read at `4624e04`, since when no code has changed. Dockview's facts are from the
   `web/patches/@lumino+widgets+2.11.0.patch`, whose text for upstream is in
   [REV-8.16-3](../../project/review/REV-8.16-3.md) and is not sent.
 - U3 for Lumino is 11 class names, five of them in TypeScript, and no private member.
+- U4 for Lumino, at item 1's commit, is 443,765 bytes of scripts and 10,420 of sheets.
 
 ### Implementation details
 
@@ -306,7 +307,7 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
 - [x] 1. `.claude/scripts/gui/kit.cjs`: K6 and the saved form as *Implementation details* says, with its header and usage line;
   `.claude/scripts/gui/render_workbench.py`: `_asked`, and the docstring's list of marks (D4, D7); done when the code and review
   say so, and item 3 measures both. **Executor:** main
-- [ ] 2. `spikes/wp0.1202/trial.sh` (D5); done when `make`, run twice, leaves two worktrees that build and `count` prints the
+- [x] 2. `spikes/wp0.1202/trial.sh` (D5); done when `make`, run twice, leaves two worktrees that build and `count` prints the
   U1 and U3 that *Grounding* gives for Lumino. **Executor:** main
 - [ ] 3. The instrument on Lumino (D4): `.claude/scripts/gui/fixture.sh`, then `trial.sh measure lumino`, each a `RUN` with
   `alone: no`; done when `$G/lumino/<key>/` holds every mark but K4. A mark that Lumino misses, or a `form` not met, is looked
