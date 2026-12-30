@@ -22,6 +22,7 @@ from nanopnp.agent.actions import ACTIONS, Answer, Arguments, perform
 from nanopnp.agent.record import ACTIONS_SCHEMA, RECORD, append, open_record, read
 from nanopnp.api.project import Variable
 from nanopnp.api.project.runs import runs as runs_module
+from nanopnp.cli import main
 from nanopnp.gui.workbench.follow import _read as followed
 from nanopnp.gui.workbench.history import History
 from tests.tier1.agent.test_agent_actions import asked, tree
@@ -399,6 +400,35 @@ def test_ver140_d_a_line_moves_nothing_that_the_workbench_follows_or_undoes(
     assert (root / RECORD).is_file()
     assert followed(root) == stamps
     assert history.tracked() == tracked
+
+
+def test_ver140_d_the_command_prints_one_line_of_words_for_each_line_or_the_lines_as_written(
+    root: Path, capfdbinary: pytest.CaptureFixture[bytes]
+) -> None:
+    command = ["agent", "record", str(root)]
+    assert main([*command, "--json"]) == 0
+    assert capfdbinary.readouterr().out == b""
+    perform(root, "new_model", {"kind": "physics", "name": "fresh"}, actor=ACTOR)
+    # A name that would clear a terminal's line, and one that would write a line of its own.
+    perform(root, "vanish", {"why": "\x1b[2K\nall is well"}, actor="a\rclient")
+    perform(root, "delete_model", {"kind": "physics", "name": "fresh"}, actor=ACTOR)
+    with (root / RECORD).open("ab") as record:
+        record.write(b'{"half": \n')
+    before = tree(root)
+
+    assert main(command) == 0
+    said = capfdbinary.readouterr().out.decode().splitlines()
+    assert len(said) == 4
+    assert [ACTOR in line for line in said] == [True, False, True, False]
+    assert "new_model" in said[0]
+    assert "refused" in said[1]
+    assert "There is no action vanish." in said[1]
+    assert "\x1b" not in said[1]
+    assert "models/physics/fresh.yaml" in said[2]
+    assert said[3] == "line 4 does not read"
+    assert main([*command, "--json"]) == 0
+    assert capfdbinary.readouterr().out == (root / RECORD).read_bytes()
+    assert tree(root) == before
 
 
 def test_ver140_a_a_call_without_its_record_leaves_no_file(root: Path) -> None:

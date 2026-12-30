@@ -41,6 +41,9 @@ PROJECT_FILENAME = "nanopnp-project.yaml"
 # The models' renames, beside the project file, by which a run's recorded model is found again.
 RENAMES_FILENAME = "renames.yaml"
 
+ACTIONS_RECORD = "agent/actions.jsonl"
+"""The record of the actions that an assistant took in the project, from its folder."""
+
 ITEM_NAME = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
 """What an item's name may be: it is the item's file stem."""
 

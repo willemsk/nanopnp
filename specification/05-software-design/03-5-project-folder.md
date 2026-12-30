@@ -15,7 +15,7 @@ layers where they were set (`layers`, one to eight a model, which a rename carri
 holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), each study that is gone while runs of its own are kept (`deleted`, below, written only where
 it holds a name), the project's identity (`identity`, below), and no physics), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `results.yaml` (below),
-`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`; a project file
+`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25) and `agent/actions.jsonl` (the record of an assistant's actions, below; WP15.02). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`; a project file
 whose index holds any other name is refused on reading, since such a name could lead out of the folder (RUL-p957-6).
 A project file under `nanopnp/project/v0.6` or `nanopnp/project/v0.9` SHALL be refused, naming the file, that identifier
 and the present one, and what to edit: copy the folder, declare the present identifier, and delete each of
@@ -250,6 +250,14 @@ is *not run*, and one whose file is no member record is *unread*, which refuses 
 refused (`SweepPlanError`; VER-121). An input the project cannot find, and two inputs that take one path in the copy, are
 refused, naming both, before anything is written. The copy is written beside the destination and moved
 into place whole, so a refused or failed export leaves nothing.
+`agent/actions.jsonl` is the **record of actions** (FR-56; RUL-15.02-2; WP15.02; VER-140), made at the first call of an
+action and written by nothing else: one JSON object on a line for each call, UTF-8, each line ended by a line feed. A
+line holds `schema` (`nanopnp/actions/v0.11`), `at` (UTC, to the second), `actor` (the assistant's program), `action`,
+`kind` (`read`, `change` or `delete`, and null for a name that is no action), `arguments` and `outcome` (`done`,
+`refused` or `failed`), and where they apply `message`, `item`, `before`, `removed` and `outside`. A line is added under
+the project's lock and never changed. The record is no item and no part of the history, and an open workbench does not
+follow it. An export SHALL copy it byte for byte, so whoever receives the copy reads each action, its time and the program's
+name. `nanopnp agent record` prints it.
 A **comparison** is an entry of the results file, below: two run folders of the project, first then second. Its
 difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
