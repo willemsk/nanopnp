@@ -695,7 +695,7 @@ test("test_ver102_q_the_tab_in_front_draws_a_close_mark_that_no_reader_is_told_a
   await eventually(() => groups().flatMap((each) => each.views)).not.toContain(pane("3"));
 });
 
-test("test_ver102_q_at_320_px_a_press_in_the_middle_of_a_shrunk_tab_closes_no_view", async () => {
+test("test_ver102_q_at_320_px_a_press_in_the_middle_of_a_shrunk_tab_closes_no_view", { tags: ["ci"] }, async () => {
   await window_.viewport(320, 800);
   await opened("1", "2", "3", "4", "5", "6");
   const open = groups().flatMap((each) => each.views).length;
