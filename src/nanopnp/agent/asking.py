@@ -17,8 +17,11 @@ import mcp_types as types
 from mcp.shared.exceptions import ConnectionClosedError, MCPError
 from pydantic import ValidationError
 
+from nanopnp.agent.actions import Answer as Given
 from nanopnp.agent.actions import Call, Outcome, begin
-from nanopnp.agent.budget import time_words
+from nanopnp.agent.budget import read_budget, time_words
+from nanopnp.agent.requests import Request, answered, leave_request, shown_call, waiting
+from nanopnp.core.errors import NanopnpError
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from mcp.server.context import ServerRequestContext
@@ -27,12 +30,17 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.agent.proposal import Proposal
     from nanopnp.agent.solves import Solves
 
-__all__ = ["ACTING", "ASK_WAIT_S", "Asking", "break_off_all", "sendable"]
+__all__ = ["ACTING", "ASK_WAIT_S", "SHOWN_WAIT_S", "Asking", "break_off_all", "sendable"]
 
 logger = logging.getLogger(__name__)
 
 ASK_WAIT_S = 3600.0
 """How long the user has to answer a question, in seconds."""
+
+SHOWN_WAIT_S = 10.0
+"""How long the server waits for an open workbench to show a request, in seconds."""
+
+_LOOK_S = 0.1
 
 ACTING = threading.Lock()
 """Held while an action runs, by its thread, and by whoever ends a call with its question open."""
@@ -58,6 +66,18 @@ class _Question:
     call: Call | None = None
     proposal: Proposal | None = None
     budget: Budget | None = None
+    # The request that the call left in the project, which stands whatever becomes of the call.
+    request: Request | None = None
+
+    def broken_off(self) -> None:
+        call = self.take()
+        if call is None:
+            return
+        if self.request is None:
+            call.end(_BROKEN)
+        else:
+            said = "The call was broken off. Its request waits for the user in the workbench."
+            call.end(Outcome("asked", message=said), Given({}, request=self.request.id))
 
     def take(self) -> Call | None:
         # With ACTING held, so that one of two that would end the call does.
@@ -114,7 +134,9 @@ class Asking:
 
         Under the protocol of 28 July 2026 the first call ends with the question, and the program
         makes the call again with the answer. Under an earlier one the question is asked within
-        the call. Each call leaves one line in the project's record, also one that is broken off.
+        the call. A program that shows no question leaves a request in the project, which waits
+        for the user in the workbench. Each call leaves one line in the project's record, also
+        one that is broken off.
         """
         question = _Question()
         try:
@@ -135,14 +157,15 @@ class Asking:
         opening = partial(begin, self._root, asked.name, asked.arguments, actor=actor)
         if asked.request_state is not None or asked.input_responses is not None:
             return await self._in_turn(partial(self._answered, opening, asked))
-        refused = await self._in_turn(partial(_propose, opening, question))
+        session = context.session
+        can_ask = session.check_client_capability(_FORMS)
+        refused = await self._in_turn(partial(_propose, opening, question, can_ask))
         if refused is not None:
             return refused
-        session = context.session
+        if not can_ask:
+            return await self._requested(question)
         assert question.proposal is not None and question.budget is not None
         words = sendable(question.proposal.words(question.budget))
-        if not session.check_client_capability(_FORMS):
-            return await self._in_turn(partial(self._settle, question, "unable"))
         if not session.can_send_request:
             return await self._in_turn(partial(self._hand_over, question, words))
         answer: Answer = "silent"
@@ -156,8 +179,18 @@ class Asking:
                 raise
             except (MCPError, ValidationError) as error:
                 logger.warning("The program did not show the user the question: %s", error)
-                answer = "unable"
+                return await self._requested(question)
         return await self._in_turn(partial(self._settle, question, answer))
+
+    async def _requested(self, question: _Question) -> Outcome:
+        refused = await self._in_turn(partial(_leave, question))
+        if refused is not None:
+            return refused
+        # Neither lock is held meanwhile, so another call is answered.
+        with anyio.move_on_after(SHOWN_WAIT_S):
+            while not await anyio.to_thread.run_sync(_met, self._root, question.request):
+                await anyio.sleep(_LOOK_S)
+        return await self._in_turn(partial(_left, self._root, question))
 
     async def _in_turn[T](self, work: Callable[[], T]) -> T:
         async with self._turn:
@@ -221,9 +254,7 @@ class Asking:
 def break_off_all() -> None:
     """End each call whose question is open, with its line in the record; :data:`ACTING` is held."""
     for question in tuple(_OPEN.values()):
-        call = question.take()
-        if call is not None:
-            call.end(_BROKEN)
+        question.broken_off()
 
 
 def sendable(words: str) -> str:
@@ -240,23 +271,112 @@ def _acting[T](work: Callable[[], T]) -> T:
 
 def _break_off(question: _Question) -> None:
     with ACTING:
-        call = question.take()
-        if call is not None:
-            call.end(_BROKEN)
+        question.broken_off()
 
 
-def _propose(opening: Callable[[], Call | Outcome], question: _Question) -> Outcome | None:
+def _propose(
+    opening: Callable[[], Call | Outcome], question: _Question, funded: bool
+) -> Outcome | None:
     # Fills in the question; the outcome is that of a call that asks nothing.
     call = opening()
     if isinstance(call, Outcome):
         return call
-    found = call.propose()
+    found = call.propose(funded=funded)
     if isinstance(found, Outcome):
         return call.end(found)
     question.proposal, question.budget = found
     question.call = call
     _OPEN[id(question)] = question
     return None
+
+
+def _leave(question: _Question) -> Outcome | None:
+    # Leaves the request in the project; the outcome is that of a call that could not.
+    call, proposal = question.call, question.proposal
+    if call is None or proposal is None:
+        return _BROKEN
+    try:
+        question.request = leave_request(
+            proposal.project,
+            actor=call.actor,
+            study=proposal.study,
+            what=proposal.what,
+            run=proposal.run,
+        )
+    except (NanopnpError, OSError, ValueError) as error:
+        logger.warning("The request cannot be left in %s: %s", proposal.project, error)
+        question.take()
+        why = (
+            "Your program did not show the user the question, and the request for the workbench "
+            f"cannot be written ({str(error).rstrip('.')})"
+        )
+        return call.end(
+            Outcome("refused", message=_by_command(why, proposal.command(question.budget)))
+        )
+    return None
+
+
+def _met(root: Path, request: Request | None) -> bool:
+    # Whether a page has read the request since the call, or it waits no more.
+    if request is None:
+        return True
+    try:
+        now = waiting(root, request.id)
+        return now is None or shown_call(root, request.id) in (request.call, now.call)
+    except (NanopnpError, OSError) as error:
+        logger.debug("The request %s does not read yet: %s", request.id, error)
+        return False
+
+
+def _left(root: Path, question: _Question) -> Outcome:
+    # Ends the call of a request, as it stands after the wait, in a thread with ACTING held.
+    proposal, request = question.proposal, question.request
+    call = question.take()
+    if call is None or proposal is None or request is None:
+        return _BROKEN
+    try:
+        answer = answered(root, request.id)
+        stands = answer is not None or waiting(root, request.id) is not None
+        shown = _met(root, request)
+        budget = read_budget(root)
+    except (NanopnpError, OSError) as error:
+        logger.warning("The request %s does not read: %s", request.id, error)
+        answer, stands, shown, budget = None, True, False, question.budget
+    if not stands:
+        return call.end(Outcome("refused", message="The request was withdrawn. Nothing waits."))
+    if answer is not None and answer.state == "declined":
+        return call.end(
+            Outcome("refused", message=_words("decline", "")), Given({}, request=request.id)
+        )
+    if answer is not None:
+        payload = answer.document()
+        said = "The user approved it in the workbench, which solves it. Follow it with read_solves."
+    else:
+        payload = request.document()
+        why = "Your program did not show the user the question, so the request waits for them"
+        if shown:
+            said = f"{why}. A workbench that is open shows it now."
+        else:
+            until = f"{why} until they open the project in the workbench"
+            said = (
+                f"{_by_command(until, proposal.command(budget))} If they use it, withdraw the "
+                "request with cancel_solve."
+            )
+        if budget is None or not (budget.left_s > 0.0 and proposal.points <= budget.left_solves):
+            said += (
+                " The budget for your solves does not cover it yet: the user sets the limits "
+                "beside the request."
+            )
+    return call.end(
+        Outcome("asked", {**payload, "message": said}, said), Given({}, request=request.id)
+    )
+
+
+def _by_command(why: str, command: str) -> str:
+    return (
+        f"{why}. The user can start it in a terminal: {command}. Give them this command, and do "
+        "not run it yourself."
+    )
 
 
 def _words(answer: Answer, command: str) -> str:
@@ -267,7 +387,4 @@ def _words(answer: Answer, command: str) -> str:
         "silent": f"Nobody answered the question within {time_words(ASK_WAIT_S)}",
         "unable": "Your program did not show the user the question",
     }[answer]
-    return (
-        f"{why}, so nothing was started. The user can start it in a terminal: {command}. Give "
-        "them this command, and do not run it yourself."
-    )
+    return _by_command(f"{why}, so nothing was started", command)

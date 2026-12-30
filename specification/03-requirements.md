@@ -408,7 +408,8 @@ structure (CON-15), a call that takes or returns what has no written form, and a
 reading again of the project, the making of another project, the taking away of an empty one, and the removal that
 the clearing of deleted studies makes itself. The two actions that start a solve, of a study with its sweep and its
 mesh check, and of a run whose stored solve was removed, take the user's yes and the budget (the NOTE above); a third
-gives the budget with the state of each solve that the server started, and a fourth stops one. The state of a solve
+gives the budget with the state of each solve that the server started and of each request in the project, and a fourth
+stops such a solve or withdraws a request that still waits for the user. The state of a solve
 that the budget's time stopped is its own, apart from one that was cancelled. An action that takes a file's path reads or writes the file where the
 path says, outside the project folder too, and a relative path is taken from the project folder (RUL-15.02-1). The
 changes are outside the workbench's undo history (ADR-004), so a deletion is final; the record of actions names what

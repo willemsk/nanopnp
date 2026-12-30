@@ -37,6 +37,7 @@ from nanopnp.agent import actions, asking, server
 from nanopnp.agent.actions import ACTIONS, Outcome, perform
 from nanopnp.agent.proposal import Proposal
 from nanopnp.agent.record import read
+from nanopnp.agent.requests import read_requests
 from nanopnp.agent.server import INSTRUCTIONS, build
 from nanopnp.agent.skill import skill_folder
 from nanopnp.agent.solves import ServerSolves, Solves
@@ -359,8 +360,14 @@ def test_ver143_a_an_accepted_question_starts_one_solve_and_the_question_names_i
     ids=["declined", "closed", "an-error", "no-forms"],
 )
 def test_ver143_a_no_other_answer_starts_a_solve_and_the_command_is_given_where_none_came(
-    tube: Tube, started: list[str], mode: Mode, answer: ElicitationFnT | None, said: str
+    tube: Tube,
+    started: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    mode: Mode,
+    answer: ElicitationFnT | None,
+    said: str,
 ) -> None:
+    monkeypatch.setattr(asking, "SHOWN_WAIT_S", 0.05)
     root = _budgeted(tube)
 
     async def ask(client: Client) -> CallToolResult | None:
@@ -377,8 +384,11 @@ def test_ver143_a_no_other_answer_starts_a_solve_and_the_command_is_given_where_
         assert (mode, answer) == ("auto", _refuses_to_ask)
         assert line["outcome"] == "asked"
         return
-    assert result.is_error
-    assert line["outcome"] == "refused"
+    # A question that the program did not show waits in the project, and any other end leaves none.
+    waits = said == "did not show"
+    assert result.is_error is not waits
+    assert line["outcome"] == ("asked" if waits else "refused")
+    assert [held.id for held in read_requests(root)] == ([line["request"]] if waits else [])
     assert said in _words(result)
     command = f"nanopnp project run {shlex.quote(str(root))} {TUBE} --time-limit 36000s"
     assert (command in _words(result)) == (said != "declined") or sys.platform == "win32"

@@ -15,7 +15,7 @@ layers where they were set (`layers`, one to eight a model, which a rename carri
 holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), each study that is gone while runs of its own are kept (`deleted`, below, written only where
 it holds a name), the project's identity (`identity`, below), and no physics), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `results.yaml` (below),
-`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25) and `agent/actions.jsonl` (the record of an assistant's actions, below; WP15.02). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`; a project file
+`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25) and `agent/actions.jsonl` (the record of an assistant's actions, below; WP15.02), and `agent/requests/` (the solves that an assistant asks for, below; WP15.03). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`; a project file
 whose index holds any other name is refused on reading, since such a name could lead out of the folder (RUL-p957-6).
 A project file under `nanopnp/project/v0.6` or `nanopnp/project/v0.9` SHALL be refused, naming the file, that identifier
 and the present one, and what to edit: copy the folder, declare the present identifier, and delete each of
@@ -255,12 +255,28 @@ action and written by nothing else: one JSON object on a line for each call, UTF
 line holds `schema` (`nanopnp/actions/v0.11`), `at` (UTC, to the second), `actor` (the assistant's program), `action`,
 `kind` (`read`, `change`, `delete` or `solve`, the last for an action that starts a solve, and null for a name that is
 no action), `arguments` and `outcome` (`done`, `refused`, `failed` or `asked`, the last for a call that ended with its
-question to the user still open; WP15.03), and where they apply `message`, `item`, `before`, `removed`, `outside` and `also` (each other
-item that the call made or changed and that its arguments do not name). A line is added under the project's lock and never
+question to the user still open, in the assistant's program or as a request in the project; WP15.03), and where they
+apply `message`, `item`, `before`, `removed`, `outside`, `also` (each other
+item that the call made or changed and that its arguments do not name) and `request` (the request, below, that the call
+left or withdrew). A line is added under the project's lock and never
 changed. The record is no item and no part of the history, and an open workbench does not
 follow it. An export SHALL copy it byte for byte, so whoever receives the copy reads each action, its time and the program's
 name. A record that is a link, or lies in a folder that is one, is not the project's own: an action refuses it, an export
 leaves it out, and `nanopnp agent record`, which prints the record, refuses it too.
+`agent/requests/` holds the **requests** (FR-56; RUL-15.03-3; WP15.03; VER-145): the solves that an assistant asks for
+where its program cannot show the user a question. Each request has an `id` of 16 hexadecimal digits and up to three
+files, each a JSON object with `schema`, `id` and `at` (UTC). `<id>.json` (`nanopnp/request/v0.11`) is the request: the
+`actor`, the `study`, `what` of it is to run (`study`, `sweep`, `mesh-check` or `rebuild`), for a rebuild the `run`, and
+`call`, 16 hexadecimal digits that each further call for the same run renews, so that one request stands for each. It
+says nothing of what the run would build, which the workbench works out. `<id>.shown.json`
+(`nanopnp/request-shown/v0.11`) names the `call` whose request a page has read, and answers nothing. `<id>.answer.json`
+(`nanopnp/request-answer/v0.11`) is the answer that the user gave in a workbench: `actor`, `study` and `what` as the
+request had them, `state`, and where they apply `run`, `sweep` and `message`. Its state is first `declined` or `queued`,
+written under the project's lock in the same hold that removes the request and its shown file, so of two answers one is
+taken, and goes on from `queued` to `running`, `finished`, `failed` or `stopped`. The 20 newest answers that have ended
+are kept, and one that is `queued` or `running` while no workbench holds the budget becomes `stopped` as a workbench
+opens the project. None of these files starts a solve. A file that does not read, that names another `id` than its name
+does, or that is or lies behind a link is passed over. The requests are no item and no part of the history, and an export leaves them out.
 A **comparison** is an entry of the results file, below: two run folders of the project, first then second. Its
 difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
