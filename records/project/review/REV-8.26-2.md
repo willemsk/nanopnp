@@ -3,7 +3,7 @@ id: REV-8.26-2
 title: A form's labels do not explain their terms on hover
 area: interface
 severity: low
-status: deferred
+status: fixed
 ruling: 'none; the author''s pin on WP8.26''s round 2, the card outline-form: a wish. Deferred to the project''s re-plan (RUL-8.19-4). Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
@@ -29,3 +29,7 @@ fix in view, since both touch `Form.tsx`.
 
 *Carried* (27 December 2026). The author deferred this to the project's re-plan (RUL-8.19-4). Help on a form's labels
 opens with a design round, so it is not built at the close. The project's re-plan holds it next.
+
+**Fixed** by WP0.1201's item 7 (WB-72, WB-119). A field's `term` names the glossary's entry that its label names, by the
+case path in `gui/web/fields.py`'s `term_of`, and the box behind the (i) symbol holds the meaning and a link to the
+guide's section. VER-142 (c) and (m) hold it.

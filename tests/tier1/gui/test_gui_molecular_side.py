@@ -500,6 +500,73 @@ def test_ver116_i_a_layer_coloured_by_variation_takes_residue_rmsf_nm(bench: Ben
     assert bar["high"] == Context(project=None).look.text(most, "nm")
 
 
+def test_ver142_c_registration_residues_names_its_term_though_no_case_value_does(
+    bench: Bench,
+) -> None:
+    form = bench.molecular.pane(bench.context(), f"molecular/{PREPARED}", "molecular:prepare")
+    assert isinstance(form, dict)
+    fields = {field["id"]: field for section in form["sections"] for field in section["fields"]}
+    assert fields["prepare.registration"]["term"] == "registration-residues"
+    assert fields["structure.symmetry.point_group"]["term"] == "point-group"
+    assert "term" not in fields["prepare.centre"]
+
+
+def test_ver142_b_a_hidden_layer_is_in_no_component_and_brings_the_view_no_colour_bar(
+    bench: Bench,
+) -> None:
+    # A bar that stays for a layer nobody sees would name colours that the picture lacks.
+    item = f"molecular/{PREPARED}"
+    bench.set(item, "view", action="add-layer")
+    for part, value in (("draws", "all"), ("colour", "one")):
+        bench.set(item, "view", field=f"layers.1.{part}", value=value)
+    both = _scene(bench, PREPARED)
+    assert both["bar"]["title"] == "Residue charge"
+    bench.set(item, "view", field="layers.0.shown", value=False)
+    hidden = _scene(bench, PREPARED)
+    assert _components(hidden) == _components(both)[1:]
+    assert hidden["bar"] is None
+    assert [layer.shown for layer in bench.project.models.layers(PREPARED)] == [False, True]
+    bench.set(item, "view", field="layers.0.shown", value=True)
+    assert _scene(bench, PREPARED)["bar"] == both["bar"]
+
+
+def _layer_rows(bench: Bench) -> list[dict[str, Any]]:
+    form = bench.molecular.pane(bench.context(), f"molecular/{PREPARED}", "molecular:view")
+    assert isinstance(form, dict)
+    (table,) = [
+        table
+        for section in form["sections"]
+        for table in section["tables"]
+        if table["id"] == "layers"
+    ]
+    rows: list[dict[str, Any]] = table["rows"]
+    return rows
+
+
+def test_ver116_i_a_layers_line_says_what_it_draws_and_opens_on_the_values_it_reads(
+    bench: Bench,
+) -> None:
+    # A box that a layer does not read would be set with no effect; a line that named another
+    # style or colour than the scene's would mislead.
+    item = f"molecular/{PREPARED}"
+    (row,) = _layer_rows(bench)
+    read = ["draws", "style", "colour", "opacity"]
+    assert row["folds"] and row["shown"]["value"] is True
+    assert (row["label"], row["swatch"]) == ("Everything, cartoon", [])
+    assert [field["id"] for field in row["fields"]] == [f"layers.0.{part}" for part in read]
+    for part, value in (("draws", "chain"), ("of", "A"), ("style", "surface"), ("colour", "one")):
+        bench.set(item, "view", field=f"layers.0.{part}", value=value)
+    (row,) = _layer_rows(bench)
+    tint = Layer().tint
+    assert (row["label"], row["swatch"]) == ("Chain A, surface", [tint])
+    read = ["draws", "of", "style", "colour", "tint", "opacity"]
+    assert [field["id"] for field in row["fields"]] == [f"layers.0.{part}" for part in read]
+    bench.set(item, "view", field="layers.0.colour", value="charge")
+    (row,) = _layer_rows(bench)
+    stops = _scene(bench, PREPARED)["bar"]["stops"]
+    assert (row["swatch"][0], row["swatch"][-1]) == (stops[0], stops[-1])
+
+
 def _drawn_as(components: list[dict[str, Any]]) -> list[tuple[object, object, list[object]]]:
     # Each layer's selector, style and own colour and opacity, the addresses and the cut aside.
     found = []

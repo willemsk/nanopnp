@@ -108,6 +108,7 @@ function servedForm(raw: unknown, tool: Tool, item: string | null, written: () =
   const row = (each: Raw): Row => ({
     ...(present(each) as unknown as Row),
     fields: parts(each.fields).map(field),
+    ...(each.shown !== null && typeof each.shown === "object" && { shown: field(each.shown as Raw) }),
     actions: parts(each.actions).map(action),
   });
   const table = (each: Raw): Table => ({

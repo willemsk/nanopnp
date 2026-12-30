@@ -26,12 +26,22 @@ class Term:
     meaning: str
     sources: str = ""
     """The rulings and requirements behind the meaning, shown in the design document alone."""
+    page: str = ""
+    """The documentation's section on it, as ``guide/geometry/#stage-4-contour-extraction``, to
+    which a form's label that names the term leads; empty where no label does."""
 
     @property
     def id(self) -> str:
         """The term's id, its name's slug."""
         return slug(self.name)
 
+
+# The sections of the guide that more than one term leads to.
+_DENSITY = "guide/geometry/#stage-2-3d-density-map"
+_CONTOUR = "guide/geometry/#stage-4-contour-extraction"
+_PROTONATION = "guide/charge/#protonation"
+_INTERFACE = "guide/charge/#the-two-fr-15-switches"
+_ELECTROLYTE = "guide/workbench/physics/#electrolyte"
 
 GLOSSARY: tuple[Term, ...] = (
     Term(
@@ -75,16 +85,31 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-04, WB-54, WB-63",
     ),
     Term(
+        "Concentration driver",
+        "Which local concentration the corrections follow: the ions' average or the ionic "
+        "strength.",
+        "PHY-01",
+        _ELECTROLYTE,
+    ),
+    Term(
         "Continuation",
         "How a solve reaches the problem asked for: rung by rung from an easy one, each rung "
         "starting from the solution of the one before.",
         "WB-23",
+        "guide/running/#continuation-ladder",
     ),
     Term(
         "Continuum model",
         "A library item built in the Meso and Continuum suites: the pore's outline and charge "
         "drawn from a molecular model, the region and the mesh.",
         "WB-11, WB-34, WB-41, WB-43",
+    ),
+    Term(
+        "Correction",
+        "A factor on a property of the electrolyte that follows the local concentration "
+        "(Bulk) and, for some, the distance to a wall (Wall).",
+        "PHY-10, PHY-11",
+        _ELECTROLYTE,
     ),
     Term(
         "Data node",
@@ -108,10 +133,29 @@ GLOSSARY: tuple[Term, ...] = (
         "PHY-16, PHY-18",
     ),
     Term(
+        "Dielectric transition width",
+        "The distance over which the permittivity goes from the protein's to the water's. "
+        "At 0 it steps at the outline.",
+        "PHY-20",
+        _INTERFACE,
+    ),
+    Term(
+        "Distance cap",
+        "The wall distance is computed up to this value and held at it beyond.",
+        "PHY-02",
+        _ELECTROLYTE,
+    ),
+    Term(
         "Exposed value",
         "A value a model declares for the other suites, with its name, unit, range and default, "
         "such as a physics model's concentration and bias. The Study suite lists it first.",
         "WB-35",
+    ),
+    Term(
+        "Force field",
+        "The set of charges and radii that each atom takes by its residue and its name.",
+        "§5.3.1",
+        _PROTONATION,
     ),
     Term(
         "Gamma",
@@ -125,10 +169,36 @@ GLOSSARY: tuple[Term, ...] = (
         "mesh's quality gate.",
     ),
     Term(
+        "Grid spacing",
+        "The distance between the points at which the density is computed.",
+        "§5.3.1",
+        _DENSITY,
+    ),
+    Term(
+        "Grounded side",
+        "The reservoir held at 0 V. The bias is the potential of the other one.",
+        "PHY-09",
+        "guide/workbench/physics/#conditions-variable-names-and-exposed-values",
+    ),
+    Term(
+        "Ion-exclusion offset",
+        "The width of a shell on the pore's surface that ions do not enter. At 0 there is none.",
+        "§5.2.1",
+        _INTERFACE,
+    ),
+    Term(
+        "Isolevel",
+        "The density at which the pore's outline is drawn, above 0 and below 1. A higher "
+        "level gives a thinner wall and a wider lumen.",
+        "§5.2.1",
+        _CONTOUR,
+    ),
+    Term(
         "Kernel sharpness",
         "The factor that sets each atom's kernel width from its radius. The width is the "
         "sharpness times the radius, for the density and for the charge alike.",
         "PHY-16",
+        _DENSITY,
     ),
     Term(
         "Kernel width",
@@ -143,6 +213,19 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term("Library", "The project's models and studies, each reused without being rebuilt."),
     Term("Live link", "Two views that select together until unlinked.", "S6; WB-06"),
+    Term(
+        "Log concentrations",
+        "Solves for the logarithm of each concentration. It is a fallback for a run that "
+        "does not converge, and a deviation from the validated model.",
+        "NUM-02",
+        "guide/workbench/physics/#equations",
+    ),
+    Term(
+        "Mesher",
+        "The program that makes the mesh's triangles.",
+        "CON-10, ADR-002",
+        "guide/meshes/#choosing-the-mesher-of-a-generated-mesh",
+    ),
     Term(
         "Meso",
         "The suite between Molecular and Continuum that draws a continuum model's pore and charge "
@@ -160,6 +243,20 @@ GLOSSARY: tuple[Term, ...] = (
         "The value of a sweep's axis where the warm starts begin. The points there run first. "
         "Each other point starts from the solution of its neighbour one step nearer the origin.",
         "NUM-18",
+    ),
+    Term(
+        "Outline smoothing",
+        "Taubin smoothing takes the grid's steps out of the outline and keeps the area it "
+        "encloses.",
+        "§5.2.1",
+        _CONTOUR,
+    ),
+    Term(
+        "Outline tolerance",
+        "How far the simplified outline may lie from the smoothed one. A larger one leaves "
+        "fewer vertices.",
+        "§5.2.1",
+        _CONTOUR,
     ),
     Term(
         "Override",
@@ -191,6 +288,7 @@ GLOSSARY: tuple[Term, ...] = (
         "The pore's rotational symmetry: Cn for n identical chains turned into one another about "
         "one axis.",
         "FR-01; WB-40",
+        "guide/structures/#chains-and-symmetry-checks",
     ),
     Term(
         "Project",
@@ -205,6 +303,7 @@ GLOSSARY: tuple[Term, ...] = (
         "The first and last residue whose C-alpha atoms the prepared structure centres on the "
         "axis, at the membrane's height.",
         "WB-40",
+        "guide/structures/#preparing-a-structure-beforehand",
     ),
     Term(
         "Resolved case file",
@@ -238,6 +337,32 @@ GLOSSARY: tuple[Term, ...] = (
         "and negative for one turned over.",
         "WB-41",
     ),
+    Term(
+        "Size scale",
+        "A factor on every size of the mesh: 2 doubles them, and 0.5 halves them.",
+        "WB-41",
+        "guide/meshes/#customising-mesh-sizes-for-protein-pores",
+    ),
+    Term(
+        "Smeared atoms",
+        "The atoms that make the density: the protonated ones, hydrogens included, or those "
+        "of the file as loaded.",
+        "§5.3.1",
+        _DENSITY,
+    ),
+    Term(
+        "Stabilisation",
+        "Terms added to the equations against the wiggles of a coarse mesh. They can change "
+        "a result, and the validated default has none.",
+        "§5.5",
+        "guide/stabilisation/",
+    ),
+    Term(
+        "Steric flux",
+        "A part of each ion's flux that stops ions from crowding closer than their size allows.",
+        "PHY-05",
+        _ELECTROLYTE,
+    ),
     Term("Store", "Where artefacts are kept, keyed by their hash."),
     Term(
         "Study",
@@ -262,6 +387,7 @@ GLOSSARY: tuple[Term, ...] = (
         "The charge state each titratable group takes at the case's pH, set from its pKa when "
         "the molecular model is built.",
         "WB-40",
+        _PROTONATION,
     ),
     Term("Tool", "One task in a suite, with its settings docked beside its live view.", "WB-07"),
     Term(

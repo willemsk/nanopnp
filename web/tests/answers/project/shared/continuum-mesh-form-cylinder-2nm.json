@@ -80,6 +80,7 @@
      "tone": null,
      "help": null,
      "terms": null,
+     "term": "mesher",
      "hint": null,
      "held": "An idealised pore sits at z = 0 and is meshed by netgen.",
      "aside": null,
@@ -94,7 +95,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": 1.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": 1.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "size-scale", "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],

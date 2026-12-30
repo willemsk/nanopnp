@@ -103,8 +103,17 @@ spheres, or surface), colouring scheme (tool default, chain, residue charge, edi
 *Variation over the frames* showing heavy-atom RMSF across aligned frames, or a solid colour), and
 opacity (`0.1`–`1.0`).
 
-Manage layers with *Add layer*, *Remove layer*, and *Reset layers*. Each molecular model stores one
-shared layer list (used across both **Molecular** and **Meso** viewers and tracked by `Ctrl+Z`).
+Each layer takes one line: a switch that shows or hides it, a square with its colour, what it draws
+and its style, and the button that removes it. Click the arrow at the end of the line to open the
+layer's values in place. *Residues or chain* appears only when the layer draws one chain or named
+residues, and *One colour* only when that is its *Colour*. The square is empty when the layer takes
+the tool's colours or shows the variation over the frames.
+
+A hidden layer keeps its values, draws nothing, and adds no colour bar. The project saves which
+layers are hidden.
+
+Manage the list with *Add layer*, *Remove layer*, and *Reset layers*. Each molecular model stores
+one shared layer list (used across both **Molecular** and **Meso** viewers and tracked by `Ctrl+Z`).
 Quick colour overrides above the list (*Colour by*, *Background*, and *Charge colours*) apply for
 the current session only. Click the scissors icon (*Cut*) on the viewer toolbar to slice away the
 front half of the structure.

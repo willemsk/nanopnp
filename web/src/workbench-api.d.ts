@@ -98,6 +98,11 @@ export interface Field {
   /** The ids of the glossary's terms the help uses: the first word of the help that starts with each is marked. */
   terms?: string[];
   /**
+   * The id of the glossary's term that the label names: the box behind the (i) symbol holds its meaning after the help,
+   * and a link to its page of the documentation where it has one. The label then has the symbol without a `help` too.
+   */
+  term?: string;
+  /**
    * One sentence in sight under the box: a value, as what an empty box stands for or the largest it takes, its
    * mathematics between `$` signs. What explains the field is its `help`.
    */
@@ -191,6 +196,16 @@ export interface Row {
    * rows of one group, and a field's link unfolds it. A row in none where absent.
    */
   group?: string | null;
+  /**
+   * Whether the row is one line that opens in place: its switch, its swatch, its label with its lines, its actions and
+   * a chevron, which shows its fields under it, one under another. The host keeps which rows are open, and a field's
+   * link opens its row.
+   */
+  folds?: boolean;
+  /** The colours of a folding row's square, a stripe each: an empty square for none, no square where absent. */
+  swatch?: string[];
+  /** A folding row's switch, a `toggle` drawn in its line: whether what the row stands for is shown. */
+  shown?: Field;
 }
 
 /** A table the form draws as one box of rows, its columns' heads above them. */

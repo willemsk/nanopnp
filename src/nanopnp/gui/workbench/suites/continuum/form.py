@@ -15,7 +15,7 @@ from nanopnp.gui.web.continuum import (
     WALL,
     ContinuumModel,
 )
-from nanopnp.gui.web.fields import FIELDS, value_in
+from nanopnp.gui.web.fields import FIELDS, term_of, value_in
 from nanopnp.gui.web.plane import (
     COLOURINGS,
     DOMAINS,
@@ -259,6 +259,7 @@ class _Form:
             changed=self.changes.get(path),
             hint=hint,
             help=spec.help or None,
+            term=term_of(path),
             held=held,
             resets=own is not None,
             **field_refusal(path, self.body, self.problem, self.refusal, self.said),

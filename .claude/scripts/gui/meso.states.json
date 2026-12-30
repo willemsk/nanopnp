@@ -729,6 +729,10 @@
           },
           "reloads": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore"
         },
+        "[data-region=\"properties\"] [data-table=\"layers\"] [data-row=\"1\"] [data-fold]",
+        {
+          "hover": "[data-region=\"properties\"] .np-PaneHead"
+        },
         {
           "wait": 2500
         }

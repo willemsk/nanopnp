@@ -78,6 +78,32 @@ test("test_ver102_z_a_served_forms_names_stand_above_until_it_is_wide_and_its_ex
   await eventually(above).toBe(false);
 });
 
+test("test_ver142_m_a_label_that_names_a_term_explains_it_behind_the_symbol_with_a_link_to_the_guide", async () => {
+  // A term whose meaning stood only in the glossary would send the user off the form to read its label.
+  const terms = page.answers["frame/glossary"] as { id: string; name: string; meaning: string; page?: string }[];
+  const term = terms.find((each) => each.id === "isolevel");
+  if (term?.page === undefined) throw new Error("the glossary's entry of the isolevel names no page");
+  const [count, salt] = section(page).fields;
+  Object.assign(count, { term: term.id });
+  Object.assign(salt, { term: term.id, help: "How salty." });
+  page.changed("panes:form");
+  const box = await found(`${SERVED} [data-field='panes.count'] .np-InfoBox`);
+  expect(first("[data-meaning] [data-term]", box).textContent).toBe(term.name);
+  expect(first("[data-meaning]", box).textContent).toBe(`${term.name}${term.meaning}`);
+  const link = first<HTMLAnchorElement>("a", box);
+  expect(link.textContent).toMatch(/^Read more/);
+  expect(link.getAttribute("href")).toBe(`https://nanopnp.readthedocs.io/${term.page}`);
+  expect(link.target).toBe("_blank");
+  // The help comes first, and a label with neither has no symbol.
+  const parts = all(".np-InfoPart", one("panes.salt")).map((each) => each.textContent);
+  expect(parts).toEqual(["How salty.", `${term.name}${term.meaning}`]);
+  expect(all("[data-info]", one("panes.mode"))).toEqual([]);
+  const input = one("panes.count", "input");
+  expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(box.id);
+  await press(() => one("panes.count", ".np-Label"));
+  await expect.poll(() => document.activeElement).toBe(input);
+});
+
 test("test_ver102_j_a_served_form_draws_each_of_its_parts", async () => {
   await expect.poll(() => one<HTMLInputElement>("panes.count", "input").value).toBe("");
   expect(one("panes.count", "[data-hint]").textContent).toMatch(/^Empty: as/);
@@ -431,6 +457,111 @@ test("test_ver102_s_a_link_to_a_field_in_a_folded_group_unfolds_it", async () =>
   await page.execute("app:show-field", { item: STUDY, path: "panes.parts.gamma" });
   await expect.poll(focused).toBe("panes.parts.gamma");
   await expect.poll(() => groups()[1]).toEqual(BOUNDARIES);
+});
+
+interface FoldingRow {
+  id: string;
+  label: string;
+  fields: { id: string; label: string; value: unknown }[];
+  [key: string]: unknown;
+}
+const LIST = "[data-table='rows']";
+const foldingRows = (): FoldingRow[] => {
+  const { tables } = section(page) as unknown as { tables: { id: string; rows: FoldingRow[] }[] };
+  return tables.find((each) => each.id === "rows")?.rows ?? [];
+};
+
+/** A row of one line as a server sends it: its switch, a swatch, two fields and its own removal. */
+const foldingRow = (at: number, label: string): FoldingRow => {
+  const [like] = section(page).fields;
+  const [action] = foldingRows()[0].actions as object[];
+  const field = (part: string, more: object) => ({
+    ...like,
+    id: `panes.parts.${at}.${part}`,
+    unit: null,
+    hint: null,
+    ...more,
+  });
+  return {
+    ...structuredClone(foldingRows()[0]),
+    id: String(at),
+    label,
+    lines: [],
+    pressed: null,
+    folds: true,
+    swatch: ["#4e9ad6", "#e0913a"],
+    shown: field("shown", { label: `Show ${label}`, kind: "toggle", value: true }),
+    fields: [
+      field("size", { label: "Size", kind: "number", value: at + 1 }),
+      field("name", { label: "Name", kind: "text", value: label }),
+    ],
+    actions: [{ ...action, id: `remove:${at}`, label: `Remove ${label}`, icon: "remove" }],
+  } as unknown as FoldingRow;
+};
+
+/** Each row of the folding table: its label, and the names of its fields in sight under its line. */
+const lined = () =>
+  all(`${SERVED} ${LIST} [data-row]`).map((row) => [
+    first(".np-TableLabel", row).textContent,
+    ...all("[data-field]:not(.np-FoldLine *)", row)
+      .filter((each) => each.checkVisibility())
+      .map((each) => first(".np-Label", each).textContent),
+  ]);
+
+async function foldingTable(...labels: string[]): Promise<void> {
+  const rows = labels.map((label, at) => foldingRow(at, label));
+  foldingRows().splice(0, Number.POSITIVE_INFINITY, ...rows);
+  page.changed("panes:form");
+  await expect.poll(lined).toEqual(labels.map((label) => [label]));
+}
+const chevron = (row: string) => (): HTMLElement => part(`${LIST} [data-row='${row}'] [data-fold]`);
+
+test("test_ver142_j_a_row_that_folds_is_one_line_until_its_chevron_opens_it_and_stays_open_through_a_read", async () => {
+  // A row that shut at each read would close under the user's hand with every value set in it.
+  await foldingTable("Core", "Shell");
+  const row = part(`${LIST} [data-row='0']`);
+  expect(all("[role='switch'], input[type='checkbox']", first(".np-FoldLine", row))).toHaveLength(1);
+  expect(all("[data-swatch] > *", row).map((each) => getComputedStyle(each).backgroundColor)).toEqual([
+    "rgb(78, 154, 214)",
+    "rgb(224, 145, 58)",
+  ]);
+  expect(chevron("0")().getAttribute("aria-expanded")).toBe("false");
+  await press(chevron("0"));
+  await expect.poll(lined).toEqual([["Core", "Size", "Name"], ["Shell"]]);
+  expect(chevron("0")().getAttribute("aria-expanded")).toBe("true");
+  foldingRows()[0].label = "Core, larger";
+  foldingRows()[0].fields[0].value = 7;
+  page.changed("panes:form");
+  await expect.poll(lined).toEqual([["Core, larger", "Size", "Name"], ["Shell"]]);
+  await press(chevron("0"));
+  await expect.poll(lined).toEqual([["Core, larger"], ["Shell"]]);
+});
+
+test("test_ver142_j_a_row_opens_where_an_action_of_the_page_added_it_and_not_where_a_read_did", async () => {
+  await foldingTable("Core");
+  // Another window's row, or an undo's, stands shut.
+  foldingRows().push(foldingRow(1, "Shell"));
+  page.changed("panes:form");
+  await expect.poll(lined).toEqual([["Core"], ["Shell"]]);
+  page.answers["write/panes/set"] = ({ action }: Record<string, unknown>) => {
+    if (action === "build") foldingRows().push(foldingRow(2, "Halo"));
+    else foldingRows().splice(0, 2, { ...foldingRows()[1], id: "0" }, { ...foldingRows()[2], id: "1" });
+    if (action !== "build") foldingRows().pop();
+    queueMicrotask(() => page.changed("panes:form"));
+    return null;
+  };
+  await pressed(`${SERVED} [data-action='build']`);
+  await expect.poll(lined).toEqual([["Core"], ["Shell"], ["Halo", "Size", "Name"]]);
+  // The rows are named by their places: the first one gone, the open one keeps its own state under its new name.
+  await pressed(`${SERVED} [data-action='remove:0']`);
+  await expect.poll(lined).toEqual([["Shell"], ["Halo", "Size", "Name"]]);
+});
+
+test("test_ver142_j_a_link_to_a_field_in_a_shut_row_opens_it", async () => {
+  await foldingTable("Core", "Shell");
+  await page.execute("app:show-field", { item: STUDY, path: "panes.parts.1.name" });
+  await expect.poll(focused).toBe("panes.parts.1.name");
+  expect(lined()).toEqual([["Core"], ["Shell", "Size", "Name"]]);
 });
 
 test("test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is_the_main", async () => {

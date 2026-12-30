@@ -66,7 +66,7 @@
    "title": null,
    "notes": [],
    "fields": [
-    {"id": "geometry.contour.isolevel", "label": "Isolevel", "kind": "number", "value": 0.25, "unit": null, "reads": null, "choices": null, "default": 0.25, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.contour.isolevel", "label": "Isolevel", "kind": "number", "value": 0.25, "unit": null, "reads": null, "choices": null, "default": 0.25, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "isolevel", "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "geometry.contour.smoothing",
      "label": "Smoothing",
@@ -81,6 +81,7 @@
      "tone": null,
      "help": null,
      "terms": null,
+     "term": "outline-smoothing",
      "hint": null,
      "held": null,
      "aside": null,
@@ -95,7 +96,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "geometry.contour.simplify_tol_nm", "label": "Tolerance", "kind": "number", "value": 0.02, "unit": "nm", "reads": null, "choices": null, "default": 0.02, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "geometry.contour.simplify_tol_nm", "label": "Tolerance", "kind": "number", "value": 0.02, "unit": "nm", "reads": null, "choices": null, "default": 0.02, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "outline-tolerance", "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -151,12 +152,12 @@
    "tables": [
     {
      "id": "layers",
-     "title": null,
-     "columns": ["Layer", "Draws", "Residues or chain", "Style", "Colour", "One colour", "Opacity"],
+     "title": "Layers",
+     "columns": [],
      "rows": [
       {
        "id": "0",
-       "label": "Layer 1",
+       "label": "Everything, cartoon",
        "lines": [],
        "fields": [
         {
@@ -193,7 +194,6 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A, or residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": "No atoms are built to draw yet.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
@@ -264,14 +264,16 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "No atoms are built to draw yet.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "No atoms are built to draw yet.", "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
         {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
        ],
-       "group": null
+       "group": null,
+       "folds": true,
+       "swatch": [],
+       "shown": {"id": "layers.0.shown", "label": "Show layer 1", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "No atoms are built to draw yet.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
       }
      ],
      "empty": null,

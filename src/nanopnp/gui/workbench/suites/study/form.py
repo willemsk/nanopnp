@@ -8,7 +8,7 @@ from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import without_root
 from nanopnp.gui.web.blocked import blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import label_of, output_label, plain
+from nanopnp.gui.web.fields import label_of, output_label, plain, term_of
 from nanopnp.gui.web.physics import field_tex
 from nanopnp.gui.web.plane import ROLE_TITLES
 from nanopnp.gui.web.study import (
@@ -360,8 +360,7 @@ class _Form:
             default=_scalar(default_of(path)),
             changed="value" if sets(self.model.body(), path) else None,
             resets=sets(self.model.body(), path),
-            help="Continuation reaches the bias rung by rung.",
-            terms=["continuation"],
+            term=term_of(path),
         )
         return box if self.case is not None else self._unformed(box)
 

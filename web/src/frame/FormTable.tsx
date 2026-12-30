@@ -5,14 +5,15 @@
 // its own: its label beside its first field, then its other fields, each named by its column's head, or by its own
 // label where the table has no column for it, and its actions, on a line that wraps. A table that folds has its title as a button that folds its rows away, which stay
 // in the page, hidden, so that a link to a field finds them and unfolds the table. A run of rows of one group stands
-// under a header that folds them the same way, and a link to a field among them unfolds the group (WB-106).
+// under a header that folds them the same way, and a link to a field among them unfolds the group (WB-106). A row that
+// folds is one line, whose chevron opens its fields under it as a section draws them (WB-163).
 
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
-import { Button, ToggleButton } from "react-aria-components";
+import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { Button, ToggleButton, Tooltip, TooltipTrigger } from "react-aria-components";
 import { inWords } from "../platform/words";
 import type { Field, Row, Table } from "../workbench-api";
-import { Explanation, FieldRow } from "./Form";
-import { Actions, runAction } from "./FormAction";
+import { Explanation, explained, FieldRow } from "./Form";
+import { Actions, ran, runAction } from "./FormAction";
 import { Icon } from "./icons";
 import { Sentence } from "./Math";
 
@@ -26,7 +27,7 @@ function TablePart({ name, field }: { name: string; field: Field }) {
   );
   return (
     <div className="np-TablePart">
-      {field.help ? (
+      {explained(field) ? (
         <div className="np-LabelLine">
           {key}
           <Explanation field={field} id={id} />
@@ -151,6 +152,117 @@ function TableRowView({
   );
 }
 
+/**
+ * A row of one line that opens in place: its switch, its swatch, its label with its lines, its actions and the chevron
+ * that shows its fields under it. A field's link finds the fields, which stay in the page, and opens the row.
+ */
+function FoldingRow({ row, open, turn, quiet }: { row: Row; open: boolean; turn: () => void; quiet: boolean }) {
+  const id = useId();
+  const named = row.label.replaceAll("$", "");
+  const values = `Values of ${named}`;
+  // A held reason is said once a row, at its first field.
+  const said = new Set<string>();
+  const repeated = (held: string | undefined): boolean => {
+    if (!held || quiet || said.has(held)) return true;
+    said.add(held);
+    return false;
+  };
+  return (
+    <li
+      className="np-TableRow np-TableFolds"
+      data-row={row.id}
+      data-pressed={row.pressed === true || undefined}
+      data-folded={open ? undefined : true}
+      data-off={row.shown?.value === false || undefined}
+    >
+      <div className="np-FoldLine">
+        {row.shown && <FieldRow field={row.shown} compact />}
+        {row.swatch && (
+          <span className="np-RowSwatch" data-swatch aria-hidden="true">
+            {row.swatch.map((colour, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a swatch's stripes are its own, in their order
+              <span key={index} className="np-RowStripe" style={{ background: colour }} />
+            ))}
+          </span>
+        )}
+        <div className="np-FoldText">
+          <RowLabel row={row} />
+          {(row.lines ?? []).map((line, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a row's sentences are its own, in their order
+            <p key={index} className="np-TableLine">
+              <Sentence text={line} />
+            </p>
+          ))}
+        </div>
+        <Actions actions={restOf(row)} label={named} />
+        <TooltipTrigger delay={300}>
+          <Button
+            className="np-Button np-Quiet np-IconButton"
+            aria-expanded={open}
+            aria-controls={id}
+            data-expanded={open || undefined}
+            data-fold
+            onPress={turn}
+          >
+            <span className="np-Chevron" aria-hidden="true">
+              <Icon name="chevron" size={14} />
+            </span>
+            <span className="sr-only">{values}</span>
+          </Button>
+          <Tooltip className="np-Tooltip" offset={4}>
+            {values}
+          </Tooltip>
+        </TooltipTrigger>
+      </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would draw its own box round the row's fields */}
+      <div className="np-FoldBody" role="group" aria-label={named} id={id} hidden={!open}>
+        {row.fields.map((field) => (
+          <FieldRow key={field.id} field={field} repeated={repeated(field.held)} />
+        ))}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The table's folding rows that are open, by their ids, and the function that turns one. A read leaves them as they
+ * are. A row that an action of this page added opens, and one that an action of its own took away hands no state to
+ * the row that takes its id, since the rows of a list are named by their places.
+ */
+function useOpenRows(table: Table): [ReadonlySet<string>, (id: string) => void] {
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const last = useRef(table.rows);
+  // The actions already accounted for: a row read after a later one is that action's.
+  const heard = useRef(ran.ended);
+  useLayoutEffect(() => {
+    const [before, rows] = [last.current, table.rows];
+    last.current = rows;
+    const had = new Set(before.map((row) => row.id));
+    if (rows.length === before.length && rows.every((row) => had.has(row.id))) {
+      heard.current = ran.ended;
+      return;
+    }
+    const own = ran.started > heard.current;
+    heard.current = ran.started;
+    const taken =
+      own && rows.length === before.length - 1
+        ? before.findIndex((row) => row.actions?.some((action) => action.id === ran.last))
+        : -1;
+    const left = taken < 0 ? rows.map((row) => row.id) : before.toSpliced(taken, 1).map((row) => row.id);
+    setOpen(
+      (now) =>
+        new Set(rows.filter((row, at) => now.has(left[at] ?? "") || (own && !had.has(row.id))).map((row) => row.id)),
+    );
+  }, [table.rows]);
+  const turn = (id: string): void =>
+    setOpen((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  return [open, turn];
+}
+
 /** The table's rows in runs: each run of rows of one group together, a row in none a run of its own. */
 function runsOf(rows: Row[]): { group: string | null; rows: Row[] }[] {
   const runs: { group: string | null; rows: Row[] }[] = [];
@@ -206,13 +318,16 @@ function GroupRun({
  * held reasons for a reader alone, as a folding section's note says why.
  */
 export function FormTableView({ table, section, quiet = false }: { table: Table; section?: string; quiet?: boolean }) {
-  const stacked = table.rows.some((row) => row.fields.length > 1);
-  const acted = table.rows.some((row) => restOf(row).length > 0);
+  // A folding row lays out its own line, so it asks for no column.
+  const celled = table.rows.filter((row) => !row.folds);
+  const stacked = celled.some((row) => row.fields.length > 1);
+  const acted = celled.some((row) => restOf(row).length > 0);
+  const [opened, turn] = useOpenRows(table);
   // A row of several fields: its label, then its first field at that field's own width, then its actions.
   // A column of boxes never narrows below its widest box's own minimum, a number of seven figures, and the labels'
   // column beside it below its longest word; the table scrolls sideways where the pane is narrower (WB-120).
   const boxed = (index: number) =>
-    index > 0 && table.rows.some((row) => ["number", "text"].includes(row.fields[index - 1]?.kind ?? ""));
+    index > 0 && celled.some((row) => ["number", "text"].includes(row.fields[index - 1]?.kind ?? ""));
   const boxes = !stacked && table.columns.some((_, index) => boxed(index));
   const tracks = stacked
     ? ["minmax(4em, 1fr)", "auto"]
@@ -285,16 +400,26 @@ export function FormTableView({ table, section, quiet = false }: { table: Table;
           )}
           <ul className="np-TableRows" aria-label={table.title ?? inWords(table.columns)}>
             {runsOf(table.rows).map((run) => {
-              const views = run.rows.map((row) => (
-                <TableRowView
-                  key={row.id}
-                  row={row}
-                  columns={table.columns}
-                  stacked={stacked}
-                  acted={acted}
-                  quiet={quiet}
-                />
-              ));
+              const views = run.rows.map((row) =>
+                row.folds ? (
+                  <FoldingRow
+                    key={row.id}
+                    row={row}
+                    open={opened.has(row.id)}
+                    turn={() => turn(row.id)}
+                    quiet={quiet}
+                  />
+                ) : (
+                  <TableRowView
+                    key={row.id}
+                    row={row}
+                    columns={table.columns}
+                    stacked={stacked}
+                    acted={acted}
+                    quiet={quiet}
+                  />
+                ),
+              );
               if (run.group === null) return views;
               const group = run.group;
               return (

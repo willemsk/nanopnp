@@ -13,6 +13,7 @@ from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.web.layers import components, named
+from nanopnp.gui.web.layers import drawn as drawn_layers
 from nanopnp.gui.web.molecular import OVERLAY_MOST, MolecularModel, draft, draft_placement
 from nanopnp.gui.web.molview import (
     COLOURINGS,
@@ -179,7 +180,7 @@ class _MolecularScenes:
             structure_url = _file_url(
                 shown.name, "structure" if placed is None else "source", v=stamp
             )
-            layers = shown.project.models.layers(shown.name)
+            layers = drawn_layers(shown.project.models.layers(shown.name))
             colours = self.colours(
                 shown, look, [layer.colour for layer in layers], framing, positive=positive
             )

@@ -87,13 +87,16 @@ element types:
   to pin it in the pane footer beside the primary action; set `quiet: true` on rapidly updating
   notes (such as progress lines) so screen readers do not announce every update.
 - **Fields:** Support defaults, modified indicators, reset icons, `help` popovers (behind an `ⓘ`
-  icon), inline `hint` text below the control, `aside` badges, and `held` disabled states with an
-  explanatory reason. Below 400 px wide, labels stack above inputs automatically. Choice fields
+  icon), a glossary `term` whose meaning joins the popover, inline `hint` text below the control,
+  `aside` badges, and `held` disabled states with an explanatory reason. Below 400 px wide, labels stack above inputs automatically. Choice fields
   with `search: true` render as searchable pickers for long lists such as protein residues; file
   fields include both server-side *Browse…* and browser-side *From this computer…* uploads
   ([Uploading files](plugins.md#uploading-files-from-the-users-computer)).
 - **Tables:** Optionally foldable tables with labelled rows, inline fields, toggle rows
-  (`pressed`), icon/link actions, and collapsible row `group` headers.
+  (`pressed`), icon/link actions, and collapsible row `group` headers. A row with `folds: true` is a
+  single line that opens in place to show its fields. Its line can hold a switch (`shown`, a
+  `toggle` field) and a colour square (`swatch`, a list of `#rrggbb` stripes). A row that one of the
+  form's actions adds opens by itself.
 - **Actions:** Buttons supporting `primary` emphasis, `held` disabled reasons, `confirm` prompts,
   and leading icons (`symbol: "python"` or `"notebook"`). Set `beside: true` on one secondary
   action to pin it beside the primary button in the footer. Served-form actions can also invoke a

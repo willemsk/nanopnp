@@ -80,6 +80,7 @@
      "tone": null,
      "help": null,
      "terms": null,
+     "term": "mesher",
      "hint": null,
      "held": null,
      "aside": null,
@@ -94,7 +95,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 5.0, "unit": null, "reads": null, "choices": null, "default": 1.0, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 5.0, "unit": null, "reads": null, "choices": null, "default": 1.0, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "term": "size-scale", "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -574,7 +575,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T12:31:13+00:00"],
+       "lines": ["2026-12-30T14:25:19+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

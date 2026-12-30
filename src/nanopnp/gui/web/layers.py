@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError, listed
+from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.forms import Action, Choice, FormField, FormSection, FormTable, TableRow
+from nanopnp.gui.web.molview.tables import CHAIN_COLOURS, CHANGED, _hex
 from nanopnp.io.project import MAX_LAYERS, Layer
 
 __all__ = [
@@ -18,6 +20,7 @@ __all__ = [
     "STYLES",
     "acted",
     "components",
+    "drawn",
     "named",
     "section",
     "selector_of",
@@ -57,8 +60,7 @@ OPACITY_STEP = 0.05
 NEUTRAL = "#b9bcc2"
 # Styles that trace the backbone, which draw nothing of atoms with no alpha carbon.
 TRACED = ("cartoon", "backbone", "putty")
-COLUMNS = ["Layer", "Draws", "Residues or chain", "Style", "Colour", "One colour", "Opacity"]
-PARTS = ("draws", "of", "style", "colour", "tint", "opacity")
+PARTS = ("draws", "of", "style", "colour", "tint", "opacity", "shown")
 ADDED = Layer(draws="tool", style="ball_and_stick")
 """The layer *Add layer* appends: the tool's residues, picked or edited, as balls and sticks."""
 ONE_LEAST = "A structure is drawn in one layer at least."
@@ -77,6 +79,11 @@ def selector_of(key: str) -> dict[str, object]:
     if found.group(2):
         selector["pdbx_PDB_ins_code"] = found.group(2)
     return selector
+
+
+def drawn(layers: Sequence[Layer]) -> list[Layer]:
+    """Return the layers that are not hidden, which alone a scene and its colour bar read."""
+    return [layer for layer in layers if layer.shown]
 
 
 def components(
@@ -186,31 +193,44 @@ def named(text: str, residues: Sequence[tuple[str, str]]) -> list[str]:
     return [row[0] for row in rows if row[0] in chosen]
 
 
-def section(layers: Sequence[Layer], held: str | None) -> FormSection:
-    """Return the form's section *Layers*: a row a layer, and the list's own actions."""
+def section(
+    layers: Sequence[Layer], held: str | None, *, positive: Literal["blue", "red"]
+) -> FormSection:
+    """Return the form's section *Layers*: a line a layer, and the list's own actions.
+
+    A line opens in place for the layer's values. The residues or the chain, and the one
+    colour, stand only where the layer reads them. ``positive`` is the colour that a positive
+    charge takes.
+    """
     rows = []
     alone = len(layers) == 1
     for index, layer in enumerate(layers):
         base = f"layers.{index}"
-        fields = [
-            _choice(f"{base}.draws", "Draws", layer.draws, held, DRAWS),
-            FormField(
-                id=f"{base}.of",
-                label="Residues or chain",
-                kind="text",
-                value=layer.of or None,
-                help="A chain, as A, or residues, as GLU 57, 60-64.",
-                held=held,
-            ),
-            _choice(f"{base}.style", "Style", layer.style, held, STYLES),
-            _choice(f"{base}.colour", "Colour", layer.colour, held, COLOURS),
-            FormField(
-                id=f"{base}.tint",
-                label="One colour",
-                kind="colour",
-                value=layer.tint.lower(),
-                held=held,
-            ),
+        fields = [_choice(f"{base}.draws", "Draws", layer.draws, held, DRAWS)]
+        if layer.draws in ("chain", "named"):
+            fields.append(
+                FormField(
+                    id=f"{base}.of",
+                    label="Residues or chain",
+                    kind="text",
+                    value=layer.of or None,
+                    help="A chain, as A, or residues, as GLU 57, 60-64.",
+                    held=held,
+                )
+            )
+        fields.append(_choice(f"{base}.style", "Style", layer.style, held, STYLES))
+        fields.append(_choice(f"{base}.colour", "Colour", layer.colour, held, COLOURS))
+        if layer.colour == "one":
+            fields.append(
+                FormField(
+                    id=f"{base}.tint",
+                    label="One colour",
+                    kind="colour",
+                    value=layer.tint.lower(),
+                    held=held,
+                )
+            )
+        fields.append(
             FormField(
                 id=f"{base}.opacity",
                 label="Opacity",
@@ -220,13 +240,22 @@ def section(layers: Sequence[Layer], held: str | None) -> FormSection:
                 max=1.0,
                 step=OPACITY_STEP,
                 held=held,
-            ),
-        ]
+            )
+        )
         rows.append(
             TableRow(
                 id=str(index),
-                label=f"Layer {index + 1}",
+                label=_line(layer),
                 fields=fields,
+                folds=True,
+                swatch=_swatch(layer, positive),
+                shown=FormField(
+                    id=f"{base}.shown",
+                    label=f"Show layer {index + 1}",
+                    kind="toggle",
+                    value=layer.shown,
+                    held=held,
+                ),
                 actions=[
                     Action(
                         id=f"remove-layer:{index}",
@@ -240,7 +269,7 @@ def section(layers: Sequence[Layer], held: str | None) -> FormSection:
     full = f"A structure is drawn in {MAX_LAYERS} layers at most."
     return FormSection(
         title="Layers",
-        tables=[FormTable(id="layers", columns=COLUMNS, rows=rows)],
+        tables=[FormTable(id="layers", title="Layers", rows=rows)],
         actions=[
             Action(
                 id="add-layer",
@@ -308,6 +337,33 @@ def acted(layers: Sequence[Layer], action: str) -> list[Layer] | None:
     raise InvalidValueError(f"The layers have no action {action}.")
 
 
+def _line(layer: Layer) -> str:
+    """Return what a layer draws and its style, as *GLU 57, 60-64, spheres*."""
+    what, of = DRAWS[layer.draws], layer.of.strip()
+    if of and layer.draws == "chain":
+        what = f"Chain {of}"
+    elif of and layer.draws == "named":
+        what = of
+    return f"{what}, {STYLES[layer.style].lower()}"
+
+
+def _swatch(layer: Layer, positive: Literal["blue", "red"]) -> list[str]:
+    """Return a layer's colours in short; empty where they follow the tool or the frames."""
+    if layer.colour == "one":
+        return [layer.tint.lower()]
+    if layer.colour == "chain":
+        return list(CHAIN_COLOURS[:3])
+    if layer.colour == "changed":
+        return [CHANGED]
+    if layer.colour == "charge":
+        # Negative to positive, as the molecule's bar runs.
+        table = lookup_table("diverging")
+        if positive == "blue":
+            table = table[::-1]
+        return [_hex(table[at]) for at in (0, (len(table) - 1) // 2, -1)]
+    return []
+
+
 def _choice(
     id: str, label: str, value: str, held: str | None, offered: Mapping[str, str]
 ) -> FormField:
@@ -331,6 +387,10 @@ def _value(part: str, value: object) -> object:
             raise InvalidValueError(
                 f"An opacity is a number, 0.1 ≤ opacity ≤ 1, not {value}."
             ) from None
+    if part == "shown":
+        if not isinstance(value, bool):
+            raise InvalidValueError(f"A layer is shown or hidden, not {value}.")
+        return value
     if part == "tint" and isinstance(value, str):
         return value.strip().lower()
     return value if isinstance(value, str) else str(value)

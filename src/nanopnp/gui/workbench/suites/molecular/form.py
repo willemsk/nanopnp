@@ -10,7 +10,7 @@ from nanopnp.api.project.first import PQR_NO_OUTLINE
 from nanopnp.core.errors import listed
 from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED
 from nanopnp.gui.web.checks import said
-from nanopnp.gui.web.fields import FIELDS, plain, value_in
+from nanopnp.gui.web.fields import FIELDS, plain, term_of, value_in
 from nanopnp.gui.web.layers import section
 from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
@@ -103,7 +103,7 @@ EMPTY_SOURCE_HELP = (
 )
 """The structure file's help while the model reads no file, the one time it takes a PQR file."""
 HELPS = {
-    "structure.symmetry.point_group": "C1, or Cn for a point group of n chains in one ring.",
+    "structure.symmetry.point_group": "C1 where the pore has no symmetry.",
     "charge.ph": "PROPKA compares each group's pKa with it.",
     "charge.titration": "Without a titration, each group keeps the force field's standard state.",
 }
@@ -306,6 +306,7 @@ class _Form:
                 else HELPS.get(path) or spec.help or None
             ),
             terms=TERMS.get(path),
+            term=term_of(path),
             **extra,
             **field_refusal(path, self.body, self.problem, self.refusal, self.said),
         )
@@ -328,6 +329,7 @@ class _Form:
         step: float | None = None,
         search: bool = False,
         keeps_unit: bool = False,
+        term: str | None = None,
     ) -> FormField:
         return FormField(
             id=id,
@@ -343,6 +345,7 @@ class _Form:
             step=step,
             search=search,
             terms=TERMS.get(id),
+            term=term,
         )
 
     def colour(self) -> FormField:
@@ -477,6 +480,7 @@ class _Form:
                 "text",
                 None if held_draft is None else held_draft.registration or None,
                 help="First and last, as 164:186.",
+                term="registration-residues",
                 held=held,
             ),
             self.own(
@@ -855,7 +859,11 @@ class _Form:
         ]
         return [
             FormSection(fields=fields),
-            section(self.model.project.models.layers(self.model.name), held),
+            section(
+                self.model.project.models.layers(self.model.name),
+                held,
+                positive=self.side.positive(self.context, self.look),
+            ),
         ]
 
     def setting(self, id: str, setting: str, value: object, settings: Any) -> FormField:  # noqa: ANN401 - the window's settings

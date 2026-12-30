@@ -80,6 +80,9 @@ export function CopyButton({ text, name }: { text: string; name: string }) {
 /** How long a copy button says *Copied*, in milliseconds. */
 const COPIED_MS = 2000;
 
+/** How many actions this page has started and ended, and the last one's id: a table tells by them a row it added. */
+export const ran = { started: 0, ended: 0, last: "" };
+
 /**
  * Run an action of a form, a note or a row, first asking its `confirm` where it names one; a refusal is told in a
  * notice, which the log keeps too. `busy` hears the run start and end, once it is confirmed.
@@ -87,12 +90,17 @@ const COPIED_MS = 2000;
 export function runAction(action: Action, busy?: (running: boolean) => void): void {
   const run = (): Promise<void> => {
     busy?.(true);
+    ran.started += 1;
+    ran.last = action.id;
     return Promise.resolve()
       .then(() => action.run?.())
       .catch((error: unknown) => {
         notices.notify("frame", `${action.label}: ${refusalOf(error)}`);
       })
-      .finally(() => busy?.(false));
+      .finally(() => {
+        ran.ended += 1;
+        busy?.(false);
+      });
   };
   if (action.confirm === undefined) {
     void run();

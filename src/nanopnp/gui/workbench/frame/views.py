@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, JsonValue
+from pydantic import BaseModel, Field, JsonValue
 
 from nanopnp.api.project import Problem, Project
 from nanopnp.core.documents import load_yaml
@@ -308,11 +308,15 @@ class StoreView(BaseModel):
 
 
 class Term(BaseModel):
-    """One term of the glossary: its id, which a marker names, its name and its meaning."""
+    """One term of the glossary: its id, which a marker names, its name and its meaning.
+
+    ``page`` is the documentation's section on it, served only where it has one.
+    """
 
     id: str
     name: str
     meaning: str
+    page: str | None = Field(default=None, exclude_if=lambda given: given is None)
 
 
 class Folders(BaseModel):

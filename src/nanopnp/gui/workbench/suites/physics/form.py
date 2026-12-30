@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.web.blocked import Blocked, blocked_by
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import FIELDS, plain
+from nanopnp.gui.web.fields import FIELDS, plain, term_of
 from nanopnp.gui.web.library import composition_words
 from nanopnp.gui.web.physics import (
     CONCENTRATION,
@@ -264,6 +264,7 @@ class _Form:
             default=self.corrections.get(path, shown_default(path)),
             changed=self.changes.get(path),
             terms=TERMS.get(path),
+            term=term_of(path),
             hint=hint,
             help=spec.help or None,
             held=held,
