@@ -18,7 +18,7 @@ from nanopnp.cli.common import (
     _progress_flag,
     _refuse,
 )
-from nanopnp.cli.models import _open, _print, _value
+from nanopnp.cli.models import _open, _value
 from nanopnp.core.errors import EXIT_OK, InvalidValueError, listed
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -159,74 +159,35 @@ def _project_get(args: argparse.Namespace) -> int:
 
 
 def _project_set(args: argparse.Namespace) -> int:
-    from nanopnp.agent.actions.project import held
+    from nanopnp.agent.actions import ACTIONS
+    from nanopnp.agent.actions.project import SetValue, refused_set, set_refusal
     from nanopnp.sweep.generate import typed_value
 
-    kind, name = _item(args)
-    given = [args.value is not None, args.expression is not None, args.reset]
-    if sum(given) != 1:
-        _refuse(args, "Give one of a value, --expression and --reset.")
-    if args.path in ("variables", _VARIABLES):
-        _refuse(args, f"Name the variable, as {_VARIABLES}<name>.")
-    variable = args.path.removeprefix(_VARIABLES) if args.path.startswith(_VARIABLES) else None
-    if variable is None and (args.expression is not None or args.unit is not None):
-        _refuse(
-            args,
-            "--expression and --unit define a variable of a study. "
-            f"Its path is {_VARIABLES}<name>, and not {args.path}.",
-        )
-    if variable is not None and kind != "study":
-        _refuse(args, f"A study alone defines variables, and {args.item} is a {kind} model.")
-    if args.reset and args.unit is not None:
-        _refuse(args, "--reset removes the variable. Leave out --unit.")
-    value = None if args.value is None else typed_value(args.path, args.value)
-    number = value if isinstance(value, int | float) and not isinstance(value, bool) else None
-    if args.value is not None and value is None:
-        # A script's empty variable would else remove the value it meant to set.
-        _refuse(
-            args,
-            f"The value of {args.path} reads as nothing. Give a value, or --reset to go back to "
-            "the model's or the default one.",
-        )
-    if variable is not None and value is not None and number is None:
-        _refuse(
-            args,
-            f"The variable {variable} takes a number, and not {_value(value)}. Give an expression "
-            "with --expression.",
-        )
-    project = _open(args)
-    held(project, kind, name)
-    stood = project.problems()
-    unit: str | None = None
-    payload: dict[str, Canonicalisable] = {"item": args.item, "path": args.path, "value": value}
-    if variable is not None:
-        project.studies.set_variable(
-            name, variable, value=number, expression=args.expression, unit=args.unit
-        )
-        # The one it kept, where none is given.
-        unit = _unit_of(project, name, variable)
-        payload |= {"expression": args.expression, "unit": unit}
-    elif kind == "study":
-        # Without a value it removes the study's own; a model's is reset in the model alone.
-        project.studies.set_value(name, args.path, value)
-    elif args.reset:
-        project.models.set_values(kind, name, {}, resets=(args.path,))
-    else:
-        project.models.set_value(kind, name, args.path, value)
+    kind, _ = _item(args)
+    typed: dict[str, object] = {}
+    if args.value is not None:
+        typed["value"] = typed_value(args.path, args.value)
+    # Not validated: YAML reads what JSON has no form for, such as a date, which the case refuses.
+    given = SetValue.model_construct(
+        {"item", "path", "expression", "unit", "reset", *typed},
+        item=args.item,
+        path=args.path,
+        expression=args.expression,
+        unit=args.unit,
+        reset=args.reset,
+        **typed,
+    )
+    rule = refused_set(kind, given)
+    if rule is not None:
+        _refuse(args, set_refusal(rule, kind, given, "--"))
+    found = ACTIONS["set_value"].run(_open(args), given).payload
     if args.reset:
         line = f"reset {args.path} of {args.item}"
     else:
-        said = _value(value) if args.expression is None else args.expression
-        line = " ".join(filter(None, [f"set {args.path} of {args.item} to {said}", unit]))
-    # A value taken from a model can leave its studies refused, and the change is written.
-    given_rise = project.problems_since(stood, kind, name, args.path)
-    payload["problems"] = [problem.summary() for problem in given_rise]
-    return _print(args, project, payload, [line, *_problem_lines(payload["problems"])])
-
-
-def _unit_of(project: Project, study: str, variable: str) -> str | None:
-    written = project.studies.case(study).variables.get(variable)
-    return None if written is None else str(written.get("unit", "dimensionless"))
+        said = _value(found["value"]) if args.expression is None else args.expression
+        words = [f"set {args.path} of {args.item} to {said}", found.get("unit")]
+        line = " ".join(filter(None, words))
+    return _said(args, found, [line, *_problem_lines(found["problems"])])
 
 
 def _project_forecast(args: argparse.Namespace) -> int:
