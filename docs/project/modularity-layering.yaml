@@ -66,6 +66,7 @@ edges:
   - {from: charge, to: mesh, relation: static, finding: null}
   - {from: charge, to: numerics, relation: static, finding: null}
   - {from: charge, to: structure, relation: static, finding: null}
+  - {from: cli, to: agent, relation: static, finding: null}
   - {from: cli, to: api, relation: static, finding: null}
   - {from: cli, to: charge, relation: static, finding: null}
   - {from: cli, to: core, relation: static, finding: null}
