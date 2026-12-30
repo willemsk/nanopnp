@@ -47,6 +47,7 @@ from nanopnp.sweep.plan import (
     MESH_ERROR,
     PLAN_FILENAME,
     SIZE_SCALE,
+    SWEEP_ONLY_OUTPUTS,
     Point,
     SweepPlan,
     SweepPlanError,
@@ -311,7 +312,8 @@ def plan_mesh_error(
     """Plan the solves of ``case`` on its own mesh and finer ones that estimate its mesh error.
 
     The ladder is ``numerics.mesh.size_scale`` divided by ``ratio`` to the powers 0 to
-    ``meshes - 1``; the first member is the case's own mesh, whose value the estimate is of.
+    ``meshes - 1``; the first member is the case's own mesh, whose value the estimate is of. An
+    output of the case that a sweep of another field takes, such as ``rectification``, is left out.
 
     Parameters
     ----------
@@ -333,8 +335,12 @@ def plan_mesh_error(
             f"The ladder has ratio={ratio}. A mesh-error ladder needs a ratio of 1.1 or more "
             "between its meshes, a tenth in h."
         )
-    outputs = list(case["outputs"] or [])
-    asked = case if MESH_ERROR in outputs else case.with_(outputs=[*outputs, MESH_ERROR])
+    written = list(case["outputs"] or [])
+    # Another output of a sweep reads several biases, and this ladder is at one.
+    outputs = [word for word in written if word == MESH_ERROR or word not in SWEEP_ONLY_OUTPUTS]
+    if MESH_ERROR not in outputs:
+        outputs.append(MESH_ERROR)
+    asked = case if outputs == written else case.with_(outputs=outputs)
     scale = float(case["numerics.mesh.size_scale"])
     return plan_sweep(
         asked,
