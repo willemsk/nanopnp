@@ -335,7 +335,6 @@ export class Drawing extends Staged {
     this.turned.clear();
     this.lay();
     this.restyle(look);
-    this.dashedAt = "";
     this.retry();
   }
 
@@ -346,6 +345,8 @@ export class Drawing extends Staged {
     const before = this.drawn;
     this.drawn = [];
     this.kept = [];
+    // A line made anew, as on the canvas of a drawing that wakes, is whole until its dashes are cut.
+    this.dashedAt = "";
     // Taken out and put back in the scene's order, in which an edge's blended pixels lie over what is drawn before it.
     for (const each of before) for (const actor of each.actors) stage.renderer.removeActor(actor);
     try {

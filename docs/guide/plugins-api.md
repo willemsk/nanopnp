@@ -205,7 +205,9 @@ via `workbench.trees.register({suite, read: "tree", write: "act", topics})`:
   with `{folded, px}`). Supply `layouts: [{id, label, layOut}]` to register additional *Lay out as
   `<label>`* commands (`<plugin>:lay-out-<id>`) in the View menu and command palette; each asks
   first, closes the suite's views, and calls its `layOut()`. In a window narrower than 768 px, views
-  stand one under another: a layout runs as in a wide window, and its areas are then stacked.
+  stand one under another: a layout runs as in a wide window, and its areas are then stacked. Each
+  `layOut` receives a function `shown()`. If a layout waits for a read, call `shown()` afterwards and
+  return when it gives `false`, because the user has moved to another suite.
 
 ## Python handlers
 

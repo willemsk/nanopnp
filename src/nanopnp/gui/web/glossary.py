@@ -354,7 +354,7 @@ GLOSSARY: tuple[Term, ...] = (
         "Stabilisation",
         "Terms added to the equations against the wiggles of a coarse mesh. They can change "
         "a result, and the validated default has none.",
-        "§5.5",
+        "§6.4",
         "guide/stabilisation/",
     ),
     Term(

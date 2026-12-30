@@ -356,6 +356,17 @@ plugin's `layOut` runs the same command for the node selected where it is a plot
 > that *Show result* leads to, is selected again once the first group's view stands, because the layout and
 > `analysis:show-run` run at once and the layout took the selection from the run.
 
+> **Outcome — the package's review.** *Read more* leads under `/en/latest/`, since the site's root holds no page. Each area of
+> the column is at least 480 px high, as RUL-0.1201-3 says: 16 px more of the view area for each area under another holds
+> the separators and the dock's edges. A run or a sweep in a view's chooser says its study, which no row over it says
+> there. A layout is given `shown()`, so that one that waited for a read opens nothing once the user has gone to another
+> suite. A crossing of 768 px restores a maximised area, as planned above.
+
+> **Outcome — what the package took.** Measured when the review closed, by `usage.py --summary`: 2 sessions, 18
+> sub-agents, 8.6 agent hours and 5 touches; `claude-opus-5-6` 0.84 M tokens out and 188 M cached, `claude-sonnet-5-6`
+> 0.36 M out and 60 M cached. The In brief estimated about 2 sessions, 9 to 13 agent hours and 10 touches. The review's
+> two findings in older code are REV-0.1201-5 and REV-0.1201-6.
+
 **The digest's earlier pictures (D17).** The plan's renders of today's screens are in `<git common
 dir>/wp0.1201/before/<states file>/`. Where they are gone, item 1 renders them again before it changes anything:
 `render_workbench.py --kit <dir> --states <file> --only cut --state-ids <ids> --shots <dir>`, with the ids `map`,

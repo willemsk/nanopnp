@@ -1235,6 +1235,13 @@ test("test_ver142_n_a_line_over_a_picture_stands_9_to_1_from_its_casing_and_is_k
       expect(cased.slice(last + 1, last + 3), `${role}, ${theme}: ${across.join(" ")}`).toContain(true);
     });
   }
+  // On the canvas made anew after the browser took the first, each line is drawn as before: a dashed one stayed whole.
+  const ink = await inked(view);
+  const before = view.drawn();
+  takeContext(view);
+  await eventually(() => view.drawn()).toBeGreaterThan(before);
+  await settled(view);
+  expect(await inked(view)).toBe(ink);
 });
 
 test("test_ver103_ab_a_key_stands_under_a_map_limited_by_its_width_and_beside_one_limited_by_its_height", async () => {

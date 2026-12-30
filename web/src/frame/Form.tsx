@@ -47,8 +47,8 @@ function symbolsKept(title: string): ReactNode {
   );
 }
 
-/** Where the documentation stands, which a term's page is a part of. */
-const DOCUMENTATION = "https://nanopnp.readthedocs.io/";
+/** Where the documentation's pages stand, which a term's page is a part of: the site's root has none of them. */
+const DOCUMENTATION = "https://nanopnp.readthedocs.io/en/latest/";
 
 /** Whether a field has anything to say behind the (i) symbol: its help, or the term that its label names. */
 export const explained = (field: FieldSpec): boolean => Boolean(field.help || field.term);

@@ -11,7 +11,7 @@ export interface ServedTree {
   write: string;
   topics: string[];
   /** The suite's own layout, which the host runs where the suite's arrangement is empty. */
-  layOut?: () => void | Promise<void>;
+  layOut?: (shown: () => boolean) => void | Promise<void>;
   /** The suite's other layouts, each run by a command the host registers. */
   layouts?: TreeLayout[];
   owner: string;

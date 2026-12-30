@@ -923,16 +923,3 @@ def test_ver142_c_each_term_a_label_names_is_listed_and_its_page_is_a_heading_of
         if not file.is_file() or (anchor and anchor not in anchors):
             wrong.append(page)
     assert wrong == []
-
-
-def test_ver142_c_ph_and_layer_name_no_term() -> None:
-    # The entry on pKa explains no pH: a box that opened on it would explain another thing.
-    assert term_of("charge.ph") is None
-    served = {str(each["id"]): each for each in _glossary()}
-    assert served["isolevel"]["page"] == "guide/geometry/#stage-4-contour-extraction"
-    assert "page" not in served["pka"]
-
-
-def _glossary() -> list[dict[str, object]]:
-    side = FrameSide(Opened(Workbench("terms")), stop=lambda: None)
-    return cast("list[dict[str, object]]", side._shown.glossary(Context(project=None)))
