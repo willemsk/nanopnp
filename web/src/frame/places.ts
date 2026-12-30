@@ -5,11 +5,12 @@
 // keeps its place and its trail for each project, so that a reload keeps them.
 
 import { onMac } from "../platform/commands";
+import { parseViewId } from "../platform/ids";
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
-import { parseViewId, workspace } from "../platform/workspace";
+import { workspace } from "../platform/workspace";
 import { selectItem, shownTool } from "./selecting";
 import { type Place, store } from "./store";
 

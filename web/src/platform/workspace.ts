@@ -11,6 +11,7 @@
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Drawing, Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
 import { Dock, focusTab, keepingFocus, restoreTree, rowsOf, type SavedArea, saveTree } from "./dock";
+import { parseViewId, viewId } from "./ids";
 import { isStacked, STACKED } from "./narrow";
 import { type ColumnArea, graft, idsOf, pathTo, stacked, widened } from "./stacking";
 import { state } from "./state";
@@ -53,28 +54,6 @@ let places = new WeakMap<TabBar<Widget>, number[]>();
 let layingOut = 0;
 
 const message = reasonOf;
-
-/**
- * A view's id: its kind, then `?` and its subject as sorted `key=value` pairs joined by `&`, each key and
- * value URI-encoded, so that a value holding `&` or `=` names no other subject.
- */
-export function viewId(kind: string, subject: Record<string, string>): string {
-  const pairs = Object.keys(subject)
-    .sort()
-    .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(subject[key])}`);
-  return pairs.length > 0 ? `${kind}?${pairs.join("&")}` : kind;
-}
-
-/** The kind and subject of a view's id; the inverse of `viewId`. */
-export function parseViewId(id: string): { kind: string; subject: Record<string, string> } {
-  const [kind, query = ""] = id.split("?", 2);
-  const subject: Record<string, string> = {};
-  for (const pair of query ? query.split("&") : []) {
-    const [key, value = ""] = pair.split("=", 2);
-    subject[decodeURIComponent(key)] = decodeURIComponent(value);
-  }
-  return { kind, subject };
-}
 
 class ViewWidget extends Widget {
   handle: ViewHandle | null = null;
