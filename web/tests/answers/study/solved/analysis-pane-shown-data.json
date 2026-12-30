@@ -44,7 +44,7 @@
      "tone": null,
      "help": null,
      "terms": ["data-node"],
-     "hint": "charged-tube, +50 mV, 2026-12-30T16:24:06+00:00",
+     "hint": "charged-tube, +50 mV, 2026-12-30T18:05:58+00:00",
      "held": null,
      "aside": null,
      "step": null,
@@ -215,7 +215,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": ["charged-tube, +50 mV, 2026-12-30T16:24:06+00:00"],
+       "lines": ["charged-tube, +50 mV, 2026-12-30T18:05:58+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -233,7 +233,7 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": ["2026-12-30T16:24:06+00:00"],
+       "lines": ["2026-12-30T18:05:58+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

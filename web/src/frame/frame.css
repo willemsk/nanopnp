@@ -264,6 +264,11 @@ code {
   min-height: 0;
 }
 
+/* The views fill the area, whose neighbours cut a ring drawn outside it. */
+.np-Views:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
 .np-Views[hidden] {
   display: none;
 }
@@ -502,13 +507,19 @@ code {
   border-left-color: var(--accent);
 }
 
-/* A date and time breaks after its `T` alone (`timed`), also in a name that is kept on one line. */
+/* A date and time breaks after its `T` alone (`timed`), also in a name that is kept on one line. A tree beside the tiles
+   breaks it before its offset too. */
 .np-Time {
   white-space: normal;
 }
 
 .np-Time > span {
   white-space: nowrap;
+}
+
+/* A browser takes a break that a `wbr` offers also where the text may not wrap. */
+.np-TimeOffset {
+  display: none;
 }
 
 .np-Row {
@@ -2247,6 +2258,11 @@ code {
   text-underline-offset: 3px;
 }
 
+/* A term over its own meaning offers the words that stand under it, so it is a plain title. */
+.np-InfoTerm {
+  font-weight: 600;
+}
+
 .np-Term:hover {
   color: var(--accent);
 }
@@ -2376,6 +2392,10 @@ code {
   flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
+  /* A line under the pane's head once rows have scrolled past it, which the panel's colour hides at the top. */
+  background:
+    linear-gradient(var(--panel), var(--panel)) top / 100% 1px no-repeat local,
+    linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat scroll;
 }
 
 .np-RailFoot {
@@ -2493,6 +2513,23 @@ code {
 
   .np-StatusLine {
     flex-wrap: wrap;
+  }
+
+  /* On a phone's width the suites stand in one row, and the project's name opens a line of its own. */
+  @media (width < 400px) {
+    .np-Suite {
+      min-width: 32px;
+    }
+
+    .np-SuiteSeparator {
+      margin: 0 2px;
+    }
+
+    .np-Where {
+      margin-left: 0;
+      border-left: 0;
+      padding-left: 0;
+    }
   }
 
   /* Analysis's three tabs after the frame's four: the tabs wrap rather than widen the page. */
@@ -2987,16 +3024,12 @@ code {
 .np-FoldLine {
   display: flex;
   align-items: center;
-  gap: var(--gap);
+  gap: 4px;
 }
 
 .np-FoldText {
   flex: 1 1 0;
   min-width: 0;
-}
-
-.np-FoldLine .np-Actions {
-  padding: 0;
 }
 
 .np-FoldLine > .np-Field {
@@ -3011,7 +3044,8 @@ code {
   padding: calc(var(--gap) - 2px) 0;
 }
 
-/* What the row stands for is coloured by, a stripe a colour: an empty square where it takes another's colours. */
+/* What the row stands for is coloured by, a stripe a colour: an empty square where it takes another's colours, its edge
+   broken, so that it does not read as an unticked box. */
 .np-RowSwatch {
   display: flex;
   flex: none;
@@ -3020,6 +3054,10 @@ code {
   border: 1px solid var(--muted);
   border-radius: 2px;
   overflow: hidden;
+}
+
+.np-RowSwatch:empty {
+  border-style: dashed;
 }
 
 .np-TableToggle {
@@ -3087,6 +3125,19 @@ code {
   }
 
   :is(.np-TableStack, .np-TableBox[data-boxes]) .np-TableFirst {
+    grid-column: 1 / -1;
+  }
+
+  /* The row's own button stands at the end of its name, over the boxes. */
+  .np-TableStack:has(> .np-TableActions) > .np-TableFirst {
+    grid-area: 1 / 1;
+  }
+
+  .np-TableStack > .np-TableActions {
+    grid-area: 1 / 2;
+  }
+
+  .np-TableStack > .np-TableFirst + .np-TableCell {
     grid-column: 1 / -1;
   }
 
@@ -3204,6 +3255,13 @@ code {
   color: var(--muted);
 }
 
+/* The chevron stands near the row's edge, so that a name as long as *Everything, cartoon* fits the line at the pane's
+   usual width. */
+.np-FoldLine > .np-IconButton {
+  min-width: var(--target-min, 24px);
+  margin-inline: -4px -6px;
+}
+
 .np-IconButton[data-hovered],
 .np-IconButton[data-focus-visible] {
   color: var(--ink);
@@ -3234,6 +3292,12 @@ code {
   align-self: stretch;
   font-size: var(--text-sm);
   color: var(--muted);
+}
+
+/* A model's tool with no mark at its row's end gives its name the room to that end, so that *Exposed values* stands on
+   one line at the tree's usual width. */
+.np-ToolRow:not(:has(> .np-Count, > .np-ToolState)) {
+  padding-right: 0;
 }
 
 .np-Tree [role="row"][data-selected] .np-ToolRow {
@@ -3604,6 +3668,22 @@ code {
 }
 
 @container (width < 170px) {
+  /* A closer indent gives the longest part of a time its room four levels deep. The tree holds the query, so that its
+     rows take the indent and the guides after it. */
+  [data-suite-tree] [role="row"] {
+    --tree-indent: 10px;
+    --np-guide-2: calc(var(--tree-indent) + 41px);
+    --np-guide-3: calc(2 * var(--tree-indent) + 41px);
+  }
+
+  [data-suite-tree] .np-Time > span:last-child {
+    white-space: normal;
+  }
+
+  [data-suite-tree] .np-TimeOffset {
+    display: inline;
+  }
+
   [data-suite-tree] .np-RowText:has(> .np-RowEnd) {
     display: flex;
     flex-wrap: wrap;
@@ -3712,6 +3792,10 @@ td > .np-Progress {
   overflow: auto;
   display: grid;
   gap: var(--gap);
+  /* A line at its foot while words lie below it, which the panel's colour hides at the end. */
+  background:
+    linear-gradient(var(--panel), var(--panel)) bottom / 100% 1px no-repeat local,
+    linear-gradient(var(--control-edge), var(--control-edge)) bottom / 100% 1px no-repeat scroll;
 }
 
 /* No control stands lit: the card waits at the window's foot. */

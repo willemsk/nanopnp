@@ -259,6 +259,9 @@ test("test_ver142_k_analysis_opens_on_the_plot_group_selected_else_on_its_first_
   await viewOf(POTENTIAL);
   expect(viewsOf(head.id)).toEqual([]);
   expect(page.state().selection).toBe(POTENTIAL);
+  // A date and time breaks after its `T` alone: its clock and its offset stand on one line.
+  const clock = await found(form("group", "[data-field='data'] .np-Time > span:last-child"));
+  await eventually(() => new Set([...clock.getClientRects()].map(({ top }) => top)).size).toBe(1);
   // Shown first with an item of another suite selected, Analysis opens its first group.
   await emptied();
   await page.execute("app:suite-study");
@@ -268,6 +271,11 @@ test("test_ver142_k_analysis_opens_on_the_plot_group_selected_else_on_its_first_
   await viewOf(head.id);
   expect(page.state().selection).toBe(head.id);
   await found(form("group", "[data-field='data']"));
+  // The row that says which plot this is stands in sight, though its branch is the tree's last.
+  const tree = first(".np-RailScroll", document.body).getBoundingClientRect();
+  const row = () => first("[data-suite-tree] [aria-selected='true']", document.body).getBoundingClientRect();
+  await eventually(() => row().bottom).toBeLessThanOrEqual(tree.bottom + 1);
+  expect(row().top).toBeGreaterThanOrEqual(tree.top - 1);
 });
 
 test("test_ver142_k_a_run_selected_keeps_its_form_as_the_first_plot_opens", async () => {
@@ -331,6 +339,14 @@ test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_giv
   expect(drawing[0]).toBeLessThan(line[0]);
   await eventually(() => frame().properties_folded).toBe(true);
   await eventually(() => frame().rail_px).toBeLessThan(start.rail_px);
+  // The tree beside the tiles breaks a run's time before its offset too, and cuts none of it.
+  const tree = document.querySelector<HTMLElement>(".np-RailScroll") as HTMLElement;
+  const times = [...tree.querySelectorAll(".np-Time > span")];
+  expect(times.length).toBeGreaterThan(0);
+  const right = tree.getBoundingClientRect().left + tree.clientWidth;
+  await eventually(() => Math.max(...times.map((time) => time.getBoundingClientRect().right))).toBeLessThanOrEqual(
+    right,
+  );
   await page.execute("workspace:reset-layout", { asked: true });
   await eventually(() => opened().length).toBe(1);
   await eventually(frame).toEqual(start);

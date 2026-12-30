@@ -153,7 +153,7 @@ class Draft:
 
     def cis(self) -> str:
         """Return the line that says which end is *cis*."""
-        return f"cis (+z): the {self.cis_end} end"
+        return f"Cis (+z) is the {self.cis_end} end"
 
 
 # What Prepare holds of each model, by its project and name, kept for the server's life.
@@ -591,11 +591,11 @@ class MolecularModel(BuiltModel):
         )
         return [(f"membrane-{record.centroid_z_nm}-{membrane.centre_z_nm}", said)]
 
-    def orientation_note(self) -> str:
-        """Say where Prepare's axis comes from: the record's preparation, else an estimate."""
+    def orientation_note(self) -> str | None:
+        """Say from which file and how the record's axis was prepared; None where none was."""
         record = self.record()
         if record is None:
-            return "Blank: the axis is estimated when the structure is saved."
+            return None
         return f"Prepared from {record.source.name}, its axis {record.method}."
 
     def leaflets(self, text: Shown) -> str:

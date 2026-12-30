@@ -1,10 +1,10 @@
 {
  "title": "Numbers, bias +50 or −50 mV",
- "columns": ["Quantity", "First", "Second", "Difference", "Unit", "Share (%)"],
+ "columns": ["Quantity", "First", "Second", "Difference", "Unit", "Share of first (%)"],
  "rows": [
-  ["bias", "+50", "−50", "−100", "mV", "−200"],
+  ["bias", "+50.00", "−50.00", "−100.0", "mV", "−200"],
   ["conductance", "34.23", "34.18", "−0.05283", "nS", "−0.154"],
-  ["current", "1.712", "−1.709", "−3.42", "nA", "−200"],
+  ["current", "1.712", "−1.709", "−3.420", "nA", "−200"],
   ["Cl⁻ current", "1.044", "−1.024", "−2.068", "nA", "−198"],
   ["Na⁺ current", "0.6677", "−0.6847", "−1.352", "nA", "−203"]
  ],

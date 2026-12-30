@@ -17,6 +17,7 @@ import {
   TreeItemContent,
 } from "react-aria-components";
 import { commands } from "../platform/commands";
+import { STACKED } from "../platform/narrow";
 import { notices } from "../platform/notices";
 import { server } from "../platform/server";
 import { state } from "../platform/state";
@@ -27,6 +28,7 @@ import type { Action, Note, TreeBranch, TreeNode } from "../workbench-api";
 import { timed } from "./breaks";
 import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
+import { useMedia } from "./media";
 import { GLYPHS } from "./RowStates";
 import { foldTree, selectItem } from "./selecting";
 import { NUMBERS } from "./served";
@@ -273,6 +275,17 @@ export function SuiteTree({ suite, selection }: { suite: string; selection: stri
   }
   // Where one head has a +, each keeps its place, so that the heads' counts stand in one column.
   const adds = branches.some(({ branch }) => branch.add);
+  // The node selected stays in view, whatever selected it: a layout, a link or a view's tab, as in the project's tree.
+  const stacked = useMedia(STACKED);
+  const drawn = keys.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a tree first read draws the selected row
+  useEffect(() => {
+    if (selection === null || stacked) return;
+    const asked = requestAnimationFrame(() =>
+      document.querySelector('[data-suite-tree] [aria-selected="true"]')?.scrollIntoView({ block: "nearest" }),
+    );
+    return () => cancelAnimationFrame(asked);
+  }, [selection, drawn, stacked]);
   const empties = found.filter(({ read }) => read.branches.every((branch) => branch.nodes.length === 0));
   return (
     <>

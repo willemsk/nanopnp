@@ -218,8 +218,9 @@ def test_ver107_a_each_state_shows_each_tools_form_and_three_views_with_no_error
                 drawn(page, view)
             formed[tool] = page.locator(form(tool, "[data-field], [data-table]")).count()
             terms[tool] = set(
-                page.locator(form(tool, "[data-term]")).evaluate_all(
-                    "(found) => found.map((each) => each.dataset.term)"
+                # A term that a label names stands over its own meaning, and is no marker there.
+                page.locator(form(tool, ":is([data-term], [data-meaning])")).evaluate_all(
+                    "(found) => found.map(({ dataset }) => dataset.term ?? dataset.meaning)"
                 )
             )
             boxes[tool] = [

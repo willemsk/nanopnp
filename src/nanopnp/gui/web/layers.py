@@ -259,8 +259,7 @@ def section(
                 actions=[
                     Action(
                         id=f"remove-layer:{index}",
-                        label=f"Remove layer {index + 1}",
-                        icon="remove",
+                        label="Remove layer",
                         held=held or (ONE_LEAST if alone else None),
                     )
                 ],

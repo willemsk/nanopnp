@@ -1161,6 +1161,8 @@ function furnished(across: number): void {
 
 /** Every role that Meso gives a line over a picture. */
 const OVER_A_PICTURE = ["contour", "original", "isolevel", "probe", "lumen", "membrane", "plane", "worst"];
+/** The length in CSS pixels of a dash of each that is dashed, by which two radii at one contrast are told apart. */
+const DASHED: Record<string, number> = { probe: 6, lumen: 2 };
 
 test("test_ver142_n_a_line_over_a_picture_stands_9_to_1_from_its_casing_and_is_keyed_in_its_colour", async () => {
   const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
@@ -1204,12 +1206,27 @@ test("test_ver142_n_a_line_over_a_picture_stands_9_to_1_from_its_casing_and_is_k
       // Across the line: its colour whole in one pixel at least, and on both sides within 2 px of it a pixel that is at
       // least two thirds the ground's: a line that falls between two pixels shares its edges with the casing.
       const x = Math.round(pixel(shown, [at(k), 0]).x - box.left);
-      const across = Array.from({ length: 17 }, (_, step) => {
-        const from = 4 * (y * width + x - 8 + step);
-        return [...data.subarray(from, from + 3)];
-      });
       const off = (found: number[], wanted: number[]): number =>
         Math.max(...found.map((channel, each) => Math.abs(channel - wanted[each])));
+      const strip = (at: number): number[][] =>
+        Array.from({ length: 17 }, (_, step) => {
+          const from = 4 * (at * width + x - 8 + step);
+          return [...data.subarray(from, from + 3)];
+        });
+      // Down 40 px of the line: whole, or its dashes with the casing between them, as its swatch in the key has them.
+      const down = Array.from({ length: 40 }, (_, step) =>
+        strip(y - 20 + step).some((found) => off(found, colour) <= 2),
+      );
+      const runs = down.map((on) => (on ? "-" : " ")).join("");
+      const dash = DASHED[role];
+      expect(swatch.childElementCount > 1, role).toBe(dash !== undefined);
+      if (dash === undefined) expect(runs, `${role}, ${theme}`).toBe("-".repeat(40));
+      else {
+        const whole = runs.trim().split(/ +/).slice(1, -1);
+        expect(whole.length, `${role}, ${theme}: ${runs}`).toBeGreaterThan(1);
+        for (const each of whole) expect(Math.abs(each.length - dash), `${role}, ${theme}: ${runs}`).toBeLessThan(2);
+      }
+      const across = strip(y - 20 + down.indexOf(true, 8));
       const line = across.map((found) => off(found, colour) <= 2);
       const cased = across.map((found) => off(found, ground) <= off(colour, ground) / 3);
       const [first, last] = [line.indexOf(true), line.lastIndexOf(true)];

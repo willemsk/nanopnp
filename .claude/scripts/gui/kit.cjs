@@ -577,7 +577,7 @@ const FRAME_CHECKS = {
   "tag-pore": (s, b) => s.fields["gallery.tags"] !== b.fields["gallery.tags"],
   "row-menu": (s) => /sample keyed/i.test(s.menu || ""),
   "row-menu-run": (s) => s.menu === null && s.views.includes("gallery:samples"),
-  "bottom-tab": (s) => frameOf(s).bottom_folded === false && frameOf(s).bottom_tab === "gallery:samples",
+  "bottom-tab": (s) => frameOf(s).bottom_folded === false && frameOf(s).bottom_tab === "gallery:field",
   // The guided route's card (WP8.17): opened, stepped back from Run to Bias, its control reached, and left by Escape.
   "route-open": (s) => s.dialog === "Start the run",
   "route-back": (s) => s.dialog === "Set the bias",

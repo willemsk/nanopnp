@@ -197,9 +197,9 @@ export interface Row {
    */
   group?: string | null;
   /**
-   * Whether the row is one line that opens in place: its switch, its swatch, its label with its lines, its actions and
-   * a chevron, which shows its fields under it, one under another. The host keeps which rows are open, and a field's
-   * link opens its row.
+   * Whether the row is one line that opens in place: its switch, its swatch, its label with its lines and a
+   * chevron, which shows its fields under it, one under another, and its actions. The host keeps which rows are
+   * open, and a field's link opens its row.
    */
   folds?: boolean;
   /** The colours of a folding row's square, a stripe each: an empty square for none, no square where absent. */

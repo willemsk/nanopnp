@@ -1522,12 +1522,17 @@ def test_ver116_n_the_fetch_is_offered_only_switched_on_and_its_download_becomes
     assert _value(body, POINT_GROUP) == f"C{DEPOSITED_CHAINS}"
     shown = _prepare_fields(bench, item)["fetch.id"]
     assert shown["value"] == "2wcd"
-    # The three ways to give a file stand in one section, which names the file a fetch replaces.
-    assert shown["hint"] == "Fetch replaces 2wcd.cif.gz."
+    # The three ways to give a file stand together, and the file a fetch replaces is named over
+    # its button.
     form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
     assert isinstance(form, dict)
-    (section,) = [each for each in form["sections"] if each["title"] == "Structure file"]
+    titles = [each["title"] for each in form["sections"]]
+    at = titles.index("Structure file")
+    section, fetching = form["sections"][at : at + 2]
     assert [field["id"] for field in section["fields"]][:2] == [SOURCE, "fetch.id"]
+    assert (section["actions"], fetching["title"], fetching["fields"]) == ([], None, [])
+    assert [note["lines"] for note in fetching["notes"]] == [["Fetch replaces 2wcd.cif.gz."]]
+    assert [action["id"] for action in fetching["actions"]] == ["fetch"]
 
 
 def test_ver116_n_a_file_fetched_from_opm_keeps_its_membranes_place_unless_a_height_is_typed(

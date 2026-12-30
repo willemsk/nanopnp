@@ -163,8 +163,9 @@ def test_ver108_a_each_tool_shows_its_form_and_views_with_runs_solved_and_its_te
     runs_state = runs_row.get_attribute("data-state")
     runs_text = runs_row.text_content()
     select_tool(page, shown.item, "setup")
-    setup_terms = page.locator(form("setup", "[data-term]")).evaluate_all(
-        "(each) => each.map((e) => e.dataset.term)"
+    # A term that a label names stands over its own meaning, and is no marker there.
+    setup_terms = page.locator(form("setup", ":is([data-term], [data-meaning])")).evaluate_all(
+        "(each) => each.map((e) => e.dataset.term ?? e.dataset.meaning)"
     )
     select_tool(page, shown.item, "sweep")
     sweep_terms = page.locator(form("sweep", "[data-term]")).evaluate_all(

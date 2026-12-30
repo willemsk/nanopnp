@@ -712,8 +712,9 @@ test("test_ver123_m_an_axis_of_eight_values_stands_whole_in_its_box_and_enter_se
   await eventually(sent).toEqual([["study:sweep", "axis:0", eight]]);
   await page.quiet();
   const box = await listBox("axis:0");
-  // VER-142 (l): shown with the minus of the workbench's numbers, and sent above with the one a keyboard has.
-  expect(box.value).toBe(eight.replaceAll("-", "\u2212"));
+  // VER-142 (l): shown with the minus of the workbench's numbers, and sent above with the one a keyboard has. The box
+  // takes the value read again a draw after the form, which may come after the page is quiet.
+  await eventually(() => box.value).toBe(eight.replaceAll("-", "\u2212"));
   expect(box.getBoundingClientRect().height).toBeGreaterThan(1.5 * low);
   expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
   expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight);
@@ -1014,6 +1015,9 @@ test("test_a_shut_sweep_leaves_every_column_of_runs_in_its_area_at_1440_by_900",
     );
   }).toBe(true);
   await eventually(() => more(RUNS)).toEqual([]);
+  // The name stands whole, on up to four lines, its time the last of them: two sweeps differ by it alone.
+  const name = first(`${sweep} .np-views-opens-name`, body(RUNS));
+  expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight);
 });
 
 test("test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and_columns_reached", async () => {

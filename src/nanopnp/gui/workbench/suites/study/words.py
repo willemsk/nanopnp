@@ -743,10 +743,7 @@ def _sweep_actions(sweep: ListedSweep) -> list[Action]:
 # one number by their sweeps' times too.
 def _heads(first: str, second: str) -> tuple[str, str]:
     def parted(name: str) -> tuple[str, str]:
-        start, _, last = name.rpartition(", ")
-        if name.startswith("Run "):
-            return start, last
-        return f"{last[0].upper()}{last[1:]}", start.rpartition(", ")[2]
+        return name.partition(", ")[0], name.rpartition(", ")[2]
 
     (one, at), (two, then) = parted(first), parted(second)
     return (one, two) if one != two else (f"{one}, {at}", f"{two}, {then}")

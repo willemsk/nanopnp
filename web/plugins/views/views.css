@@ -105,11 +105,10 @@
 /* A chooser of checks: each choice a toggle, pressed where checked, as a pressed tool is drawn. */
 .np-views-chooser button {
   min-height: var(--target-min, 24px);
-  max-width: 20em;
+  max-width: 100%;
   padding: 2px 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* A run's name wraps rather than losing its time, by which two runs are told apart. */
+  text-align: start;
   border: 1px solid var(--control-edge);
   border-radius: var(--radius);
   background: var(--panel);

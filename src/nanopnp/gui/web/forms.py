@@ -290,8 +290,8 @@ class TableRow(_Part):
         The group the row stands in, None for none: a header that folds its rows stands over
         each run of rows of one group.
     folds
-        Whether the row is one line that opens in place: its switch, swatch, label, lines and
-        actions, then a chevron that shows its fields under it, one under another.
+        Whether the row is one line that opens in place: its switch, swatch, label and lines,
+        then a chevron that shows its fields under it, one under another, and its actions.
     swatch
         The colours of a folding row's square, one stripe each, as ``#rrggbb``: an empty square
         for an empty list, and none where None.
