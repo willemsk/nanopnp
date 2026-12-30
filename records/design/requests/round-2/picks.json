@@ -1,0 +1,135 @@
+{
+  "title": "An assistant's requests in the workbench",
+  "round": 2,
+  "label": "Round 2, the requests in two places",
+  "lede": "You chose both places: the dialog, which the notice opens, and a tab of the bottom panel. The dialog is as you marked it. These cards show what is new since then: the tab, its way into the dialog, the folded panel's line, and where the notice stands.",
+  "verdicts": [
+    "keep",
+    "drop",
+    "change"
+  ],
+  "earlier": {
+    "render": "/tmp/claude-0/s/191126556379/scratchpad/round2/earlier",
+    "label": "Round 1"
+  },
+  "unjudged": {
+    "patterns": [
+      "frame-requests-{notice,one,three,no-budget,used-up,gone,sweep,mesh-check,none}-*"
+    ],
+    "why": "The notice and the dialog's cases were marked keep or prefer in round 1. In them only the folded panel's line is new, which has a card here."
+  },
+  "picks": [
+    {
+      "id": "tab",
+      "kind": "feel",
+      "shot": "frame-requests-tab-light",
+      "title": "The tab Requests",
+      "question": "Do you want to answer requests in this tab?",
+      "hint": "Built now, beside the queue. The notice and the menu File still open the dialog, as you chose.",
+      "record": "WP15.03's items 18 and 23; RUL-15.03-4; WB-164.",
+      "stands_for": [
+        "frame-requests-tab-light",
+        "frame-requests-tab-dark"
+      ]
+    },
+    {
+      "id": "rows",
+      "kind": "detail",
+      "shot": "frame-requests-tab-light",
+      "title": "A row for each request",
+      "question": "Does a row tell you enough to approve or decline from it?",
+      "hint": "The earlier picture is the drawing that you marked. New is Details…, which opens the request in the dialog. A row does not say who asked, nor which stages are reused.",
+      "record": "WP15.03's items 18 and 23; RUL-15.03-4; WB-164.",
+      "region": [
+        52,
+        652,
+        1108,
+        156
+      ],
+      "before": {
+        "shot": "board-tab-light",
+        "region": [
+          52,
+          647,
+          1130,
+          155
+        ]
+      },
+      "pad": 0
+    },
+    {
+      "id": "tab-no-budget",
+      "kind": "detail",
+      "shot": "frame-requests-tab-no-budget-light",
+      "title": "No budget yet, in the tab",
+      "question": "Is it clear here why you cannot approve, and what to do about it?",
+      "hint": "The budget stands at the right of the rows, and under them in a narrow window.",
+      "record": "WP15.03's items 18 and 23; RUL-15.03-4; WB-164. RUL-15.03-1.",
+      "region": [
+        52,
+        652,
+        1388,
+        185
+      ],
+      "stands_for": [
+        "frame-requests-tab-no-budget-*"
+      ],
+      "pad": 0
+    },
+    {
+      "id": "details",
+      "kind": "detail",
+      "shot": "frame-requests-details-light",
+      "title": "What Details… opens",
+      "question": "You pressed Details… in the last row. Is it clear enough which request in the dialog is the one you asked for?",
+      "hint": "The dialog shows every request and scrolls to that one. Here all three fit, so nothing moved and nothing marks it.",
+      "record": "WP15.03's items 18 and 23; RUL-15.03-4; WB-164.",
+      "region": [
+        460,
+        72,
+        520,
+        642
+      ],
+      "stands_for": [
+        "frame-requests-details-*"
+      ]
+    },
+    {
+      "id": "folded",
+      "kind": "detail",
+      "shot": "frame-requests-folded-light",
+      "title": "The folded panel's line",
+      "question": "Is this enough to remind you of the requests once you have closed the notice?",
+      "hint": "Look at '3 requests'. It opens the tab, and it is absent where none waits.",
+      "record": "WP15.03's items 18 and 23; RUL-15.03-4; WB-164.",
+      "region": [
+        52,
+        866,
+        620,
+        34
+      ],
+      "before": {
+        "shot": "workbench-requests-notice-light"
+      },
+      "stands_for": [
+        "frame-requests-folded-*"
+      ],
+      "pad": 0
+    },
+    {
+      "id": "notice-above",
+      "kind": "detail",
+      "shot": "frame-requests-tab-light",
+      "title": "The notice above the open panel",
+      "question": "Do you want this notice to stay while the tab Requests is open below it?",
+      "hint": "Every notice now stands above the panel, so that it covers none of the panel's buttons. This one says what the open tab shows already. Keep means that it stays.",
+      "record": "WP15.03's items 18 and 23; RUL-15.03-4; WB-164.",
+      "region": [
+        920,
+        556,
+        520,
+        260
+      ]
+    }
+  ]
+}
