@@ -17,7 +17,7 @@ from nanopnp.io.runs import RunRecord, held_record, read_record
 from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import loads_case
-from nanopnp.pipeline.run.reopen import read_run
+from nanopnp.pipeline.run import read_run
 from nanopnp.post.definitions import Definitions, for_fields
 from nanopnp.post.export import (
     OMEGA_STEM,
