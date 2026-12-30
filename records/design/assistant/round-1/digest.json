@@ -1,0 +1,217 @@
+{
+ "title": "The assistant in the workbench",
+ "round": 1,
+ "label": "Round 1, its place and its parts",
+ "full": true,
+ "lede": "An assistant in the page reads runs, compares them and changes studies, through a model service that you name. Nothing here is built. The first four cards show where it could stand, with the same conversation in each place. The other four show its parts. The next package builds the screens, so a mark made before then changes them.",
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "picks": [
+  {
+   "id": "place-view",
+   "kind": "feel",
+   "shot": "assistant-a-view-1440-light",
+   "title": "Place 1: a view",
+   "question": "Do you want the assistant as a view among the others?",
+   "hint": "It has the most room, and it hides the view behind it. You open it again in each suite.",
+   "record": "WP15.04's D10; FR-57.",
+   "stands_for": [
+    "assistant-a-view-*"
+   ],
+   "verdicts": [
+    "prefer",
+    "borrow",
+    "reject"
+   ],
+   "file": "shots/assistant-a-view-1440-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "assistant-a-view-1280-dark",
+    "assistant-a-view-1280-light",
+    "assistant-a-view-1440-dark",
+    "assistant-a-view-1440-light"
+   ]
+  },
+  {
+   "id": "place-tab",
+   "kind": "feel",
+   "shot": "assistant-b-panel-tab-1440-light",
+   "title": "Place 2: a tab of the bottom panel",
+   "question": "Do you want the assistant in a tab beside the queue?",
+   "hint": "The views keep their width. A long answer scrolls in a low panel, and the queue is hidden while you talk.",
+   "record": "WP15.04's D10; FR-57.",
+   "stands_for": [
+    "assistant-b-panel-tab-*"
+   ],
+   "verdicts": [
+    "prefer",
+    "borrow",
+    "reject"
+   ],
+   "file": "shots/assistant-b-panel-tab-1440-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "assistant-b-panel-tab-1280-dark",
+    "assistant-b-panel-tab-1280-light",
+    "assistant-b-panel-tab-1440-dark",
+    "assistant-b-panel-tab-1440-light"
+   ]
+  },
+  {
+   "id": "place-column",
+   "kind": "feel",
+   "shot": "assistant-c-column-1440-light",
+   "title": "Place 3: a column of its own",
+   "question": "Do you want the assistant in a column at the right?",
+   "hint": "This is the place that we recommend. The button Assistant opens and folds it, and it stays when you change the suite.",
+   "record": "WP15.04's D10; FR-57.",
+   "stands_for": [
+    "assistant-c-column-*"
+   ],
+   "verdicts": [
+    "prefer",
+    "borrow",
+    "reject"
+   ],
+   "file": "shots/assistant-c-column-1440-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "assistant-c-column-1280-dark",
+    "assistant-c-column-1280-light",
+    "assistant-c-column-1440-dark",
+    "assistant-c-column-1440-light"
+   ]
+  },
+  {
+   "id": "column-plot",
+   "kind": "feel",
+   "shot": "assistant-c-analysis-1440-light",
+   "title": "The column over a plot",
+   "question": "Is enough room left for a plot beside the assistant?",
+   "hint": "The plot is a stand-in. In a window narrower than about 1360 pixels, the column folds the properties as it opens.",
+   "record": "WP15.04's D10; FR-57.",
+   "stands_for": [
+    "assistant-c-analysis-*"
+   ],
+   "file": "shots/assistant-c-analysis-1440-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "assistant-c-analysis-1280-dark",
+    "assistant-c-analysis-1280-light",
+    "assistant-c-analysis-1440-dark",
+    "assistant-c-analysis-1440-light"
+   ]
+  },
+  {
+   "id": "conversation",
+   "kind": "feel",
+   "shot": "assistant-d-conversation-1440-light",
+   "title": "The conversation",
+   "question": "Can you tell what the assistant did, what waits for you, and which numbers come from a run?",
+   "hint": "A linked number is underlined and leads to its run or setting. A number with dashes and a question mark is the model's own.",
+   "record": "WP15.04's D7, D8, D9; Q1; RUL-P15.1-6; RUL-P15.1-9; FR-57.",
+   "stands_for": [
+    "assistant-d-conversation-*"
+   ],
+   "file": "shots/assistant-d-conversation-1440-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "assistant-d-conversation-1280-dark",
+    "assistant-d-conversation-1280-light",
+    "assistant-d-conversation-1440-dark",
+    "assistant-d-conversation-1440-light"
+   ]
+  },
+  {
+   "id": "switch",
+   "kind": "feel",
+   "shot": "assistant-e-switch-1440-light",
+   "title": "The service and the switch",
+   "question": "Do you know enough here to switch the assistant on?",
+   "hint": "The first column is what you see before the first use. Nothing is sent before you press the button.",
+   "record": "WP15.04's D1, D2, D4, D5; Q2, Q4; RUL-P15.1-8; RUL-P15.1-11; FR-57.",
+   "stands_for": [
+    "assistant-e-switch-*"
+   ],
+   "file": "shots/assistant-e-switch-1440-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "assistant-e-switch-1280-dark",
+    "assistant-e-switch-1280-light",
+    "assistant-e-switch-1440-dark",
+    "assistant-e-switch-1440-light"
+   ]
+  },
+  {
+   "id": "sent",
+   "kind": "feel",
+   "shot": "assistant-f-sent-1440-light",
+   "title": "The list of what was sent",
+   "question": "Can you check here what left your computer?",
+   "hint": "Each request sends the whole conversation again. The long text is one answer, as the service got it.",
+   "record": "WP15.04's D4, D5; RUL-P15.1-11; FR-57.",
+   "stands_for": [
+    "assistant-f-sent-*"
+   ],
+   "file": "shots/assistant-f-sent-1440-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "assistant-f-sent-1280-dark",
+    "assistant-f-sent-1280-light",
+    "assistant-f-sent-1440-dark",
+    "assistant-f-sent-1440-light"
+   ]
+  },
+  {
+   "id": "stopped",
+   "kind": "feel",
+   "shot": "assistant-g-stopped-1440-light",
+   "title": "When something is held or fails",
+   "question": "Is it clear in each case what happened and what you can do?",
+   "hint": "Each line and each card is a case of its own. They would not stand together.",
+   "record": "WP15.04's D3, D7, D8, D9; RUL-P15.1-6; FR-57.",
+   "stands_for": [
+    "assistant-g-stopped-*"
+   ],
+   "file": "shots/assistant-g-stopped-1440-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "assistant-g-stopped-1280-dark",
+    "assistant-g-stopped-1280-light",
+    "assistant-g-stopped-1440-dark",
+    "assistant-g-stopped-1440-light"
+   ]
+  }
+ ],
+ "unjudged": {
+  "members": []
+ },
+ "total": 32
+}
