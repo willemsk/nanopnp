@@ -84,8 +84,13 @@ def end_tree(process: BaseProcess, wait_s: float) -> None:
                 ["taskkill", "/PID", str(pid), "/T", "/F"], check=False, capture_output=True
             )
         else:
-            with contextlib.suppress(ProcessLookupError, PermissionError):
+            try:
                 os.killpg(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                # Still importing, it leads no group yet and has started nothing: ended alone.
+                process.terminate()
+            except PermissionError:
+                pass
         process.join(wait_s)
     if sys.platform != "win32" and pid is not None:
         # What the child started stays in the group once the child has gone: killed whole.

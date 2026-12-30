@@ -118,6 +118,7 @@ def _statuses(directory: Path | None) -> list[Canonicalisable]:
     return [row["status"] for row in read_dataset(directory).summary["rows"]]
 
 
+@pytest.mark.ci
 def test_ver135_c_a_study_run_apart_names_the_artefacts_of_one_run_in_this_process(
     tube: Tube,
 ) -> None:
@@ -215,11 +216,15 @@ def test_ver135_d_the_limit_counts_from_the_start_that_the_caller_took(
     tube: Tube, planted: Callable[..., None]
 ) -> None:
     # A limit counted from this call alone forgives a command the time it took to open the project.
+    # And a child ended while it still imports leads no group: a signal sent to the group alone
+    # reached nothing, and the end waited out STOP_S.
     planted(_held_in_its_solve)
     clock = _Clock()
+    began = time.monotonic()
     outcome = tube.project.studies.run(
         TUBE, time_limit_s=LIMIT_S, started=clock() - 2.0 * LIMIT_S, clock=clock
     )
+    assert time.monotonic() - began < GRACE_S + solver.STOP_S
     assert outcome.limit_reached
     assert outcome.seconds == 2.0 * LIMIT_S
 
