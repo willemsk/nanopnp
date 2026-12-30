@@ -174,8 +174,10 @@ Read at `4624e04`, since when no code has changed. Dockview's facts are from the
   whether the default was prevented. This was read and not run.
 - **Separators:** `Splitview.addView` makes a bare `div.dv-sash` with a `pointerdown` listener: no role, name, value, focus
   or key, and no renderer or option for it. The adapter must find sashes by that class (the types mark
-  `sashes` private) and move them through the group's `setSize`. Lumino's `createHandle` is a documented renderer for the
-  same repair.
+  `sashes` private). It moves one by the drag that the sash answers, played as three pointer events, and not through the
+  group's `setSize`, as this plan first said: `setSize` takes the room from the split's last area rather than the
+  neighbour, and it reaches no split whose two sides are both split again. Lumino's `createHandle` is a documented
+  renderer for the same repair.
 - **Order:** the sashes' container comes before the views' in the document, so `Dock.followOrder` is still needed.
 - **Hidden views:** `onlyWhenVisible` takes the view's element out of the panel and puts the same element back, with
   `onShow` and `onHide`. `always` draws it in an overlay outside the element that has `role="tabpanel"`, so a screen
@@ -321,9 +323,20 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   > actions. Two presses reach Advection, and all 26 are good in both themes. `BASE` is the fix's commit, `b6d427c`, and
   > every mark is measured again from it.
 
-- [ ] 4. The adapter, in the second worktree and kept with `trial.sh save` (D6, D7): `web/package.json` and its lock,
+- [x] 4. The adapter, in the second worktree and kept with `trial.sh save` (D6, D7): `web/package.json` and its lock,
   `web/patches/`, `web/vitest.config.mjs`, `web/licences/`, `web/src/platform/dock.ts` and `workspace.ts`, `web/src/main.tsx`;
   done when the type check passes there and the page opens, splits, moves, closes and restores views. **Executor:** main
+
+  > **Outcome — the adapter stands, and one walk gives the same on both docks.** A throwaway script ran the same commands,
+  > presses, keys and drags on Lumino's build and on Dockview's, and compared the areas, the active view, the focus and what
+  > a screen reader is told. What Dockview lacked and the adapter now makes good, each a row for *The needs*: Escape during a
+  > tab's drag, which Dockview drops all the same; an area hidden by maximising, and its separators, which stay in the
+  > reading and keyboard order; a view's scroll position, lost because `onlyWhenVisible` takes its element out of the page;
+  > the focus inside a view that a command moves, lost for the same reason; and the description of a view's keys, which the
+  > area's one `tabpanel` has to take from the view shown. Maximising is Dockview's own and no code of the project's stays
+  > for it. No commercial package is installed, `web/patches/` holds its README alone, and npm verified the signatures of
+  > all 225 packages.
+
 - [ ] 5. The look and the selectors, kept the same way (D7): `web/src/host.css`, `web/src/frame/frame.css`,
   `web/src/frame/App.tsx`, the five files of `web/tests/`, `tests/gui/frame/test_gui_frame.py` and the four states files that
   *Grounding* names; done when `uv run just web` passes in the second worktree, and there
