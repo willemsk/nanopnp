@@ -349,7 +349,7 @@ def _check_left(budget: Budget, solves: int) -> None:
         raise BudgetError(
             f"The time of the budget for an assistant's solves is used up. {again}",
         )
-    if solves > budget.left_solves:
+    if not solves <= budget.left_solves:
         asked = "1 solve" if solves == 1 else f"{solves} solves"
         raise BudgetError(
             f"This needs {asked}, and the budget for an assistant's solves has "
