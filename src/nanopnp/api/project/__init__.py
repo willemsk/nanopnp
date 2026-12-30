@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pydantic import JsonValue
+
 from nanopnp.api.case import Case
 from nanopnp.api.project import first, transfer
 from nanopnp.api.project import problems as _problems
@@ -238,6 +240,22 @@ class Project:
         value. A correction that a physics model reads and leaves unset is listed as ``none``.
         """
         return _problems.changes(self._folder, self.studies, kind, name)
+
+    def value(self, kind: ItemKind, name: str, path: str) -> JsonValue:
+        """Return the value an item reads at a case path: its own, its source's, or the default.
+
+        A study's is the one it runs with, and ``models.<kind>`` gives the model's name.
+
+        Raises
+        ------
+        ProjectError
+            If the path belongs to another kind of model, or it has no value and no default.
+        CaseValidationError
+            If the item is refused.
+        UnknownCasePathError
+            If the path names no field, or lies in a block that the study's case leaves out.
+        """
+        return _problems.value(self._folder, self.studies, kind, name, path)
 
     def reset(self, kind: ItemKind, name: str, path: str) -> None:
         """Remove a value from the item that sets it, so that it reads its default again.

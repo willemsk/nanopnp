@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import yaml
+from pydantic import JsonValue
+from pydantic_core import to_jsonable_python
 
 from nanopnp.api.project.folder import (
     ProjectError,
@@ -20,10 +23,18 @@ from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import without_root
 from nanopnp.core.plugins import PluginKind, plugin_kinds
-from nanopnp.io.case_paths import input_paths
+from nanopnp.io.case_paths import input_paths, schema_default, value_at
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS, Change, mapping_changes
 from nanopnp.io.defaults import changes as case_changes
-from nanopnp.io.models import MODEL_KINDS, leaves, owner_of, read_model_file, refuse_earlier_model
+from nanopnp.io.models import (
+    MODEL_KINDS,
+    _holder,
+    _value_in,
+    leaves,
+    owner_of,
+    read_model_file,
+    refuse_earlier_model,
+)
 from nanopnp.io.project import (
     ITEM_KINDS,
     ITEM_SUITES,
@@ -36,7 +47,7 @@ from nanopnp.io.project import (
 )
 from nanopnp.pipeline.case import resolve
 
-__all__ = ["Problem", "changes", "problems", "reset"]
+__all__ = ["Problem", "changes", "problems", "reset", "value"]
 
 
 @dataclass(frozen=True)
@@ -104,6 +115,54 @@ def changes(
         if not _holds(body, path)
     )
     return tuple(sorted((*found, *unset), key=lambda change: change.path))
+
+
+def value(
+    folder: ProjectFolder, studies: ProjectStudies, kind: ItemKind, name: str, path: str
+) -> JsonValue:
+    """Return the value an item reads at a case path: its own, its source's, or the default.
+
+    A study's is the one it runs with, and ``models.<kind>`` gives the model's name. A correction
+    that a physics model's equations read and no file sets is off, so it is ``none``.
+
+    Raises
+    ------
+    ProjectError
+        If the path belongs to another kind of model, or it has no value and no default.
+    CaseValidationError
+        If the item is refused.
+    UnknownCasePathError
+        If the path names no field, or lies in a block that the study's case leaves out.
+    """
+    if kind == "study":
+        for shown in studies.values(name):
+            if shown.path == path:
+                return shown.value
+        found = value_at(studies.case(name), path)
+        if isinstance(found, Path) and path.startswith("models."):
+            own = folder.path(path.removeprefix("models."), found.stem)
+            return found.stem if own.resolve() == found.resolve() else str(found)
+        read: JsonValue = to_jsonable_python(found)
+        return read
+    has_default, default = schema_default(path)
+    owner = owner_of(path)
+    if owner != kind:
+        raise ProjectError(
+            f"{path} belongs to {_holder(owner)}, not to the {kind} model {name!r}.",
+            case_paths=(path,),
+        )
+    body = read_model_file(kind, folder.path(kind, name), rebase=False).body
+    held: JsonValue = to_jsonable_python(_value_in(body, path))
+    if held is not None:
+        return held
+    if kind == "physics" and path in read_corrections(body):
+        return "none"
+    if not has_default:
+        raise ProjectError(
+            f"The {kind} model {name!r} sets no {path}, which has no default.", case_paths=(path,)
+        )
+    read = to_jsonable_python(default)
+    return read
 
 
 def reset(

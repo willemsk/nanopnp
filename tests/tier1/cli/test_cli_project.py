@@ -1,0 +1,254 @@
+"""The commands on a project's items, against the calls they stand on (VER-135, VER-136)."""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import shutil
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from nanopnp import Project
+from nanopnp.cli import main
+from nanopnp.core.errors import EXIT_CASE, EXIT_OK, EXIT_USAGE
+from nanopnp.io.manifest import MANIFEST_FILENAME
+from tests.tier1.api.test_api_study_run import _files, _swept
+from tests.tier1.api.test_project_preflight import BIAS, SCALE, TUBE, Tube, tube
+
+__all__ = ["tube"]
+
+STUDY = f"study/{TUBE}"
+
+
+def _plain(value: object) -> Any:  # noqa: ANN401 - what JSON holds
+    return json.loads(json.dumps(value, default=str))
+
+
+@pytest.fixture
+def printed(tube: Tube, capsys: pytest.CaptureFixture[str]) -> Callable[..., dict[str, Any]]:
+    def ran(action: str, *arguments: str) -> dict[str, Any]:
+        command = ["project", action, str(tube.project.root), *arguments]
+        assert main(command) == EXIT_OK
+        assert capsys.readouterr().out.strip(), command
+        assert main([*command, "--json"]) == EXIT_OK
+        found: dict[str, Any] = json.loads(capsys.readouterr().out)
+        assert found.pop("project") == str(tube.project.root)
+        return found
+
+    return ran
+
+
+def test_ver135_a_list_keeps_every_item_beside_a_run_whose_files_disagree(
+    tube: Tube, printed: Callable[..., dict[str, Any]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # One damaged run stopped the whole list, or read as up to date.
+    project = tube.project
+    first, _ = tube.run()
+    project.studies.set_value(TUBE, BIAS, 0.02)
+    second, _ = tube.run()
+    project.models.set_value("continuum", TUBE, SCALE, 6.0)
+    tube.dated(first, 0)
+    tube.dated(second, 10)
+    _swept(project)
+    planned = project.studies.plan_sweep(TUBE)
+    planned.write()
+    manifest = first / MANIFEST_FILENAME
+    manifest.write_text(manifest.read_text("utf-8").replace("poisson", "poissom"), "utf-8")
+    broken = project.path("study", "broken")
+    broken.write_text(
+        project.path("study", TUBE).read_text("utf-8").replace(f"physics/{TUBE}", "physics/gone"),
+        "utf-8",
+    )
+    project = Project.open(project.root)
+    assert project.problems()
+
+    found = printed("list")
+    models = [f"{kind}/{TUBE}" for kind in ("molecular", "continuum", "physics")]
+    assert found["models"] == {
+        kind: list(project.items(kind)) for kind in ("molecular", "continuum", "physics")
+    }
+    assert found["problems"] == [problem.summary() for problem in project.problems()]
+    assert found["studies"] == [
+        {
+            "name": TUBE,
+            "models": models,
+            "runs": [
+                {"run": f"runs/{TUBE}/{second.name}", "state": "solved", "stale": True},
+                {"run": f"runs/{TUBE}/{first.name}", "state": "solved", "stale": None},
+            ],
+            "sweeps": [planned.directory.relative_to(project.root).as_posix()],
+        },
+        {"name": "broken", "models": models[:2], "runs": [], "sweeps": []},
+    ]
+
+    # A study's file that does not read leaves the models each study reads unknown, and no more.
+    broken.write_text("models: [", "utf-8")
+    assert [study["models"] for study in printed("list")["studies"]] == [None, None]
+    assert main(["project", "list", str(project.root)]) == EXIT_OK
+    assert "not known whether it is out of date" in capsys.readouterr().out
+
+
+def test_ver135_a_get_gives_the_values_and_the_variables_that_the_calls_give(
+    tube: Tube, printed: Callable[..., dict[str, Any]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = tube.project
+    project.studies.set_value(TUBE, BIAS, 0.02)
+    shown = [
+        {**dataclasses.asdict(value), "value": value.value}
+        for value in project.studies.values(TUBE)
+    ]
+    assert printed("get", STUDY) == {"item": STUDY, "values": _plain(shown), "variables": {}}
+    [bias] = printed("get", STUDY, BIAS)["values"]
+    assert (bias["value"], bias["model"], bias["unit"]) == (0.02, 0.05, "volt")
+    # A value that no model exposes and the study does not set is still the one it runs with.
+    [radius] = printed("get", STUDY, "geometry.reservoir.radius_nm")["values"]
+    assert (radius["value"], radius["kind"], radius["unit"]) == (30.0, "continuum", "nanometer")
+    [physics] = printed("get", STUDY, "models.physics")["values"]
+    assert physics["value"] == TUBE
+
+    item = f"continuum/{TUBE}"
+    changes = [change.summary() for change in project.changes("continuum", TUBE)]
+    assert printed("get", item) == {"item": item, "changes": _plain(changes)}
+    [backend] = printed("get", item, "numerics.mesh.backend")["changes"]
+    assert backend["value"] == "netgen"
+    # A linked fork reads what it does not set from its source, and not from the default.
+    project.models.fork("continuum", TUBE, "mine")
+    [scale] = printed("get", "continuum/mine", SCALE)["changes"]
+    assert scale["value"] == 5.0
+    # A correction that no file sets is off, whatever its validated default is.
+    steric = "electrolyte.corrections.steric.model"
+    [off] = printed("get", f"physics/{TUBE}", steric)["changes"]
+    assert off["value"] == "none"
+    assert main(["project", "get", str(project.root), item, BIAS]) == EXIT_CASE
+    assert "belongs to the physics model" in capsys.readouterr().err
+
+    root = str(project.root)
+    assert main(["project", "set", root, STUDY, "variables.v", "0.04", "--unit", "volt"]) == EXIT_OK
+    assert "variables.v" in capsys.readouterr().out
+    held = {"v": {"value": 0.04, "unit": "volt"}}
+    assert printed("get", STUDY)["variables"] == held
+    assert printed("get", STUDY, "variables.v") == {
+        "item": STUDY,
+        "values": [],
+        "variables": held,
+    }
+
+
+def test_ver135_a_a_forecast_gives_the_calls_answer_and_writes_no_file(
+    tube: Tube, printed: Callable[..., dict[str, Any]]
+) -> None:
+    studies = tube.project.studies
+    run, _ = tube.run()
+    studies.set_value(TUBE, BIAS, 0.02)
+    _swept(tube.project)
+    before = _files(tube.project.root)
+
+    found, preflight = printed("forecast", TUBE), studies.preflight(TUBE)
+    assert preflight.timed is not None
+    expected = {
+        "study": TUBE,
+        **{key: list(getattr(preflight, key)) for key in ("builds", "reuses", "own", "outputs")},
+        "timed": {"seconds": preflight.timed[0], "run": f"runs/{TUBE}/{run.name}"},
+    }
+    assert found == expected
+    # The name as `project list` prints it.
+    assert printed("forecast", STUDY) == expected
+
+    planned = studies.plan_sweep(TUBE)
+    assert printed("forecast", TUBE, "--sweep") == expected | {
+        "points": 3,
+        "forecast": _plain(planned.forecast().summary()),
+        "estimate": _plain(dataclasses.asdict(studies.sweep_estimate(TUBE, planned))),
+    }
+    ladder = printed("forecast", TUBE, "--mesh-check")
+    assert ladder == expected | {
+        "points": 4,
+        "forecast": _plain(studies.plan_mesh_check(TUBE).forecast().summary()),
+        "estimate": None,
+    }
+    assert _files(tube.project.root) == before
+
+
+@pytest.mark.parametrize(
+    ("item", "path", "value", "made"),
+    [
+        (STUDY, BIAS, "2e-2", lambda p: p.studies.set_value(TUBE, BIAS, 0.02)),
+        (
+            STUDY,
+            "outputs",
+            "[current]",
+            lambda p: p.studies.set_value(TUBE, "outputs", ["current"]),
+        ),
+        (STUDY, "outputs", "--reset", lambda p: p.studies.set_value(TUBE, "outputs", None)),
+        (
+            STUDY,
+            "variables.v",
+            "--expression=2*0.01",
+            lambda p: p.studies.set_variable(TUBE, "v", expression="2*0.01"),
+        ),
+        (
+            f"continuum/{TUBE}",
+            SCALE,
+            "6.0",
+            lambda p: p.models.set_value("continuum", TUBE, SCALE, 6.0),
+        ),
+        (
+            f"physics/{TUBE}",
+            "physics.flow",
+            "--reset",
+            lambda p: p.models.set_values("physics", TUBE, {}, resets=("physics.flow",)),
+        ),
+    ],
+)
+def test_ver135_b_set_leaves_the_file_that_the_librarys_call_leaves(
+    tube: Tube, tmp_path: Path, item: str, path: str, value: str, made: Callable[[Project], None]
+) -> None:
+    copied = tmp_path / "copy"
+    shutil.copytree(tube.project.root, copied)
+    before = {file: file.read_bytes() for file in tube.project.root.rglob("*.yaml")}
+    made(Project.open(copied))
+    assert main(["project", "set", str(tube.project.root), item, path, value]) == EXIT_OK
+    after = {file: file.read_bytes() for file in tube.project.root.rglob("*.yaml")}
+    assert after != before
+    assert after == {
+        file: (copied / file.relative_to(tube.project.root)).read_bytes() for file in after
+    }
+
+
+@pytest.mark.parametrize(
+    ("arguments", "code"),
+    [
+        ([BIAS, "abc"], EXIT_CASE),
+        (["geometry.reservoir.radius_nm", "[1.0]"], EXIT_CASE),
+        # The study sets no bias of its own. The library's reset would take the model's away.
+        ([BIAS, "--reset"], EXIT_CASE),
+        ([BIAS, ""], EXIT_USAGE),
+        ([BIAS, "null"], EXIT_USAGE),
+        ([BIAS, "~"], EXIT_USAGE),
+        ([BIAS], EXIT_USAGE),
+        ([BIAS, "0.02", "--reset"], EXIT_USAGE),
+        ([BIAS, "0.02", "--unit", "volt"], EXIT_USAGE),
+        (["variables.v", ""], EXIT_USAGE),
+        (["variables.v", "word"], EXIT_USAGE),
+        (["variables.v", "1.0", "--expression", "2.0"], EXIT_USAGE),
+    ],
+)
+def test_ver135_b_a_refused_set_leaves_every_file_as_it_was(
+    tube: Tube, arguments: list[str], code: int
+) -> None:
+    # The library takes nothing as a removal, so a script's empty variable deleted the value while
+    # the command said that it was set.
+    before = _files(tube.project.root)
+    command = ["project", "set", str(tube.project.root), STUDY, *arguments]
+    if code == EXIT_USAGE:
+        with pytest.raises(SystemExit) as refused:
+            main(command)
+        assert refused.value.code == EXIT_USAGE
+    else:
+        assert main(command) == code
+    held = {path: at for path, at in _files(tube.project.root).items() if path.is_file()}
+    assert held == {path: at for path, at in before.items() if path in held}
+    assert held.keys() == {path for path in before if path.is_file()}
