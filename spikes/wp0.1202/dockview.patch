@@ -346,7 +346,7 @@ index de8cb26111e1838ab2e4c0faffb998b98dbf8f87..b66f5b2cc09442f29858c9399d7dbb82
    const [rail, properties] = drawnWidths(
      width,
 diff --git a/web/src/frame/frame.css b/web/src/frame/frame.css
-index fd643fe836f194868d1aae9601ce8886e0d4b10f..fac91e86995734a2ce972b812541553a5711ff55 100644
+index fd643fe836f194868d1aae9601ce8886e0d4b10f..7f33869d49e5d6cedd976eea5915d6de6c889a4b 100644
 --- a/web/src/frame/frame.css
 +++ b/web/src/frame/frame.css
 @@ -1223,7 +1223,7 @@ code {
@@ -354,15 +354,15 @@ index fd643fe836f194868d1aae9601ce8886e0d4b10f..fac91e86995734a2ce972b812541553a
  
  /* The active view's area: its current tab's accent edge and an outline; another area's current tab grey. */
 -.lm-DockPanel-tabBar:not([data-active-area]) .lm-TabBar-tab.lm-mod-current {
-+.dv-tabs-and-actions-container:not([data-active-area]) .dv-active-tab > .np-DockTab {
++.np-Dock .dv-tabs-and-actions-container:not([data-active-area]) .dv-active-tab {
    border-top-color: var(--control-edge);
  }
  
 diff --git a/web/src/host.css b/web/src/host.css
-index 4f88d983dfa989f0a07c03bd57678b9eb3292bb8..a93e08b79c6054f3f16a53f8c8551cccbacc2c95 100644
+index 4f88d983dfa989f0a07c03bd57678b9eb3292bb8..16de11c0ec94c29cf06b502fe2b94f7d4088c871 100644
 --- a/web/src/host.css
 +++ b/web/src/host.css
-@@ -17,24 +17,47 @@ body {
+@@ -17,69 +17,88 @@ body {
  #workspace {
    position: absolute;
    inset: var(--gap);
@@ -382,16 +382,17 @@ index 4f88d983dfa989f0a07c03bd57678b9eb3292bb8..a93e08b79c6054f3f16a53f8c8551ccc
 +  --dv-scrollbar-background-color: var(--control-edge);
 +  --dv-drag-over-background-color: color-mix(in srgb, var(--accent) 15%, transparent);
 +  --dv-drag-over-border: 1px dashed var(--accent);
-+}
-+
+ }
+ 
+-.lm-DockPanel-tabBar {
+-  min-height: var(--row);
 +/* An area hidden while another is maximised leaves the reading order, and so does a separator that nothing moves. */
 +.np-Dock .dv-view:not(.visible),
 +.np-Dock .dv-sash.dv-disabled {
 +  display: none;
  }
  
--.lm-DockPanel-tabBar {
--  min-height: var(--row);
+-.lm-TabBar-tab {
 +.np-Dock .dv-sash-container > .dv-sash:focus-visible {
 +  outline: var(--focus-width) solid var(--focus);
 +}
@@ -401,12 +402,15 @@ index 4f88d983dfa989f0a07c03bd57678b9eb3292bb8..a93e08b79c6054f3f16a53f8c8551ccc
 +   far, as Runs' seven are at 320 px, the bar scrolls sideways. */
 +.np-Dock .dv-tab {
 +  flex-shrink: 1;
++  box-sizing: border-box;
 +  min-width: 4em;
 +  padding: 0;
++  border: 1px solid var(--line);
++  border-bottom: none;
++  border-radius: var(--radius) var(--radius) 0 0;
 +  cursor: default;
- }
- 
--.lm-TabBar-tab {
++}
++
 +.np-DockTab {
 +  display: flex;
    align-items: center;
@@ -417,17 +421,23 @@ index 4f88d983dfa989f0a07c03bd57678b9eb3292bb8..a93e08b79c6054f3f16a53f8c8551ccc
    padding: 0 var(--pad);
 -  margin-right: 2px;
    background: var(--bg);
-   border: 1px solid var(--line);
-   border-bottom: none;
-@@ -43,43 +66,34 @@ body {
+-  border: 1px solid var(--line);
+-  border-bottom: none;
+-  border-radius: var(--radius) var(--radius) 0 0;
++  border-radius: inherit;
+   color: var(--muted);
  }
  
  /* The current tab's marker is its top edge, in the accent, which reaches 3:1 against the bar. */
 -.lm-TabBar-tab.lm-mod-current {
++.np-Dock .dv-active-tab {
++  border-top: 2px solid var(--accent);
++}
++
 +.dv-active-tab > .np-DockTab {
    background: var(--panel);
    color: var(--ink);
-   border-top: 2px solid var(--accent);
+-  border-top: 2px solid var(--accent);
  }
  
 -.lm-TabBar-tab:focus-visible {
@@ -475,7 +485,7 @@ index 4f88d983dfa989f0a07c03bd57678b9eb3292bb8..a93e08b79c6054f3f16a53f8c8551ccc
  /* An area's menu ends its tab bar: split, maximise or restore, and close the other views. */
  .np-TabMenu {
    align-self: center;
-@@ -98,14 +112,14 @@ body {
+@@ -98,14 +117,24 @@ body {
    outline-offset: calc(-1 * var(--focus-width));
  }
  
@@ -492,6 +502,16 @@ index 4f88d983dfa989f0a07c03bd57678b9eb3292bb8..a93e08b79c6054f3f16a53f8c8551ccc
 +  background: var(--panel);
 +  border: 1px solid var(--line);
 +  border-top: none;
++}
++
++/* Dockview shows a view a frame after its tab, and until then it could not take the focus that opened it. */
++.np-Dock .np-View {
++  visibility: visible;
++}
++
++/* A view behind another in its area is neither drawn nor read. */
++.np-View[hidden] {
++  display: none;
  }
  
  .np-ViewContent {
@@ -509,10 +529,10 @@ index 1a1ba481eccc8c5f3822d230b5e95d4631029007..75b6e4ea9015a0c51ce1e6d7a52bdd84
  import "./frame/frame.css";
  import { createRoot } from "react-dom/client";
 diff --git a/web/src/platform/dock.ts b/web/src/platform/dock.ts
-index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363034f5171 100644
+index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..604dbbb2e3a28a502efb65a7842525a83a9209dc 100644
 --- a/web/src/platform/dock.ts
 +++ b/web/src/platform/dock.ts
-@@ -1,16 +1,22 @@
+@@ -1,16 +1,23 @@
 -// The dock: Lumino's DockPanel with its accessibility repaired through its own renderers, and its layout
 -// read and written as the project file's tree of view ids. No private member of Lumino is touched, and one fault of
 -// it is mended by a patch file that every install applies: the places of a drag in a bar that is scrolled
@@ -531,7 +551,8 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 -import { ConflatableMessage, type Message, MessageLoop } from "@lumino/messaging";
 -import { type DockLayout, DockPanel, TabBar, type Title, Widget } from "@lumino/widgets";
 +//     neighbours, whatever the document order Dockview gives them (WCAG 2.4.3).
-+//   - A view taken out of the page while its tab is hidden, or moved, keeps where it was scrolled and the focus.
++//   - Each view is the panel of its own tab. Dockview draws the views over the areas, outside them, so an area owns the
++//     view it shows in the accessibility tree, and a view behind another is not drawn.
 +
 +import {
 +  createDockview,
@@ -545,7 +566,7 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
  import { iconNode } from "../frame/icons";
  
  /** A tab area of the saved tree: its views' ids in order, and the index of the one shown. */
-@@ -28,109 +34,39 @@ interface SavedSplit {
+@@ -28,109 +35,37 @@ interface SavedSplit {
  
  export type SavedArea = SavedTabs | SavedSplit;
  
@@ -563,22 +584,19 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 -      ...(data.title.closable ? { "aria-keyshortcuts": "Delete" } : {}),
 -    };
 -  }
--
++/** An area or a split as Dockview writes it, its size in pixels along the split that holds it. */
++type Grid = SerializedDockview["grid"]["root"];
+ 
 -  renderCloseIcon(data: TabBar.IRenderData<Widget>) {
 -    const icon = super.renderCloseIcon(data);
 -    return { ...icon, attrs: { ...icon.attrs, "aria-hidden": "true" } } as typeof icon;
 -  }
-+/** An area or a split as Dockview writes it, its size in pixels along the split that holds it. */
-+type Grid = SerializedDockview["grid"]["root"];
-+
 +/** What the dock asks of a view: its element, and its whole title, which its tab's `title` holds. */
 +export interface Docked {
 +  readonly node: HTMLElement;
 +  readonly caption: string;
 +  /** The dock took the view in. */
 +  docked(): void;
-+  /** The view's element was put into its area's panel. */
-+  shown(): void;
  }
  
 -const tabRenderer = new TabRenderer();
@@ -683,14 +701,12 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
  
  const FOCUSABLE =
    "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), " +
-@@ -146,162 +82,281 @@ const tabbables = (root: ParentNode): HTMLElement[] =>
+@@ -146,162 +81,313 @@ const tabbables = (root: ParentNode): HTMLElement[] =>
        element.tabIndex >= 0 && element.checkVisibility({ visibilityProperty: true }) && !element.closest("[inert]"),
    );
  
 -type Box = { left: number; right: number; top: number; bottom: number };
-+/** Whether a sash parts two areas side by side. */
-+const across = (sash: Element): boolean => sash.closest(".dv-split-view-container")?.matches(".dv-horizontal") ?? false;
- 
+-
 -const union = (boxes: Box[]): Box | null =>
 -  boxes.length
 -    ? {
@@ -715,13 +731,21 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 -          at.bottom <= b.top + 2 &&
 -          at.right > Math.min(a.left, b.left) &&
 -          at.left < Math.max(a.right, b.right);
-+/** The dock's keyboard order under a split's element: each area's stops, then the separator after it. */
++/** Whether a sash parts two areas side by side. */
++const across = (sash: Element): boolean => sash.closest(".dv-split-view-container")?.matches(".dv-horizontal") ?? false;
++
++/** The element of an area that Dockview draws the shown view over. */
++const placeOf = (area: Element): Element | null => area.querySelector(".dv-content-container");
++
++/** The dock's keyboard order under a split's element: each area's stops, its view's, then the separator after it. */
 +function stops(split: Element): HTMLElement[] {
 +  const [sashes, areas] = split.children;
 +  return [...areas.children].flatMap((area, index) => {
 +    const inner = area.querySelector(":scope > .dv-branch-node > .dv-split-view-container");
 +    const sash = sashes.children[index] as HTMLElement | undefined;
-+    return [...(inner ? stops(inner) : tabbables(area)), ...(sash?.checkVisibility() ? [sash] : [])];
++    const shown = document.getElementById(placeOf(area)?.getAttribute("aria-owns") ?? "");
++    const own = inner ? stops(inner) : [...tabbables(area), ...(shown ? tabbables(shown) : [])];
++    return [...own, ...(sash?.checkVisibility() ? [sash] : [])];
    });
  }
  
@@ -833,17 +857,29 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 +    this.api = createDockview(this.node, {
 +      createComponent: ({ id }) => {
 +        const view = owner.view(id);
-+        return { element: view.node, init: () => view.docked(), onShow: () => view.shown() };
++        const draw = ({ isVisible }: { isVisible: boolean }): void => {
++          view.node.hidden = !isVisible;
++        };
++        return {
++          element: view.node,
++          init: ({ api }) => {
++            draw(api);
++            api.onDidVisibilityChange(draw);
++            view.docked();
++          },
++        };
 +      },
 +      defaultTabComponent: "tab",
 +      createTabComponent: ({ id }) => tabOf(id, this),
 +      createRightHeaderActionComponent: (area) => this.menuOf(area),
-+      defaultRenderer: "onlyWhenVisible",
++      // A view behind another stays in the page, and keeps its canvas, its scroll position and the focus as it moves.
++      defaultRenderer: "always",
 +      dndStrategy: "pointer",
 +      disableFloatingGroups: true,
 +      // Dockview's list of the tabs out of sight is no stop and has no role; the bar scrolls and the arrows reach each.
 +      disableTabsOverflowList: true,
-+      theme: { name: "nanopnp", className: "np-Dock", gap: GAP },
++      // The mark of where a dragged tab would land is drawn over the views, not under them.
++      theme: { name: "nanopnp", className: "np-Dock", gap: GAP, dndOverlayMounting: "absolute" },
 +      messages: { groupMaximized: (title) => `${title} maximised` },
 +    });
 +    this.api.onDidRemovePanel(({ id }) => {
@@ -854,6 +890,7 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 +    });
 +    this.api.onDidLayoutChange(() => {
 +      this.syncSashes();
++      this.syncPanels();
 +      owner.changed();
 +    });
 +    this.api.onWillDragPanel(({ nativeEvent }) => this.dropOnEscape(nativeEvent as PointerEvent));
@@ -949,11 +986,26 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 -          boxes.push(part.box);
 -          before = part.box;
 -        }
--      }
--      return { box: union(boxes), items };
 +  /** The tab of a view that the dock holds. */
 +  tab(id: string): HTMLElement | null {
 +    return this.api.getPanel(id)?.view.tab.element.parentElement ?? null;
++  }
++
++  /** Tie each tab to its own view, where Dockview ties an area's tabs to the one place that its views share. */
++  private syncPanels(): void {
++    for (const area of this.api.groups) {
++      const place = placeOf(area.element);
++      place?.removeAttribute("role");
++      place?.removeAttribute("aria-labelledby");
++      for (const { id } of area.panels) {
++        const { node } = this.owner.view(id);
++        const tab = this.tab(id);
++        tab?.setAttribute("aria-controls", node.id);
++        if (tab) node.setAttribute("aria-labelledby", tab.id);
++        if (id === area.activePanel?.id) place?.setAttribute("aria-owns", node.id);
+       }
+-      return { box: union(boxes), items };
++    }
 +  }
 +
 +  /** Label a view's tab; the tab's `title` takes the view's whole title. */
@@ -990,11 +1042,9 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 +
 +  /** Move a view into `area`, as its last tab, or into an area of its own beside it. The focus goes with the view. */
 +  move(id: string, area: DockviewGroupPanel, position: "center" | "right" | "bottom"): void {
-+    const focused = document.activeElement;
-+    const ownTab = focused === this.tab(id);
++    const ownTab = document.activeElement === this.tab(id);
 +    this.api.getPanel(id)?.api.moveTo({ group: area, position });
-+    const next = ownTab ? this.tab(id) : focused;
-+    if (next instanceof HTMLElement && next !== document.activeElement) next.focus({ preventScroll: true });
++    if (ownTab) this.tab(id)?.focus({ preventScroll: true });
 +  }
 +
 +  /** Maximise the area of a view, or restore the areas where one is maximised; false where there is one area. */
@@ -1087,7 +1137,7 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
      // The stops to try, nearest first: one that refuses the focus is passed over, never looped on.
      let ahead: HTMLElement[] = [];
      if (this.node.contains(active)) {
-@@ -327,243 +382,144 @@ export class Dock extends DockPanel {
+@@ -327,243 +413,144 @@ export class Dock extends DockPanel {
    }
  
    /**
@@ -1339,6 +1389,13 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 -/** Each split's areas' shares, an outer split's before its inner's. */
 -function sharesOf(area: DockLayout.AreaConfig | null): number[][] {
 -  return area?.type === "split-area" ? [area.sizes, ...area.children.flatMap(sharesOf)] : [];
+-}
+-
+-/** How many areas stand one under the other where the dock is split the most: 1 for one area, or for none. */
+-export function rowsOf(area: DockLayout.AreaConfig | null): number {
+-  if (area?.type !== "split-area") return 1;
+-  const rows = area.children.map(rowsOf);
+-  return area.orientation === "vertical" ? rows.reduce((sum, each) => sum + each, 0) : Math.max(1, ...rows);
 +/** An area or a split of Dockview's, side by side or stacked, as the saved tree's. */
 +function read(grid: Grid, sideways: boolean): SavedArea {
 +  if (!Array.isArray(grid.data)) {
@@ -1354,13 +1411,6 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 +  };
  }
  
--/** How many areas stand one under the other where the dock is split the most: 1 for one area, or for none. */
--export function rowsOf(area: DockLayout.AreaConfig | null): number {
--  if (area?.type !== "split-area") return 1;
--  const rows = area.children.map(rowsOf);
--  return area.orientation === "vertical" ? rows.reduce((sum, each) => sum + each, 0) : Math.max(1, ...rows);
--}
--
 -/** Write the dock's layout as the saved tree, each widget named by `idOf`; null where it holds none. */
 -export function saveTree(dock: DockPanel, idOf: (widget: Widget) => string | null): SavedArea | null {
 -  const walk = (area: DockLayout.AreaConfig): SavedArea | null => {
@@ -1446,7 +1496,7 @@ index 4f5ccc6c5f92a1696ec023c9ff1cc88dad5ef73b..f11b328da1b70d421da739493488d363
 +  return tree.split === "vertical" ? rows.reduce((sum, each) => sum + each, 0) : Math.max(1, ...rows);
  }
 diff --git a/web/src/platform/workspace.ts b/web/src/platform/workspace.ts
-index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe94139c9ea06 100644
+index cef572758d103f22cb2e019ae60612b356debf5a..9a13ce7725f3cad62536817cf170d60fa1ef3fd6 100644
 --- a/web/src/platform/workspace.ts
 +++ b/web/src/platform/workspace.ts
 @@ -1,16 +1,13 @@
@@ -1505,7 +1555,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
  
  const message = reasonOf;
  
-@@ -65,11 +68,19 @@ export function parseViewId(id: string): { kind: string; subject: Record<string,
+@@ -65,11 +68,16 @@ export function parseViewId(id: string): { kind: string; subject: Record<string,
    return { kind, subject };
  }
  
@@ -1518,16 +1568,13 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
 +  caption: string;
 +  private readonly content = document.createElement("div");
    private readonly refusal = document.createElement("p");
-+  private readonly keys = document.createElement("p");
-+  /** Where each element of the view was scrolled: one taken out of the page loses it. */
-+  private readonly scrolled = new Map<Element, [number, number]>();
 +  private readonly sized = new ResizeObserver(() => this.resize());
    private mounted = false;
 +  private disposed = false;
    /** Whether the view gave up its graphics memory, and the pass of the budget that last found it shown. */
    resting = false;
    seen = 0;
-@@ -78,28 +89,24 @@ class ViewWidget extends Widget {
+@@ -78,18 +86,16 @@ class ViewWidget extends Widget {
      readonly context: ViewContext,
      readonly kind: ViewKind,
    ) {
@@ -1539,30 +1586,22 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
 -    this.title.closable = true;
 -    this.addClass("np-View");
 +    this.caption = kind.title(context);
++    this.node.id = `view-${serial}`;
 +    this.node.className = "np-View";
++    this.node.setAttribute("role", "tabpanel");
      this.node.dataset.viewKind = context.kind;
      this.node.dataset.viewId = context.id;
--    if (kind.keys) {
--      const keys = document.createElement("p");
+     if (kind.keys) {
+       const keys = document.createElement("p");
 -      keys.id = `${this.id}-keys`;
--      keys.hidden = true;
--      keys.textContent = kind.keys;
--      this.node.setAttribute("aria-describedby", keys.id);
--      this.node.append(keys);
--    }
-+    this.keys.id = `view-${serial}-keys`;
-+    this.keys.hidden = true;
-+    this.keys.textContent = kind.keys ?? "";
-     this.refusal.className = "np-ViewRefusal";
-     this.refusal.setAttribute("role", "alert");
++      keys.id = `${this.node.id}-keys`;
+       keys.hidden = true;
+       keys.textContent = kind.keys;
+       this.node.setAttribute("aria-describedby", keys.id);
+@@ -100,6 +106,7 @@ class ViewWidget extends Widget {
      this.refusal.hidden = true;
      this.content.className = "np-ViewContent";
--    this.node.append(this.refusal, this.content);
-+    this.node.append(this.keys, this.refusal, this.content);
-+    const scroll = ({ target }: Event): void => {
-+      if (target instanceof Element) this.scrolled.set(target, [target.scrollLeft, target.scrollTop]);
-+    };
-+    this.node.addEventListener("scroll", scroll, { capture: true, passive: true });
+     this.node.append(this.refusal, this.content);
 +    this.sized.observe(this.node);
    }
  
@@ -1594,7 +1633,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
        })
        .catch((error: unknown) => {
          console.error(`${this.context.id}: the view failed to open`, error);
-@@ -130,20 +135,18 @@ class ViewWidget extends Widget {
+@@ -130,20 +135,8 @@ class ViewWidget extends Widget {
        });
    }
  
@@ -1608,16 +1647,8 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
 -
 -  protected onActivateRequest(): void {
 -    setActive(this.context.id);
-+  shown(): void {
-+    // The panel is its area's, which every view of the area takes in turn: it is described by the one shown.
-+    if (this.kind.keys) this.node.parentElement?.setAttribute("aria-describedby", this.keys.id);
-+    else this.node.parentElement?.removeAttribute("aria-describedby");
-+    for (const [element, [left, top]] of this.scrolled) {
-+      if (element.isConnected) element.scrollTo({ left, top, behavior: "instant" });
-+      else this.scrolled.delete(element);
-+    }
-   }
- 
+-  }
+-
 -  protected onCloseRequest(): void {
 -    this.dispose();
 +  get isVisible(): boolean {
@@ -1625,7 +1656,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
    }
  
    /** Whether the view draws by WebGL, and so counts against the graphics kept. */
-@@ -181,14 +184,16 @@ class ViewWidget extends Widget {
+@@ -181,14 +174,16 @@ class ViewWidget extends Widget {
    }
  
    dispose(): void {
@@ -1644,7 +1675,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
      if (active === this.context.id) setActive(firstShown());
    }
  }
-@@ -208,21 +213,21 @@ function budget(): void {
+@@ -208,21 +203,21 @@ function budget(): void {
  }
  
  /** The project item a view belongs to: its subject's `item`, `<kind>/<name>`; null where it names none. */
@@ -1670,7 +1701,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
    }
  }
  
-@@ -262,134 +267,46 @@ function setActive(id: string | null): void {
+@@ -262,134 +257,46 @@ function setActive(id: string | null): void {
  }
  
  function markActive(): void {
@@ -1732,10 +1763,8 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
 -  const trees = maximised === null ? [...kept.values()] : [...kept.values(), maximised.tree];
 -  const named = new Set(trees.flatMap(idsOf));
 -  for (const [id, widget] of [...views]) if (!inDock(widget) && !named.has(id)) widget.dispose();
-+  const named = new Set([...kept.values()].flatMap(idsOf));
-+  for (const [id, view] of [...views]) if (!inDock(id) && !named.has(id)) view.dispose();
- }
- 
+-}
+-
 -// The tree of view ids the dock shows; null where it shows none.
 -const saveDock = (): SavedArea | null =>
 -  saveTree(dock, (widget) => (widget instanceof ViewWidget ? widget.context.id : null));
@@ -1812,8 +1841,10 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
 -  MessageLoop.sendMessage(bar, Widget.Msg.UpdateRequest);
 -  const tab = bar.contentNode.children[bar.currentIndex];
 -  if (tab instanceof HTMLElement) tab.focus();
--}
--
++  const named = new Set([...kept.values()].flatMap(idsOf));
++  for (const [id, view] of [...views]) if (!inDock(id) && !named.has(id)) view.dispose();
+ }
+ 
 -// Lay out a saved tree in the dock, or empty it with null; the views it held and no tree names are disposed.
 +// Lay out a saved tree in the dock, or empty it with null; the views it held and no tree names are disposed. A view
 +// whose kind no plugin registered is left out.
@@ -1825,7 +1856,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
    prune();
    setActive(firstShown());
  }
-@@ -397,7 +314,7 @@ function lay(tree: SavedArea | null): void {
+@@ -397,7 +304,7 @@ function lay(tree: SavedArea | null): void {
  function layoutChanged(): void {
    relabel();
    budget();
@@ -1834,7 +1865,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
    else markActive();
    for (const listener of [...layoutListeners]) {
      try {
-@@ -408,39 +325,27 @@ function layoutChanged(): void {
+@@ -408,39 +315,27 @@ function layoutChanged(): void {
    }
  }
  
@@ -1884,7 +1915,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
    },
  
    /** Add a view kind; returns what removes it and closes its views. */
-@@ -515,18 +420,13 @@ export const workspace = {
+@@ -515,18 +410,13 @@ export const workspace = {
      const viewKind = kinds.get(kind);
      if (!viewKind) throw new Error(`there is no view kind ${kind}`);
      const id = viewId(kind, subject);
@@ -1907,7 +1938,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
      setActive(id);
    },
  
-@@ -535,12 +435,10 @@ export const workspace = {
+@@ -535,12 +425,10 @@ export const workspace = {
     * open (WB-67); false where none is open.
     */
    showItem(item: string): boolean {
@@ -1924,7 +1955,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
      return true;
    },
  
-@@ -571,9 +469,8 @@ export const workspace = {
+@@ -571,9 +459,8 @@ export const workspace = {
      if (embedded.has(id)) return;
      const widget = views.get(id);
      if (!widget) throw new Error(`there is no open view ${id}`);
@@ -1936,7 +1967,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
      relabel();
      // The properties pane names the active view by its title.
      if (id === active) for (const listener of [...propertyListeners]) listener();
-@@ -594,7 +491,7 @@ export const workspace = {
+@@ -594,7 +481,7 @@ export const workspace = {
    activeView: (): string | null => active,
  
    /** The active view's whole title, as its tab's `title` holds it; null where none is active. */
@@ -1945,7 +1976,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
  
    /** Close every view of the shown suite: the layout's reset, before its default is laid out again. */
    closeAll(): void {
-@@ -602,7 +499,7 @@ export const workspace = {
+@@ -602,7 +489,7 @@ export const workspace = {
    },
  
    /** Whether the shown suite shows no view. */
@@ -1954,7 +1985,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
  
    /** The suite whose arrangement the dock shows; null before the first is shown. */
    suite: (): string | null => shownSuite,
-@@ -614,7 +511,7 @@ export const workspace = {
+@@ -614,7 +501,7 @@ export const workspace = {
    show(suite: string): boolean {
      if (suite === shownSuite) return false;
      if (shownSuite !== null) {
@@ -1963,7 +1994,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
        if (tree === null) kept.delete(shownSuite);
        else kept.set(shownSuite, tree);
      }
-@@ -626,10 +523,9 @@ export const workspace = {
+@@ -626,10 +513,9 @@ export const workspace = {
    },
  
    groups(): { views: string[]; active: string | null }[] {
@@ -1977,7 +2008,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
    },
  
    probes(): Record<string, Record<string, unknown>> {
-@@ -686,13 +582,13 @@ export const workspace = {
+@@ -686,13 +572,13 @@ export const workspace = {
    /** Each suite's arrangement as the project file's trees of view ids, by suite id; a suite with none is left out. */
    save(): Record<string, SavedArea> {
      const trees = Object.fromEntries(kept);
@@ -1993,7 +2024,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
  
    /**
     * Take each suite's saved arrangement and show `suite`'s; a view whose kind no plugin registered is left
-@@ -726,16 +622,10 @@ export const workspace = {
+@@ -726,16 +612,10 @@ export const workspace = {
    },
  
    /** How many areas stand one under the other, by which a page that scrolls gives the view area its height. */
@@ -2012,7 +2043,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
  
    /**
     * Move the active view into a new area beside its own, to the right or below, or beside the area of the open view
-@@ -743,57 +633,42 @@ export const workspace = {
+@@ -743,57 +623,42 @@ export const workspace = {
     * where absent.
     */
    split(direction: "right" | "down", of?: string, share?: number): boolean {
@@ -2065,7 +2096,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
 -    widget.close();
 +    const at = activeArea();
 +    if (at === null) return false;
-+    const focused = at.area.element.contains(document.activeElement);
++    const focused = [at.area.element, views.get(at.id)?.node].some((each) => each?.contains(document.activeElement));
 +    dock.close(at.id);
      // A view alone in its area takes its area with it: the focus goes to the first area left, never to the page.
 -    const bar = found.bar.isDisposed ? dock.areas()[0] : found.bar;
@@ -2090,7 +2121,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
  
    /** How many areas the dock shows. */
    areaCount(): number {
-@@ -805,16 +680,13 @@ export const workspace = {
+@@ -805,16 +670,13 @@ export const workspace = {
     * last followed by the first; false where there is one area. Focus in the dock moves to that area's tab.
     */
    nextGroup(): boolean {
@@ -2114,7 +2145,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
      return true;
    },
  
-@@ -822,36 +694,17 @@ export const workspace = {
+@@ -822,36 +684,17 @@ export const workspace = {
     * Maximise the active view's area, so that it fills the dock and the other areas wait, or restore the areas
     * where one is maximised; false where there is one area and none is maximised.
     */
@@ -2157,7 +2188,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
    },
  
    /**
-@@ -860,9 +713,8 @@ export const workspace = {
+@@ -860,9 +703,8 @@ export const workspace = {
     */
    forget(item: string): void {
      const gone = (id: string): boolean => parseViewId(id).subject.item === item;
@@ -2168,7 +2199,7 @@ index cef572758d103f22cb2e019ae60612b356debf5a..cf19ca521a9cc9b69170e03b29ffe941
        if (left === null) kept.delete(suite);
        else kept.set(suite, left);
      }
-@@ -874,61 +726,42 @@ export const workspace = {
+@@ -874,61 +716,42 @@ export const workspace = {
     * no longer names; an area left with no view goes too.
     */
    close(item: string, keep: ReadonlySet<string>): void {
@@ -2255,19 +2286,6 @@ index 3332f5d25d9c07bd9e82cbcd37678b06d3027514..cb70503200fba574ee6792c6329460c4
      return label.closest("[role='tab']") ?? label;
    });
    const said = await found(".np-library-matrix [data-next]");
-diff --git a/web/tests/frame/frame.ts b/web/tests/frame/frame.ts
-index 076a6081425bfdfaccdc3be74b5a659de8191a3b..f6bb2f0799d08db39b497a48a86da68dd39dd7c0 100644
---- a/web/tests/frame/frame.ts
-+++ b/web/tests/frame/frame.ts
-@@ -93,7 +93,7 @@ export const focusedField = (): string | null =>
- 
- /** Each view's id as it reads, its subject no longer percent-encoded. */
- export const viewIds = (): string[] =>
--  all("[data-view-id]").map((each) => decodeURIComponent(each.dataset.viewId ?? ""));
-+  all("#workspace .dv-tab").map((each) => decodeURIComponent(each.dataset.tabPanelId ?? ""));
- 
- interface Area {
-   views: string[];
 diff --git a/web/tests/frame/layout.test.ts b/web/tests/frame/layout.test.ts
 index 051a734c5bffdbb14ec92617ae62f810d503359e..768b26f65bd238466f0983ca8310fe0671926569 100644
 --- a/web/tests/frame/layout.test.ts
@@ -2293,20 +2311,6 @@ index 051a734c5bffdbb14ec92617ae62f810d503359e..768b26f65bd238466f0983ca8310fe06
      );
    anyModel(page);
    items(page).physics.push({ name: "second", changed: false, refused: false });
-diff --git a/web/tests/suites/analysis.test.ts b/web/tests/suites/analysis.test.ts
-index df20385750b28487fa7a25059223b953253c9f5d..561e8da2a23248e2c0b78dc10bd1c728001410e2 100644
---- a/web/tests/suites/analysis.test.ts
-+++ b/web/tests/suites/analysis.test.ts
-@@ -267,8 +267,7 @@ test("test_ver120_i_a_press_from_one_tile_to_another_is_no_place_that_back_retur
-   const { trail, activeView } = page.state();
-   const values = opened().find((view) => view.includes("quantities")) as string;
-   for (const view of [values, activeView as string, values]) {
--    const panel = all("[data-view-id]").find((each) => each.dataset.viewId === view);
--    await pressed(`[role='tab'][aria-controls='${panel?.id}']`);
-+    await pressed(`[role='tab'][data-tab-panel-id='${view}']`);
-     await eventually(() => page.state().activeView).toBe(view);
-     await page.quiet();
-   }
 diff --git a/web/tests/suites/library.test.ts b/web/tests/suites/library.test.ts
 index 7455033d149b51fcf2731c0bbdf3dd5b0dc63b2d..447e17cea8ee4e5165f7e3c255dd38d58c0c04b8 100644
 --- a/web/tests/suites/library.test.ts

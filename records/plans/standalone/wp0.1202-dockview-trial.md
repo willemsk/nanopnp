@@ -285,8 +285,10 @@ of Lumino's, so it has no row, and U1 alone counts its code.
   `parseViewId`, `mounts` and `revs`.
 - **The page's marks:** the element `#workspace`, a view's `np-View`, `data-view-kind`, `data-view-id` and `data-active`, a
   bar's `data-active-area`, the menu's button `np-TabMenu`, and a tab's `title` with the whole title.
-- **Options:** `defaultRenderer: "onlyWhenVisible"`, `dndStrategy: "pointer"`, `disableFloatingGroups: true`, a theme class of
-  the project's own over `tokens.css`, and every other option at its default but two, each of which closes a gap:
+- **Options:** `defaultRenderer: "always"`, since P3 missed with `"onlyWhenVisible"` (item 7), `dndStrategy: "pointer"`,
+  `disableFloatingGroups: true`, a theme class of the project's own over `tokens.css`, and every other option at its default
+  but three, each of which closes a gap: the theme's `dndOverlayMounting: "absolute"`, because the mark of where a dragged tab
+  would land is otherwise drawn under a view kept by `always`;
   `disableTabsOverflowList: true`, because the list of the tabs out of sight has no role, no name and no key, and `messages`,
   for the British spelling of what a screen reader hears as an area is maximised.
 - **`SavedArea` to `fromJSON`:** a split is a branch and an area a leaf, its size the share of the host's present size, or of
@@ -381,9 +383,44 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   > ([REV-0.1202-1](../../project/review/REV-0.1202-1.md)), and the active view may stand behind another
   > ([REV-0.1202-2](../../project/review/REV-0.1202-2.md)).
 - [x] 6. Compaction checkpoint. **Executor:** main
-- [ ] 7. The marks on Dockview (D4): `trial.sh measure dockview`, a `RUN` with `alone: no`; faults of the adapter fixed, a `form`
+- [x] 7. The marks on Dockview (D4): `trial.sh measure dockview`, a `RUN` with `alone: no`; faults of the adapter fixed, a `form`
   not met among them, and every mark measured again, twice at most, with `always` tried only on a miss of P1 or P3; done when
   `$G/dockview/<key>/` holds every mark but K4 under the key of the patch as committed. **Executor:** main
+
+  > **Outcome — the first run missed K2, K11 and P3, and the first of D4's two rounds changes the adapter.** The run of patch
+  > `d699fd422e29` took 47 minutes on 30 December 2026. K1, K3, K6, the saved form and P1 were met, and no page raised an
+  > error. K2 failed in 850 of 916 runs, K11 over five of the nine states files, and P3 over `analysis`. K2 and K11 over
+  > `continuum`, and P3 over `analysis`, gave the same when measured again alone.
+  >
+  > - **K2** found no marker on the current tab: the adapter drew its edge on an element inside the tab. The tab itself now has it.
+  > - **K11** found a tab behind another whose panel did not name it, because Dockview gives the tabs of an area one panel, named
+  >   by the current tab. Each view is now the panel of its own tab, and the area owns the view it shows (`aria-owns`).
+  > - **P3** counts the canvases in the page, and `onlyWhenVisible` takes the map's out while the revolution stands before it.
+  >   Neither context was lost. The mark stays as registered, and D7's `always` keeps both canvases in the page.
+  >
+  > Tried outside the results, K2 and K11 over `continuum`, P3 over `analysis`, and K6, the saved form, P1 and P3 over
+  > `gallery/views` are met. The walk of item 4 gives the same as before the change.
+  >
+  > `always` alters *The needs* that item 5 found. Row 1 is now closed by the project's code. Rows 13 to 15 are given, because a
+  > view no longer leaves the page. Two rows are new, each something that Lumino gives:
+  >
+  > | # | The workbench needs | Dockview |
+  > |---|---|---|
+  > | 17 | A view behind another is not drawn, and is laid out anew once shown | Own code |
+  > | 18 | A view can take the focus as it is shown, not a frame later | Own style |
+  >
+  > The builder's U2 for Dockview is therefore 12 again: rows 1 to 7, 11, 12 and 16 to 18.
+  >
+  > U6 is taken again from the changed adapter. Of the 498 component tests, 489 pass unchanged, eight pass with a selector
+  > changed, and one fails: `test_ver121_j_a_tab_dragged_…`, on its distance as before. `test_ver117_l_vertices_…` now passes with
+  > a selector changed. The 16 browser tests are as item 5 gives them.
+  >
+  > **Outcome — Dockview meets every mark at the second run.** The run of patch `8f10a795e3da` from `b6d427c`, the commit that
+  > Lumino was measured from, took 50 minutes on 30 December 2026 with nothing beside it, and left 13 results in
+  > `$G/dockview/b6d427c5c1a3-8f10a795e3da/`. K1 fails in 0 of 458 runs and K2 in 0 of 916; K3 is met in both themes over all
+  > nine states files, 440 of 440 actions; K11, K6, the saved form, P1 and P3 are met, and no page raised an error. After the
+  > reload of K6 every box is where it was. The shares of the saved form come back within 0.001, where Lumino gives them
+  > exactly; Dockview's boxes are whole pixels. One of D4's two rounds is spent and one is left.
 - [ ] 8. The walk and the check (D9): `records/design/dock-trial/criteria.md`; done when it holds 55 lines, and the worker's reply
   gives U1 and U2 as recounted and each departure from D7. A fault that it finds is fixed under item 7's limit.
   **Executor:** `np-reviewer`, a worker
