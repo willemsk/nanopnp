@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +14,7 @@ from nanopnp.api.project import Project
 from nanopnp.gui.web.physics import PhysicsModel
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.io.case import FieldValue
-from nanopnp.io.case_paths import schema_default
+from nanopnp.io.case_paths import read_default, schema_default
 from nanopnp.io.models import leaves, owner_of
 from nanopnp.io.store import Store
 from nanopnp.io.switches import SWITCHES
@@ -74,6 +75,12 @@ def _dumped(case: Any, path: str) -> object:  # noqa: ANN401 - a case or a case 
     return node
 
 
+def _run_with(case: Any, path: str) -> object:  # noqa: ANN401 - a case or a case document
+    # A key left unset is shown as what it reads as.
+    found = _dumped(case, path)
+    return read_default(path, partial(_dumped, case))[1] if found is None else found
+
+
 def _identities(case: Case, store: Store) -> dict[str, str]:
     walked = keyed_walk(resolve(case), store=store, planned=set())
     return {name: identity.hash for name, identity in walked.items()}
@@ -91,7 +98,7 @@ def test_fr39_a_physics_model_edited_in_the_suite_resolves_to_the_case_it_shows(
         resolved = shown.resolved()
         assert resolved is not None, study
         for path in SHOWN:
-            assert shown.shown(path) == _dumped(resolved.document, path), (study, path)
+            assert shown.shown(path) == _run_with(resolved.document, path), (study, path)
 
     location = paired.path("study", "quickstart")
     written = yaml.safe_load(location.read_text(encoding="utf-8"))
@@ -116,7 +123,7 @@ def test_fr39_a_physics_model_edited_in_the_suite_resolves_to_the_case_it_shows(
         assert _dumped(edited, path) == value, path
     model = PhysicsModel(paired, "quickstart")
     for path in SHOWN:
-        assert model.shown(path) == _dumped(edited, path), path
+        assert model.shown(path) == _run_with(edited, path), path
     paired.models.choose_physics("quickstart", "pnp")
     shown = paired.models.physics_case("quickstart", "quickstart")
     assert shown["physics.model"] == "pnp"
@@ -133,7 +140,7 @@ def test_ver56_choosing_a_model_leaves_no_value_its_declaration_refuses(paired: 
             assert own["physics.model"] == model
             for record in SWITCHES:
                 path = record.path
-                value = own[path] if path in own else schema_default(path)[1]
+                value = own[path] if path in own else read_default(path, own.get)[1]
                 assert value in declared.switches[record.name], (start, model, record.name)
             for path, value in own.items():
                 if path in declared.unread:

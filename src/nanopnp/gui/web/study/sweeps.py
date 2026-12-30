@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -28,9 +29,9 @@ from nanopnp.gui.web.study.model import (
     SweepMode,
     first_sample,
 )
-from nanopnp.io.case import CaseValidationError
+from nanopnp.io.case import CaseDocument, CaseValidationError
 from nanopnp.io.case import said as sentence
-from nanopnp.io.case_paths import UnknownCasePathError, schema_default
+from nanopnp.io.case_paths import UnknownCasePathError, read_default, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
 from nanopnp.io.models import owner_of as kind_of
 from nanopnp.io.project import SWEEPS_FOLDER
@@ -236,13 +237,28 @@ def sets(body: Mapping[str, Any], path: str) -> bool:
     return True
 
 
-def default_of(path: str) -> object:
-    """Return the schema's default of a case path, or None where it has none."""
+def default_of(path: str, case: CaseDocument | None = None) -> object:
+    """Return the default of a case path, or None where it has none.
+
+    Parameters
+    ----------
+    case
+        The case it is read beside, where a default depends on the other values.
+    """
     try:
-        has_default, default = schema_default(path)
+        if case is None:
+            has_default, default = schema_default(path)
+        else:
+            has_default, default = read_default(path, partial(value_at, case))
     except UnknownCasePathError:
         return None
     return default if has_default else None
+
+
+def value_run(case: CaseDocument, path: str) -> object:
+    """Return the value a case runs with at a path: its own, else its default."""
+    found = value_at(case, path)
+    return default_of(path, case) if found is None else found
 
 
 def offered(path: str) -> bool:

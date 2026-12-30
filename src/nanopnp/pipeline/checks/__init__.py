@@ -20,12 +20,14 @@ from nanopnp.pipeline.checks.options import (
     selected_values,
 )
 from nanopnp.pipeline.checks.rest import check_names, check_operating_point
+from nanopnp.pipeline.checks.unknowns import case_unknowns, switch_values
 
 __all__ = [
     "APPLIED_WALLS",
     "ELEMENT_LABELS",
     "PROTONATION_KEYS",
     "REGISTRIES",
+    "case_unknowns",
     "check_document",
     "check_exclusion_offset",
     "check_names",
@@ -37,4 +39,5 @@ __all__ = [
     "registry_options",
     "require_runnable",
     "selected_values",
+    "switch_values",
 ]

@@ -9,6 +9,7 @@ from typing import Literal
 from nanopnp.core.errors import UnknownNameError
 
 __all__ = [
+    "PRIMITIVE_MODES",
     "SWITCHES",
     "Conflict",
     "Relation",
@@ -17,9 +18,24 @@ __all__ = [
     "conflicts",
     "governing",
     "in_force",
+    "log_by_default",
     "switch",
     "switch_at",
 ]
+
+
+LOG_WHERE_FLOW = False
+"""Whether a case that solves the flow solves for the logarithms of the ions by default."""
+
+PRIMITIVE_MODES = frozenset({"willems2020"})
+"""The stabilisation modes whose ions stay primitive by default: those that admit equal orders.
+
+A mode that an extension registers is not among them, whatever it admits."""
+
+
+def log_by_default(*, flow: bool, stabilisation: str) -> bool:
+    """Return whether a case that does not say otherwise solves for the ions' logarithms."""
+    return LOG_WHERE_FLOW and flow and stabilisation not in PRIMITIVE_MODES
 
 
 @dataclass(frozen=True)
@@ -39,7 +55,8 @@ class Switch:
     path
         The case leaf that sets it.
     default
-        Its value in the validated model; any other value is a deviation in the manifest.
+        Its value in the validated model; any other value is a deviation in the manifest. Where
+        ``by_rule`` is set it is the value without the flow alone.
     terms
         The names of the display terms it brings in force; a term is in force only while every
         record naming it is true.
@@ -50,6 +67,8 @@ class Switch:
     on_ladder
         Whether the continuation ladder takes it as the case sets it; it holds each other switch
         at its default.
+    by_rule
+        Whether its default depends on the case, as :func:`log_by_default` says.
     """
 
     name: str
@@ -59,6 +78,7 @@ class Switch:
     requires: tuple[Relation, ...] = ()
     excludes: tuple[Relation, ...] = ()
     on_ladder: bool = False
+    by_rule: bool = False
 
 
 @dataclass(frozen=True)
@@ -136,6 +156,7 @@ SWITCHES: tuple[Switch, ...] = (
             ),
         ),
         on_ladder=True,
+        by_rule=True,
     ),
 )
 """Every switch, in the order a reader lists them."""
@@ -204,6 +225,19 @@ def conflicts(values: Mapping[str, bool]) -> tuple[Conflict, ...]:
     return tuple(found)
 
 
-def away(values: Mapping[str, bool]) -> tuple[Switch, ...]:
-    """Return the records ``values`` sets off their validated default."""
-    return tuple(record for record in SWITCHES if _value(record, values) != record.default)
+def away(values: Mapping[str, bool], *, stabilisation: str) -> tuple[Switch, ...]:
+    """Return the records ``values`` sets off their validated default.
+
+    Parameters
+    ----------
+    stabilisation
+        The stabilisation mode beside them, which the default of the ions' unknown follows.
+    """
+    flow = _value(switch("flow"), values)
+    log = log_by_default(flow=flow, stabilisation=stabilisation)
+    defaults = {each.name: log if each.by_rule else each.default for each in SWITCHES}
+    return tuple(
+        each
+        for each in SWITCHES
+        if bool(values.get(each.name, defaults[each.name])) != defaults[each.name]
+    )

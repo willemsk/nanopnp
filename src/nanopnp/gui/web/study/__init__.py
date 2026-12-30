@@ -92,6 +92,7 @@ from nanopnp.gui.web.study.sweeps import (
     text_of,
     unit_at,
     value_at_box,
+    value_run,
     written_axes,
     written_values,
 )
@@ -174,6 +175,7 @@ __all__ = [
     "unit_at",
     "value_at_box",
     "value_mark",
+    "value_run",
     "written_axes",
     "written_values",
 ]

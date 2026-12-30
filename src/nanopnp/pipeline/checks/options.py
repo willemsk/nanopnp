@@ -19,6 +19,7 @@ from nanopnp.numerics.linear import SOLVERS, rejection
 from nanopnp.physics.registry import MODELS, TERMS, declaration
 from nanopnp.physics.stabilisation import STABILISATIONS, inf_sup_problem
 from nanopnp.physics.steric import STERIC_MODELS
+from nanopnp.pipeline.checks.unknowns import case_unknowns
 from nanopnp.post.outputs import OUTPUTS
 
 REGISTRIES: tuple[Registry[Any], ...] = (
@@ -125,12 +126,13 @@ def check_document(document: CaseDocument, *, source: str | None = None) -> Case
 def element_orders(document: CaseDocument) -> tuple[int, int, int]:
     """Return the field, velocity and pressure orders, refusing a pair no solve can use."""
     elements = document.numerics.elements
-    order = _order(elements.phi, "phi")
-    concentration_order = _order(elements.c, "c")
+    solved = case_unknowns(document)
+    order = _order(solved.phi, "phi")
+    concentration_order = _order(solved.c, "c")
     if concentration_order != order:
         raise CaseValidationError(
-            f"numerics.elements.c is {elements.c!r} and numerics.elements.phi is "
-            f"{elements.phi!r}. This release uses one order for phi and c_i, because the "
+            f"numerics.elements.c is {solved.c!r} and numerics.elements.phi is "
+            f"{solved.phi!r}. This release uses one order for phi and c_i, because the "
             "log branch and the steric term both assume it. Set the two to the "
             "same order.",
             case_paths=("numerics.elements.c", "numerics.elements.phi"),

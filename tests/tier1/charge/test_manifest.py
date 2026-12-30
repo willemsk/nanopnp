@@ -24,6 +24,7 @@ from nanopnp.charge.fields import (
 )
 from nanopnp.charge.stage import ResolvedFields
 from nanopnp.io import manifest as manifest_module
+from nanopnp.io import switches
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import (
     CaseDocument,
@@ -88,7 +89,7 @@ def _is_switch(reference: FieldReference) -> bool:
     )
     is_registry_str = annotation is str and registry_options(reference.path) is not None
     return (
-        annotation is bool
+        bool in (annotation, *get_args(annotation))
         or literal
         or reference.path.rsplit(".", 1)[-1] == "model"
         or is_registry_str
@@ -224,6 +225,30 @@ def test_ver24_the_model_and_the_case_agree_on_the_switches_they_share() -> None
         "physics.dielectric_gradient_forces",
         "electrolyte.corrections.steric.model",
     }
+
+
+def test_fr25_the_manifest_records_the_orders_and_the_unknown_that_were_solved(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A case that states none of the three keys: the document alone does not tell a reader.
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+    plain = VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None})
+    unset = _assigned(plain, {"numerics.elements.phi": None, "numerics.elements.c": None})
+    default = _manifest(unset, unknowns=resolve(unset).unknowns).document()
+    assert isinstance(default["solver"], dict) and isinstance(default["deviations"], dict)
+    # On its default nothing deviates, so the record alone says that logarithms were solved.
+    assert default["solver"]["log_variables"] is True
+    assert default["deviations"]["switches"] == []
+
+    document = _assigned(unset, {"outputs": ["current", "analyte_force"]})
+    written = _manifest(document, unknowns=resolve(document).unknowns).document()
+    solver, deviating = written["solver"], written["deviations"]
+    assert isinstance(solver, dict) and isinstance(deviating, dict)
+    assert solver["elements"] == {"phi": "P3", "c": "P3", "u": "P2", "p": "P1"}
+    assert solver["log_variables"] is False
+    assert deviating["switches"] == [
+        {"path": "numerics.log_variables", "value": False, "validated_default": True}
+    ]
 
 
 def test_ver24_the_solver_group_records_the_settings_and_the_run() -> None:

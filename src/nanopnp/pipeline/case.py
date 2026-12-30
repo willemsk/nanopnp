@@ -53,6 +53,7 @@ from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
 from nanopnp.physics.registry import TERMS, build_case_model, declaration, unfit_terms
 from nanopnp.pipeline.checks import (
     REGISTRIES,
+    case_unknowns,
     check_document,
     check_exclusion_offset,
     check_names,
@@ -359,7 +360,12 @@ def _resolve_protonation(document: CaseDocument) -> ResolvedProtonation:
 
 
 def _model_options(
-    document: CaseDocument, *, order: int, velocity_order: int, pressure_order: int
+    document: CaseDocument,
+    *,
+    order: int,
+    velocity_order: int,
+    pressure_order: int,
+    log_variables: bool,
 ) -> dict[str, Any]:
     physics = document.physics
     left_out = unkeyed(document)
@@ -368,8 +374,10 @@ def _model_options(
         **{
             record.name: value_at(document, record.path)
             for record in SWITCHES
-            if record.path not in left_out
+            if record.path not in left_out and not record.by_rule
         },
+        # The model's own is false, so a case solved without logarithms keeps the key it had.
+        **({"log_variables": True} if log_variables else {}),
         "order": order,
         "velocity_order": velocity_order,
         "pressure_order": pressure_order,
@@ -411,7 +419,8 @@ def resolve(
     files = _correction_files(document.electrolyte, where, corrections)
     contents = {str(path): path.read_bytes() for path in files.values()}
     digests = {path: hashlib.sha256(held).hexdigest() for path, held in contents.items()}
-    mesh = _rebased(require_runnable(_with_correction_files(document, files)), where)
+    held = _with_correction_files(document, files)
+    mesh = _rebased(require_runnable(held), where)
     structure = _resolve_structure(document, where)
     density = _resolve_density(document)
     contour = _resolve_contour(document, density)
@@ -421,11 +430,16 @@ def resolve(
     check_species(document, electrolyte)
     check_operating_point(document)
 
-    order, velocity_order, pressure_order = element_orders(document)
+    order, velocity_order, pressure_order = element_orders(held)
+    unknowns = case_unknowns(held)
     physics = document.physics
     nonlinear = document.numerics.nonlinear
     options = _model_options(
-        document, order=order, velocity_order=velocity_order, pressure_order=pressure_order
+        document,
+        order=order,
+        velocity_order=velocity_order,
+        pressure_order=pressure_order,
+        log_variables=unknowns.log_variables,
     )
     # Built here so a builder's own refusal (``pb`` beside an asymmetric salt) is a case
     # error reported now, not when stage 10 builds the model again.
@@ -491,6 +505,7 @@ def resolve(
         outline_h_c_nm=_outline_h_c(spacing),
         extensions=_extensions(document),
         unfit_terms=tuple(term.name for term in unfit_terms(model)),
+        unknowns=unknowns,
     )
     _check_structure_beside_profile(resolved)
     check_exclusion_offset(resolved)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -13,8 +13,9 @@ import yaml
 from nanopnp.core.documents import load_yaml
 from nanopnp.gui.web.fields import FIELDS
 from nanopnp.gui.web.screens import CORRECTED
-from nanopnp.io.case_paths import UnknownCasePathError, schema_default
+from nanopnp.io.case_paths import UnknownCasePathError, read_default
 from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, switch
+from nanopnp.io.unknowns import CONCENTRATION_ORDER, POTENTIAL_ORDER
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.look import Look
@@ -23,7 +24,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 
 MODEL = "physics.model"
-ORDERS = ("numerics.elements.phi", "numerics.elements.c")
+ORDERS = (POTENTIAL_ORDER, CONCENTRATION_ORDER)
 """The two element orders that must be equal: setting one sets the other."""
 CONCENTRATION = "electrolyte.concentration_M"
 SPECIES = "electrolyte.species"
@@ -38,6 +39,8 @@ STERIC = (
     "electrolyte.corrections.steric.a_ion_nm",
     "electrolyte.corrections.steric.a_water_nm",
 )
+THIRD_ORDER = "P3 while dielectric forces keep log concentrations off, until it is set."
+"""What an unset element order says where the ions would be solved in logarithms but cannot be."""
 UNSET_CONCENTRATION = "Type the concentration. It has no default. "
 FIELD_WORDS = {
     "potential": "Electric potential",
@@ -165,9 +168,9 @@ def field_tex(name: str) -> str:
     return {"potential": r"\phi", "velocity": r"\mathbf{u}", "pressure": "p"}.get(name, name)
 
 
-def _default(path: str) -> Any:  # noqa: ANN401 - whatever the schema declares
+def _default(path: str, stated: Callable[[str], object]) -> Any:  # noqa: ANN401 - of any type
     try:
-        has_default, default = schema_default(path)
+        has_default, default = read_default(path, stated)
     except UnknownCasePathError:
         return None
     return default if has_default else None
@@ -186,9 +189,9 @@ def _label(path: str) -> str:
 
 
 def _conflict_on(record: Switch, model: PhysicsModel) -> Conflict | None:
-    # The first relation of the records that refuses the switch on beside the others as shown.
-    values = {each.name: bool(model.shown(each.path)) for each in SWITCHES}
-    values[record.name] = True
+    # The first relation of the records that refuses the switch on beside the others as shown. A
+    # switch left unset reads what it would with this one on.
+    values = {each.name: bool(model.shown(each.path, {record.path: True})) for each in SWITCHES}
     return next(
         (found for found in conflicts(values) if record.name in (found.switch, found.other)),
         None,

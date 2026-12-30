@@ -21,6 +21,7 @@ from nanopnp.io.switches import SWITCHES, conflicts, switch, switch_at
 from nanopnp.physics.equations import Mark, SwitchableEquation, switchable
 from nanopnp.physics.registry import TERMS_PATH, case_model, with_term
 from nanopnp.pipeline.case import load_case, resolve
+from nanopnp.pipeline.checks import switch_values
 from nanopnp.post.export import field_keys
 from nanopnp.post.fields import FIELD_ALIASES
 from nanopnp.sweep.document import Axis, SweepDocument
@@ -543,8 +544,7 @@ class _Point:
         # Why a check refuses the case before it is solved, or nothing.
         try:
             document = substitute(self.base, assignments)
-            values = {record.name: bool(value_at(document, record.path)) for record in SWITCHES}
-            broken = conflicts(values)
+            broken = conflicts(switch_values(document))
             if broken:
                 return " ".join(
                     f"{switch(each.switch).path} {each.kind} {switch(each.other).path}: {each.why}."

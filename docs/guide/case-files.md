@@ -112,6 +112,47 @@ records it as a deviation.
 - **Models:** `epnp-ns`, `pnp-ns`, and `pnp` accept this setting. The electrostatic models (`pb`,
   `pb-linear`, and `poisson`) solve no ion flux and reject it.
 
+### Logarithms and element orders of the ions {#log-concentrations}
+
+With no voltage between equal reservoirs, the water of the classical model (`pnp-ns`) must stand
+still. On a finite mesh the ions' osmotic pressure is not balanced exactly, and what is left drives a
+small false flow beside a charged wall. Two settings make it smaller:
+
+- **Logarithms:** With `numerics.log_variables: true`, `nanopnp` solves for the logarithm of each
+  concentration in place of the concentration itself.
+- **Third-order ions:** With `P3` for `phi` and `c` under `numerics.elements`, it solves for the
+  potential and the concentrations with third-order elements.
+
+Leave the three keys unset and `nanopnp` chooses as follows:
+
+| Case | Ions | `phi` and `c` |
+|---|---|---|
+| `epnp-ns` or `pnp-ns` with the flow, stabilisation `none` or `supg` | Logarithms | `P2` |
+| The same, with a setting that refuses logarithms | Concentrations | `P3` |
+| No flow, or stabilisation `willems2020` | Concentrations | `P2` |
+
+Two settings refuse logarithms: `physics.dielectric_gradient_forces: true`, and the output
+`analyte_force` beside a fitted permittivity. A case that sets `numerics.log_variables: true` with
+either of them is rejected.
+
+A value you set always holds. To use third-order ions in place of logarithms, set both parts:
+
+```yaml
+numerics:
+  log_variables: false
+  elements: {phi: P3, c: P3}
+```
+
+On the default mesh of the ClyA pore, the classical model's fastest false flow at 0 mV was 0.0007 %
+of its flow speed at +10 mV with logarithms, and 0.24 % with third-order ions. Third-order ions took
+2.2 to 2.4 times as long as second-order ones, and 1.9 times the memory. Logarithms took at most 7 %
+longer and no more memory. The [record of these solves](../project/water-at-rest.json) holds every
+number.
+
+The manifest names the unknown and the element orders that were solved. It lists
+`numerics.log_variables` under `deviations` where the case solved for the other unknown than the
+default, as a case that refuses logarithms does.
+
 ### Customising solved field names {#the-names-of-the-solved-fields}
 
 Use `physics.names` to give solved fields custom names in user-defined expressions and formulas.

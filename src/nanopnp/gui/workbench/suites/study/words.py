@@ -49,6 +49,7 @@ from nanopnp.gui.web.study import (
     text_of,
     unit_at,
     value_mark,
+    value_run,
 )
 from nanopnp.gui.workbench.forms import Action, Choice, FormField, TableRow
 from nanopnp.gui.workbench.interface import Look
@@ -63,7 +64,7 @@ from nanopnp.gui.workbench.suites.served import (
     with_unit,
 )
 from nanopnp.io.case import CaseValidationError, asked
-from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
+from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at
 from nanopnp.io.variables import unit_symbol
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep.document import Axis
@@ -485,7 +486,7 @@ def _current(model: StudyModel, path: str) -> object:
         entry = case.variables.get(path.removeprefix("variables."), {})
         return entry.get("value", entry.get("expression")) if isinstance(entry, dict) else entry
     try:
-        return value_at(case, path)
+        return value_run(case, path)
     except UnknownCasePathError:
         return default_of(path)
 

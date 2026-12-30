@@ -31,6 +31,7 @@ from nanopnp.gui.web.study import (
     sets,
     text_of,
     value_mark,
+    value_run,
     written_values,
 )
 from nanopnp.gui.web.tree import named_models
@@ -80,7 +81,7 @@ from nanopnp.gui.workbench.suites.study.words import (
     run_state,
     study_label,
 )
-from nanopnp.io.case_paths import UnknownCasePathError, value_at
+from nanopnp.io.case_paths import UnknownCasePathError
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import SWEEPS_FOLDER
 from nanopnp.io.variables import unit_symbol
@@ -368,7 +369,7 @@ class _Form:
         if self.case is None:
             return None
         try:
-            return value_at(self.case, path)
+            return value_run(self.case, path)
         except UnknownCasePathError:
             return None
 
@@ -453,7 +454,7 @@ class _Form:
                     offered_paths[chosen],
                     self._value_of(chosen),
                     path=chosen,
-                    default=_scalar(default_of(chosen)),
+                    default=_scalar(default_of(chosen, self.case)),
                 )
             )
         return fields

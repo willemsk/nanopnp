@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -28,10 +28,12 @@ from nanopnp.gui.web.physics.chosen import (
     FIXED_MODEL,
     MODEL,
     NAMES,
+    ORDERS,
     PARAMETERS,
     PERMITTIVITIES,
     SPECIES,
     STERIC,
+    THIRD_ORDER,
     UNSET_CONCENTRATION,
     VARIABLE_DENSITY,
     Card,
@@ -61,9 +63,11 @@ from nanopnp.gui.web.plane import (
 )
 from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io import case as schema
+from nanopnp.io import switches
 from nanopnp.io.models import ModelKind, leaves, owner_of
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.io.switches import SWITCHES, Switch, governing, switch_at
+from nanopnp.io.unknowns import PRIMITIVE_ORDER
 from nanopnp.materials.corrections import load_corrections, own_sets
 from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
@@ -307,12 +311,25 @@ class PhysicsModel(BuiltModel):
             cursor = cursor[part]
         return cursor
 
-    def shown(self, path: str) -> Any:  # noqa: ANN401 - whatever the field holds
-        """Return the value the model gives a path: its own, else the schema's default, or None."""
-        found = self.own(path)
-        if found is not None:
-            return found
-        return _default(path)
+    def shown(self, path: str, beside: Mapping[str, object] | None = None) -> Any:  # noqa: ANN401 - whatever the field holds
+        """Return the value the model gives a path: its own, else its default, or None.
+
+        Parameters
+        ----------
+        beside
+            Values by path that are read in place of the file's.
+        """
+        given = beside or {}
+
+        def stated(other: str) -> Any:  # noqa: ANN401 - whatever the file holds
+            return given[other] if other in given else self.own(other)
+
+        found = stated(path)
+        return _default(path, stated) if found is None else found
+
+    def unset(self, path: str) -> Any:  # noqa: ANN401 - whatever the field holds
+        """Return what a path reads once the model's file sets nothing there, or None."""
+        return _default(path, self.own)
 
     # -- what a field says ------------------------------------------------------------------
 
@@ -421,8 +438,9 @@ class PhysicsModel(BuiltModel):
         """Return the sentence a field says under its box, or None.
 
         A switch the model needs at another value says so, and one on beside switches that
-        refuse it says why; the concentration says its range of fit, and a steric diameter
-        left unset the parameter set's.
+        refuse it says why; one left unset whose default depends on the model says what it
+        follows. The concentration says its range of fit, and a steric diameter left unset the
+        parameter set's.
         """
         record = switch_at(path)
         if record is not None:
@@ -438,7 +456,9 @@ class PhysicsModel(BuiltModel):
                 conflict = _conflict_on(record, self)
                 if conflict is not None:
                     return _conflict_text(record, conflict)
-            return None
+            return self._followed(record) if record.by_rule else None
+        if path in ORDERS and self.own(path) is None and self.shown(path) == PRIMITIVE_ORDER:
+            return THIRD_ORDER
         if path == CONCENTRATION:
             said = UNSET_CONCENTRATION if self.own(path) is None else ""
             fitted = self.fitted()
@@ -449,6 +469,18 @@ class PhysicsModel(BuiltModel):
             given = self.set_diameters()
             return f"{given[path]} in the set" if path in given else None
         return None
+
+    def _followed(self, record: Switch) -> str | None:
+        # What a switch left unset follows, or None where it is set or another line says it.
+        if not switches.LOG_WHERE_FLOW or self.own(record.path) is not None:
+            return None
+        if not self.shown("physics.flow"):
+            return "Off without the flow, until it is set."
+        if self.shown(record.path):
+            return "On with the flow, until it is set."
+        if self.held(record.path) is not None:
+            return None
+        return "Off with this stabilisation, until it is set."
 
     def lead(self, path: str | None) -> str | None:
         """Return one plain line for a refusal at a field: what to do there, or None."""
@@ -490,7 +522,7 @@ class PhysicsModel(BuiltModel):
         return None if path is None else self._unset(path)
 
     def _unset(self, path: str) -> str | None:
-        if path not in FIELDS or self.own(path) is not None or _default(path) is not None:
+        if path not in FIELDS or self.own(path) is not None or _default(path, self.own) is not None:
             return None
         return f"Type the {label_of(path).lower()}. It has no default."
 

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable, content_hash, file_hash, short
 from nanopnp.io.keying import key_parameters
+from nanopnp.io.unknowns import DEFAULT_ORDER, order_follows_rule
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only; io must not import at runtime
     from matplotlib.figure import Figure
@@ -178,6 +179,16 @@ class CaseArtefact(Artefact):
         parameters = key_parameters(document)
         # A field's name keys nothing, so a renamed case keys as its twin.
         del parameters["physics"]["names"]
+        elements = parameters["numerics"]["elements"]
+        follows = order_follows_rule(document)
+        for name in ("phi", "c"):
+            if elements[name] is not None:
+                continue
+            if follows:
+                # An unset order can then be another than the usual one, and must not key as it.
+                del elements[name]
+            else:
+                elements[name] = DEFAULT_ORDER
         super().__init__(schema=CASE_SCHEMA, parameters=parameters, summary=summary or {})
 
 

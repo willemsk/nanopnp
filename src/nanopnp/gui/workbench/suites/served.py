@@ -345,8 +345,12 @@ def default(path: str) -> Any:  # noqa: ANN401 - whatever the schema declares
 
 def shown_default(path: str) -> float | int | str | bool | None:
     """Return the schema's default of a case path where a field can show it, else None."""
-    found = default(path)
-    return found if isinstance(found, float | int | str | bool) else None
+    return showable(default(path))
+
+
+def showable(value: object) -> float | int | str | bool | None:
+    """Return a value where a field can show it, else None."""
+    return value if isinstance(value, float | int | str | bool) else None
 
 
 @dataclass(frozen=True)

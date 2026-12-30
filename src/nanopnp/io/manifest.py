@@ -24,6 +24,7 @@ from nanopnp.core.paths import correction_source, reads_a_file
 from nanopnp.io.artefact import timestamp
 from nanopnp.io.defaults import ContributedDeviation, Deviation, deviations
 from nanopnp.io.store import atomic_write_bytes
+from nanopnp.io.unknowns import Unknowns, document_unknowns
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Iterable, Sequence
@@ -318,11 +319,14 @@ def solver_group(
     ladder: Mapping[str, Canonicalisable] | None = None,
     warm_start: Mapping[str, Canonicalisable] | None = None,
     terms: Sequence[tuple[str, str, str]] | None = None,
+    unknowns: Unknowns | None = None,
 ) -> dict[str, Canonicalisable]:
     """Return the Solver group: model, element orders, continuation and settings, as run.
 
     Parameters
     ----------
+    unknowns
+        What the resolved case solves for; None reads it off the document alone.
     warm_start
         Where Newton started; None if no solve ran.
     terms
@@ -330,6 +334,7 @@ def solver_group(
         case empty where none verifies it; None if no model was built.
     """
     numerics = document.numerics
+    solved = document_unknowns(document) if unknowns is None else unknowns
     return {
         "terms": (
             [
@@ -346,7 +351,8 @@ def solver_group(
         ),
         "model": document.physics.model,
         "physics_switches": document.physics.model_dump(mode="json"),
-        "elements": numerics.elements.model_dump(mode="json"),
+        "elements": {**numerics.elements.model_dump(mode="json"), "phi": solved.phi, "c": solved.c},
+        "log_variables": solved.log_variables,
         "continuation": numerics.continuation,
         "nonlinear": numerics.nonlinear.model_dump(mode="json"),
         "linear": numerics.linear.model_dump(mode="json"),
@@ -543,6 +549,7 @@ def build(  # noqa: PLR0913
     extensions: Sequence[Mapping[str, str]] = (),
     terms: Sequence[tuple[str, str, str]] | None = None,
     digests: Mapping[Path, str] | None = None,
+    unknowns: Unknowns | None = None,
 ) -> Manifest:
     """Assemble a manifest from the run's outputs; absent stage outputs are recorded as not run.
 
@@ -554,6 +561,8 @@ def build(  # noqa: PLR0913
         A study's values over its models; see :func:`input_group`.
     variables
         The case's variables as written; see :func:`input_group`.
+    unknowns
+        What the resolved case solves for; None reads it off the document alone.
 
     Raises
     ------
@@ -585,6 +594,7 @@ def build(  # noqa: PLR0913
             ladder=record.ladder,
             warm_start=record.warm_start,
             terms=terms,
+            unknowns=unknowns,
         ),
         "stabilisation": stabilisation_group(
             document,
@@ -622,7 +632,7 @@ def build(  # noqa: PLR0913
         materials=groups["materials"],
         solver=groups["solver"],
         stabilisation=groups["stabilisation"],
-        deviations=deviations(document),
+        deviations=deviations(document, unknowns=unknowns),
         contributed_deviations=contributed_deviations,
     )
 

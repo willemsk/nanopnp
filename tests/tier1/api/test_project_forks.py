@@ -325,9 +325,12 @@ def test_ver119_j_a_fork_holds_only_what_differs_from_the_one_source_it_follows(
     assert "boundary_conditions" not in _body(project, "physics", "second"), "as its source's"
     models.set_value("physics", "second", salt, None)
     assert "electrolyte" not in _body(project, "physics", "second"), "it follows again"
-    order = "numerics.elements.phi"
+    order = "numerics.elements.u"
     models.set_value("physics", "first", order, schema_default(order)[1])
     assert "numerics" not in _body(project, "physics", "first"), "the default its source reads"
+    # An unset order of the ions follows a rule of the case, so a stated one is a choice.
+    models.set_value("physics", "first", "numerics.elements.phi", "P2")
+    assert _body(project, "physics", "first")["numerics"] == {"elements": {"phi": "P2"}}
 
 
 def test_ver119_j_a_value_that_switches_on_a_block_its_source_lacks_is_kept(

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from itertools import product
 
 import ngsolve as ngs
@@ -7,11 +8,13 @@ import pytest
 from pydantic import BaseModel
 
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.hashing import content_hash
+from nanopnp.io import switches
 from nanopnp.io.artefact import CaseArtefact
-from nanopnp.io.case import CaseDocument
-from nanopnp.io.case_paths import schema_default
-from nanopnp.io.defaults import VALIDATED_DEFAULT_CASE, deviations, value_at
-from nanopnp.io.switches import SWITCHES, Switch, conflicts, in_force
+from nanopnp.io.case import CaseDocument, CaseValidationError
+from nanopnp.io.case_paths import read_default, schema_default
+from nanopnp.io.defaults import VALIDATED_DEFAULT_CASE, deviations, mapping_changes, value_at
+from nanopnp.io.switches import PRIMITIVE_MODES, SWITCHES, Switch, conflicts, in_force
 from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
@@ -19,9 +22,11 @@ from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics import kernel
 from nanopnp.physics.coupled import COUPLED_TERMS
 from nanopnp.physics.coupled_model import CoupledModel
-from nanopnp.physics.registry import MODELS, declaration
+from nanopnp.physics.registry import MODELS, case_model, declaration
+from nanopnp.physics.stabilisation import equal_order_stabilisations
 from nanopnp.physics.terms import EPNP_NS_TERMS
 from nanopnp.pipeline.case import resolve
+from nanopnp.pipeline.checks import case_unknowns
 
 PHY23 = ("Dielectric decrement", "Dielectric-gradient force")
 
@@ -162,8 +167,11 @@ def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
     assert len(set(names)) == len(names)
     terms = {term.name for term in COUPLED_TERMS}
     for record in SWITCHES:
-        assert schema_default(record.path) == (True, record.default), record.path
-        assert value_at(VALIDATED_DEFAULT_CASE, record.path) is record.default, record.path
+        # A default that follows a rule is no value of the schema, so that a stated one is told.
+        held = None if record.by_rule else record.default
+        assert schema_default(record.path) == (True, held), record.path
+        assert value_at(VALIDATED_DEFAULT_CASE, record.path) is held, record.path
+        assert read_default(record.path, {}.get) == (True, record.default), record.path
         assert set(record.terms) <= terms, record.name
         for relation in (*record.requires, *record.excludes):
             assert relation.switch in names, (record.name, relation)
@@ -186,11 +194,203 @@ def test_ver82_an_unset_key_moves_no_case_hash_and_no_model_option(path: str) ->
     single = _assigned(single, "numerics.continuation", "none")
     block, name = path.split(".")
     default = value_at(VALIDATED_DEFAULT_CASE, path)
+    solved = read_default(path, {}.get)[1]
+    assert name not in CaseArtefact(single).parameters[block]
     for value in (False, True):
         document = _assigned(single, path, value)
         parameters = CaseArtefact(document).parameters
         assert (name in parameters[block]) is (value is not default)
         options = resolve(document).model_options
-        assert (name in options) is (value is not default)
-        if value is not default:
+        assert (name in options) is (value is not solved)
+        if value is not solved:
             assert options[name] is value
+
+
+# NUM-02 as a table: each model at each value of the flow it admits, under each mode.
+LOG_BY_DEFAULT = {
+    ("epnp-ns", True, "none"): True,
+    ("epnp-ns", True, "supg"): True,
+    ("epnp-ns", True, "willems2020"): False,
+    ("epnp-ns", False, "none"): False,
+    ("epnp-ns", False, "supg"): False,
+    ("epnp-ns", False, "willems2020"): False,
+    ("pnp-ns", True, "none"): True,
+    ("pnp-ns", True, "supg"): True,
+    ("pnp-ns", True, "willems2020"): False,
+    ("pnp-ns", False, "none"): False,
+    ("pnp-ns", False, "supg"): False,
+    ("pnp-ns", False, "willems2020"): False,
+    ("pnp", False, "none"): False,
+    ("pnp", False, "supg"): False,
+    ("pnp", False, "willems2020"): False,
+    ("pb", False, "none"): False,
+    ("pb-linear", False, "none"): False,
+    ("poisson", False, "none"): False,
+}
+
+
+@pytest.fixture
+def ruled(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+
+
+def _set(document: CaseDocument, values: Mapping[str, object]) -> CaseDocument:
+    for path, value in values.items():
+        document = _assigned(document, path, value)
+    return document
+
+
+def _single(**values: object) -> CaseDocument:
+    # One rung, which takes every switch as it is set.
+    plain = VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None})
+    unset = {"numerics.elements.phi": None, "numerics.elements.c": None}
+    return _set(plain, {"numerics.continuation": "none", **unset, **values})
+
+
+def _log_deviates(document: CaseDocument) -> bool:
+    found = deviations(document, unknowns=case_unknowns(document))
+    return "numerics.log_variables" in {each.path for each in found}
+
+
+@pytest.mark.usefixtures("ruled")
+def test_ver82_num02_an_unset_unknown_is_the_logarithm_where_the_model_solves_the_flow() -> None:
+    honoured = {
+        (name, flow) for name in MODELS.names() for flow in declaration(name).switches["flow"]
+    }
+    assert {(name, flow) for name, flow, _mode in LOG_BY_DEFAULT} == honoured
+    for (name, flow, mode), expected in LOG_BY_DEFAULT.items():
+        beside = {"physics.model": name, "physics.flow": flow, "numerics.stabilisation": mode}
+        document = _single(**beside)
+        assert case_unknowns(document).log_variables is expected, (name, flow, mode)
+        assert not _log_deviates(document), (name, flow, mode)
+        read = read_default("numerics.log_variables", beside.get)
+        assert read == (True, expected), (name, flow, mode)
+        for value in (False, True):
+            stated = _assigned(document, "numerics.log_variables", value)
+            assert case_unknowns(stated).log_variables is value, (name, flow, mode)
+            assert _log_deviates(stated) is (value is not expected), (name, flow, mode)
+
+
+def test_ver82_the_modes_that_keep_primitive_ions_are_those_that_admit_equal_orders() -> None:
+    assert set(equal_order_stabilisations()) == PRIMITIVE_MODES
+
+
+@pytest.mark.parametrize("mode", ["none", "supg", "willems2020"])
+def test_ver82_the_case_and_its_model_agree_on_the_unknown_and_its_deviation(
+    monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+    for value in (None, False, True):
+        document = _single(
+            **{"numerics.stabilisation": mode, "numerics.log_variables": value},
+        )
+        resolved = resolve(document)
+        model = case_model(resolved).provenance
+        assert model["switches"]["log_variables"] is resolved.unknowns.log_variables
+        listed = "numerics.log_variables" in model["deviations_from_validated_default"]
+        assert listed is _log_deviates(document), (mode, value)
+
+
+def test_ver82_the_rule_moves_no_solve_key_of_a_model_without_the_flow(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def keys() -> tuple[str, str]:
+        still = resolve(_single(**{"physics.flow": False})).solve_provenance
+        moving = resolve(_single()).solve_provenance
+        return content_hash("key", still), content_hash("key", moving)
+
+    before = keys()
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+    after = keys()
+    assert after[0] == before[0]
+    assert after[1] != before[1]
+
+
+FORCES = "physics.dielectric_gradient_forces"
+FORCED: dict[str, dict[str, object]] = {
+    "dielectric forces": {FORCES: True},
+    "analyte": {"outputs": ["current", "analyte_force"]},
+}
+"""What each kind of case that refuses logarithms asks for."""
+
+
+@pytest.mark.usefixtures("ruled")
+@pytest.mark.parametrize("kind", FORCED)
+def test_ver82_num02_a_case_that_refuses_logarithms_and_states_nothing_takes_third_order(
+    kind: str,
+) -> None:
+    unset = _single(**FORCED[kind])
+    resolved = resolve(unset)
+    solved = resolved.unknowns
+    assert (solved.log_variables, solved.phi, solved.c) == (False, "P3", "P3")
+    assert resolved.model_options["order"] == 3
+    assert case_model(resolved).provenance["elements"]["concentration"] == 3
+    # The default is the logarithm, so the case is away from it though it states nothing.
+    assert _log_deviates(unset)
+    assert (
+        "numerics.log_variables"
+        in (case_model(resolved).provenance["deviations_from_validated_default"])
+    )
+
+    # Any of the three keys, stated, is the case's own choice.
+    orders = {"numerics.elements.phi": "P2", "numerics.elements.c": "P2"}
+    for stated in ({"numerics.log_variables": False}, orders):
+        chosen = case_unknowns(_set(unset, stated))
+        assert (chosen.log_variables, chosen.phi, chosen.c) == (False, "P2", "P2"), stated
+    # Logarithms, stated, are refused, and the message gives both parts of the way out.
+    with pytest.raises(CaseValidationError) as raised:
+        resolve(_assigned(unset, "numerics.log_variables", True))
+    message = str(raised.value)
+    assert "numerics.log_variables: false" in message
+    assert "numerics.elements.phi and numerics.elements.c at P3" in message
+    # A mode whose ions are primitive by default keeps its order beside them.
+    kept = case_unknowns(_assigned(unset, "numerics.stabilisation", "willems2020"))
+    assert (kept.log_variables, kept.log_default, kept.phi) == (False, False, "P2")
+
+
+@pytest.mark.usefixtures("ruled")
+def test_ver82_a_force_on_an_analyte_refuses_logarithms_only_beside_a_fit() -> None:
+    fit = "electrolyte.corrections.permittivity"
+    asked = _single(outputs=["current", "analyte_force"])
+    assert not case_unknowns(asked).log_variables
+    unfitted = _set(asked, {f"{fit}.concentration": False, f"{fit}.wall": False})
+    solved = case_unknowns(unfitted)
+    assert (solved.log_variables, solved.phi) == (True, "P2")
+
+
+@pytest.mark.parametrize("kind", FORCED)
+def test_ver82_an_unset_order_keys_as_the_stated_one_only_where_it_reads_so(
+    monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    orders = {"numerics.elements.phi": "P2", "numerics.elements.c": "P2"}
+    pairs = {
+        "plain": (_single(), _single(**orders)),
+        kind: (_single(**FORCED[kind]), _single(**FORCED[kind], **orders)),
+    }
+    for unset, stated in pairs.values():
+        assert CaseArtefact(unset).hash == CaseArtefact(stated).hash
+    before = {name: CaseArtefact(stated).hash for name, (_unset, stated) in pairs.items()}
+    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
+    same = {
+        name: CaseArtefact(unset).hash == CaseArtefact(stated).hash
+        for name, (unset, stated) in pairs.items()
+    }
+    assert same == {"plain": True, kind: False}
+    # A case that states its orders keeps its hash whatever the rule says.
+    assert before == {name: CaseArtefact(stated).hash for name, (_unset, stated) in pairs.items()}
+
+
+@pytest.mark.usefixtures("ruled")
+def test_ver82_a_models_changes_are_told_from_what_its_unset_keys_read() -> None:
+    def changed(numerics: dict[str, object], **physics: object) -> dict[str, object]:
+        body = {"physics": {"model": "epnp-ns", **physics}, "numerics": numerics}
+        return {each.path: each.default for each in mapping_changes(body)}
+
+    log = "numerics.log_variables"
+    assert changed({}) == {}
+    assert changed({"log_variables": True}) == {}
+    assert changed({"log_variables": False}) == {log: True}
+    assert changed({"log_variables": True}, flow=False) == {"physics.flow": True, log: False}
+    assert changed({"elements": {"phi": "P2", "c": "P2"}}) == {}
+    third = changed({"elements": {"phi": "P3", "c": "P3"}})
+    assert third == {"numerics.elements.phi": "P2", "numerics.elements.c": "P2"}
