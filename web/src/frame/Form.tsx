@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button, Label } from "react-aria-components";
 import { commands } from "../platform/commands";
 import type { Field as FieldSpec, Form as FormSpec, Section } from "../workbench-api";
+import { DOCUMENTATION } from "./documentation";
 import { Actions, IconButton, refusalOf } from "./FormAction";
 import { Control, FileControl, shownNumber } from "./FormControl";
 import { FormNoteView } from "./FormNote";
@@ -46,9 +47,6 @@ function symbolsKept(title: string): ReactNode {
     ),
   );
 }
-
-/** Where the documentation's pages stand, which a term's page is a part of: the site's root has none of them. */
-const DOCUMENTATION = "https://nanopnp.readthedocs.io/en/latest/";
 
 /** Whether a field has anything to say behind the (i) symbol: its help, or the term that its label names. */
 export const explained = (field: FieldSpec): boolean => Boolean(field.help || field.term);

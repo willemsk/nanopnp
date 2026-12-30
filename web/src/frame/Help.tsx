@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Button, Dialog, Heading, Input, Modal, ModalOverlay, SearchField } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { chordOf } from "./commands";
+import { DOCUMENTATION } from "./documentation";
 import { store, useFrame } from "./store";
 import { Term } from "./Term";
 
@@ -39,7 +40,7 @@ function Start() {
       </ol>
       <p>
         The user guide has the full walk-through:{" "}
-        <a href="https://nanopnp.readthedocs.io/guide/" target="_blank" rel="noreferrer">
+        <a href={`${DOCUMENTATION}guide/`} target="_blank" rel="noreferrer">
           nanopnp user guide
         </a>
         .
