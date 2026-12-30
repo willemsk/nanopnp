@@ -295,13 +295,13 @@ class Numerics(_Strict):
     )
     wall_distance: WallDistance = Field(default_factory=WallDistance)
     linear: Linear = Field(default_factory=Linear)
-    # NUM-02; the ladder is NUM-18's.
+    # NUM-02.
     log_variables: Annotated[bool, KEYED_WHEN_SET] = Field(
         default=False,
         description=(
             "Solve for w_i = ln(c~_i) in place of each concentration: a numerical "
             "fallback, off by default and a deviation when on. It excludes "
-            "physics.dielectric_gradient_forces, and the continuation ladder refuses it."
+            "physics.dielectric_gradient_forces."
         ),
     )
 

@@ -209,6 +209,9 @@ shows FR-49's class once WP12.06 has merged. Where both phases change a file, th
 
 ### WP12.08 — The close
 
+The interactive pages are computed again here, with `numerics.log_variables: true` written into
+`docs/explainers/clya.case.yaml` first (RUL-12.01-8; WP12.01's D14).
+
 - **Scope:** Each open decision resolved or carried, the full set and the numbers below on the package's own tree, the
   end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff` with the DOI.
 - The repository tags each merge in merge order, and this package's merge takes the release tag alone (§8.4.1).

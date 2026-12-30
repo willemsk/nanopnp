@@ -147,8 +147,9 @@ because no record names either term alone. The `requires` and `excludes` fields 
 `CoupledModel.__post_init__` without adding new ones, and the case validator rejects the same conflicts.
 `variable_density` and `inertia` declare no `requires` constraint: their terms already depend on `flow` through its
 record, and `epnp-ns` with `flow` off and both at their defaults must remain valid, which a `requires` constraint would
-reject. The `log_variables` record activates no term; it belongs to the numerical settings and is rejected on the NUM-18
-ladder, like any switch set away from its default. Each model declaration names the switch records it honours, using
+reject. The `log_variables` record activates no term; it belongs to the numerical settings, and its field `on_ladder`
+says that the NUM-18 ladder takes it as the case sets it, where the ladder rejects every other switch set away from its
+default. Each model declaration names the switch records it honours, using
 the value sets in §5.4.3's NOTE. Any value set away from its default is recorded as a deviation in the manifest (FR-25),
 read directly from the switch record.
 

@@ -19,16 +19,18 @@ def _switch_values(document: CaseDocument) -> dict[str, bool]:
 
 
 def _check_ladder_can_honour(document: CaseDocument) -> None:
-    # default_ladder reads no switch from the case: flow is on from the stage-6 rung and the
-    # others sit at the CoupledModel defaults, so a case setting one would be ignored.
-    mismatched = away(_switch_values(document))
+    # default_ladder reads one switch from the case, the ions' unknown. Flow is on from the
+    # stage-6 rung and the others sit at the CoupledModel defaults, so a case setting one would
+    # be ignored.
+    fixed = [record for record in SWITCHES if not record.on_ladder]
+    mismatched = [record for record in away(_switch_values(document)) if record in fixed]
     if not mismatched:
         return
     named = ", ".join(record.path for record in mismatched)
-    held = ", ".join(f"{record.path}: {str(record.default).lower()}" for record in SWITCHES)
+    held = ", ".join(f"{record.path}: {str(record.default).lower()}" for record in fixed)
     raise CaseValidationError(
         f"The continuation ladder ignores {named}. The ladder fixes the path. It "
-        "does not read these keys from the case. It holds each switch at its validated default, "
+        "does not read these keys from the case. It holds each of them at its validated default, "
         f"{held}, the flow on from stage 6. Set numerics.continuation: none to run a single "
         "rung with the switches as given. Or set the switches to match the ladder.",
         case_paths=("numerics.continuation", *(record.path for record in mismatched)),

@@ -36,3 +36,18 @@ older code that the close neither touched nor broke, and the capability is Phase
 and not the author, on the author's delegation. Phase 11 brings the analyte into a case, and the two faults must be
 mended together. The package of Phase 11 that does so holds it next. The decision is open to the author's change, and is
 recorded in [WP8.19's ruling record](../../../specification/history/wp8.19-the-close.md).
+
+*Seen again* (30 December 2026, WP12.01). Both faults stand, and a third shows once the two are out of the way. The
+default extension shell of `post/outputs.py` runs from 1.2 to 3 body radii from the body's surface, so in a lumen whose
+clearance is under 3 radii `w` is not zero on the wall, and `ExtensionError` refuses the run.
+
+The first fault was mended for a trial and put back: `mesh/adapter.py:to_ngsolve` gave each outer boundary a region of
+the same name for each material beside it, after which the ions' spaces hold the unknowns of Netgen's own mesh, and
+example 01's pin and the seven guard walks did not move by a digit.
+
+From WP12.01 a force under a fitted permittivity is solved with third-order ions unless the case says otherwise
+(RUL-12.01-7). On a sphere of 0.8 nm in a pore of 2 nm, solved through the library, the domain and the surface route
+then differ by 0.05 and 0.10 pN at 0.05 nm elements, and by more than NUM-29's 0.1 pN at 0.1 and 0.2 nm, where second
+order passes because the surface route's two halves err in opposite directions. The numbers are in
+[WP12.01's plan](../../plans/phase-12/wp12.01-the-water-at-rest.md), item 4b. The package of Phase 11 that mends the
+faults decides what the check should compare.

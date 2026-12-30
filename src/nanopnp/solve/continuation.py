@@ -584,6 +584,7 @@ def default_ladder(  # noqa: C901, PLR0913
     target: str | None = None,
     switches: CorrectionSwitches | None = None,
     stabilisation: str = "none",
+    log_variables: bool = False,
     velocity_order: int | None = None,
     pressure_order: int = 1,
 ) -> tuple[Rung, ...]:
@@ -603,6 +604,8 @@ def default_ladder(  # noqa: C901, PLR0913
         Passed to every rung that solves Poisson; not ramped.
     solid_fraction_gradient
         Passed beside ``solid_fraction``.
+    log_variables
+        Whether every rung that solves transport solves for ``ln c~_i``.
     """
     import ngsolve as ngs
 
@@ -664,6 +667,9 @@ def default_ladder(  # noqa: C901, PLR0913
             solid_permittivities=solids,
             # Every rung: a mode switched on at the top would warm-start from a different operator.
             stabilisation=stabilisation,
+            # Every rung too: a late change of unknown takes the logarithm of a primitive
+            # concentration, which may stand below zero.
+            log_variables=log_variables,
         )
 
     classical = CorrectionSwitches.classical()

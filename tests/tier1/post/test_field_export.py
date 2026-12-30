@@ -367,6 +367,25 @@ def test_num04_the_stored_norms_are_the_physical_pressures(split: ModelSolution)
     assert found == pytest.approx(expected, rel=EXACT_NM)
 
 
+def test_num04_the_stored_norms_of_an_ion_are_its_concentrations(split: ModelSolution) -> None:
+    # The logarithmic branch solves for ln c~, whose norms compare with no primitive run's, and
+    # exp(0) = 1 off the fluid, where the primitive unknown is 0.
+    import ngsolve as ngs
+
+    mesh = split.space.mesh
+    fluid = mesh.Materials(ELECTROLYTE_DOMAINS)
+    ions = NONDIMENSIONAL["c_Na+"](ngs.x, ngs.y)
+    if split.model.log_variables:
+        ions = ngs.exp(ions)
+    slope = ngs.CF((ions.Diff(ngs.x), ions.Diff(ngs.y)))
+    expected = {
+        "l2": AXISYMMETRIC.integrate(ions * ions, mesh, definedon=fluid) ** 0.5,
+        "gradient": AXISYMMETRIC.integrate(slope * slope, mesh, definedon=fluid) ** 0.5,
+        "integral": AXISYMMETRIC.integrate(ions, mesh, definedon=fluid),
+    }
+    assert _field_norms(split, AXISYMMETRIC)["c_Na+"] == pytest.approx(expected, rel=EXACT_NM)
+
+
 def test_num04_a_transfer_between_a_whole_and_a_split_pressure_carries_the_physical_one(
     split: ModelSolution,
 ) -> None:
