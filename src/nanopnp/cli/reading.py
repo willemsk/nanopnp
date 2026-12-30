@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING
+from collections.abc import Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 from nanopnp.io.manifest import GROUPS
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from pathlib import Path
 
+    from nanopnp.api.results import RunData
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.artefact import SweepArtefact
     from nanopnp.pipeline.run import RecordedRun, StageRecord
@@ -64,20 +65,18 @@ def _not_run(group: object) -> str | None:
     return None
 
 
-def _deviation_lines(deviations: Mapping[str, Canonicalisable], label: str) -> list[str]:
-    lines = [
+def _deviation_lines(entries: Iterable[Mapping[str, Canonicalisable]], label: str) -> list[str]:
+    # A switch names its case path, and a deviation that a package contributed its source.
+    return [
         _label(
             label,
             f"{entry['path']}: {format_value(entry['value'])} "
-            f"(validated default {format_value(entry['validated_default'])})",
+            f"(validated default {format_value(entry['validated_default'])})"
+            if "path" in entry
+            else f"{entry['source']}: {entry['description']}",
         )
-        for entry in deviations.get("switches", [])
+        for entry in entries
     ]
-    lines += [
-        _label(label, f"{entry['source']}: {entry['description']}")
-        for entry in deviations.get("contributed", [])
-    ]
-    return lines
 
 
 def _rung_line(rung: Mapping[str, Canonicalisable]) -> str:
@@ -120,7 +119,8 @@ def run_lines(recorded: RecordedRun) -> list[str]:
     lines += [
         f"{name:<20} {format_value(value)}" for name, value in sorted(recorded.quantities.items())
     ]
-    found = _deviation_lines(document["deviations"], "deviation")
+    block = document["deviations"]
+    found = _deviation_lines([*block["switches"], *block["contributed"]], "deviation")
     lines += found or [_label("deviations", "none")]
     return lines
 
@@ -298,95 +298,44 @@ def artefact_lines(path: Path, meta: Mapping[str, Canonicalisable]) -> list[str]
     return lines
 
 
-def _flatten(value: object, prefix: str, into: dict[str, Canonicalisable], *, lists: bool) -> None:
-    if isinstance(value, Mapping) and value:
-        for key, item in value.items():
-            _flatten(item, f"{prefix}.{key}" if prefix else str(key), into, lists=lists)
-    elif lists and isinstance(value, (list, tuple)) and value:
-        for index, item in enumerate(value):
-            _flatten(item, f"{prefix}.{index}", into, lists=lists)
-    else:
-        into[prefix] = value
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value)
-
-
-def _relative(left: object, right: object) -> float | None:
-    a, b = _number(left), _number(right)
-    if a is None or b is None or a == 0.0:
-        return None
-    return (b - a) / abs(a)
-
-
-def comparison(
-    left: RecordedRun, right: RecordedRun
-) -> tuple[dict[str, Canonicalisable], list[str]]:
+def comparison(first: RunData, second: RunData) -> tuple[dict[str, Canonicalisable], list[str]]:
     """Return two runs compared: the case fields that differ, each one's deviations, the quantities.
 
     Returns
     -------
     The ``--json`` payload and the text lines.
     """
-    cases: list[dict[str, Canonicalisable]] = []
-    flat_left: dict[str, Canonicalisable] = {}
-    flat_right: dict[str, Canonicalisable] = {}
-    _flatten(left.document.model_dump(mode="json"), "", flat_left, lists=True)
-    _flatten(right.document.model_dump(mode="json"), "", flat_right, lists=True)
-    for path in sorted(set(flat_left) | set(flat_right)):
-        a, b = flat_left.get(path), flat_right.get(path)
-        if a != b:
-            cases.append({"path": path, "left": a, "right": b})
+    from nanopnp.api.results import compare_runs
 
-    def listed(run: RecordedRun) -> list[Canonicalisable]:
-        block = run.manifest.document()["deviations"]
-        return [*block["switches"], *block["contributed"]]
-
-    quantities_left: dict[str, Canonicalisable] = {}
-    quantities_right: dict[str, Canonicalisable] = {}
-    _flatten(dict(left.quantities), "", quantities_left, lists=False)
-    _flatten(dict(right.quantities), "", quantities_right, lists=False)
-    quantities = [
-        {
-            "name": name,
-            "left": quantities_left.get(name),
-            "right": quantities_right.get(name),
-            "relative_difference": _relative(quantities_left.get(name), quantities_right.get(name)),
-        }
-        for name in sorted(set(quantities_left) | set(quantities_right))
-    ]
-    payload: dict[str, Canonicalisable] = {
-        "left": str(left.directory),
-        "right": str(right.directory),
-        "case": cases,
-        "deviations": {"left": listed(left), "right": listed(right)},
-        "quantities": quantities,
+    found = compare_runs(first, second, split_lists=True)
+    left, right = found.deviations
+    rows = sorted(found.quantities, key=lambda row: row.key)
+    payload: dict[str, Any] = {
+        "left": str(first.directory),
+        "right": str(second.directory),
+        "case": [{"path": path, "left": a, "right": b} for path, a, b in found.case],
+        "deviations": {"left": list(left), "right": list(right)},
+        "quantities": [
+            {
+                "name": row.key,
+                "left": row.first,
+                "right": row.second,
+                "relative_difference": row.share,
+            }
+            for row in rows
+        ],
     }
 
-    lines = [_label("left", str(left.directory)), _label("right", str(right.directory))]
+    lines = [_label("left", str(first.directory)), _label("right", str(second.directory))]
     lines += [
-        _label(
-            "case",
-            f"{entry['path']}: {format_value(entry['left'])} -> {format_value(entry['right'])}",
-        )
-        for entry in cases
+        _label("case", f"{path}: {format_value(a)} -> {format_value(b)}")
+        for path, a, b in found.case
     ] or [_label("case", "identical")]
-    for side, run in (("left", left), ("right", right)):
-        found = _deviation_lines(run.manifest.document()["deviations"], f"deviation {side}")
-        lines += found or [_label("deviations", f"{side} none")]
+    for side, entries in (("left", left), ("right", right)):
+        said = _deviation_lines(entries, f"deviation {side}")
+        lines += said or [_label("deviations", f"{side} none")]
     lines += _table(
         ["quantity", "left", "right", "(right - left)/|left|"],
-        [
-            [
-                str(entry["name"]),
-                _cell(entry["left"]),
-                _cell(entry["right"]),
-                _cell(entry["relative_difference"]),
-            ]
-            for entry in quantities
-        ],
+        [[row.key, _cell(row.first), _cell(row.second), _cell(row.share)] for row in rows],
     )
     return payload, lines

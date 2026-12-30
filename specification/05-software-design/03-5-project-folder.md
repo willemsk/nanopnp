@@ -319,6 +319,8 @@ over the sweeps whose points vary the bias, and those of `current_A`, `conductan
 path at which two runs' recorded cases differ, with each run's value, and `api.results.quantity_differences` each
 number both runs record and each species' current (`currents_A.<species>`), in the first record's order, with
 both values, the difference and its share of the first's size, none where that is zero (QR-13).
+`api.results.compare_runs` gives the comparison of IF-02's NOTE on reading, each run read and checked as
+`Session.read` reads it, and its quantity rows are the ones `quantity_differences` selects from.
 `api.results.manifest_differences` lists each path under the manifest's groups (§5.3.3) at which two runs' manifests
 differ, with each run's value, None where one lacks it (VER-121). `add_dataset(path, x=, y=, error=, id=, label=)` reads a measured file where it lies
 (`post.datasets.read_dataset`: the header the first row that is neither blank nor a `#` comment, the cells split by

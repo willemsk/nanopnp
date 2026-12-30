@@ -6,7 +6,7 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeGuard
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import decode_floats
@@ -17,6 +17,7 @@ from nanopnp.io.runs import RunRecord, held_record, read_record
 from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import loads_case
+from nanopnp.pipeline.run.reopen import read_run
 from nanopnp.post.definitions import Definitions, for_fields
 from nanopnp.post.export import (
     OMEGA_STEM,
@@ -27,18 +28,28 @@ from nanopnp.post.export import (
 from nanopnp.post.fields import FIELDS_FILENAME, SolutionFields, read_solution_fields
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.case import CaseDocument
     from nanopnp.io.store import Store
+    from nanopnp.pipeline.run import RecordedRun
     from nanopnp.plot.data import MeshElements
     from nanopnp.post.sections import SectionCurrents
 
 __all__ = [
     "QuantityDifference",
+    "QuantityRow",
+    "RunComparison",
     "RunData",
+    "compare_runs",
     "differences",
     "manifest_differences",
     "quantity_differences",
 ]
+
+
+def _is_number(value: object) -> TypeGuard[int | float]:
+    # A switch such as `routes_checked` is a bool, which Python counts as an int.
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
 
 def _densities_held(fields: SolutionFields) -> bool:
@@ -324,9 +335,7 @@ class RunData:
         return {
             key: float(value)
             for key, value in self.record.quantities.items()
-            if isinstance(value, int | float)
-            and not isinstance(value, bool)
-            and math.isfinite(value)
+            if _is_number(value) and math.isfinite(value)
         }
 
     def definitions(
@@ -367,11 +376,15 @@ class RunData:
         )
 
 
-def _flat(value: object, path: str, into: dict[str, object]) -> None:
-    if isinstance(value, Mapping) and value:
-        for key, inner in value.items():
-            _flat(inner, f"{path}.{key}" if path else str(key), into)
-    else:
+def _flat(value: object, path: str, into: dict[str, object], *, split_lists: bool = False) -> None:
+    inner: dict[object, object] = {}
+    if isinstance(value, Mapping):
+        inner = dict(value)
+    elif split_lists and isinstance(value, list | tuple):
+        inner = dict(enumerate(value))
+    for key, each in inner.items():
+        _flat(each, f"{path}.{key}" if path else str(key), into, split_lists=split_lists)
+    if not inner:
         into[path] = value
 
 
@@ -425,12 +438,12 @@ def _manifest_groups(run: RunData) -> dict[str, object]:
 
 
 def _differing(
-    first: Mapping[str, object], second: Mapping[str, object]
+    first: Mapping[str, object], second: Mapping[str, object], *, split_lists: bool = False
 ) -> tuple[tuple[str, object, object], ...]:
     one: dict[str, object] = {}
     two: dict[str, object] = {}
-    _flat(first, "", one)
-    _flat(second, "", two)
+    _flat(first, "", one, split_lists=split_lists)
+    _flat(second, "", two, split_lists=split_lists)
     return tuple(
         (path, one.get(path), two.get(path))
         for path in sorted(one.keys() | two.keys())
@@ -457,36 +470,132 @@ class QuantityDifference:
     share: float | None
 
 
-def _scalars(quantities: Mapping[str, object]) -> dict[str, float]:
-    found: dict[str, float] = {}
-    for key, value in quantities.items():
-        held = (
-            {f"currents_A.{name}": each for name, each in value.items()}
-            if key == "currents_A" and isinstance(value, Mapping)
-            else {key: value}
-        )
-        for name, each in held.items():
-            # A switch such as `routes_checked` is a bool, which Python counts as an int.
-            if isinstance(each, int | float) and not isinstance(each, bool) and math.isfinite(each):
-                found[name] = float(each)
-    return found
+@dataclass(frozen=True)
+class QuantityRow:
+    """One quantity of either of two runs, as each records it.
+
+    Parameters
+    ----------
+    key
+        The record's key, one inside a mapping as ``<key>.<inner key>``.
+    first, second
+        Each run's value as recorded; None where the run lacks the key.
+    difference
+        ``second - first``; None where either is no number.
+    share
+        The difference over ``|first|``; None where there is none or ``first`` is zero.
+    """
+
+    key: str
+    first: object
+    second: object
+    difference: float | None
+    share: float | None
+
+
+def _quantity_rows(
+    first: Mapping[str, object], second: Mapping[str, object]
+) -> tuple[QuantityRow, ...]:
+    # The first record's keys in its order, then those the second alone holds in its own.
+    one: dict[str, object] = {}
+    two: dict[str, object] = {}
+    _flat(first, "", one)
+    _flat(second, "", two)
+    rows: list[QuantityRow] = []
+    for key in one | two:
+        a, b = one.get(key), two.get(key)
+        difference = share = None
+        if _is_number(a) and _is_number(b):
+            difference = float(b) - float(a)
+            share = None if a == 0 else difference / abs(float(a))
+        rows.append(QuantityRow(key=key, first=a, second=b, difference=difference, share=share))
+    return tuple(rows)
 
 
 def quantity_differences(first: RunData, second: RunData) -> tuple[QuantityDifference, ...]:
     """Return each number both runs record, and each species' current, as the two differ.
 
     The order is the first run's record's; a key one run lacks, or holds as no finite number, is
-    left out.
+    left out. These are the rows of :func:`compare_runs` that hold two such numbers, read from the
+    two records alone.
     """
-    one, two = _scalars(first.record.quantities), _scalars(second.record.quantities)
-    return tuple(
-        QuantityDifference(
-            key=key,
-            first=value,
-            second=two[key],
-            difference=two[key] - value,
-            share=None if value == 0.0 else (two[key] - value) / abs(value),
-        )
-        for key, value in one.items()
-        if key in two
+    found: list[QuantityDifference] = []
+    for row in _quantity_rows(first.record.quantities, second.record.quantities):
+        a, b = row.first, row.second
+        if (
+            ("." not in row.key or row.key.startswith("currents_A."))
+            and (_is_number(a) and math.isfinite(a))
+            and (_is_number(b) and math.isfinite(b))
+            and row.difference is not None
+        ):
+            found.append(
+                QuantityDifference(
+                    key=row.key,
+                    first=float(a),
+                    second=float(b),
+                    difference=row.difference,
+                    share=row.share,
+                )
+            )
+    return tuple(found)
+
+
+@dataclass(frozen=True)
+class RunComparison:
+    """Two runs compared: what their cases differ in, each one's deviations, their quantities.
+
+    Parameters
+    ----------
+    case
+        ``(path, first's, second's)`` for each path at which the two cases differ, sorted; None
+        for a case that lacks the path.
+    deviations
+        Each run's deviations from the validated defaults as its manifest records them, the
+        switches and then those a package contributed.
+    quantities
+        A row for each quantity of either run, in the first record's order and then the second's.
+    """
+
+    case: tuple[tuple[str, object, object], ...]
+    deviations: tuple[
+        tuple[Mapping[str, Canonicalisable], ...], tuple[Mapping[str, Canonicalisable], ...]
+    ]
+    quantities: tuple[QuantityRow, ...]
+
+
+def compare_runs(first: RunData, second: RunData, *, split_lists: bool = False) -> RunComparison:
+    """Return two runs compared, each read again from its folder and checked as a run is opened.
+
+    An input that a moved project's run names is given where the project holds it now.
+
+    Parameters
+    ----------
+    split_lists
+        Compare a list of a case item by item, each at ``<path>.<index>``, and not as one value.
+
+    Raises
+    ------
+    MissingFileError
+        A run's folder lacks its record, its manifest or its case.
+    RunRecordError
+        A record is not one this version reads.
+    ManifestHashError
+        A run's files do not belong together, or one was edited after the run.
+    CaseValidationError
+        A run's case is of an earlier release.
+    """
+    one, two = read_run(first.directory), read_run(second.directory)
+    return RunComparison(
+        case=_differing(
+            one.document.model_dump(mode="json", by_alias=True),
+            two.document.model_dump(mode="json", by_alias=True),
+            split_lists=split_lists,
+        ),
+        deviations=(_deviations(one), _deviations(two)),
+        quantities=_quantity_rows(one.quantities, two.quantities),
     )
+
+
+def _deviations(run: RecordedRun) -> tuple[Mapping[str, Canonicalisable], ...]:
+    block = run.manifest.document()["deviations"]
+    return (*block["switches"], *block["contributed"])

@@ -13,11 +13,19 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
-from nanopnp.api.results import RunData, differences, quantity_differences
+from nanopnp.api.results import (
+    QuantityRow,
+    RunComparison,
+    RunData,
+    compare_runs,
+    differences,
+    quantity_differences,
+)
+from nanopnp.api.session import Session
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.io.case_paths import input_paths
-from nanopnp.io.manifest import Manifest
+from nanopnp.io.manifest import Manifest, ManifestHashError
 from nanopnp.io.project import PROJECT_FILENAME
 from nanopnp.io.results import (
     RESULTS_FILENAME,
@@ -553,6 +561,88 @@ def test_ver114_two_runs_quantities_differ_by_second_less_first_with_its_share_o
     bias = next(row for row in found if row.key == "bias_V")
     assert bias.second == -0.02 and bias.difference != 0.0
     assert all(row.difference == 0.0 for row in quantity_differences(one, one))
+
+
+def _leaves(value: object, at: str = "") -> dict[str, object]:
+    if not isinstance(value, dict) or not value:
+        return {at: value}
+    return {
+        path: each
+        for key, inner in value.items()
+        for path, each in _leaves(inner, f"{at}.{key}" if at else str(key)).items()
+    }
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def test_compare_runs_gives_a_row_for_each_quantity_of_either_run_with_its_share(
+    solved: _Solved,
+) -> None:
+    # A quantity that one run alone records, or one that is no number, left out of the rows would
+    # hide it from the reader of `nanopnp inspect A B`.
+    one, two = RunData.open(solved.first), RunData.open(solved.second)
+    held = [_leaves(dict(run.record.quantities)) for run in (one, two)]
+    expected = []
+    for key in [*held[0], *(key for key in held[1] if key not in held[0])]:
+        a, b = held[0].get(key), held[1].get(key)
+        difference = share = None
+        if _is_number(a) and _is_number(b):
+            assert isinstance(a, int | float) and isinstance(b, int | float)
+            difference = b - a
+            share = None if a == 0 else (b - a) / abs(a)
+        expected.append(QuantityRow(key, a, b, difference, share))
+    found = compare_runs(one, two)
+    assert list(found.quantities) == expected
+    assert found.case == differences(one, two)
+    for run, entries in zip((one, two), found.deviations, strict=True):
+        block = decode_floats(json.loads((run.directory / "manifest.json").read_bytes()))
+        assert isinstance(block, dict) and isinstance(block["deviations"], dict)
+        assert list(entries) == block["deviations"]["switches"] != []
+    kept = {row.key: row for row in quantity_differences(one, two)}
+    rows = {row.key: row for row in found.quantities}
+    assert 0 < len(kept) < len(rows)
+    for key, row in kept.items():
+        assert (row.first, row.second) == (rows[key].first, rows[key].second)
+        assert (row.difference, row.share) == (rows[key].difference, rows[key].share)
+
+
+@pytest.mark.parametrize("name", ["manifest.json", "case.yaml"])
+def test_compare_runs_refuses_a_run_whose_files_were_edited_after_it(
+    solved: _Solved, tmp_path: Path, name: str
+) -> None:
+    # An edited file compared as if the run had written it would give a cause that never was.
+    edited = Path(shutil.copytree(solved.second, tmp_path / "edited"))
+    text = (edited / name).read_text(encoding="utf-8")
+    written = text.replace("-0.02", "-0.03")
+    assert written != text
+    (edited / name).write_text(written, encoding="utf-8")
+    with pytest.raises(ManifestHashError):
+        compare_runs(RunData.open(solved.first), RunData.open(edited))
+
+
+def test_compare_runs_names_a_moved_projects_inputs_where_the_project_holds_them(
+    copied_in: tuple[Path, Path, Path],
+) -> None:
+    # The run's case names the mesh in a folder that is gone; a reader sent there finds nothing.
+    moved, exported, relative = copied_in
+    runs = [folder / relative for folder in (moved, exported)]
+    held = [
+        _leaves(Session.read(run).document.model_dump(mode="json", by_alias=True)) for run in runs
+    ]
+    expected = tuple(
+        (path, held[0].get(path), held[1].get(path))
+        for path in sorted(held[0].keys() | held[1].keys())
+        if held[0].get(path) != held[1].get(path)
+    )
+    found: RunComparison = compare_runs(*(RunData.open(run) for run in runs))
+    assert found.case == expected
+    meshes = {path: row for path, *row in found.case if path.startswith("inputs.")}
+    assert meshes
+    for first, second in meshes.values():
+        assert Path(str(first)).is_relative_to(moved)
+        assert Path(str(second)).is_relative_to(exported)
 
 
 @pytest.fixture

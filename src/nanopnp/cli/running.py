@@ -170,6 +170,7 @@ def _json_record(target: Path) -> dict[str, Canonicalisable]:
 
 
 def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
+    from nanopnp.api.results import RunData
     from nanopnp.api.session import Session
     from nanopnp.cli import reading
     from nanopnp.io.artefact import SWEEP_SCHEMA
@@ -186,7 +187,7 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
                 )
         if args.section is not None:
             args.parser.error("--section reads one run. Give one target.")
-        payload, lines = reading.comparison(Session.read(args.target), Session.read(args.other))
+        payload, lines = reading.comparison(RunData.open(args.target), RunData.open(args.other))
         _emit(payload, lines, as_json=args.json)
         return EXIT_OK
 
