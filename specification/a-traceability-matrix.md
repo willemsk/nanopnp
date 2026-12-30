@@ -77,7 +77,7 @@ needed.
 | FR-54 | None yet; Phase 13: the fluid at rest where every species is in equilibrium, and the matrix of responses symmetric, each within a bound registered before any run (RUL-p1150-2) |
 | FR-55 | None yet; Phase 14: the Boltzmann distribution recovered on a conservative test potential, and the band on a dwell time (RUL-p1150-5) |
 | FR-56 | VER-136 (the trust summary of a run, read from its record; RUL-P15.1-2; RUL-15.01-2); VER-139 (each action reaching the library through `nanopnp.api`, and each project call offered or listed as not offered; RUL-15.02-1); VER-140 (the record of actions; RUL-15.02-2); VER-141 (the server and the skill; RUL-15.02-3); from WP15.03: VER-143 (no solve without the user's own yes, and a yes that the assistant reports starting nothing; RUL-P15.1-5), VER-144 (the budget; RUL-P15.1-6; RUL-15.03-1, RUL-15.03-2), VER-145 (the request that waits in the workbench; RUL-15.03-3) and VER-146 (the notebook of chosen runs; RUL-P15.1-2); the trial of twelve tasks at Phase 15's close (RUL-P15.1-3) |
-| FR-57 | None yet; Phase 15: the assistant off until enabled, its edit undone byte for byte, a number read from a stored run and every other one marked, and a key written nowhere (RUL-p1150-16; RUL-P15.1-8, RUL-P15.1-9); the trial of twelve tasks at its close (RUL-P15.1-3) |
+| FR-57 | From WP15.04: VER-147 (the switch and the address; RUL-P15.1-7, RUL-P15.1-11), VER-148 (the key; RUL-P15.1-8), VER-149 (what is sent), VER-150 (each edit undone byte for byte), VER-151 (each number linked or marked; RUL-P15.1-9) and VER-152 (a solve by the user's press, within the budget; RUL-P15.1-6); the trial of twelve tasks at Phase 15's close (RUL-P15.1-3) |
 | FR-58 | None yet; Phase 16: a figure's settings read back as set, the exported revolution, and a published page that fetches nothing (RUL-p1150-9) |
 | FR-59 | None yet; Phase 10: a wall charge given as an expression integrated to its total, and its runs' class (RUL-p1150-20) |
 | FR-60 | None yet; Phase 17: the install and the server's self-test on each platform (RUL-p1150-20) |
@@ -113,10 +113,10 @@ needed.
 | CON-14 | None yet |
 | CON-15 | VER-137 (with nothing enabled, no process of the library, the command line, the workbench's server or the agent's server reaches another host; RUL-p1150-16); VER-141 (b) (what the agent's server answers under the same hook; WP15.02) |
 
-Coverage: 78 of the 99 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
-(§8.2.53 BC11); 21 are recorded as "none yet", nine of them FR-51 to FR-55 and FR-57 to FR-60, which the project
+Coverage: 79 of the 99 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
+(§8.2.53 BC11); 20 are recorded as "none yet", eight of them FR-51 to FR-55 and FR-58 to FR-60, which the project
 re-plan of 28 December 2026 added and whose phases name their tests (RUL-p1150-23), FR-56 and CON-15 having their
-first activity in VER-136 and VER-137; the others are
+first activity in VER-136 and VER-137 and FR-57 in VER-147; the others are
 predominantly interface, portability, licensing and documentation requirements whose demonstration
 is by inspection rather than by test. QR-07 is demonstrated by a measurement, the speed-up harness's whole solve,
 recorded and not gated, as QR-06 is by VER-39 (WP7.16; RUL-7.16-2). VER-61 and VER-62 verify Phase 4's gate (§8.1; §8.2.7 G1 and G10), VER-69 that the user-testing sessions still run as written, VER-72 the import guard, rather than a requirement

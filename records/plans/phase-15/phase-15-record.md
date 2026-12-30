@@ -33,3 +33,35 @@ At WP15.03's plan the author settled the phase plan's open decision 4
 The row of *Open decisions* read:
 
 | 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | WP15.03's plan, which asks the author |
+
+## Amended 30 December 2026 (WP15.04's plan)
+
+At WP15.04's plan the session settled the phase plan's open decisions 5 and 6 and gave itself the design round's verdicts,
+under the author's delegation of that day, which the package's plan quotes. The entry read:
+
+### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-7 to RUL-P15.1-9, RUL-P15.1-11)
+
+- **Scope:** A design round with the author on where the assistant sits, how an edit, a question, a linked number and a
+  marked one look, and what the list of what was sent shows. Then the server's side: the plugin, its settings, the
+  switch for each project, the key in memory, the two formats, the conversation, each edit as one step of the history,
+  solves in the workbench's queue after the user's yes in the page and within both limits, and the check of each number.
+  A stand-in service serves the tests.
+- **Proposed tests, Tier 1:** An edit is undone byte for byte, and no action offered is one that undo cannot take back.
+  No solve starts without the user's yes, beyond either limit or with one unset. Nothing is sent before the switch, nor
+  after the address changes until it is confirmed. A key, pasted or set as a variable, is found in no file, log, export
+  or answer, nor in the environment of a process that the workbench starts. On a set of made texts every number is
+  linked or marked, among them minus signs, powers of ten, ranges and units. A structure file, a whole field and a
+  folder's path never appear in what was sent.
+
+The row *One layer of actions* of *Design decisions*, which the package's review found out of date, read:
+
+| One layer of actions | The server and the assistant in the page call the same named actions over `nanopnp.api`. They differ in how an edit is written, in how a solve starts, and in that the page's assistant is not offered the clearing of stored results, which no undo takes back | The exploration's decision of 18 December 2026; FR-56; FR-57; QR-13 |
+
+The rows of *Open decisions* read:
+
+| 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | The author, at WP15.04's design round |
+| 6 | Whether a conversation is kept after the workbench stops | WP15.04's plan, which asks the author |
+
+The row of *What the author supplies* read:
+
+| Verdicts at the assistant's design round, and on its screens' digest | WP15.04, WP15.05 | The package waits |

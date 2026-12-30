@@ -1,29 +1,26 @@
 # Phase 15: where the stream stands
 
-**Status: WP15.03, the server's solves, is delivered and merged, 30 December 2026, as a stack of two pull requests.
-WP15.04 is next and is not yet planned.**
+**Status: WP15.04, the assistant's design round and its workings, is planned and reviewed, 30 December 2026. The build
+goes on from the plan's branch, which waits for the author's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 15's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The third package of Phase 15 is delivered. An assistant connected to nanopnp's server can ask for a
-solve: a study, its sweep, its mesh check, or a cleaned run solved again. It starts only after your own yes, in the
-assistant's program or in the workbench, where a request waits until you answer it, in a dialog or in a tab of the bottom
-panel. You first set a total time and a number of solves, and what is spent is remembered. The assistant can also write
-a notebook that opens chosen runs.
+**What changes.** The fourth package of Phase 15 is planned. It builds the workings of an assistant inside the workbench,
+off until you switch it on for a project. It reads runs, compares them and changes studies. Undo takes back each edit,
+and a deletion or a solve waits for your yes. A run's number is written by nanopnp and linked to that run, and every
+other number is marked. The screens come with the fifth package. Drawn pages of how they could look are published for you.
 
-**Cost.** It took 2 sessions, 6.8 agent hours and 12 times you acted, up to the review. The plan expected about 2
-sessions, 6 to 8 agent hours and 14 times. Nothing new is installed.
+**Cost.** About 2 sessions, 6 to 8 agent hours and 5 times you act. Nothing new is installed.
 
-**What could go wrong.** Old requests can gather, and you may approve one whose reason you forgot. An assistant with a
-terminal of its own can still run a study without the question, as before. A program can be set to answer the question
-for you, which nanopnp cannot see. No real assistant program has been tried with the server yet; the twelve tasks at the
-phase's close do that. An assistant can still delete studies and stored results for good: keep projects in git or a
-backup.
+**What could go wrong.** What you ask in a switched-on project goes to the service that you named, and a list shows all
+of it. A small model on your own computer may lose the start of a long conversation. A number spelled out in another
+language than English carries no mark.
 
-**Your call.** Shall the fourth package, the assistant's design round and its workings, be planned now?
-*Recommendation:* yes, because it is next in the phase and nothing else holds it up.
+**Your call.** You asked the sessions to work on their own and to hold the final merge for you. Do you agree with the
+seven choices made for you, which the plan lists? *Recommendation:* yes, and look first at two: edits take effect at once,
+and conversations stay on your computer until you delete them.
 
 ## Position
 
@@ -37,6 +34,9 @@ backup.
 - **Open items:** [REV-15.03-1](../../project/review/REV-15.03-1.md), the budget judged again after some use, and
   [REV-p1211-1](../../project/review/REV-p1211-1.md), a docstring of the browser tests, both for the phase's close.
   [REV-15.02-1](../../project/review/REV-15.02-1.md) is fixed, by #1211.
-- **Next:** `/np-plan wp 15.04`, the assistant's design round and its workings.
+- **Planned:** [WP15.04](wp15.04-the-assistants-design-round-and-its-workings.md) (VER-147 to VER-152), a stack of two pull
+  requests that stands on the plan's branch until the author merges.
+- **Next:** `/np-implement wp 15.04`. The build rebases over pull requests 1222 and 1226.
 - **From another stream:** nothing is waited for. The class of a run (FR-49) is Phase 12's.
-- **Waiting on the author:** verdicts at WP15.04's design round, and later a model service with its key before WP15.06.
+- **Waiting on the author:** the merges of WP15.04, and a look at its design round's page before them; later a model
+  service with its key before WP15.06.
