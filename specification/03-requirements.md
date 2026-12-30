@@ -383,15 +383,25 @@ the server and the assistant of FR-57. They cannot bind a command typed in a ter
 state the forecast, ask the user and pass a time limit, and the permission of the program that holds the terminal
 stays the guard there.
 
-NOTE (FR-56, what the server reads and changes; RUL-P15.1-2, RUL-P15.1-10): what is said of a run's trustworthiness is
+NOTE (FR-56, what the server reads and changes; RUL-P15.1-2, RUL-P15.1-10; RUL-15.02-1 to RUL-15.02-3): what is said of a run's trustworthiness is
 read from its record: the agreement of the two current routes (FR-23), the charge's conservation (FR-14), the
 azimuthal variance (FR-06), the switches set away from the validated default (FR-25), the terms with no analytic case
 (FR-45), the mesh error where it was estimated (FR-46) and the run's class (FR-49). What the record does not hold is
 said to be not measured. A mesh error is held by a sweep and by no run, so it is read for the run whose stored solve
 the ladder's first point names, from each sweep of the project that holds one. The server's changes are those that the
 library's project calls make, the deletion of studies and models and the clearing of stored results among them, and it
-offers no way to run code. They are outside the workbench's undo history (ADR-004), so a deletion is final; the record
-of actions names what was changed or deleted.
+offers no way to run code. It offers each changing and deleting call of the project and of its parts as a named
+action, the window's state, the results file, a plugin's items and the user's library among them, save a call that
+starts a solve, which takes the user's yes, the download of a structure (CON-15), a call whose argument has no
+written form, and a call that withholds no change of the project that the server was started for: the opening and the
+reading again of the project, the making of another project, the taking away of an empty one, and the removal that
+the clearing of deleted studies makes itself. An action that takes a file's path reads or writes the file where the
+path says, outside the project folder too, and a relative path is taken from the project folder (RUL-15.02-1). The
+changes are outside the workbench's undo history (ADR-004), so a deletion is final; the record of actions names what
+was changed or deleted, and each path outside the project. The record is `agent/actions.jsonl` in the project folder,
+one line for each action, and an exported copy of the project carries it (RUL-15.02-2). A call whose line cannot be
+written does not act. The skill ships in the wheel: `nanopnp agent skill` copies it to the folder that the user names, and the
+server offers it to a program that takes a skill from a server (RUL-15.02-3).
 
 NOTE (FR-57, what leaves the computer, and the key; RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11): the user enables the
 assistant for each project apart. Before that, nothing is sent. The setting shows the address that will be reached, and
