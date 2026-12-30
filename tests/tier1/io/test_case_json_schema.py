@@ -8,6 +8,8 @@ from typing import Any
 
 import pytest
 
+import nanopnp
+from nanopnp.api.case import case_schema
 from nanopnp.io.case_paths import (
     FieldReference,
     _literal_options,
@@ -16,6 +18,8 @@ from nanopnp.io.case_paths import (
     schema_leaves,
 )
 from nanopnp.io.variables import Variable
+from nanopnp.physics.steric import STERIC_MODELS
+from nanopnp.post.outputs import OUTPUTS
 
 
 def _field_paths() -> set[str]:
@@ -102,3 +106,16 @@ def test_fr39_the_schema_lets_a_numeric_field_take_an_expression_and_declares_va
     assert set(schema["properties"]["variables"]["additionalProperties"]["properties"]) == set(
         Variable.model_json_schema()["properties"]
     )
+
+
+def test_ver76_case_schema_names_the_registered_choices_and_leaves_the_export_alone() -> None:
+    # A case's reader would offer no steric model or output by name, or one caller's edit of the
+    # schema would reach the next, with nothing to say so.
+    before = copy.deepcopy(case_json_schema())
+    schema = case_schema()
+    steric = schema["$defs"]["Steric"]["properties"]["model"]["enum"]
+    assert set(steric) == set(STERIC_MODELS.options())
+    assert set(schema["properties"]["outputs"]["items"]["enum"]) == set(OUTPUTS.names())
+    schema["properties"]["variables"]["additionalProperties"]["properties"].clear()
+    assert case_json_schema() == before
+    assert nanopnp.case_schema is case_schema
