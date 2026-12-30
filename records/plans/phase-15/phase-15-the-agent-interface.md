@@ -126,7 +126,8 @@ CON-15; VER-135 to VER-137; RUL-15.01-1 to RUL-15.01-3). Live: `ProjectStudies.r
 its limit counts everything from `started`, so WP15.03's budget stands on it and a script needs the `__main__` guard; a
 plan under it runs one point at a time. `ProjectStudies.set_value` and `set_variable` take nothing as a removal, so each
 caller that reads a typed value refuses an empty one itself, as `nanopnp project set` does. `compare_runs` is the one
-comparison of two runs. The entry `run_class` of `api/trust.py` reads *not measured* until FR-49 is built.
+comparison of two runs. A sweep that a project plans over a copy of a study's file names the study in
+`SweepPlan.study`, as `plan_mesh_check` does, or a deleted study's clean-up leaves it. The entry `run_class` of `api/trust.py` reads *not measured* until FR-49 is built.
 `nanopnp_dev/connections.py:guarded` watches a process and all below it, and WP15.02 adds the server's leg to
 `tests/tier1/architecture/test_connections.py`.
 

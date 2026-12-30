@@ -67,7 +67,7 @@ $ nanopnp project run my-project tube --time-limit 30min
 |---|---|
 | `list` | Each model, study, run, and sweep of the project. It marks the runs that are out of date and ends with any problems |
 | `get` | Each value that a study shows, with its unit and the model that owns it, or each value that a model sets away from its default. Add a path to read one value |
-| `set` | Changes one value in the study's or the model's file, or returns it to its default with `--reset`. An invalid value is rejected with exit code `3` and the file stays unchanged |
+| `set` | Changes one value in the study's or the model's file, or returns it to its default with `--reset`. An invalid value is rejected with exit code `3` and the file stays unchanged. A change that gives the project a new problem is saved, and the command prints the problem |
 | `forecast` | The stages that a run would build or reuse, and how long the same stages took before. It solves nothing and writes no file |
 | `run` | Solves a study and prints the run as `nanopnp inspect` does |
 
@@ -87,7 +87,9 @@ Put `--` before a value that starts with a hyphen and is not a plain number, suc
 
 **Sweeps and mesh checks.** `nanopnp project run --sweep` runs the study's sweep, one point at a
 time, and `--mesh-check` solves the study on its own mesh and on three finer ones to
-[estimate the mesh error](sweeps.md#the-mesh-error). `forecast` takes the same two options. To solve
+[estimate the mesh error](sweeps.md#the-mesh-error). `forecast` takes the same two options; for a
+mesh check it lists the stages to build and gives no time, because the times of earlier runs do not
+apply to the finer meshes. To solve
 several points of a sweep at once, use [`nanopnp sweep run --workers`](sweeps.md#running-a-sweep-locally),
 which has no time limit.
 
@@ -96,7 +98,7 @@ counts everything from the start of the command: reading the files, building the
 writing the results. A run that reaches the limit stops within 15 seconds, leaves no run directory,
 and exits with code `130`, and the message names the stage it was in. The stages that had finished
 stay in the store, so the next run reuses them. A sweep or a mesh check keeps the points that
-finished.
+finished, also when it fails partway, and the message names their dataset.
 
 ## Trust summary
 

@@ -18,11 +18,12 @@ from nanopnp.api.trust import trust_summary
 from nanopnp.cli import main
 from nanopnp.cli import project as commands
 from nanopnp.cli.reading import trust_lines
-from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_USAGE
+from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_OK, EXIT_UNEXPECTED, EXIT_USAGE
 from nanopnp.core.hashing import decode_floats
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.sweep.collect import read_dataset
 from tests.tier1.api.test_api_study_run import (
+    _dies_after_one_point,
     _files,
     _held_in_its_solve,
     _solves_one_point,
@@ -269,6 +270,32 @@ def test_ver135_b_a_refused_set_leaves_every_file_as_it_was(
     assert held.keys() == {path for path in before if path.is_file()}
 
 
+def test_ver135_b_a_change_names_the_problems_that_it_gives_the_project(
+    tube: Tube, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A model's value with no default, reset, leaves its studies refused. The command said nothing.
+    item, path = f"continuum/{TUBE}", "inputs.profile.path"
+    [held] = [each for each in tube.project.changes("continuum", TUBE) if each.path == path]
+    broken = tube.project.path("study", "broken")
+    broken.write_text("models: [", encoding="utf-8")
+    project = Project.open(tube.project.root)
+    [stood] = project.problems()
+    command = ["project", "set", str(project.root), item, path]
+
+    assert main([*command, "--reset"]) == EXIT_OK
+    [made] = [each for each in project.problems() if each != stood]
+    assert made.item == STUDY
+    # What stood before is not of this change's making.
+    assert capsys.readouterr().out == (
+        f"reset {path} of {item}\nproblem   {STUDY}: {made.message}\n"
+    )
+    # A change that mends the study names none.
+    assert main([*command, str(held.value), "--json"]) == EXIT_OK
+    assert json.loads(capsys.readouterr().out)["problems"] == []
+    assert main([*command, "--reset", "--json"]) == EXIT_OK
+    assert json.loads(capsys.readouterr().out)["problems"] == [made.summary()]
+
+
 @pytest.fixture
 def limited(monkeypatch: pytest.MonkeyPatch) -> Callable[[type[RunEvent]], None]:
     # Passes a time limit of 1 s once the command has seen an event of the kind given.
@@ -316,6 +343,18 @@ def test_ver135_e_a_sweep_at_its_limit_names_the_points_that_it_keeps(
     _swept(tube.project)
     command = ["project", "run", str(tube.project.root), TUBE, "--sweep", "--time-limit", "1s"]
     assert main(command) == EXIT_CANCELLED
+    said = capsys.readouterr()
+    [folder] = tube.project.runs.sweeps(TUBE)
+    assert said.out == ""
+    assert "1 of 3 points finished" in said.err and str(folder / "dataset.json") in said.err
+
+
+def test_ver135_e_a_sweep_whose_process_dies_names_the_points_that_it_keeps(
+    tube: Tube, planted: Callable[..., None], capsys: pytest.CaptureFixture[str]
+) -> None:
+    planted(_dies_after_one_point)
+    _swept(tube.project)
+    assert main(["project", "run", str(tube.project.root), TUBE, "--sweep"]) == EXIT_UNEXPECTED
     said = capsys.readouterr()
     [folder] = tube.project.runs.sweeps(TUBE)
     assert said.out == ""

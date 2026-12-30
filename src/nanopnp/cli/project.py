@@ -22,9 +22,9 @@ from nanopnp.cli.models import _open, _print, _value
 from nanopnp.core.errors import InvalidValueError, listed
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
-    from nanopnp.api.project import Preflight, Project
+    from nanopnp.api.project import Preflight, Problem, Project
     from nanopnp.api.project.runs import Staleness
     from nanopnp.api.solver import RunEvent, SolveOutcome
     from nanopnp.cli.common import Subparsers, _Progress
@@ -142,10 +142,7 @@ def _project_list(args: argparse.Namespace) -> int:
         lines += [f"  sweep   {sweep}" for sweep in sweeps]
         studies.append({"name": study, "models": reads, "runs": shown, "sweeps": sweeps})
     problems = project.problems()
-    lines += [
-        f"problem   {'' if problem.item is None else f'{problem.item}: '}{problem.message}"
-        for problem in problems
-    ]
+    lines += _problem_lines(problems)
     payload: dict[str, Canonicalisable] = {
         "name": project.name,
         "models": models,
@@ -153,6 +150,13 @@ def _project_list(args: argparse.Namespace) -> int:
         "problems": [problem.summary() for problem in problems],
     }
     return _print(args, project, payload, lines)
+
+
+def _problem_lines(problems: Iterable[Problem]) -> list[str]:
+    return [
+        f"problem   {'' if problem.item is None else f'{problem.item}: '}{problem.message}"
+        for problem in problems
+    ]
 
 
 def _study_rows(values: Sequence[Mapping[str, Canonicalisable]]) -> list[list[str]]:
@@ -296,6 +300,7 @@ def _project_set(args: argparse.Namespace) -> int:
     unit = args.unit or "dimensionless"
     project = _open(args)
     _held(project, kind, name)
+    stood = project.problems()
     payload: dict[str, Canonicalisable] = {"item": args.item, "path": args.path, "value": value}
     if variable is not None:
         project.studies.set_variable(
@@ -314,7 +319,10 @@ def _project_set(args: argparse.Namespace) -> int:
     else:
         said = _value(value) if args.expression is None else args.expression
         line = f"set {args.path} of {args.item} to {said}"
-    return _print(args, project, payload, [line])
+    # A value taken from a model can leave its studies refused, and the change is written.
+    given_rise = [problem for problem in project.problems() if problem not in stood]
+    payload["problems"] = [problem.summary() for problem in given_rise]
+    return _print(args, project, payload, [line, *_problem_lines(given_rise)])
 
 
 def _project_forecast(args: argparse.Namespace) -> int:
@@ -429,7 +437,10 @@ def _project_run(args: argparse.Namespace) -> int:
         return outcome.exit_code
     if _as_json(args):
         _emit(payload | held, [], as_json=True)
-    words = str(refusal) if refusal is not None else _cancelled_words(outcome, limit, watched, held)
+    if refusal is None:
+        words = _cancelled_words(outcome, limit, watched, held)
+    else:
+        words = " ".join(filter(None, [str(refusal), _kept_points(outcome, held)]))
     print(f"nanopnp project run: {words}", file=sys.stderr)
     return outcome.exit_code
 
@@ -467,14 +478,25 @@ def _dataset(outcome: SolveOutcome) -> tuple[dict[str, Canonicalisable], list[st
     return {"dataset": dict(dataset.summary)}, lines
 
 
+def _kept_points(outcome: SolveOutcome, held: Mapping[str, Canonicalisable]) -> str | None:
+    from nanopnp.sweep.collect import DATASET_FILENAME
+
+    dataset = held.get("dataset")
+    if dataset is None or outcome.directory is None:
+        return None
+    finished = dict(dataset["counts"]).get("ok", 0)
+    return (
+        f"{finished} of {dataset['points']} points finished. The dataset is "
+        f"{outcome.directory / DATASET_FILENAME}."
+    )
+
+
 def _cancelled_words(
     outcome: SolveOutcome,
     limit: _Limit | None,
     watched: _Watched,
     held: Mapping[str, Canonicalisable],
 ) -> str:
-    from nanopnp.sweep.collect import DATASET_FILENAME
-
     planned = "dataset" in held
     if watched.stage is not None:
         where = f"in the stage {watched.stage}"
@@ -485,17 +507,14 @@ def _cancelled_words(
     said = "The run was cancelled"
     if outcome.limit_reached and limit is not None:
         said = f"The time limit of {limit.text} was reached"
-    dataset = held.get("dataset")
-    if dataset is not None and outcome.directory is not None:
-        finished = dict(dataset["counts"]).get("ok", 0)
+    kept = _kept_points(outcome, held)
+    if kept is None:
         kept = (
-            f"{finished} of {dataset['points']} points finished. The dataset is "
-            f"{outcome.directory / DATASET_FILENAME}."
+            "No point ran."
+            if planned
+            else "The run was cancelled and left no result. The store keeps each stage that "
+            "finished."
         )
-    elif planned:
-        kept = "No point ran."
-    else:
-        kept = "The run was cancelled and left no result. The store keeps each stage that finished."
     return f"{said} {where}. {kept}"
 
 
@@ -543,7 +562,9 @@ def register_actions(actions: Subparsers) -> None:
             "set",
             help="Change one value of a study or a model.",
             description="Write one value into the study's or the model's file. The edited file is "
-            "checked first, and nothing is written where it is refused. In a study, "
+            "checked first, and nothing is written where it is refused. A change that gives "
+            "the project a new problem, such as a study that can no longer run, is written, and "
+            "the problem is printed. In a study, "
             "models.<kind> takes the name of a model, and variables.<name> defines a variable.",
         )
     )

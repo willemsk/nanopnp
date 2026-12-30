@@ -101,21 +101,23 @@ describe one of two disagreeing sources of truth. `nanopnp mesh-error` (FR-46; �
 therefore takes no flag for its ladder: another ladder is a sweep file's axis over
 `numerics.mesh.size_scale`, or the arguments of `Session.mesh_error` (RUL-7.13-1).
 
-NOTE (IF-02, a project; from v0.11; RUL-P15.1-1; RUL-15.01-1, RUL-15.01-3): the commands on a project folder call
-what the workbench and the console call (IF-01; QR-13), so a change made by one is checked, refused and written as
-theirs is. `nanopnp project list` names the project's models, studies, runs, sweeps and problems, `get` reads the
-values of a study or a model, `set` changes or resets one, and `forecast` says what a run of a study, of its sweep or
-of its mesh check would build, and writes nothing. An item is named `study/<name>` or `<kind>/<name>` of a model, and a
-reset changes the item named and no other. Changing a value writes the model's or the study's file, which is where the
-value lives, so the configuration NOTE above is not breached. The time limit of a study's run selects how long the command may work and
-changes no number. It counts all of the command's work on the study from its start, by the wall clock: the reading,
-every stage that builds, the solve and the writing. A run that reaches it is cancelled, has ended within 15 s, writes
-no run directory and exits `130`, and a run directory that it still wrote after the cancel is removed; the stages that
-finished stay in the store, and a study with a sweep keeps the points that finished, in a dataset collected once the
-run has ended. The command is `nanopnp project run`. With `--sweep` it runs the study's sweep, one point at a time;
-`nanopnp sweep run --workers` runs several at once, without a limit. With `--mesh-check` it runs FR-46's ladder on the
-study, into the project's sweeps and under the same limit; the ladder takes no flag, as `nanopnp mesh-error` takes
-none.
+NOTE (IF-02, a project; from v0.11; RUL-P15.1-1; RUL-15.01-1, RUL-15.01-3): the commands on a project folder call what
+the workbench and the console call (IF-01; QR-13), so a change made by one is checked, refused and written as theirs
+is. `nanopnp project list` names the project's models, studies, runs, sweeps and problems, `get` reads the values of a
+study or a model, `set` changes or resets one and names each problem that the project has because of it, and
+`forecast` says what a run of a study, of its sweep or of its mesh check would build, and writes nothing. It gives no
+time for a mesh check, nor for a sweep with a finer mesh of such a ladder still to build (§5.3.4). An item is named
+`study/<name>` or `<kind>/<name>` of a model, and a reset changes the item named and no other. Changing a value writes
+the model's or the study's file, which is where the value lives, so the configuration NOTE above is not breached. The
+time limit of a study's run selects how long the command may work and changes no number. It counts all of the
+command's work on the study from its start, by the wall clock: the reading, every stage that builds, the solve and the
+writing. A run that reaches it is cancelled, has ended within 15 s, writes no run directory and exits `130`, and a run
+directory that it still wrote after the cancel is removed; the stages that finished stay in the store, and a study
+with a sweep keeps the points that finished, in a dataset collected once the run has ended. So does a sweep whose
+process fails, and the command names the dataset beside the failure. The command is `nanopnp project run`. With
+`--sweep` it runs the study's sweep, one point at a time; `nanopnp sweep run --workers` runs several at once, without
+a limit. With `--mesh-check` it runs FR-46's ladder on the study, into the project's sweeps and under the same limit;
+the ladder takes no flag, as `nanopnp mesh-error` takes none.
 
 NOTE (IF-02, generators): an idealised pore is geometry a case declares
 (`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the

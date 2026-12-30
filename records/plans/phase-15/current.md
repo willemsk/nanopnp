@@ -19,6 +19,8 @@ The workbench behaves as before.
 who runs a case from a terminal sees seven more lines. The new check sees what Python sends, and not what a compiled
 library might send by itself.
 
+A deleted study keeps its mesh check, as it keeps its runs, until you ask for the clean-up of deleted studies.
+
 **Your call.** The merge of the two pull requests, once both are reviewed. *Recommendation:* merge the top one, which
 brings in both.
 
@@ -29,7 +31,8 @@ brings in both.
 - **Merged:** none.
 - **Built:** [WP15.01](wp15.01-the-project-from-the-command-line.md), the project from the command line
   ([RUL-15.01-1 to RUL-15.01-3](../../../specification/history/wp15.01-the-project-from-the-command-line.md);
-  VER-135 to VER-137). The author delegated its remaining decisions on 29 December 2026, as the plan's status records;
+  VER-135 to VER-137), its items 1 to 16. The review of part 1 (#1195) is closed: 13 of its findings were fixed there, and
+  the two that it left open are items 15 and 16 of part 2 (#1196). The author delegated its remaining decisions on 29 December 2026, as the plan's status records;
   the merge of its own pull requests stays the author's.
 - **Next:** `/np-ship wp 15.01`. Once the author has merged the stack, `/np-plan wp 15.02`, the skill and the server
   that reads and edits.
