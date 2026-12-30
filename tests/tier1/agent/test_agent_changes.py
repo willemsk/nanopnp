@@ -13,7 +13,8 @@ import pytest
 import yaml
 
 from nanopnp import Project
-from nanopnp.agent.actions import ACTIONS, perform
+from nanopnp.agent.actions import ACTIONS
+from nanopnp.agent.record import RECORD, read
 from nanopnp.api.case import Case
 from nanopnp.api.project import Layer, ResultsFile, Variable, Workspace
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
@@ -31,7 +32,7 @@ from nanopnp.io.results import (
 from nanopnp.io.store import ARTEFACTS, CLEANED, META
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests.gui import gui_server
-from tests.tier1.agent.test_agent_actions import tree
+from tests.tier1.agent.test_agent_actions import asked, tree
 from tests.tier1.api.test_api_study_run import _swept
 from tests.tier1.api.test_project_preflight import BIAS, TUBE, charged
 from tests.tier1.gui.test_plugin_items import KIND, PLUGIN
@@ -176,7 +177,7 @@ def _written_over(
 ) -> Callable[[Path], Mapping[str, Any]]:
     # As an assistant makes them: the file and its stamp as read_results gives them.
     def arguments(side: Path) -> Mapping[str, Any]:
-        outcome = perform(side / "project", "read_results")
+        outcome = asked(side / "project", "read_results")
         assert outcome.payload is not None, outcome.message
         held = ResultsFile.model_validate(outcome.payload["results"])
         return {"results": _plain(change(held)), "stamp": outcome.payload["stamp"]}
@@ -1027,8 +1028,9 @@ def _library(root: Path) -> dict[str, bytes]:
 
 
 def _files(root: Path) -> dict[str, str]:
-    # A clean-up writes its time into the store's mark, which differs between the two sides.
-    return {path: held for path, held in tree(root).items() if path != f"{STORE_FOLDER}/{CLEANED}"}
+    # Without what differs between the two sides: the record, and the time of the last clean-up.
+    apart = {RECORD, f"{STORE_FOLDER}/{CLEANED}"}
+    return {path: held for path, held in tree(root).items() if path not in apart}
 
 
 def _taken(path: Path) -> dict[str, bytes]:
@@ -1065,16 +1067,15 @@ def test_ver139_e_an_action_changes_what_the_librarys_calls_change_and_names_wha
     start = _started(base, tmp_path, monkeypatch, row.prepare, row.base)
     one, two = (Path(shutil.copytree(start, tmp_path / side)) for side in ("a", "b"))
     removed = None if row.removed is None else row.removed(one)
-    started = tree(one / "project")
+    started = _files(one / "project")
     # A relative path of an argument is to be read from the project folder, and not from here.
     (tmp_path / "elsewhere").mkdir()
     monkeypatch.chdir(tmp_path / "elsewhere")
 
     monkeypatch.setenv("NANOPNP_LIBRARY", str(one / "shelf"))
-    action = ACTIONS[row.action]
     arguments = row.arguments(one) if callable(row.arguments) else row.arguments
-    given = action.arguments.model_validate(dict(arguments))
-    answer = action.run(Project.open(one / "project"), given)
+    outcome = asked(one / "project", row.action, arguments, record=True)
+    assert outcome.status == "done", outcome.message
     exported = [_taken((one / path).resolve()) for path in row.exported]
     monkeypatch.setenv("NANOPNP_LIBRARY", str(two / "shelf"))
     row.direct(Project.open((one if row.again else two) / "project"), outside)
@@ -1082,20 +1083,25 @@ def test_ver139_e_an_action_changes_what_the_librarys_calls_change_and_names_wha
     assert [_taken((one / path).resolve()) for path in row.exported] == exported
     assert _files(one / "project") == _files(two / "project")
     assert _library(one / "shelf") == _library(two / "shelf")
-    assert (tree(one / "project") != started) == row.writes
-    assert (answer.item, answer.before, answer.removed) == (row.item, row.before, removed)
+    assert (_files(one / "project") != started) == row.writes
+    assert isinstance(outcome.payload, dict)
+    assert json.dumps(outcome.payload)
+    assert outcome.payload.get("item") == row.item
+    # The line of the record names what the action did (VER-140).
+    [line] = read(one / "project")
+    assert (line["action"], line["arguments"]) == (row.action, arguments)
+    assert (line.get("item"), line.get("before")) == (row.item, row.before)
+    assert line.get("removed") == removed
     expected = [(str((one / path).resolve()), did) for path, did in row.outside]
-    assert sorted((entry["path"], entry["did"]) for entry in answer.outside) == sorted(expected)
-    assert isinstance(answer.payload, dict)
-    assert json.dumps(answer.payload)
-    assert answer.payload.get("item") == row.item
+    found = [(entry["path"], entry["did"]) for entry in line.get("outside", ())]
+    assert sorted(found) == sorted(expected)
 
 
 def test_ver139_e_the_deleted_studies_are_named_as_they_are_listed_afterwards(
     base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = _started(base, tmp_path, monkeypatch, None) / "project"
-    outcome = perform(root, "relist_deleted_studies", {"gone": ["gone", "never-there"]})
+    outcome = asked(root, "relist_deleted_studies", {"gone": ["gone", "never-there"]})
     assert (outcome.status, outcome.payload) == ("done", {"deleted": ["gone"]})
 
 
@@ -1182,7 +1188,7 @@ def test_ver139_e_a_refused_change_leaves_every_file_as_it_was(
     shutil.copy(outside / "more.pqr", outside / "atoms.pqr")
     start = _started(base, tmp_path, monkeypatch, prepare, start_from)
     before = tree(start / "project"), _library(start / "shelf"), tree(outside)
-    outcome = perform(start / "project", action, arguments)
+    outcome = asked(start / "project", action, arguments)
     assert (outcome.status, outcome.payload) == ("refused", None), outcome.message
     assert words in (outcome.message or "")
     assert (tree(start / "project"), _library(start / "shelf"), tree(outside)) == before
@@ -1211,24 +1217,24 @@ def test_ver139_e_write_results_does_not_write_over_what_was_saved_since_the_fil
     base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = _started(base, tmp_path, monkeypatch, None, "solved") / "project"
-    read = perform(root, "read_results").payload
+    read = asked(root, "read_results").payload
     assert read is not None
     second = Project.open(root)
     held = second.results.read()
     added = MapGroup(id="since", data="one", quantity="potential")
     second.results.write(held.model_copy(update={"plot_groups": [*held.plot_groups, added]}))
-    stale = perform(root, "write_results", {"results": read["results"], "stamp": read["stamp"]})
+    stale = asked(root, "write_results", {"results": read["results"], "stamp": read["stamp"]})
     assert stale.status == "refused", stale.message
     assert "Read the results again" in (stale.message or "")
     assert added in Project.open(root).results.read().plot_groups
 
     # The stamp that a write answers with is the one that the next read gives, and serves a write.
-    fresh = perform(root, "read_results").payload
+    fresh = asked(root, "read_results").payload
     assert fresh is not None
     given = {"results": fresh["results"], "stamp": fresh["stamp"]}
-    done = perform(root, "write_results", given)
+    done = asked(root, "write_results", given)
     assert done.payload is not None, done.message
-    again = perform(root, "read_results").payload
+    again = asked(root, "read_results").payload
     assert again is not None
     assert done.payload["stamp"] == again["stamp"]
 
