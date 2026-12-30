@@ -3701,8 +3701,8 @@ code {
     --np-guide-3: calc(2 * var(--tree-indent) + 41px);
   }
 
-  /* A head's parts stand closer, so that its + stays in the row beside a whole title in a font wider than Inter. A title
-     that is still too wide is cut at its end, whole in its tooltip. */
+  /* A head's parts stand closer, so that its + stays in the row beside a whole title in a font wider than Inter. A
+     title breaks at its spaces first, and a word that is still too wide is cut at its end, whole in the tooltip. */
   [data-suite-tree] .np-RowHead {
     gap: 2px;
     padding-right: 2px;
@@ -3710,6 +3710,11 @@ code {
 
   [data-suite-tree] .np-RowHead > :is(.np-HeadAdd, .np-AddSlot) {
     margin-left: 0;
+  }
+
+  /* The focus ring takes the 2 px that the head leaves beside the +, where the pane's edge cannot cut it. */
+  [data-suite-tree] .np-RowHead > .np-HeadAdd[data-focus-visible] {
+    outline-offset: 0;
   }
 
   [data-suite-tree] .np-HeadTitle {
