@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
@@ -109,6 +109,17 @@ def within(project: Project, path: Path) -> str:
     """Return a path as an answer gives it: from the project folder, or whole outside it."""
     root = project.root
     return (path.relative_to(root) if path.is_relative_to(root) else path).as_posix()
+
+
+def outside_entries(
+    project: Project, paths: Iterable[Path], did: str = "read"
+) -> tuple[dict[str, str], ...]:
+    """Return an entry of :attr:`Answer.outside` for each path, once, that leaves the project."""
+    return tuple(
+        {"path": str(path), "did": did}
+        for path in dict.fromkeys(paths)
+        if not path.is_relative_to(project.root)
+    )
 
 
 def held_folder(project: Project, path: str) -> Path:

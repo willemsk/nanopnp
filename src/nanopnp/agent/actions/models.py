@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from contextlib import nullcontext, suppress
 from pathlib import Path
 
 import yaml
 from pydantic import Field, JsonValue
 
-from nanopnp.agent.actions.base import Action, Answer, Arguments, own_value, resolved, within
+from nanopnp.agent.actions.base import (
+    Action,
+    Answer,
+    Arguments,
+    outside_entries,
+    own_value,
+    resolved,
+    within,
+)
 from nanopnp.agent.actions.project import STUDY, held, held_study
 from nanopnp.api.case import Case
 from nanopnp.api.project import (
@@ -135,22 +142,12 @@ class ImportCase(Arguments):
     link: bool = Field(default=False, description=LINK)
 
 
-def _outside(
-    project: Project, paths: Iterable[Path], did: str = "read"
-) -> tuple[dict[str, str], ...]:
-    return tuple(
-        {"path": str(path), "did": did}
-        for path in dict.fromkeys(paths)
-        if not path.is_relative_to(project.root)
-    )
-
-
 def _import_case(project: Project, given: ImportCase) -> Answer:
     path = resolved(project, given.path)
     if not path.is_file():
         raise ProjectError(f"{path} is not a file. It cannot be imported as a case.")
     case = Case.load(path)
-    read = _outside(project, (path, *case_files(case)))
+    read = outside_entries(project, (path, *case_files(case)))
     study = project.import_case(case, given.name, link=given.link)
     item = f"study/{study}"
     return Answer({"item": item, "study": study}, item=item, outside=read)
@@ -170,7 +167,9 @@ def _first_study(project: Project, given: FirstStudy) -> Answer:
     path = resolved(project, given.structure)
     study = project.first_study(path, name=given.name)
     item = f"study/{study}"
-    return Answer({"item": item, "study": study}, item=item, outside=_outside(project, (path,)))
+    return Answer(
+        {"item": item, "study": study}, item=item, outside=outside_entries(project, (path,))
+    )
 
 
 class NewModel(Arguments):
@@ -423,7 +422,10 @@ def _take_library_model(project: Project, given: TakeLibraryModel) -> Answer:
         read = project.library.source_files(given.kind, taken)
     item = f"{given.kind}/{taken}" if study is None else f"study/{study}"
     return Answer(
-        {"item": item, "model": taken}, item=item, before=before, outside=_outside(project, read)
+        {"item": item, "model": taken},
+        item=item,
+        before=before,
+        outside=outside_entries(project, read),
     )
 
 
@@ -480,7 +482,7 @@ def _save_to_library(project: Project, given: SaveToLibrary) -> Answer:
         entry
         for path, stamp in now.items()
         if stood.get(path) != stamp
-        for entry in _outside(project, (path,), "replaced" if path in stood else "written")
+        for entry in outside_entries(project, (path,), "replaced" if path in stood else "written")
     )
     item = f"{given.kind}/{given.name}"
     return Answer(
@@ -518,7 +520,7 @@ def _take_library_update(project: Project, given: TakeLibraryUpdate) -> Answer:
         {"item": item, "paths": list(before)},
         item=item,
         before=before,
-        outside=_outside(project, read),
+        outside=outside_entries(project, read),
     )
 
 
@@ -532,7 +534,7 @@ class AddInput(Arguments):
 def _add_input(project: Project, given: AddInput) -> Answer:
     path = resolved(project, given.path)
     kept = project.inputs.add(path, link=given.link)
-    return Answer({"file": within(project, kept)}, outside=_outside(project, (path,)))
+    return Answer({"file": within(project, kept)}, outside=outside_entries(project, (path,)))
 
 
 class EmbedInput(Arguments):
@@ -544,7 +546,7 @@ class EmbedInput(Arguments):
 def _embed_input(project: Project, given: EmbedInput) -> Answer:
     path = resolved(project, given.path)
     kept = project.inputs.embed(path)
-    return Answer({"file": within(project, kept)}, outside=_outside(project, (path,)))
+    return Answer({"file": within(project, kept)}, outside=outside_entries(project, (path,)))
 
 
 ACTIONS: tuple[Action, ...] = (
