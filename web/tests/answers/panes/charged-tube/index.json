@@ -13,6 +13,7 @@
   "frame/theme": {"file": "theme.json", "type": "json", "model": "gui.workbench.frame.ThemeView"},
   "frame/store": {"file": "store.json", "type": "json", "model": "gui.workbench.frame.StoreView"},
   "frame/glossary": {"file": "glossary.json", "type": "json", "model": "gui.workbench.frame.Term[]"},
+  "frame/requests": {"file": "requests.json", "type": "json", "model": "gui.workbench.requests.RequestsView"},
   "frame/history": {"file": "history.json", "type": "json", "model": null},
   "frame/workspace": {"file": "workspace.json", "type": "json", "model": "io.project.Workspace"},
   "molecular/tools": {"file": "molecular-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},

@@ -29,7 +29,10 @@ const recent: string[] = [];
 // The areas in the order the palette lists them, each with the ids of the frame's commands it holds; a plugin's
 // command stands under *Plugins*.
 const AREAS: [string, RegExp][] = [
-  ["Project", /^app:(new-project|open-project|open-library|new-study|import-case|export|reload|settings|quit)$/],
+  [
+    "Project",
+    /^app:(new-project|open-project|open-library|new-study|import-case|export|requests|reload|settings|quit)$/,
+  ],
   ["Edit", /^app:(undo|redo)$/],
   [
     "View and layout",

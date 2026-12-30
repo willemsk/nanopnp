@@ -1,0 +1,182 @@
+{
+  "title": "An assistant's requests in the workbench",
+  "round": 1,
+  "label": "Round 1, where requests stand",
+  "lede": "An assistant that cannot ask you in its own program leaves its request in the project, and it waits there until you answer it. The first four cards show where requests could stand: the dialog is built, and the strip and the tab are drawings with the same three requests. The other cards show the built dialog, one case each.",
+  "verdicts": [
+    "keep",
+    "drop",
+    "change"
+  ],
+  "picks": [
+    {
+      "id": "notice",
+      "kind": "feel",
+      "shot": "workbench-requests-notice-light",
+      "title": "The notice",
+      "question": "Does this notice tell you enough that something waits for you?",
+      "hint": "It stays until you close it or answer, and Answer opens the dialog of the next card. One that you closed comes back with the next new request.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "stands_for": [
+        "workbench-requests-notice-*"
+      ]
+    },
+    {
+      "id": "place-dialog",
+      "kind": "feel",
+      "shot": "workbench-requests-three-light",
+      "title": "Place 1: a dialog",
+      "question": "Do you want to answer requests in a dialog?",
+      "hint": "Built. The notice and the menu File open it. It covers the views while it is open.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "verdicts": [
+        "prefer",
+        "borrow",
+        "reject"
+      ],
+      "stands_for": [
+        "workbench-requests-three-*"
+      ]
+    },
+    {
+      "id": "place-strip",
+      "kind": "feel",
+      "shot": "board-strip-light",
+      "title": "Place 2: a strip above the views",
+      "question": "Do you want requests to stand above the views until you answer them?",
+      "hint": "A drawing. The strip takes about 160 pixels from the views with three requests, and folds to one line.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "verdicts": [
+        "prefer",
+        "borrow",
+        "reject"
+      ],
+      "stands_for": [
+        "board-strip-*"
+      ]
+    },
+    {
+      "id": "place-tab",
+      "kind": "feel",
+      "shot": "board-tab-light",
+      "title": "Place 3: a tab of the bottom panel",
+      "question": "Do you want requests in a tab beside the queue?",
+      "hint": "A drawing. The panel is folded most of the time, so the notice has to bring you here.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "verdicts": [
+        "prefer",
+        "borrow",
+        "reject"
+      ],
+      "stands_for": [
+        "board-tab-*"
+      ]
+    },
+    {
+      "id": "one",
+      "kind": "detail",
+      "shot": "workbench-requests-one-light",
+      "title": "One request",
+      "question": "Does this say all that you need before you approve?",
+      "hint": "It names the study, who asked, when, what is built, the time and what it counts as.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "region": "dialog",
+      "stands_for": [
+        "workbench-requests-one-*"
+      ]
+    },
+    {
+      "id": "old",
+      "kind": "detail",
+      "shot": "workbench-requests-three-light",
+      "title": "A request of nine days ago",
+      "question": "Does it stand out enough that the first request is old?",
+      "hint": "Look at the first request only. What it builds is worked out again each time the dialog opens, so it is never out of date.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "region": [
+        461,
+        120,
+        518,
+        136
+      ]
+    },
+    {
+      "id": "sweep",
+      "kind": "detail",
+      "shot": "workbench-requests-sweep-light",
+      "title": "A sweep of 12 points",
+      "question": "Is the text about what it builds useful to you, or too long?",
+      "hint": "The sentence is the one that the assistant's own program shows. The times are those of a small test pore.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "region": "dialog",
+      "stands_for": [
+        "workbench-requests-sweep-*"
+      ]
+    },
+    {
+      "id": "no-estimate",
+      "kind": "detail",
+      "shot": "workbench-requests-mesh-check-light",
+      "title": "A mesh check with no estimate",
+      "question": "Is it clear enough that nobody knows how long this takes?",
+      "hint": "The budget's time still stops it.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "region": "dialog",
+      "stands_for": [
+        "workbench-requests-mesh-check-*"
+      ]
+    },
+    {
+      "id": "no-budget",
+      "kind": "detail",
+      "shot": "workbench-requests-no-budget-light",
+      "title": "No budget yet",
+      "question": "Is it clear that you have to set the two limits before you can approve?",
+      "hint": "Approve stays off until both are set, below in the same dialog.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5; RUL-15.03-1.",
+      "region": "dialog",
+      "stands_for": [
+        "workbench-requests-no-budget-*"
+      ]
+    },
+    {
+      "id": "used-up",
+      "kind": "detail",
+      "shot": "workbench-requests-used-up-light",
+      "title": "A budget used up",
+      "question": "Is it clear why you cannot approve, and what to do about it?",
+      "hint": "Set budget starts again with nothing spent, also with the same two numbers.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5; RUL-15.03-2.",
+      "region": "dialog",
+      "stands_for": [
+        "workbench-requests-used-up-*"
+      ]
+    },
+    {
+      "id": "gone",
+      "kind": "detail",
+      "shot": "workbench-requests-gone-light",
+      "title": "A request for a study that is gone",
+      "question": "Is this what you expect to see when the study was deleted meanwhile?",
+      "hint": "It can only be declined.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5.",
+      "region": "dialog",
+      "stands_for": [
+        "workbench-requests-gone-*"
+      ]
+    },
+    {
+      "id": "none",
+      "kind": "detail",
+      "shot": "workbench-requests-none-light",
+      "title": "The budget with no request",
+      "question": "Would you look for the budget here, under Assistant's requests… in the menu File?",
+      "hint": "This is how you set the two limits before an assistant asks for anything.",
+      "record": "WP15.03's D8; RUL-15.03-3; RUL-P15.1-5; RUL-15.03-1.",
+      "region": "dialog",
+      "stands_for": [
+        "workbench-requests-none-*"
+      ]
+    }
+  ]
+}

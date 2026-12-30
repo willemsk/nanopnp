@@ -1,0 +1,32 @@
+/* The boards of the round on an assistant's requests, over the library round's frame (../library/board.css). */
+@import url("../library/board.css");
+
+.area { grid-template-rows: minmax(0, 1fr); }
+.case td:first-child { font-family: var(--font-num, monospace); }
+
+/* A · the strip above the views */
+.asked { background: var(--panel); border-bottom: 1px solid var(--control-edge); font-size: 12.5px; }
+.asked .head, .asked .one { display: flex; align-items: center; gap: 10px; padding: 5px 10px; }
+.asked .head { font-weight: 600; }
+.asked .head .left { margin-left: auto; font-weight: 400; color: var(--muted); }
+.asked .one { border-top: 1px solid var(--line); }
+.asked .one .what { font-weight: 500; width: 210px; flex: none; }
+.asked .one .said { color: var(--muted); flex: 1; min-width: 0; }
+
+/* B · a tab of the bottom panel */
+.withpanel { grid-template-rows: 38px 1fr 258px 30px; }
+.panel { background: var(--panel); border-top: 1px solid var(--control-edge); display: flex; flex-direction: column; min-height: 0; padding-left: 52px; }
+.panel .tabs { background: var(--panel); }
+.panel .tabs .count { color: var(--muted); padding: 0 0 0 5px; border: 0; }
+.panel .split { display: grid; grid-template-columns: 1fr 258px; min-height: 0; flex: 1; }
+.panel .limits { border-left: 1px solid var(--line); padding: 8px 12px; font-size: 12.5px; }
+.panel .limits h2 { font-size: 13.5px; margin: 0 0 6px; }
+.panel .limits p { margin: 0 0 8px; }
+.panel .limits .field { padding: 3px 0; grid-template-columns: 108px 1fr; }
+.panel .limits .acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.panel table.t { align-self: start; }
+.panel table.t td { vertical-align: top; padding: 6px 10px; }
+.panel table.t td.wide { white-space: normal; min-width: 240px; }
+.panel table.t td.acts { text-align: right; }
+.panel table.t td.acts .btn + .btn { margin-left: 6px; }
+.panel table.t .why { color: var(--muted); }

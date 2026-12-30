@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · A tab of the bottom panel</title>
+<link rel="stylesheet" href="board.css">
+<script src="../library/icons.js"></script>
+<script src="../library/frame.js"></script>
+<script>
+  // The shared frame draws the panel folded: this board shows it open.
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelector(".bottom > span").textContent = "⌄ Hide the panel";
+  });
+</script>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>B · A tab of the bottom panel</h1>
+    <p>The requests stand beside the queue that they go to once approved, with a count on the tab. A notice says that a new one waits and opens the tab. The panel stays folded otherwise, so nothing else shows that a request waits.</p>
+    <span class="tag">Drawn, not built</span>
+  </div>
+  <div class="screen withpanel" data-suite="study" data-where="Study" data-project="asked" data-changed="12" data-bar="library">
+    <div class="body">
+      <div class="area">
+        <aside class="pane" data-region="tree">
+          <div class="phead">asked<span class="tools"><span class="btn quiet" title="New study"><i data-i="add" class="s"></i></span></span></div>
+          <div class="pbody tree">
+            <div class="node sel"><span class="tw"><i data-i="open"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>charged-tube</b></span><span class="st changed">◆</span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="molecular"></i></span><span class="lab">charged-tube</span><span class="sh"><i data-i="shared"></i>3</span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="continuum"></i></span><span class="lab">charged-tube</span><span class="sh"><i data-i="shared"></i>3</span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="physics"></i></span><span class="lab">charged-tube</span><span class="sh"><i data-i="shared"></i>3</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic"><i data-i="study"></i></span><span class="lab">Study setup</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic"><i data-i="sweep"></i></span><span class="lab">Sweep</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic"><i data-i="run"></i></span><span class="lab">Runs</span><span class="meta">1</span></div>
+            <div class="node"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>tube-100mV</b></span></div>
+            <div class="node"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>tube-iv</b></span></div>
+          </div>
+        </aside>
+        <section class="pane" data-region="properties">
+          <div class="phead"><i data-i="study" class="s"></i>charged-tube <span class="crumb">› Overview</span></div>
+          <div class="pbody">
+            <div class="sec">Models</div>
+            <dl class="kv"><dt>Molecular</dt><dd>charged-tube</dd><dt>Continuum</dt><dd>charged-tube</dd><dt>Physics</dt><dd>charged-tube</dd></dl>
+            <div class="sec">Physics</div>
+            <dl class="kv"><dt>Model</dt><dd>pnp-ns</dd><dt>Salt</dt><dd>1 M</dd><dt>Bias</dt><dd>50 mV</dd></dl>
+          </div>
+          <div class="pfoot"><span class="btn primary" style="margin-left:0">Run study</span></div>
+        </section>
+        <section class="views" data-region="views">
+          <div class="tabs"><span class="on">Case</span></div>
+          <div class="canvas">
+            <table class="t case">
+              <thead><tr><th>Value</th><th>Set to</th><th>Set by</th></tr></thead>
+              <tbody>
+                <tr class="group"><td colspan="3">electrolyte</td></tr>
+                <tr><td>species.0.name</td><td>Na+</td><td>physics charged-tube</td></tr>
+                <tr><td>species.1.name</td><td>Cl-</td><td>physics charged-tube</td></tr>
+                <tr><td>concentration_M</td><td>1 M</td><td>physics charged-tube</td></tr>
+                <tr class="group"><td colspan="3">boundary_conditions</td></tr>
+                <tr><td>bias_V</td><td>50 mV</td><td>physics charged-tube</td></tr>
+                <tr><td>ground</td><td>cis</td><td>physics charged-tube</td></tr>
+                <tr class="group"><td colspan="3">physics</td></tr>
+                <tr><td>model</td><td>pnp-ns</td><td>physics charged-tube</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="panel" data-region="requests">
+      <div class="tabs"><span>Queue</span><span class="on">Requests<span class="count">3</span></span><span>Changed values</span><span>Problems</span><span>Log</span></div>
+      <div class="split">
+        <table class="t">
+          <thead><tr><th>Request</th><th>Asked</th><th>Builds</th><th>Time</th><th>Solves</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><b>Sweep of tube-iv</b></td><td>9 days ago</td><td class="wide">case, solve, qoi and report for each point<br><span class="why">It needs 12 solves, and the budget has 7 left.</span></td><td class="num">10 s</td><td class="num">12</td><td class="acts"><span class="btn">Decline</span><span class="btn" aria-disabled="true">Approve</span></td></tr>
+            <tr><td><b>Repeated run of charged-tube</b></td><td>3 hours ago</td><td class="wide">solve, qoi and report</td><td class="num">1 s</td><td class="num">1</td><td class="acts"><span class="btn">Decline</span><span class="btn primary">Approve</span></td></tr>
+            <tr><td><b>Run of tube-100mV</b></td><td>5 minutes ago</td><td class="wide">case, solve, qoi and report</td><td class="num">1 s</td><td class="num">1</td><td class="acts"><span class="btn">Decline</span><span class="btn primary">Approve</span></td></tr>
+          </tbody>
+        </table>
+        <div class="limits">
+          <h2>Budget</h2>
+          <p>Left: 1 h 39 min 50 s of 2h, and 7 of 10 solves.</p>
+          <div class="field"><label>Time limit</label><div class="box">2h</div></div>
+          <div class="field"><label>Number of solves</label><div class="box num">10</div></div>
+          <div class="acts"><span class="btn">Set budget</span><span class="btn">Clear</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -965,6 +965,43 @@ code {
   justify-content: flex-end;
 }
 
+/* The dialog of an assistant's requests: a line between two of them, and the budget under a line of its own. */
+.np-Requests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.np-Request,
+.np-Budget {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--gap) - 2px);
+  padding: var(--pad) 0;
+  border-top: 1px solid var(--line);
+}
+
+.np-Request p,
+.np-Budget p,
+.np-RequestTitle {
+  margin: 0;
+}
+
+.np-RequestTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.np-BudgetRow {
+  display: flex;
+  align-items: end;
+  gap: var(--gap);
+}
+
+.np-BudgetRow > .np-Button {
+  flex: none;
+}
+
 .np-Why {
   margin: 0 auto 0 0;
   font-size: var(--text-sm);

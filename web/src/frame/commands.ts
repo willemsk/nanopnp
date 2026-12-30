@@ -382,6 +382,16 @@ const APP: Command[] = [
     run: () => open("import-case"),
   },
   { id: "app:export", label: "Export project…", enabled: hasProject, run: () => open("export") },
+  {
+    id: "app:requests",
+    label: "Assistant's requests…",
+    enabled: hasProject,
+    run: async () => {
+      open("requests");
+      // A budget set in a terminal names no topic, so it is read as the dialog opens.
+      await store.requests();
+    },
+  },
   { id: "app:reload", label: "Reload tab", run: () => window.location.reload() },
   {
     id: "app:quit",
