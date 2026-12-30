@@ -28,7 +28,7 @@
  {"id": "later-phase", "name": "Later phase", "meaning": "A tool drawn with its banner and no working control: designed, not built yet."},
  {"id": "library", "name": "Library", "meaning": "The project's models and studies, each reused without being rebuilt."},
  {"id": "live-link", "name": "Live link", "meaning": "Two views that select together until unlinked."},
- {"id": "log-concentrations", "name": "Log concentrations", "meaning": "Solves for the logarithm of each concentration. It is a fallback for a run that does not converge, and a deviation from the validated model.", "page": "guide/workbench/physics/#equations"},
+ {"id": "log-concentrations", "name": "Log concentrations", "meaning": "Solves for the logarithm of each concentration, which keeps the false flow of water at rest small. Left unset, it is on with the flow, except under the stabilisation of Willems 2020 and beside a setting that refuses it.", "page": "guide/case-files/#log-concentrations"},
  {"id": "mesher", "name": "Mesher", "meaning": "The program that makes the mesh's triangles.", "page": "guide/meshes/#choosing-the-mesher-of-a-generated-mesh"},
  {"id": "meso", "name": "Meso", "meaning": "The suite between Molecular and Continuum that draws a continuum model's pore and charge from the molecular model it is built over, beside the molecule. It adds no kind of model."},
  {"id": "molecular-model", "name": "Molecular model", "meaning": "A library item built in the Molecular suite: the prepared structure, its ensemble and protonation."},
