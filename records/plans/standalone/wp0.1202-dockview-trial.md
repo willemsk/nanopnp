@@ -313,6 +313,14 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   `alone: no`; done when `$G/lumino/<key>/` holds every mark but K4. A mark that Lumino misses, or a `form` not met, is looked
   into before item 4, as a fault of the script (*A fault of a script*) or of the page, and recorded either way.
   **Executor:** main
+
+  > **Outcome — one fault of a script, and `BASE` moved.** The first run, at `b76f693`, met every mark and the saved form but
+  > K3 over `physics`, which missed the same actions when measured again alone: 3 of 26 in light and 6 of 26 in dark. In
+  > `physics.states.json`, `term-out` pressed the right arrow once from the Nernst–Planck chip, where the switch of
+  > migration now stands before Advection, so it turned migration off, and the problem that this left failed the later
+  > actions. Two presses reach Advection, and all 26 are good in both themes. `BASE` is the fix's commit, `b6d427c`, and
+  > every mark is measured again from it.
+
 - [ ] 4. The adapter, in the second worktree and kept with `trial.sh save` (D6, D7): `web/package.json` and its lock,
   `web/patches/`, `web/vitest.config.mjs`, `web/licences/`, `web/src/platform/dock.ts` and `workspace.ts`, `web/src/main.tsx`;
   done when the type check passes there and the page opens, splits, moves, closes and restores views. **Executor:** main

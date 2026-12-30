@@ -16,7 +16,7 @@
 set -euo pipefail
 
 # The commit both docks are built from. A fault of a script moves it to the commit that fixes the script.
-BASE=b76f6938b00dca3fc0b9424b8d3073d642c54bd1
+BASE=b6d427c5c1a39ba7167a2224ba621029c9523e34
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 patch="$here/dockview.patch"
