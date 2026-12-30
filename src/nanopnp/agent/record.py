@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import contextlib
-import errno
 import json
 import logging
 import math
@@ -15,7 +14,7 @@ from typing import Any
 from pydantic_core import to_jsonable_python
 
 from nanopnp.api.project import project_lock
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 
 __all__ = ["ACTIONS_SCHEMA", "RECORD", "RecordWriteError", "append", "open_record", "read"]
 
@@ -45,15 +44,17 @@ def open_record(root: Path) -> int:
     Raises
     ------
     OSError
-        If the record cannot be written, it or its folder is a link, or there is no such folder.
+        If the record cannot be written, or there is no such folder.
+    InvalidValueError
+        If the record or its folder is a link.
     """
     path = root / RECORD
     for place in (path.parent, path):
         # A project from someone else could name any file of the user's, which each call would
         # then write to.
         if place.is_symlink() or place.is_junction():
-            raise OSError(
-                errno.ELOOP, "The record of a project is not kept behind a link", str(place)
+            raise InvalidValueError(
+                "The record of a project is not kept behind a link.", file=str(place)
             )
     path.parent.mkdir(exist_ok=True)
     return os.open(path, _FLAGS, 0o666)
