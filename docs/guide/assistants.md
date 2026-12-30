@@ -1,0 +1,143 @@
+# AI assistants
+
+An AI assistant, such as Claude Code or Codex, can work on a [workbench project](workbench.md) with
+you. It can read the project, compare runs, change models and studies, and say what a run would
+build. `nanopnp` offers two ways to do this, and you can use both:
+
+| | The skill | The server |
+|---|---|---|
+| What it is | A text file that teaches an assistant the `nanopnp` commands | A program that offers one project's actions to an assistant |
+| What the assistant needs | A terminal | Support for the [Model Context Protocol](https://modelcontextprotocol.io) (MCP) |
+| Extra to install | None | `mcp` |
+| Can start a solve | Yes, with `nanopnp project run` | No |
+| Record of actions | None | One line for each action, in the project |
+
+!!! warning "Keep a copy of your project"
+    An assistant can delete studies, models, and stored results. **A deletion is final:** neither
+    `nanopnp` nor the workbench's *Undo* can bring anything back. Keep your projects in git or in a
+    backup before you let an assistant change them.
+
+## The skill
+
+The skill follows the [Agent Skills](https://agentskills.io) format. It teaches an assistant the
+[project commands](running.md#projects-from-a-terminal), the exit codes, and the
+[trust summary](running.md#trust-summary). It also tells the assistant to quote only numbers that a
+command printed, and to ask you before it solves, deletes, or downloads anything.
+
+Run `nanopnp agent skill` to list the folders where assistant programs look for skills, and what
+each one holds. Add an option to copy the skill into one of them:
+
+```console
+$ nanopnp agent skill --claude
+$ nanopnp agent skill --agents --user
+$ nanopnp agent skill --to path/to/skills
+```
+
+| Option | Where the skill goes |
+|---|---|
+| `--claude` | `.claude/skills/nanopnp`, for Claude Code |
+| `--agents` | `.agents/skills/nanopnp`, for Codex, Gemini CLI, Antigravity, and Cursor |
+| `--to <folder>` | A folder `nanopnp` inside the folder that you name |
+
+`--claude` and `--agents` start from the working folder. Add `--user` to start from your home folder
+instead, so that the skill is available in all of your projects.
+
+After you update `nanopnp`, run the same command again. If the copy differs from the new skill, the
+command leaves it unchanged and exits with code `3`; add `--force` to replace it.
+
+## The server
+
+`nanopnp agent serve` serves a single project over standard input and output. It opens no network
+port, starts no solve, and downloads nothing. It needs the `mcp` extra, which you install like any
+other [optional extra](../getting-started.md#optional-extras).
+
+You do not run the command yourself. Instead, tell your assistant's program how to start it. In
+Claude Code, for example:
+
+```console
+$ claude mcp add nanopnp -- nanopnp agent serve /path/to/my-project
+```
+
+Many other programs read a JSON file with an entry like this one. The documentation of your program
+gives the name and place of the file:
+
+```json
+{
+  "mcpServers": {
+    "nanopnp": {
+      "command": "nanopnp",
+      "args": ["agent", "serve", "/path/to/my-project"]
+    }
+  }
+}
+```
+
+If the program cannot find `nanopnp`, give the full path of the command. To work on several
+projects, add one entry with its own name for each of them.
+
+The server also offers the skill to programs that can take a skill from a server.
+
+### Actions
+
+| Group | What the assistant can do |
+|---|---|
+| Read | List the project; read studies, models, runs, sweeps, the results file, and your model library; compare two runs; forecast a run; see what a clean-up would remove |
+| Studies and models | Set and reset values; make, copy, rename, and fork studies and models; take models from your library and save models to it |
+| Inputs and results | Add input files and measured data; change definitions, probes, cuts, and plot groups; export figures, data, and the whole project |
+| Window and plugins | Open and close items, change the window's layout and the project's settings, and change the items of installed plugins |
+| Delete | Delete studies, models, and plugin items; clear stored results and the runs of deleted studies |
+
+A change of a study or a model passes the same checks as in the workbench, and an invalid value is
+rejected without changing the file. Each change is saved at once, and an open workbench shows it.
+
+The server marks each action either as read-only or as one that can destroy data. A program can use
+these marks to decide when to ask for your approval, but it is free to ignore them. Check your
+program's settings before you let it act without asking.
+
+### Files outside the project
+
+**The server is not confined to the project folder.** An action that takes a file path reads or
+writes that file wherever it is, with your own permissions:
+
+- An export replaces an existing file of the same name without asking.
+- Saving a model to your library changes the library that all your projects share.
+- A relative path starts from the project folder, and `~` stands for your home folder.
+
+### Starting a run
+
+The server can forecast a run but never starts one. An assistant with a terminal can use
+`nanopnp project run`, which the skill teaches it to do only after you agree to the forecast and to
+a [time limit](running.md#projects-from-a-terminal). Otherwise, start the run in the workbench or in a
+terminal yourself.
+
+## The record of actions
+
+The server writes one line for each action to `agent/actions.jsonl` in the project folder, including
+actions that were refused or that failed. Print the record with:
+
+```console
+$ nanopnp agent record my-project
+```
+
+Each line gives the time, the assistant's program, the action with its arguments, and the outcome.
+For a change of a study's or a model's value, it also gives the earlier value, so that you can set it
+back by hand; for a change of the window or of a model's layers, it gives only the new one. For a
+deletion, it names what was removed. Every path outside the project is listed. The printed text
+shortens long values; add `--json` to print the lines in full, as they are stored.
+
+If the record cannot be written, the server refuses the action. The commands that an assistant runs in a
+terminal, with or without the skill, leave no line in the record.
+
+**An exported project carries the record.** The copy that `nanopnp project export` writes includes
+`agent/actions.jsonl` unchanged. Anyone who receives the copy can read what the assistant did, when,
+and with which program, including the paths of files outside the project. Delete the file from the
+copy if you do not want to share it.
+
+## Privacy
+
+`nanopnp` itself sends nothing to an AI service. Your assistant's program does: whatever it reads from
+the project, through the server or through a command, may go to the company that runs the assistant.
+Check that company's terms before you open unpublished structures or results.
+
+A project from someone else may contain text that misleads an assistant. Review what the assistant
+wants to do in such a project before you approve it.

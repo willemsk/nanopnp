@@ -414,7 +414,8 @@ print(project.results.problems())
   yet is valid and not reported as a problem.
 
 Exporting or moving a project folder updates sweep run paths automatically so sweeps always read
-from the project's own runs. A `results.yaml` written by an incompatible schema version is never
+from the project's own runs. If an AI assistant has worked on the project through the server, an
+exported copy also carries the [record of its actions](assistants.md#the-record-of-actions). A `results.yaml` written by an incompatible schema version is never
 overwritten; reading it raises an error while leaving the rest of the project openable.
 
 `Project.open()` refuses a project made with version 0.10.0-alpha.1 or earlier and names the lines

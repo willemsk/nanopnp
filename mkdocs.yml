@@ -131,6 +131,7 @@ nav:
           - Running and exit codes: guide/running.md
           - Outputs and quantities: guide/outputs.md
           - Provenance and deviations: guide/provenance.md
+          - AI assistants: guide/assistants.md
       - Structures, meshes and fields:
           - Structures and trajectories: guide/structures.md
           - From a structure to a mesh: guide/geometry.md
