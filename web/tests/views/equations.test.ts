@@ -437,7 +437,7 @@ test("test_ver129_f_the_focus_stays_on_the_chip_of_its_equation_where_two_share_
 const MATHS = ".np-views-equation-math, .np-views-offer-math";
 const wider = (box: HTMLElement): boolean => box.scrollWidth > box.clientWidth;
 
-test("test_a_wide_equation_is_a_named_stop_of_the_tab_key_that_the_arrows_scroll_while_it_is_wide", async () => {
+test("test_ver129_f_a_wide_equation_is_a_named_stop_of_the_tab_key_that_the_arrows_scroll_while_it_is_wide", async () => {
   const view = await mountView("views:equations", { source: "gallery/equations" }, answers, [320, 256]);
   const boxes = (): HTMLElement[] => all(view, MATHS);
   const wide = (): HTMLElement[] => boxes().filter(wider);

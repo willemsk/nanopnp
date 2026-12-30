@@ -145,8 +145,22 @@ class ViewWidget extends Widget {
     setActive(this.context.id);
   }
 
+  // A key on the tab, its close mark, a command and the area's menu all close a view here. The view its area shows next
+  // takes its place as the active one, and a focus on the view or its tabs goes to that tab.
   protected onCloseRequest(): void {
-    this.dispose();
+    const bar = barOf(this)?.bar;
+    if (!bar) {
+      this.dispose();
+      return;
+    }
+    const own = active === this.context.id;
+    // A view alone in its area takes its area with it: the focus goes to the first area left, never to the page.
+    const left = (): TabBar<Widget> | undefined => (bar.isDisposed ? dock.areas()[0] : bar);
+    keepingFocus(this, left, () => {
+      this.dispose();
+      const next = left()?.currentTitle?.owner;
+      if (own && next instanceof ViewWidget) setActive(next.context.id);
+    });
   }
 
   /** Whether the view draws by WebGL, and so counts against the graphics kept. */
@@ -782,15 +796,8 @@ export const workspace = {
   /** Close the active view; false where none is active. The view its area shows next becomes the active one. */
   closeActive(): boolean {
     const widget = views.get(active ?? "");
-    const found = widget && inDock(widget) ? barOf(widget) : null;
-    if (!widget || !found) return false;
-    // A view alone in its area takes its area with it: the focus goes to the first area left, never to the page.
-    const left = (): TabBar<Widget> | undefined => (found.bar.isDisposed ? dock.areas()[0] : found.bar);
-    keepingFocus(widget, left, () => {
-      widget.close();
-      const next = left()?.currentTitle?.owner;
-      if (next instanceof ViewWidget) setActive(next.context.id);
-    });
+    if (!widget || !inDock(widget)) return false;
+    widget.close();
     return true;
   },
 
@@ -887,7 +894,7 @@ export const workspace = {
    */
   close(item: string, keep: ReadonlySet<string>): void {
     for (const widget of [...views.values()]) {
-      if (inDock(widget) && itemOf(widget) === item && !keep.has(widget.context.id)) widget.close();
+      if (inDock(widget) && itemOf(widget) === item && !keep.has(widget.context.id)) widget.dispose();
     }
     prune();
   },

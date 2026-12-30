@@ -2,7 +2,7 @@
 // read and written as the project file's tree of view ids. No private member of Lumino is touched, and one fault of
 // it is mended by a patch file that every install applies: the places of a drag in a bar that is scrolled
 // (web/patches/, REV-8.16-3).
-//   - A tab names the panel it controls; its close icon is hidden, and Delete on the tab closes it.
+//   - A tab names the panel it controls; its close mark is hidden from a screen reader, and Delete on the tab closes it.
 //   - A split handle is a named, focusable separator with its orientation and value, moved by the arrows.
 //   - A pressed tab becomes current on a release over it, not on the press (WCAG 2.5.2).
 //   - Each tab bar ends in a button that opens its area's menu, which the frame draws.
@@ -530,9 +530,6 @@ export class Dock extends DockPanel {
       if (index < 0 || !bar.titles[index].closable) continue;
       event.preventDefault();
       bar.titles[index].owner.close();
-      // A view alone in its area takes its area with it: the focus goes to the first area left.
-      const left = bar.isDisposed ? this.areas()[0] : bar;
-      if (left) focusTab(left);
       return;
     }
   }
