@@ -14,6 +14,7 @@ from typing import Any, Literal
 import anyio
 import pytest
 from mcp import Client
+from mcp.extensions.skills.client import SkillsClientExtension
 from mcp_types import CallToolResult, Implementation, TextContent, Tool
 
 from nanopnp import Project
@@ -22,6 +23,7 @@ from nanopnp.agent.actions import ACTIONS, Outcome, perform
 from nanopnp.agent.actions.coverage import NOT_OFFERED
 from nanopnp.agent.record import read
 from nanopnp.agent.server import INSTRUCTIONS, build
+from nanopnp.agent.skill import skill_folder
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_CANCELLED
 from tests.tier1.api.test_project_preflight import BIAS, TUBE, Tube, tube
@@ -43,7 +45,12 @@ def _connected[T](
     mode: Literal["auto", "legacy"] = "auto",
 ) -> T:
     async def talk() -> T:
-        async with Client(build(root), client_info=PROGRAM, mode=mode) as client:
+        async with Client(
+            build(root),
+            client_info=PROGRAM,
+            mode=mode,
+            extensions=[SkillsClientExtension()],
+        ) as client:
             return await ask(client)
 
     return anyio.run(talk)
@@ -154,6 +161,32 @@ def test_ver141_a_of_two_calls_at_once_the_second_finds_what_the_first_left(
     assert {first["arguments"]["value"], second["arguments"]["value"]} == {0.02, 0.03}
     assert first["before"] == {BIAS: 0.01}
     assert second["before"] == {BIAS: first["arguments"]["value"]}
+
+
+@pytest.mark.parametrize("linked", [False, True])
+def test_ver141_d_the_server_lists_the_skill_and_returns_its_file_byte_for_byte(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, linked: bool
+) -> None:
+    shipped = skill_folder()
+    if linked:
+        # As an installer that links each file to its cache leaves the package.
+        folder = tmp_path / shipped.name
+        folder.mkdir()
+        try:
+            (folder / "SKILL.md").symlink_to(shipped / "SKILL.md")
+        except OSError:
+            pytest.skip("this account may make no link")
+        monkeypatch.setattr(server, "skill_folder", lambda: folder)
+
+    async def ask(client: Client) -> tuple[list[object], bytes]:
+        skills = client.extension(SkillsClientExtension)
+        (skill,) = (await skills.list_skills()).skills
+        return [skill.name, skill.description], (await skills.read_file(skill)).content
+
+    named, content = _connected(root, ask)
+    assert content == (shipped / "SKILL.md").read_bytes()
+    assert named[0] == "nanopnp"
+    assert named[1]
 
 
 def test_ver141_c_without_the_extra_the_command_names_it_and_the_actions_need_none_of_it(

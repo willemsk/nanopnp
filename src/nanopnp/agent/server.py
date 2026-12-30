@@ -13,12 +13,16 @@ from typing import Any
 
 import anyio
 import mcp_types as types
+from mcp.extensions.skills.catalog import SkillCatalog
+from mcp.extensions.skills.server import Skills
+from mcp.server import apply_extensions
 from mcp.server.context import ServerRequestContext
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
 from nanopnp.agent.actions import ACTIONS, Action, Outcome, perform
 from nanopnp.agent.record import json_ready
+from nanopnp.agent.skill import skill_folder
 from nanopnp.core.errors import EXIT_CANCELLED
 from nanopnp.core.public import __version__
 
@@ -52,7 +56,7 @@ _ACTING = threading.Lock()
 
 
 def build(root: Path) -> Server[Any]:
-    """Return the server of one project, whose tools are the named actions.
+    """Return the server of one project, whose tools are the named actions, with the skill.
 
     Parameters
     ----------
@@ -80,13 +84,17 @@ def build(root: Path) -> Server[Any]:
         words = json.dumps(payload, allow_nan=False, ensure_ascii=False)
         return types.CallToolResult(content=[_text(words)], structured_content=payload)
 
-    return Server(
+    server: Server[Any] = Server(
         "nanopnp",
         version=__version__,
         instructions=INSTRUCTIONS,
         on_list_tools=list_tools,
         on_call_tool=call_tool,
     )
+    # An installer may link each installed file to its cache, which the library else refuses.
+    skill = SkillCatalog(skill_folder(), follow_symlinks=True)
+    apply_extensions(server, [Skills(skill)])
+    return server
 
 
 def serve(root: Path) -> None:
