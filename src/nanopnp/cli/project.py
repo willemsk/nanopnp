@@ -254,7 +254,7 @@ class _Watched:
 def _project_run(args: argparse.Namespace) -> int:
     # First, since the limit counts all of the command's work.
     began = _clock()
-    from nanopnp.agent.actions.project import held_study
+    from nanopnp.agent.named import held_study
 
     project = _open(args)
     name = held_study(project, args.study)

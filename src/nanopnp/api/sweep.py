@@ -42,6 +42,7 @@ from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import MissingUpstreamError, stored_upstream
 from nanopnp.sweep.collect import DATASET_FILENAME, SweepCollectionError, collect, read_member
 from nanopnp.sweep.document import loads_sweep
+from nanopnp.sweep.estimate import Estimate
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.plan import (
     MESH_ERROR,
@@ -72,6 +73,8 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "BASE_FILENAME",
     "SWEEP_FILENAME",
+    "Estimate",
+    "Forecast",
     "Sweep",
     "SweepResult",
     "WorkerKilledError",

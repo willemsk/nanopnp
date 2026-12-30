@@ -8,10 +8,11 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from nanopnp.agent.actions.base import Action, Answer, Arguments, noted, own_value, within
+from nanopnp.agent.actions.base import Action, Answer, Arguments, noted, own_value
 from nanopnp.agent.actions.models import KIND, MODEL
-from nanopnp.agent.actions.project import STUDY, held, held_study
+from nanopnp.agent.actions.project import STUDY
 from nanopnp.agent.actions.results import PLUGIN_KIND
+from nanopnp.agent.named import held, held_study, within
 from nanopnp.api.project import ModelKind, Project, project_lock, split_reference
 from nanopnp.core.errors import InvalidValueError
 

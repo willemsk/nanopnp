@@ -34,6 +34,7 @@ __all__ = [
     "budget_file",
     "clear_budget",
     "read_budget",
+    "ready_budget",
     "seconds_of",
     "set_budget",
     "take",
@@ -277,17 +278,13 @@ def clear_budget(root: str | Path) -> bool:
     return True
 
 
-def take(root: str | Path, solves: int, program: Program) -> Hold:
-    """Count solves on a project's budget, and hold it for the program that runs them.
-
-    A program that holds the budget and has written nothing for :data:`HOLD_S` is taken for dead,
-    and what it last wrote stays spent.
+def ready_budget(root: str | Path, solves: int) -> Budget:
+    """Return a project's budget where it lets solves start now; nothing is counted.
 
     Raises
     ------
     BudgetError
-        If no budget is set, no time is left, fewer solves are left than these, or another
-        program holds the budget.
+        As :func:`take` would.
     """
     with project_lock(root):
         budget = read_budget(root)
@@ -303,6 +300,23 @@ def take(root: str | Path, solves: int, program: Program) -> Hold:
                 f"{_HOLDERS[budget.hold.program]} is solving on this project's budget now. Wait "
                 "until it has ended, and ask again."
             )
+    return budget
+
+
+def take(root: str | Path, solves: int, program: Program) -> Hold:
+    """Count solves on a project's budget, and hold it for the program that runs them.
+
+    A program that holds the budget and has written nothing for :data:`HOLD_S` is taken for dead,
+    and what it last wrote stays spent.
+
+    Raises
+    ------
+    BudgetError
+        If no budget is set, no time is left, fewer solves are left than these, or another
+        program holds the budget.
+    """
+    with project_lock(root):
+        budget = ready_budget(root, solves)
         now = _now()
         hold = Holding(id=secrets.token_hex(8), program=program, at=now, beat=now)
         _write(root, budget, spent_solves=budget.spent_solves + solves, hold=hold)

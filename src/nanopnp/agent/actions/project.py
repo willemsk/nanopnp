@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import Field, JsonValue
 
-from nanopnp.agent.actions.base import Action, Answer, Arguments, held_folder, own_value, within
+from nanopnp.agent.actions.base import Action, Answer, Arguments, own_value
+from nanopnp.agent.named import held, held_folder, held_study, within
+from nanopnp.agent.proposal import foreseen
 from nanopnp.api import results
 from nanopnp.api.project import (
     MODEL_KINDS,
@@ -39,28 +41,6 @@ ITEM = "The item, as study/<name>, or <kind>/<name> of a model, as list_project 
 STUDY = "The study's name."
 
 RUN = "The run's folder in the project, as list_project gives it."
-
-
-def held(project: Project, kind: ItemKind, name: str) -> str:
-    """Return the name of an item that the project holds.
-
-    Raises
-    ------
-    ProjectError
-        If it holds no such item; the refusal names those it holds.
-    """
-    names = project.items(kind)
-    if name not in names:
-        noun = "study" if kind == "study" else f"{kind} model"
-        others = f"It holds {listed(names)}." if names else "It holds none."
-        raise ProjectError(f"The project holds no {noun} {name}. {others}")
-    return name
-
-
-def held_study(project: Project, given: str) -> str:
-    """Return the name of a study that the project holds, given as its name or ``study/<name>``."""
-    # A list of the project prints a study as study/<name>, and no item's name holds a slash.
-    return held(project, "study", given.removeprefix("study/"))
 
 
 def _list_project(project: Project, _: Arguments) -> Answer:
@@ -182,8 +162,9 @@ class ForecastStudy(Arguments):
 
 
 def _forecast_study(project: Project, given: ForecastStudy) -> Answer:
-    studies, name = project.studies, held_study(project, given.study)
-    found = studies.preflight(name)
+    name = held_study(project, given.study)
+    foretold = foreseen(project, name, given.what)
+    found = foretold.study
     payload: dict[str, Canonicalisable] = {
         "project": str(project.root),
         "study": name,
@@ -195,14 +176,11 @@ def _forecast_study(project: Project, given: ForecastStudy) -> Answer:
         "own": list(found.own),
         "outputs": list(found.outputs),
     }
-    if given.what == "study":
+    rebuilds, estimate = foretold.points, foretold.estimate
+    if foretold.planned is None or rebuilds is None:
         return Answer(payload)
-    planned = studies.plan_sweep(name) if given.what == "sweep" else studies.plan_mesh_check(name)
-    rebuilds = planned.forecast()
-    # The finer meshes of a mesh check take longer than any run on record.
-    estimate = studies.sweep_estimate(name, planned) if given.what == "sweep" else None
     payload |= {
-        "points": len(planned.plan.points),
+        "points": len(foretold.planned.plan.points),
         "forecast": rebuilds.summary(),
         "estimate": None if estimate is None else dataclasses.asdict(estimate),
     }

@@ -1126,7 +1126,10 @@ def _taken(path: Path) -> dict[str, bytes]:
 
 
 def test_ver139_e_no_change_is_left_without_a_row() -> None:
-    changing = {name for name, action in ACTIONS.items() if action.kind != "read"}
+    # One that starts or stops a solve changes no file by itself: test_agent_solving.py reads it.
+    changing = {
+        name for name, action in ACTIONS.items() if action.kind != "read" and not action.solves
+    }
     assert {row.action for row in ROWS} == changing
 
 

@@ -349,8 +349,9 @@ def register(subparsers: Subparsers) -> None:
             help="Print the actions that an assistant took in a project.",
             description="Print one line for each call that an assistant made in a project, the "
             "oldest first. It gives the time, the assistant's program, the action, how it ended, "
-            "and what it changed or deleted. With --json, print the lines as they are written, "
-            "each a JSON object. An exported copy of a project carries the same record.",
+            "and what it changed or deleted. A call that ended as the user was asked for a yes to "
+            "a solve reads asked. With --json, print the lines as they are written, each a JSON "
+            "object. An exported copy of a project carries the same record.",
         )
     )
     record.add_argument("project", type=Path, help="The project folder.")

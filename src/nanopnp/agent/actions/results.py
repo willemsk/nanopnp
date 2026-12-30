@@ -15,7 +15,6 @@ from nanopnp.agent.actions.base import (
     noted,
     outside_entries,
     resolved,
-    within,
 )
 from nanopnp.agent.actions.models import PATH
 from nanopnp.agent.actions.reading import (
@@ -25,6 +24,7 @@ from nanopnp.agent.actions.reading import (
     results_document,
     results_stamp,
 )
+from nanopnp.agent.named import within
 from nanopnp.api.project import (
     Column,
     ErrorColumn,

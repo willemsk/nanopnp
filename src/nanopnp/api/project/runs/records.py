@@ -18,6 +18,29 @@ type _Change = tuple[ModelKind, str, str, FieldValue, FieldValue]
 
 
 @dataclass(frozen=True)
+class RebuildForecast:
+    """What the rebuild of a run would do, as its record and the project's store stand.
+
+    Parameters
+    ----------
+    builds
+        The stages of the run whose result the store no longer holds, in the order it walked them.
+    reuses
+        The stages whose result the store holds.
+    seconds
+        The time that the stages of ``builds`` took as they were built; ``None`` where no run on
+        record says that of each.
+    key
+        The hash of the run's manifest, which names the run that would be rebuilt.
+    """
+
+    builds: tuple[str, ...]
+    reuses: tuple[str, ...]
+    seconds: float | None
+    key: str
+
+
+@dataclass(frozen=True)
 class Staleness:
     """What makes a run out of date: how its models read now against the case it recorded.
 

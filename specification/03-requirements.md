@@ -403,11 +403,13 @@ said to be not measured. A mesh error is held by a sweep and by no run, so it is
 the ladder's first point names, from each sweep of the project that holds one. The server's changes are those that the
 library's project calls make, the deletion of studies and models and the clearing of stored results among them, and it
 offers no way to run code. It offers each changing and deleting call of the project and of its parts as a named
-action, the window's state, the results file, a plugin's items and the user's library among them, save a call that
-starts a solve, which takes the user's yes, the download of a structure (CON-15), a call whose argument has no
-written form, and a call that withholds no change of the project that the server was started for: the opening and the
+action, the window's state, the results file, a plugin's items and the user's library among them, save the download of a
+structure (CON-15), a call that takes or returns what has no written form, and a call that withholds no change of the project that the server was started for: the opening and the
 reading again of the project, the making of another project, the taking away of an empty one, and the removal that
-the clearing of deleted studies makes itself. An action that takes a file's path reads or writes the file where the
+the clearing of deleted studies makes itself. The two actions that start a solve, of a study with its sweep and its
+mesh check, and of a run whose stored solve was removed, take the user's yes and the budget (the NOTE above); a third
+gives the budget with the state of each solve that the server started, and a fourth stops one. The state of a solve
+that the budget's time stopped is its own, apart from one that was cancelled. An action that takes a file's path reads or writes the file where the
 path says, outside the project folder too, and a relative path is taken from the project folder (RUL-15.02-1). The
 changes are outside the workbench's undo history (ADR-004), so a deletion is final; the record of actions names what
 was changed or deleted, and each path outside the project. The record is `agent/actions.jsonl` in the project folder,
