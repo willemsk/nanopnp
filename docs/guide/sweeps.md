@@ -190,6 +190,8 @@ file's `workers`:
 
 - **No prior runs:** No estimate is printed until at least one solve exists—run the base case or
   wave 0 (`nanopnp sweep run <plan.json> --wave 0`) and re-plan.
+- **Finer meshes still to build:** A sweep over `numerics.mesh.size_scale` that requests
+  `mesh_error` prints no estimate while one of its finer meshes has not been built.
 - **Before warm-start timings exist:** Every point is estimated as a full cold solve, so the output
   notes that the actual sweep will likely be faster.
 - **Varying solve times:** The estimate can be well off where solve times differ much across the

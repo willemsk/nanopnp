@@ -109,6 +109,7 @@ def _solved_in_silence(guard: Guard, *started: int) -> None:
     assert {*map(str, started), *log.named} <= log.watching
 
 
+@pytest.mark.ci
 def test_ver137_a_a_study_run_through_the_library_reaches_no_other_host(
     tube: Tube, guard: Guard, tmp_path: Path
 ) -> None:
@@ -119,6 +120,7 @@ def test_ver137_a_a_study_run_through_the_library_reaches_no_other_host(
     _solved_in_silence(guard, started)
 
 
+@pytest.mark.ci
 def test_ver137_b_a_run_and_its_reading_from_the_command_reach_no_other_host(
     tube: Tube, guard: Guard
 ) -> None:

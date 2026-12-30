@@ -360,10 +360,11 @@ if __name__ == "__main__":
   [exit code](running.md#exit-codes).
 - `what="sweep"` runs the study's sweep and `what="mesh-check"` its
   [mesh check](sweeps.md#the-mesh-error), one point at a time. `outcome.directory` is then the
-  sweep's folder, whose dataset keeps the finished points of a cancelled run.
+  sweep's folder, whose dataset keeps the finished points of a cancelled or failed run.
 - `cancel=` takes a `CancelFlag`, and `on_event=` is called with each stage and solver step.
 - `studies.plan_sweep()` and `studies.plan_mesh_check()` return the plan without writing a file, and
-  `studies.sweep_estimate()` estimates the time of a planned sweep.
+  `studies.sweep_estimate()` estimates the time of a planned sweep. Its `seconds` is `None` where a
+  stage has no recorded time, as for the finer meshes of a mesh check that are still to be built.
 
 ## Working with a project's results file {#a-projects-results-file}
 
