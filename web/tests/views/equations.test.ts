@@ -433,3 +433,33 @@ test("test_ver129_f_the_focus_stays_on_the_chip_of_its_equation_where_two_share_
   await eventually(() => one(view, second) !== before).toBe(true);
   await eventually(() => document.activeElement).toBe(one(view, second));
 });
+
+const MATHS = ".np-views-equation-math, .np-views-offer-math";
+const wider = (box: HTMLElement): boolean => box.scrollWidth > box.clientWidth;
+
+test("test_a_wide_equation_is_a_named_stop_of_the_tab_key_that_the_arrows_scroll_while_it_is_wide", async () => {
+  const view = await mountView("views:equations", { source: "gallery/equations" }, answers, [320, 256]);
+  const boxes = (): HTMLElement[] => all(view, MATHS);
+  const wide = (): HTMLElement[] => boxes().filter(wider);
+  await eventually(() => wide().length).toBeGreaterThan(0);
+  await eventually(() => wide().filter((box) => box.tabIndex !== 0)).toEqual([]);
+  for (const box of wide()) {
+    await expect.element(box).toHaveRole("group");
+    expect(box.getAttribute("aria-label")).toMatch(/ equation$/);
+  }
+  // An equation that fits takes no stop, or the keys would stop at each of them.
+  expect(boxes().filter((box) => !wider(box) && box.hasAttribute("tabindex"))).toEqual([]);
+  const [first] = wide().filter((box) => box.matches(".np-views-equation-math"));
+  first.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await eventually(() => first.scrollLeft).toBeGreaterThan(0);
+  // The scene read again draws the equation anew, and the new one holds the focus.
+  const own = first.closest<HTMLElement>("[data-block]")?.dataset.block;
+  expect(own).toBeDefined();
+  view.changed(TOPIC);
+  await eventually(() => first.isConnected).toBe(false);
+  await eventually(() => document.activeElement?.closest<HTMLElement>("[data-block]")?.dataset.block).toBe(own);
+  (document.activeElement as HTMLElement).blur();
+  view.element.style.width = "1600px";
+  await eventually(() => boxes().filter((box) => !wider(box) && box.hasAttribute("tabindex"))).toEqual([]);
+});
