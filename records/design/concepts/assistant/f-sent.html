@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F · The list of what was sent</title>
+<link rel="stylesheet" href="board.css">
+<script src="../library/icons.js"></script>
+<script src="icons.js"></script>
+<script src="scene.js"></script>
+<script src="../library/frame.js"></script>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>F · The list of what was sent</h1>
+    <p>Every message of each request, whole once you open it. Copy gives the exact text that left this computer.</p>
+    <span class="tag">Drawn, not built</span>
+  </div>
+  <div class="screen" data-suite="study" data-where="Study" data-project="tubes" data-changed="13" data-bar="library">
+    <div class="body">
+      <div class="area withcolumn">
+        <div data-part="tree"></div>
+        <div data-part="properties"></div>
+        <section class="views" data-region="views" style="border-right:1px solid var(--line)">
+          <div class="tabs"><span>Case</span><span class="on">Sent data</span></div>
+          <div class="sent" data-region="sent">
+            <div class="list">
+              <div class="sum"><b>Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it.</b><br>30 December 2026. 5 requests to https://models.example.org<wbr>/v1/chat/completions, each with the key.</div>
+              <table class="t"><thead><tr><th>Time</th><th class="r">Messages</th><th class="r">Size</th><th class="r">Tokens</th></tr></thead><tbody>
+                <tr><td>14:02:11</td><td class="r">1</td><td class="r">25 kB</td><td class="r">7,100</td></tr>
+                <tr><td>14:02:19</td><td class="r">3</td><td class="r">26 kB</td><td class="r">7,400</td></tr>
+                <tr class=sel><td>14:02:26</td><td class="r">6</td><td class="r">42 kB</td><td class="r">12,000</td></tr>
+                <tr><td>14:02:41</td><td class="r">8</td><td class="r">46 kB</td><td class="r">13,100</td></tr>
+                <tr><td>14:02:58</td><td class="r">11</td><td class="r">47 kB</td><td class="r">13,400</td></tr>
+              </tbody></table>
+            </div>
+            <div class="body-parts">
+              <div class="exact"><span><span style="text-decoration:underline 1.5px;text-underline-offset:3px">Underlined</span>: in the place of what was left out</span><span class="btn"><i data-i="copy" class="s"></i>Copy</span></div>
+              <div class="part"><div class="name"><i data-i="chevron" class="s"></i>Instructions<span class="size">3,000 characters</span></div></div>
+              <div class="part"><div class="name"><i data-i="chevron" class="s"></i>Actions (33)<span class="size">21,400 characters</span></div></div>
+              <div class="part"><div class="name"><i data-i="open" class="s"></i>You<span class="size">75 characters</span></div><pre>Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it.</pre></div>
+              <div class="part"><div class="name"><i data-i="chevron" class="s"></i>large-chat: 1 action<span class="size">96 characters</span></div></div>
+              <div class="part"><div class="name"><i data-i="open" class="s"></i>Read project <span class="raw">list_project</span><span class="size">867 characters</span></div><pre>{"answer":"a1","status":"done","data":{"project":"<span class="put">the project folder</span>","name":"tubes","models":{"molecular":["charged-tube"],"continuum":["charged-tube"],"physics":["charged-tube"]},"studies":[{"name":"charged-tube","models":["molecular/charged-tube","continuum/charged-tube","physics/charged-tube"],"runs":[{"run":"runs/charged-tube/6f47ca3fa3c2","state":"solved","stale":false}],"sweeps":[]},{"name":"tube-100mV","models":["molecular/charged-tube","continuum/charged-tube","physics/charged-tube"],"runs":[{"run":"runs/tube-100mV/ff60e7e99772","state":"solved","stale":false},{"run":"runs/tube-100mV/24d008282939","state":"solved","stale":false}],"sweeps":[]},{"name":"tube-iv","models":["molecular/charged-tube","continuum/charged-tube","physics/charged-tube"],"runs":[{"run":"runs/tube-iv/233666260eeb","state":"solved","stale":false}],"sweeps":[]}],"problems":[]}}</pre></div>
+              <div class="part"><div class="name"><i data-i="chevron" class="s"></i>large-chat: 2 actions<span class="size">210 characters</span></div></div>
+              <div class="part"><div class="name"><i data-i="chevron" class="s"></i>Read run <span class="raw">read_run</span><span class="size">7,900 characters</span></div></div>
+              <div class="part"><div class="name"><i data-i="chevron" class="s"></i>Read run <span class="raw">read_run</span><span class="size">7,900 characters</span></div></div>
+            </div>
+          </div>
+        </section>
+        <section class="talkpane" data-region="assistant">
+          <div data-part="head"></div>
+          <div data-part="talk"></div>
+          <div data-part="say"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
