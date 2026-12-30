@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable, Hashable, Iterable, Mapping
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -183,6 +184,8 @@ class _Approved:
     entries: tuple[Entry, ...]
     sweep: str | None = None
     said: tuple[AnswerState, str | None] = ("queued", None)
+    # Why the budget stopped what of it had not ended; None where it stopped none of it.
+    stopped: str | None = None
 
 
 @dataclass
@@ -242,6 +245,8 @@ class Requests:
             return RequestsView(budget=None, requests=[]).model_dump(mode="json")
         root = project.root
         budget = read_budget(root)
+        if self._held_elsewhere(root, budget):
+            self._opened.later((_HELD, root), SPEND_S, lambda: self._until_let_go(root))
         until = time.monotonic() + WAIT_S
         views = []
         for request in read_requests(root):
@@ -302,7 +307,7 @@ class Requests:
     ) -> object:
         """Set both limits of the project's budget, as typed, or clear it with None for both."""
         project = project_of(context, root)
-        with refused(project, context.look):
+        with refused(project, context.look), _files_worded():
             if time_limit is None and solves is None:
                 clear_budget(project.root)
             else:
@@ -424,12 +429,33 @@ class Requests:
     def _stamp(self, project: Project, request: Request) -> Hashable:
         # What the store and the times of earlier runs, which a forecast reads, turn on.
         ended = sum(entry.ended for entry in self._opened.queues_for(project.root).snapshot())
-        return ended, self._opened.cleaned, stamp_of(project.root / RUNS_FOLDER / request.study)
+        runs = (
+            project.root / RUNS_FOLDER / request.study
+            if request.run is None
+            else held_folder(project, request.run).parent
+        )
+        return ended, self._opened.cleaned, stamp_of(runs)
+
+    def _held_elsewhere(self, root: Path, budget: Budget | None) -> bool:
+        held = budget is not None and budget.hold is not None and budget.hold.live
+        return held and root not in self._solving
+
+    def _until_let_go(self, root: Path) -> tuple[str, ...]:
+        # Nothing that the server follows tells that another program let the budget go.
+        try:
+            held = self._held_elsewhere(root, read_budget(root))
+        except (NanopnpError, OSError) as error:
+            logger.warning("Whether the budget is still held cannot be read yet: %s", error)
+            held = True
+        if not held:
+            return (REQUESTS_TOPIC,)
+        self._opened.later((_HELD, root), SPEND_S, lambda: self._until_let_go(root))
+        return ()
 
     def _blocked(self, root: Path, budget: Budget | None, points: int) -> str | None:
         if budget is None:
             return "No budget is set. Set a time and a number of solves first."
-        if budget.hold is not None and budget.hold.live and root not in self._solving:
+        if self._held_elsewhere(root, budget):
             return "Another program is solving on this budget now. Wait until it has ended."
         if not budget.left_s > 0.0:
             return "The time of the budget is used up. Set the limits again."
@@ -466,14 +492,8 @@ class Requests:
             raise InvalidValueError(call.message or "")
         outcome = Outcome("failed", message="The press was broken off.")
         try:
-            with refused(project, context.look):
-                try:
-                    work()
-                except OSError as error:
-                    raise InvalidValueError(
-                        "The budget's file, or one of the project, cannot be read or written: "
-                        f"{error.strerror or error}. Try again in a moment."
-                    ) from error
+            with refused(project, context.look), _files_worded():
+                work()
             outcome = Outcome("done", {})
         except InvalidValueError as error:
             outcome = Outcome("refused", message=str(error))
@@ -503,6 +523,10 @@ class Requests:
                 raise InvalidValueError(
                     "The solves that the budget stopped are still ending. Try again in a moment."
                 )
+            if planned is not None:
+                # Not under the queue's lock, for which the server's loop waits at each tick.
+                planned.write()
+            fresh = solving is None
             # One hold of the project over the three, so that a request answered or withdrawn
             # meanwhile counts nothing.
             with project_lock(root):
@@ -512,7 +536,7 @@ class Requests:
                     try:
                         left = hold.spend(0.0)
                     except BaseException:
-                        _let_go(hold)
+                        _uncount(hold, points, fresh)
                         raise
                     now = self._clock()
                     queue = self._opened.queues_for(root)
@@ -522,8 +546,7 @@ class Requests:
                 try:
                     answer_request(root, request.id, "queued")
                 except BaseException:
-                    if root not in self._solving:
-                        _let_go(solving.hold)
+                    _uncount(solving.hold, points, fresh)
                     raise
             try:
                 with LOCK:
@@ -533,9 +556,12 @@ class Requests:
                     self._solving[root] = solving
             except Exception as error:
                 logger.exception("The request %s was not queued.", request.id)
-                move_answer(root, request.id, "failed", message=str(error))
-                if root not in self._solving:
-                    _let_go(solving.hold)
+                _uncount(solving.hold, points, fresh)
+                try:
+                    move_answer(root, request.id, "failed", message=str(error))
+                except (NanopnpError, OSError) as unwritten:
+                    logger.warning("The answer to %s is not written: %s", request.id, unwritten)
+                    self._later_settled(root)
                 raise
             self._later(root, SPEND_S)
 
@@ -568,7 +594,7 @@ class Requests:
                 return ()
             with LOCK:
                 seconds, over = solving.unspent, solving.over
-                states = [(each, _state(each, solving)) for each in solving.approved]
+                states = [(each, _state(each)) for each in solving.approved]
             now, written = self._clock(), True
             try:
                 left = solving.hold.spend(seconds)
@@ -593,8 +619,9 @@ class Requests:
                     solving.left_s, solving.written = left, now
                 if not left > 0.0:
                     self._stop(root, solving, _USED_UP, "the time of the budget is used up")
-            _say(root, states)
-            if over and written:
+            told = _say(root, states)
+            # An answer that cannot be written is tried again, where its project still stands.
+            if over and written and (told or not root.is_dir()):
                 _let_go(solving.hold)
                 with LOCK:
                     self._solving.pop(root, None)
@@ -611,6 +638,8 @@ class Requests:
             solving.stopped = why
             for each in solving.approved:
                 going = [entry for entry in each.entries if not entry.ended]
+                if going:
+                    each.stopped = why
                 for entry in going:
                     solving.queue.drop(entry)
                 if going:
@@ -629,7 +658,7 @@ class Requests:
                     return
                 now = self._clock()
                 seconds = solving.unspent + solving.running * (now - solving.ticked)
-                states = [(each, _state(each, solving, closed=True)) for each in solving.approved]
+                states = [(each, _state(each, closed=True)) for each in solving.approved]
             if not root.is_dir():
                 return
             for last in (False, False, True):
@@ -648,17 +677,39 @@ class Requests:
             _let_go(solving.hold)
 
     def _settle(self, root: Path) -> tuple[str, ...]:
-        if root in self._solving:
+        if not root.is_dir():
             return ()
-        settle_answers(root)
-        if any(answer.state not in ENDED for answer in read_answers(root)):
-            # A workbench that was killed holds the budget until its last write is that old.
-            self._opened.later((_SETTLE, root), HOLD_S + 1.0, lambda: self._settle(root))
+        try:
+            if root not in self._solving:
+                settle_answers(root)
+            left = any(answer.state not in ENDED for answer in read_answers(root))
+        except (NanopnpError, OSError) as error:
+            logger.warning("The answers of a workbench that is gone are not ended yet: %s", error)
+            left = True
+        if left:
+            self._later_settled(root)
         return ()
+
+    def _later_settled(self, root: Path) -> None:
+        # A workbench that was killed holds the budget until its last write is that old.
+        self._opened.later((_SETTLE, root), HOLD_S + 1.0, lambda: self._settle(root))
 
 
 _SPEND = "requests-spend"
 _SETTLE = "requests-settle"
+_HELD = "requests-held"
+
+
+@contextmanager
+def _files_worded() -> Iterator[None]:
+    # The server answers an error of the system with no word of what to do.
+    try:
+        yield
+    except OSError as error:
+        raise InvalidValueError(
+            "The budget's file, or one of the project, cannot be read or written: "
+            f"{error.strerror or error}. Try again in a moment."
+        ) from error
 
 
 def _agreed(project: Project, request: Request, key: str) -> tuple[Sweep | None, int]:
@@ -740,19 +791,17 @@ def _late(solving: _Solving, entry: Entry) -> bool:
     return True
 
 
-def _state(
-    each: _Approved, solving: _Solving, *, closed: bool = False
-) -> tuple[AnswerState, str | None]:
+def _state(each: _Approved, *, closed: bool = False) -> tuple[AnswerState, str | None]:
     # How a request stands by its entries, and what is said of it; the queue's lock is held.
     entries = each.entries
     words = [entry.word for entry in entries]
     if not all(entry.ended for entry in entries):
         if closed:
-            return "stopped", _CLOSED
+            return "stopped", each.stopped or _CLOSED
         started = any(word != "waiting" for word in words)
         return ("running" if started else "queued"), None
     if "stopped" in words:
-        return "stopped", solving.stopped or "It was stopped in the workbench's queue."
+        return "stopped", each.stopped or "It was stopped in the workbench's queue."
     failed = [entry for entry, word in zip(entries, words, strict=True) if word != "done"]
     if not failed:
         return "finished", None
@@ -763,7 +812,9 @@ def _state(
     return ("failed" if len(failed) == len(entries) else "finished"), said
 
 
-def _say(root: Path, states: Iterable[tuple[_Approved, tuple[AnswerState, str | None]]]) -> None:
+def _say(root: Path, states: Iterable[tuple[_Approved, tuple[AnswerState, str | None]]]) -> bool:
+    # Whether each answer says how its request stands.
+    told = True
     for each, state in states:
         if state == each.said:
             continue
@@ -778,8 +829,20 @@ def _say(root: Path, states: Iterable[tuple[_Approved, tuple[AnswerState, str | 
             )
         except (NanopnpError, OSError) as error:
             logger.warning("How the request %s stands is not written: %s", each.request.id, error)
+            told = False
             continue
         each.said = state
+    return told
+
+
+def _uncount(hold: Hold, points: int, fresh: bool) -> None:
+    # Nothing was queued, so nothing counts; a hold taken for it alone is let go.
+    try:
+        hold.give_back(points)
+    except (NanopnpError, OSError) as error:
+        logger.warning("The solves that never started stay counted on the budget: %s", error)
+    if fresh:
+        _let_go(hold)
 
 
 def _let_go(hold: Hold) -> None:

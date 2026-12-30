@@ -158,6 +158,18 @@ class Hold:
             _check_left(held, solves)
             _write(self.root, held, spent_solves=held.spent_solves + solves)
 
+    def give_back(self, solves: int) -> None:
+        """Take solves that never started off what is counted; nothing where the hold is lost.
+
+        A budget that was set again meanwhile has nothing spent, and keeps that.
+        """
+        with project_lock(self.root):
+            try:
+                held = self._held()
+            except HoldLostError:
+                return
+            _write(self.root, held, spent_solves=max(held.spent_solves - solves, 0))
+
     def spend(self, seconds: float) -> float:
         """Add solving time to what is spent, and return the seconds that are left.
 

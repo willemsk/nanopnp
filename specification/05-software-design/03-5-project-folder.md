@@ -277,7 +277,8 @@ written under the project's lock in the same hold that removes the request and i
 taken, and goes on from `queued` to `running`, `finished`, `failed` or `stopped`. The 20 newest answers that have ended
 are kept, and one that is `queued` or `running` while no workbench holds the budget becomes `stopped` as a workbench
 opens the project. None of these files starts a solve. A file that does not read, that names another `id` than its name
-does, or that is or lies behind a link is passed over. The requests are no item and no part of the history, and an export leaves them out.
+does, that names for a rebuild another study than the folder that holds the `run`, or that is or lies behind a link is
+passed over. The requests are no item and no part of the history, and an export leaves them out.
 A **comparison** is an entry of the results file, below: two run folders of the project, first then second. Its
 difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
@@ -370,8 +371,9 @@ path in the project. It tables each quantity of each run's record as recorded, g
 the first two runs by `compare_runs` where it names two, and opens the first run's fields. Each cell reads through the
 library and none computes (QR-13). The call writes over no file. It refuses, before anything is written, a name that no
 item may have, the name of a plot group in any case, whose own notebook has that file, and the name of a Python module
-that is installed, which a notebook beside the others hides from each of them that is run as `python <file>`. It also
-refuses a run outside the project, a folder without a run record, a run named twice and an empty list. `Project.runs.sweeps` lists a study's
+that is installed, which a notebook beside the others hides from each of them that is run as `python <file>`. A plot
+group that is given the name later has its *Open in Marimo* refused while that file stands, since its own notebook would
+have the same file. It also refuses a run outside the project, a folder without a run record, a run named twice and an empty list. `Project.runs.sweeps` lists a study's
 sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
 took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
 the project's store (§5.3.2's NOTE on reproduction), so its stage keys and every scalar it recorded come

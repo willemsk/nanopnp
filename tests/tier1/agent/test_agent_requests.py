@@ -36,6 +36,7 @@ from nanopnp.agent.requests import (
     shown_call,
 )
 from nanopnp.agent.solves import ServerSolves
+from nanopnp.api.project import project_lock
 from nanopnp.core.errors import InvalidValueError
 from tests.tier1.agent.test_agent_budget import config
 from tests.tier1.agent.test_agent_server import SERVED_WAIT_S, _connected
@@ -131,7 +132,7 @@ def test_ver145_e_the_server_says_that_a_workbench_shows_a_request_only_once_a_p
     assert started == []
 
 
-@pytest.mark.parametrize("state", ["declined", "queued"])
+@pytest.mark.parametrize("state", ["declined", "queued", "failed"])
 def test_ver145_e_an_answer_within_the_wait_is_what_the_call_returns(
     tube: Tube, started: list[str], monkeypatch: pytest.MonkeyPatch, state: str
 ) -> None:
@@ -143,7 +144,11 @@ def test_ver145_e_an_answer_within_the_wait_is_what_the_call_returns(
 
             async def press() -> None:
                 held = await _newer_than(root, None)
-                answer_request(root, held.id, "queued" if state == "queued" else "declined")
+                # In one hold, so that the call sees no state between the two.
+                with project_lock(root):
+                    answer_request(root, held.id, "declined" if state == "declined" else "queued")
+                    if state == "failed":
+                        move_answer(root, held.id, "failed", message="The study has changed.")
 
             others.start_soon(press)
             return await client.call_tool("run_study", {"study": TUBE})
@@ -155,7 +160,11 @@ def test_ver145_e_an_answer_within_the_wait_is_what_the_call_returns(
         assert line["outcome"] == "refused"
     else:
         assert isinstance(result.structured_content, dict)
-        assert result.structured_content["state"] == "queued"
+        payload = result.structured_content
+        assert payload["state"] == state
+        # An ended solve gives why, and is not said to run.
+        assert ("The study has changed." in payload["message"]) == (state == "failed")
+        assert ("which solves it" in payload["message"]) == (state == "queued")
         assert line["outcome"] == "asked"
     assert started == []
 

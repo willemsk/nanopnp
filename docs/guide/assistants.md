@@ -122,8 +122,9 @@ $ nanopnp agent budget my-project --time-limit 2h --solves 10
 - A solve that is still running when the time is used up is stopped and leaves no run. A sweep keeps
   the points that finished.
 - The budget lasts until it is used up, also when the assistant's program starts again. Setting it
-  again starts from zero. If a solve is running then, a shorter time also stops that solve sooner,
-  but a longer time does not extend it.
+  again starts from zero. If the assistant's server is running a solve then, a shorter time also stops
+  that solve sooner, but a longer time does not extend it. Solves in the workbench's queue take the
+  new time in both cases.
 - Run the command with no option to see what is spent and what is left. Add `--clear` to remove the
   budget, which also stops a running solve.
 - The budget is stored in your own settings folder and not in the project. The server gives the
