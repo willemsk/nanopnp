@@ -63,7 +63,7 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_r
 from nanopnp.io.store import LOCKS, Store, atomic_write_bytes
 from nanopnp.pipeline.run import CORRECTIONS_DIRNAME, moved_from
 
-__all__ = ["export", "import_case", "importing", "model_files", "named_files"]
+__all__ = ["case_files", "export", "import_case", "importing", "model_files", "named_files"]
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +119,25 @@ def model_files(file: ModelFile) -> list[Path]:
     if file.parent is not None:
         found += model_files(read_model_file(file.kind, file.parent))
     return found
+
+
+def case_files(case: Case) -> tuple[Path, ...]:
+    """Return the files that a case reads, its own file aside.
+
+    They are its input files, and the model files that it names with those they follow.
+    """
+    found = _case_files(case)
+    record = case.models_record
+    for file in () if record is None else record.files:
+        found += _followed(file)
+    return tuple(dict.fromkeys(path.resolve() for path in found))
+
+
+def _followed(file: ModelFile) -> list[Path]:
+    # A model's file and the files it follows.
+    if file.parent is None:
+        return [file.path]
+    return [file.path, *_followed(read_model_file(file.kind, file.parent))]
 
 
 def _case_files(case: Case) -> list[Path]:
