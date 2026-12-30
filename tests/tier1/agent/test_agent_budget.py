@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import ast
+import json
 import logging
 import multiprocessing
 import shutil
+import sys
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -27,7 +29,8 @@ from nanopnp.agent.budget import (
     set_budget,
     take,
 )
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError
+from nanopnp.cli import main
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, EXIT_OK, EXIT_USAGE, InvalidValueError
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from tests.tier1.agent.test_agent_actions import asked
 from tests.tier1.agent.test_agent_changes import base
@@ -329,3 +332,77 @@ def test_ver144_d_a_budget_that_is_cleared_ends_the_hold(root: Path) -> None:
     hold.close()
     assert not budget_file(root).exists()
     assert not clear_budget(root)
+
+
+def _typed(monkeypatch: pytest.MonkeyPatch, *, terminal: bool) -> None:
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: terminal, raising=False)
+
+
+def test_ver144_e_the_command_sets_both_limits_prints_what_is_left_and_clears(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    command = ["agent", "budget", str(root)]
+    _typed(monkeypatch, terminal=True)
+    assert main([*command, "--time-limit", "2h", "--solves", "10"]) == EXIT_OK
+    hold = take(root, 3, "server")
+    hold.spend(90.0)
+    hold.close()
+    capsys.readouterr()
+    file = str(budget_file(root))
+    assert main(command) == EXIT_OK
+    assert capsys.readouterr().out.splitlines() == [
+        "limits  2 h and 10 solves",
+        "spent   1 min 30 s and 3 solves",
+        "left    1 h 58 min 30 s and 7 solves",
+        f"file    {file}",
+    ]
+    assert main([*command, "--json"]) == EXIT_OK
+    assert json.loads(capsys.readouterr().out) == {
+        "limits": {"time_s": 7200.0, "solves": 10},
+        "spent": {"time_s": 90.0, "solves": 3},
+        "left": {"time_s": 7110.0, "solves": 7},
+        "file": file,
+    }
+    assert main([*command, "--clear", "--json"]) == EXIT_OK
+    nothing = {"limits": None, "spent": None, "left": None, "file": file}
+    assert json.loads(capsys.readouterr().out) == nothing
+    assert read_budget(root) is None
+
+
+def test_ver144_e_a_command_that_no_one_typed_changes_no_budget_and_still_prints(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    command = ["agent", "budget", str(root)]
+    _typed(monkeypatch, terminal=False)
+    assert main([*command, "--time-limit", "2h", "--solves", "10"]) == EXIT_CASE
+    assert not budget_file(root).exists()
+    set_budget(root, time_limit_s=60.0, solves=2)
+    stood = budget_file(root).read_bytes()
+    assert main([*command, "--time-limit", "2h", "--solves", "10"]) == EXIT_CASE
+    assert main([*command, "--clear"]) == EXIT_CASE
+    assert budget_file(root).read_bytes() == stood
+    assert "terminal" in capsys.readouterr().err
+    assert main(command) == EXIT_OK
+    assert "limits  1 min and 2 solves" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--time-limit", "2h"],
+        ["--solves", "3"],
+        ["--time-limit", "2h", "--solves", "0"],
+        ["--time-limit", "0s", "--solves", "3"],
+        ["--time-limit", "2", "--solves", "3"],
+        ["--clear", "--solves", "3"],
+    ],
+    ids=["time-alone", "number-alone", "no-solve", "no-time", "no-unit", "clear-and-set"],
+)
+def test_ver144_e_one_limit_alone_is_refused_and_sets_nothing(
+    options: list[str], root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _typed(monkeypatch, terminal=True)
+    with pytest.raises(SystemExit) as stopped:
+        main(["agent", "budget", str(root), *options])
+    assert stopped.value.code == EXIT_USAGE
+    assert not budget_file(root).exists()

@@ -39,10 +39,6 @@ _STATES = {
 }
 
 
-_SECONDS = {"s": 1.0, "min": 60.0, "h": 3600.0}
-
-_LIMIT = re.compile(r"(\d+(?:\.\d*)?|\.\d+)\s*(s|min|h)")
-
 _clock = time.monotonic
 """The clock that a time limit is read from."""
 
@@ -54,15 +50,13 @@ class _Limit(NamedTuple):
 
 
 def _time_limit(text: str) -> _Limit:
-    found = _LIMIT.fullmatch(text.strip())
-    if found is None:
-        raise argparse.ArgumentTypeError(
-            f"{text!r} is not a time. Write a number with s, min or h, such as 90s or 2h."
-        )
-    number, unit = found.groups()
-    seconds = float(number) * _SECONDS[unit]
-    if not seconds > 0.0:
-        raise argparse.ArgumentTypeError(f"The time limit is {text.strip()}. It must be over 0 s.")
+    from nanopnp.agent.budget import seconds_of
+
+    try:
+        seconds = seconds_of(text)
+    except InvalidValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
+    number, unit = re.findall(r"[\d.]+|[a-z]+", text)
     return _Limit(f"{number} {unit}", seconds)
 
 

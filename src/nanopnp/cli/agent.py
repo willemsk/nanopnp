@@ -1,4 +1,4 @@
-"""The commands of the agent interface: the server, the skill and the record of actions."""
+"""The commands of the agent interface: the server, its budget, the skill and the record."""
 
 from __future__ import annotations
 
@@ -11,10 +11,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.agent.skill import copy_skill, held_copy, skill_folder
-from nanopnp.cli.common import _common, _emit, _refuse
+from nanopnp.cli.common import _common, _emit, _positive_int, _refuse
 from nanopnp.core.errors import EXIT_OK, InvalidValueError, worded
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.agent.budget import Budget
     from nanopnp.cli.common import Subparsers
 
 # Where each program looks for skills, below the working folder and below the home folder.
@@ -50,6 +51,67 @@ def _serve(args: argparse.Namespace) -> int:
     project = Project.open(args.project, index=False)
     serve(project.root)
     return EXIT_OK
+
+
+def _budget(args: argparse.Namespace) -> int:
+    from nanopnp.agent.budget import clear_budget, read_budget, set_budget
+    from nanopnp.api.project import Project
+
+    setting = args.time_limit is not None or args.solves is not None
+    if args.clear and setting:
+        _refuse(args, "--clear takes neither --time-limit nor --solves.")
+    if setting and (args.time_limit is None or args.solves is None):
+        _refuse(args, "Give both --time-limit and --solves. Both limits are set together.")
+    root = Project.open(args.project, index=False).root
+    if (setting or args.clear) and not (sys.stdin is not None and sys.stdin.isatty()):
+        raise InvalidValueError(
+            "The budget is set and cleared only from a terminal, because the limits are the "
+            "user's own. The standard input of this command is no terminal, so nothing was "
+            "changed.",
+            rule=("FR-56",),
+        )
+    try:
+        if setting:
+            set_budget(root, time_limit_s=args.time_limit, solves=args.solves)
+        elif args.clear:
+            clear_budget(root)
+    except OSError as error:
+        raise InvalidValueError(
+            f"The budget cannot be written: {error.strerror or error}.", file=str(error.filename)
+        ) from error
+    return _budget_said(root, read_budget(root), as_json=bool(getattr(args, "json", False)))
+
+
+def _budget_said(root: Path, budget: Budget | None, *, as_json: bool) -> int:
+    from nanopnp.agent.budget import budget_file, time_words
+
+    file = str(budget_file(root))
+    held: dict[str, tuple[float, int]] = {}
+    if budget is not None:
+        held = {
+            "limits": (budget.time_limit_s, budget.solves),
+            "spent": (budget.spent_s, budget.spent_solves),
+            "left": (budget.left_s, budget.left_solves),
+        }
+    said = {
+        part: f"{time_words(seconds)} and {solves} {'solve' if solves == 1 else 'solves'}"
+        for part, (seconds, solves) in held.items()
+    } or {"limits": "none, so no solve of an assistant's starts", "spent": "none", "left": "none"}
+    parts = {
+        part: {"time_s": held[part][0], "solves": held[part][1]} if held else None for part in said
+    }
+    lines = [f"{part:<6}  {words}" for part, words in (said | {"file": file}).items()]
+    _emit(parts | {"file": file}, lines, as_json=as_json)
+    return EXIT_OK
+
+
+def _seconds(text: str) -> float:
+    from nanopnp.agent.budget import seconds_of
+
+    try:
+        return seconds_of(text)
+    except InvalidValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
 
 
 def _skill(args: argparse.Namespace) -> int:
@@ -210,6 +272,42 @@ def register(subparsers: Subparsers) -> None:
     )
     serve.add_argument("project", type=Path, help="The project folder.")
     serve.set_defaults(handler=_serve, parser=serve)
+
+    budget = _common(
+        actions.add_parser(
+            "budget",
+            help="Set the time and the number of an assistant's solves in a project.",
+            description="Set the budget of an assistant's solves in a project: a total time and a "
+            "number of solves. Until both are set, the server starts no solve, and it starts none "
+            "once either is used up. With no option, print the limits, what is spent and what is "
+            "left. The budget lasts until it is used up or set again. It is kept in your own "
+            "settings folder and not in the project, and it is set and cleared only from a "
+            "terminal. It does not limit the commands that you, or an assistant with a terminal, "
+            "type.",
+        )
+    )
+    budget.add_argument("project", type=Path, help="The project folder.")
+    budget.add_argument(
+        "--time-limit",
+        type=_seconds,
+        default=None,
+        metavar="TIME",
+        help="The longest that all solves take together, as a number with s, min or h, such as "
+        "2h. Setting the limits starts again with nothing spent.",
+    )
+    budget.add_argument(
+        "--solves",
+        type=_positive_int,
+        default=None,
+        metavar="N",
+        help="The largest number of solves. Each point of a sweep or a mesh check counts as one.",
+    )
+    budget.add_argument(
+        "--clear",
+        action="store_true",
+        help="Remove the budget, so that no solve of an assistant's starts.",
+    )
+    budget.set_defaults(handler=_budget, parser=budget)
 
     skill = _common(
         actions.add_parser(
