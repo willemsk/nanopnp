@@ -66,6 +66,7 @@ LAYER_ORDER: tuple[str, ...] = (
     "sweep",
     "api",
     "validation",
+    "agent",
     "cli",
     "gui",
     ROOT_NODE,
@@ -89,8 +90,7 @@ OPTIONAL_MEMBERS: dict[str, str] = {
     "forecast_parameters": "(inputs)",
     "manifest_record": "(inputs)",
 }
-"""The optional members of a stage (`ContributesDeviations`, `SolveReporting`, `Forecastable`,
-`RecordsManifest`) and the parameters their protocols give them."""
+"""A stage's optional members, and the parameters that their protocols give them."""
 
 
 @dataclass(frozen=True)

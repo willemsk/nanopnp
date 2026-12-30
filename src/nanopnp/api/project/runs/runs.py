@@ -57,13 +57,19 @@ from nanopnp.io.project import RUNS_FOLDER, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import earlier_projects, read_run
-from nanopnp.sweep.collect import SweepCollectionError, read_member, read_members
+from nanopnp.sweep.collect import (
+    SweepCollectionError,
+    read_dataset,
+    read_member,
+    read_members,
+)
 from nanopnp.sweep.estimate import StageTimes, times_of
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlanError, read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken, Progress
+    from nanopnp.io.artefact import SweepArtefact
     from nanopnp.io.runs import RunRecord
     from nanopnp.sweep.plan import Point
     from nanopnp.sweep.run import MemberResult
@@ -260,6 +266,23 @@ class ProjectRuns:
                 file=str(path),
             ) from error
         return tuple(self._point(folder, point, read) for point in plan.points)
+
+    def dataset(self, sweep: str | Path) -> SweepArtefact:
+        """Return a sweep's collected dataset, whose ``summary`` holds its points' numbers.
+
+        Parameters
+        ----------
+        sweep
+            The sweep's folder, relative to the project where it is not absolute.
+
+        Raises
+        ------
+        MissingFileError
+            The folder holds no plan, or no dataset yet.
+        SweepCollectionError
+            The dataset is not one this version reads, or was collected from another plan.
+        """
+        return read_dataset(self._folder.root / sweep)
 
     def stage_times(self, study: str, *, read: _ReadRecord = held_record) -> StageTimes:
         """Return what each stage took in the study's finished runs and its sweeps' points.
