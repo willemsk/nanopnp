@@ -1,12 +1,23 @@
 # WP0.1201 — The screen items with no owning phase
 
-**Status: in progress, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, one helper of
-`/np-carry` resumed after the author's answers; the model is the author's choice, given with the request ("planning goes
-to `Opus xhigh`"). [The review's findings](../../code_reviews/wp0.1201.md) were applied by a fresh helper on the same
-model and effort. Items 1 to 14 are built; `/np-implement wp 0.1201` goes on at item 15. It
-inherits the ten items that
+**Status: delivered, 30 December 2026.** Planned by Opus 5.6 at `xhigh`, the author's choice, and built by Opus 5.6 at high.
+
+The workbench's screens lose nine open items' faults: the layer list takes one line a layer, views stand one under another
+below 768 px, Analysis opens on a plot, two runs' numbers stand in a table, a time has one form, a label's term explains
+itself, and a blocked tool says why. The package discharges VER-142 and amends VER-102, VER-103, VER-106, VER-107, VER-112,
+VER-114, VER-116, VER-117, VER-121 and VER-125. No result changes. The author marked all 12 cards *keep*
+([the marks](../../design/reviews/2026-12-30-screen-items.md)), and `kit.cjs` finds no fault
+([the audit](../../design/audit/wp0.1201.json)).
+
+Live constraints for later packages: a project's `layers` may hold `shown: false`, which earlier versions refuse; the wide
+arrangement is the saved one, and `web/src/platform/stacking.ts` maps it to the column; a line over a picture is `cased`; a
+label takes a glossary `term` only where the entry explains what the label names; and a recorded number keeps its zeros in
+every table. REV-8.19-6 stays open (RUL-0.1201-1), and REV-0.1201-1 to REV-0.1201-4 are new.
+
+It inherits the ten items that
 [RUL-p1150-18](../../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md) and RUL-0.1151-10 name, and
-carries [RUL-0.1201-1 to RUL-0.1201-3](../../../specification/history/wp0.1201-screen-items.md).
+carries [RUL-0.1201-1 to RUL-0.1201-3](../../../specification/history/wp0.1201-screen-items.md). Its plan's review is
+[here](../../code_reviews/wp0.1201.md).
 
 It has no phase plan above it: the author's ruling sets its scope. `SPECIFICATION.md` governs; every identifier here is
 a pointer into it, and where they disagree the plan is wrong.
@@ -362,6 +373,11 @@ decision's own words stays.
 > section would read as part of *Structure file*. *Build ensemble* stays the name of Ensemble's own button. In *Every
 > combination* a row holds several fields, so its list keeps its place among them and takes the row's width.
 
+> **Outcome — what item 16 found.** Analysis' *Quantities*, as a table and in a run's form, wrote a recorded bias as `50`
+> beside the `+50.00` of *Numbers*, and a negative value with a hyphen, against WB-21. Both now keep their zeros and a true minus
+> (VER-142 (d)). All eight pictures of `docs/guide/img/` are taken again, from plain servers as in WP8.17, because each showed
+> *Show the panel*.
+
 ### Work items
 
 - [x] 1. The time: `W/when.py:written_at`, new, in place of `_when`, `_time_of`'s layouts and `RECORD_TIME`; the break
@@ -433,13 +449,13 @@ decision's own words stays.
   (D18). Done when `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui/views/test_gui_views_others.py` passes, and
   fails with `embeddedHandles` left out of `drawings()`, which is then put back. **Executor:** main
 - [x] 14. Compaction checkpoint. **Executor:** main
-- [ ] 15. The screens: `kit.cjs`'s marks over `frame.states.json`, and `cut` over every states file, into
+- [x] 15. The screens: `kit.cjs`'s marks over `frame.states.json`, and `cut` over every states file, into
   `records/design/audit/wp0.1201.json`; `/np-gui review`, and each finding settled; then the digest `screen-items`,
   its twelve change cards the layer list, the stacked views, the drawer, the folded tree, Analysis on entry,
   *Numbers*, the outline's casing, the charge map's outline, a label's box, Prepare, the swept row and the list of new
   names, with today's screens beside them (D17). Done when the author's marks are collected and each is acted on.
   **Executor:** main
-- [ ] 16. The records: `changelog.d/wp0.1201.md`, with the key `shown` and the three keys of a table's row as
+- [x] 16. The records: `changelog.d/wp0.1201.md`, with the key `shown` and the three keys of a table's row as
   interface changes; the guide's `analysis.md` and `study.md` read once against the screens; the nine items' files
   checked for `status: fixed`. Done when the land's push gate and `uv run just docs` pass. **Executor:** main
 

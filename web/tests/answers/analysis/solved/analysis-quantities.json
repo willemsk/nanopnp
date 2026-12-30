@@ -1,12 +1,12 @@
 {
- "title": "Quantities, charged-tube, +50 mV, 2026-12-30T18:05:39+00:00",
+ "title": "Quantities, charged-tube, +50 mV, 2026-12-30T19:19:06+00:00",
  "columns": ["Quantity", "Value", "Unit"],
  "rows": [
   ["current", "1.712", "nA"],
   ["conductance", "34.23", "nS"],
   ["Cl⁻ current", "1.044", "nA"],
   ["Na⁺ current", "0.6677", "nA"],
-  ["bias", "50", "mV"]
+  ["bias", "50.00", "mV"]
  ],
  "notes": [],
  "topics": ["analysis:results", "frame:queue", "frame:store", "study:stale"],

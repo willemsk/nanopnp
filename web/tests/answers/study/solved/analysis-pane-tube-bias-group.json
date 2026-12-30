@@ -41,7 +41,7 @@
      "reads": null,
      "choices": [
       {"value": "tube-bias", "label": "bias +50 or −50 mV", "held": null},
-      {"value": "shown", "label": "charged-tube, +50 mV, 2026-12-30T18:05:58+00:00", "held": null},
+      {"value": "shown", "label": "charged-tube, +50 mV, 2026-12-30T19:20:41+00:00", "held": null},
       {"value": "charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV", "held": null}
      ],
      "default": null,

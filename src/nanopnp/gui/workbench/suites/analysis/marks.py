@@ -17,7 +17,7 @@ from nanopnp.gui.web.analysis import (
     row_name,
     swept_in,
 )
-from nanopnp.gui.web.numbers import MINUS
+from nanopnp.gui.web.numbers import MINUS, typeset
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.suites.analysis.read import _AnalysisRead
@@ -270,12 +270,12 @@ class _AnalysisMarks:
             (row_name(row["quantity"]), row["value"], row["unit"])
             for key in results.quantities
             if key in record.quantities
-            for row in qoi_rows({key: record.quantities[key]})
+            for row in qoi_rows({key: record.quantities[key]}, zeros=True)
         ]
         return scenes.table(
             f"Quantities, {self._read.label_of(project, context.look, runs[0])}",
             ("Quantity", "Value", "Unit"),
-            rows,
+            [(name, typeset(value), unit) for name, value, unit in rows],
             values=[(None, _held_number(value), None) for _, value, _ in rows],
             notes=[] if rows else ["The shown run records none of the quantities listed."],
             topics=SCENE_TOPICS,
