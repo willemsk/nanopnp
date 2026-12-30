@@ -10,6 +10,7 @@ from nanopnp.core.public import PUBLIC, __version__
 if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     # ``X as X`` marks a re-export; the type checker cannot read ``__all__`` through ``PUBLIC``.
     from nanopnp.api.case import Case as Case
+    from nanopnp.api.case import case_schema as case_schema
     from nanopnp.api.project import Project as Project
     from nanopnp.api.project.inputs import ProjectInputs as ProjectInputs
     from nanopnp.api.project.library import LibraryModel as LibraryModel
@@ -26,8 +27,18 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     from nanopnp.api.project.storage import ProjectStorage as ProjectStorage
     from nanopnp.api.project.studies import ProjectStudies as ProjectStudies
     from nanopnp.api.project.window import ProjectWindow as ProjectWindow
+    from nanopnp.api.results import RunComparison as RunComparison
+    from nanopnp.api.results import RunData as RunData
+    from nanopnp.api.results import compare_runs as compare_runs
     from nanopnp.api.session import Session as Session
+    from nanopnp.api.solver import RunRequest as RunRequest
+    from nanopnp.api.solver import SolveOutcome as SolveOutcome
+    from nanopnp.api.solver import SolverProcess as SolverProcess
+    from nanopnp.api.solver import follow_solve as follow_solve
+    from nanopnp.api.sweep import Sweep as Sweep
     from nanopnp.api.sweep import SweepResult as SweepResult
+    from nanopnp.api.trust import TrustSummary as TrustSummary
+    from nanopnp.api.trust import trust_summary as trust_summary
     from nanopnp.core.errors import NanopnpError as NanopnpError
     from nanopnp.core.stages import ArtefactHook as ArtefactHook
     from nanopnp.core.stages import CancelFlag as CancelFlag
@@ -45,6 +56,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     from nanopnp.pipeline.registrar import Registrar as Registrar
     from nanopnp.pipeline.run import RunResult as RunResult
     from nanopnp.structure.orient import orient_pore as orient_pore
+    from nanopnp.sweep.estimate import Estimate as Estimate
 
 __all__ = ["__version__", *PUBLIC]  # noqa: PLE0604 - PUBLIC's keys are the names
 

@@ -57,15 +57,12 @@ import sys
 from dataclasses import fields
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 from architecture import render as render_architecture
 
+from nanopnp.api.case import case_schema
 from nanopnp.gui.web.glossary import MARKER, markdown_table
-from nanopnp.io.case_paths import case_json_schema
-from nanopnp.physics.steric import STERIC_MODELS
 from nanopnp.plot.style import PALETTES
-from nanopnp.post.outputs import OUTPUTS
 from nanopnp_dev.ledger import read_ledger
 from nanopnp_dev.modularity import render_measurements
 from nanopnp_dev.okf import complete_index, listed_folders, site_navigation
@@ -310,14 +307,6 @@ def _correction_files() -> str:
     return "\n".join(lines)
 
 
-def _schema_with_registered_names() -> dict[str, Any]:
-    """Return the case schema with the registered steric models and outputs as enums."""
-    schema = case_json_schema()
-    schema["$defs"]["Steric"]["properties"]["model"]["enum"] = list(STERIC_MODELS.options())
-    schema["properties"]["outputs"]["items"]["enum"] = list(OUTPUTS.names())
-    return schema
-
-
 def _palettes_css() -> str:
     """Return the figures' colours as CSS variables, for the site's light and dark pages."""
     schemes = {"light": "default", "dark": "slate"}
@@ -388,9 +377,7 @@ def main() -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(rewrite_links(text, path, path, targets), encoding="utf-8")
     schema = OUTPUT / "reference" / "case.schema.json"
-    schema.write_text(
-        json.dumps(_schema_with_registered_names(), indent=2) + "\n", encoding="utf-8"
-    )
+    schema.write_text(json.dumps(case_schema(), indent=2) + "\n", encoding="utf-8")
     bibtex = OUTPUT / "reference" / "references.bib"
     shutil.copyfile(ROOT / "bibliography" / "references.bib", bibtex)
     _explainer_assets(OUTPUT / "explainers")

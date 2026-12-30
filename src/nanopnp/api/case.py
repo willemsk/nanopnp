@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -25,6 +26,7 @@ from nanopnp.io.case import (
 from nanopnp.io.case_paths import (
     UnknownCasePathError,
     _entry_annotation,
+    case_json_schema,
     field_at,
     field_path,
     substitute,
@@ -43,7 +45,7 @@ from nanopnp.mesh.defaults import (
 from nanopnp.pipeline.checks import check_document
 from nanopnp.structure.orient import prepared_pore
 
-__all__ = ["DEFAULT_OUTPUTS", "Case", "CaseSource"]
+__all__ = ["DEFAULT_OUTPUTS", "Case", "CaseSource", "case_schema"]
 
 DEFAULT_OUTPUTS: tuple[str, ...] = ("current", "transport_numbers", "eof_rate")
 
@@ -381,6 +383,18 @@ class Case(CaseDocument):
             "outputs": list(outputs),
         }
         return _built(cls, document, label)
+
+
+def case_schema() -> dict[str, Any]:
+    """Return the case's JSON Schema, its choices including what installed packages register."""
+    from nanopnp.physics.steric import STERIC_MODELS
+    from nanopnp.post.outputs import OUTPUTS
+
+    # The export shares some of its nodes between calls, so a change to one would reach the next.
+    schema = copy.deepcopy(case_json_schema())
+    schema["$defs"]["Steric"]["properties"]["model"]["enum"] = list(STERIC_MODELS.options())
+    schema["properties"]["outputs"]["items"]["enum"] = list(OUTPUTS.names())
+    return schema
 
 
 def _merged(first: FieldValue, second: FieldValue) -> FieldValue:

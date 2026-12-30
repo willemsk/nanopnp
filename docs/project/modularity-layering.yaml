@@ -116,6 +116,7 @@ edges:
   - {from: nanopnp, to: physics, relation: static, finding: null}
   - {from: nanopnp, to: pipeline, relation: static, finding: null}
   - {from: nanopnp, to: structure, relation: static, finding: null}
+  - {from: nanopnp, to: sweep, relation: static, finding: null}
   - {from: numerics, to: core, relation: static, finding: null}
   - {from: physics, to: core, relation: static, finding: null}
   - {from: physics, to: io, relation: static, finding: null}
@@ -195,6 +196,7 @@ edges:
   - {from: core, to: physics, relation: string, finding: null}
   - {from: core, to: api, relation: string, finding: null}
   - {from: core, to: pipeline, relation: string, finding: null}
+  - {from: core, to: sweep, relation: string, finding: null}
   - {from: core, to: plot, relation: string, finding: MOD-15}
   - {from: core, to: post, relation: string, finding: MOD-15}
   - {from: core, to: solve, relation: string, finding: MOD-15}
