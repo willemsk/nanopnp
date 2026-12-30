@@ -34,11 +34,11 @@ export function PaneHead({ size, title, children }: { size: Sized; title: ReactN
       {children}
       <MenuTrigger>
         <TooltipTrigger delay={300}>
-          <Button className="np-Button np-Quiet np-IconButton" aria-label={`Size or hide the ${name}`}>
+          <Button className="np-Button np-Quiet np-IconButton" aria-label={`Size or hide ${name}`}>
             <Icon name="more" size={16} />
           </Button>
           <Tooltip className="np-Tooltip" offset={4}>
-            {`Size or hide the ${name}`}
+            {`Size or hide ${name}`}
           </Tooltip>
         </TooltipTrigger>
         <Popover className="np-Popover" placement="bottom end">
@@ -63,7 +63,7 @@ export function PaneHead({ size, title, children }: { size: Sized; title: ReactN
               Default width
             </MenuItem>
             <MenuItem id="hide" className="np-MenuItem">
-              {`Hide the ${name}`}
+              {`Hide ${name}`}
               {chord && <kbd>{chord}</kbd>}
             </MenuItem>
           </Menu>

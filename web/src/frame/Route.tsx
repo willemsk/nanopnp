@@ -128,6 +128,7 @@ async function showScreen(target: RouteTarget): Promise<void> {
     if (!STARTS_A_STUDY.has(store.get().suite)) await commands.execute("app:suite-molecular");
   } else if (target.panel === "new-study") {
     if (folds(store.get().frame).rail) setFrame({ rail_folded: false });
+    store.set({ treeFolded: false });
   } else if (target.panel !== null) {
     if (target.run !== null) await commands.execute("analysis:show-run", { run: target.run });
     setFrame({ bottom_folded: false, bottom_tab: target.panel });

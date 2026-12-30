@@ -29,6 +29,10 @@ export const RULES = `
 }
 .np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; vertical-align: middle; }
 .np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
+/* A row's name breaks after the T of its date and time where the columns beside it need the room, and nowhere else. */
+.np-views-time { white-space: normal; }
+.np-views-time > span { white-space: nowrap; }
+.np-views-sheet:is([data-windowed], [data-sized="fit"], [data-whole]) .np-views-time { white-space: nowrap; }
 /* A column of numbers: end-aligned, each figure as wide as the next. */
 .np-views-sheet .np-views-num { text-align: end; font-variant-numeric: tabular-nums; }
 /* A column's head is a button that sorts; its arrow shows how, out of its name, which aria-sort says. */
@@ -62,11 +66,13 @@ export const RULES = `
 .np-views-sheet tr.np-views-group button::before, .np-views-sheet .np-views-opens::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform var(--motion-fast) var(--ease); }
 .np-views-sheet tr.np-views-group button[aria-expanded="true"]::before,
 .np-views-sheet .np-views-opens[aria-expanded="true"]::before { transform: rotate(90deg); }
-/* The name gives way to the columns beside it, down to a few words, before the table scrolls. */
+/* The name gives way to the columns beside it, down to a few words, before the table scrolls: on two lines, as a run's
+   name stands on, so that its time is in sight, and on one in a window's rows. */
 .np-views-opens-name {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; min-width: 8em; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 8em; overflow: hidden;
   overflow-wrap: anywhere; text-align: start; white-space: normal;
 }
+.np-views-sheet[data-windowed] .np-views-opens-name { -webkit-line-clamp: 1; }
 .np-views-sheet { --set-in: var(--pad); }
 .np-views-sheet tr[data-group] { --set-in: calc(var(--pad) + 1em); }
 .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: var(--set-in); }

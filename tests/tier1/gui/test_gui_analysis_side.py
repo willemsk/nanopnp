@@ -11,6 +11,7 @@ import shutil
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -75,7 +76,7 @@ from nanopnp.io.results import (
     read_results,
     write_results,
 )
-from nanopnp.io.runs import held_record
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.plot.data import (
     ARROWS_ACROSS,
     DIFFERENCE_CELLS,
@@ -339,7 +340,9 @@ def test_ver112_f_two_runs_whose_names_tie_are_told_apart_by_their_time(
     runs = [_Run(bench.shown_run(), "s", "s, +50 mV"), _Run(Path("/nowhere"), "s", "s, +50 mV")]
     other = _Run(bench.shown_run(), "s", "s, -50 mV")
     _told_apart([*runs, other])
-    assert runs[0].label.startswith("s, +50 mV, ") and runs[0].label != runs[1].label
+    at = (bench.shown_run() / RUN_RECORD_FILENAME).stat().st_mtime
+    written = datetime.fromtimestamp(at).astimezone().isoformat(timespec="seconds")
+    assert runs[0].label == f"s, +50 mV, {written}" != runs[1].label
     assert other.label == "s, -50 mV"
 
 

@@ -102,6 +102,14 @@ code {
   flex: 1;
 }
 
+/* The count of changes and the palette's door, at the bar's end and on one line together. */
+.np-TitleEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  margin-left: auto;
+}
+
 /* The suites' bar: 52 px of icons, each named in its tooltip with its chord (WB-103), Build's over Use's. */
 .np-ActivityBar {
   grid-area: suites;
@@ -443,6 +451,7 @@ code {
 .np-Tree {
   --np-guide-1: 18px;
   --np-guide-2: calc(var(--tree-indent) + 41px);
+  --np-guide-3: calc(2 * var(--tree-indent) + 41px);
   --np-guide: linear-gradient(var(--tree-guide), var(--tree-guide));
 }
 
@@ -472,6 +481,18 @@ code {
     var(--np-guide-2) 0;
 }
 
+.np-Tree [role="row"][data-level="4"] {
+  background-image: var(--np-guide), var(--np-guide), var(--np-guide);
+  background-size:
+    1px 100%,
+    1px 100%,
+    1px 100%;
+  background-position:
+    var(--np-guide-1) 0,
+    var(--np-guide-2) 0,
+    var(--np-guide-3) 0;
+}
+
 .np-Tree [role="row"][data-hovered] {
   background-color: var(--bg);
 }
@@ -479,6 +500,15 @@ code {
 .np-Tree [role="row"][data-selected] {
   background-color: var(--sel);
   border-left-color: var(--accent);
+}
+
+/* A date and time breaks after its `T` alone (`timed`), also in a name that is kept on one line. */
+.np-Time {
+  white-space: normal;
+}
+
+.np-Time > span {
+  white-space: nowrap;
 }
 
 .np-Row {
@@ -549,6 +579,19 @@ code {
 .np-ChevronSlot {
   width: 24px;
   flex: none;
+}
+
+/* The icon's place in the row of a model's tool. */
+.np-IconSlot {
+  width: 14px;
+  flex: none;
+}
+
+/* The +'s place in a head without one, beside heads that have it. */
+.np-AddSlot {
+  width: 24px;
+  flex: none;
+  margin-left: 4px;
 }
 
 .np-Mark {
@@ -1267,6 +1310,25 @@ code {
 .np-PaneHeadRow > .np-PaneHead {
   flex: 1;
   min-width: 0;
+}
+
+/* The tree's head as the button that folds it, over the whole line. */
+.np-PaneHead:has(> .np-TreeHead) {
+  padding: 0;
+}
+
+.np-TreeHead {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: calc(var(--row) + 4px);
+  padding: 0 calc(var(--pad) - 4px);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 /* The rail: each item with its kind's icon; the open one in bold with an accent edge. */
@@ -2241,9 +2303,13 @@ code {
   }
 }
 
+/* Under the title bar and beside the suites' bar, which `App.tsx` measures: both stay in sight (WB-104). */
 .np-DrawerOverlay {
   position: fixed;
-  inset: 0;
+  right: 0;
+  bottom: 0;
+  /* The drawer slides in from under the suites' bar, and shades neither bar. */
+  overflow: hidden;
   z-index: 100;
   background: rgb(0 0 0 / 0.25);
 }
@@ -2253,7 +2319,7 @@ code {
   position: absolute;
   inset-block: 0;
   left: 0;
-  max-width: calc(100vw - 48px);
+  max-width: calc(100% - 48px);
   display: flex;
   background: var(--panel);
   border-right: 1px solid var(--control-edge);
@@ -2274,29 +2340,39 @@ code {
   outline: none;
   display: grid;
   grid-template-columns: var(--np-rail) var(--np-properties);
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: "rail properties";
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "head head" "rail properties";
   min-width: 0;
+}
+
+.np-DrawerHead {
+  grid-area: head;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--gap);
+  border-bottom: 1px solid var(--line);
 }
 
 .np-DrawerDialog > .np-Rail {
   border-right: 1px solid var(--line);
 }
 
-/* The models no study uses, counted under the tree: at the pane's foot, in view while the tree above it scrolls. */
-.np-Rail:has(> .np-RailFoot):not([hidden]) {
+/* A tree scrolls under the pane's head, over the count of the models that no study uses at its foot: both stay in view. */
+.np-Rail:has(> .np-RailScroll):not([hidden]) {
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
   overflow: hidden;
 }
 
-.np-Rail:has(> .np-RailFoot) > * {
+.np-Rail:has(> .np-RailScroll) > * {
   flex: none;
 }
 
 /* The tree's own box, not the tree, scrolls: the tree sets its scroll back to the last it heard of as it takes focus. */
 .np-Rail > .np-RailScroll {
+  /* It contains what it positions: a word for a reader low in the tree would else make the pane itself scroll. */
+  position: relative;
   flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
@@ -2384,6 +2460,22 @@ code {
 
   .np-Suite {
     min-width: 44px;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+  }
+
+  /* In a row, the suite shown is marked on its lower edge. */
+  .np-Suite[aria-current="page"] {
+    border-bottom-color: var(--accent);
+  }
+
+  /* The tree folded to its head by a pick (WB-73). */
+  .np-Rail[data-shut] > :not(.np-PaneHeadRow) {
+    display: none;
+  }
+
+  .np-Rail[data-shut] {
+    padding-bottom: 0;
   }
 
   .np-SuiteSeparator {
@@ -2820,20 +2912,18 @@ code {
   max-width: 100%;
 }
 
-/* A choice in a cell keeps its value on one line, cut short where the cell is narrower; its list shows it whole. */
+/* A choice in a cell shows its value whole, on as many lines as it needs. */
 .np-TableCell .np-SelectButton {
   max-width: 100%;
   min-width: 0;
   text-align: start;
   gap: 2px;
-  padding: 0 4px;
+  padding: 2px 4px;
 }
 
 .np-TableCell .np-SelectButton > span:first-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 /* A switch in a cell is the switch alone, its column's head naming it; its target keeps 24 px. */
@@ -2995,16 +3085,17 @@ code {
   max-width: 100%;
 }
 
+/* A chosen value is shown whole, on as many lines as it needs (WB-120). */
 .np-FieldHead .np-SelectButton {
   max-width: 100%;
   min-width: 0;
+  padding-block: 2px;
+  text-align: start;
 }
 
 .np-FieldHead .np-SelectButton > span:first-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 /* A dialog's pair fills its column; after the tables' and the field heads' boxes and choices, which it outranks. */
@@ -3397,6 +3488,15 @@ code {
 
   [data-suite-tree] :is([data-level="3"], [data-level="4"]) .np-RowText > .np-RowEnd + .np-RowMenuPlace {
     margin-left: auto;
+  }
+
+  /* The longer part of a time, which breaks nowhere, fits a row three or four levels deep. */
+  [data-suite-tree] [data-level="4"] .np-ChevronSlot {
+    width: 18px;
+  }
+
+  [data-suite-tree] :is([data-level="3"], [data-level="4"]) .np-Time {
+    font-size: var(--text-xs);
   }
 }
 

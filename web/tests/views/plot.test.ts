@@ -280,6 +280,44 @@ test("test_ver125_o_a_view_lower_than_its_panels_scrolls_to_them_and_to_the_note
   }
 });
 
+test.each([1, 2])(
+  "test_ver125_o_a_narrow_plot_of_several_curves_has_its_key_under_each_of_%i_panels",
+  async (count) => {
+    // Beside the panel, a key of two joined names left the curves of a plot 300 px wide next to no width.
+    const scene = sceneOf(IV);
+    scene.panels = Array.from({ length: count }, () => structuredClone(scene.panels[0]));
+    scene.series = (count === 1 ? [0, 0] : [0, 0, 1, 1]).map((panel, at) => ({
+      ...structuredClone(scene.series[0]),
+      id: `own-${at}`,
+      label: ["one", "a name of a curve that is longer than one line of the key", "two; three", "four"][at],
+      colour: ["#1f77b4", "#d62728", "#2ca02c", "#9467bd"][at],
+      panel,
+    }));
+    const view = await mountView("views:plot", { source: "gallery/chart", which: "iv" }, answers, [300, 200]);
+    const chart = one(view, ".np-views-chart");
+    await eventually(() => all(view, ".legend .traces, .legend2 .traces").length).toBe(2 * count);
+    const [body, sheet] = [one(view, ".np-views-body"), chart.getBoundingClientRect()];
+    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth);
+    const panels = all<SVGElement>(view, ".draglayer .nsewdrag").map((each) => each.getBoundingClientRect());
+    const keys = [".legend", ".legend2"]
+      .slice(0, count)
+      .map((each) => one<SVGElement>(view, each).getBoundingClientRect());
+    for (const [at, panel] of panels.entries()) {
+      expect(panel.height).toBeGreaterThanOrEqual(160);
+      // The plot's whole width less its axis's numbers and name.
+      expect(panel.width).toBeGreaterThan(180);
+      const words = [`.x${at === 0 ? "" : 2}tick text`, `.g-x${at === 0 ? "" : 2}title text`];
+      for (const word of words.flatMap((each) => all<SVGElement>(view, each)))
+        expect(word.getBoundingClientRect().bottom).toBeLessThanOrEqual(keys[at].top + 2);
+      expect(keys[at].bottom).toBeLessThanOrEqual((panels[at + 1]?.top ?? sheet.bottom) + 1);
+    }
+    for (const text of all<SVGElement>(view, ".legendtext")) {
+      expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(sheet.right);
+    }
+  },
+);
+
 test("test_ver125_o_an_axis_writes_a_power_of_ten_and_its_boxes_hold_their_unit_beside_them", async () => {
   // Plotly's own way writes 1.5 × 10⁻¹⁵ as *1.5f* and 20 000 as *20k*, which beside a unit read as its prefix.
   const chart = sceneOf("gallery/chart?which=iv");

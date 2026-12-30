@@ -8,7 +8,7 @@ import time
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeVar, cast
 
@@ -27,6 +27,7 @@ from nanopnp.core.stages import describe, walk_order
 from nanopnp.gui.web.misread import Misread, misread_at, written_body
 from nanopnp.gui.web.queue import LOCK, Entry, Queue, cause_of
 from nanopnp.gui.web.screens import Tool
+from nanopnp.gui.web.when import written_at
 from nanopnp.io.models import owner_of, read_model_file
 from nanopnp.io.project import ITEM_SUITES, STORE_FOLDER, SUITES, ItemKind, Suite
 from nanopnp.pipeline.case import resolve
@@ -43,7 +44,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "BUILDS",
     "RECORDED",
-    "RECORD_TIME",
     "STAGE_TITLES",
     "STATES",
     "BuiltModel",
@@ -87,9 +87,6 @@ a tool with no stage builds nothing."""
 
 RECORDED: dict[str, tuple[str, ...]] = {"density": ("density", "symmetry")}
 """The stages a tool's build stores where they are more than its stage of `BUILDS`, in order."""
-
-RECORD_TIME = "%Y-%m-%d %H:%M:%S UTC"
-"""How a stage's record writes when the stage was built."""
 
 PAYLOAD_DIGEST = "payload_digest"
 """The key of a stage's summary that hashes its payload: it stands for no figure."""
@@ -509,9 +506,8 @@ class BuiltModel:
             if (artefact := stored.get(each)) is None:
                 continue
             at = artefact.created_at
-            when = None if at is None else datetime.fromisoformat(at).astimezone(UTC)
             head: list[RecordRow] = [
-                ("Built", None if when is None else when.strftime(RECORD_TIME), None),
+                ("Built", None if at is None else written_at(datetime.fromisoformat(at)), None),
                 ("Stored as", artefact.short_hash, None),
             ]
             found.append((each, [*head, *record_leaves(artefact.summary)]))

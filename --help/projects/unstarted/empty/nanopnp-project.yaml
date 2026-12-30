@@ -1,0 +1,25 @@
+schema: nanopnp/project/v0.10
+name: empty
+library:
+  molecular: []
+  continuum: []
+  physics: []
+  studies: []
+open: []
+current: null
+workspace:
+  frame:
+    rail_px: 188
+    bottom_px: 280
+    properties_px: 230
+    rail_folded: false
+    properties_folded: false
+    bottom_folded: true
+    focus: false
+    bottom_tab: queue
+  suite: null
+  dock: {}
+settings: {}
+built_with: {}
+layers: {}
+identity: e75f06187a424a87a490b22fd323639d

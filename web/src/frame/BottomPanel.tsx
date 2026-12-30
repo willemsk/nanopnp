@@ -734,7 +734,7 @@ export function BottomPanel() {
       }}
     >
       <Icon name={folded ? "up" : "down"} size={14} />
-      {folded ? "Show the panel" : "Hide the panel"}
+      {folded ? "Show panel" : "Hide panel"}
     </Button>
   );
   return (

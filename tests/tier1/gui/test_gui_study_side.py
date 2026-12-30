@@ -12,7 +12,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -79,6 +79,7 @@ from nanopnp.gui.web.study import model as study_model
 from nanopnp.gui.web.study import plans as study_plans
 from nanopnp.gui.web.study import runs as study_runs
 from nanopnp.gui.web.turn import TURN, Turn
+from nanopnp.gui.web.when import written_at
 from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.app import register_own
 from nanopnp.gui.workbench.follow import TOPICS_OF
@@ -88,7 +89,7 @@ from nanopnp.gui.workbench.interface import Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.outdated import STALE_TOPIC
 from nanopnp.gui.workbench.states import SHARED, Workbench, boot
-from nanopnp.gui.workbench.suites.analysis import AnalysisSide
+from nanopnp.gui.workbench.suites.analysis import AnalysisSide, _Run, _told_apart
 from nanopnp.gui.workbench.suites.served import Exposing
 from nanopnp.gui.workbench.suites.study import (
     NEW_NAME,
@@ -196,6 +197,10 @@ class Bench:
         sent = FrameSide(self.opened, lambda: None).queue(self.context())
         assert isinstance(sent, dict)
         return {each["number"]: each["label"] for each in sent["entries"]}
+
+
+def _iso(at: float) -> str:
+    return datetime.fromtimestamp(at).astimezone().isoformat(timespec="seconds")
 
 
 def _far() -> float:
@@ -483,13 +488,10 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
         f"entry:{waiting.number}",
         f"record:{records[0].name}",
     ]
-    written = datetime.fromtimestamp(
-        (records[0] / RUN_RECORD_FILENAME).stat().st_mtime
-    ).astimezone()
-    queued = datetime.fromtimestamp(waiting.queued).astimezone()
+    written = (records[0] / RUN_RECORD_FILENAME).stat().st_mtime
     assert [row.name for row in rows] == [
-        f"Run 2, {queued.day} {queued:%b %H:%M}",
-        f"Run 1, {written.day} {written:%b %H:%M}",
+        f"Run 2, {_iso(waiting.queued)}",
+        f"Run 1, {_iso(written)}",
     ]
     assert bench.queue_labels()[waiting.number] == f"{bench.name} run 2"
     table = bench.side._shown.runs(bench.context(), bench.item)
@@ -513,6 +515,55 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
     picked = bench.side._read.picked(model)
     assert picked is not None
     assert picked.key == f"record:{records[0].name}"
+
+
+def test_ver142_a_a_runs_time_is_one_text_in_study_and_in_analysis(bench: Bench) -> None:
+    at = 1_798_466_650
+    [record] = bench.model().records()
+    file = record / RUN_RECORD_FILENAME
+    stamp = file.stat()
+    os.utime(file, (at, at))
+    try:
+        [run] = [row for row in listed_runs(bench.model(), bench.opened.bench.queue) if row.record]
+        analysis = AnalysisSide(bench.opened)
+        analysis._writes.show(bench.context(), bench.root, run=str(record))
+        form = analysis.pane(bench.context(), "analysis/data:shown", "analysis:data")
+        assert isinstance(form, dict)
+        [written] = [
+            row["lines"]
+            for section in form["sections"]
+            for table in section.get("tables", [])
+            for row in table["rows"]
+            if row["label"] == "Written"
+        ]
+        tied = [_Run(record, "s", "s, +50 mV"), _Run(Path("/nowhere"), "s", "s, +50 mV")]
+        _told_apart(tied)
+    finally:
+        os.utime(file, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    assert run.name == f"Run 1, {_iso(at)}"
+    assert written == [_iso(at)]
+    assert tied[0].label == f"s, +50 mV, {_iso(at)}"
+
+
+def test_ver142_a_a_sweep_is_named_by_its_time_in_the_same_form(bench: Bench) -> None:
+    [sweep] = listed_sweeps(bench.model(), bench.opened.bench.queue)
+    assert sweep.named({}).endswith(f", {_iso(sweep.at)}")
+
+
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="this system sets no zone of a process")
+def test_ver142_a_a_time_carries_the_offset_in_force_on_each_side_of_summer_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TZ", "Europe/Brussels")
+    time.tzset()
+    try:
+        assert written_at(1_768_485_845.9) == "2026-01-15T15:04:05+01:00"
+        assert written_at(1_784_120_645.0) == "2026-07-15T15:04:05+02:00"
+        summer = datetime(2026, 7, 15, 13, 4, 5, tzinfo=UTC)
+        assert written_at(summer) == "2026-07-15T15:04:05+02:00"
+    finally:
+        monkeypatch.undo()
+        time.tzset()
 
 
 def _ends_after(

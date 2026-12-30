@@ -403,7 +403,12 @@ const APP: Command[] = [
     id: "app:toggle-rail",
     label: "Show or hide project tree",
     keys: ["Accel B"],
-    run: (args) => frame(paneFrame("rail", args)),
+    run: (args) => {
+      // A tree that a pick folded to its head, in a frame of one column, is unfolded first.
+      const { treeFolded, frame: now } = store.get();
+      if (args?.folded === undefined && treeFolded && !folds(now).rail) store.set({ treeFolded: false });
+      else frame(paneFrame("rail", args));
+    },
   },
   {
     id: "app:toggle-properties",
@@ -491,7 +496,7 @@ function syncSuiteCommands(): void {
       id,
       label: `Go to ${suite.title}`,
       keys: suite.place === null ? undefined : [`Accel Alt ${suite.place}`],
-      run: () => store.set({ suite: suite.id }),
+      run: () => store.set({ suite: suite.id, treeFolded: false }),
     };
     suiteCommands.set(id, commands.register(command, "app"));
   }
@@ -593,14 +598,15 @@ const WORKSPACE: Command[] = [
   {
     id: "workspace:split-right",
     label: "Split right",
-    enabled: () => workspace.canSplit(),
+    // Held in a narrow window, whose areas stand one under another (WB-162).
+    enabled: () => workspace.canSplit("right"),
     keys: ["Accel \\"],
     run: () => refuse(workspace.split("right"), "The active view is alone in its area."),
   },
   {
     id: "workspace:split-down",
     label: "Split down",
-    enabled: () => workspace.canSplit(),
+    enabled: () => workspace.canSplit("down"),
     run: () => refuse(workspace.split("down"), "The active view is alone in its area."),
   },
   {

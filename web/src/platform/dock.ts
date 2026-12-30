@@ -257,6 +257,8 @@ class Renderer extends DockPanel.Renderer {
 /** The dock, its renderers carrying the repairs. */
 export class Dock extends DockPanel {
   private readonly menuListeners = new Set<(button: HTMLButtonElement) => void>();
+  /** Whether the areas stand in one column, where a dragged tab lands above, below or in an area, never beside one. */
+  inColumn: () => boolean = () => false;
 
   constructor() {
     const renderer = new Renderer();
@@ -265,6 +267,19 @@ export class Dock extends DockPanel {
     this.node.addEventListener("keydown", (event) => this.closeOnDelete(event));
     // On the document, in capture: Tab into the dock from outside is followed too.
     document.addEventListener("keydown", (event) => this.followOrder(event), true);
+  }
+
+  /**
+   * Lumino places a dragged tab by the pointer: near the left or right edge of the dock or of an area, beside it. In a
+   * column the pointer is read at the dock's middle, near neither edge, so that its height alone places the tab, and the
+   * overlay shows that place.
+   */
+  handleEvent(event: Event): void {
+    if ((event.type === "lm-dragover" || event.type === "lm-drop") && this.inColumn()) {
+      const { left, width } = this.node.getBoundingClientRect();
+      Object.defineProperty(event, "clientX", { value: left + width / 2, configurable: true });
+    }
+    super.handleEvent(event);
   }
 
   /** Listen for an area's menu button pressed; returns what stops listening. */
@@ -441,6 +456,28 @@ export class Dock extends DockPanel {
     this.moveHandle(handle as HTMLDivElement, Math.round(taken - (had + taken) * share));
     // The move is laid out here too: what the caller asks of the dock next would set the halves back.
     MessageLoop.flush();
+  }
+
+  /** Give the areas of a column the same height each. */
+  evenColumn(): void {
+    // An area made or gone, and a height the page has just given, are laid out first: the areas are measured after it.
+    MessageLoop.flush();
+    MessageLoop.sendMessage(this, Widget.Msg.UpdateRequest);
+    const bars = this.areas();
+    const handles = this.separators().sort((one, other) => one.offsetTop - other.offsetTop);
+    const last = bars.at(-1)?.currentTitle?.owner.node;
+    if (last === undefined || handles.length !== bars.length - 1) return;
+    const top = bars[0].node.offsetTop;
+    const parted = handles.reduce((sum, each) => sum + each.offsetHeight, 0);
+    const each = (last.offsetTop + last.offsetHeight - top - parted) / bars.length;
+    let at = top;
+    for (const handle of handles) {
+      at += each;
+      (this.layout as DockLayout).moveHandle(handle, handle.offsetLeft, Math.round(at));
+      MessageLoop.sendMessage(this, Widget.Msg.UpdateRequest);
+      at += handle.offsetHeight;
+    }
+    this.syncHandles();
   }
 
   /** The separators, each with its orientation and position read back into ARIA. */

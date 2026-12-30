@@ -76,9 +76,18 @@ const LABEL_GAP_PX = 6;
 /** The length a character of an axis's title is given, in CSS pixels, under WCAG 2.2's text spacing (1.4.12) too. */
 const TITLE_CHAR_PX = 9;
 /** The least height a panel is given, in CSS pixels: a view lower than its panels and its notes scrolls. */
-export const PANEL_LEAST_PX = 180;
-/** Narrower than this, in CSS pixels, a plot has a key of one entry a panel over the panels: beside them it halved them. */
+const PANEL_LEAST_PX = 180;
+/**
+ * Narrower than this, in CSS pixels, a plot has its key over its panels where it has one entry a panel, and else under
+ * them: beside them it left the curves little width.
+ */
 export const NARROW_PX = 360;
+/** The least height of a panel over its key, a line of a key, and the room over and under one, in CSS pixels. */
+const OVER_KEY_LEAST_PX = 160;
+const KEY_LINE_PX = 19;
+const KEY_ROOM_PX = 18;
+/** The length of a key's sample of a curve, with the gaps beside it, in CSS pixels. */
+const KEY_SAMPLE_PX = 46;
 /** The width a key beside the plot takes, at most, in CSS pixels. */
 const KEY_PX = 140;
 
@@ -213,6 +222,55 @@ export function faded(colour: string, alpha: number): string {
   if (!found) return colour;
   const value = Number.parseInt(found[1], 16);
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+}
+
+/** A key under a panel: each entry's name, folded into the lines that the plot's width holds, and the key's height. */
+interface UnderKey {
+  names: Map<string, string>;
+  height: number;
+}
+
+/** The key's entries: in each panel, the series of one label, colour and dash, which the key names once. */
+export function entriesOf(scene: PlotScene): { ids: string[]; label: string; panel: number }[] {
+  const found = new Map<string, { ids: string[]; label: string; panel: number }>();
+  for (const each of scene.series) {
+    const key = `${each.panel}\u0000${each.label}\u0000${each.colour}\u0000${each.dash.join(",")}`;
+    const entry = found.get(key) ?? { ids: [], label: each.label, panel: each.panel };
+    entry.ids.push(each.id);
+    found.set(key, entry);
+  }
+  return [...found.values()];
+}
+
+/**
+ * The key of each panel where they stand under the panels, by the series' labels; null where they do not: the plot is
+ * wide, holds one series, or keys one a panel. `width` is the plot's.
+ */
+export function underKeys(scene: PlotScene, width: number): UnderKey[] | null {
+  if (width >= NARROW_PX) return null;
+  const keyed = scene.panels.map((_, panel) => entriesOf(scene).filter((entry) => entry.panel === panel));
+  if (keyed.every((entries) => entries.length <= 1)) return null;
+  const room = width - KEY_SAMPLE_PX;
+  return keyed.map((entries) => {
+    const names = new Map(
+      entries.map(({ label }) => [
+        label,
+        label
+          .split("; ")
+          .map((part) => folded(part, room))
+          .join(";<br>"),
+      ]),
+    );
+    const lines = entries.map(({ label }) => names.get(label)?.split("<br>").length ?? 1);
+    return { names, height: lines.reduce((sum, each) => sum + each, 0) * KEY_LINE_PX + KEY_ROOM_PX };
+  });
+}
+
+/** The least height of a plot `width` wide, in CSS pixels, by which a lower view scrolls. */
+export function leastHeight(scene: PlotScene, width: number): number {
+  const under = underKeys(scene, width);
+  if (under === null) return PANEL_LEAST_PX * Math.max(1, scene.panels.length);
+  return under.reduce((sum, key) => sum + BANDED_TOP_PX + OVER_KEY_LEAST_PX + MARGIN.b + key.height, 0);
 }
 
 export const suffix = (panel: number) => (panel === 0 ? "" : String(panel + 1));

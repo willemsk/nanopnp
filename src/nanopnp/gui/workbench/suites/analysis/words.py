@@ -6,7 +6,6 @@ import functools
 import math
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -30,6 +29,7 @@ from nanopnp.gui.web.analysis import (
 from nanopnp.gui.web.library import words_apart
 from nanopnp.gui.web.numbers import typeset, with_unit
 from nanopnp.gui.web.study import record_of
+from nanopnp.gui.web.when import written_at
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -135,12 +135,12 @@ def _relative(project: Project, run: Path) -> str:
         return run.as_posix()
 
 
-def _time_of(run: Path, layout: str = "%Y-%m-%d %H:%M:%S UTC") -> str:
+def _time_of(run: Path) -> str:
     try:
         stamp = (run / RUN_RECORD_FILENAME).stat().st_mtime
     except OSError:
         return ""
-    return datetime.fromtimestamp(stamp, tz=UTC).strftime(layout)
+    return written_at(stamp)
 
 
 def _number(value: object) -> float | None:
@@ -721,15 +721,9 @@ def _points(project: Project, look: Look, study: str, sweep: Path) -> list[_Run]
 
 
 def _told_apart(runs: list[_Run]) -> None:
-    # Two runs of one name are told apart by their time of day, and by their date where that ties.
-    tied = _tied(runs)
-    stems = {id(run): run.label for run in tied}
-    for layout in ("%H:%M:%S", "%Y-%m-%d %H:%M:%S"):
-        if not tied:
-            return
-        for run in tied:
-            run.label = f"{stems[id(run)]}, {_time_of(run.folder, layout)}"
-        tied = _tied(tied)
+    # Two runs of one name are told apart by when each was written, as Study writes it.
+    for run in _tied(runs):
+        run.label = f"{run.label}, {_time_of(run.folder)}"
 
 
 def _tied(runs: list[_Run]) -> list[_Run]:

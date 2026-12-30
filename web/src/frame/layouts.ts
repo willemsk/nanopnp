@@ -14,7 +14,7 @@ import { store } from "./store";
 const layingOut = new Map<string, Promise<void>>();
 
 /**
- * Run a layout of `suite`'s, `owner`'s plugin's. One layout at a time: one asked while another runs, as a reset while
+ * Run a layout of `suite`'s, `owner`'s plugin's, which arranges its views as in a wide window. One layout at a time: one asked while another runs, as a reset while
  * the suite is first shown, waits for it, then closes what that one opened and lays out afresh.
  */
 function layOutBy(suite: string, owner: string, layOut: () => void | Promise<void>): void {
@@ -23,7 +23,7 @@ function layOutBy(suite: string, owner: string, layOut: () => void | Promise<voi
     .then(() => {
       if (store.get().suite !== suite) return;
       if (running !== undefined) workspace.closeAll();
-      return layOut();
+      return workspace.layingOut(layOut);
     })
     .catch((error: unknown) => console.warn(`the layout of ${suite} by ${owner} failed`, error))
     .finally(() => {

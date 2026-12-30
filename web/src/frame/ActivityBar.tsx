@@ -6,9 +6,11 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, Separator, Toolbar, Tooltip, TooltipTrigger } from "react-aria-components";
 import { commands } from "../platform/commands";
+import { STACKED } from "../platform/narrow";
 import { countWords, suitebox } from "../platform/suites";
 import { ariaChordOf, chordOf } from "./commands";
 import { Icon } from "./icons";
+import { useMedia } from "./media";
 import { useSuites } from "./selecting";
 import { folds, setFrame, store, useFrame } from "./store";
 
@@ -66,6 +68,8 @@ export function ActivityBar({ head }: { head?: ReactNode }) {
   useChords();
   useSuites();
   const { suite, project, frame } = useFrame();
+  // In a frame of one column the bar is a row, whose arrow keys are left and right.
+  const across = useMedia(STACKED);
   const folded = folds(frame).rail && project?.name != null;
   const groups = (["library", "build", "use"] as const)
     .map((group) => suitebox.all().filter((each) => each.group === group))
@@ -73,9 +77,15 @@ export function ActivityBar({ head }: { head?: ReactNode }) {
   return (
     <nav className="np-ActivityBar" data-region="suites" aria-label="Suites">
       {head}
-      <Toolbar orientation="vertical" aria-label="Suites" className="np-SuitesToolbar">
+      <Toolbar orientation={across ? "horizontal" : "vertical"} aria-label="Suites" className="np-SuitesToolbar">
         {groups.map((group, index) => [
-          index > 0 && <Separator key={`-${group[0].id}`} orientation="horizontal" className="np-SuiteSeparator" />,
+          index > 0 && (
+            <Separator
+              key={`-${group[0].id}`}
+              orientation={across ? "vertical" : "horizontal"}
+              className="np-SuiteSeparator"
+            />
+          ),
           ...group.map((each) => {
             const branch = folded ? branchOf(each.id) : undefined;
             const items = branch === undefined ? [] : (project?.items[branch.kind] ?? []);
@@ -93,9 +103,9 @@ export function ActivityBar({ head }: { head?: ReactNode }) {
                   label={`${each.title}${counted}`}
                   current={each.id === suite}
                   onPress={() => {
-                    // The suite shown again unfolds the tree its icon stands for.
+                    // The suite shown again unfolds the tree its icon stands for, and so does another in one column.
                     if (each.id === suite && folded) setFrame({ rail_folded: false });
-                    else store.set({ suite: each.id });
+                    store.set({ suite: each.id, treeFolded: false });
                   }}
                 >
                   <Icon name={each.icon} size={20} />

@@ -952,10 +952,10 @@ test("test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_val
   expect(Math.abs(rungs.left - plot.left)).toBeLessThanOrEqual(1);
 });
 
-const WIDEST_NAME = "Run 12, 22 Dec 04:55";
+const WIDEST_NAME = "Run 12, 2026-12-22T04:55:08+01:00";
 /** An out-of-date run's cells after its name, each as wide as an ordinary run's gets. */
 const WIDEST_RUN = ["solved, out of date", "\u2212100\u202fmV", "\u221212.34\u202fnA", "\u2212123.4\u202fnS"];
-const SWEEP_NAME = "Sweep over bias and concentration, 22 Dec 13:40";
+const SWEEP_NAME = "Sweep over bias and concentration, 2026-12-22T13:40:06+01:00";
 const SLACK_PX = 12;
 
 /** A font a tenth wider than the workbench's own, which a machine without that one falls back to. */
@@ -1013,9 +1013,23 @@ test("test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and
   wideFont();
   await select("runs");
   for (const view of [PLOT, RUNS, RUNGS]) await drawn(view);
-  await eventually(
-    () => first("table", body(RUNS)).getBoundingClientRect().width + SLACK_PX <= body(RUNS).clientWidth,
-  ).toBe(true);
+  // The least width that cuts no cell: a table with a name to break takes its area's whole width.
+  const least = (table: HTMLElement): number => {
+    table.style.width = "min-content";
+    const { width } = table.getBoundingClientRect();
+    table.style.width = "";
+    return width;
+  };
+  await eventually(() => least(first("table", body(RUNS))) + SLACK_PX <= body(RUNS).clientWidth).toBe(true);
+  // The name stands on two lines at most, broken after the T of its date and time alone.
+  const [date, time] = all(".np-views-time > span", body(RUNS));
+  expect([date.textContent, time.textContent]).toEqual(["2026-12-22T", "04:55:08+01:00"]);
+  expect([date, time].map((each) => each.getClientRects().length)).toEqual([1, 1]);
+  const name = first('tbody tr[data-key^="record:"] > th', body(RUNS));
+  expect(name.textContent).toBe(WIDEST_NAME);
+  const line =
+    Number.parseFloat(getComputedStyle(name).lineHeight) || 1.5 * Number.parseFloat(getComputedStyle(name).fontSize);
+  expect(name.getBoundingClientRect().height).toBeLessThan(2.6 * line);
   // The rungs' last update stands whole; the columns past it are named, one press away.
   const whole = (name: string): boolean => {
     const head = all("thead th", body(RUNGS)).find((each) => each.textContent === name);
@@ -1257,7 +1271,7 @@ function secondRun(): Record<string, Picks> {
     const held = runs[part] as unknown[] | null | undefined;
     held?.unshift(structuredClone(held[0]));
   }
-  runs.rows[0] = ["Run 2, 23 Dec 07:01", "solved", "100\u202fmV", "3.42\u202fnA", "34.2\u202fnS"];
+  runs.rows[0] = ["Run 2, 2026-12-23T07:01:44+01:00", "solved", "100\u202fmV", "3.42\u202fnA", "34.2\u202fnS"];
   if (runs.keys) runs.keys[0] = NEWER;
   const of = { [older]: shownNow(), [NEWER]: another(shownNow()) };
   const pick = picking(of);
@@ -1507,6 +1521,8 @@ async function narrow(height: number): Promise<void> {
   await page.execute("workspace:reset-layout", { asked: true });
   for (const tool of ["overview", "setup", "sweep", "runs"] as const) {
     await select(tool);
+    // In a frame of one column a pick folds the tree, which holds the next row.
+    if (all(".np-TreeHead[aria-expanded='false']").length > 0) await page.execute("app:toggle-rail");
     await drawn(viewsOf(tool)[0]);
   }
 }
@@ -1620,7 +1636,7 @@ test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_stat
   const entry = { ...queue.entries[ENTRY - 1], number: 4, status: "running", result: "", progress: "" };
   queue.entries.push(entry);
   queue.status = "Queue: 1 running, 3 done";
-  Object.assign(noteOf("runs", "picked"), { title: "Run 3, 23 Dec 07:02", lines: ["State: running."] });
+  Object.assign(noteOf("runs", "picked"), { title: "Run 3, 2026-12-23T07:02:09+01:00", lines: ["State: running."] });
   page.changed("study:study", "frame:queue");
   await eventually(() => saidQueue.some((each) => each.includes("Queue running"))).toBe(true);
   for (const rung of [4, 5, 6]) {

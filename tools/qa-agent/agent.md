@@ -43,7 +43,7 @@ Each takes the run and the scenario's number first, as in `click qa-20261221-143
 | `reproduce` | Runs the newest run's resolved case with the command line and compares |
 | `grade --functional <g> --physical <g> --look <g> [--note '<words>']…` | Records your grades |
 
-- A **target** is a point `x,y` of the picture or a selector. A **selector** is one of Playwright's, such as `'role=tab[name=/^Problems/]'`, `'text="Show the panel"'` or `'[data-tool-row*="mesh"]'`. One that names several elements is refused with a list of them: name one.
+- A **target** is a point `x,y` of the picture or a selector. A **selector** is one of Playwright's, such as `'role=tab[name=/^Problems/]'`, `'text="Show panel"'` or `'[data-tool-row*="mesh"]'`. One that names several elements is refused with a list of them: name one.
 - Useful places: `'[data-region="rail"]'` is the project tree, `'[data-region="properties"]'` the form, `'[data-region="views"]'` the views and `'[data-region="bottom"]'` the bottom panel. `'[data-region="suites"] >> role=button[name="Physics"]'` shows a suite: Molecular, Meso, Continuum, Physics, Study or Analysis.
 - A form's list that `read` calls a `button` with its value is opened by a click, and its entry chosen by another: `'role=option[name="SICN"]'`.
 - A chord does nothing while a text box has the focus, as designed; click a row of the tree first.

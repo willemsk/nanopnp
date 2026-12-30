@@ -1,5 +1,5 @@
 // The properties pane: one form under one head (WB-67, WB-103). With an item selected in the tree, the form of the
-// tool selected under it, or of its suite's first, headed `<icon> item › tool` (WB-75), and the active view's form
+// tool selected under it, or of its suite's first, headed `<icon> item › tool` (WB-75), or by the item alone where it is a node of a suite's own tree, and the active view's form
 // where the view is that item's or no item's; a footer, the pane's last child, keeps the tool's main action and its
 // checks' result in view below its settings. With none, the active view's form, headed by the view, where it gives
 // one, else the shown suite's tools, headed by the suite. A suite no plugin has moved yet shows its notice in the
@@ -20,6 +20,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { isStacked } from "../platform/narrow";
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
@@ -70,7 +71,6 @@ function useFocusInView(): RefObject<HTMLElement | null> {
   return pane;
 }
 
-const STACKED = "(width < 768px)";
 const viewsTop = (): number | null =>
   document.querySelector('[data-region="views"]')?.getBoundingClientRect().top ?? null;
 const viewSection = (): boolean => document.querySelector('[data-region="properties"] [data-follows="view"]') !== null;
@@ -93,7 +93,7 @@ function useViewsHeld(): RefObject<boolean> {
     // Heard before the pane is drawn again.
     const stop = workspace.onProperties(() => {
       const top = viewsTop();
-      if (!pressed.current || stood.current !== null || top === null || !window.matchMedia(STACKED).matches) return;
+      if (!pressed.current || stood.current !== null || top === null || !isStacked()) return;
       stood.current = { top, section: viewSection() };
     });
     return () => {
@@ -452,18 +452,20 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
     const viewShown = following && (viewItem === null || viewItem === item);
     const viewForm = viewShown && <ViewForm view={view} form={form} labelled={tool !== undefined} />;
     empty = tool === undefined && !viewShown;
+    const headTool = node === undefined ? tool : undefined;
     title = (
-      // The head is one line (WB-103): a part it cuts stands whole in its title, as a cut tab's name does.
-      <span className="np-HeadItem" title={tool === undefined ? name : `${name} › ${tool.title}`}>
+      // The head is one line (WB-103): a part it cuts stands whole in its title, as a cut tab's name does. A node of a
+      // suite's own tree has one form, so its head names it alone.
+      <span className="np-HeadItem" title={headTool === undefined ? name : `${name} › ${headTool.title}`}>
         {node === undefined ? <KindIcon kind={kind} /> : kind && <Icon name={kind} size={14} className="np-KindIcon" />}
         <span className="np-HeadName">{name}</span>
-        {tool !== undefined && (
+        {headTool !== undefined && (
           <>
             <span className="np-HeadSep" aria-hidden="true">
               ›
             </span>
             <span className="sr-only">, </span>
-            <span className="np-HeadName">{tool.title}</span>
+            <span className="np-HeadName">{headTool.title}</span>
           </>
         )}
       </span>

@@ -1,9 +1,9 @@
 # WP0.1201 — The screen items with no owning phase
 
-**Status: planned, not started, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, one helper of
+**Status: in progress, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, one helper of
 `/np-carry` resumed after the author's answers; the model is the author's choice, given with the request ("planning goes
 to `Opus xhigh`"). [The review's findings](../../code_reviews/wp0.1201.md) were applied by a fresh helper on the same
-model and effort. The next step is the author's merge of the plan's pull request, then `/np-implement wp 0.1201`. It
+model and effort. Items 1 to 5 build first, then `/np-implement wp 0.1201` goes on at the first unticked item. It
 inherits the ten items that
 [RUL-p1150-18](../../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md) and RUL-0.1151-10 name, and
 carries [RUL-0.1201-1 to RUL-0.1201-3](../../../specification/history/wp0.1201-screen-items.md).
@@ -337,21 +337,21 @@ decision's own words stays.
 
 ### Work items
 
-- [ ] 1. The time: `W/when.py:written_at`, new, in place of `_when`, `_time_of`'s layouts and `RECORD_TIME`; the break
+- [x] 1. The time: `W/when.py:written_at`, new, in place of `_when`, `_time_of`'s layouts and `RECORD_TIME`; the break
   of *Implementation details*; `tests/tier1/gui/test_gui_{study,analysis}_side.py`, `recorded` of
   `tests/gui/gui_record.py`, which computes *Built* from the stored stage's own `created_at`, and the names in
   `web/tests/suites/study.test.ts`; REV-0.1151-2 fixed (D5). Done when `tests/tier1/gui/test_gui_study_side.py`,
   `test_gui_analysis_side.py`, `test_gui_meso_side.py`, `test_gui_molecular_side.py`, `test_gui_continuum_side.py` and
   `test_gui_answers.py`, `web/tests/suites/{study,analysis}.test.ts` and VER-142 (a) pass. **Executor:** main
-- [ ] 2. Trees and heads: `F/{SuiteTree,Rail,Properties,FormControl}.tsx` and `frame.css` for the second to the fifth
+- [x] 2. Trees and heads: `F/{SuiteTree,Rail,Properties,FormControl}.tsx` and `frame.css` for the second to the fifth
   sentence of D8; WB-83, WB-103 and WB-120's sentences on them; `test_ver102_q_a_choice_cut_short…` rewritten to ask
   for the value whole in sight (D8). Done when `web/tests/frame/{layout,tools,form,project}.test.ts`,
   `web/tests/suites/analysis.test.ts` and `tests/gui/frame/test_gui_tree.py` pass. **Executor:** main
-- [ ] 3. The narrow frame: `F/{App,ActivityBar,TitleBar,PaneHead,BottomPanel,Rail,Route}.tsx`, `store.ts` and
+- [x] 3. The narrow frame: `F/{App,ActivityBar,TitleBar,PaneHead,BottomPanel,Rail,Route}.tsx`, `store.ts` and
   `frame.css`; the frame's names of D15, with `tools/qa-agent/agent.md`; WB-73, WB-104 and VER-102 (q); REV-8.19-11
   fixed (D15, D16). Done when `web/tests/frame/{layout,tools,route}.test.ts`, VER-142 (i) among them, and
   `tests/gui/frame/test_gui_frame.py` pass. **Executor:** main
-- [ ] 4. The stacked arrangement: `web/src/platform/{stacking,workspace,dock}.ts` and
+- [x] 4. The stacked arrangement: `web/src/platform/{stacking,workspace,dock}.ts` and
   `F/{selecting,commands,layouts}.ts` with `F/ViewArea.tsx`; the guide's `plugins-api.md`, *Custom layouts*, which
   says that a layout of a narrow window is arranged as in a wide one and then stands one area under another;
   `test_ver125_l_at_320_px…` splitting its views before it narrows the window; the plot's key in
@@ -431,7 +431,7 @@ with `NANOPNP_REQUIRE_BROWSER=1`. Commands are `uv run pytest <file>` and `uv ru
 | VER-142 (e) | `tests/tier1/gui/test_gui_meso_side.py`, `test_meso_charge.py` | The layers' ids in each of the three states of Outline; the charge map's loop equal to `_model_loop`'s, exactly |
 | VER-142 (f) | `tests/tier1/gui/test_gui_study_side.py`, `test_gui_meso_side.py` | One case for each of the three blocks, each `tip` against the form's own note; one tool of each kind of `none` |
 | VER-142 (g) | `tests/tier1/gui/test_gui_study_side.py` | The forecast's own points: the words where it is empty, and *not known yet* before it is there |
-| VER-142 (h) | `web/tests/frame/layout.test.ts`; for the tiles, `web/tests/suites/analysis.test.ts` | Trees written out by hand for two areas and for four. One test for each of: a view closed; opened; moved to the next area; moved to an earlier one, `x` of `[a]` and `[b, x]` by *Move to next area*, which wraps to the first; split off; an area maximised. Each has the wide tree expected, written out by hand, and each box's width and height. *Split right* held in `commands.enabled` and in the area's menu. A tab dragged by the real mouse to an area's right edge and to its left, at mid-height and near its foot: no two boxes beside one another. The tiles' four boxes at 700 px, then at 1440 |
+| VER-142 (h) | `web/tests/frame/stacking.test.ts`; for the tiles, `web/tests/suites/analysis.test.ts` | Trees written out by hand for two areas and for four. One test for each of: a view closed; opened; moved to the next area; moved to an earlier one, `x` of `[a]` and `[b, x]` by *Move to next area*, which wraps to the first; split off; an area maximised. Each has the wide tree expected, written out by hand, and each box's width and height. *Split right* held in `commands.enabled` and in the area's menu. A tab dragged by the real mouse to an area's right edge and to its left, at mid-height and near its foot: no two boxes beside one another. The tiles' four boxes at 700 px, then at 1440 |
 | VER-142 (i) | `web/tests/frame/layout.test.ts` | Boxes of the drawer, the title bar and the suite bar; the focused element; `rail_folded` in the saved workspace; `scrollTop` 0 at 600 px |
 | VER-142 (j), (m) | `web/tests/frame/form.test.ts` | The fields in sight before and after; a read that changes nothing; `app:show-field` to a field in a shut row; the box's text and the link's address; `document.activeElement` after a press on the label |
 | VER-142 (k) | `web/tests/suites/analysis.test.ts` | The open views on entry, after a reset, and after each is closed, against the tree's recorded groups; the table opened by the recorded comparison's node |

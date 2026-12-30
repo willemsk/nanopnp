@@ -70,6 +70,25 @@ function nameCell(cell: HTMLElement, text: string, column: string, shown = text)
   return cell;
 }
 
+/** A run's date and time in its name, in ISO form with its offset. */
+const TIME = /(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d)/;
+
+/** A row's name or the table's title, in which a date and time may break after its `T`, as the frame's `timed` breaks one. */
+function timed(text: string): (string | HTMLElement)[] {
+  return text.split(TIME).map((part, at) => {
+    // Split at its one group, the text holds a date and time at each odd place.
+    if (at % 2 === 0) return part;
+    const [date, time] = part.split("T");
+    const [first, last] = [document.createElement("span"), document.createElement("span")];
+    first.textContent = `${date}T`;
+    last.textContent = time;
+    const whole = document.createElement("span");
+    whole.className = "np-views-time";
+    whole.append(first, document.createElement("wbr"), last);
+    return whole;
+  });
+}
+
 /** A cell of a result out of date: its last words, after the comma, are read out and drawn as a mark. */
 function outdatedCell(cell: HTMLElement, text: string, tip: string | null): void {
   const at = text.lastIndexOf(", ");
@@ -273,7 +292,8 @@ export function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string
         pending.push(sentence(workbench, holder, text));
         return;
       }
-      holder.textContent = shown;
+      if (index === 0) holder.replaceChildren(...timed(shown));
+      else holder.textContent = shown;
       if (shown !== text && tip === null) cell.title = text;
       // A value, a name or a short phrase stays on one line, the table scrolling; a long text wraps (WB-84).
       if (text.length <= ONE_LINE_CHARS) cell.classList.add("np-views-one-line");
@@ -305,7 +325,7 @@ export function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string
     table = document.createElement("table");
     table.className = "np-views-sheet";
     const caption = document.createElement("caption");
-    caption.textContent = scene.title;
+    caption.append(...timed(scene.title));
     table.append(caption, headsOf(scene, valued, hint));
     scene.rows.forEach((_row, at) => {
       const group = scene.groups?.[at] ?? null;

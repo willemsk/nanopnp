@@ -3,7 +3,7 @@ id: REV-8.19-11
 title: The frame in a narrow window, and the bottom panel's button
 area: interface
 severity: low
-status: deferred
+status: fixed
 ruling: 'none; found by the screen review and the plugin''s critique of WP8.19''s stack at its ship. Deferred to the project''s re-plan by the session carrying WP8.19 on 27 December 2026, under the author''s delegation and open to their change. Placed in the standalone polish package, `/np-plan new the screen items with no owning phase`, at the project re-plan of 28 December 2026 (RUL-p1150-18)'
 ---
 
@@ -22,3 +22,8 @@ All are older than WP8.19.
 
 *Carried* (27 December 2026). Deferred to the project's re-plan by the session that carries WP8.19, not by the author, on
 the author's delegation, and open to their change. The re-plan holds it next.
+
+**Fixed** by WP0.1201's item 3. The drawer starts under the title bar and beside the suite bar, with *Close* at its head;
+a pick below 768 px folds the tree to its head; the suite shown is marked on the lower edge of a bar laid out as a row,
+and *Commands* wraps with the count of changes. The 12 px came from the tree, which scrolled its selected row into sight
+where the page is what scrolls. The buttons are *Show panel* and *Hide panel*. VER-142 (i) holds each.

@@ -3,7 +3,7 @@ id: REV-0.1151-2
 title: "Study and Analysis write a run's time in different zones"
 area: workbench
 severity: low
-status: open
+status: fixed
 ruling: 'none; found by the plan of WP0.1151, 28 December 2026. RUL-0.1151-10: ISO format, local with its offset, on both screens. Owned by the package for the screen items (RUL-p1150-18)'
 ---
 
@@ -20,3 +20,6 @@ for one run, and Study's carries no zone. WP0.1151 keeps both, because it change
 
 **Ruled** (RUL-0.1151-10, 29 December 2026): both screens write ISO format, local with its offset,
 `2026-12-28T15:04:10+01:00`. The owner above builds it, and WP0.1151 does not.
+
+**Fixed** by WP0.1201's item 1. One function, `src/nanopnp/gui/web/when.py:written_at`, writes the time of a run and of a
+built stage on every screen, and VER-142 (a) holds the three places that name a run's time to one text.
