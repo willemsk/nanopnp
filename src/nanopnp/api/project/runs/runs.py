@@ -36,6 +36,8 @@ from nanopnp.api.project.runs.records import (
     _Change,
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
+from nanopnp.api.results import RunData
+from nanopnp.api.trust import TrustSummary, trust_summary
 from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, NanopnpError
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError, FieldValue, validate_mapping
@@ -451,6 +453,19 @@ class ProjectRuns:
             ):
                 return run
         return None
+
+    def trust(self, run: str | Path) -> TrustSummary:
+        """Return what a run's record says of how far to trust it, this project's sweeps searched.
+
+        Raises
+        ------
+        ProjectError
+            The folder is not a run's.
+        RunRecordError, MissingFileError, ManifestHashError
+            The run's record or its manifest is missing or does not read.
+        """
+        found = RunData.open(self._run_folder(run))
+        return trust_summary(found, sweeps=self._folder.root / SWEEPS_FOLDER)
 
     def rebuild(
         self,

@@ -14,7 +14,9 @@ import sympy as sp
 from scipy.special import i0, i1
 
 from nanopnp.api.case import Case
+from nanopnp.api.results import RunData
 from nanopnp.api.session import Session
+from nanopnp.api.trust import trust_summary
 from nanopnp.cli import main
 from nanopnp.core.scaling import REFERENCE_DIFFUSIVITY_M2_S
 from nanopnp.io.case import Nonlinear
@@ -27,6 +29,7 @@ from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 from nanopnp.post.mesh_error import FLOOR_TIMES_RTOL, MeshErrorEstimate, estimate
+from nanopnp.sweep.collect import read_dataset
 from nanopnp_dev.mms import AXIAL, RADIAL, ManufacturedSolution
 from tests.tier2.api import test_reversal_potential as reversal
 from tests.tier2.materials import test_mms as mms
@@ -354,3 +357,22 @@ def test_fr46_the_mesh_error_command_prints_the_table(
         "current_A" in line.split() and pore_estimate["verdict"] in line.split()
         for line in lines[heading:]
     ), lines[heading:]
+
+
+@pytest.mark.ci
+def test_ver136_c_the_cases_own_run_and_the_ladders_first_point_read_one_mesh_error(
+    pore_estimate: Mapping[str, Any], pore_store: Path
+) -> None:
+    # Were the two solves keyed apart, a run would never read the estimate made for it.
+    (ladder,) = (pore_store / "sweeps").iterdir()
+    dataset = read_dataset(ladder).summary
+    entries = dataset["mesh_error"]
+    assert pore_estimate in entries
+    own = RunData.open(Session(pore_store).run(_pore()).directory)
+    first = dataset["rows"][entries[0]["line"][0]]
+    solve = own.record.artefacts["solve"]
+    assert solve is not None and first["solution"] == solve.hash
+    for run in (own, RunData.open(first["directory"])):
+        summary = trust_summary(run, sweeps=ladder.parent)
+        mesh = next(entry for entry in summary.entries if entry.name == "mesh_error")
+        assert mesh.values == {"sweeps": [{"sweep": ladder.name, "entries": entries}]}

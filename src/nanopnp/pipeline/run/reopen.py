@@ -108,7 +108,7 @@ def read_run(
     manifest, record = check_run(
         source, manifest_document=manifest_document, record_document=record_document
     )
-    root = _project_of(source) if project is None else project.resolve()
+    root = project_of(source) if project is None else project.resolve()
     earlier = [] if root is None else moved_from(root, source, manifest, record)
     name = str(source / CASE_FILENAME)
     try:
@@ -181,7 +181,8 @@ def _moved_case(text: str, earlier: Sequence[Path], project: Path, name: str) ->
     return loads_case(text, source=name)
 
 
-def _project_of(directory: Path) -> Path | None:
+def project_of(directory: Path) -> Path | None:
+    """Return the folder of the project that a run's ``directory`` lies in; None for none."""
     # The project above a run's folder: by the path given first, since a runs folder may be a link
     # that leads out of its project.
     above = (*directory.absolute().parents, *directory.resolve().parents)
