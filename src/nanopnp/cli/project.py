@@ -1,13 +1,23 @@
-"""The project commands that list its items, read, change and forecast them."""
+"""The project commands that list its items, read and change them, and forecast and run a study."""
 
 from __future__ import annotations
 
 import argparse
 import dataclasses
+import re
+import sys
+import time
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
-from nanopnp.cli.common import _common, _refuse
+from nanopnp.cli.common import (
+    _common,
+    _emit,
+    _positive_int,
+    _progress,
+    _progress_flag,
+    _refuse,
+)
 from nanopnp.cli.models import _open, _print, _value
 from nanopnp.core.errors import InvalidValueError, listed
 
@@ -16,7 +26,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.api.project import Preflight, Project
     from nanopnp.api.project.runs import Staleness
-    from nanopnp.cli.common import Subparsers
+    from nanopnp.api.solver import RunEvent, SolveOutcome
+    from nanopnp.cli.common import Subparsers, _Progress
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.project import ItemKind
 
@@ -27,6 +38,33 @@ _STATES = {
     "removed": "solved, and its fields removed from the store",
     "unsolved": "not solved",
 }
+
+
+_SECONDS = {"s": 1.0, "min": 60.0, "h": 3600.0}
+
+_LIMIT = re.compile(r"(\d+(?:\.\d*)?|\.\d+)\s*(s|min|h)")
+
+_clock = time.monotonic
+"""The clock that a time limit is read from."""
+
+
+class _Limit(NamedTuple):
+    # A time limit as it was typed, which the command's words name, and in seconds.
+    text: str
+    seconds: float
+
+
+def _time_limit(text: str) -> _Limit:
+    found = _LIMIT.fullmatch(text.strip())
+    if found is None:
+        raise argparse.ArgumentTypeError(
+            f"{text!r} is not a time. Write a number with s, min or h, such as 90s or 2h."
+        )
+    number, unit = found.groups()
+    seconds = float(number) * _SECONDS[unit]
+    if not seconds > 0.0:
+        raise argparse.ArgumentTypeError(f"The time limit is {text.strip()}. It must be over 0 s.")
+    return _Limit(f"{number} {unit}", seconds)
 
 
 def _held(project: Project, kind: ItemKind, name: str) -> str:
@@ -335,6 +373,132 @@ def _time_words(project: Project, found: Preflight) -> str:
     return f"{seconds:.1f} s for these stages in {_within(project, run)}"
 
 
+class _Watched:
+    # Follows a run's events: prints them where asked, and keeps the last stage that started.
+    def __init__(self, progress: _Progress | None, *, planned: bool) -> None:
+        self.stage: str | None = None
+        self._progress = progress
+        # A study's own messages repeat its stages and rungs; a plan's count its points.
+        self._planned = planned
+
+    def __call__(self, event: RunEvent) -> None:
+        from nanopnp.api.solver import Progress, Rung, Stage
+
+        if isinstance(event, Stage):
+            self.stage = event.name
+        if self._progress is None:
+            return
+        if isinstance(event, Stage):
+            self._progress(event.name, event.index, event.total)
+        elif isinstance(event, Rung):
+            self._progress.rung(**dataclasses.asdict(event))
+        elif isinstance(event, Progress) and self._planned:
+            self._progress.message(event.message)
+
+
+def _project_run(args: argparse.Namespace) -> int:
+    # First, since the limit counts all of the command's work.
+    began = _clock()
+    project = _open(args)
+    name = _study(project, args.study)
+    planned = args.sweep or args.mesh_check
+    watched = _Watched(_progress(args), planned=planned)
+    limit: _Limit | None = args.time_limit
+    outcome = project.studies.run(
+        name,
+        what="sweep" if args.sweep else "mesh-check" if args.mesh_check else "study",
+        time_limit_s=None if limit is None else limit.seconds,
+        started=began,
+        threads=args.threads or 1,
+        on_event=watched,
+        clock=_clock,
+    )
+    refusal = outcome.refusal
+    payload: dict[str, Canonicalisable] = {
+        "project": str(project.root),
+        "study": name,
+        "state": outcome.state,
+        "directory": None if outcome.directory is None else str(outcome.directory),
+        "seconds": outcome.seconds,
+        "limit_reached": outcome.limit_reached,
+        "refusal": None if refusal is None else dataclasses.asdict(refusal),
+    }
+    held, lines = _dataset(outcome) if planned else _run_record(project, outcome)
+    if outcome.state == "finished":
+        _emit(payload | held, lines, as_json=_as_json(args))
+        return outcome.exit_code
+    if _as_json(args):
+        _emit(payload | held, [], as_json=True)
+    words = str(refusal) if refusal is not None else _cancelled_words(outcome, limit, watched, held)
+    print(f"nanopnp project run: {words}", file=sys.stderr)
+    return outcome.exit_code
+
+
+def _as_json(args: argparse.Namespace) -> bool:
+    return bool(getattr(args, "json", False))
+
+
+def _run_record(
+    project: Project, outcome: SolveOutcome
+) -> tuple[dict[str, Canonicalisable], list[str]]:
+    from nanopnp.api.session import Session
+    from nanopnp.cli.reading import run_lines
+    from nanopnp.io.runs import read_record
+
+    directory = outcome.directory
+    if directory is None:
+        return {"record": None, "trust": None}, []
+    trust = project.runs.trust(directory)
+    held: dict[str, Canonicalisable] = {
+        "record": read_record(directory).document(),
+        "trust": trust.document(),
+    }
+    return held, run_lines(Session.read(directory))
+
+
+def _dataset(outcome: SolveOutcome) -> tuple[dict[str, Canonicalisable], list[str]]:
+    from nanopnp.cli.reading import dataset_lines
+    from nanopnp.sweep.collect import DATASET_FILENAME, read_dataset
+
+    if outcome.directory is None:
+        return {"dataset": None}, []
+    dataset = read_dataset(outcome.directory)
+    lines = dataset_lines(outcome.directory / DATASET_FILENAME, dataset)
+    return {"dataset": dict(dataset.summary)}, lines
+
+
+def _cancelled_words(
+    outcome: SolveOutcome,
+    limit: _Limit | None,
+    watched: _Watched,
+    held: Mapping[str, Canonicalisable],
+) -> str:
+    from nanopnp.sweep.collect import DATASET_FILENAME
+
+    planned = "dataset" in held
+    if watched.stage is not None:
+        where = f"in the stage {watched.stage}"
+    elif planned and outcome.directory is None:
+        where = "while the points were planned"
+    else:
+        where = "before the first stage started"
+    said = "The run was cancelled"
+    if outcome.limit_reached and limit is not None:
+        said = f"The time limit of {limit.text} was reached"
+    dataset = held.get("dataset")
+    if dataset is not None and outcome.directory is not None:
+        finished = dict(dataset["counts"]).get("ok", 0)
+        kept = (
+            f"{finished} of {dataset['points']} points finished. The dataset is "
+            f"{outcome.directory / DATASET_FILENAME}."
+        )
+    elif planned:
+        kept = "No point ran."
+    else:
+        kept = "The run was cancelled and left no result. The store keeps each stage that finished."
+    return f"{said} {where}. {kept}"
+
+
 def _plan_flags(parser: argparse.ArgumentParser, sweep: str, mesh_check: str) -> None:
     either = parser.add_mutually_exclusive_group()
     either.add_argument("--sweep", action="store_true", help=sweep)
@@ -425,3 +589,38 @@ def register_actions(actions: Subparsers) -> None:
         "Say what the study's mesh check builds too. No time is given for it.",
     )
     forecast.set_defaults(handler=_project_forecast, parser=forecast)
+
+    run = _common(
+        actions.add_parser(
+            "run",
+            help="Run a study, its sweep or its mesh check, under a time limit where one is given.",
+            description="Run a study to its end in a process of its own, and print the run as "
+            "'nanopnp inspect' does. A sweep runs one point at a time, and prints its dataset. "
+            "A run that reaches its time limit is cancelled, stops within 15 s and leaves no "
+            "result. A sweep keeps each point that finished.",
+        )
+    )
+    run.add_argument("project", type=Path, help="The project folder.")
+    run.add_argument("study", help="The study's name.")
+    _plan_flags(
+        run,
+        "Run the sweep that the study's sweep file describes.",
+        "Run the study on its own mesh and on three finer ones, and estimate the mesh error.",
+    )
+    run.add_argument(
+        "--time-limit",
+        type=_time_limit,
+        default=None,
+        metavar="TIME",
+        help="The longest the command works, as a number with s, min or h, such as 30min. It "
+        "counts everything from the start: the reading, the mesh, the solve and the writing. "
+        "The default is no limit.",
+    )
+    run.add_argument(
+        "--threads",
+        type=_positive_int,
+        default=None,
+        help="The count of threads of the solve's linear algebra. The default is 1.",
+    )
+    _progress_flag(run)
+    run.set_defaults(handler=_project_run, parser=run)

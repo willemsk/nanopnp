@@ -112,8 +112,10 @@ changes no number. It counts all of the command's work on the study from its sta
 every stage that builds, the solve and the writing. A run that reaches it is cancelled, has ended within 15 s, writes
 no run directory and exits `130`, and a run directory that it still wrote after the cancel is removed; the stages that
 finished stay in the store, and a study with a sweep keeps the points that finished, in a dataset collected once the
-run has ended. The same command runs FR-46's ladder on a study, into the project's sweeps and under the same
-limit; the ladder takes no flag, as `nanopnp mesh-error` takes none.
+run has ended. The command is `nanopnp project run`. With `--sweep` it runs the study's sweep, one point at a time;
+`nanopnp sweep run --workers` runs several at once, without a limit. With `--mesh-check` it runs FR-46's ladder on the
+study, into the project's sweeps and under the same limit; the ladder takes no flag, as `nanopnp mesh-error` takes
+none.
 
 NOTE (IF-02, generators): an idealised pore is geometry a case declares
 (`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the
