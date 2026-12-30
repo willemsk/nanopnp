@@ -76,7 +76,7 @@ needed.
 | FR-53 | None yet; Phase 13: the validated default unmoved (VER-62), each reservoir's composition electroneutral or refused, and a mixture's properties against measured mixtures under the driver the author rules (RUL-p1150-2) |
 | FR-54 | None yet; Phase 13: the fluid at rest where every species is in equilibrium, and the matrix of responses symmetric, each within a bound registered before any run (RUL-p1150-2) |
 | FR-55 | None yet; Phase 14: the Boltzmann distribution recovered on a conservative test potential, and the band on a dwell time (RUL-p1150-5) |
-| FR-56 | VER-136 (the trust summary of a run, read from its record; RUL-P15.1-2; RUL-15.01-2); from Phase 15's later packages: each tool reaching the library through `nanopnp.api`, no solve without its confirmation or over its budget, a yes that the assistant reports starting nothing, and the action log (RUL-p1150-16; RUL-P15.1-5, RUL-P15.1-6); the trial of twelve tasks at its close (RUL-P15.1-3) |
+| FR-56 | VER-136 (the trust summary of a run, read from its record; RUL-P15.1-2; RUL-15.01-2); VER-139 (each action reaching the library through `nanopnp.api`, and each project call offered or listed as not offered; RUL-15.02-1); VER-140 (the record of actions; RUL-15.02-2); VER-141 (the server and the skill; RUL-15.02-3); from Phase 15's later packages: no solve without its confirmation or over its budget, and a yes that the assistant reports starting nothing (RUL-p1150-16; RUL-P15.1-5, RUL-P15.1-6); the trial of twelve tasks at its close (RUL-P15.1-3) |
 | FR-57 | None yet; Phase 15: the assistant off until enabled, its edit undone byte for byte, a number read from a stored run and every other one marked, and a key written nowhere (RUL-p1150-16; RUL-P15.1-8, RUL-P15.1-9); the trial of twelve tasks at its close (RUL-P15.1-3) |
 | FR-58 | None yet; Phase 16: a figure's settings read back as set, the exported revolution, and a published page that fetches nothing (RUL-p1150-9) |
 | FR-59 | None yet; Phase 10: a wall charge given as an expression integrated to its total, and its runs' class (RUL-p1150-20) |
@@ -111,7 +111,7 @@ needed.
 | CON-12 | VER-54 (the lock names none of Triangle, MeshPy, TetGen, pygmsh or pygalmesh, and the `gmsh` API is called directly) |
 | CON-13 | VER-43 in part (the server's self-test runs on ubuntu on every push to `main`, and on ubuntu, macOS and Windows nightly and before a release, §7.6; RUL-8.30-7); VER-78 on ubuntu (the workbench in a headless Chromium) |
 | CON-14 | None yet |
-| CON-15 | VER-137 (with nothing enabled, no process of the library, the command line or the workbench's server reaches another host; RUL-p1150-16); the agent's server joins it in Phase 15 |
+| CON-15 | VER-137 (with nothing enabled, no process of the library, the command line or the workbench's server reaches another host; RUL-p1150-16); VER-141 (b) (the agent's server under the same hook; WP15.02) |
 
 Coverage: 78 of the 99 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
 (§8.2.53 BC11); 21 are recorded as "none yet", nine of them FR-51 to FR-55 and FR-57 to FR-60, which the project
