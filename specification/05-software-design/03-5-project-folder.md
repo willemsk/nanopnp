@@ -157,8 +157,8 @@ study overrides or writes, or its sweep's point sets, stays the study's whatever
 counts by its path; and a change that moves no value, such as a rename, a model's exposed list, the models or the
 values of the study now, or the project's place, leaves the run current. A sweep's point is read against the models of
 its own run. `Project.runs.stale` lists a study's finished runs that are stale, its sweeps' points among them. A sweep is a
-study's where its base is the study's file, whatever the sweep's own `name:`; one over another case, as `Session.sweep`
-writes beside its plan, is the study's whose name it has.
+study's where its base is the study's file, or where its plan records the study as `study`, whatever the sweep's own
+`name:`; one over another case, as `Session.sweep` writes beside its plan, is the study's whose name it has.
 `Project.runs.standing` gives the newest whole run of a study as its files are now: every value of its case, those the
 study sets itself among them, is the one the run recorded, and each input file has the text it had. The guided route
 takes a run for done by it (FR-36; WP8.17).
@@ -182,8 +182,10 @@ A study is **deleted** apart from its runs (WP8.17; RUL-8.17-4; WB-153). `Projec
 file, its sweep's file and its place among the open items, and leaves every run, sweep and stored result. A run is a
 study's own where its manifest names the study's file as its case, and a sweep where its plan varies that file, each
 known by its last two parts, `studies/<name>.yaml`, since a project may have moved; the points of such a sweep are
-among the study's runs. A run of another case, and a sweep of one, a library's sweep of a case held in memory
-included, are no study's own, whatever name they bear. While a run or a sweep of its own is kept, the project file's
+among the study's runs. A project's mesh check varies a copy of the study's file, so its plan records the study, as
+`study`, and it is the study's own by that record (`ProjectStudies.plan_mesh_check`; WP15.01). A run of another case,
+and a sweep of one, a library's sweep of a case held in memory included, are no study's own, whatever name they bear;
+such a sweep's plan records no study, and neither does one that an earlier build wrote. While a run or a sweep of its own is kept, the project file's
 `deleted` names the study. `Project.studies.relist` takes off a name that is a study again and lists a study whose file
 went by another way, as an undo's; `Project.runs.deleted` gives each listed study with what it keeps, and
 `Project.runs.kept_of` the same of any name. A new study, a clone and an imported case are each refused a listed name,

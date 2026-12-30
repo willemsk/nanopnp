@@ -13,13 +13,17 @@ from nanopnp import Project
 from nanopnp.api.case import Case
 from nanopnp.api.project.folder import ProjectError
 from nanopnp.api.project.runs import DeletedStudy
-from nanopnp.api.sweep import run_plan
+from nanopnp.api.sweep import plan_mesh_error, run_plan
+from nanopnp.core.stages import CancelFlag, Cancelled
 from nanopnp.io.project import PROJECT_FILENAME, ProjectFormatError, read_project
 from nanopnp.io.store import ARTEFACTS, META, StoreBusy
 from nanopnp.sweep.collect import read_members
 from nanopnp.sweep.document import load_sweep, loads_sweep
-from nanopnp.sweep.plan import build_plan, write_plan
+from nanopnp.sweep.plan import build_plan, read_plan, write_plan
 from nanopnp.validation.charged_tube import write_charged_tube
+from tests.tier1.api.test_project_preflight import SCALE, Tube, tube
+
+__all__ = ["tube"]
 
 BIAS = "boundary_conditions.bias_V"
 TUBE = "charged-tube"
@@ -297,3 +301,44 @@ def test_ver126_e_the_clean_up_waits_for_no_walk_and_removes_nothing(copy: Made)
     assert all(folder.is_dir() for folder in (*copy.own, *copy.sweeps))
     assert _entries(project) == stored
     assert _listed(project) == [GONE]
+
+
+def test_ver126_d_e_a_deleted_studys_mesh_check_is_its_own_and_no_other_ladder_is(
+    tube: Tube,
+) -> None:
+    # The check's plan varies a copy of the study's file: a new study of the name showed the
+    # check as its own, and no clean-up took its runs.
+    project, studies = tube.project, tube.project.studies
+    studies.set_value(TUBE, SCALE, 8.0)
+    planned = studies.plan_mesh_check(TUBE)
+    # Another study's, whose case bears the deleted one's name.
+    path = studies.clone(TUBE, OTHER)
+    text = path.read_text("utf-8")
+    assert f"name: {OTHER}\n" in text
+    path.write_text(text.replace(f"name: {OTHER}\n", f"name: {TUBE}\n", 1), encoding="utf-8")
+    theirs = studies.plan_mesh_check(OTHER)
+    # The same ladder of the same case, held in memory; its plan reads as one of an earlier build.
+    memory = plan_mesh_error(studies.case(TUBE), session=project.session(), write=False)
+    stay = [theirs.write(), memory.write()]
+    assert "study" not in json.loads(stay[1].read_text("utf-8"))
+    assert (read_plan(stay[1]).study, read_plan(stay[1]).hash) == (None, memory.plan.hash)
+    assert theirs.plan.name == memory.plan.name == TUBE
+
+    # The two coarsest meshes are enough, and the finer two take most of the time.
+    flag = CancelFlag()
+    with pytest.raises(Cancelled):
+        planned.run(progress=lambda share, _: flag.cancel() if share >= 0.5 else None, cancel=flag)
+    points = _points(project, planned.directory)
+    assert len(points) == 2
+    assert set(project.runs.sweeps(TUBE)) == {planned.directory, memory.directory}
+    assert project.runs.sweeps(OTHER) == (theirs.directory,)
+    kept = studies.delete(TUBE)
+    assert (set(kept.runs), kept.sweeps) == (points, (planned.directory,))
+    assert project.runs.deleted() == (kept,)
+    with pytest.raises(ProjectError, match="are still kept"):
+        studies.clone(OTHER, TUBE)
+
+    project.storage.clear_deleted()
+    assert not any(folder.exists() for folder in (*points, planned.directory))
+    assert all(plan.is_file() for plan in stay)
+    assert _listed(project) == []

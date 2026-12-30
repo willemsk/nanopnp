@@ -166,7 +166,11 @@ def _varied(plan: Path) -> str | None:
 
 
 def _varied_study(plan: Path) -> str | None:
-    base = _json_opened(plan).get("base")
+    # A plan over a copy of a study's file records the study; any other is known by its base.
+    held = _json_opened(plan)
+    if isinstance(study := held.get("study"), str):
+        return study
+    base = held.get("base")
     return _study_at(base.get("path")) if isinstance(base, dict) else None
 
 
@@ -196,6 +200,8 @@ def _removed(folder: Path) -> None:
 
 
 def _swept_study(plan: Mapping[str, Any]) -> object:
+    if isinstance(study := plan.get("study"), str):
+        return study
     base = plan.get("base")
     path = Path(str(base.get("path", ""))) if isinstance(base, dict) else Path()
     return path.stem if path.parent.name == FOLDERS["study"] else plan.get("name")

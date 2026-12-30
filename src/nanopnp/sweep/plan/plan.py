@@ -74,6 +74,9 @@ class SweepPlan:
         solves, read when planned so that collection needs no base case.
     workers
         The default worker count for a local dispatch; outside the plan hash.
+    study
+        The study of the project that the sweep belongs to, where its base case is a copy of the
+        study's file and so does not name it.
     """
 
     name: str
@@ -94,6 +97,7 @@ class SweepPlan:
     files: Mapping[str, str] = field(default_factory=dict)
     workers: int | None = None
     variables: Mapping[str, Canonicalisable] = field(default_factory=dict)
+    study: str | None = None
     _resolved_members: tuple[ResolvedCase, ...] | None = field(
         default=None, repr=False, compare=False
     )
@@ -109,6 +113,9 @@ class SweepPlan:
         }
         if self.variables:
             payload["variables"] = dict(self.variables)
+        if self.study is not None:
+            # A sweep of a case in memory over the same points keeps a folder of its own.
+            payload["study"] = self.study
         return content_hash(
             SWEEP_SCHEMA,
             payload,
@@ -248,6 +255,8 @@ class SweepPlan:
             record["ladders"] = [list(ladder) for ladder in self.ladders]
             record["ladder_rtols"] = list(self.ladder_rtols)
             record["ladder_element_orders"] = list(self.ladder_element_orders)
+        if self.study is not None:
+            record["study"] = self.study
         return record
 
 
@@ -597,6 +606,7 @@ def read_plan(path: Path) -> SweepPlan:
         files={str(name): str(digest) for name, digest in recorded.items()},
         workers=None if raw.get("workers") is None else int(raw["workers"]),
         variables=dict(raw.get("variables") or {}),
+        study=None if raw.get("study") is None else str(raw["study"]),
     )
     # The file carries its own identities; a hand edit or a merge of two plans would
     # otherwise run other operating points under the recorded point ids (QR-12).
