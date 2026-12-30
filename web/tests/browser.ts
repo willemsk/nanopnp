@@ -1,6 +1,6 @@
 // What a component test needs of the browser past Vitest's own `userEvent`: the colour scheme, and stand-ins for the
-// clipboard, for a download and for a new tab, which a page of a parallel run shares or may not open. Each is undone
-// after its test. The commands of web/vitest.config.mjs, `mouse`, `named` and `scheme`, are typed here.
+// clipboard, for a download and for a new tab, which a page of a parallel run shares or may not open; and a wide font.
+// Each is undone after its test. The commands of web/vitest.config.mjs, `mouse`, `named` and `scheme`, are typed here.
 
 import { onTestFinished } from "vitest";
 import { commands } from "vitest/browser";
@@ -227,4 +227,12 @@ export function tabs(blocked = false): Tab[] {
     window.open = open;
   });
   return found;
+}
+
+/** A font a tenth wider than the workbench's own, which a machine without that one falls back to. */
+export function wideFont(): void {
+  const style = document.createElement("style");
+  style.textContent = ':root { --font-ui: "DejaVu Sans", Verdana, sans-serif !important; }';
+  document.head.append(style);
+  onTestFinished(() => style.remove());
 }

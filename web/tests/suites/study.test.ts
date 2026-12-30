@@ -4,7 +4,7 @@
 import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import type { PlotScene, TableScene } from "../../src/scenes";
-import { aim, drag, press } from "../browser";
+import { aim, drag, press, wideFont } from "../browser";
 import { all, button, dialogFocused, eventually, first, focused, found, pressed } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
@@ -967,14 +967,6 @@ const WIDEST_NAME = "Run 12, 2026-12-22T04:55:08+01:00";
 const WIDEST_RUN = ["solved, out of date", "\u2212100\u202fmV", "\u221212.34\u202fnA", "\u2212123.4\u202fnS"];
 const SWEEP_NAME = "Sweep over bias and concentration, 2026-12-22T13:40:06+01:00";
 const SLACK_PX = 12;
-
-/** A font a tenth wider than the workbench's own, which a machine without that one falls back to. */
-function wideFont(): void {
-  const style = document.createElement("style");
-  style.textContent = ':root { --font-ui: "DejaVu Sans", Verdana, sans-serif !important; }';
-  document.head.append(style);
-  onTestFinished(() => style.remove());
-}
 /** Make *Runs*' runs as wide as ordinary ones get, and its sweep too, or leave the sweep out. */
 function widest(sweep: boolean): void {
   const runs = scene("runs");

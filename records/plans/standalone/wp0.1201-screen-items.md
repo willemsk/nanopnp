@@ -344,8 +344,12 @@ the `<wbr>` needs `white-space: normal` of its own. The text copied gains no cha
 > second one is drawn only in the narrow tree.
 
 > **Outcome — a second break beside the tiles.** *Lay out as tiles* leaves the tree 160 px, which cut a run's time at
-> the pane's edge. Under 170 px a time also breaks before its offset, and the tree's levels stand 10 px apart in place
-> of 12.
+> the pane's edge. Under 176 px a time also breaks before its offset, and under 170 px the tree's levels stand 10 px
+> apart in place of 12.
+
+> **Outcome — a run's time in a wider font.** On a machine without Inter, as CI's, the page takes DejaVu Sans, in which a
+> time four levels deep ran up to 4 px past its row. Under 240 px the rows of a suite's tree take the tree's own 4 px at
+> each side, and VER-112 (i)'s two tests of the lines also run in that font.
 
 **No plot open (D6).** The tree's read gains `closed`, a note like `empty`, absent where the results hold no plot
 group: its title *No plot open*, its action *Open <the first group's name>* with the command `app:show-item`.
@@ -365,7 +369,8 @@ plugin's `layOut` runs the same command for the node selected where it is a plot
 > **Outcome — what the package took.** Measured when the review closed, by `usage.py --summary`: 2 sessions, 18
 > sub-agents, 8.6 agent hours and 5 touches; `claude-opus-5-6` 0.84 M tokens out and 188 M cached, `claude-sonnet-5-6`
 > 0.36 M out and 60 M cached. The In brief estimated about 2 sessions, 9 to 13 agent hours and 10 touches. The review's
-> two findings in older code are REV-0.1201-5 and REV-0.1201-6.
+> two findings in older code are REV-0.1201-5 and REV-0.1201-6, and the review of
+> the CI fix left a third, REV-0.1201-7.
 
 **The digest's earlier pictures (D17).** The plan's renders of today's screens are in `<git common
 dir>/wp0.1201/before/<states file>/`. Where they are gone, item 1 renders them again before it changes anything:
