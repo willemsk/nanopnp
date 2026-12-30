@@ -313,7 +313,7 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   say so, and item 3 measures both. **Executor:** main
 - [x] 2. `spikes/wp0.1202/trial.sh` (D5); done when `make`, run twice, leaves two worktrees that build and `count` prints the
   U1 and U3 that *Grounding* gives for Lumino. **Executor:** main
-- [ ] 3. The instrument on Lumino (D4): `.claude/scripts/gui/fixture.sh`, then `trial.sh measure lumino`, each a `RUN` with
+- [x] 3. The instrument on Lumino (D4): `.claude/scripts/gui/fixture.sh`, then `trial.sh measure lumino`, each a `RUN` with
   `alone: no`; done when `$G/lumino/<key>/` holds every mark but K4. A mark that Lumino misses, or a `form` not met, is looked
   into before item 4, as a fault of the script (*A fault of a script*) or of the page, and recorded either way.
   **Executor:** main
@@ -324,6 +324,11 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   > migration now stands before Advection, so it turned migration off, and the problem that this left failed the later
   > actions. Two presses reach Advection, and all 26 are good in both themes. `BASE` is the fix's commit, `b6d427c`, and
   > every mark is measured again from it.
+  >
+  > **Outcome — Lumino meets every mark from `b6d427c`.** The second run took 53 minutes on 30 December 2026 and left 13 results
+  > in `$G/lumino/b6d427c5c1a3/`. K1 fails in 0 of 458 runs and K2 in 0 of 916; K3 is met in both themes over all nine states
+  > files; K11, K6, the saved form, P1 and P3 are met, and no page raised an error. Items 4 to 6 were built and tested on the
+  > same machine meanwhile, which a mark that passes does not depend on.
 
 - [x] 4. The adapter, in the second worktree and kept with `trial.sh save` (D6, D7): `web/package.json` and its lock,
   `web/patches/`, `web/vitest.config.mjs`, `web/licences/`, `web/src/platform/dock.ts` and `workspace.ts`, `web/src/main.tsx`;
