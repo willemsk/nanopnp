@@ -2,7 +2,7 @@
 
 The eight boards of WP15.04's item 1 ([drawn, not built](../concepts/assistant/index.html)), published as eight `feel`
 cards ([the round](../assistant/round-1/picks.json)) as round 1 of the digest `assistant`, on a private page with the
-`verdicts` collection, at `<the address, once published>`.
+`verdicts` collection, at `https://claude.ai/artifact/SBrc96v7M6CaD1RdtUQo3Q`.
 
 **Whose verdicts these are.** The author wrote in the main session on 30 December 2026: "Work fully autonomously on this
 workpackage, including implementation. Hold the final merge for me." Each verdict below is **the session's own under that
