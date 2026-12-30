@@ -34,14 +34,18 @@ class Tube:
         os.utime(run / RUN_RECORD_FILENAME, (1_700_000_000 + second,) * 2)
 
 
-@pytest.fixture
-def tube(tmp_path: Path) -> Tube:
-    project = Project.create(tmp_path / "project")
-    project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+def charged(folder: Path) -> Tube:
+    project = Project.create(folder / "project")
+    project.import_case(Case.load(write_charged_tube(folder / "tube")))
     project.models.choose_physics(TUBE, "poisson")
     project.studies.set_value(TUBE, "numerics.continuation", "none")
     project.studies.set_value(TUBE, "outputs", ["fields"])
     return Tube(project)
+
+
+@pytest.fixture
+def tube(tmp_path: Path) -> Tube:
+    return charged(tmp_path)
 
 
 def _built(record: RunRecord) -> tuple[str, ...]:

@@ -19,13 +19,12 @@ from nanopnp.cli.common import (
     _refuse,
 )
 from nanopnp.cli.models import _open, _print, _value
-from nanopnp.core.errors import InvalidValueError, listed
+from nanopnp.core.errors import EXIT_OK, InvalidValueError, listed
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Mapping
 
-    from nanopnp.api.project import Preflight, Problem, Project
-    from nanopnp.api.project.runs import Staleness
+    from nanopnp.api.project import Project
     from nanopnp.api.solver import RunEvent, SolveOutcome
     from nanopnp.cli.common import Subparsers, _Progress
     from nanopnp.core.hashing import Canonicalisable
@@ -67,22 +66,6 @@ def _time_limit(text: str) -> _Limit:
     return _Limit(f"{number} {unit}", seconds)
 
 
-def _held(project: Project, kind: ItemKind, name: str) -> str:
-    from nanopnp.api.project import ProjectError
-
-    names = project.items(kind)
-    if name not in names:
-        noun = "study" if kind == "study" else f"{kind} model"
-        held = f"It holds {listed(names)}." if names else "It holds none."
-        raise ProjectError(f"The project holds no {noun} {name}. {held}")
-    return name
-
-
-def _study(project: Project, given: str) -> str:
-    # `project list` prints a study as study/<name>, and no item's name holds a slash.
-    return _held(project, "study", given.removeprefix("study/"))
-
-
 def _item(args: argparse.Namespace) -> tuple[ItemKind, str]:
     from nanopnp.io.project import split_reference
 
@@ -92,10 +75,6 @@ def _item(args: argparse.Namespace) -> tuple[ItemKind, str]:
         _refuse(args, str(error))
 
 
-def _within(project: Project, folder: Path) -> str:
-    return folder.relative_to(project.root).as_posix()
-
-
 def _stale_words(stale: bool | None) -> str:
     if stale is None:
         return "not known whether it is out of date, because its files do not read"
@@ -103,80 +82,72 @@ def _stale_words(stale: bool | None) -> str:
 
 
 def _project_list(args: argparse.Namespace) -> int:
-    from nanopnp.core.errors import NanopnpError
-    from nanopnp.io.models import MODEL_KINDS
+    from nanopnp.agent.actions import ACTIONS, Arguments
 
-    project = _open(args, index=False)
-    models = {kind: list(project.items(kind)) for kind in MODEL_KINDS}
-    try:
-        readers = project.models.studies_by_model()
-    except NanopnpError:
-        # One file that does not read, which the problems name, hides no other item.
-        readers = None
-    runs = {study: project.runs.newest_first(study) for study in project.items("study")}
-    found: dict[Path, Staleness | None] = dict(
-        project.runs.each_staleness(run for each in runs.values() for run in each)
-    )
-    lines = [f"project   {project.name} in {project.root}"]
-    lines += [f"{kind}/{name}" for kind, names in models.items() for name in names]
-    studies: list[Canonicalisable] = []
-    for study, own in runs.items():
-        reads = (
-            None
-            if readers is None
-            else [f"{kind}/{name}" for (kind, name), users in readers.items() if study in users]
-        )
+    found = ACTIONS["list_project"].run(_open(args, index=False), Arguments()).payload
+    lines = [f"project   {found['name']} in {found['project']}"]
+    lines += [f"{kind}/{name}" for kind, names in found["models"].items() for name in names]
+    for study in found["studies"]:
+        reads = study["models"]
         lines.append(
-            f"study/{study}: "
+            f"study/{study['name']}: "
             + ("its models are not known" if reads is None else f"reads {listed(reads)}")
         )
-        shown: list[Canonicalisable] = []
-        for run in own:
-            state, staleness = project.runs.state(run), found[run]
-            stale = None if staleness is None else staleness.stale
-            shown.append({"run": _within(project, run), "state": state, "stale": stale})
-            lines.append(
-                f"  run     {_within(project, run)}: {_STATES[state]}; {_stale_words(stale)}"
-            )
-        sweeps = [_within(project, sweep) for sweep in project.runs.sweeps(study)]
-        lines += [f"  sweep   {sweep}" for sweep in sweeps]
-        studies.append({"name": study, "models": reads, "runs": shown, "sweeps": sweeps})
-    problems = project.problems()
-    lines += _problem_lines(problems)
-    payload: dict[str, Canonicalisable] = {
-        "name": project.name,
-        "models": models,
-        "studies": studies,
-        "problems": [problem.summary() for problem in problems],
-    }
-    return _print(args, project, payload, lines)
+        lines += [
+            f"  run     {run['run']}: {_STATES[run['state']]}; {_stale_words(run['stale'])}"
+            for run in study["runs"]
+        ]
+        lines += [f"  sweep   {sweep}" for sweep in study["sweeps"]]
+    lines += _problem_lines(found["problems"])
+    return _said(args, found, lines)
 
 
-def _problem_lines(problems: Iterable[Problem]) -> list[str]:
+def _said(args: argparse.Namespace, payload: dict[str, Canonicalisable], lines: list[str]) -> int:
+    _emit(payload, lines, as_json=_as_json(args))
+    return EXIT_OK
+
+
+def _problem_lines(problems: Iterable[Mapping[str, Canonicalisable]]) -> list[str]:
     return [
-        f"problem   {'' if problem.item is None else f'{problem.item}: '}{problem.message}"
-        for problem in problems
+        f"problem   {'' if each['item'] is None else f'{each["item"]}: '}{each['message']}"
+        for each in problems
     ]
 
 
-def _study_rows(values: Sequence[Mapping[str, Canonicalisable]]) -> list[list[str]]:
+def _study_rows(found: Mapping[str, Canonicalisable]) -> list[list[str]]:
     rows = []
-    for value in values:
+    for value in found["values"]:
         owner = str(value["kind"])
         if owner != "study" and value["own"]:
             owner = f"study, in place of {_value(value['model'])} of the {owner} model"
         rows.append([str(value["path"]), _value(value["value"]), str(value["unit"]), owner])
+    for each, written in found["variables"].items():
+        said = written["value"] if "value" in written else written["expression"]
+        rows.append([f"{_VARIABLES}{each}", _value(said), str(written.get("unit", "")), "study"])
+    return rows
+
+
+def _model_rows(found: Mapping[str, Canonicalisable]) -> list[list[str]]:
+    from nanopnp.api.project.studies import described
+
+    rows = []
+    for change in found["changes"]:
+        path, default = str(change["path"]), change["default"]
+        instead = "" if default is None else f", in place of {_value(default)}"
+        rows.append(
+            [path, _value(change["value"]), described(path)[0], f"{change['owner']}{instead}"]
+        )
     return rows
 
 
 def _project_get(args: argparse.Namespace) -> int:
-    kind, name = _item(args)
-    project = _open(args, index=False)
-    _held(project, kind, name)
-    if kind == "study":
-        payload, rows = _study_values(project, name, args.path)
-    else:
-        payload, rows = _model_changes(project, kind, name, args.path)
+    from nanopnp.agent.actions import ACTIONS
+
+    kind, _ = _item(args)
+    action = ACTIONS["read_item"]
+    given = action.arguments.model_validate({"item": args.item, "path": args.path})
+    found = action.run(_open(args, index=False), given).payload
+    rows = _study_rows(found) if kind == "study" else _model_rows(found)
     # Aligned by hand and not cut, so that a value can be copied whole.
     widths = [max(len(row[column]) for row in rows) for column in range(3)] if rows else []
     lines = [
@@ -184,86 +155,11 @@ def _project_get(args: argparse.Namespace) -> int:
         for row in rows
     ]
     none = f"{args.item} sets no value away from its default"
-    return _print(args, project, {"item": args.item, **payload}, lines or [none])
-
-
-def _study_values(
-    project: Project, name: str, path: str | None
-) -> tuple[dict[str, Canonicalisable], list[list[str]]]:
-    from nanopnp.api.project import ProjectError
-    from nanopnp.api.project.studies import described
-    from nanopnp.io.models import owner_of
-
-    defined = project.studies.case(name).variables if _reads_variables(path) else {}
-    values: list[dict[str, Canonicalisable]] = []
-    if path is not None and path.startswith(_VARIABLES):
-        variable = path.removeprefix(_VARIABLES)
-        if variable not in defined:
-            raise ProjectError(
-                f"The study {name} defines no variable {variable}. It defines {listed(defined)}."
-            )
-        defined = {variable: defined[variable]}
-    else:
-        values = [
-            {**dataclasses.asdict(value), "value": value.value}
-            for value in project.studies.values(name)
-            if path in (None, value.path)
-        ]
-        if path is not None and not values:
-            read, owner = project.value("study", name, path), owner_of(path)
-            unit, low, high = described(path)
-            values = [
-                {
-                    "kind": owner,
-                    "name": path,
-                    "path": path,
-                    "unit": unit,
-                    "low": low,
-                    "high": high,
-                    "model": None if owner == "study" else read,
-                    "study": None,
-                    "own": False,
-                    "value": read,
-                }
-            ]
-    rows = _study_rows(values)
-    variables = {each: dict(written) for each, written in defined.items()}
-    for each, written in variables.items():
-        said = written["value"] if "value" in written else written["expression"]
-        rows.append([f"{_VARIABLES}{each}", _value(said), str(written.get("unit", "")), "study"])
-    return {"values": values, "variables": variables}, rows
-
-
-def _reads_variables(path: str | None) -> bool:
-    return path is None or path.startswith(_VARIABLES)
-
-
-def _model_changes(
-    project: Project, kind: ItemKind, name: str, path: str | None
-) -> tuple[dict[str, Canonicalisable], list[list[str]]]:
-    from nanopnp.api.project.studies import described
-    from nanopnp.io.defaults import Change
-    from nanopnp.io.models import owner_of
-
-    changes = [each for each in project.changes(kind, name) if path in (None, each.path)]
-    if path is not None and not changes:
-        read = project.value(kind, name, path)
-        changes = [Change(path, "value", owner_of(path), read, None)]
-    rows = []
-    for change in changes:
-        instead = "" if change.default is None else f", in place of {_value(change.default)}"
-        rows.append(
-            [
-                change.path,
-                _value(change.value),
-                described(change.path)[0],
-                f"{change.owner}{instead}",
-            ]
-        )
-    return {"changes": [change.summary() for change in changes]}, rows
+    return _said(args, found, lines or [none])
 
 
 def _project_set(args: argparse.Namespace) -> int:
+    from nanopnp.agent.actions.project import held
     from nanopnp.sweep.generate import typed_value
 
     kind, name = _item(args)
@@ -299,7 +195,7 @@ def _project_set(args: argparse.Namespace) -> int:
             "with --expression.",
         )
     project = _open(args)
-    _held(project, kind, name)
+    held(project, kind, name)
     stood = project.problems()
     unit: str | None = None
     payload: dict[str, Canonicalisable] = {"item": args.item, "path": args.path, "value": value}
@@ -325,7 +221,7 @@ def _project_set(args: argparse.Namespace) -> int:
     # A value taken from a model can leave its studies refused, and the change is written.
     given_rise = project.problems_since(stood, kind, name, args.path)
     payload["problems"] = [problem.summary() for problem in given_rise]
-    return _print(args, project, payload, [line, *_problem_lines(given_rise)])
+    return _print(args, project, payload, [line, *_problem_lines(payload["problems"])])
 
 
 def _unit_of(project: Project, study: str, variable: str) -> str | None:
@@ -334,43 +230,27 @@ def _unit_of(project: Project, study: str, variable: str) -> str | None:
 
 
 def _project_forecast(args: argparse.Namespace) -> int:
+    from nanopnp.agent.actions import ACTIONS
     from nanopnp.sweep.estimate import words
 
-    project = _open(args, index=False)
-    name = _study(project, args.study)
-    found = project.studies.preflight(name)
-    payload: dict[str, Canonicalisable] = {
-        "study": name,
-        "builds": list(found.builds),
-        "reuses": list(found.reuses),
-        "timed": None
-        if found.timed is None
-        else {"seconds": found.timed[0], "run": _within(project, found.timed[1])},
-        "own": list(found.own),
-        "outputs": list(found.outputs),
-    }
+    what = "sweep" if args.sweep else "mesh-check" if args.mesh_check else "study"
+    action = ACTIONS["forecast_study"]
+    given = action.arguments.model_validate({"study": args.study, "what": what})
+    answer = action.run(_open(args, index=False), given)
+    found = answer.payload
     lines = [
-        f"study     {name}",
-        f"builds    {listed(found.builds) if found.builds else 'nothing'}",
-        f"reuses    {listed(found.reuses) if found.reuses else 'nothing'}",
-        f"time      {_time_words(project, found)}",
-        f"sets      {listed(found.own) if found.own else 'nothing'}",
-        f"outputs   {listed(found.outputs)}",
+        f"study     {found['study']}",
+        f"builds    {listed(found['builds']) if found['builds'] else 'nothing'}",
+        f"reuses    {listed(found['reuses']) if found['reuses'] else 'nothing'}",
+        f"time      {_time_words(found)}",
+        f"sets      {listed(found['own']) if found['own'] else 'nothing'}",
+        f"outputs   {listed(found['outputs'])}",
     ]
-    if args.sweep or args.mesh_check:
-        studies = project.studies
-        planned = studies.plan_sweep(name) if args.sweep else studies.plan_mesh_check(name)
-        rebuilds = planned.forecast()
-        points = len(planned.plan.points)
-        estimate = studies.sweep_estimate(name, planned) if args.sweep else None
-        payload |= {
-            "points": points,
-            "forecast": rebuilds.summary(),
-            "estimate": None if estimate is None else dataclasses.asdict(estimate),
-        }
+    if answer.detail is not None:
+        rebuilds, estimate = answer.detail
         counted = [f"{count} {stage}" for stage, count in rebuilds.builds.items() if count]
         lines += [
-            f"{'sweep' if args.sweep else 'meshes':<9} {points} points",
+            f"{'sweep' if args.sweep else 'meshes':<9} {found['points']} points",
             f"builds    {listed(counted) if counted else 'nothing'}",
             *(f"warning   {line}" for line in rebuilds.warnings()),
             f"estimate  {words(estimate, at='workers', of='this study')}"
@@ -379,16 +259,15 @@ def _project_forecast(args: argparse.Namespace) -> int:
             if counted
             else "estimate  nothing is left to build",
         ]
-    return _print(args, project, payload, lines)
+    return _said(args, found, lines)
 
 
-def _time_words(project: Project, found: Preflight) -> str:
-    if not found.builds:
+def _time_words(found: Mapping[str, Canonicalisable]) -> str:
+    if not found["builds"]:
         return "nothing is left to build"
-    if found.timed is None:
+    if found["timed"] is None:
         return "no estimate, because no run on record built all of these stages"
-    seconds, run = found.timed
-    return f"{seconds:.1f} s for these stages in {_within(project, run)}"
+    return f"{found['timed']['seconds']:.1f} s for these stages in {found['timed']['run']}"
 
 
 class _Watched:
@@ -420,8 +299,10 @@ class _Watched:
 def _project_run(args: argparse.Namespace) -> int:
     # First, since the limit counts all of the command's work.
     began = _clock()
+    from nanopnp.agent.actions.project import held_study
+
     project = _open(args)
-    name = _study(project, args.study)
+    name = held_study(project, args.study)
     planned = args.sweep or args.mesh_check
     watched = _Watched(_progress(args), planned=planned)
     limit: _Limit | None = args.time_limit

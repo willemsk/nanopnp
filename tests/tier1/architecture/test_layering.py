@@ -376,21 +376,23 @@ def test_ver139_b_no_action_reaches_past_the_librarys_interface() -> None:
     assert _past_api(edges) == set()
 
 
-@pytest.mark.parametrize(
-    ("added", "kind"),
-    [
-        ("from nanopnp.io.project import read_project\n", "top"),
-        ("def late():\n    from nanopnp import Project\n", "deferred"),
-        ("if TYPE_CHECKING:\n    from nanopnp.sweep.plan import Point\n", "typing"),
-    ],
-    ids=["module", "function", "annotation"],
-)
-def test_ver139_b_an_import_past_the_librarys_interface_is_found(added: str, kind: str) -> None:
+def test_ver139_b_an_import_past_the_librarys_interface_is_found_in_each_place() -> None:
     path = "agent/actions/base.py"
     text = (PACKAGE / path).read_text(encoding="utf-8")
-    line = len(text.splitlines()) + len(added.splitlines())
+    added = (
+        "from nanopnp.io.project import read_project\n"
+        "def late():\n"
+        "    from nanopnp import Project\n"
+        "if TYPE_CHECKING:\n"
+        "    from nanopnp.sweep.plan import Point\n"
+    )
+    line = len(text.splitlines())
     edges = import_edges(sources={path: f"{text}{added}"})
-    assert _past_api(edges) == {(path, kind, line)}
+    assert _past_api(edges) == {
+        (path, "top", line + 1),
+        (path, "deferred", line + 3),
+        (path, "typing", line + 5),
+    }
 
 
 def _named_tools(text: str) -> list[int]:

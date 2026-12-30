@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from nanopnp.io.manifest import GROUPS
 
@@ -312,37 +312,24 @@ def comparison(first: RunData, second: RunData) -> tuple[dict[str, Canonicalisab
     -------
     The ``--json`` payload and the text lines.
     """
-    from nanopnp.api.results import compare_runs
+    from nanopnp.agent.actions.project import compared
 
-    found = compare_runs(first, second, split_lists=True)
-    left, right = found.deviations
-    rows = sorted(found.quantities, key=lambda row: row.key)
-    payload: dict[str, Any] = {
-        "left": str(first.directory),
-        "right": str(second.directory),
-        "case": [{"path": path, "left": a, "right": b} for path, a, b in found.case],
-        "deviations": {"left": list(left), "right": list(right)},
-        "quantities": [
-            {
-                "name": row.key,
-                "left": row.first,
-                "right": row.second,
-                "relative_difference": row.share,
-            }
-            for row in rows
-        ],
-    }
-
-    lines = [_label("left", str(first.directory)), _label("right", str(second.directory))]
+    payload = compared(first, second)
+    lines = [_label(side, payload[side]) for side in ("left", "right")]
     lines += [
-        _label("case", f"{path}: {format_value(a)} -> {format_value(b)}")
-        for path, a, b in found.case
+        _label(
+            "case", f"{row['path']}: {format_value(row['left'])} -> {format_value(row['right'])}"
+        )
+        for row in payload["case"]
     ] or [_label("case", "identical")]
-    for side, entries in (("left", left), ("right", right)):
+    for side, entries in payload["deviations"].items():
         said = _deviation_lines(entries, f"deviation {side}")
         lines += said or [_label("deviations", f"{side} none")]
     lines += _table(
         ["quantity", "left", "right", "(right - left)/|left|"],
-        [[row.key, _cell(row.first), _cell(row.second), _cell(row.share)] for row in rows],
+        [
+            [row["name"], *(_cell(row[key]) for key in ("left", "right", "relative_difference"))]
+            for row in payload["quantities"]
+        ],
     )
     return payload, lines
