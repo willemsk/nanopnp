@@ -154,7 +154,8 @@ class Proposal:
         if self.what == "study":
             return f"the study {self.study}"
         kind = "sweep" if self.what == "sweep" else "mesh check"
-        return f"the {kind} of the study {self.study}, {self.points} points,"
+        points = "1 point" if self.points == 1 else f"{self.points} points"
+        return f"the {kind} of the study {self.study}, {points},"
 
     def _forecast(self) -> str:
         if not self.builds:

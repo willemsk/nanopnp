@@ -33,8 +33,9 @@ from mcp_types import (
 )
 
 from nanopnp import Project
-from nanopnp.agent import asking, server
+from nanopnp.agent import actions, asking, server
 from nanopnp.agent.actions import ACTIONS, Outcome, perform
+from nanopnp.agent.proposal import Proposal
 from nanopnp.agent.record import read
 from nanopnp.agent.server import INSTRUCTIONS, build
 from nanopnp.agent.skill import skill_folder
@@ -527,6 +528,56 @@ def test_ver143_d_another_call_is_answered_while_a_question_is_open(tube: Tube, 
     assert [each.is_error for each in inner] == [False]
     names = [(line["action"], line["outcome"]) for line in read(root)]
     assert names[-2:] == [("list_project", "done"), ("run_study", "refused")]
+
+
+def test_ver143_d_a_question_whose_line_cannot_be_written_is_not_shown(
+    tube: Tube, started: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The program shows it after the call has ended, when the record can no longer hold the call.
+    def full(_: Path, descriptor: int, __: object) -> None:
+        os.close(descriptor)
+        raise OSError("no space is left")
+
+    monkeypatch.setattr(actions, "append", full)
+    shown: list[str] = []
+
+    async def answer(context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+        shown.append(params.message)
+        return ElicitResult(action="accept", content={})
+
+    result = _connected(
+        _budgeted(tube),
+        lambda client: client.call_tool("run_study", {"study": TUBE}),
+        answer=answer,
+    )
+    assert result.is_error
+    assert "no space is left" in _words(result)
+    assert (shown, started) == ([], [])
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_ver141_a_a_question_that_names_a_folder_that_is_not_utf_8_is_sent(
+    tube: Tube, monkeypatch: pytest.MonkeyPatch, mode: Mode
+) -> None:
+    # The library ends the server on a lone surrogate, and a solve that runs with it.
+    said = Proposal.words
+    monkeypatch.setattr(Proposal, "words", lambda *given: f"{said(*given)} caf\udce9")
+    shown: list[str] = []
+
+    async def answer(context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+        # As the library writes it to the pipe.
+        assert params.model_dump_json()
+        shown.append(params.message)
+        return ElicitResult(action="decline")
+
+    result = _connected(
+        _budgeted(tube),
+        lambda client: client.call_tool("run_study", {"study": TUBE}),
+        mode,
+        answer=answer,
+    )
+    assert "declined" in _words(result)
+    assert [words.endswith("caf\ufffd") for words in shown] == [True]
 
 
 def _broken_off(root: Path) -> None:

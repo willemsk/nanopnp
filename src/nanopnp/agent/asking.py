@@ -27,7 +27,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.agent.proposal import Proposal
     from nanopnp.agent.solves import Solves
 
-__all__ = ["ACTING", "ASK_WAIT_S", "Asking", "break_off_all"]
+__all__ = ["ACTING", "ASK_WAIT_S", "Asking", "break_off_all", "sendable"]
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +140,7 @@ class Asking:
             return refused
         session = context.session
         assert question.proposal is not None and question.budget is not None
-        words = question.proposal.words(question.budget)
+        words = sendable(question.proposal.words(question.budget))
         if not session.check_client_capability(_FORMS):
             return await self._in_turn(partial(self._settle, question, "unable"))
         if not session.can_send_request:
@@ -183,7 +183,13 @@ class Asking:
             return _BROKEN
         # The line stands whatever becomes of the question, which the program may never show.
         said = "The user is asked. The call with the answer has a line of its own."
-        call.end(Outcome("asked", message=said))
+        asked = Outcome("asked", message=said)
+        ended = call.end(asked)
+        if ended != asked:
+            unwritten = (ended.message or "").removeprefix(said).strip()
+            return Outcome(
+                "failed", message=f"The user is not asked, and nothing was started. {unwritten}"
+            )
         self._marks = {mark: held for mark, held in self._marks.items() if not held.silent}
         mark = secrets.token_urlsafe(16)
         self._marks[mark] = _Mark(call.name, dict(call.arguments or {}), proposal, budget)
@@ -218,6 +224,13 @@ def break_off_all() -> None:
         call = question.take()
         if call is not None:
             call.end(_BROKEN)
+
+
+def sendable(words: str) -> str:
+    """Return a text in a form that the protocol can send, each lone surrogate as U+FFFD."""
+    # A file name that is not UTF-8 reads as a lone surrogate, which the protocol has no form for:
+    # the library would end the server on it. Two that pair are one letter.
+    return words.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
 
 
 def _acting[T](work: Callable[[], T]) -> T:

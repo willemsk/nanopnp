@@ -9,6 +9,7 @@ from nanopnp.api.case import Case
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import content_hash, file_hash
 from nanopnp.io.artefact import CaseArtefact
+from nanopnp.io.runs import read_record
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import input_files
 from nanopnp.sweep.plan import SweepPlanError, read_plan
@@ -79,13 +80,22 @@ def agreed_study(study: str | Path, agreed: str) -> Case:
 def agreed_request(request: RunRequest, agreed: str) -> Case | None:
     """Refuse a solving process's request whose study has changed; return the study it solves.
 
-    ``None`` for a request of a plan, whose points are read from the plan and its base case.
+    ``None`` for a request of a plan, whose points are read from the plan and its base case, and
+    for a rebuild, which reads the run's own case.
 
     Raises
     ------
     StudyChangedError
-        If the study, or what the plan was made of, has changed.
+        If the study, or what the plan was made of, has changed, or another run stands in the
+        folder of a rebuild.
     """
+    if request.rebuild is not None:
+        if read_record(Path(request.rebuild)).manifest != agreed:
+            raise StudyChangedError(
+                "Another run stands in the folder now than when its rebuild was agreed to, so "
+                "nothing was solved. Ask for the rebuild again."
+            )
+        return None
     if request.study is not None:
         agreed_study(request.study, agreed)
         return None
