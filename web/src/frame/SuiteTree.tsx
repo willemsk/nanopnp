@@ -32,10 +32,11 @@ import { foldTree, selectItem } from "./selecting";
 import { NUMBERS } from "./served";
 import { store } from "./store";
 
-/** A tree's read: its branches, and the note shown where none holds a node. */
+/** A tree's read: its branches, the note shown where none holds a node, and the one shown while no view is open. */
 interface Read {
   branches: TreeBranch[];
   empty: Note | null;
+  closed?: Note | null;
 }
 
 /** One registered tree's read, with the tree it came from. */
@@ -124,11 +125,15 @@ function useServedTrees(suite: string): { found: Found[]; refusals: string[] } {
         }
       }
       setFound({ found: next, refusals });
+      const bare = ({ read }: Found): boolean => read.branches.every((branch) => branch.nodes.length === 0);
+      const notes = (each: Found, note: Note | null | undefined) => (note ? [{ tree: each.tree, note }] : []);
       treebox.keepEmpty(
         suite,
-        next.flatMap(({ tree, read }) =>
-          read.empty && read.branches.every((branch) => branch.nodes.length === 0) ? [{ tree, note: read.empty }] : [],
-        ),
+        next.flatMap((each) => (bare(each) ? notes(each, each.read.empty) : [])),
+      );
+      treebox.keepClosed(
+        suite,
+        next.flatMap((each) => (bare(each) ? [] : notes(each, each.read.closed))),
       );
     });
     return () => {

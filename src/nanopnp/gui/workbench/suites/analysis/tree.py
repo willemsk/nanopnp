@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import functools
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -171,7 +171,27 @@ class _AnalysisTree:
                 Action(id="runs", label="Open Runs") if studies else to_study(project),
             ],
         )
-        return {"branches": branches, "empty": empty.model_dump(mode="json", exclude_none=True)}
+        found: dict[str, Any] = {
+            "branches": branches,
+            "empty": empty.model_dump(mode="json", exclude_none=True),
+        }
+        if results.plot_groups:
+            first = branches[-1]["nodes"][0]  # type: ignore[index]
+            closed = FormNote(
+                id="closed",
+                tone="info",
+                title="No plot open",
+                actions=[
+                    Action(
+                        id="open-first",
+                        label=f"Open {first['label']}",
+                        command="app:show-item",
+                        args={"item": first["id"]},
+                    )
+                ],
+            )
+            found["closed"] = closed.model_dump(mode="json", exclude_none=True)
+        return found
 
     def _data_nodes(
         self, project: Project, results: ResultsFile, look: Look, *, marked: bool
@@ -198,6 +218,7 @@ class _AnalysisTree:
             elif isinstance(node, SweepNode):
                 swept.setdefault((project.root / node.sweep).resolve(), []).append(node)
         placed: set[str] = set()
+        own = {node_id("data", node.id) for node in entries if node.label}
 
         def entry(node: DataNode) -> dict[str, Any]:
             placed.add(node.id)
@@ -241,6 +262,7 @@ class _AnalysisTree:
                     )
                 )
             if held:
+                _leave_out(f"{study}, ", held, own)
                 nodes.append(_node("data", f"study/{study}", title, "data", tool=None, nodes=held))
         # Run entries of a sweep's point, of a lost run or following the project's newest, then
         # the comparisons, the sets, the revolutions and the measured files.
@@ -330,7 +352,7 @@ class _AnalysisTree:
             actions.append(Action(id="global", label="Plot measured points"))
         if node.id != SHOWN:
             actions.append(_delete())
-        return _node(
+        found = _node(
             "data",
             node.id,
             label,
@@ -342,6 +364,8 @@ class _AnalysisTree:
             actions=actions,
             nodes=children,
         )
+        # Two runs compared open the table of their numbers.
+        return {**found, "draws": "numbers"} if isinstance(node, ComparisonNode) else found
 
     def _stale_line(self, project: Project, runs: Sequence[Path], look: Look) -> str | None:
         # The one line over what draws the runs: the first of them out of date, and why.
@@ -366,6 +390,8 @@ class _AnalysisTree:
     ) -> list[Path]:
         # The runs a view's read draws: a group's, one side's alone of two, the point of a sweep a
         # map holds; the shown run where the view is no group's.
+        if not group and view.get("data"):
+            return list(dict.fromkeys(project.results.runs_of(view["data"])))
         if not group:
             return list(self._read._shown_runs(project))
         held = _plot_group(self._read.results(project, look), group)
@@ -500,3 +526,12 @@ class _AnalysisTree:
                 )
             )
         return found
+
+
+def _leave_out(study: str, nodes: Sequence[dict[str, Any]], own: Collection[str]) -> None:
+    # The runs and sweeps under a study's row leave its name out, which the row over them says; a
+    # label that the user gave, of an entry of ``own``, stays as it was typed.
+    for node in nodes:
+        if node["id"] not in own:
+            node["label"] = node["label"].removeprefix(study)
+        _leave_out(study, node.get("nodes", ()), own)

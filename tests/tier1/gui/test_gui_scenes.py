@@ -874,6 +874,7 @@ NOTHING_MISSING = {
     "This model draws no density, so no atom is named near a point.": "the outline is given",
     "No probe yet. Place one on a map, or add one under Probes and cuts.": "the tree's + adds one",
     "No cut yet. Place one on a map.": "the map's own tool places one",
+    "No two runs are compared yet. Choose Compare with shown in a run's menu.": "as it says",
     "Edit the outline to list the residues the edit moves across it.": "Outline's form edits it",
     "Press Edit outline to list the vertices of the outline.": "as above",
     "Every model of this project is in use.": "there is no model to tidy",

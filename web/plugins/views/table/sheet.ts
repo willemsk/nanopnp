@@ -325,7 +325,10 @@ export function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string
     table = document.createElement("table");
     table.className = "np-views-sheet";
     const caption = document.createElement("caption");
-    caption.append(...timed(scene.title));
+    const title = document.createElement("span");
+    title.className = "np-views-title";
+    title.append(...timed(scene.title));
+    caption.append(title);
     table.append(caption, headsOf(scene, valued, hint));
     scene.rows.forEach((_row, at) => {
       const group = scene.groups?.[at] ?? null;

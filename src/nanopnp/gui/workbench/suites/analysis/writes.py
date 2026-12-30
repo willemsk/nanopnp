@@ -39,6 +39,7 @@ from nanopnp.gui.workbench.suites.analysis.words import (
     _kind_word,
     _noun,
     _parts,
+    _plot_group,
     _relative,
     _said,
     _selected,
@@ -483,6 +484,11 @@ class _AnalysisWrites:
         self, context: Context, project: Project, results: ResultsFile, key: str, action: str
     ) -> object:
         ident = key.partition("/")[2]
+        if action == "runs":
+            held = _plot_group(results, ident)
+            if isinstance(held, GlobalGroup):
+                raise InvalidValueError("A plot against a swept value draws more runs than one.")
+            return self._runs_of(project, context.look, results, held.data)
         if action != "delete":
             raise InvalidValueError(f"A plot group has no action {action}.")
         kept = [group for group in results.plot_groups if group.id != ident]
@@ -515,7 +521,7 @@ class _AnalysisWrites:
         on the workbench's computer as ``value``; its other ``measured.`` fields map the file's
         columns, held for the group until a file is added.
         """
-        if action is not None and _noun(tool) not in ("quantities", "group"):
+        if action is not None and (action == "runs" or _noun(tool) not in ("quantities", "group")):
             return self.act(context, root, item, action)
         if field == "axis" and value == "points":
             # The cut's ends are read from the shown run's fields, whose file is written first.

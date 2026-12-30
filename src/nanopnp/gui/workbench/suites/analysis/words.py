@@ -13,7 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 from nanopnp.api.project.exports import DATA_FORMATS
 from nanopnp.api.project.runs import DeletedStudy
-from nanopnp.api.results import QuantityDifference, RunData, differences
+from nanopnp.api.results import RunData, differences
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import FIELDS as QUANTITY_ROWS
@@ -296,26 +296,6 @@ def _opacity(value: object) -> float:
     if not 0.0 <= number <= 1.0:
         raise InvalidValueError(f"An opacity is from 0 to 1: 0 ≤ opacity ≤ 1. It is {value}.")
     return number
-
-
-def _differs(look: Look, found: QuantityDifference) -> TableRow:
-    # One number of two runs compared: both values, second less first, and its share of the
-    # first's size. A species' current reads in a current's unit.
-    key, _, species = found.key.partition(".")
-    shown = "current_A" if key == "currents_A" else key
-    label = f"{ion_label(species)} current" if species else recorded_name(key)
-    first, second = (_valued(look, shown, value) for value in (found.first, found.second))
-    number, unit = _in_unit(look, shown, found.difference, signed=True)
-    share = (
-        "the first is zero"
-        if found.share is None
-        else with_unit(f"{found.share * PERCENT:+.3g}".replace("-", "\u2212"), "%")
-    )
-    return TableRow(
-        id=found.key,
-        label=label,
-        lines=[f"{first} and {second}: {with_unit(number, unit)}, {share}"],
-    )
 
 
 def _floor_of(look: Look, value: object, quantity: str) -> float | None:

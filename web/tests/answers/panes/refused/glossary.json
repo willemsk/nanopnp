@@ -34,7 +34,7 @@
  {"id": "molecular-model", "name": "Molecular model", "meaning": "A library item built in the Molecular suite: the prepared structure, its ensemble and protonation."},
  {"id": "origin", "name": "Origin", "meaning": "The value of a sweep's axis where the warm starts begin. The points there run first. Each other point starts from the solution of its neighbour one step nearer the origin."},
  {"id": "outline-smoothing", "name": "Outline smoothing", "meaning": "Taubin smoothing takes the grid's steps out of the outline and keeps the area it encloses.", "page": "guide/geometry/#stage-4-contour-extraction"},
- {"id": "outline-tolerance", "name": "Outline tolerance", "meaning": "How far the simplified outline may lie from the smoothed one. A larger one leaves fewer vertices.", "page": "guide/geometry/#stage-4-contour-extraction"},
+ {"id": "outline-tolerance", "name": "Outline tolerance", "meaning": "How far the simplified outline can lie from the smoothed one. A larger one leaves fewer vertices.", "page": "guide/geometry/#stage-4-contour-extraction"},
  {"id": "override", "name": "Override", "meaning": "A value a study sets in place of a named model's, for a sweep or a ramp. It can be any value of the models it names, their exposed values first. It is recorded in the manifest beside the model's value, and a value equal to the model's is none."},
  {"id": "physics-model", "name": "Physics model", "meaning": "A library item built in the Physics suite: the equations chosen from the registry, the electrolyte, the boundary conditions and their discretisation, reused across pores."},
  {"id": "pka", "name": "pKa", "meaning": "The pH at which a titratable group holds its proton half the time: below it the group mostly holds it, above it mostly not."},

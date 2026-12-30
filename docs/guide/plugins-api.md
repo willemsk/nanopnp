@@ -188,7 +188,8 @@ via `workbench.trees.register({suite, read: "tree", write: "act", topics})`:
   `data`), `tool`, `mark` (`warning` or `blocked` with `word` and optional `count`), `stale`
   (out-of-date tooltip text shown with `↻`), `actions`, and nested `nodes`. `empty` is a form note
   (or `None`) shown while no branch holds a node: in the view area while the suite has no view
-  open, when the tree shows its title alone. The tree is read again on each of `topics`.
+  open, when the tree shows its title alone. An optional `closed` note takes the view area's place
+  while the tree holds nodes and no view is open. The tree is read again on each of `topics`.
 - **Selection and writes:** Selecting a node opens its `tool` form (read with `item` set to the
   node's ID) and that tool's views, without opening a project item. The node's views that the tool
   no longer names close, as do the views of a node that a later read no longer lists. If a write

@@ -35,6 +35,10 @@ that run's physics: maps of electrostatic potential, each ion concentration, and
 active) velocity with arrows; potential along the symmetry axis; and current vs bias for bias
 sweeps. Use any node's menu (such as *Plot map*, *Compare with shown*, or *Turn in 3D*) to add more.
 
+**Analysis** opens on the plot group selected in the tree, or on the first one. When you close every
+view, *Open* in the view area brings the first plot group back. A plot group that draws one run has
+*Open in Runs* in its form, which shows that run's study in **Study**.
+
 Use *View → Lay out as tiles* (or the command palette) for a 2×2 grid of map, cutline, I–V plot,
 and quantities, and *Reset layout* to return to the default arrangement. Every results-tree change
 (including moving probes or switching *Shown run*) is undoable with `Ctrl+Z`, with descriptive
@@ -67,8 +71,10 @@ labels in the **Edit** menu and undo notices.
       on *Linear* or *Symmetric log* scales, with colours centred on zero unless you type a range
       (groups set to *Log* switch to *Symmetric log* for differences). Contours reflect the
       difference; arrows and streamlines come from the first run; mesh overlay is omitted.
-    - The *Numbers* table compares every shared scalar quantity and per-ion current with absolute and
-      percentage differences.
+    - Select the comparison under *Data* to open the *Numbers* table. It lists each scalar quantity
+      and ion current that differs between the two runs, with both values, the difference (second
+      minus first), and that difference as a percentage of the first value. Equal values are left
+      out. The comparison's form lists the case values that differ.
 - **Run overlay sets:** Click *Overlay on shown* on a run node to create a multi-run set and toggle
   members in its form. Line and section plots draw one series per run; global plots draw one marker
   per run.
