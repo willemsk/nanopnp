@@ -130,8 +130,11 @@ regions:
   selected tool or active view.
 - **View area:** tabbed, splittable panels (`Ctrl+\` splits right) synchronised with the project
   tree.
-- **Bottom panel (`Ctrl+J`):** the *Queue*, *Log*, *Problems*, and *Changed values* tabs, followed
-  by any that a suite or plugin adds and the [*Console*](workbench/python.md#the-console) tab.
+- **Bottom panel (`Ctrl+J`):** the *Queue*, *Requests*, *Log*, *Problems*, and *Changed values*
+  tabs, followed by any that a suite or plugin adds and the
+  [*Console*](workbench/python.md#the-console) tab. *Requests* lists the solves that an AI assistant
+  [asks you to approve](assistants.md#requests-in-the-workbench). While the panel is folded, its
+  line shows how many of them wait.
 
 Open **Settings** with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unbound) and **Help**
 with `F1` (including a searchable glossary). In windows from 768 to 960 px wide, the project tree

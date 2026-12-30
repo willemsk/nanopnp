@@ -83,7 +83,7 @@ The server also offers the skill to programs that can take a skill from a server
 |---|---|
 | Read | List the project; read studies, models, runs, sweeps, the results file, and your model library; compare two runs; forecast a run; see what a clean-up would remove |
 | Studies and models | Set and reset values; make, copy, rename, and fork studies and models; take models from your library and save models to it |
-| Inputs and results | Add input files and measured data; change definitions, probes, cuts, and plot groups; export figures, data, and the whole project |
+| Inputs and results | Add input files and measured data; change definitions, probes, cuts, and plot groups; export figures, data, and the whole project; write a [notebook of chosen runs](python.md#a-plot-groups-numbers-and-figure) |
 | Window and plugins | Open and close items, change the window's layout and the project's settings, and change the items of installed plugins |
 | Solve | Run a study, its sweep, or its mesh check; rebuild a run whose stored solve was removed; follow and cancel its own solves |
 | Delete | Delete studies, models, and plugin items; clear stored results and the runs of deleted studies |
@@ -110,7 +110,8 @@ An assistant can ask the server to run a study, a sweep, or a mesh check, or to 
 stored solve was removed. Nothing starts until you have done two things: set a budget, and approved
 that solve.
 
-**The budget** is a total time and a number of solves. Set both for each project, in a terminal:
+**The budget** is a total time and a number of solves. Set both for each project, either
+[in the workbench](#requests-in-the-workbench) or in a terminal:
 
 ```console
 $ nanopnp agent budget my-project --time-limit 2h --solves 10
@@ -135,8 +136,9 @@ left of your budget. Accept it to start the solve. If you decline it, close it, 
 unanswered for an hour, nothing starts. Your approval holds for the study as it was when you were
 asked: if the study or one of its input files changes before the solve starts, nothing is solved.
 
-If the program cannot show questions, nothing starts, and the assistant gives you a command to run
-yourself.
+If the program cannot show questions, nothing starts. The request then
+[waits for you in the workbench](#requests-in-the-workbench). If no open workbench shows it, the
+assistant also gives you a command to run yourself.
 
 !!! warning "Programs that answer for you"
     Some programs can answer a server's question automatically, for example with a hook in Claude
@@ -151,6 +153,35 @@ which the skill teaches it to do only after you agree to the forecast and to a
 [time limit](running.md#projects-from-a-terminal). Your program's own permissions decide whether it
 may.
 
+### Requests in the workbench
+
+A request that waits is stored in the project. It stays there until you answer it or the assistant
+withdraws it, even after the assistant's program has closed. An open workbench shows a notice within
+about a second, and a workbench that you open later shows it when it opens the project.
+
+You can answer in two places:
+
+- **The dialog** opens from *Answer* in the notice, or from *File → Assistant's requests…*. It shows
+  each request in full: who asked and when, the stages that the run builds and reuses, the time that
+  they took before, and the number of solves that it counts.
+- **The *Requests* tab** of the bottom panel shows one short row for each request. *Details…* opens
+  that request in the dialog.
+
+In both places, *Approve* adds the run to the workbench's queue, and *Decline* removes the request.
+*Approve* is disabled while the budget does not cover the request, and the reason stands beside it.
+You can set or clear the budget in the same place, also when no request waits.
+
+- The workbench works out the forecast from the study as it is now, not as it was when the assistant
+  asked. If the study changes again before you approve, nothing is queued, and you see the new
+  forecast.
+- An approved run continues after the assistant's program closes. It ends if you stop it in the queue
+  or stop the workbench, or when the time of the budget is used up.
+- If several approved runs solve at the same time, the time of each one counts.
+- The server and the workbench cannot use a project's budget at the same time. Wait until the solves
+  of the other one have ended.
+
+If you run the command that the assistant gave you, the request still waits. Decline it afterwards.
+
 ## The record of actions
 
 The server writes one line for each action to `agent/actions.jsonl` in the project folder, including
@@ -162,7 +193,8 @@ $ nanopnp agent record my-project
 
 Each line gives the time, the assistant's program, the action with its arguments, the item that it
 changed where the arguments do not name it, and the outcome. The outcome `asked` marks a call that
-ended while a question to you was open; the call that brought your answer has its own line.
+ended while a question to you was open or its request still waited in the workbench. Your answer has
+its own line, also when you approve or decline a request in the workbench.
 For a change of a study's or a model's value, it also gives the earlier value, so that you can set it
 back by hand; for a change of the window or of a model's layers, it gives only the new one. For a
 deletion, it names what was removed. Every path outside the project is listed. The printed text

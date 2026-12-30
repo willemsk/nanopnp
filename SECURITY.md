@@ -29,8 +29,8 @@ store credentials of its own, the security issues we care most about are:
   into your browser yourself.
 - **Assistant server exposure:** the server for AI assistants (`nanopnp agent serve`) accepting
   requests from anything but the program that started it, reaching another computer, starting a
-  solve without an accepted question or beyond the user's budget, letting one of its actions change
-  that budget, or performing an action that leaves no line in the project's record.
+  solve without an accepted question or beyond the user's budget, having the workbench solve a
+  request that the user did not approve, letting one of its actions change that budget, or performing an action that leaves no line in the project's record.
   Its reach is known and accepted: the assistant's program acts with your permissions. Its actions can
   delete studies, models, and stored results for good, change the model library that your projects
   share, and read or overwrite a file outside the project folder. The server marks the actions that

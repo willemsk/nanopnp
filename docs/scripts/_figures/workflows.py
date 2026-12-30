@@ -398,7 +398,10 @@ def workbench_layout(p: Palette) -> Figure:
     rows(
         15,
         6.5,
-        ("Queue     Log     Problems     Changed values     Console     + suite and plugin tabs",),
+        (
+            "Queue     Requests     Log     Problems     Changed values     Console     "
+            "+ suite and plugin tabs",
+        ),
     )
     ax.text(
         98,

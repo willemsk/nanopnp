@@ -1,6 +1,6 @@
 # Phase 15 (The agent interface): an assistant works on a project, and each solve and each number can be checked
 
-**Status: in progress. Delivered: WP15.01, WP15.02. Six packages, WP15.01 to WP15.06, planned on 29 December 2026 by Opus 5.6 at `xhigh`
+**Status: in progress. Delivered: WP15.01, WP15.02, WP15.03. Six packages, WP15.01 to WP15.06, planned on 29 December 2026 by Opus 5.6 at `xhigh`
 effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.11, or the next minor version if
 Phase 12 closes later (§2.7).**
 
@@ -145,22 +145,20 @@ window, of a model's layers, pairing or exposed list, or of a plugin item's body
 is not offered: WP15.06 carries both as open decisions if the trial misses them. The extra `mcp` holds `cryptography`
 below 49 on a Mac with an Intel processor.
 
-### WP15.03 — The server's solves (FR-56, FR-46; RUL-P15.1-2, RUL-P15.1-5, RUL-P15.1-6; RUL-15.03-1 to RUL-15.03-3)
+### WP15.03 — delivered
 
-*Planned 30 December 2026.* [The plan](wp15.03-the-servers-solves.md).
-
-- **Scope:** The question in the assistant's program; the waiting request in a workbench, after a small design round; the
-  command beside a request that no workbench shows; both limits, set in a terminal or in the workbench and kept outside
-  the project until they are used up; following and cancelling a run; the mesh check; the rebuild of a cleaned run; the
-  notebook of chosen runs, over the code that writes Analysis's.
-- **How a request reaches the workbench:** the server writes the request into the project folder, which the workbench
-  follows. The file names the study and what of it is to run: the workbench works out and shows what the run builds and
-  its time, and asks again where the study has changed since. A request stays until the user answers it, also after its
-  server has ended, or until an assistant withdraws it. On *Approve* the workbench queues the run itself, under what is
-  left of the budget, and the server reads the stored run. So no yes passes between the two programs, and a forged file
-  starts nothing.
-- **Tests, Tier 1:** VER-143 to VER-146.
-- It arrives as a stack of two parts: the server's solves; then the approval in the workbench and the notebook.
+*Delivered 30 December 2026.* [The plan](wp15.03-the-servers-solves.md) (FR-56, IF-02, FR-46, CON-15; VER-143 to
+VER-146, and VER-137, VER-139 to VER-141 as amended; RUL-15.03-1 to RUL-15.03-4). Live: an action of the kind `solve`
+takes the project, a `Proposal` (`agent/proposal.py`) and what holds the running solves, the `Solves` of
+`agent/solves.py`. A yes holds for the proposal's key, which the solving process compares before its first stage, so a
+new way to start a solve passes `agreed`. One program holds a project's budget at a time (`agent/budget.py:take`). In
+the workbench `gui/workbench/requests.py` holds it for every solve that it queued, so WP15.04's solves go through that
+class; a second hold there would be refused. A solve of the server's ends with the server, and one of the workbench's
+with the workbench. No action reaches `agent-budgets/` in the user's settings folder, and WP15.04's own actions must
+not either. The workbench writes lines into the record of actions too, with the user as the actor, so WP15.04 names
+its assistant as another. Under the protocol of 28 July 2026 a program that fails to show the question leaves neither
+an answer nor a request, which WP15.06's trial should watch for. The budget is to be judged again once the author has
+used it ([REV-15.03-1](../../project/review/REV-15.03-1.md)).
 
 ### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-7 to RUL-P15.1-9, RUL-P15.1-11)
 
