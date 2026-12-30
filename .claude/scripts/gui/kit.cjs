@@ -1192,6 +1192,7 @@ async function frameMain() {
     if (wants("k1") || wants("k2") || wants("cut") || wants("words")) Object.assign(result, await frameLooks(browser, spec));
     if (wants("k3")) result.k3 = { light: await attempt(() => frameK3(browser, spec, "light")), dark: await attempt(() => frameK3(browser, spec, "dark")) };
     if (wants("k11")) result.k11 = await attempt(() => frameK11(browser, spec));
+    if (only?.has("k6") && !spec.measures?.open?.cut) console.error("kit: K6 is not measured: the states file's measures.open names no cut");
     if (spec.measures) {
       if (wants("c3") && flag("--points")) {
         const measured = spec.measures.analysis ? analysisC3 : viewsC3;
