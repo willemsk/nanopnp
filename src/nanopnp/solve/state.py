@@ -115,15 +115,18 @@ SPACE_KEYS: tuple[str, ...] = (
     "model.fields",
     # The same orders as ``model.fields`` in the case file's vocabulary (NUM-03).
     "model.elements",
-    # NUM-02: same names, order and ndof, different meaning (section 5.3.2 warm-start NOTE).
-    "model.switches.log_variables",
-    "model.switches.pressure_constraint",
     # Stabilisation changes the form, not the space, but NUM-14's mode ``willems2020`` compares
     # two numbers that must not be reached through each other. The constants are gated too: C_cw = 1
     # and 0.35 are different operators. Provenance prose is in OPERATOR_KEYS.
     "stabilisation",
     "model.stabilisation",
     "model.stabilisation_parameters",
+    # After the mode, which moves both of the next two by default, so that a refusal names it.
+    # NUM-02: same names, order and ndof, different meaning (section 5.3.2 warm-start NOTE).
+    "model.switches.log_variables",
+    # The same for the pressure, with or without the ions' osmotic part (NUM-04).
+    "model.pressure_unknown",
+    "model.switches.pressure_constraint",
     "wall_distance.ndof",
 )
 

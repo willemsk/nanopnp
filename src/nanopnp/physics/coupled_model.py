@@ -83,8 +83,12 @@ logger = logging.getLogger(__name__)
 
 _STERIC_LEAF = "electrolyte.corrections.steric.model"
 
-SPLIT_PRESSURE = False
+SPLIT_PRESSURE = True
 """Whether a model solves for the pressure less the ions' osmotic part, where it can."""
+
+WHOLE_UNKNOWN = "whole"
+SPLIT_UNKNOWN = "less the ions' osmotic part"
+"""What a model's record says that its solved pressure is."""
 
 
 @dataclass(frozen=True)
@@ -290,6 +294,7 @@ class CoupledModel:
                 "velocity": self.resolved_velocity_order,
                 "pressure": self.pressure_order,
             },
+            "pressure_unknown": SPLIT_UNKNOWN if self.splits_pressure else WHOLE_UNKNOWN,
             "stabilisation": self.stabilisation,
             # The mode name alone does not identify the operator: ``willems2020``
             # with ``C_cw = 1`` and ``willems2020`` with ``C_cw = 0.35`` are

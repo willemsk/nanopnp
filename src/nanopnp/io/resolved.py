@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 SOLVE_IRRELEVANT_PROVENANCE = frozenset({"name", "outputs", "schema"})
 
-SOLVE_ALGORITHM_REVISION = 2
+SOLVE_ALGORITHM_REVISION = 3
 
 
 @dataclass(frozen=True)

@@ -534,6 +534,9 @@ def case_of(pore: str, candidate: str, mesh: PoreMesh, bias_V: float, folder: Pa
         edits["electrolyte.concentration_M"] = CIS_CONCENTRATION_M
         edits["electrolyte.trans_concentration_M"] = TRANS_CONCENTRATION_M
     document = base.with_(edits).model_dump(by_alias=True, mode="json", exclude_unset=True)
+    if LOG_VARIABLES not in chosen.edits:
+        # The program's own unknown, whatever the pore's case states for its pages.
+        document["numerics"].pop(LOG_VARIABLES.rpartition(".")[2], None)
     if pore == "cylinder":
         charge = document["inputs"]["charge"]
         charge["path"] = str((repository / _CYLINDER_CASE).parent / charge["path"])

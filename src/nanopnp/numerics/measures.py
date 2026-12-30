@@ -60,11 +60,19 @@ def _gradient_default_order(element_order: int) -> int:
 
 @dataclass(frozen=True)
 class Measures:
-    """Volume and surface measures for one symmetry and one element order."""
+    """Volume and surface measures for one symmetry and one element order.
+
+    Parameters
+    ----------
+    weight_extra_order
+        The orders that a non-singular axisymmetric form gains for the ``r`` weight.
+    """
 
     symmetry: Symmetry = "axisymmetric"
     element_order: int = 2
-    weight_extra_order: int = 0
+    # NGSolve's order estimate does not see the r weight;
+    # knowledge/06-numerics-fem/02-axisymmetric-weak-forms.md#22-quadrature-verified-experimentally.
+    weight_extra_order: int = 1
 
     def __post_init__(self) -> None:
         if self.symmetry not in _DIMENSION:

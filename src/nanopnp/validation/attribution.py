@@ -54,6 +54,9 @@ class LadderError(NanopnpError):
 class Rung:
     """One configuration of the ladder, as dotted case-file assignments.
 
+    Every rung solves for the concentrations, as the reference does, so that no step between two
+    rungs changes the ions' unknown.
+
     Parameters
     ----------
     what
@@ -71,6 +74,7 @@ class Rung:
         """Return this rung as the sweep document's assignment mapping."""
         return {
             "numerics.stabilisation": self.stabilisation,
+            "numerics.log_variables": False,
             "numerics.elements.u": self.velocity_element,
             "numerics.elements.p": self.pressure_element,
         }
@@ -93,8 +97,8 @@ LADDER: tuple[Rung, ...] = (
         stabilisation="none",
         velocity_element="P2",
         pressure_element="P1",
-        # NUM-11
-        what="our production default: Taylor-Hood, unstabilised",
+        # NUM-11, NUM-02
+        what="our production default, Taylor-Hood and unstabilised, but for the ions' unknown",
     ),
     Rung(
         index=1,

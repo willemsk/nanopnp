@@ -163,7 +163,9 @@ def test_ver133_the_equations_with_migration_on_are_those_written_before_the_spl
 
 
 # Recorded on the tree before the switch existed: every term of epnp-ns but Advection, listed.
-COMPOSED_KEY = "6e6c3d0b594609a1c6139cdb199f4373b9b6a2c1c4a0fbeadebf75c8d5abffba"
+# Recorded again at the solve's revision 3 (WP12.01): it was 6e6c3d0b5946... at revision 2, without
+# the logarithms that the case now solves for by default.
+COMPOSED_KEY = "7c86d2820526e09cb27b18fcc70d80292aa94164f546f5f6aa08a21bb90b4786"
 
 
 def test_ver133_a_case_that_lists_its_terms_keeps_its_solve_key_while_migration_is_on() -> None:

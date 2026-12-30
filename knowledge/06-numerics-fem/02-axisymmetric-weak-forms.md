@@ -71,10 +71,11 @@ against the closed form. On NGSolve 6.2.2608, measured again at WP7.11 with the 
 
 The planar forms, and a problem with no source, whose solution is linear in `z` in each layer, are
 exact at the default to round-off. With uniform permittivity and the source the error is 3.4 × 10⁻²
-`V_T`: the source is short too, and the layered permittivity adds the rest. `poisson` assembles with
-`RADIAL_WEIGHT_ORDER = 1`, and with it reproduces the capacitor to round-off **[tested: tests/tier2/numerics/test_poisson_layers.py::test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off]**; the coupled
-models keep the default (`SPECIFICATION.md` NUM-07 NOTE on the `r` weight). The default-order errors
-above are a recorded measurement, which no test asserts.
+`V_T`: the source is short too, and the layered permittivity adds the rest. `Measures.weight_extra_order = 1`, the
+default for every model's axisymmetric forms (`SPECIFICATION.md` NUM-07 NOTE on the `r` weight; RUL-12.01-2)
+**[tested: tests/tier1/physics/test_model_interface.py::test_num07_every_axisymmetric_integral_of_every_model_gains_one_order_for_the_weight]**, lets `poisson`
+reproduce the capacitor to round-off **[tested: tests/tier2/numerics/test_poisson_layers.py::test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off]**. The errors
+above at the backend's own order are a recorded measurement, which no test asserts.
 
 **What the extra order moves in the coupled models** **[tested: tests/tier2/mesh/test_axis_weight_order.py::test_num07_weight_order_on_the_coupled_manufactured_solution]** **[tested: tests/tier2/mesh/test_axis_weight_order.py::test_num07_weight_order_on_example_05]**. Measured through
 `Measures.weight_extra_order` (0 against 1, added to every non-singular axisymmetric `volume` and

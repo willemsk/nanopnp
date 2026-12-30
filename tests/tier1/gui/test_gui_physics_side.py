@@ -34,7 +34,6 @@ from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.states import boot
 from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
-from nanopnp.io import switches
 from nanopnp.io.defaults import VALIDATED_CORRECTIONS
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -1570,11 +1569,9 @@ def _box(bench: Bench, path: str) -> dict[str, Any]:
 
 
 def test_ver82_physics_side_the_switch_of_the_unknown_shows_what_an_unset_key_reads(
-    bench: Bench, monkeypatch: pytest.MonkeyPatch
+    bench: Bench,
 ) -> None:
     bench.project.models.choose_physics(bench.name, "epnp-ns")
-    assert (_box(bench, LOG)["value"], _box(bench, LOG)["hint"]) == (False, None)
-    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
     unset = _box(bench, LOG)
     assert (unset["value"], unset["default"]) == (True, True)
     assert unset["changed"] is None and not unset["resets"]
@@ -1602,9 +1599,8 @@ def test_ver82_physics_side_the_switch_of_the_unknown_shows_what_an_unset_key_re
 
 
 def test_ver82_physics_side_an_unset_unknown_does_not_hold_the_dielectric_forces_off(
-    bench: Bench, monkeypatch: pytest.MonkeyPatch
+    bench: Bench,
 ) -> None:
-    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
     bench.project.models.choose_physics(bench.name, "epnp-ns")
     _block, chip = _switches(_scene(bench))[FORCES]
     assert chip["write"] == {"field": FORCES, "value": True}
@@ -1620,9 +1616,8 @@ def test_ver82_physics_side_an_unset_unknown_does_not_hold_the_dielectric_forces
 
 
 def test_ver82_physics_side_a_change_of_model_writes_no_unknown_that_follows_it(
-    bench: Bench, monkeypatch: pytest.MonkeyPatch
+    bench: Bench,
 ) -> None:
-    monkeypatch.setattr(switches, "LOG_WHERE_FLOW", True)
     for model in ("epnp-ns", "pnp", "pb", "pnp-ns"):
         bench.project.models.choose_physics(bench.name, model)
         assert bench.leaf(LOG) is None, model

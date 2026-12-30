@@ -34,8 +34,9 @@ KEYS_V2 = {
 
 # Keys under repo-wide v0.5 schemas, with the stage-6 wall record of WP46 D2, the charge-grid
 # lattice record of REV-101 and the stage-5 grid of WP7.01; the stage-10 key at algorithm
-# revision 2 and the correction file of WP7.09, whose key at revision 1 and the file before it,
-# CORRECTIONS_SHA256_V05, is SOLVE_V05_REVISION_1.
+# revision 3 (WP12.01) and with the correction file of WP7.09. Its key at revision 2 is
+# SOLVE_V05_REVISION_2, and at revision 1 with the file before it, CORRECTIONS_SHA256_V05,
+# SOLVE_V05_REVISION_1.
 # The stage-10 key was re-recorded when the wall condition's declared wording in the model
 # descriptors became n.(D_f - D_s) = sigma_s (PHY-09, standard SI displacement); the declared
 # condition feeds the key, and the discretisation is the one it was.
@@ -43,9 +44,10 @@ KEYS_V05 = {
     "region": "410dc8346b96f8316785bc2aedc2f064bda89a0b505a7b0e1bfd7bcca2118946",
     "mesh": "8c6c0f3b805dc5467fb7cca85469c07866e9de88ab425950b801c23316aefb61",
     "charge": "299d01836516e4dee31f14da329c47e15a81df46dc8dd51b82bb75319229ee0d",
-    "solve": "290b5aad69041ebd5d3a285720843cfb501d130229573d0a897205d51e977a8a",
+    "solve": "defe52cabee1aff1a3f6eee50ee73115e018f2eb6e0b6d3abcb8e541e601ddcf",
 }
 
+SOLVE_V05_REVISION_2 = "290b5aad69041ebd5d3a285720843cfb501d130229573d0a897205d51e977a8a"
 SOLVE_V05_REVISION_1 = "d6d3baf42b491d16210e69d609f6afc2131c339f8dd9dc63cc7a78add8a3ee4f"
 CORRECTIONS_SHA256_V05 = "38f07876c14168eb76cca16d4500feff574af9d30ed2e36208a123794b8963a8"
 
@@ -181,7 +183,10 @@ def test_ver59_with_both_keys_at_zero_every_key_and_the_record_are_unchanged(
     for artefact in (region, mesh, materials, grid, charge, solve):
         assert content_hash(artefact.schema, artefact.parameters, artefact.inputs) == artefact.hash
     assert solve.inputs["charge"] == charge.hash
-    # The revision and the correction file are all that moved the stage-10 key in WP7.09.
+    # The revision alone moved the stage-10 key in WP12.01, as this case solves no flow; the
+    # revision and the correction file moved it in WP7.09.
+    revision_2 = {**solve.parameters, "algorithm_revision": 2}
+    assert content_hash(solve.schema, revision_2, solve.inputs) == SOLVE_V05_REVISION_2
     revision_1 = {**solve.parameters, "algorithm_revision": 1}
     materials_before = content_hash(
         materials.schema, materials.parameters, {"corrections": CORRECTIONS_SHA256_V05}

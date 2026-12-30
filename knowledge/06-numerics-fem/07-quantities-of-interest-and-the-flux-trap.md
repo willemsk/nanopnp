@@ -300,8 +300,9 @@ constrained on the body — which is why the `F = qE₀` anchor of VER-20 is not
 
 Measured on a charged sphere in an applied field at 0.3 M, with `F^em = −15.45 pN` against
 `F^hd = +9.95 pN` (`tests/tier2/`): A against B is 1.3–2.7 × 10⁻² pN and wanders under refinement,
-being surface quadrature on a different support; A against C is 4.6 × 10⁻⁴ → 1.3 × 10⁻⁴ →
-3.4 × 10⁻⁵ pN and falls monotonically, being consistency error in A alone. **[tested: tests/tier2/physics/test_force_convergence.py::test_num29_the_reaction_route_converges_to_the_domain_route]**
+being surface quadrature on a different support. A against C is 5 to 6 × 10⁻¹⁴ pN on all three meshes, round-off, since
+every form gained an order for the `r` weight (NUM-07's NOTE; WP12.01). On the backend's own order it was
+4.6 × 10⁻⁴ → 1.3 × 10⁻⁴ → 3.4 × 10⁻⁵ pN, so all of that gap was the assembled momentum's quadrature. **[tested: tests/tier2/physics/test_force_convergence.py::test_num29_the_reaction_route_converges_to_the_domain_route]**
 
 **The residual `−∫ f_KH·w = +∫ ½|E|²∇ε·w` (from the omitted Korteweg–Helmholtz body force
 `f_KH = −½|E|²∇ε` that PHY-23 leaves off by default)** is not a discretisation error: it is the

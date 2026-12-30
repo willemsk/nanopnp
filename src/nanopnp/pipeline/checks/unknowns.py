@@ -15,6 +15,7 @@ from nanopnp.io.unknowns import (
     document_unknowns,
 )
 from nanopnp.materials.models import applies_part
+from nanopnp.physics.coupled import BODY_FORCE
 from nanopnp.physics.registry import declaration
 
 PRIMITIVE_IONS = (
@@ -48,6 +49,15 @@ def case_unknowns(document: CaseDocument) -> Unknowns:
     """Return what a case solves for: the ions' unknown and the order of each scalar field."""
     forced = "analyte_force" in document.outputs and bool(fitted_permittivity(document))
     return document_unknowns(document, refuses_log=forced)
+
+
+def solved_for(document: CaseDocument) -> tuple[Unknowns, bool]:
+    """Return a case's unknowns and whether its terms leave the ions' part out of the pressure.
+
+    Two cases that differ in either share no state, even where their fields and orders agree.
+    """
+    terms = document.physics.terms
+    return case_unknowns(document), terms is None or BODY_FORCE in terms
 
 
 def switch_values(document: CaseDocument) -> dict[str, bool]:

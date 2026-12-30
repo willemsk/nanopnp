@@ -96,7 +96,7 @@ DISCRETISATION_KEYS: frozenset[str] = frozenset(
 )
 
 MODEL_OPTION_DISCRETISATION_KEYS: frozenset[str] = frozenset(
-    {"order", "velocity_order", "pressure_order", "stabilisation"}
+    {"order", "velocity_order", "pressure_order", "stabilisation", "log_variables"}
 )
 
 KERNEL_DISCRETISATION_KEYS: frozenset[str] = frozenset({"grid_spacing_nm"})

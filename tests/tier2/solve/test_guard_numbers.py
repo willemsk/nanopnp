@@ -34,7 +34,7 @@ DEFAULT = {
     "inertia": True,
     "density_continuity": False,
     "dielectric_gradient_forces": False,
-    "log_variables": False,
+    "log_variables": True,
 }
 
 
@@ -88,24 +88,27 @@ def test_ver80_dielectric_gradient_forces_hold_their_numbers(
     store: Store, tmp_path: Path, number_stability: NumberStability
 ) -> None:
     result = _run(store, tmp_path, {**SINGLE_RUNG, "physics.dielectric_gradient_forces": True})
-    _check_model(result, {"dielectric_gradient_forces": True}, "none")
+    _check_model(result, {"dielectric_gradient_forces": True, "log_variables": False}, "none")
+    # The forces refuse logarithms, and the case states no order, so its ions are third-order.
+    orders = _solved(result)["elements"]
+    assert (orders["potential"], orders["concentration"]) == (3, 3)
     number_stability("guard-dielectric", _mesh_hash(result), result.quantities)
 
 
-def test_ver80_the_log_branch_holds_its_numbers(
+def test_ver80_the_primitive_ions_hold_their_numbers(
     store: Store, tmp_path: Path, number_stability: NumberStability
 ) -> None:
-    result = _run(store, tmp_path, {**SINGLE_RUNG, "numerics.log_variables": True})
-    _check_model(result, {"log_variables": True}, "none")
+    result = _run(store, tmp_path, {**SINGLE_RUNG, "numerics.log_variables": False})
+    _check_model(result, {"log_variables": False}, "none")
     assert "numerics.log_variables" in {deviation.path for deviation in result.manifest.deviations}
-    number_stability("guard-log", _mesh_hash(result), result.quantities)
+    number_stability("guard-primitive", _mesh_hash(result), result.quantities)
 
 
 def test_ver80_the_willems2020_stabilisation_holds_its_numbers(
     store: Store, tmp_path: Path, number_stability: NumberStability
 ) -> None:
     result = _run(store, tmp_path, {"numerics.stabilisation": "willems2020"})
-    _check_model(result, {}, "willems2020")
+    _check_model(result, {"log_variables": False}, "willems2020")
     number_stability("guard-willems2020", _mesh_hash(result), result.quantities, _currents(result))
 
 

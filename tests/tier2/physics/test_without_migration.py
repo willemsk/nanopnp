@@ -19,7 +19,7 @@ from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import CASE_SCHEMA
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.io.store import Store
-from nanopnp.io.vocabulary import VELOCITY, concentration_field_name
+from nanopnp.io.vocabulary import VELOCITY
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.registry import create, declaration
@@ -135,7 +135,7 @@ def test_ver133_without_migration_each_ion_stays_at_its_bulk_and_no_current_flow
 
     whole = norm(ngs.CF(1.0))
     for species in solution.model.species:
-        concentration = solution.component(concentration_field_name(species))
+        concentration = solution.concentration(species)
         departure = norm((concentration - 1.0) ** 2) / whole
         logger.info("%s, %s: %.2e of the bulk", name, species, departure)
         assert departure <= RTOL

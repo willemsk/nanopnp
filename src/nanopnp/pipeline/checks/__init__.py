@@ -20,7 +20,7 @@ from nanopnp.pipeline.checks.options import (
     selected_values,
 )
 from nanopnp.pipeline.checks.rest import check_names, check_operating_point
-from nanopnp.pipeline.checks.unknowns import case_unknowns, switch_values
+from nanopnp.pipeline.checks.unknowns import case_unknowns, solved_for, switch_values
 
 __all__ = [
     "APPLIED_WALLS",
@@ -39,5 +39,6 @@ __all__ = [
     "registry_options",
     "require_runnable",
     "selected_values",
+    "solved_for",
     "switch_values",
 ]

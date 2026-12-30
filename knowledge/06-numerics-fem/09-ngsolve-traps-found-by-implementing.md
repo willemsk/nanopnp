@@ -729,7 +729,7 @@ Measured under WP11 on the toy pore (`a` = 2 nm, `L` = 6 nm, reservoir 10 nm) at
 
 ### 8.4.1 A sweep axis over a space key severs the forest, and the gate that fires is `fields` **[tested: tests/tier1/validation/test_attribution.py::test_val01_ladder_rungs_are_separate_warm_start_components]** **[tested: tests/tier1/mesh/test_warm_start_descriptor.py::test_val01_a_warm_start_across_an_element_order_is_refused]** {#841-a-sweep-axis-over-a-space-key-severs-the-forest-and-the-gate-that-fires-is-fields}
 
-An axis varying `numerics.elements`, `numerics.stabilisation`, `inputs.mesh`, `physics.model`,
+An axis varying `numerics.elements`, `numerics.stabilisation`, `numerics.log_variables`, `inputs.mesh`, `physics.model`,
 `physics.flow` or `boundary_conditions.ground` writes a descriptor key `load_initial` refuses, so
 the warm-start forest is **planned** with one component per value of that axis rather than built and
 then refused member by member. The WP13 attribution ladder is a sweep of exactly this shape: 4 rungs

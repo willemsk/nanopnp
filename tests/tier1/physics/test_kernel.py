@@ -13,7 +13,7 @@ from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
 from nanopnp.numerics.gates import PECLET_EXPRESSION
-from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 from nanopnp.physics import kernel, stabilisation
 from nanopnp.physics.backend import NGSOLVE_OPERATORS, geometry_of
 from nanopnp.physics.coefficients import (
@@ -52,7 +52,9 @@ def _relative(new: np.ndarray, old: np.ndarray) -> float:
     return float(np.max(np.abs(new - old)) / np.max(np.abs(old)))
 
 
-def _hand_context(mesh: ngs.Mesh, space: ngs.FESpace) -> kernel.Context:
+def _hand_context(
+    mesh: ngs.Mesh, space: ngs.FESpace, measures: Measures = AXISYMMETRIC
+) -> kernel.Context:
     potential, concentration = space.TrialFunction()
     potential_test, concentration_test = space.TestFunction()
     variables = ConcentrationVariables(
@@ -74,8 +76,8 @@ def _hand_context(mesh: ngs.Mesh, space: ngs.FESpace) -> kernel.Context:
     )
     return kernel.Context(
         ops=OPS,
-        geometry=geometry_of(mesh, AXISYMMETRIC),
-        measures=AXISYMMETRIC,
+        geometry=geometry_of(mesh, measures),
+        measures=measures,
         fluid=mesh.Materials(FLUID),
         trial=side,
         lagged=side,
@@ -106,7 +108,8 @@ def test_ver81_one_slot_is_one_integral_where_term_by_term_moves_the_rule(
     state = ngs.GridFunction(space)
     state.components[0].Set(0.3 * ngs.sin(0.7 * ngs.y) * (1.0 + 0.1 * ngs.x * ngs.x))
     state.components[1].Set(1.0 + 0.2 * ngs.cos(0.5 * ngs.y) * (1.0 - 0.05 * ngs.x * ngs.x))
-    context = _hand_context(mesh, space)
+    # On the backend's estimate alone: the order for the r weight integrates both parts exactly.
+    context = _hand_context(mesh, space, replace(AXISYMMETRIC, weight_extra_order=0))
     diffusion = kernel.KernelTerm(
         "diffusion", "PHY-04", contributions=(kernel.Contribution(kernel.FLUX, _diffusion),)
     )

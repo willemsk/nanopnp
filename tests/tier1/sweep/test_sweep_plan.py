@@ -13,6 +13,7 @@ import pytest
 
 from nanopnp.core.hashing import file_hash
 from nanopnp.core.paths import correction_file
+from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import loads_case
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.plan import (
@@ -573,6 +574,31 @@ def test_fr24_points_whose_protonated_atoms_differ_share_no_warm_start(
     assert sum(point.parent is None for point in plan.points) == meshes
     assert sum(point.wave == 0 for point in plan.points) == meshes
     assert len(plan.warnings) == (meshes > 1)
+
+
+TERMS = [term.name for term in declaration("epnp-ns").terms]
+
+
+@pytest.mark.parametrize(
+    ("path", "values", "roots"),
+    [
+        ("numerics.log_variables", [True, False], 2),
+        ("physics.dielectric_gradient_forces", [False, True], 2),
+        ("physics.terms", [TERMS, [each for each in TERMS if each != "Body force"]], 2),
+        ("physics.terms", [TERMS, [each for each in TERMS if each != "Advection"]], 1),
+        ("electrolyte.corrections.steric.model", ["borukhov", "none"], 1),
+    ],
+    ids=["ions", "forces", "body-force", "advection", "steric"],
+)
+def test_ver37_points_that_solve_for_other_unknowns_share_no_warm_start(
+    base: Path, path: str, values: list[object], roots: int
+) -> None:
+    """Their fields and orders agree, so the plan paired them and the later point was refused."""
+    # The ladder holds the forces at their default.
+    text = base.read_text(encoding="utf-8")
+    base.write_text(text.replace("default_ladder", "none"), encoding="utf-8")
+    plan = _plan(base, f"  - {{name: probe, path: {path}, values: {json.dumps(values)}}}\n")
+    assert sum(point.parent is None for point in plan.points) == roots
 
 
 def test_fr24_the_wall_sizes_read_the_parameter_file_beside_the_case(

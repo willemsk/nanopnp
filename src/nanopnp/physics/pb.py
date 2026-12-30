@@ -91,7 +91,7 @@ def screened_residual(
         screening=1.0 / debye_length_nm**2,
     )
     context = potential_context(space, measures, inputs, fluid=ions)
-    return compose(terms, potential_slots(None, 0), context)
+    return compose(terms, potential_slots(None), context)
 
 
 def solve_pb_recorded(  # noqa: PLR0913

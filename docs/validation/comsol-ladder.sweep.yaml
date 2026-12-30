@@ -41,23 +41,32 @@ axes:
   - name: rung
     origin: 0
     assignments:
-      # 0 -- production: Taylor-Hood, unstabilised (NUM-11). Delta_total is its distance.
+      # Every rung solves for the concentrations, as the reference does. The program's own
+      # default is their logarithms where the water flows, but not under `willems2020`
+      # (NUM-02), so a rung that left the key out would move the ions' unknown too.
+      #
+      # 0 -- production but for that: Taylor-Hood, unstabilised (NUM-11). Delta_total is its
+      # distance.
       - numerics.stabilisation: none
+        numerics.log_variables: false
         numerics.elements.u: P2
         numerics.elements.p: P1
       # 1 -- transport stabilisation only. `supg.permits_equal_order` is False, so this
       # rung is P2/P1 by construction and `resolve` refuses it at equal order.
       - numerics.stabilisation: supg
+        numerics.log_variables: false
         numerics.elements.u: P2
         numerics.elements.p: P1
       # 2 -- transport and flow GLS, still on an inf-sup-stable pair.
       - numerics.stabilisation: willems2020
+        numerics.log_variables: false
         numerics.elements.u: P2
         numerics.elements.p: P1
       # 3 -- the reference's own discretisation (knowledge/09-comsol-reference-settings/04-physics-settings.md#c2-discretisation-order-per-field, section E
       # rows 1, 2 and 4). Delta_resid is the like-for-like number, and the only part of
       # the discrepancy that could be a defect.
       - numerics.stabilisation: willems2020
+        numerics.log_variables: false
         numerics.elements.u: P1
         numerics.elements.p: P1
 

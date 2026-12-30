@@ -24,7 +24,7 @@ FORM = {
 
 OFF_DEFAULT: dict[str, Any] = {
     "numerics.mesh.sizes": {"protein_nm": 0.2},
-    "numerics.log_variables": True,
+    "numerics.log_variables": False,
     "physics.density_continuity": True,
     "physics.migration": False,
     "physics.terms": ["Poisson"],
@@ -95,7 +95,7 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     recorded = resolve(plain).solve_provenance
     assert "wall_charge_C_m2" not in recorded
     assert "trans_concentration_M" not in recorded
-    assert "log_variables" not in recorded["model_options"]
+    assert recorded["model_options"]["log_variables"] is True
     assert "density_continuity" not in recorded["model_options"]
     assert "migration" not in recorded["model_options"]
 
@@ -115,7 +115,8 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     assert recorded["trans_concentration_M"] == OFF_DEFAULT["electrolyte.trans_concentration_M"]
     assert recorded["model_options"]["density_continuity"] is True
     assert recorded["model_options"]["migration"] is False
-    assert recorded["model_options"]["log_variables"] is True
+    # Keyed where it is solved as true alone, so a case without logarithms keeps its key.
+    assert "log_variables" not in recorded["model_options"]
 
 
 def test_an_absent_parent_block_leaves_nothing_out_and_keys_the_case() -> None:

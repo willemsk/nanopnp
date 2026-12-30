@@ -145,7 +145,10 @@ def test_ver15_helmholtz_smoluchowski_limit_and_its_approach_rate() -> None:
     midplane = 0.5 * LENGTH_NM
     deviations = []
     for debye_length_nm in (1.0, 0.5, 0.2):
-        mesh, velocity, _ = _electroosmotic_flow(debye_length_nm)
+        # Two elements per Debye length: at one, the thinnest layer's deviation is 0.52 % off by the
+        # elements' own error, which the under-integrated r weight once hid in part.
+        maxh_nm = min(0.2, debye_length_nm / 2.0)
+        mesh, velocity, _ = _electroosmotic_flow(debye_length_nm, maxh_nm=maxh_nm)
         centreline = velocity(mesh(0.0, midplane))[1]
         deviation = (centreline - slip) / abs(slip)
         expected = 1.0 / i0(RADIUS_NM / debye_length_nm)

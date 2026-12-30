@@ -89,7 +89,8 @@ RUNG_COLUMNS: list[dict[str, str]] = [
 RUNS_TOOL = "study:runs"
 """The tool a run's line in the queue opens under its study: Study's Runs."""
 
-_CLOSED = {"residual": "residual test", "update": "update test", "": "—"}
+# The column's head says that these are what closed the rung.
+_CLOSED = {"residual": "residual", "update": "update", "": "—"}
 
 _AXES = ("Newton step", "Residual, update")
 

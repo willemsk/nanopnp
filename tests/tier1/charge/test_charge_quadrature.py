@@ -48,7 +48,7 @@ def test_qr03_the_gate_measures_the_charge_the_solve_assembles(quantity: str) ->
     charge = FixedCharge(density=field.volume_density_C_m3(), rule_order=field.quadrature_order)
     context = potential_context(space, AXISYMMETRIC, Inputs(permittivity=1.0, fixed_charge=charge))
     residual = ngs.BilinearForm(space)
-    residual += compose(POISSON, potential_slots(charge.rule_order, 0), context)
+    residual += compose(POISSON, potential_slots(charge.rule_order), context)
     # At zero potential the residual is the fixed charge's load alone, negated.
     zero = ngs.GridFunction(space)
     source = zero.vec.CreateVector()
@@ -94,7 +94,7 @@ def test_qr03_every_fixed_charge_source_carries_the_charge_s_rule() -> None:
         assert "fixed_charge.rule_order" in ast.unparse(call), (
             f"physics/{name}:{call.lineno} omits the fixed charge's rule"
         )
-    for slots in (coupled_slots((), {POTENTIAL}, 7, ()), potential_slots(7, 1)):
+    for slots in (coupled_slots((), {POTENTIAL}, 7, ()), potential_slots(7)):
         fixed = [slot for slot in slots if slot.family == "poisson.fixed_charge"]
         assert [(slot.rule_order, slot.extra_order) for slot in fixed] == [(7, 0)]
 

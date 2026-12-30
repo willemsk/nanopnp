@@ -86,7 +86,7 @@ numerics:
   stabilisation: none                # NUM-11; `supg` is its flag, `willems2020` matches §6.4
   wall_distance: {sources: wall, max_distance_nm: 3.0}                         # PHY-02
   linear: {solver: umfpack}          # see §6.6; MUMPS requires a source build
-  # log_variables: true              # optional: NUM-02's log branch; unset, by NUM-02's rule
+  # log_variables: false             # optional: NUM-02's primitive branch; unset, by NUM-02's rule
 
 outputs: [current, transport_numbers, rectification, eof_rate, fields]
 ```
@@ -142,7 +142,7 @@ numerics:
   stabilisation: none                # NUM-11; `supg` is its flag, `willems2020` matches §6.4
   wall_distance: {sources: wall, max_distance_nm: 3.0}                         # PHY-02
   linear: {solver: umfpack}          # see §6.6; MUMPS requires a source build
-  # log_variables: true              # optional: NUM-02's log branch; unset, by NUM-02's rule
+  # log_variables: false             # optional: NUM-02's primitive branch; unset, by NUM-02's rule
 
 outputs: [current, transport_numbers, rectification, eof_rate, fields]
 ```
@@ -867,7 +867,8 @@ mode copies (RUL-12.01-5). A name that no mode has, the mode's old name `referen
 unregistered name is, with the registered names listed (RUL-12.01-6).
 
 NOTE (`numerics.log_variables`, `numerics.elements`, NUM-02): `true` solves for `w_i = ln c~_i` in place of each
-concentration, the log branch of NUM-02, and `false` for the concentration. A value that differs from the default is a
+concentration, the log branch of NUM-02, and `false` for the concentration. The default is `true`
+where the case solves the flow, but not under the stabilisation `willems2020`, and `false` elsewhere. A value that differs from the default is a
 deviation in the FR-25 manifest. `true` excludes `physics.dielectric_gradient_forces` (§8.2.63 BM1). Either value of
 `numerics.continuation` takes it, the NUM-18 ladder solving every rung that has ions in it (RUL-12.01-3).
 

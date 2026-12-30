@@ -128,7 +128,7 @@ def _defining_modules() -> set[str]:
             functions += [contribution.build for contribution in term.contributions]
             functions += [f for f in (term.drift, term.force) if f is not None]
     functions += [slot.close for slot in coupled_slots(("Na+",), fields, None, fields)]
-    functions += [slot.close for slot in potential_slots(None, 0)]
+    functions += [slot.close for slot in potential_slots(None)]
     return {
         f"{function.__module__.removeprefix('nanopnp.').replace('.', '/')}.py"
         for function in functions

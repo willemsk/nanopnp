@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from math import prod
@@ -17,6 +17,7 @@ from nanopnp.io.case_paths import UnknownCasePathError, field_at, substitute
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.mesh.sizing import resolve_wall_size
+from nanopnp.pipeline.checks import solved_for
 from nanopnp.pipeline.run import input_files
 from nanopnp.sweep.document import Axis, SweepDocument, merged
 
@@ -71,6 +72,8 @@ WARM_START_BARRIERS: tuple[str, ...] = (
     # not are two different spaces however equal everything else is.
     "physics.model",
     "physics.flow",
+    # The same field names at the same orders, with another meaning (section 5.3.2).
+    "numerics.log_variables",
     # It moves which degrees of freedom are constrained without moving any count.
     "boundary_conditions.ground",
 )
@@ -79,6 +82,10 @@ PROTONATION_BARRIERS: tuple[str, ...] = ("charge.ph", "charge.titration", "charg
 """Barriers too where stage 2 smears the protonated atoms: the hydrogens then move the mesh."""
 
 CHARGE_EDITS = "charge.edits"
+
+SOLVED_FOR_PATHS: tuple[str, ...] = ("physics.dielectric_gradient_forces", "physics.terms")
+"""Barriers too where they change what is solved for: the forces take the ions off their
+logarithms, and a list of terms without the body force leaves the pressure whole."""
 
 
 class SweepPlanError(NanopnpError):
@@ -218,14 +225,19 @@ def _smears_protonated(base: CaseDocument) -> bool:
     return base.geometry is None or base.geometry.density.atoms == "protonated"
 
 
+def _members(axis: Axis, base: CaseDocument) -> Iterator[CaseDocument]:
+    # The base at each point of one axis; a point that is no case is refused elsewhere.
+    for assignments in axis.points():
+        try:
+            yield substitute(base, assignments)
+        except (CaseValidationError, UnknownCasePathError, InvalidValueError):
+            continue
+
+
 def _edits_move_atoms(axis: Axis, base: CaseDocument) -> bool:
     # A charge edit moves no atom, so its variants share a mesh; a state or a radius moves it.
     found: set[tuple[tuple[str, str, FieldValue], ...]] = set()
-    for assignments in axis.points():
-        try:
-            member = substitute(base, assignments)
-        except (CaseValidationError, UnknownCasePathError, InvalidValueError):
-            continue
+    for member in _members(axis, base):
         edits = member.charge.edits if member.charge is not None else []
         found.add(
             tuple(
@@ -246,6 +258,11 @@ def _crossed(axis: Axis, base: CaseDocument) -> tuple[str, ...]:
             barriers = (*barriers, *PROTONATION_BARRIERS)
         if any(_under(path, (CHARGE_EDITS,)) for path in moved) and _edits_move_atoms(axis, base):
             barriers = (*barriers, CHARGE_EDITS)
+    if (
+        any(_under(path, SOLVED_FOR_PATHS) for path in moved)
+        and len({solved_for(member) for member in _members(axis, base)}) > 1
+    ):
+        barriers = (*barriers, *SOLVED_FOR_PATHS)
     return tuple(path for path in moved if _under(path, barriers))
 
 
