@@ -682,3 +682,35 @@ test("test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_
     ),
   );
 });
+
+test.each([
+  ["as_tabs_of_one_area", 600],
+  ["beside_one_another", 1280],
+])("test_ver102_q_a_tools_views_opened_%s_leave_the_first_of_them_active_and_in_front", async (_, width) => {
+  await window_.viewport(width, 800);
+  await page.execute("app:show-tool", { item: STUDY, tool: "panes:file" });
+  const own = pane(`file ${STUDY}`);
+  await eventually(() => groups().flatMap((each) => each.views).length).toBeGreaterThanOrEqual(3);
+  await settled(page);
+  expect(groups().map((each) => each.active)).toContain(own);
+  expect(active()).toBe(own);
+});
+
+test("test_ver102_q_a_view_mounted_after_it_became_active_gives_the_pane_its_form", async () => {
+  const form: Form = {
+    sections: [{ title: "Own", fields: [{ id: "own.n", label: "N", kind: "number", value: 1 }] }],
+  };
+  let finish: (() => void) | undefined;
+  const mount = (): Promise<ViewHandle> =>
+    new Promise((resolve) => {
+      finish = () => resolve({ dispose: () => undefined, properties: () => form });
+    });
+  onTestFinished(workspace.register({ kind: "own:late", title: () => "late", mount }, "own"));
+  workspace.open("own:late", {});
+  await eventually(active).toMatch(/^own:late/);
+  await eventually(() => finish).toBeDefined();
+  await settled(page);
+  expect(all(FOLLOWS)).toEqual([]);
+  finish?.();
+  await eventually(() => all(FOLLOWS).length).toBe(1);
+});

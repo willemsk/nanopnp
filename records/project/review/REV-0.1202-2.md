@@ -3,7 +3,7 @@ id: REV-0.1202-2
 title: After a tool opens several views as tabs, the active view is one that stands behind another
 area: workbench
 severity: low
-status: open
+status: fixed
 ruling: none; found by WP0.1202's item 5, 30 December 2026, on today's workbench at b6d427c
 ---
 
@@ -25,3 +25,8 @@ properties stay without it until something else draws them.
 *Recommendation:* have `ViewWidget` take no part in the activate request and leave the active view to `workspace.open`, and
 tell the properties once a view is mounted, in a chore for the open phase
 ([WP0.1202](../../plans/standalone/wp0.1202-dockview-trial.md), item 10: Lumino stays, RUL-0.1202-4). Dockview's copy does both.
+
+**Fixed** on 30 December 2026. The workspace's own calls now select a view (`selectWidget`) and set the active one at once,
+so they post no activate request that would be answered later. `ViewWidget` still answers that request, because Lumino sends
+it for a tab pressed or dropped. A view mounted after it became active now has the properties pane read its form. The drag
+test of `web/tests/suites/study.test.ts` no longer begins with a press.
