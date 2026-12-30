@@ -26,7 +26,7 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/charged-tube/000000000001",
-       "label": "charged-tube, +50 mV",
+       "label": "+50 mV",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
@@ -51,7 +51,7 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/tube-100mV/000000000002",
-       "label": "tube-100mV, +80 mV",
+       "label": "+80 mV",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
@@ -76,7 +76,7 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/tube-iv/000000000003",
-       "label": "tube-iv, +10 mV",
+       "label": "+10 mV",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
@@ -220,6 +220,24 @@
   "title": "No results yet",
   "lines": ["Run a study to see its results here."],
   "actions": [{"id": "runs", "label": "Open Runs", "primary": false, "beside": false}],
+  "verdict": false,
+  "quiet": false
+ },
+ "closed": {
+  "id": "closed",
+  "tone": "info",
+  "title": "No plot open",
+  "lines": [],
+  "actions": [
+   {
+    "id": "open-first",
+    "label": "Open Potential φ map, shown run",
+    "primary": false,
+    "beside": false,
+    "command": "app:show-item",
+    "args": {"item": "analysis/groups:map/potential"}
+   }
+  ],
   "verdict": false,
   "quiet": false
  }

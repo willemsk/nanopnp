@@ -428,7 +428,7 @@ test("test_ver145_f_a_limit_refused_says_why_and_stays_typed", async () => {
 
 test("test_ver145_f_the_folded_panels_line_counts_the_requests_and_opens_their_tab", async () => {
   await page.execute("app:show-requests");
-  await button("Hide the panel", PANEL);
+  await button("Hide panel", PANEL);
   await eventually(line).toContain("3 requests");
   await button("3 requests", PANEL);
   await eventually(rows).toEqual([SWEEP, AGAIN, RUN]);
@@ -437,7 +437,7 @@ test("test_ver145_f_the_folded_panels_line_counts_the_requests_and_opens_their_t
   page.answers["frame/requests"] = { ...given(), requests: [asked(RUN)] };
   page.changed("frame:requests");
   await eventually(rows).toEqual([RUN]);
-  await button("Hide the panel", PANEL);
+  await button("Hide panel", PANEL);
   await eventually(line).toContain("1 request");
   gone(RUN);
   await eventually(() => line().filter((each) => each?.includes("request"))).toEqual([]);
@@ -541,7 +541,7 @@ test("test_ver145_f_the_tab_reads_again_while_it_is_open_alone", async () => {
     await eventually(() => page.asked, topic).toContain("frame/requests");
     await settled(page);
   }
-  await button("Hide the panel", PANEL);
+  await button("Hide panel", PANEL);
   await settled(page);
   page.asked.length = 0;
   for (const topic of topics) page.changed(topic);
