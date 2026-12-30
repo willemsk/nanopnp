@@ -57,6 +57,7 @@ from nanopnp.io.project import (
     valid_name,
 )
 from nanopnp.pipeline.case import resolve
+from nanopnp.pipeline.checks import default_run
 
 __all__ = ["Problem", "caused", "changes", "problems", "reset", "value"]
 
@@ -159,8 +160,7 @@ def value(
             own = valid_name(found.stem) and folder.path(path.removeprefix("models."), found.stem)
             return found.stem if own and own.resolve() == found.resolve() else str(found)
         if found is None:
-            case = studies.case(name)
-            _, found = read_default(path, lambda other: value_at(case, other))
+            _, found = default_run(studies.case(name), path)
         read: JsonValue = to_jsonable_python(found)
         return read
     has_default, _ = schema_default(path)

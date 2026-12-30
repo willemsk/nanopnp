@@ -12,6 +12,7 @@ from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.numbers import si_unit, typeset
 from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io.case_paths import SEQUENCE_INDEX, case_fields
+from nanopnp.io.unknowns import CONCENTRATION_ORDER, POTENTIAL_ORDER
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.look import Look
@@ -380,6 +381,8 @@ def uncited(text: str, look: Look, paths: Collection[str] = ()) -> str:
 _DOTTED = re.compile(
     r"(?P<tick>`?)(?<![\w./\\-])(?P<path>[A-Za-z_]\w*(?:\.\w+)+)(?P=tick)(?![\w/\\-]|\.\w)"
 )
+# The two orders named together: their labels hold commas, so they would read as a longer list.
+_BOTH_ORDERS = f"{POTENTIAL_ORDER} and {CONCENTRATION_ORDER} at "
 # A name of one word that a line is about: it opens the line, before a colon or *is*.
 _OPENS = re.compile(r"^(?P<lead>[ \t]*)(?P<path>\w+)(?=:| is\b)", re.MULTILINE)
 
@@ -419,6 +422,7 @@ def labelled(text: str, paths: Collection[str] = ()) -> str:
         path = found["path"]
         return f"{found['lead']}{label_of(path)}" if path in paths else found[0]
 
+    text = text.replace(_BOTH_ORDERS, "both element orders at ")
     return _OPENS.sub(opening, _DOTTED.sub(dotted, text))
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
@@ -33,7 +34,6 @@ from nanopnp.gui.web.physics.chosen import (
     PERMITTIVITIES,
     SPECIES,
     STERIC,
-    THIRD_ORDER,
     UNSET_CONCENTRATION,
     VARIABLE_DENSITY,
     Card,
@@ -48,7 +48,9 @@ from nanopnp.gui.web.physics.chosen import (
     _names,
     _other,
     _read,
+    _reason,
     _said,
+    _ways_out,
 )
 from nanopnp.gui.web.plane import (
     STAND_IN_M,
@@ -64,10 +66,11 @@ from nanopnp.gui.web.plane import (
 from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io import case as schema
 from nanopnp.io import switches
+from nanopnp.io.case_paths import substitute, value_at
 from nanopnp.io.models import ModelKind, leaves, owner_of
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.io.switches import SWITCHES, Switch, governing, switch_at
-from nanopnp.io.unknowns import PRIMITIVE_ORDER
+from nanopnp.io.unknowns import PRIMITIVE_ORDER, UNKNOWN_KEYS, Unknowns
 from nanopnp.materials.corrections import load_corrections, own_sets
 from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
@@ -87,6 +90,7 @@ from nanopnp.physics.registry import (
 )
 from nanopnp.physics.terms import Term, held_by
 from nanopnp.pipeline.case import block_electrolyte, resolve
+from nanopnp.pipeline.checks import case_unknowns
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.post.export import attribute_name, current_density_name, field_keys
 
@@ -95,6 +99,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.chart import Chart
     from nanopnp.gui.web.look import Look
     from nanopnp.io.artefact import Artefact
+    from nanopnp.io.case import CaseDocument
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
     from nanopnp.physics.interface import PhysicsModel as CaseModel
@@ -193,6 +198,28 @@ class PhysicsModel(BuiltModel):
         """
         found = self._once("resolving", self._resolving)
         return None if isinstance(found, Refusal) else found
+
+    def _solving(self) -> tuple[CaseDocument, Unknowns] | None:
+        # What the shown study solves for, and the case that says so: the shown case leaves out the
+        # study's own values, which count here, and a refused case is told from its document.
+        case, values = self.shown_case(), self.study_values()
+        resolved = None if values else self.resolved()
+        if resolved is not None:
+            return resolved.document, resolved.unknowns
+        try:
+            if case is None:
+                return None
+            held = substitute(case, values) if values else case
+            return held, case_unknowns(held)
+        except (*REFUSED, ValidationError):
+            return None
+
+    def _solved(self, path: str) -> tuple[CaseDocument, Unknowns] | None:
+        # The shown case where it says what an unset key reads. A value that the study sets is
+        # said beside the field, which then shows the model's.
+        if path not in UNKNOWN_KEYS or path in self.study_values():
+            return None
+        return self._once("solving", self._solving)
 
     def stored(self) -> Stored | None:
         """Return the region and the mesh the store holds for the shown case, or None."""
@@ -314,6 +341,8 @@ class PhysicsModel(BuiltModel):
     def shown(self, path: str, beside: Mapping[str, object] | None = None) -> Any:  # noqa: ANN401 - whatever the field holds
         """Return the value the model gives a path: its own, else its default, or None.
 
+        The ions' unknown and the two orders, left unset, read as the shown case solves them.
+
         Parameters
         ----------
         beside
@@ -325,11 +354,14 @@ class PhysicsModel(BuiltModel):
             return given[other] if other in given else self.own(other)
 
         found = stated(path)
-        return _default(path, stated) if found is None else found
+        if found is not None:
+            return found
+        solved = None if given else self._solved(path)
+        return _default(path, stated) if solved is None else solved[1].at(path)
 
     def unset(self, path: str) -> Any:  # noqa: ANN401 - whatever the field holds
         """Return what a path reads once the model's file sets nothing there, or None."""
-        return _default(path, self.own)
+        return self.shown(path) if self.own(path) is None else _default(path, self.own)
 
     # -- what a field says ------------------------------------------------------------------
 
@@ -456,9 +488,10 @@ class PhysicsModel(BuiltModel):
                 conflict = _conflict_on(record, self)
                 if conflict is not None:
                     return _conflict_text(record, conflict)
-            return self._followed(record) if record.by_rule else None
-        if path in ORDERS and self.own(path) is None and self.shown(path) == PRIMITIVE_ORDER:
-            return THIRD_ORDER
+            return self._followed(path) if record.by_rule else None
+        if path == ORDERS[0] and self.shown(path) == PRIMITIVE_ORDER:
+            # The two orders stand one under the other and are equal: the first says it for both.
+            return self._followed(path)
         if path == CONCENTRATION:
             said = UNSET_CONCENTRATION if self.own(path) is None else ""
             fitted = self.fitted()
@@ -470,17 +503,19 @@ class PhysicsModel(BuiltModel):
             return f"{given[path]} in the set" if path in given else None
         return None
 
-    def _followed(self, record: Switch) -> str | None:
-        # What a switch left unset follows, or None where it is set or another line says it.
-        if not switches.LOG_WHERE_FLOW or self.own(record.path) is not None:
+    def _followed(self, path: str) -> str | None:
+        # What a key left unset follows, or None where it is set or another line says it.
+        if not switches.LOG_WHERE_FLOW or self.own(path) is not None:
             return None
-        if not self.shown("physics.flow"):
-            return "Off without the flow, until it is set."
-        if self.shown(record.path):
-            return "On with the flow, until it is set."
-        if self.held(record.path) is not None:
+        value, solved = self.shown(path), self._solved(path)
+        own = _reason(value, self.shown)
+        reason = own if solved is None else _reason(value, partial(value_at, solved[0]))
+        if value is False and reason != "without flow" and self.held(path) is not None:
             return None
-        return "Off with this stabilisation, until it is set."
+        # The study's cause is no value of this form.
+        by_study = reason != own or value != _default(path, self.own)
+        state = {True: "on", False: "off"}.get(value, value)
+        return f"Default {state} {reason}{' in this study' if by_study else ''}"
 
     def lead(self, path: str | None) -> str | None:
         """Return one plain line for a refusal at a field: what to do there, or None."""
@@ -492,30 +527,26 @@ class PhysicsModel(BuiltModel):
                 honoured = declared.switches[record.name]
             except (UnknownNameError, KeyError):
                 return self._unset(path)
-            if len(honoured) == 1:
-                # Each switch the model cannot run with, in one line: each is its own refusal.
-                wrong = [
-                    (_label(each.path).lower(), held[0])
-                    for each in SWITCHES
-                    if len(held := declared.switches[each.name]) == 1
-                    and bool(self.shown(each.path)) != held[0]
-                ]
+            conflict = _conflict_on(record, self)
+            # Each switch the model cannot run with, in one line: each is its own refusal.
+            wrong = {
+                each.name: (_label(each.path).lower(), held[0])
+                for each in SWITCHES
+                if len(held := declared.switches[each.name]) == 1
+                and bool(self.shown(each.path)) != held[0]
+            }
+            # Where the model fixes the other switch of a conflict, its change is the one way out.
+            fixed = conflict is not None and _other(record, conflict).name in wrong
+            if wrong and (len(honoured) == 1 or fixed):
                 turns = [
-                    f"{_listed([label for label, on in wrong if on is state])} "
+                    f"{_listed([label for label, on in wrong.values() if on is state])} "
                     f"{'on' if state else 'off'}"
                     for state in (True, False)
-                    if any(on is state for _, on in wrong)
+                    if any(on is state for _, on in wrong.values())
                 ]
-                if turns:
-                    return f"Turn {' and '.join(turns)}. {name} cannot run otherwise."
-            conflict = _conflict_on(record, self)
+                return f"Turn {' and '.join(turns)}. {name} cannot run otherwise."
             if conflict is not None:
-                other = _other(record, conflict)
-                state = "on" if conflict.kind == "requires" else "off"
-                return (
-                    f"Turn {_label(record.path).lower()} off, or turn "
-                    f"{_label(other.path).lower()} {state}."
-                )
+                return _ways_out(record, conflict)
         if path is not None and path.startswith(f"{PERMITTIVITIES}."):
             solid = path.rpartition(".")[2]
             return f"Type the relative permittivity of the {solid}. It has no default."

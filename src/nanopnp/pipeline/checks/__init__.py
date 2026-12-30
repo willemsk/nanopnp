@@ -20,7 +20,7 @@ from nanopnp.pipeline.checks.options import (
     selected_values,
 )
 from nanopnp.pipeline.checks.rest import check_names, check_operating_point
-from nanopnp.pipeline.checks.unknowns import case_unknowns, solved_for, switch_values
+from nanopnp.pipeline.checks.unknowns import case_unknowns, default_run, solved_for, switch_values
 
 __all__ = [
     "APPLIED_WALLS",
@@ -33,6 +33,7 @@ __all__ = [
     "check_names",
     "check_operating_point",
     "check_species",
+    "default_run",
     "element_orders",
     "options_at",
     "registered_terms",

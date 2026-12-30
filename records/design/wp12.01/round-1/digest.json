@@ -1,0 +1,215 @@
+{
+ "title": "Bringing the water to rest: what changes on screen",
+ "lede": "Six changed parts of the Physics and Study screens. Judge the words and whether each part tells you what to do.",
+ "round": 1,
+ "label": "Round 1",
+ "picks": [
+  {
+   "id": "default-log-on",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "title": "Log concentrations with flow",
+   "question": "Is it clear why log concentrations are on?",
+   "record": "D-defaults, screen review finding 4",
+   "region": [
+    250,
+    570,
+    225,
+    62
+   ],
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    238,
+    558,
+    249,
+    86
+   ],
+   "after": "cards/default-log-on-after.png",
+   "where": "cards/default-log-on-where.png",
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "default-log-off",
+   "kind": "detail",
+   "shot": "frame-composer-flow-off-light",
+   "title": "Log concentrations without flow",
+   "question": "Is it clear why log concentrations are off?",
+   "record": "screen review finding 4",
+   "region": [
+    250,
+    570,
+    225,
+    62
+   ],
+   "file": "shots/frame-composer-flow-off-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    238,
+    558,
+    249,
+    86
+   ],
+   "after": "cards/default-log-off-after.png",
+   "where": "cards/default-log-off-where.png",
+   "members": [
+    "frame-composer-flow-off-light"
+   ]
+  },
+  {
+   "id": "default-order",
+   "kind": "detail",
+   "shot": "frame-log-forces-light",
+   "title": "Element order with dielectric forces",
+   "question": "Is it clear why these two orders are P3?",
+   "hint": "Ignore the message above them in the pane.",
+   "record": "screen review findings 4 and 5",
+   "region": [
+    250,
+    530,
+    225,
+    132
+   ],
+   "file": "shots/frame-log-forces-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    238,
+    518,
+    249,
+    156
+   ],
+   "after": "cards/default-order-after.png",
+   "where": "cards/default-order-where.png",
+   "members": [
+    "frame-log-forces-light"
+   ]
+  },
+  {
+   "id": "refusal-both",
+   "kind": "detail",
+   "shot": "frame-both-refused-light",
+   "title": "Two settings that cannot both be on",
+   "question": "Does this message tell you what to do next?",
+   "record": "screen review findings 1 and 6, REV-12.01-2",
+   "region": [
+    252,
+    144,
+    212,
+    300
+   ],
+   "file": "shots/frame-both-refused-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    240,
+    132,
+    236,
+    324
+   ],
+   "after": "cards/refusal-both-after.png",
+   "where": "cards/refusal-both-where.png",
+   "members": [
+    "frame-both-refused-light"
+   ]
+  },
+  {
+   "id": "refusal-one",
+   "kind": "detail",
+   "shot": "frame-switches-refused-light",
+   "title": "The same clash where the model allows one way out",
+   "question": "Does this message tell you what to do next?",
+   "record": "screen review finding 2, REV-12.01-2",
+   "region": [
+    252,
+    144,
+    212,
+    282
+   ],
+   "file": "shots/frame-switches-refused-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    240,
+    132,
+    236,
+    306
+   ],
+   "after": "cards/refusal-one-after.png",
+   "where": "cards/refusal-one-where.png",
+   "members": [
+    "frame-switches-refused-light"
+   ]
+  },
+  {
+   "id": "closed-on",
+   "kind": "detail",
+   "shot": "frame-runs-light",
+   "title": "What closed each solve step",
+   "question": "Does the Closed on column tell you why a step ended?",
+   "record": "Closed on",
+   "region": [
+    490,
+    600,
+    434,
+    216
+   ],
+   "file": "shots/frame-runs-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    478,
+    588,
+    458,
+    240
+   ],
+   "after": "cards/closed-on-after.png",
+   "where": "cards/closed-on-where.png",
+   "members": [
+    "frame-runs-light"
+   ]
+  }
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-analyte-light",
+   "frame-log-pressed-off-light"
+  ],
+  "why": "The dark shots carry the same words. The other two states change no line that the cards do not show.",
+  "members": [
+   "frame-analyte-dark",
+   "frame-analyte-light",
+   "frame-both-refused-dark",
+   "frame-composer-flow-off-dark",
+   "frame-equations-dark",
+   "frame-log-forces-dark",
+   "frame-log-pressed-off-dark",
+   "frame-log-pressed-off-light",
+   "frame-runs-dark",
+   "frame-switches-refused-dark"
+  ]
+ },
+ "total": 16,
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ]
+}

@@ -387,7 +387,7 @@ class Fork:
         if given is None:
             return field
         said = f"{self.source} gives {value_words(self.look, field.id, given)}."
-        hint = said if field.hint is None else f"{field.hint} {said}"
+        hint = said if field.hint is None else f"{field.hint.removesuffix('.')}. {said}"
         return field.model_copy(update={"default": None, "hint": hint})
 
 

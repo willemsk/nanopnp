@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 from nanopnp.core.errors import MissingFileError
-from nanopnp.io.case import CaseDocument
-from nanopnp.io.case_paths import value_at
+from nanopnp.io.case import CaseDocument, FieldValue
+from nanopnp.io.case_paths import read_default, value_at
 from nanopnp.io.switches import SWITCHES
 from nanopnp.io.unknowns import (
     CONCENTRATION_ORDER,
     LOG_VARIABLES,
     POTENTIAL_ORDER,
     PRIMITIVE_ORDER,
+    UNKNOWN_KEYS,
     Unknowns,
     document_unknowns,
 )
@@ -49,6 +52,17 @@ def case_unknowns(document: CaseDocument) -> Unknowns:
     """Return what a case solves for: the ions' unknown and the order of each scalar field."""
     forced = "analyte_force" in document.outputs and bool(fitted_permittivity(document))
     return document_unknowns(document, refuses_log=forced)
+
+
+def default_run(document: CaseDocument, path: str) -> tuple[bool, FieldValue]:
+    """Return whether a key has a default, and what a case that leaves it unset runs with there.
+
+    Unlike :func:`~nanopnp.io.case_paths.read_default`, it counts a force on an analyte beside a
+    fit of the permittivity.
+    """
+    if path in UNKNOWN_KEYS and value_at(document, path) is None:
+        return True, case_unknowns(document).at(path)
+    return read_default(path, partial(value_at, document))
 
 
 def solved_for(document: CaseDocument) -> tuple[Unknowns, bool]:

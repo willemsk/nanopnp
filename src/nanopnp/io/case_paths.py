@@ -29,7 +29,13 @@ from nanopnp.io.case import (
     extra_annotation,
     said,
 )
-from nanopnp.io.unknowns import CONCENTRATION_ORDER, LOG_VARIABLES, POTENTIAL_ORDER, choose
+from nanopnp.io.unknowns import (
+    CONCENTRATION_ORDER,
+    LOG_VARIABLES,
+    POTENTIAL_ORDER,
+    UNKNOWN_KEYS,
+    choose,
+)
 
 
 def _literal_options(annotation: FieldType) -> tuple[str, ...] | None:
@@ -400,7 +406,7 @@ def read_default(path: str, stated: Callable[[str], object]) -> tuple[bool, Fiel
     stated
         Gives the value that the file states at a path, or None where it states none.
     """
-    if path not in (LOG_VARIABLES, POTENTIAL_ORDER, CONCENTRATION_ORDER):
+    if path not in UNKNOWN_KEYS:
         return schema_default(path)
 
     def given(other: str) -> object:
@@ -420,9 +426,7 @@ def read_default(path: str, stated: Callable[[str], object]) -> tuple[bool, Fiel
         phi=order(POTENTIAL_ORDER),
         c=order(CONCENTRATION_ORDER),
     )
-    if path == LOG_VARIABLES:
-        return True, found.log_variables
-    return True, found.phi if path == POTENTIAL_ORDER else found.c
+    return True, found.at(path)
 
 
 def schema_bounds(path: str) -> tuple[float | None, float | None]:
