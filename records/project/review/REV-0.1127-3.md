@@ -3,8 +3,8 @@ id: REV-0.1127-3
 title: "The solver gives the water a flow at 0 mV in the classical model, where it must be at rest"
 area: numerics
 severity: medium
-status: open
-ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4). Owned by Phase 12, the validation of the published model, which investigates and fixes it (RUL-p1150-13): WP12.01 (RUL-P12.1-8)'
+status: fixed
+ruling: 'none; found by the main session of WP0.1127, 28 December 2026, in the solver''s older code (RUL-p988-4). Owned by Phase 12, the validation of the published model, which investigates and fixes it (RUL-p1150-13): WP12.01 (RUL-P12.1-8), which fixed it on 30 December 2026 (RUL-12.01-1, RUL-12.01-4)'
 ---
 
 # REV-0.1127-3: a false flow of the water at 0 mV
@@ -37,3 +37,11 @@ zero and draw no arrow there, but their colours still show the flow
 reads flow speeds near a charged wall as results.
 
 **Placed** (RUL-P12.1-8, 29 December 2026): WP12.01, the water at rest. Its plan tests rounded rims first (the author's answer A3 of 26 December 2026).
+
+**Fixed** (WP12.01, 30 December 2026). The cause was the discretisation, in two parts: a first-order pressure cannot follow
+the ions' osmotic pressure, and primitive concentrations are slightly out of equilibrium. The solver now finds the pressure
+less the ions' osmotic part, and the logarithms of the ions by default. On ClyA's default mesh the fastest water at 0 mV is
+7 × 10⁻⁶ of the one at +10 mV, where it was 0.34. VER-138 holds it
+(`tests/tier2/physics/test_water_at_rest.py`). The two meshes of the table above have one element size at the wall, which is
+why the refinement seemed to do nothing. The full model still moves the water at 0 mV, and how much of that is a real
+circulation is not separated ([the note](../../../knowledge/06-numerics-fem/the-water-at-rest.md)).
