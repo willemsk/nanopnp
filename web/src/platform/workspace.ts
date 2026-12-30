@@ -7,10 +7,9 @@
 // whole one, the maximised area's views in its place. A model renamed or deleted takes its views with it, from every
 // suite's arrangement.
 
-import { MessageLoop } from "@lumino/messaging";
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Drawing, Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
-import { Dock, restoreTree, rowsOf, type SavedArea, saveTree } from "./dock";
+import { Dock, focusTab, keepingFocus, restoreTree, rowsOf, type SavedArea, saveTree } from "./dock";
 import { state } from "./state";
 import { reasonOf } from "./words";
 
@@ -381,14 +380,6 @@ function restoreAreas(): void {
   } else setActive(firstShown());
 }
 
-// The view's tab in its area's bar, focused as the dock's own moves focus a tab.
-function focusTab(bar: TabBar<Widget>): void {
-  // The bar draws its tabs on its next update: drawn now, a tab just closed is not the one focused.
-  MessageLoop.sendMessage(bar, Widget.Msg.UpdateRequest);
-  const tab = bar.contentNode.children[bar.currentIndex];
-  if (tab instanceof HTMLElement) tab.focus();
-}
-
 // Lay out a saved tree in the dock, or empty it with null; the views it held and no tree names are disposed.
 function lay(tree: SavedArea | null): void {
   maximised = null;
@@ -756,9 +747,15 @@ export const workspace = {
         ? named
         : found.bar.titles.map((title) => title.owner).find((owner) => owner !== widget);
     if (!ref) return false;
-    dock.addWidget(widget, { mode: direction === "right" ? "split-right" : "split-bottom", ref });
-    if (share !== undefined && share > 0 && share < 1) dock.shareRoom(widget, ref, share);
-    dock.selectWidget(widget);
+    keepingFocus(
+      widget,
+      () => barOf(widget)?.bar,
+      () => {
+        dock.addWidget(widget, { mode: direction === "right" ? "split-right" : "split-bottom", ref });
+        if (share !== undefined && share > 0 && share < 1) dock.shareRoom(widget, ref, share);
+        dock.selectWidget(widget);
+      },
+    );
     return true;
   },
 
@@ -771,8 +768,14 @@ export const workspace = {
     const target = bars[(found.index + 1) % bars.length];
     const ref = target.titles[target.titles.length - 1]?.owner;
     if (!ref) return false;
-    dock.addWidget(widget, { mode: "tab-after", ref });
-    dock.selectWidget(widget);
+    keepingFocus(
+      widget,
+      () => barOf(widget)?.bar,
+      () => {
+        dock.addWidget(widget, { mode: "tab-after", ref });
+        dock.selectWidget(widget);
+      },
+    );
     return true;
   },
 
@@ -781,15 +784,13 @@ export const workspace = {
     const widget = views.get(active ?? "");
     const found = widget && inDock(widget) ? barOf(widget) : null;
     if (!widget || !found) return false;
-    const focused = widget.node.contains(document.activeElement) || found.bar.node.contains(document.activeElement);
-    widget.close();
     // A view alone in its area takes its area with it: the focus goes to the first area left, never to the page.
-    const bar = found.bar.isDisposed ? dock.areas()[0] : found.bar;
-    const next = bar?.currentTitle?.owner;
-    if (bar && next instanceof ViewWidget) {
-      setActive(next.context.id);
-      if (focused) focusTab(bar);
-    }
+    const left = (): TabBar<Widget> | undefined => (found.bar.isDisposed ? dock.areas()[0] : found.bar);
+    keepingFocus(widget, left, () => {
+      widget.close();
+      const next = left()?.currentTitle?.owner;
+      if (next instanceof ViewWidget) setActive(next.context.id);
+    });
     return true;
   },
 
@@ -827,11 +828,12 @@ export const workspace = {
    * where one is maximised; false where there is one area and none is maximised.
    */
   maximise(): boolean {
+    const widget = views.get(active ?? "");
     if (maximised !== null) {
-      restoreAreas();
+      if (widget) keepingFocus(widget, () => barOf(widget)?.bar, restoreAreas);
+      else restoreAreas();
       return true;
     }
-    const widget = views.get(active ?? "");
     const found = widget && inDock(widget) ? barOf(widget) : null;
     const tree = saveDock();
     const path = widget && tree ? pathTo(tree, widget.context.id) : null;
@@ -839,9 +841,15 @@ export const workspace = {
     const widgets = found.bar.titles.map((title) => title.owner);
     const currentIndex = found.bar.currentIndex;
     maximised = { tree, path };
-    dock.restoreLayout({ main: { type: "tab-area", widgets, currentIndex } });
-    dock.selectWidget(widget);
-    setActive(widget.context.id);
+    keepingFocus(
+      widget,
+      () => barOf(widget)?.bar,
+      () => {
+        dock.restoreLayout({ main: { type: "tab-area", widgets, currentIndex } });
+        dock.selectWidget(widget);
+        setActive(widget.context.id);
+      },
+    );
     return true;
   },
 

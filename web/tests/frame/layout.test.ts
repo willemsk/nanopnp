@@ -714,3 +714,84 @@ test("test_ver102_q_a_view_mounted_after_it_became_active_gives_the_pane_its_for
   finish?.();
   await eventually(() => all(FOLLOWS).length).toBe(1);
 });
+
+/** Choose the command `label` in the palette, by the keys, and wait until it has closed. */
+async function chosen(label: string): Promise<void> {
+  await userEvent.keyboard("{Control>}k{/Control}");
+  await found(".np-Palette input");
+  await userEvent.keyboard(label);
+  await userEvent.keyboard("{Enter}");
+  await eventually(() => all(".np-Palette").length).toBe(0);
+  await settled(page);
+}
+
+const tabFocused = (): string | null =>
+  document.activeElement?.classList.contains("lm-TabBar-tab") ? (document.activeElement as HTMLElement).title : null;
+
+test("test_ver102_q_delete_on_a_tab_among_others_leaves_the_focus_on_the_tab_shown_next", async () => {
+  await opened("1", "2", "3");
+  await focused(".lm-TabBar-tab[title='Pane 3']");
+  await userEvent.keyboard("{Delete}");
+  await eventually(() => groups().flatMap((each) => each.views)).not.toContain(pane("3"));
+  await eventually(tabFocused).not.toBeNull();
+  expect(document.activeElement?.classList.contains("lm-mod-current")).toBe(true);
+});
+
+/** Three panes, in two areas where `split`, with the focus on the active view's tab, whose title it returns. */
+async function onItsTab(split: boolean): Promise<string> {
+  await opened("1", "2", "3");
+  if (split) {
+    await page.execute("workspace:split-right");
+    await eventually(() => groups().length).toBe(2);
+    await settled(page);
+  }
+  const title = `Pane ${new URLSearchParams(active().split("?")[1]).get("n")}`;
+  await focused(`.lm-TabBar-tab[title='${title}']`);
+  return title;
+}
+
+test.each([
+  ["split_down", "workspace:split-down", false],
+  ["split_right", "workspace:split-right", false],
+  ["moved_to_the_next_area", "workspace:move-to-next", true],
+  ["maximised", "workspace:maximise", true],
+])(
+  "test_ver102_q_a_view_%s_by_its_focused_tab_leaves_the_focus_on_its_tab",
+  { tags: ["ci"] },
+  async (_, command, split) => {
+    const title = await onItsTab(split);
+    await page.execute(command);
+    await settled(page);
+    await eventually(tabFocused).toBe(title);
+    if (command === "workspace:maximise") {
+      await page.execute(command);
+      await settled(page);
+      await eventually(tabFocused).toBe(title);
+    }
+  },
+);
+
+test.each([
+  ["split_down", "Split down", false],
+  ["moved_to_the_next_area", "Move view to next area", true],
+])(
+  "test_ver102_q_a_view_%s_from_the_palette_gives_the_focus_back_to_its_tab",
+  { tags: ["ci"] },
+  async (_, label, split) => {
+    const title = await onItsTab(split);
+    await chosen(label);
+    await eventually(tabFocused).toBe(title);
+  },
+);
+
+test("test_ver102_q_a_view_closed_from_the_palette_gives_the_focus_to_the_tab_shown_next", async () => {
+  await onItsTab(false);
+  // *Close other views* stands first of the two that "Close view" finds, so the list moves down once.
+  await userEvent.keyboard("{Control>}k{/Control}");
+  await found(".np-Palette input");
+  await userEvent.keyboard("Close view{ArrowDown}{Enter}");
+  await eventually(() => all(".np-Palette").length).toBe(0);
+  await eventually(() => groups().flatMap((each) => each.views)).not.toContain(pane("3"));
+  await eventually(tabFocused).not.toBeNull();
+  expect(document.activeElement?.classList.contains("lm-mod-current")).toBe(true);
+});
