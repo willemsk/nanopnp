@@ -146,9 +146,9 @@ terms at integration order 2. NUM-07 governs here irrespective of that setting.
 NOTE (NUM-07, NUM-08, the `r` weight and the default order): NGSolve's default order does not count
 the `r` weight, so non-singular P2 terms are integrated one order short; it is a consistency error, not
 a NaN, and it converges with the mesh. `poisson` assembles its stiffness, its source and PHY-09's
-prescribed surface charge with one extra order; the coupled models keep the default, and whether they
-gain it is decided in Phase 12 with VAL-16 and VAL-17 (§8.2.49 AY2; §8.2.51 BA5). A supplied field's source term is assembled at
-order 8 (PHY-19's NOTE on the consumer leg), which settles that term and not this question.
+prescribed surface charge with one extra order; the coupled models keep the default until WP12.01 gives every
+axisymmetric form the extra order, as the author ruled (RUL-12.01-2). A supplied field's source term is assembled at
+order 8 (PHY-19's NOTE on the consumer leg), which this does not change.
 Measurements: `knowledge/06-numerics-fem/02-axisymmetric-weak-forms.md` §2.2.
 
 ### 6.3 Scaling

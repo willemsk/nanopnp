@@ -113,8 +113,8 @@ shows FR-49's class once WP12.06 has merged. Where both phases change a file, th
   NOTE). Spike 5a's estimates of the second candidate on a cylinder, 12 to 19 % better at 0.1 M and worse at 1 M, are of
   another model and are a warning, not a result. The least change that meets the bound is taken.
 - **Rounded rims change the pore's outline,** and VAL-16's gated leg solves on the reference's (§5.2.1), so that only
-  the solver differs. If rounding alone meets the bound, the author rules, before WP12.03, on which outline that leg
-  solves.
+  the solver differs. They are measured first and not taken where the solver change is enough (RUL-12.01-1). If rounding
+  alone meets the bound, the author rules, before WP12.03, on which outline that leg solves.
 - **If the pressure changes its meaning,** every reader of it is given back the physical one: the exports, the maps, the
   forces on a body and the stored field norms (`post/export.py`, `plot/data/fields.py`, `post/forces.py`,
   `solve/stage.py`).
@@ -219,8 +219,8 @@ shows FR-49's class once WP12.06 has merged. Where both phases change a file, th
 | # | Decision | Owner and status |
 |---|---|---|
 | 1 | The data, where the check runs, the marks, the second pore, JOSS, a run's class, what the measurements decide, the order, the extras | **Settled by the author, 29 December 2026** (RUL-P12.1-1 to RUL-P12.1-10) |
-| 2 | The bound of the water at rest, the repair, and the re-pin | WP12.01's plan argues the bound before the first run; the author rules the re-pin |
-| 3 | Whether the coupled models gain a quadrature order (NUM-07's NOTE). It moved no compared number by more than 1.7 × 10⁻⁷, so the comparison cannot judge it | The author, at WP12.01's plan, since an earlier ruling left it to VAL-16 and VAL-17 (§8.2.5 E4) |
+| 2 | The bound of the water at rest, the repair, and the re-pin | **Bound and repair settled, 30 December 2026**, before the first run: VER-138, and a change in the solver on the present outline (RUL-12.01-1). The author rules the re-pin at WP12.01's build |
+| 3 | Whether the coupled models gain a quadrature order (NUM-07's NOTE). It moved no compared number by more than 1.7 × 10⁻⁷, so the comparison cannot judge it | **Settled by the author, 30 December 2026:** every model gains it, at WP12.01 (RUL-12.01-2) |
 | 4 | Which continuity the model states | The author, at WP12.02, from the reference's model report |
 | 5 | How the parts of a mark are added; the mark of VAL-10's *same order*; which points are solved; how a range is drawn around a miss; which points run nightly | WP12.03's plan, before any run. The fallback marks are settled (RUL-P12.1-3, RUL-P12.1-12) |
 | 6 | Whether a solve that stays refused at 5 M narrows FR-17 or changes PHY-06's gate | The author, at WP12.04 |
