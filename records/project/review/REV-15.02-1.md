@@ -3,7 +3,7 @@ id: REV-15.02-1
 title: "The connection guard's log is appended without binary mode or a lock"
 area: verification
 severity: low
-status: open
+status: fixed
 ruling: 'none; found at the review of WP15.02''s plan, 30 December 2026'
 ---
 
@@ -27,3 +27,7 @@ run on Windows. The plan neither touches nor breaks this code, so it is not fixe
 write on Windows (`msvcrt.locking`), since the tool has no project whose lock it could take. It would change if the
 nightly Windows legs of VER-137 have never lost a line by the phase's close and the author prefers to leave the tool
 as it is.
+
+**Fixed** on 30 December 2026, by the chore that made VER-137's tests pass on Windows, as the author chose there. `_write`
+opens the log in binary mode and, on Windows, holds a lock on the log's first byte around its one write. The Windows
+legs run that write, but no test makes two processes write at once, so they do not show that the race is gone.

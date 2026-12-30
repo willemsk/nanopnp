@@ -68,6 +68,12 @@ package above it. A hook that raises stops the call, so nothing is sent
   `PYTHONPATH`, also under `-P`, which leaves out the current folder alone. An error in it is
   printed and the process goes on without the hook, so a check must see that each process it cares
   about was watched.
+- **On Windows the process that was started is not the watched one.** `python.exe` of a virtual
+  environment is a launcher that runs the interpreter as its child, so `Popen.pid` is the
+  launcher's and `os.getpid()` in the program is the child's
+  **[tested: tests/tier1/architecture/test_connections.py::test_ver137_d_a_planted_request_leaves_its_line_and_is_refused]**.
+  The watch therefore writes each process's parent beside it, and a check takes the one watched
+  child of the process that it started.
 - **A count of watched processes does not show the solving child.** On Linux and macOS, spawning a
   child also starts `multiprocessing`'s resource tracker, a Python process that imports
   `sitecustomize` too.

@@ -1,0 +1,1 @@
+* **Record**: On Windows, `python.exe` of a virtual environment is a launcher, so the process that `Popen` starts is not the one that runs the program ([A solve in a child process, and the watch on its connections](../07-software-stack/a-solve-in-a-child-process-and-the-watch-on-its-connections.md))
