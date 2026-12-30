@@ -68,13 +68,19 @@ def plan_sweep(
 def plan_mesh_check(
     folder: ProjectFolder, name: str, *, between: Callable[[], None] | None = None
 ) -> Sweep:
-    """Plan a study's solves on its own mesh and three finer ones; nothing is written."""
-    return plan_mesh_error(
+    """Plan a study's solves on its own mesh and three finer ones; nothing is written.
+
+    The plan records the study, since its base case is a copy of the study's file.
+    """
+    store = folder.store()
+    planned = plan_mesh_error(
         Case.load(folder.path("study", name)),
-        session=Session(folder.store()),
+        session=Session(store),
         write=False,
         between=between,
     )
+    plan = replace(planned.plan, study=name)
+    return replace(planned, plan=plan, directory=store.sweep_directory(plan.name, plan.hash))
 
 
 def sweep_estimate(folder: ProjectFolder, name: str, sweep: Sweep, *, workers: int = 1) -> Estimate:

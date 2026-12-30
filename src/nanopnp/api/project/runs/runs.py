@@ -115,8 +115,8 @@ class ProjectRuns:
     def sweeps(self, study: str) -> tuple[Path, ...]:
         """Return the sweep directories of one study, each holding its plan.
 
-        A sweep is of the study whose file it varies, whatever its own name; one that varies
-        another case is of the study it is named after.
+        A sweep is of the study that its plan records, or whose file it varies, whatever its own
+        name; one that varies another case is of the study it is named after.
         """
         base = self._folder.root / SWEEPS_FOLDER
         if not base.is_dir():
@@ -133,9 +133,9 @@ class ProjectRuns:
         """Return the runs and sweeps of a study's own, whether or not the study exists.
 
         A run is a study's own where its record names the study's file, and a sweep where it
-        varies that file, each read by the file's place, since a project may have moved. A run of
-        another case under the study's name, and a sweep of one, is none of them. ``read`` reads
-        a run folder's record.
+        varies that file, each read by the file's place, since a project may have moved. A mesh
+        check is one too, since its plan records the study. A run of another case under the
+        study's name, and a sweep of one, is none of them. ``read`` reads a run folder's record.
         """
         sweeps = tuple(
             sweep for sweep in self.sweeps(name) if _varied(sweep / PLAN_FILENAME) == name
