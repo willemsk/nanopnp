@@ -103,8 +103,11 @@ therefore takes no flag for its ladder: another ladder is a sweep file's axis ov
 
 NOTE (IF-02, a project; from v0.11; RUL-P15.1-1; RUL-15.01-1, RUL-15.01-3): the commands on a project folder call
 what the workbench and the console call (IF-01; QR-13), so a change made by one is checked, refused and written as
-theirs is. Changing a value writes the model's or the study's file, which is where the value lives, so the
-configuration NOTE above is not breached. The time limit of a study's run selects how long the command may work and
+theirs is. `nanopnp project list` names the project's models, studies, runs, sweeps and problems, `get` reads the
+values of a study or a model, `set` changes or resets one, and `forecast` says what a run of a study, of its sweep or
+of its mesh check would build, and writes nothing. An item is named `study/<name>` or `<kind>/<name>` of a model, and a
+reset changes the item named and no other. Changing a value writes the model's or the study's file, which is where the
+value lives, so the configuration NOTE above is not breached. The time limit of a study's run selects how long the command may work and
 changes no number. It counts all of the command's work on the study from its start, by the wall clock: the reading,
 every stage that builds, the solve and the writing. A run that reaches it is cancelled, has ended within 15 s, writes
 no run directory and exits `130`, and a run directory that it still wrote after the cancel is removed; the stages that

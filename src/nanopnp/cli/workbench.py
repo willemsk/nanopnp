@@ -13,6 +13,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING
 
 from nanopnp.cli.common import _common, _emit, _refuse
+from nanopnp.cli.project import register_actions
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import (
     CONFIG_VARIABLE,
@@ -497,7 +498,7 @@ def _register_project(subparsers: Subparsers) -> None:
     project = subparsers.add_parser(
         # FR-32
         "project",
-        help="Create, fill, copy out or pack a project folder.",
+        help="Create, fill, read, change or copy out a project folder.",
     )
     actions = project.add_subparsers(dest="project_command", required=True, metavar="action")
 
@@ -614,6 +615,8 @@ def _register_project(subparsers: Subparsers) -> None:
     data.add_argument("group", help="The plot group's id.")
     data.add_argument("--out", type=Path, required=True, help="The file: .csv, .npz or .vtu.")
     data.set_defaults(handler=_project_data)
+
+    register_actions(actions)
 
 
 def _register_store(subparsers: Subparsers) -> None:
