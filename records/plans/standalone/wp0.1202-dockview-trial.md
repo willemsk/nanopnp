@@ -287,7 +287,8 @@ of Lumino's, so it has no row, and U1 alone counts its code.
   bar's `data-active-area`, the menu's button `np-TabMenu`, and a tab's `title` with the whole title.
 - **Options:** `defaultRenderer: "always"`, since P3 missed with `"onlyWhenVisible"` (item 7), `dndStrategy: "pointer"`,
   `disableFloatingGroups: true`, a theme class of the project's own over `tokens.css`, and every other option at its default
-  but three, each of which closes a gap: the theme's `dndOverlayMounting: "absolute"`, because the mark of where a dragged tab
+  but four, each of which closes a gap: the theme's `gap`, the room of 4 px that a separator fills; its
+  `dndOverlayMounting: "absolute"`, because the mark of where a dragged tab
   would land is otherwise drawn under a view kept by `always`;
   `disableTabsOverflowList: true`, because the list of the tabs out of sight has no role, no name and no key, and `messages`,
   for the British spelling of what a screen reader hears as an area is maximised.
@@ -421,9 +422,43 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   > nine states files, 440 of 440 actions; K11, K6, the saved form, P1 and P3 are met, and no page raised an error. After the
   > reload of K6 every box is where it was. The shares of the saved form come back within 0.001, where Lumino gives them
   > exactly; Dockview's boxes are whole pixels. One of D4's two rounds is spent and one is left.
-- [ ] 8. The walk and the check (D9): `records/design/dock-trial/criteria.md`; done when it holds 55 lines, and the worker's reply
+- [x] 8. The walk and the check (D9): `records/design/dock-trial/criteria.md`; done when it holds 55 lines, and the worker's reply
   gives U1 and U2 as recounted and each departure from D7. A fault that it finds is fixed under item 7's limit.
   **Executor:** `np-reviewer`, a worker
+
+  > **Outcome — K4 is not met.** [The walk](../../design/dock-trial/criteria.md) of patch `8f10a795e3da` holds 55 lines: 43 pass,
+  > 9 are not applicable and 3 fail, each a fault of the adapter in a criterion that Lumino passes. They are 1.4.10 (four areas
+  > side by side make the page 406 px wide at 320 px), 2.5.2 (a press on a tab's 1 px border acts before the release) and 2.5.7
+  > (*Grow active area* and *Shrink active area* do nothing from the menu or the palette).
+  >
+  > **Outcome — D4's second round is skipped, on the author's word.** Offered the round on 30 December 2026, the author answered
+  > "Skip, let's decide.", as the main session passed it on. No fix is in the patch, no mark is measured again, and the three
+  > misses stand, with these faults that fail no criterion: a narrow window overwrites the saved shares, Backspace on an
+  > area's only tab leaves the focus on the page, a middle click no longer closes a tab, and Escape before a pressed tab moves
+  > does not cancel the press. Before the word came the build had tried fixes for all but the last. In one throwaway walk of
+  > the changed copy none of those six faults showed. The fixes were then taken out, and no mark, test or criterion was run
+  > to its end on them, so they count for nothing here.
+  >
+  > **Outcome — U1 and U2 recounted.** U1 is 15,091 lines for Lumino and 14,935 for Dockview, by the worker and by `trial.sh count`.
+  > U2 is 10 for Lumino and 12 for Dockview: rows 1 to 7, 11, 16 and 18 to 20. The number is the builder's of item 7, and the
+  > rows are not, because D8's method, applied to the code of both trees, gives:
+  >
+  > - Row 12 is struck: it follows from maximising, a feature that Lumino lacks and that has no row.
+  > - Row 15 is struck: both trees describe a view by its keys with the same code of the project's.
+  > - Row 17 is part of row 18, whose style undoes the hiding that Dockview gives.
+  > - Row 19 is new: a tab's tooltip holds the whole title. Lumino draws it from `title.caption`; the adapter sets it.
+  > - Row 20 is new: a saved tree is put in order as it opens, a split within one of its own direction merged and a view named
+  >   twice kept once. Lumino's `normalizeAreaConfig` does it; the adapter's `pruned` does.
+  >
+  > Without rows 19 and 20 the two docks tie at 10, so U2 is not lower for Dockview on either count.
+  >
+  > **Outcome — the departures from D7.** The adapter leaves Dockview's least size of 100 px, which an option would lower, and does
+  > not make good the middle click. It sets the theme's `gap`, which *The adapter* had not listed. All else holds: every
+  > member of `workspace`, the saved form, the pointer's drag, Dockview's own maximising, no private member, no changed file
+  > and no commercial package. It also rests on the order of Dockview's elements and on played pointer events.
+  >
+  > The walk found three faults of today's workbench: [REV-0.1202-3](../../project/review/REV-0.1202-3.md),
+  > [REV-0.1202-4](../../project/review/REV-0.1202-4.md) and [REV-0.1202-5](../../project/review/REV-0.1202-5.md).
 - [ ] 9. The report, `results.json` and the pictures (D3, D8), with U5 read from npm again; done when completion criteria 1 to 3
   hold but for the author's ruling, and `uv run just docs` passes. **Executor:** main
 - [ ] 10. The author's ruling on the dock, an `ASK` once the report is pushed: "Lumino stays" or "Dockview, by a package of its
