@@ -69,10 +69,11 @@ and its screenshot **[verified][^wp830]**.
   nothing. A test polls it from Python with `gui_server.until` instead **[verified][^wp825]**.
 - The plugin's session fixture `playwright` starts Playwright's sync API, which leaves its event loop marked as
   running in the worker's main thread until the session ends, even where no browser launches and every browser test
-  skips. A later test of that worker that calls `asyncio.run` or `anyio.run` in the main thread then raises
-  `RuntimeError: Already running asyncio in this thread`, and whether it does depends on how pytest-xdist spreads the
-  files. A test runs its coroutine through `gui_server.run_apart`, which gives it a thread of its own
-  **[verified][^pr1211]**.
+  skips. A later test of that worker that calls `anyio.run` in the main thread then raises
+  `RuntimeError: Already running asyncio in this thread`, and one that calls `asyncio.run` raises
+  `RuntimeError: asyncio.run() cannot be called from a running event loop`. Whether a test meets this depends on how
+  pytest-xdist spreads the files. A test runs its coroutine through `gui_server.run_apart`, which gives it a thread of
+  its own **[verified][^pr1211]**.
 
 [^wp830]: [WP8.30's plan](../../records/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md), D12's grounding
     and the Outcome of item 15: the 17 browser files' 283 tests under `NANOPNP_REQUIRE_BROWSER=1`, the collection
@@ -84,4 +85,5 @@ and its screenshot **[verified][^wp830]**.
 
 [^pr1211]: Chore PR #1211: CI run 52771555748, where nine tests of `tests/tier1/agent/test_agent_server.py` failed so on
     Ubuntu and on Windows. One skipped browser test run before them in the Linux development container gave the same
-    failures, and none once they ran through `run_apart`.
+    failures, and none once they ran through `run_apart`. The message of `asyncio.run` was read there on Python 3.14
+    with Playwright 1.65.2, by calling it after `sync_playwright().start()`.
