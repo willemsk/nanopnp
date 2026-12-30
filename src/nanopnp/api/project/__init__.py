@@ -33,6 +33,7 @@ from nanopnp.api.session import Session
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import MODEL_KINDS, LibrarySource, ModelKind, owner_of
 from nanopnp.io.project import (
+    ACTIONS_RECORD,
     PROJECT_FILENAME,
     ItemKind,
     Layer,
@@ -49,6 +50,7 @@ from nanopnp.io.results import Column, ErrorColumn, ResultsFile
 from nanopnp.io.variables import Variable
 
 __all__ = [
+    "ACTIONS_RECORD",
     "BUILD_UPTO",
     "MODEL_KINDS",
     "PROJECT_FILENAME",
@@ -251,9 +253,9 @@ class Project:
         the items that name a linked one rewritten. Each run's record, resolved case and manifest
         come with its results, each at its path in the report it belongs to, and the copied
         record names the copy's files, its case the copy's inputs; the store comes only with
-        ``store``. The copy is written
-        beside the destination and moved into place whole, so a refused or failed export leaves
-        nothing.
+        ``store``. The record of the actions that an assistant took goes with the copy as it is,
+        and names each. The copy is written beside the destination and moved into place whole, so
+        a refused or failed export leaves nothing.
 
         Raises
         ------

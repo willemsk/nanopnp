@@ -1,15 +1,18 @@
-"""The commands of the agent interface: the server for an assistant program, and the skill."""
+"""The commands of the agent interface: the server, the skill and the record of actions."""
 
 from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
+import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.agent.skill import copy_skill, held_copy, skill_folder
 from nanopnp.cli.common import _common, _emit, _refuse
-from nanopnp.core.errors import EXIT_OK, InvalidValueError
+from nanopnp.core.errors import EXIT_OK, InvalidValueError, worded
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.cli.common import Subparsers
@@ -19,6 +22,8 @@ _SKILLS = {
     "--claude": (Path(".claude/skills"), "Claude Code"),
     "--agents": (Path(".agents/skills"), "Codex, Gemini CLI, Antigravity and Cursor"),
 }
+# The longest argument, earlier value or removed part that a line of words gives.
+_WIDTH = 120
 _HELD = {"absent": "no copy", "same": "a copy", "differs": "a copy that differs"}
 
 
@@ -95,6 +100,64 @@ def _below(skills: Path, *, user: bool) -> Path:
     return base / skills.expanduser() / skill_folder().name
 
 
+def _record(args: argparse.Namespace) -> int:
+    from nanopnp.api.project import ACTIONS_RECORD, Project
+
+    file = Project.open(args.project, index=False).root / ACTIONS_RECORD
+    held = file.read_bytes() if file.is_file() else b""
+    if getattr(args, "json", False):
+        # As written, which a text stream would not leave a line's end on Windows.
+        sys.stdout.flush()
+        sys.stdout.buffer.write(held)
+        return EXIT_OK
+    lines = [
+        _line_words(number, line)
+        for number, line in enumerate(held.split(b"\n"), start=1)
+        if line.strip()
+    ]
+    for said in lines or ["no action is recorded"]:
+        print(said)
+    return EXIT_OK
+
+
+def _line_words(number: int, written: bytes) -> str:
+    try:
+        line = json.loads(written)
+    except ValueError:
+        line = None
+    if not isinstance(line, dict):
+        return f"line {number} does not read"
+    head = [str(line.get(key, "unknown")) for key in ("at", "actor", "action", "outcome")]
+    said = [_plain(word) for word in head]
+    # A deletion is final, so its line names all that went.
+    width = None if line.get("kind") == "delete" else _WIDTH
+    arguments = line.get("arguments")
+    if isinstance(arguments, Mapping) and arguments:
+        said.append(", ".join(f"{_plain(key)} {_brief(arguments[key])}" for key in arguments))
+    if line.get("message"):
+        said.append(_plain(line["message"]))
+    if "before" in line:
+        said.append(f"before: {_brief(line['before'])}")
+    if "removed" in line:
+        said.append(f"removed: {_brief(line['removed'], width)}")
+    if "outside" in line:
+        said.append(f"outside the project: {_brief(line['outside'], None)}")
+    return "  ".join(said)
+
+
+def _brief(value: object, width: int | None = _WIDTH) -> str:
+    said = _plain("not set" if value is None else worded(value))
+    return said if width is None or len(said) <= width else f"{said[: width - 3]}..."
+
+
+def _plain(value: object) -> str:
+    # The words are another program's: a line's end or a terminal's own code among them would
+    # hide what stands beside it.
+    return "".join(
+        letter if letter.isprintable() else "?" for letter in " ".join(str(value).split())
+    )
+
+
 def register(subparsers: Subparsers) -> None:
     """Add ``agent`` and its actions."""
     agent = subparsers.add_parser(
@@ -150,3 +213,16 @@ def register(subparsers: Subparsers) -> None:
     )
     skill.add_argument("--force", action="store_true", help="Replace a copy that differs.")
     skill.set_defaults(handler=_skill, parser=skill)
+
+    record = _common(
+        actions.add_parser(
+            "record",
+            help="Print the actions that an assistant took in a project.",
+            description="Print one line for each call that an assistant made in a project, the "
+            "oldest first. It gives the time, the assistant's program, the action, how it ended, "
+            "and what it changed or deleted. With --json, print the lines as they are written, "
+            "each a JSON object. An exported copy of a project carries the same record.",
+        )
+    )
+    record.add_argument("project", type=Path, help="The project folder.")
+    record.set_defaults(handler=_record, parser=record)

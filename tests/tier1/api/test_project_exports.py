@@ -14,7 +14,7 @@ import pytest
 from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 
-from nanopnp.api.project import Project, exports
+from nanopnp.api.project import ACTIONS_RECORD, Project, exports
 from nanopnp.api.project.results import ProjectResults
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import MissingFileError
@@ -156,6 +156,19 @@ def _both(project: Project, group: str, tmp_path: Path) -> list[dict[str, np.nda
 
 def _column(table: dict[str, np.ndarray], name: str, where: np.ndarray) -> np.ndarray:
     return _floats(table[name][where])
+
+
+def test_ver140_d_an_exported_project_carries_the_record_of_actions_byte_for_byte(
+    tmp_path: Path,
+) -> None:
+    project = Project.create(tmp_path / "project")
+    assert not (project.export(tmp_path / "none") / ACTIONS_RECORD).parent.exists()
+    record = project.root / ACTIONS_RECORD
+    record.parent.mkdir()
+    record.write_bytes(b'{"action": "read_window"}\n{"half": \r\n')
+    copy = project.export(tmp_path / "copy")
+    assert (copy / ACTIONS_RECORD).read_bytes() == record.read_bytes()
+    assert Project.open(copy).problems() == ()
 
 
 def test_ver114_i_a_line_groups_csv_and_npz_hold_the_cut_the_library_samples(

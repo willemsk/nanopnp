@@ -1113,7 +1113,8 @@ def _taken(path: Path) -> dict[str, bytes]:
         return held
     held = {}
     for each in sorted(path.rglob("*")):
-        if each.is_file():
+        # The record gains the first export's own line before the second.
+        if each.is_file() and each.relative_to(path).as_posix() != RECORD:
             lines = each.read_bytes()
             if each.name == PROJECT_FILENAME:
                 lines = b"\n".join(

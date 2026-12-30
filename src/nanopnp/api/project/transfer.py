@@ -44,6 +44,7 @@ from nanopnp.io.models import (
     split_case_layers,
 )
 from nanopnp.io.project import (
+    ACTIONS_RECORD,
     FOLDERS,
     INPUTS_FOLDER,
     ITEM_KINDS,
@@ -198,8 +199,9 @@ def export(
     ``inputs/`` at its path there, with the items and sweeps that name a linked one rewritten.
     Each run's record, resolved case and manifest come with its results, each at its path in the
     report it belongs to, and the copied record names the copy's files, its case the copy's
-    inputs; the store comes only with ``store``. The copy is written beside the destination and
-    moved into place whole, so a refused or failed export leaves nothing.
+    inputs; the store comes only with ``store``. The record of an assistant's actions comes as it
+    is. The copy is written beside the destination and moved into place whole, so a refused or
+    failed export leaves nothing.
 
     Raises
     ------
@@ -394,8 +396,9 @@ def _write_export(
     partial.mkdir(parents=True)
     # The copy is a project of its own, told from one that stood in its folder before.
     write_project(partial, read_file(root).model_copy(update={"identity": new_identity()}))
-    for beside in (RESULTS_FILENAME, RENAMES_FILENAME):
+    for beside in (RESULTS_FILENAME, RENAMES_FILENAME, ACTIONS_RECORD):
         if (root / beside).is_file():
+            (partial / beside).parent.mkdir(exist_ok=True)
             shutil.copyfile(root / beside, partial / beside)
     for relative, body in plan.items.items():
         place = partial / relative

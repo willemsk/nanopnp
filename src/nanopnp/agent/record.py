@@ -13,7 +13,7 @@ from typing import Any
 
 from pydantic_core import to_jsonable_python
 
-from nanopnp.api.project import project_lock
+from nanopnp.api.project import ACTIONS_RECORD, project_lock
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 
 __all__ = [
@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 ACTIONS_SCHEMA = "nanopnp/actions/v0.11"
 """The schema that each line names."""
 
-RECORD = "agent/actions.jsonl"
+RECORD = ACTIONS_RECORD
 """The record's file, from the project's folder."""
 
 # Windows writes a line feed as two bytes through a descriptor that is not binary.
