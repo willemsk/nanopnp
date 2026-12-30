@@ -123,6 +123,8 @@ class ViewWidget extends Widget {
         this.handle = handle;
         this.resize();
         budget();
+        // A view active before it was mounted gave no form then: whoever shows the active view's reads it now.
+        workspace.changed(this.context.id);
       })
       .catch((error: unknown) => {
         console.error(`${this.context.id}: the view failed to open`, error);
@@ -138,6 +140,8 @@ class ViewWidget extends Widget {
     this.resize();
   }
 
+  // Lumino asks this of a tab pressed or dropped. The workspace's own calls select a view and set the active one at
+  // once: a request Lumino posts for them is answered later, and would leave a view behind another one active.
   protected onActivateRequest(): void {
     setActive(this.context.id);
   }
@@ -372,7 +376,7 @@ function restoreAreas(): void {
   prune();
   const widget = views.get(keep ?? "");
   if (widget && inDock(widget)) {
-    dock.activateWidget(widget);
+    dock.selectWidget(widget);
     setActive(widget.context.id);
   } else setActive(firstShown());
 }
@@ -526,7 +530,7 @@ export const workspace = {
       dock.addWidget(widget, inDock(ref) ? { mode: "tab-after", ref } : {});
       relabel();
     }
-    dock.activateWidget(widget);
+    dock.selectWidget(widget);
     setActive(id);
   },
 
@@ -539,7 +543,7 @@ export const workspace = {
     const widget =
       itemOf(current) === item ? current : [...views.values()].find((each) => inDock(each) && itemOf(each) === item);
     if (!widget || !inDock(widget)) return false;
-    dock.activateWidget(widget);
+    dock.selectWidget(widget);
     setActive(widget.context.id);
     return true;
   },
@@ -754,7 +758,7 @@ export const workspace = {
     if (!ref) return false;
     dock.addWidget(widget, { mode: direction === "right" ? "split-right" : "split-bottom", ref });
     if (share !== undefined && share > 0 && share < 1) dock.shareRoom(widget, ref, share);
-    dock.activateWidget(widget);
+    dock.selectWidget(widget);
     return true;
   },
 
@@ -768,7 +772,7 @@ export const workspace = {
     const ref = target.titles[target.titles.length - 1]?.owner;
     if (!ref) return false;
     dock.addWidget(widget, { mode: "tab-after", ref });
-    dock.activateWidget(widget);
+    dock.selectWidget(widget);
     return true;
   },
 
@@ -812,7 +816,7 @@ export const workspace = {
     const bar = bars[(at + 1) % bars.length];
     const owner = bar.currentTitle?.owner;
     if (!(owner instanceof ViewWidget)) return false;
-    dock.activateWidget(owner);
+    dock.selectWidget(owner);
     setActive(owner.context.id);
     if (dock.node.contains(document.activeElement)) focusTab(bar);
     return true;
@@ -836,7 +840,7 @@ export const workspace = {
     const currentIndex = found.bar.currentIndex;
     maximised = { tree, path };
     dock.restoreLayout({ main: { type: "tab-area", widgets, currentIndex } });
-    dock.activateWidget(widget);
+    dock.selectWidget(widget);
     setActive(widget.context.id);
     return true;
   },
@@ -885,7 +889,7 @@ export const workspace = {
     const bar = [...dock.tabBars()].find((each) => each.node.contains(element));
     const owner = bar?.currentTitle?.owner;
     if (!(owner instanceof ViewWidget)) return false;
-    dock.activateWidget(owner);
+    dock.selectWidget(owner);
     setActive(owner.context.id);
     return true;
   },

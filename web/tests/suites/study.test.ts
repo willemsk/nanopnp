@@ -1534,8 +1534,7 @@ test("test_ver121_j_a_tab_dragged_in_a_bar_scrolled_sideways_lands_where_it_is_l
   // Measured as if the bar stood unscrolled, a tab let go a few px on jumps over its neighbours.
   // As tall as the page, which would scroll under the pointer.
   await narrow(2400);
-  // The first press in the views adds the active view's part to the form over the bar.
-  await pressed(".lm-DockPanel-tabBar .lm-TabBar-tab.lm-mod-current");
+  // The active view's part stands in the form over the bar once that view is read.
   await eventually(() => first(PROPERTIES).textContent).toContain("Active view");
   await page.quiet();
   const [bar] = all(".lm-DockPanel-tabBar > .lm-TabBar-content");
