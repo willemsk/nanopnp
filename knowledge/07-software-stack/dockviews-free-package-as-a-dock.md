@@ -64,3 +64,4 @@ August 2026. In the free package the option `keyboardNavigation` only logs an er
 [^report]: `records/design/dock-trial/report.md`, *The marks* and *The upkeep facts*.
 [^walk]: `records/design/dock-trial/criteria.md`, its introduction.
 [^plan]: `records/plans/standalone/wp0.1202-dockview-trial.md`, *Grounding* and the Outcomes of items 4, 5 and 7.
+    The played `pointercancel` is `dropOnEscape` of `spikes/wp0.1202/dockview.patch`, at the commit that the report names.

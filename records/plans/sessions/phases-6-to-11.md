@@ -232,4 +232,4 @@ author's to start: the screen items (RUL-p1150-18), the development records (RUL
 | The order of the phases from 9, and where v1.0 sits | Settled by the author, 28 December 2026 (RUL-p1150-2 to RUL-p1150-8) |
 | The driver of a mixture's properties; NUM-17, NUM-34 and a regulated run's deviations (OPN-10); the cost marks of the new models | The author, at `/np-plan phase 13` |
 | The drawing library of the 3D views | `/np-plan phase 16` |
-| The dock, after the trial of Dockview | The author, on the trial's outcome (RUL-p1150-22) |
+| The dock, after the trial of Dockview | Settled by the author, 30 December 2026: Lumino stays (RUL-0.1202-4) |

@@ -1,6 +1,6 @@
 # WP0.1202 — The trial of Dockview in Lumino's place
 
-**Status: delivered, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, the author's choice in the
+**Status: delivered, 30 December 2026; the merge takes `v0.10.0-alpha.6` where no other package merges first.** Drafted and finished by Opus 5.6 at `xhigh`, the author's choice in the
 request, by one helper of `/np-carry` resumed with the author's answers. A fresh helper, on the same model and effort by the
 author's choice, applied the findings of [its review](../../code_reviews/wp0.1202.md). It inherits RUL-p1150-22, RSK-20 and
 Phase 8's [marks](../../design/trial/marks.md).
@@ -497,6 +497,15 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   > pushed before the removal. A rebase gives the branch's commits other names, so the report also says how to find the folder
   > in the history of `main`. RSK-20 now names the frame and the states files among the places that hold the dock's class
   > names, as *Grounding* found.
+
+  > **Outcome — the ship's review.** [The review](../../code_reviews/wp0.1202-2.md) found no important fault and six nits.
+  > Four are fixed. The joining of the hand-off commits is left to the land, and WP15.03's plan to
+  > [REV-0.1202-6](../../project/review/REV-0.1202-6.md). D3's rule, applied again by hand, gives Lumino.
+  >
+  > **Outcome — cost.** `usage.py --summary` after the ship's review: 2 sessions, 14 sub-agents, 5.0 agent hours and 7 touches;
+  > output tokens 0.52 M on Opus 5.6 and 0.23 M on Sonnet 5.6, with 67 M and 40 M read from the cache. The estimate was one
+  > session, 4 to 6 agent hours and 5 to 7 touches. One item's first window of `/np-implement` read 11,449 words, over the
+  > limit of 10,000.
 
 ### Verification
 
