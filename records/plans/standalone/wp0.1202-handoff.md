@@ -1,34 +1,31 @@
 # WP0.1202 — hand-off note
 
-**Step:** Implement. Items 1 and 2 are done; item 3, the instrument on Lumino, is handed back as a `RUN`.
+**Step:** Implement. Items 1 and 2 are done. Item 3's first run found one fault of a script, which is fixed; its second run,
+at the new `BASE`, is handed back as a `RUN`. Item 4 does not wait for it.
 
-**Done:** `b76f693` `chore: measure the arrangement kept over a reload, and the saved form (WP0.1202 item 1)`; `2f1939a`
-`chore: the trial's script, two worktrees of one commit (WP0.1202 item 2)`; then `docs: WP0.1202 hand-off, item 3`.
+**Done:** `b6d427c` `fix: Physics' key walk takes Advection out again (WP0.1202 item 3)`; then `docs: WP0.1202 hand-off,
+item 3 measured again`, which moves `BASE` in `trial.sh` and holds the plan's Outcome under item 3 and this note.
 
 **Measured:**
 
-- K6 alone on Lumino, over a copy of `gallery/views.states.json` with its measures on the server `solved` in place of the
-  fixture: met, three areas, the separator's drag 64 px, worst box 0 px off after the reload. The saved form: both trees as
-  the plan lists them.
-- `trial.sh make`, run twice, took 42 s and 48 s and left both worktrees built. A probe change in the second went through
-  `save` and `make` and came back. `count` gives the plan's U1 and U3 for Lumino.
-
-- The pore's project is built, in `<common git folder>/wp8.08/`, so item 3 does not build it again. P1 of `meso` on Lumino,
-  tried apart from the results: met.
+- The first run, at `b76f693`, in `<common git folder>/wp0.1202/lumino/b76f6938b00d/`: all 13 files, no page error; K1 0 of
+  458 runs failing, K2 0 of 916, K3 met in eight of nine files, K11, K6, the saved form, P1 and P3 met. The 13 commands took
+  47 minutes with nothing beside them.
+- K3 over `physics` alone takes 2.5 minutes: 26 of 26 good in both themes with the fix, in this package's own worktree.
+- `trial.sh make` at the new `BASE` took 65 s; `count` gives both trees the U1, U3 and U4 of the plan's *Grounding*.
 
 **Decided:**
 
-- `BASE` in `trial.sh` is item 1's commit, `b76f693`, by its full SHA. The branch must keep that commit: take it by
-  fast-forward and not by cherry-pick. If the commits are grouped before the pull request is made ready, the report still
-  names `BASE`, which the two worktrees and GitHub hold.
-- `trial.sh save` refuses to empty a patch that holds something, and writes the file only where it differs, so a measure of
-  the committed patch changes no tracked file.
-- Both worktrees stand built in `/home/user/nanopnp-dock-trial/`.
+- `BASE` is `b6d427c` by its full SHA, so the branch must keep that commit: take it by fast-forward and not by cherry-pick.
+- The results under `b76f6938b00d/` count for nothing now and are kept only until the report is written.
+- Both worktrees stand built at `BASE` in `/home/user/nanopnp-dock-trial/`. The run uses `lumino/` and item 4 `dockview/`
+  alone, so the two may go side by side. While the run goes, nobody calls `trial.sh make` or `clean`, which remove both.
 
 **Open:** Nothing.
 
-**Next:** Read `trial.sh`'s summary at the end of `<common git folder>/wp0.1202/item3.log` and the JSON files in
-`<common git folder>/wp0.1202/lumino/b76f6938b00d/`. Every one of the 13 files must be there: 9 named `<file>-k1-k2-k3-k11`,
-and `views-k6-p1-p3`, `meso-p1`, `molecular-p1` and `analysis-p3`. Look into any mark that Lumino misses, or a `form` not met,
-as item 3 says; else tick item 3 and start item 4 in `/home/user/nanopnp-dock-trial/dockview/web/`, first with
-`npm install --save-exact dockview-core@8.11.1 dockview@8.11.1` there, then `web/src/platform/dock.ts` and `workspace.ts`.
+**Next:** Start item 4 in `/home/user/nanopnp-dock-trial/dockview/web/`, first with
+`npm install --save-exact dockview-core@8.11.1 dockview@8.11.1` there, then `web/src/platform/dock.ts` and `workspace.ts`, kept
+with `spikes/wp0.1202/trial.sh save`. Once `<common git folder>/wp0.1202/item3-2.log` ends with its `exit` line, read the
+summary above it: 13 files in `<common git folder>/wp0.1202/lumino/b6d427c5c1a3/`, 9 named `<file>-k1-k2-k3-k11`, and
+`views-k6-p1-p3`, `meso-p1`, `molecular-p1` and `analysis-p3`. With every mark and `form` met, tick item 3 in a commit of its
+own; a miss is measured again with nothing else running, then looked into as item 3 says.

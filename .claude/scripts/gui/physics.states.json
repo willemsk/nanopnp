@@ -573,6 +573,7 @@
       "term-out": [
         {"focus": "[data-view-id^=\"views:equations?item=physics%2Fcharged-tube\"] .np-views-terms [data-chip=\"Nernst–Planck\"]"},
         {"press": "ArrowRight"},
+        {"press": "ArrowRight"},
         {"press": "Enter"}
       ],
       "term-back": [{"focus": "[data-view-id^=\"views:equations?item=physics%2Fcharged-tube\"] [data-offer=\"Advection\"] [data-chip=\"Advection\"]"}, {"press": "Enter"}],
@@ -580,6 +581,7 @@
       "flow-reset": [{"press": "ArrowRight"}, {"press": "Enter"}],
       "term-out-again": [
         {"focus": "[data-view-id^=\"views:equations?item=physics%2Fcharged-tube\"] .np-views-terms [data-chip=\"Nernst–Planck\"]", "back": true},
+        {"press": "ArrowRight"},
         {"press": "ArrowRight"},
         {"press": "Enter"}
       ],
