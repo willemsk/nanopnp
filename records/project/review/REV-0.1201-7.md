@@ -19,6 +19,6 @@ sideways, though the icon stays whole. The head's styles stand in `web/src/frame
 *Recommendation:* under 170 px, let the head's title shrink with an ellipsis, or drop the gap before the *+*.
 
 **Fixed** in WP0.1201, on the author's word of 30 December 2026: *"Fix the older faults too please."* Under 170 px the
-parts of a head stand closer, which gives them 14 px, and a title that is still too wide shrinks with an ellipsis. At
-160 px, the narrowest that the pane goes, each title in Analysis' tree is whole in DejaVu Sans and in Inter, and the box
-does not scroll. VER-112 (i) holds it (WB-160).
+parts of a head stand closer, which gives them 14 px. A title breaks at its spaces, and a word that is still too wide
+ends in an ellipsis. At 160 px, the narrowest that the pane goes, each title in Analysis' tree is whole in DejaVu Sans
+and in Inter, and the box does not scroll. VER-112 (i) holds it (WB-160).
