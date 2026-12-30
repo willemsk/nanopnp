@@ -43,14 +43,14 @@ or parameter set changed after the newest run was solved (the tooltip names the 
 
 ## Running all studies at once
 
-Open the project map (click the project name) and click *Run all not run* beside *New study* to
+Open the project map (click the project name) and click *Run remaining* beside *New study* to
 queue every unrun study that passes validation (skipping studies already waiting, running, or
 blocked).
 
 ## Setting up a sweep {#setting-up-a-sweep}
 
 Under *Add axis*, select an exposed value, study variable, or whole model to vary, then choose how
-axes combine under *Combine rows as* (hover or focus any `ⓘ` icon for inline help):
+axes combine under *Sweep type* (hover or focus any `ⓘ` icon for inline help):
 
 - **Every combination:** Cartesian product across all axes. Enter values manually or generate
   *Linear* or *Logarithmic* steps between two ends, or *Symmetric* steps on both sides of zero.
@@ -70,12 +70,12 @@ into the sweep for editing by default; enable *Keep the file linked* before impo
 automatically whenever the CSV changes (click *Copy into the sweep* to unlink). Missing or
 unreadable linked CSVs disable *Run sweep* with a diagnostic until fixed.
 
-The *Points* table lists each point's assignments, wave, warm-start parent (or *from scratch*),
-stages to build, and status. *Plan* counts points and waves and estimates runtime from earlier
-solves using your *Solves at once* setting
-([Estimated run time](../sweeps.md#how-long-a-sweep-will-take)). For large sweeps (e.g.
-5,000 sampled points, ~30 s to plan), rows appear immediately. While `nanopnp` checks them, their
-stages read *not known yet* and *Run sweep* waits; you can keep editing.
+The *Points* table lists each point's assignments, wave, warm-start parent (or *from scratch*), the
+stages it builds (*nothing new* where all of them are stored), and status. *Plan* counts points and
+waves and estimates runtime from earlier solves using your *Solves at once* setting, to which it
+links ([Estimated run time](../sweeps.md#how-long-a-sweep-will-take)). For large sweeps (e.g. 5,000
+sampled points, ~30 s to plan), rows appear immediately. While `nanopnp` checks them, their stages
+read *not known yet* and *Run sweep* waits; you can keep editing.
 
 Click *Run sweep* to execute locally, or choose *Slurm* or *Shell script* under *Cluster script*
 and click *Write cluster script* to save submission files under `sweeps/` (generate scripts on the

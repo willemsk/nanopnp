@@ -46,14 +46,14 @@
    "line": "",
    "state": "blocked",
    "word": "does not load",
-   "tip": "",
+   "tip": "models/continuum/charged-tube.yaml: Reservoir radius: you entered 'wide', but an expression belongs to the study, not to a continuum model. A model file holds numbers. Write a number here. Or give the expression as an override in the study.",
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Density", "item": "continuum/charged-tube", "tool": "meso:density", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
-    {"title": "Outline", "item": "continuum/charged-tube", "tool": "meso:outline", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
-    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
-    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
+    {"title": "Density", "item": "continuum/charged-tube", "tool": "meso:density", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
+    {"title": "Outline", "item": "continuum/charged-tube", "tool": "meso:outline", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
+    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
+    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
     {"title": "Exposed values", "item": "continuum/charged-tube", "tool": "continuum:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
@@ -71,11 +71,11 @@
    "line": "on charged-tube",
    "state": "blocked",
    "word": "blocked",
-   "tip": "",
+   "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm.",
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "blocked", "word": "blocked", "tip": ""}
+    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."}
    ],
    "question": "",
    "held": "",

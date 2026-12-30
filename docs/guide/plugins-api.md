@@ -134,14 +134,16 @@ models under Physics, studies under Study, and custom items under their plugin's
 - **Navigation and dialogs:** Map case-file paths in `paths` so links in **Problems** and
   **Changed values** focus the right field. Built-in navigation commands include `app:show-tool`
   (`{item, tool, entry?, focus?}` — pass `focus: "action"` to focus the primary button),
-  `app:show-field` (`{item, path, tool?}`), `app:show-item` (`{item}`), `app:reopen-views`
-  (`{item}`), `app:ask` (`{question, label}`), and `app:dialog` / `app:dialog-close`
+  `app:show-field` (`{item, path, tool?}`), `app:settings` (`{search?}`), `app:show-item`
+  (`{item}`), `app:reopen-views` (`{item}`), `app:ask` (`{question, label}`), and `app:dialog` / `app:dialog-close`
   (`{kind, subject?, title, icon?}`).
 - **Python-served forms:** Declare
   `served: {read: "form", write: "set", states?: "states", shown?: "shown"}` so Python handlers
   return `nanopnp.gui.workbench.forms.ServedForm` and `ToolState` (`none`, `empty`, `building`,
   `built`, `stale`, `blocked`) directly. Set `held=True` on a tool's state if it has no editable
-  values so selecting the item opens its first available tool instead.
+  values so selecting the item opens its first available tool instead. Give a `blocked` tool its
+  reason in `tip`, which its tooltip shows. A `none` state with an empty `word` draws no mark, and
+  one with a `word` draws a dash whose tooltip is that word.
     - `states` is called with no `item` to return all items' states (`{"study/iv": {"<plugin>:<noun>": state}}`),
       or with `item` to return that item's states alone.
     - Every write receives `root` (the open project directory) so stale browser tabs are rejected. A

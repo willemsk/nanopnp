@@ -5,7 +5,7 @@ each step, the workbench highlights one control and displays a card explaining w
 other control stays interactive, so you can adjust parameters, inspect other suites, or exit the
 route at any time.
 
-![The first step of the guided route: the window is dimmed around the button Save prepared structure of Prepare structure, a card beside it says to press it, and the ClyA structure stands behind them](../img/workbench-route.png)
+![The first step of the guided route: the window is dimmed around one button of Prepare structure, a card beside it says to press it, and the ClyA structure stands behind them](../img/workbench-route.png)
 
 ## Starting the route
 
@@ -32,8 +32,8 @@ Reloading the browser tab automatically reopens the route at the first incomplet
 
 1. **Load a structure.** Drop a structure file onto the project, browse for one, fetch by PDB ID,
    or use the example pore. The workbench creates your first study with three linked models. If the
-   pore is not yet aligned to the z-axis, click *Save prepared structure* (your original file is
-   left untouched), then click *Build ensemble* if prompted ([Molecular](molecular.md#load-a-structure)).
+   pore is not yet aligned to the z-axis, click *Save prepared* (your original file is
+   left untouched), then click *Build* if prompted ([Molecular](molecular.md#load-a-structure)).
 2. **Assign atomic charges.** Click *Build molecular model* to protonate each residue at the
    selected pH (typically 1–2 minutes for a full protein pore).
 3. **Build the mesh.** Click *Build mesh* to extract the pore outline, attach the membrane and

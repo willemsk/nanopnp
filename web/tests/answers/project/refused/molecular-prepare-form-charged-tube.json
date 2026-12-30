@@ -23,12 +23,12 @@
    "folded": false
   },
   {
-   "title": null,
+   "title": "Structure file",
    "notes": [],
    "fields": [
     {
      "id": "structure.source.path",
-     "label": "Structure file",
+     "label": "File",
      "kind": "file",
      "value": null,
      "unit": null,
@@ -53,7 +53,17 @@
      "lines": null,
      "search": false,
      "columns": null
-    },
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Chains and symmetry",
+   "notes": [],
+   "fields": [
     {"id": "structure.source.chains", "label": "Chains", "kind": "text", "value": "all", "unit": null, "reads": null, "choices": null, "default": "all", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "structure.symmetry.point_group",
@@ -120,7 +130,7 @@
    "tables": [
     {
      "id": "chains",
-     "title": "Chains",
+     "title": "Chains in file",
      "columns": ["Chain"],
      "rows": [],
      "empty": "A PQR file is read whole.",

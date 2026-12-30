@@ -9,9 +9,11 @@ from nanopnp.core.errors import listed as listed_words
 from nanopnp.gui.web.fields import keeps_unit, plain
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.runs import SCHEDULERS
+from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.web.study import (
     AXIS_FORMS,
     METHODS,
+    NOTHING_NEW,
     STAGE_WORDS,
     SWEEP_MODES,
     AxisRow,
@@ -76,6 +78,15 @@ from nanopnp.sweep.estimate import words as estimate_words
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.suites.study.form import _Form
+
+
+TO_AT_ONCE = Action(
+    id="to-at-once",
+    label="Go to Solves at once",
+    command="app:settings",
+    args={"search": SETTINGS["solves_at_once"].title},
+)
+"""The link from a sweep's plan to the setting that says how many of its points solve at once."""
 
 
 # What *Overview* says of the sweep, and Sweep's own sections, of one form.
@@ -151,6 +162,13 @@ class _SweepForm:
             )
         taken = {row.path for row in (() if found is None else found.rows)}
         lines = self._plan_lines(plan, () if mode == "every" else warned)
+        planned = FormNote(
+            id="plan",
+            tone="info",
+            lines=lines,
+            terms=["wave"],
+            actions=[TO_AT_ONCE] if plan.points else [],
+        )
         said, terms = MODE_HELP[mode]
         return [
             FormSection(
@@ -159,7 +177,7 @@ class _SweepForm:
                 fields=[
                     FormField(
                         id=MODE,
-                        label="Combine rows as",
+                        label="Sweep type",
                         kind="choice",
                         value=mode,
                         choices=[
@@ -206,7 +224,7 @@ class _SweepForm:
             ),
             FormSection(
                 title="Plan",
-                notes=[FormNote(id="plan", tone="info", lines=lines, terms=["wave"])],
+                notes=[planned],
                 actions=[
                     Action(
                         id="sweep",
@@ -428,8 +446,8 @@ class _SweepForm:
                 for stage, count in found.forecast.builds.items()
                 if count
             )
-            lines.append(f"Builds: {builds or 'nothing new'}.")
-        lines.append(f"Solves at once: {self.side.at_once()}, as set in Settings.")
+            lines.append(f"Builds: {builds or NOTHING_NEW}.")
+        lines.append(f"Solves at once: {self.side.at_once()}.")
         taken = self.side.estimated(self.model, found)
         if taken is not None:
             lines.append(estimate_words(taken, at="solves at once", of="this study"))

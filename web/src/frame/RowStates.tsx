@@ -7,7 +7,7 @@ import { server } from "../platform/server";
 import { toolbox } from "../platform/tools";
 import type { Tool, ToolState } from "../workbench-api";
 
-/** The glyph of each state a tool's row shows; a dash where the tool builds nothing. */
+/** The glyph of each state a tool's row shows; a dash where the model's walk leaves the tool's stage out. */
 export const GLYPHS: Record<ToolState["state"], string> = {
   none: "–",
   empty: "○",
@@ -126,9 +126,16 @@ export function useToolStates(tools: Tool[], items: string[]): States {
   return found;
 }
 
-/** A tool's state on its row: the glyph, the word for a reader and in the tooltip, and a bar while it builds. */
+/** Whether a tool's state has a mark: a tool that builds nothing, which has no word, has none. */
+export const marked = (found: ToolState | undefined): found is ToolState =>
+  found !== undefined && (found.state !== "none" || Boolean(found.word));
+
+/**
+ * A tool's state on its row: the glyph, the word for a reader, and a bar while it builds. The tooltip says the word, or
+ * the state's reason where it has one.
+ */
 export function StateMark({ found }: { found: ToolState | undefined }) {
-  if (found === undefined) return null;
+  if (!marked(found)) return null;
   return (
     <>
       <span className="np-ToolState" data-state={found.state} title={found.tip ?? found.word} aria-hidden="true">

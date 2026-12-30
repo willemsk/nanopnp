@@ -16,6 +16,7 @@ from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
+from nanopnp.gui.web.blocked import blocked_by
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, output_label, plain, uncited
 from nanopnp.gui.web.numbers import typeset
@@ -58,6 +59,7 @@ from nanopnp.gui.workbench.suites.served import (
     number_typed,
     range_text,
     to_box,
+    to_field,
     with_unit,
 )
 from nanopnp.io.case import CaseValidationError, asked
@@ -196,7 +198,7 @@ MODE_HELP: dict[SweepMode, tuple[str, list[str]]] = {
 """What each way of combining rows makes and runs, with the glossary's terms it uses."""
 AXES_COLUMNS: dict[SweepMode, list[str]] = {
     "every": ["Axis", "Steps"],
-    "stepped": ["Axis", "Values"],
+    "stepped": [],
     "sampled": ["Axis", "Scale"],
 }
 SCALES = {"linear": "Linear", "log": "Logarithmic"}
@@ -331,7 +333,7 @@ def _ended(opened: Opened) -> int:
     return sum(entry.ended for entry in opened.bench.queue.entries)
 
 
-# Why *Run all not run* starts no study, of ``studies`` of which ``unrun`` hold no run.
+# Why *Run remaining* starts no study, of ``studies`` of which ``unrun`` hold no run.
 def _none_unrun(studies: int, unrun: int) -> str:
     if not studies:
         return "This project holds no study yet."
@@ -415,6 +417,23 @@ def run_state(
             return "stale", STALE_WORD
         return "built", "solved"
     return "blocked", "stopped"
+
+
+def _ended_without(
+    model: StudyModel, row: Listed, entry: Entry, look: Look
+) -> tuple[list[str], list[Action]]:
+    # What is said of an entry that holds no record, and the link to what refused it.
+    refusal = None if entry.run is None else entry.run.refusal
+    if entry.word == "blocked" and refusal is not None:
+        cause = blocked_by(model, refusal, look)
+        return [cause.reason], to_field(cause)
+    if not entry.ended:
+        return [], []
+    if entry.status == "failed":
+        return ["The run wrote no record. The log says why."], []
+    if row.point:
+        return ["The point's record is not in the sweep's folder."], []
+    return ["The run's record is not among the study's runs."], []
 
 
 # Whether a path takes a list of words, as a composed model's terms.

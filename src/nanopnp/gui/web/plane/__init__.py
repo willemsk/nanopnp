@@ -68,6 +68,7 @@ from nanopnp.gui.web.plane.region import (
     region_handles,
     region_reach_nm,
 )
+from nanopnp.gui.web.plane.region import _model_loop as _model_loop
 from nanopnp.gui.web.plane.region import _part_lines as _part_lines
 from nanopnp.gui.web.plane.view import COLOURINGS, IMAGES, STAGE_THREE, plane, region_preview
 

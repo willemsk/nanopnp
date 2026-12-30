@@ -24,7 +24,7 @@
       {
        "id": "leg-0",
        "label": "Lattice against the net charge",
-       "lines": ["−3.005 × 10⁻¹⁶ against 0.001: ✓ within"],
+       "lines": ["−3.005 × 10⁻¹⁶ against 0.001: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -33,7 +33,7 @@
       {
        "id": "leg-1",
        "label": "Mesh against the lattice",
-       "lines": ["3.456 × 10⁻¹⁵ against 0.001: ✓ within"],
+       "lines": ["3.456 × 10⁻¹⁵ against 0.001: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -42,7 +42,7 @@
       {
        "id": "leg-2",
        "label": "Mesh against a finer quadrature",
-       "lines": ["7.513 × 10⁻¹⁶ against 10⁻⁴: ✓ within"],
+       "lines": ["7.513 × 10⁻¹⁶ against 10⁻⁴: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -51,7 +51,7 @@
       {
        "id": "leg-3",
        "label": "Worst plane (lattice)",
-       "lines": ["3.005 × 10⁻¹⁶ against 0.001: ✓ within", "z = −0.8077 nm"],
+       "lines": ["3.005 × 10⁻¹⁶ against 0.001: ✓ within", "z = −0.8077 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -60,7 +60,7 @@
       {
        "id": "leg-4",
        "label": "Worst plane (mesh)",
-       "lines": ["1.221 × 10⁻⁴ against 0.001: ✓ within", "z = 0.8077 nm"],
+       "lines": ["1.221 × 10⁻⁴ against 0.001: ✓ within", "z = 0.8077 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -115,8 +115,8 @@
       },
       {
        "id": "figure-4",
-       "label": "Boundary ring, of the interior's largest",
-       "lines": ["2.427 × 10⁻¹⁶"],
+       "label": "Boundary ring",
+       "lines": ["2.427 × 10⁻¹⁶ of the interior's largest"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -488,7 +488,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T14:59:04+00:00"],
+       "lines": ["2026-12-30T16:17:36+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

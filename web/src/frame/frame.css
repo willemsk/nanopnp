@@ -2886,6 +2886,19 @@ code {
   max-width: 100%;
 }
 
+/* A row that holds a list of values alone: its name, its symbol and its actions on one line, over a box of its width. */
+.np-ListLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.np-ListLine > .np-Actions {
+  flex: none;
+  padding: 0;
+}
+
 /* A stripe of a row's swatch. */
 .np-RowStripe {
   flex: 1;
@@ -3620,6 +3633,21 @@ code {
   overflow: hidden;
   resize: none;
   white-space: pre-wrap;
+}
+
+.np-ListPart {
+  flex: 1 1 100%;
+}
+
+/* In a table's row the box takes what its unit leaves of the row's width. */
+.np-ListBox .np-FieldControl {
+  width: 100%;
+}
+
+.np-ListBox .np-Input.np-List {
+  flex: 1 1 auto;
+  width: 0;
+  max-width: none;
 }
 
 /* Where the box cannot grow with its lines, it scrolls to them. */

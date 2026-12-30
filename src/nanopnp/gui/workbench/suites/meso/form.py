@@ -429,7 +429,8 @@ class _MesoForm(_Form):
                     lines=[
                         (
                             f"{self.text(leg.value)} against "
-                            f"{self.text(leg.tolerance, exact=True)}: {leg.glyph} {leg.word}"
+                            # The verdict keeps its mark: no line breaks between the two.
+                            f"{self.text(leg.tolerance, exact=True)}: {leg.glyph}\u00a0{leg.word}"
                             if leg.value is not None
                             else leg.word
                         ),
@@ -447,7 +448,7 @@ class _MesoForm(_Form):
                 TableRow(
                     id=f"figure-{k}",
                     label=figure.name,
-                    lines=[self.text(figure.value, figure.unit)],
+                    lines=[f"{self.text(figure.value, figure.unit)} {figure.of}".rstrip()],
                 )
                 for k, figure in enumerate(meso.conservation_figures(view))
             ],

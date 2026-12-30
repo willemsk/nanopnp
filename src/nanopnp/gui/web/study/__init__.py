@@ -23,6 +23,7 @@ from nanopnp.gui.web.study.model import (
 )
 from nanopnp.gui.web.study.plans import (
     NOT_KNOWN,
+    NOTHING_NEW,
     Planned,
     forget,
     look_again,
@@ -31,6 +32,7 @@ from nanopnp.gui.web.study.plans import (
     planned_so_far,
     point_rows,
     point_states,
+    point_values,
     preflight,
     sweep_estimate,
 )
@@ -99,6 +101,7 @@ __all__ = [
     "KIND_TITLES",
     "METHODS",
     "MODEL_PATHS",
+    "NOTHING_NEW",
     "NOT_KNOWN",
     "STAGES",
     "STAGE_WORDS",
@@ -150,6 +153,7 @@ __all__ = [
     "planned_so_far",
     "point_rows",
     "point_states",
+    "point_values",
     "preflight",
     "queue_places",
     "range_of",

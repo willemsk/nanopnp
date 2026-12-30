@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import yaml
 
@@ -23,6 +23,7 @@ from nanopnp.gui.web.study.runs import _sweep_stamp, _written
 from nanopnp.gui.web.study.sweeps import (
     _linked_stamps,
     axis_symbol,
+    is_number,
     named_file,
     read_sweep,
     scaled,
@@ -371,6 +372,8 @@ def _forecasted(model: StudyModel, found: Planned, step: Callable[[], None]) -> 
 
 NOT_KNOWN = "not known yet"
 """What a table says a point builds until its forecast is worked out."""
+NOTHING_NEW = "nothing new"
+"""What a table says of a point whose stages are all stored."""
 
 
 def point_states(model: StudyModel, queue: Queue, total: int) -> list[str]:
@@ -379,6 +382,36 @@ def point_states(model: StudyModel, queue: Queue, total: int) -> list[str]:
     return [
         latest[label].state() if label in latest else "\u25cb not queued"
         for label in (sweep_label(model.name, index, total) for index in range(total))
+    ]
+
+
+def point_values(model: StudyModel, found: Planned, look: Look) -> list[tuple[float | None, ...]]:
+    """Return the numbers of :func:`point_rows`' cells, in the units its heads name.
+
+    A column that holds a word in any row holds no number: its cells are texts.
+    """
+    points = found.points
+    if not points:
+        return []
+    numbers = {
+        name: [scaled(look, symbol, point.assignments.get(name)) for point in points]
+        for name in points[0].assignments
+        for symbol in (axis_symbol(model, name),)
+    }
+    numeric = {name for name, column in numbers.items() if all(is_number(each) for each in column)}
+    return [
+        (
+            float(point.index + 1),
+            *(
+                float(cast("float", column[at])) if name in numeric else None
+                for name, column in numbers.items()
+            ),
+            float(point.wave + 1),
+            None,
+            None,
+            None,
+        )
+        for at, point in enumerate(points)
     ]
 
 
@@ -407,7 +440,7 @@ def point_rows(
         ),
         "Wave",
         "Start",
-        "Stages it builds",
+        "Builds",
         "State",
     )
     rows = [
@@ -419,8 +452,7 @@ def point_rows(
             ),
             str(point.wave + 1),
             "from scratch" if point.parent is None else f"from point {point.parent + 1}",
-            # A point that builds nothing has an empty cell, which says nothing of one not known.
-            ", ".join(STAGE_WORDS.get(stage, stage) for stage in built[point.index])
+            ", ".join(STAGE_WORDS.get(stage, stage) for stage in built[point.index]) or NOTHING_NEW
             if point.index < len(built)
             else NOT_KNOWN,
             states[point.index],

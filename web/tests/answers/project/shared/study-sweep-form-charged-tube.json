@@ -6,7 +6,7 @@
    "fields": [
     {
      "id": "sweep-mode",
-     "label": "Combine rows as",
+     "label": "Sweep type",
      "kind": "choice",
      "value": "stepped",
      "unit": null,
@@ -41,7 +41,7 @@
     {
      "id": "axes",
      "title": "Axes",
-     "columns": ["Axis", "Values"],
+     "columns": [],
      "rows": [
       {
        "id": "axis-0",
@@ -158,10 +158,24 @@
      "id": "plan",
      "tone": "info",
      "title": null,
-     "lines": ["Waves: 2, over 2 points.", "Builds: 2 case, 2 quantities, 2 report.", "Solves at once: 1, as set in Settings.", "Under 1 min at 1 solve at once, from 2 earlier solves of this study."],
+     "lines": ["Waves: 2, over 2 points.", "Builds: 2 case, 2 quantities, 2 report.", "Solves at once: 1.", "Under 1 min at 1 solve at once, from 2 earlier solves of this study."],
      "list": null,
      "terms": ["wave"],
-     "actions": [],
+     "actions": [
+      {
+       "id": "to-at-once",
+       "label": "Go to Solves at once",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "beside": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": "app:settings",
+       "args": {"search": "Solves at once"}
+      }
+     ],
      "detail": null,
      "verdict": false,
      "quiet": false

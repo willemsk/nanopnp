@@ -62,7 +62,7 @@
     {
      "id": "physics",
      "title": "Physics",
-     "columns": ["Value", "Set to"],
+     "columns": [],
      "rows": [
       {
        "id": "physics.model",

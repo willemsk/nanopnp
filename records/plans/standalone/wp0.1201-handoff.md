@@ -1,39 +1,40 @@
 # WP0.1201 hand-off, implement
 
-- **Step:** Implement, at the checkpoint of item 5. Items 1 to 4 are built and ticked in
+- **Step:** Implement, at the checkpoint of item 9. Items 1 to 8 are built and ticked in
   [the plan](wp0.1201-screen-items.md); no pull request is open for the build yet.
 - **Done:**
-  - `46ea54e` feat: one form for the time of a run and of a built stage (item 1)
-  - `97adf43` feat: trees that scroll under their head, and choices shown whole (item 2)
-  - `6344cc3` feat: the frame in a narrow window (item 3)
-  - `63ed201` feat: views stand one under another in a narrow window (item 4)
-- **Measured:**
-  - Component tests of `web/tests/{frame,suites,views}` at item 4's code: 523 pass in 429 s, on four cores.
-  - `tests/gui/frame/test_gui_{frame,frame_robust,tree}.py`: 20 pass in 52 s.
-  - `uv run just web-answers all`: 2 min. `cut` over the states rendered: 0.
-  - Each area of a column of two at 700 × 1200 px: 473 px or more of the 480 px that the view area holds for it.
+  - `51c477a` feat: the layer list as one line a layer, opened in place (item 6)
+  - `2685b2d` feat: a label's technical term explained behind its symbol (item 7)
+  - `757e140` feat: Analysis opens on a plot, and two runs' numbers in a table (item 8)
+  - then a `test:` commit that shortens the start of each of Analysis's component tests
+- **Measured** (four cores):
+  - Component tests less those tagged `ci` of `web/tests/frame`, the suites `analysis`, `study`, `meso`, `physics` and
+    `continuum`, and the views `table` and `map`: 311 pass, 380 s summed over the tests. After the last commit
+    `analysis.test.ts` alone takes 93 s.
+  - `cut`, K1 and K2 over `view-layered`, `density-layered`, `outline`, `differences` and `closed`: 0 findings.
+  - `uv run just web-answers all`: 110 s.
 - **Decided** (no record holds the reason):
-  - VER-142 (h) said "at least 480 px high". It now says that the view area is 480 px high for each area, as VER-102 (q)
-    counts them, because an area's margin and the separators stand within that height.
-  - An area made or gone in the column evens the heights of all (`dock.ts:evenColumn`). A split halved one area's 480 px.
-  - The fold of the tree after a pick is `store.treeFolded`. A suite's icon or command, *Show or hide project tree*, the
-    route's step in the tree and a wide window end it. The focus goes to the head's button.
-  - A sweep's name in *Runs* takes two lines, and in a tree under 240 px wide a time three or four levels deep is drawn
-    in `--text-xs`; else its longer part ran past the row.
-  - VER-142 (h) stands in a new file, `web/tests/frame/stacking.test.ts`, as `layout.test.ts` would have passed 1,000
-    lines.
+  - A switch with no word beside it (`.np-Field-compact .np-Switch`) has a knob, because its fill alone said on or off.
+  - The box behind a label's symbol names the term as a glossary marker over its meaning, since *Smoothing* names
+    *Outline smoothing*. The helps of *Kernel sharpness*, *Dielectric transition width* and *Continuation* repeated the
+    meaning and are gone.
+  - New keys of a form (`folds`, `swatch`, `shown`, `term`) and of a glossary entry (`page`) are served only where set,
+    or every recorded answer changes.
+  - A strip's `select` takes the strip's width and stands under its label where the view is narrow. It cut a run's time.
 - **For later items:**
-  - Item 6 takes WB-163 for the layer list. WB-162 is the narrow window's.
-  - Item 8: the *Data* choice in a view's strip is the browser's own `select`, which cuts a run's name on one line, now
-    before the end of its time (at 320 px before the date). Two runs of one bias then look alike while it is closed.
-    `views/table/sheet.ts:timed` breaks a time in a table's names and title; `frame/breaks.tsx:timed` in the frame.
+  - Every message and glossary meaning is checked by `tests/tier1/validation/test_error_base.py` (no *may*), and every
+    scene is read with no argument by `test_gui_scenes.py`'s `test_ver126_j_…`: run both after a new read or string.
+  - `frame.css` fails `just web` on a selector less specific than one before it (`noDescendingSpecificity`). Give a new
+    part a class of its own. `npx biome ci --colors=off .` in `web/` shows it.
   - `web/src/platform/workspace.ts` holds 984 of the 1,000 lines allowed (VER-134 (a)).
   - In a component test under 768 px wide, a row picked in the tree folds it: unfold it before the next.
-  - `just web` stops at Knip on an unused export and leaves the old build, on which a render then shows old screens.
   - Playwright's own Chromium is absent here. Browser tests need
     `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+  - `render_workbench.py --kit <dir> --states <file> --only cut,k1,k2 --state-ids <id> --shots <dir>` checks one state.
+    `kit.cjs` needs `npm ci` in `.claude/scripts/gui/` once in a worktree.
+  - Item 16's changelog also names the served keys `term` and `page`, the tree's `closed` note, and the row keys.
 - **Kept outside the checkout:** `<git common dir>/wp0.1201/before/`, today's screens for the digest, and
   `<git common dir>/wp8.08/pore-f41b8e14809d`, the pore's built project.
 - **Open:** Nothing blocks.
-- **Next:** Start item 6, the layer list, at `src/nanopnp/gui/web/forms.py:TableRow` and
-  `src/nanopnp/gui/web/layers.py:section`: `uv run .claude/scripts/clause.py VER-116`, then the plan's *A row that folds*.
+- **Next:** Start item 10, Meso, at `src/nanopnp/gui/web/meso/map.py:plane` and `web/plugins/views/map/draw.ts`:
+  `uv run .claude/scripts/clause.py VER-117`, then the plan's D9 to D11 and *A line over a picture*.

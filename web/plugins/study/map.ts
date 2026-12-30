@@ -69,14 +69,18 @@ interface MapScene {
 const HINT = "Point at a model to see what a change of it reaches. Press a cell to open it.";
 const NONE = "This project holds no study yet.";
 
-/** Each state's glyph, as the project tree draws it; a tool that builds nothing has none here. */
+/** Each state's glyph, as the project tree draws it. */
 const GLYPHS: Record<string, string> = {
+  none: "–",
   empty: "○",
   building: "●",
   built: "✓",
   stale: "↻",
   blocked: "✕",
 };
+
+/** Whether a state has a mark: a tool that builds nothing, which has no word, has none. */
+const marked = ({ state, word }: { state: string; word: string }): boolean => state !== "none" || word !== "";
 
 const SVG = "http://www.w3.org/2000/svg";
 /** The icons of a shared model, a fork and an addition, in the tree's own strokes (Lucide, ISC). */
@@ -181,7 +185,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     add.append(icon("add"), "New study");
     all.tabIndex = 0;
     all.dataset.action = "run-unrun";
-    all.textContent = "Run all not run";
+    all.textContent = "Run remaining";
     hold(all, "The studies are being read.");
     actions.append(add, all);
     head.append(actions);
@@ -247,7 +251,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
       top.append(mark);
       words.push(`used by ${cell.link} studies`);
     }
-    if (cell.state !== "none") {
+    if (marked(cell)) {
       top.append(stateOf(cell));
       words.push(cell.word);
     }
@@ -266,9 +270,9 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
       const chip = button("np-study-part", () => show(part, study));
       if (part.tool !== "") {
         chip.dataset.tool = part.tool;
-        if (part.state !== "none") chip.append(stateOf(part));
+        if (marked(part)) chip.append(stateOf(part));
       } else chip.dataset.field = part.field;
-      chip.append(part.title);
+      chip.append(made("span", "np-study-partname", part.title));
       chip.title = part.tip || part.word;
       chip.setAttribute("aria-label", part.word === "" ? part.title : `${part.title}, ${part.word}`);
       row.append(chip);

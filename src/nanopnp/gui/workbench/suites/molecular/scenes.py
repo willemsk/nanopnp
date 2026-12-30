@@ -126,7 +126,7 @@ class _MolecularScenes:
         tools = _suite_tools()
         # The PQR file sets the values of each tool whose stage it takes the place of.
         held = {tool.id for tool in tools if model.unbuilt(tool.id) is not None}
-        return states_of(model, NAME, tools, held)
+        return states_of(model, NAME, tools, context.look, held)
 
     def scene(self, context: Context, model: str, part: str = "structure", **_view: str) -> object:
         """Return the molecule's scene: ``orientation`` for Prepare, else ``structure``.

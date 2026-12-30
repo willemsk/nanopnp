@@ -131,8 +131,8 @@
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Density", "item": "continuum/cylinder-2nm", "tool": "meso:density", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
-    {"title": "Outline", "item": "continuum/cylinder-2nm", "tool": "meso:outline", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
+    {"title": "Density", "item": "continuum/cylinder-2nm", "tool": "meso:density", "field": "", "state": "blocked", "word": "blocked", "tip": "Continuum model cylinder-2nm draws its own pore. It deposits no molecule's charge."},
+    {"title": "Outline", "item": "continuum/cylinder-2nm", "tool": "meso:outline", "field": "", "state": "blocked", "word": "blocked", "tip": "Continuum model cylinder-2nm draws its own pore. It deposits no molecule's charge."},
     {"title": "Region", "item": "continuum/cylinder-2nm", "tool": "continuum:region", "field": "", "state": "empty", "word": "not built", "tip": ""},
     {"title": "Mesh", "item": "continuum/cylinder-2nm", "tool": "continuum:mesh", "field": "", "state": "empty", "word": "not built", "tip": ""},
     {"title": "Exposed values", "item": "continuum/cylinder-2nm", "tool": "continuum:exposed", "field": "", "state": "none", "word": "", "tip": ""}
@@ -198,11 +198,11 @@
    "line": "on cylinder-2nm",
    "state": "blocked",
    "word": "blocked",
-   "tip": "",
+   "tip": "Continuum model cylinder-2nm draws its own pore. It deposits no molecule's charge.",
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Charge map", "item": "continuum/cylinder-2nm", "tool": "meso:charge", "field": "", "state": "blocked", "word": "blocked", "tip": ""}
+    {"title": "Charge map", "item": "continuum/cylinder-2nm", "tool": "meso:charge", "field": "", "state": "blocked", "word": "blocked", "tip": "Continuum model cylinder-2nm draws its own pore. It deposits no molecule's charge."}
    ],
    "question": "",
    "held": "",

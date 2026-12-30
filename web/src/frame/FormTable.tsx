@@ -6,12 +6,13 @@
 // label where the table has no column for it, and its actions, on a line that wraps. A table that folds has its title as a button that folds its rows away, which stay
 // in the page, hidden, so that a link to a field finds them and unfolds the table. A run of rows of one group stands
 // under a header that folds them the same way, and a link to a field among them unfolds the group (WB-106). A row that
-// folds is one line, whose chevron opens its fields under it as a section draws them (WB-163).
+// folds is one line, whose chevron opens its fields under it as a section draws them (WB-163). A row whose one field is
+// a list of values has its box under its name, as wide as the row (WB-120).
 
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, ToggleButton, Tooltip, TooltipTrigger } from "react-aria-components";
 import { inWords } from "../platform/words";
-import type { Field, Row, Table } from "../workbench-api";
+import type { Action, Field, Row, Table } from "../workbench-api";
 import { Explanation, explained, FieldRow } from "./Form";
 import { Actions, ran, runAction } from "./FormAction";
 import { Icon } from "./icons";
@@ -26,7 +27,7 @@ function TablePart({ name, field }: { name: string; field: Field }) {
     </span>
   );
   return (
-    <div className="np-TablePart">
+    <div className={field.lists ? "np-TablePart np-ListBox np-ListPart" : "np-TablePart"}>
       {explained(field) ? (
         <div className="np-LabelLine">
           {key}
@@ -63,6 +64,41 @@ function RowLabel({ row }: { row: Row }) {
 
 /** A row's actions, less the first where its label is a toggle that runs it. */
 const restOf = (row: Row) => (row.pressed === undefined ? (row.actions ?? []) : (row.actions ?? []).slice(1));
+
+/** A row whose one field is a list of values: its name, its (i) and its actions on one line, over a box of its width. */
+function ListRow({
+  row,
+  field,
+  rest,
+  marks,
+  held,
+  lines,
+}: {
+  row: Row;
+  field: Field;
+  rest: Action[];
+  marks: Record<string, unknown>;
+  held: ReactNode;
+  lines: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <li className="np-TableRow" {...marks}>
+      <div className="np-TableCell np-TableSpan np-ListLine">
+        <div className="np-LabelLine">
+          <RowLabel row={row} />
+          {explained(field) && <Explanation field={field} id={id} />}
+        </div>
+        <Actions actions={rest} label={row.label.replaceAll("$", "")} />
+      </div>
+      <div className="np-TableCell np-TableSpan np-ListBox">
+        <FieldRow field={field} compact explainedBy={id} />
+      </div>
+      {held}
+      {lines}
+    </li>
+  );
+}
 
 function TableRowView({
   row,
@@ -103,6 +139,8 @@ function TableRowView({
     </div>
   );
   const marks = { "data-row": row.id, "data-pressed": row.pressed === true || undefined };
+  const list = !stacked && row.fields.length === 1 && row.fields[0].lists ? row.fields[0] : null;
+  if (list !== null) return <ListRow row={row} field={list} rest={rest} marks={marks} held={held} lines={lines} />;
   if (stacked) {
     const [first, ...others] = row.fields;
     return (

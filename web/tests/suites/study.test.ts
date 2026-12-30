@@ -712,7 +712,8 @@ test("test_ver123_m_an_axis_of_eight_values_stands_whole_in_its_box_and_enter_se
   await eventually(sent).toEqual([["study:sweep", "axis:0", eight]]);
   await page.quiet();
   const box = await listBox("axis:0");
-  expect(box.value).toBe(eight);
+  // VER-142 (l): shown with the minus of the workbench's numbers, and sent above with the one a keyboard has.
+  expect(box.value).toBe(eight.replaceAll("-", "\u2212"));
   expect(box.getBoundingClientRect().height).toBeGreaterThan(1.5 * low);
   expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
   expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight);
@@ -720,13 +721,21 @@ test("test_ver123_m_an_axis_of_eight_values_stands_whole_in_its_box_and_enter_se
   const edge = first(form("sweep", "[data-table='axes']")).getBoundingClientRect().right;
   for (const part of ["[data-field='axis:0'] .np-Unit", "button[data-action='remove-axis:0']"])
     expect(first(form("sweep", part)).getBoundingClientRect().right).toBeLessThanOrEqual(edge);
+  // The name, its symbol and the button stand on one line over the box.
+  const [name, symbol, remove] = [".np-TableLabel", "[data-info]", "button[data-action='remove-axis:0']"].map((part) =>
+    first(form("sweep", `[data-row='axis-0'] ${part}`)).getBoundingClientRect(),
+  );
+  const middle = (each: DOMRect): number => (each.top + each.bottom) / 2;
+  expect(Math.abs(middle(symbol) - middle(name))).toBeLessThanOrEqual(4);
+  expect(symbol.left - name.right).toBeLessThanOrEqual(8);
+  expect(remove.bottom).toBeLessThanOrEqual(box.getBoundingClientRect().top + 1);
 });
 
 test("test_ver124_r_points_and_the_form_waiting_for_the_plan_fill_once_its_topic_is_named", async () => {
   // Heard by neither, the topic would leave the table and Run sweep waiting for good.
   combined("sampled");
   const points = scene("points");
-  const builds = points.columns.indexOf("Stages it builds");
+  const builds = points.columns.indexOf("Builds");
   const filled = structuredClone({ rows: points.rows, notes: points.notes });
   const lines = structuredClone(noteOf("sweep", "plan").lines);
   const checking = "The points are being checked.";
@@ -874,7 +883,7 @@ test("test_ver123_m_an_explanation_opens_by_its_symbol_describes_its_control_and
   const { help } = fieldOf("sweep", "sweep-mode") as Field & { help: string };
   await eventually(() => box().textContent).toContain(help);
   await stands(false);
-  await eventually(() => commands.named("button", "About Combine rows as")).toBe(1);
+  await eventually(() => commands.named("button", "About Sweep type")).toBe(1);
   await eventually(() =>
     first(`${mode} button.np-SelectButton`).getAttribute("aria-describedby")?.split(" ").includes(box().id),
   ).toBe(true);
@@ -1748,13 +1757,13 @@ test("test_ver121_l_a_value_the_study_sets_stands_whole_under_its_label_in_a_nar
   }).toBe(true);
 });
 
-test("test_ver121_m_run_all_not_run_is_held_with_its_reason_where_every_study_has_a_run", async () => {
+test("test_ver121_m_run_remaining_is_held_with_its_reason_where_every_study_has_a_run", async () => {
   const MAP = "[data-view-id='study:map']";
   await page.execute("study:project-map");
   await drawn("study:map");
   await eventually(() => all(`${MAP} .np-study-actions button`).map((each) => each.textContent)).toEqual([
     "New study",
-    "Run all not run",
+    "Run remaining",
   ]);
   const run = `${MAP} button[data-action='run-unrun']`;
   await eventually(() => {

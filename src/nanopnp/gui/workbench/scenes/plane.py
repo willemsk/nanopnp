@@ -142,6 +142,7 @@ def _plane_layer(
             keyed=bool(layer.get("title")),
             pick=layer.get("pick"),
             label=layer.get("label"),
+            cased=bool(layer.get("cased")),
         )
     if kind == "domain":
         rings = []

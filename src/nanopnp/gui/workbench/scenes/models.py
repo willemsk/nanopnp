@@ -176,7 +176,9 @@ class LinesLayer(_Layer):
     ``keyed`` names it by its title, in that colour, in the map's key. ``pick`` names it to a
     pick: a click near it, or the keys, write the marks' ``pick`` with it. ``label`` is written on
     a level line, one across the map at one z, over its right end: its height, which the key leaves
-    out. It is served only where given.
+    out. A ``cased`` line stands over a picture: it is drawn over a wider casing in the ground's
+    colour, its own moved towards the ink until it reads on that casing. ``label`` and ``cased``
+    are served only where given.
     """
 
     kind: Literal["lines"] = "lines"
@@ -187,6 +189,7 @@ class LinesLayer(_Layer):
     keyed: bool = False
     pick: str | None = None
     label: str | None = Field(default=None, exclude_if=lambda given: given is None)
+    cased: bool = Field(default=False, exclude_if=lambda given: not given)
 
 
 class RegionsLayer(_Layer):

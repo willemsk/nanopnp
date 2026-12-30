@@ -178,7 +178,7 @@ class ContinuumSide:
         return item_states(context, NAME, item, lambda each: self._states(context, each))
 
     def _states(self, context: Context, item: str) -> object:
-        return states_of(self.model(context, item), NAME, _suite_tools())
+        return states_of(self.model(context, item), NAME, _suite_tools(), context.look)
 
     def region(self, context: Context, model: str, **view: str) -> object:
         """Return Region's map: the region's faces once built, else the lines its values draw."""

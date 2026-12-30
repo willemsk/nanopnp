@@ -132,6 +132,9 @@ export function shownNumber(value: FieldSpec["value"], digits: number | undefine
   return String(digits === undefined ? value : Number(value.toFixed(digits))).replace(/-/g, "\u2212");
 }
 
+/** A list of values as its box shows it: the minus of each number, and of its power of ten, U+2212. */
+const shownList = (text: string): string => text.replace(/(?<=^|[\s,(]|\d[eE])-(?=[\d.])/g, "\u2212");
+
 /** A choice's label as a keyboard types it, for the search a list makes of what is typed: its minus is U+2212, which no
  * keyboard has. */
 const typable = (label: string): string => label.replace(/\u2212/g, "-");
@@ -594,7 +597,8 @@ function withUnit(typed: string, reads: string | undefined, list: boolean): stri
 // `1e-6` or `100 mM`, for the library to read in the field's unit, and an emptied number as null, which removes it.
 // The text last committed is kept, so leaving the box after Enter writes nothing again; text typed back to the value
 // the box holds writes nothing, and a refusal of what was typed before no longer stands. Escape puts the value back.
-// A number's minus is shown U+2212 and sent as the hyphen-minus every reader of a number parses. A value read again
+// A number's minus, and that of each number of a list, is shown U+2212 and sent as the hyphen-minus every reader of a
+// number parses. A value read again
 // takes the box's place, unless `keep` says it is the field's own earlier write landing after a refusal of what was
 // typed since, or while its commit is out: the text stays with its refusal, or until the commit is answered. Text
 // typed and not yet sent stays too, until it is sent or Escape puts the value back. A field that names the unit a bare
@@ -617,7 +621,8 @@ function TypedControl({
   inputId: string;
 }) {
   const number = field.kind === "number";
-  const given = number ? shownNumber(field.value, field.digits) : field.value === null ? "" : String(field.value);
+  const text0 = field.value === null ? "" : String(field.value);
+  const given = number ? shownNumber(field.value, field.digits) : field.lists ? shownList(text0) : text0;
   const [typed, setTyped] = useState(given);
   // The box's text as last set, which `typed` holds only from the next draw: a box left between the two is told from
   // this, or the text sent would look typed anew, be sent twice, and hold the box against every later value.
@@ -642,7 +647,7 @@ function TypedControl({
     if (now === sent.current) return;
     sent.current = now;
     if (now === given) kept();
-    else if (!number) commit(withUnit(now, field.reads, true));
+    else if (!number) commit(withUnit(field.lists ? now.replace(/\u2212/g, "-") : now, field.reads, true));
     else commit(now.trim() === "" ? null : withUnit(now.replace(/\u2212/g, "-"), field.reads, false));
   };
   return (

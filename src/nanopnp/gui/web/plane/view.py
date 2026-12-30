@@ -143,7 +143,9 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         The places where a check of the outline failed, at its build or its measure, marked on
         Density's and Outline's drawings with their titles.
     isolevel
-        The isolevel and stage 3's lines at it, drawn on Outline's picture under the outline.
+        The isolevel and stage 3's lines at it. A built outline's title names the level, and
+        the lines are drawn under it only while an edit of it is held; with no outline built
+        they are drawn alone.
 
     Raises
     ------
@@ -170,10 +172,20 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     if tool in MESO_TOOLS:
         outlined = tool == "outline"
         layers, notes, axis, loop = _outline_layers(model, held, image=image, outlined=outlined)
-        if outlined and isolevel is not None:
-            at = 1 if layers and layers[0]["kind"] == "image" else 0
-            layers.insert(at, _isolevel_layer(*isolevel))
         if outlined:
+            level, lines = isolevel or (None, ())
+            built = "contour" in held
+            if built and level is not None:
+                # The outline is stored under the values that built it, so it is this level's.
+                layers = [
+                    {**layer, "title": f"Outline, isolevel {level:g}"}
+                    if layer["id"] == "contour"
+                    else layer
+                    for layer in layers
+                ]
+            if level is not None and len(lines) and (not built or model.editor() is not None):
+                at = 1 if layers and layers[0]["kind"] == "image" else 0
+                layers.insert(at, _isolevel_layer(level, lines))
             layers = _edited(model, layers)
         membrane, _, _ = _values(model)
         extent = _extent(layers, blank)

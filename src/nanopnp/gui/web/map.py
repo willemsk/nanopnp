@@ -10,8 +10,9 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 from pydantic import BaseModel, ConfigDict
 
 from nanopnp.api.project import own_outline
+from nanopnp.core.paths import without_root
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import output_label
+from nanopnp.gui.web.fields import output_label, plain
 from nanopnp.gui.web.library import what_it_is
 from nanopnp.gui.web.meso import DRAWS_OWN_PORE
 from nanopnp.gui.web.screens import SUITES
@@ -128,7 +129,7 @@ class MapCell(_Part):
         What it is, in a line.
     state, word, tip
         The state of the stage's one tool, its word, and what its tooltip says beside it, as what
-        makes a run out of date; ``none`` for a model, whose tools differ.
+        makes a run out of date or blocks it; ``none`` for a model that loads, whose tools differ.
     link
         How many studies use a model that studies apart share; None for any other.
     question
@@ -247,9 +248,10 @@ class ProjectMap:
             )
         try:
             line = what_it_is(self.project, kind, self.project.path(kind, model.name), self.look)
-            state, word = "none", ""
-        except REFUSED:
+            state, word, tip = "none", "", ""
+        except REFUSED as error:
             line, state, word = "", "blocked", "does not load"
+            tip = plain(without_root(str(error), self.project.root), self.look)
         apart = self._naming(model.item)
         return MapCell(
             id=id_,
@@ -261,6 +263,7 @@ class ProjectMap:
             line=line,
             state=state,
             word=word,
+            tip=tip,
             link=None if apart <= span else model.users or apart,
             fork=model.fork,
             tools=tuple(

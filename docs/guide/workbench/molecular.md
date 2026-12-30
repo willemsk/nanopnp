@@ -44,8 +44,10 @@ structure to a PQR file, create a new molecular model.
 ### Fetching a structure by its PDB ID
 
 Enable *Settings → Network → Fetch structures by PDB ID* (off by default so the workbench makes no
-outbound network requests unless opted in). **Prepare structure** then exposes a *PDB ID* field—for
-example, enter `2WCD` and click *Fetch* to download the entry into your project:
+outbound network requests unless opted in). In **Prepare structure**, the section *Structure file*
+then shows a *PDB ID* field under *Browse…* and *From this computer…*. For example, enter `2WCD` and
+click *Fetch* to download the entry into your project. A line under the field names the structure
+file that the fetch replaces:
 
 - **Source:** Choose the **RCSB Protein Data Bank** or the **OPM** (Orientations of Proteins in
   Membranes) database, which pre-orients membrane proteins in their lipid bilayer (if you use an
@@ -62,18 +64,18 @@ CLI and Python equivalents.
 **Prepare structure** opens a side-on *Orientation* view showing the pore axis and membrane
 leaflets. Click *Estimate* to detect the pore axis automatically, or *Flip* to invert the pore end
 for end. As you type a tilt, azimuth, flip, z-centre, or registration residues, the preview moves
-to where *Save prepared structure* would place the structure (invalid values display an inline
-explanation in place of the preview). *Save prepared structure* stays pinned beside *Build*.
+to where *Save prepared* would place the structure (invalid values display an inline
+explanation in place of the preview). *Save prepared* stays pinned beside *Build*.
 
 - **OPM files (`.opm.pdb.gz`):** Because OPM places the bilayer midplane at `z = 0`, **Prepare
   structure** preserves that placement and displays the protein's z-offset in *Centre, z* (type a
   value to override, or clear the field to restore OPM's placement). A warning appears if your
   study's membrane is not centred at `z = 0`. Always verify that `+z` faces your *cis* side.
-- **Chain renaming:** *Chains* lists chain identifiers from your original file. Because prepared
+- **Chain renaming:** *Chains in file* lists chain identifiers from your original file. Because prepared
   PDB files use single-character chain IDs, multi-character or duplicated chain IDs (such as `A-2`)
   are assigned single-character names when saved; each row displays both the original and prepared
   name used by downstream tools. If you tick a chain not yet in the prepared file, click *Save
-  prepared structure* again before building. Linked variants with custom chain lists follow their
+  prepared* again before building. Linked variants with custom chain lists follow their
   parent file in the same way.
 
 ## Ensemble, protonation, and charge edits

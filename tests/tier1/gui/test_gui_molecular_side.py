@@ -1503,7 +1503,8 @@ def test_ver116_n_the_fetch_is_offered_only_switched_on_and_its_download_becomes
         assert served.asked == []
 
         bench.opened.settings = Settings().with_user("fetch_structures", True)
-        assert _prepare_fields(bench, item)["fetch.id"]["held"] is None
+        opened = _prepare_fields(bench, item)["fetch.id"]
+        assert (opened["held"], opened["hint"]) == (None, None)
         before = bench.model_file().read_bytes()
         bench.set(item, "prepare", field="fetch.id", value="0XXX")
         with pytest.raises(InvalidValueError, match="no entry 0XXX"):
@@ -1519,7 +1520,14 @@ def test_ver116_n_the_fetch_is_offered_only_switched_on_and_its_download_becomes
     assert fetched.read_bytes() == DEPOSITED_CIF.read_bytes()
     assert bench.named(_value(body, SOURCE)) == fetched.resolve()
     assert _value(body, POINT_GROUP) == f"C{DEPOSITED_CHAINS}"
-    assert _prepare_fields(bench, item)["fetch.id"]["value"] == "2wcd"
+    shown = _prepare_fields(bench, item)["fetch.id"]
+    assert shown["value"] == "2wcd"
+    # The three ways to give a file stand in one section, which names the file a fetch replaces.
+    assert shown["hint"] == "Fetch replaces 2wcd.cif.gz."
+    form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
+    assert isinstance(form, dict)
+    (section,) = [each for each in form["sections"] if each["title"] == "Structure file"]
+    assert [field["id"] for field in section["fields"]][:2] == [SOURCE, "fetch.id"]
 
 
 def test_ver116_n_a_file_fetched_from_opm_keeps_its_membranes_place_unless_a_height_is_typed(
@@ -1880,6 +1888,14 @@ def test_ver106_m_the_cut_is_a_plane_through_the_axis_that_drops_the_cameras_hal
     assert cut["params"]["type"] == "plane"
     assert cut["params"]["point"] == [0.0, 0.0, 0.0]
     np.testing.assert_allclose(dropped, towards / np.linalg.norm(towards), atol=1e-12)
+    # It stands 2.5 of the pore's heights away: the axis's tube runs 15 Å past the pore's ends.
+    (tube,) = [
+        each["children"][0]["params"]
+        for each in scene["document"]["root"]["children"]
+        if each["kind"] == "primitives" and each["children"][0]["params"]["kind"] == "tube"
+    ]
+    height = tube["end"][2] - tube["start"][2] - 2 * 15.0
+    assert float(np.linalg.norm(towards)) == pytest.approx(2.5 * height, rel=1e-9)
     bench.molecular._writes.switch(context, root, PREPARED, "cut", False)
     kinds = [
         each["kind"] for each in _components(_scene(bench, PREPARED))[0]["children"][0]["children"]

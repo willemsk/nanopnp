@@ -206,7 +206,7 @@ def _upright(model: MolecularModel) -> bool:
         if key not in _UPRIGHT:
             _UPRIGHT[key] = placement(pore_atoms(source, chains), cis_end="wider").upright
     except REFUSED:
-        # *Save prepared structure* says why the file is refused.
+        # *Save prepared* says why the file is refused.
         return False
     return _UPRIGHT[key]
 
@@ -460,12 +460,12 @@ class _Steps:
         )
         lines = [
             "The structure stands along the z axis.",
-            "Press Build ensemble: it reads the chains and finds the symmetry axis.",
+            "Press Build: it reads the chains and finds the symmetry axis.",
         ]
         if tilted:
             lines = [
                 "The pore of this file does not stand along the z axis yet.",
-                "Press Save prepared structure: it turns the pore, and keeps your file as it is.",
+                "Press Save prepared: it turns the pore, and keeps your file as it is.",
             ]
         target = self.tool(model, "molecular:prepare", "save-prepared" if tilted else "build")
         return self.step("structure", lines, target, held, done=False)

@@ -864,7 +864,9 @@ async function tab(name: string): Promise<void> {
   await found(`${BOTTOM} .np-PanelView .np-ViewContent :is(table, p)`);
 }
 
-test("test_ver112_k_the_tables_are_bottom_tabs_in_analysis_alone_and_another_suite_opens_queue", async () => {
+test("test_ver112_k_the_tables_are_bottom_tabs_in_analysis_alone_and_another_suite_opens_queue", {
+  tags: ["ci"],
+}, async () => {
   await page.execute("app:show-queue");
   await tab("Cut values");
   const shared = ["Queue", "Requests", "Log", "Problems", "Changed values"];
@@ -907,7 +909,7 @@ async function probesTabWithOne(): Promise<void> {
 }
 const probeForm = (): Field[] => paneOf("analysis/marks:probe/p1", "marks").sections[0].fields;
 
-test("test_ver112_k_a_probes_r_and_z_typed_in_its_row_are_its_marks_and_its_forms", async () => {
+test("test_ver112_k_a_probes_r_and_z_typed_in_its_row_are_its_marks_and_its_forms", { tags: ["ci"] }, async () => {
   // A box that writes nothing, or writes its text to the other field, leaves the probe where the map and its form
   // still show it.
   await probesTabWithOne();
@@ -987,7 +989,9 @@ interface Graph extends HTMLElement {
 }
 const graph = (view: string): Graph | null => panel(view).querySelector<Graph>(".js-plotly-plot");
 
-test("test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_error_bars", async () => {
+test("test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_error_bars", {
+  tags: ["ci"],
+}, async () => {
   // A thin smoke test of WP8.24's plots: their values are the side test's (VER-114 (k)).
   const item = "analysis/groups:section/shown-section1";
   page.answers["analysis/section?group=shown-section1"] = page.answers["analysis/line?group=axial"];

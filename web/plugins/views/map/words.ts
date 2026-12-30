@@ -5,7 +5,7 @@ import type { Marks, PickAnswer } from "../../../src/scenes";
 import type { Parameters, ViewContext, WorkbenchApi } from "../../../src/workbench-api";
 import { Source } from "../source";
 import type { Colour, Look } from "./draw";
-import type { Bar } from "./scene";
+import type { Bar, Layer } from "./scene";
 
 // How often in a row a map is laid out again for the size of its key and its bars.
 export const MOST_REFITS = 3;
@@ -31,6 +31,38 @@ const ROLES: Record<string, [string, number]> = {
   cut: ["--canvas-plot-ink", 1.5],
   isolevel: ["--canvas-plot-isolevel", 1.5],
 };
+
+// The contrast at which a line stands from its casing: one of the two then holds the root of it, 3:1, on any colour of
+// any map (WB-24; WCAG 2.2 1.4.11). A cased line is a whole pixel wide wherever it falls, as a contour is.
+const CASED_CONTRAST = 9;
+const LEAST_CASED_PX = 2;
+
+/** The relative luminance of a colour, as WCAG 2.2 defines it. */
+function luminance(colour: Colour): number {
+  const [r, g, b] = colour.map((share) => (share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The colour, moved no further towards the ink than it takes to stand 9:1 from the ground; the ink where none does. */
+function legible(colour: Colour, look: Pick<Look, "ink" | "background">): Colour {
+  const ground = luminance(look.background);
+  // In the bytes in which it is drawn, so that no rounding brings it under.
+  for (let step = 0; step < 255; step += 1) {
+    const mixed = colour.map(
+      (channel, k) => Math.round(255 * (channel + (step / 255) * (look.ink[k] - channel))) / 255,
+    ) as Colour;
+    const [low, high] = [luminance(mixed), ground].sort((one, other) => one - other);
+    if ((high + 0.05) / (low + 0.05) >= CASED_CONTRAST) return mixed;
+  }
+  return look.ink;
+}
+
+/** A line's colour and its width in CSS pixels, on the map and in the key: its own or its role's, or legible if cased. */
+export function lineOf(layer: Extract<Layer, { kind: "lines" }>, look: Look): { colour: Colour; width: number } {
+  const { colour: roleColour, width } = look.role(layer.role);
+  const colour = layer.colour ? look.parse(layer.colour) : roleColour;
+  return layer.cased ? { colour: legible(colour, look), width: Math.max(LEAST_CASED_PX, width) } : { colour, width };
+}
 
 /** The colour maps a bar offers, the scene's own first. */
 export const PALETTES: { value: string; label: string }[] = [

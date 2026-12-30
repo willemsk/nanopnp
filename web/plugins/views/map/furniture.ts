@@ -54,6 +54,7 @@ import {
 } from "./layout";
 import { paintBoxes, paintShapes, paintTexts, wrapWithin } from "./paint";
 import type { MapScene } from "./scene";
+import { lineOf } from "./words";
 
 /** The furniture of one map, built once into its element and drawn again on each change. */
 export class Furniture {
@@ -348,13 +349,13 @@ export class Furniture {
         });
         parts.push(legend);
       } else if (layer.kind === "lines" && layer.keyed) {
-        const colour = layer.colour ? look.parse(layer.colour) : look.role(layer.role).colour;
+        const { colour, width } = lineOf(layer, look);
         const named = `${layer.title} ${css(colour)}`;
         if (keyed.has(named)) continue;
         keyed.add(named);
         const swatch = made("span", "np-map-key-line");
         swatch.style.borderTopColor = css(colour);
-        swatch.style.borderTopWidth = `${Math.max(2, look.role(layer.role).width)}px`;
+        swatch.style.borderTopWidth = `${Math.max(2, width)}px`;
         key.push(this.keyRow(swatch, layer.title));
       } else if (layer.kind === "regions") {
         const fill = fillOf(layer, look);

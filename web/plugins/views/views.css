@@ -17,12 +17,21 @@
   min-height: 0;
   overflow: hidden;
 }
+.np-views-top {
+  container: np-views-top / inline-size;
+}
 .np-views-strip {
   display: flex;
   flex-wrap: wrap;
   gap: var(--gap);
   padding: var(--gap) var(--pad);
   border-bottom: 1px solid var(--line);
+}
+/* In a narrow view the icons close up, so that a map's fifteen stand in one row. */
+@container np-views-top (width < 480px) {
+  .np-views-strip {
+    gap: 3px;
+  }
 }
 /* Each tool is a target of at least 24 px (WCAG 2.2 2.5.8), its edge 3:1 on the panel (1.4.11). */
 .np-views-strip button {

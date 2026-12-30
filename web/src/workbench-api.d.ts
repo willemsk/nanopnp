@@ -266,7 +266,8 @@ export interface ViewRef {
  * What a tool's row in the project tree says of the part the tool builds for the item: `none` where it builds
  * nothing, else its state, which the host draws as a glyph, with a bar along the row's foot while it builds; `stale`
  * is a part built, or a run solved, of values changed since; `word` says it in the row's name and tooltip, `tip` in the
- * tooltip alone. `held` is true where the tool's form lets no value of this item be set: an item selected by its own row
+ * tooltip alone, as the reason of a `blocked` tool. A tool that builds nothing is `none` with an empty `word`, which has no
+ * mark; `none` with a word is a dash with that word as its reason. `held` is true where the tool's form lets no value of this item be set: an item selected by its own row
  * shows its first tool that is not held.
  */
 export interface ToolState {

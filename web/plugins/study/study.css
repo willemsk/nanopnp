@@ -239,6 +239,11 @@
   font-size: var(--text-sm, 13px);
 }
 
+/* A part opens its tool or its field, so its name reads as the link it is. */
+.np-study-partname {
+  text-decoration: underline;
+}
+
 .np-study-map .np-study-change {
   color: var(--accent);
 }

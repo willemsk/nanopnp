@@ -1,6 +1,6 @@
 {
  "title": "Points",
- "columns": ["Point", "bias (V)", "Wave", "Start", "Stages it builds", "State"],
+ "columns": ["Point", "bias (V)", "Wave", "Start", "Builds", "State"],
  "rows": [
   ["1", "−0.05", "1", "from scratch", "case, quantities, report", "○ not queued"],
   ["2", "0.05", "2", "from point 1", "case, quantities, report", "○ not queued"]
@@ -14,7 +14,7 @@
  "context": {},
  "groups": null,
  "tips": null,
- "values": null,
+ "values": [[1.0, -0.05, 1.0, null, null, null], [2.0, 0.05, 2.0, null, null, null]],
  "edits": null,
  "outdated": null,
  "levels": null,

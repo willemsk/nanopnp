@@ -14,6 +14,7 @@ import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
 import vtkTexture from "@kitware/vtk.js/Rendering/Core/Texture";
 import { type Asked, type Deletable, type Stage, Staged, same } from "../stage";
 import { barOf, type Layer, type MapScene } from "./scene";
+import { lineOf } from "./words";
 
 /** An RGB colour, each channel in [0, 1]. */
 export type Colour = [number, number, number];
@@ -118,6 +119,8 @@ const CAMERA_Z = 1000;
 // wide line half a device pixel off its middle, the core and the casing alike.
 const CONTOUR_WIDTH = 2;
 const CASING_WIDTH = 5;
+// A cased line's casing is wider than the line by as much as a contour's is.
+const CASING_PAST = CASING_WIDTH - CONTOUR_WIDTH;
 // A full drawing whose frame takes longer than this, in ms, is too slow to follow a gesture: the
 // software renderer's on a large mesh. Two frames at 60 Hz.
 const SLOW_FRAME_MS = 34;
@@ -353,15 +356,15 @@ export class Drawing extends Staged {
     for (const layer of scene.head.layers) {
       const each = this.drawn.find((drawn) => drawn.id === layer.id);
       if (each === undefined) continue;
-      if (layer.kind === "lines" || layer.kind === "regions") {
-        const { colour: roleColour, width } = look.role(layer.role);
-        const colour = layer.kind === "lines" && layer.colour ? look.parse(layer.colour) : roleColour;
-        for (const actor of each.actors) {
-          if (actor === each.fill) continue;
-          actor.getProperty().setColor(...colour);
-          actor.getProperty().setLineWidth(width * devicePixelRatio);
-        }
-        const fill = layer.kind === "regions" ? fillOf(layer, look) : null;
+      if (layer.kind === "lines") {
+        const { colour, width } = lineOf(layer, look);
+        const core = each.actors[each.actors.length - 1];
+        ink(core, colour, width);
+        if (layer.cased) ink(each.actors[0], look.background, width + CASING_PAST);
+      } else if (layer.kind === "regions") {
+        const { colour, width } = look.role(layer.role);
+        for (const actor of each.actors) if (actor !== each.fill) ink(actor, colour, width);
+        const fill = fillOf(layer, look);
         if (fill !== null) each.fill?.getProperty().setColor(...fill);
       } else if (layer.kind === "surface") {
         inkContours(each.actors.slice(1), look);
@@ -516,7 +519,7 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
       mapper.setInterpolateScalarsBeforeMapping(true);
       const surface = actorOf(mapper);
       const lines = isolines(points, triangles, values, layer.contours.levels);
-      return { id: layer.id, actors: [surface, ...contourActors(lines, z)], bar: layer.bar, table, values, mapper };
+      return { id: layer.id, actors: [surface, ...casedActors(lines, z, true)], bar: layer.bar, table, values, mapper };
     }
     case "cells": {
       const points = from.points(layer.points);
@@ -598,13 +601,15 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
         }
       }
       const actors = tiles.map((tile) => tile.actor);
-      if (layer.contours) actors.push(...contourActors(from.points(layer.contours.lines), z));
+      if (layer.contours) actors.push(...casedActors(from.points(layer.contours.lines), z, true));
       return { id: layer.id, actors, bar: layer.bar, table: null, values, tiles };
     }
     case "lines": {
       const points = from.points(layer.points);
-      const actor = linesActor(lifted(points, z), lineCells(points.length / 2, layer.segments));
-      return { id: layer.id, actors: [actor], bar: null, table: null };
+      const actors = layer.cased
+        ? casedActors(points, z, layer.segments)
+        : [linesActor(lifted(points, z), lineCells(points.length / 2, layer.segments))];
+      return { id: layer.id, actors, bar: null, table: null };
     }
     case "regions": {
       const actors = layer.rings.map((ring) => {
@@ -627,18 +632,22 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
   }
 }
 
-/** A field's contour lines over it: their casing, then their core. */
-function contourActors(lines: Float32Array, z: number): vtkActor[] {
+/** A line over a picture: its casing, then its core. */
+function casedActors(points: Float32Array, z: number, segments: boolean): vtkActor[] {
   return [z + STEP_Z / 4, z + STEP_Z / 2].map((height) =>
-    linesActor(lifted(lines, height), lineCells(lines.length / 2, true)),
+    linesActor(lifted(points, height), lineCells(points.length / 2, segments)),
   );
 }
 
 function inkContours([casing, core]: vtkActor[], look: Look): void {
-  casing?.getProperty().setColor(...look.background);
-  casing?.getProperty().setLineWidth(CASING_WIDTH * devicePixelRatio);
-  core?.getProperty().setColor(...look.ink);
-  core?.getProperty().setLineWidth(CONTOUR_WIDTH * devicePixelRatio);
+  if (casing !== undefined) ink(casing, look.background, CASING_WIDTH);
+  if (core !== undefined) ink(core, look.ink, CONTOUR_WIDTH);
+}
+
+/** Give a line's actor its colour and its width in CSS pixels. */
+function ink(actor: vtkActor, colour: Colour, width: number): void {
+  actor.getProperty().setColor(...colour);
+  actor.getProperty().setLineWidth(width * devicePixelRatio);
 }
 
 function actorOf(mapper: vtkMapper): vtkActor {
