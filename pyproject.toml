@@ -80,7 +80,7 @@ console = ["ipython>=9.19.1"]
 # build is refused (CON-07), so that platform alone keeps the last release that has one.
 mcp = [
     "mcp>=2.4.1,<3",
-    "cryptography<49 ; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "cryptography<51 ; sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
 # The worked examples' plots (examples/, WP16 D12). Never needed to run a case:
 # every example writes its numbers as CSV and plots only when this imports.
