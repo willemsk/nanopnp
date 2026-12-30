@@ -1,10 +1,20 @@
 # WP0.1202 — The trial of Dockview in Lumino's place
 
-**Status: being built, since 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, the author's choice in the
+**Status: delivered, 30 December 2026.** Drafted and finished by Opus 5.6 at `xhigh`, the author's choice in the
 request, by one helper of `/np-carry` resumed with the author's answers. A fresh helper, on the same model and effort by the
 author's choice, applied the findings of [its review](../../code_reviews/wp0.1202.md). It inherits RUL-p1150-22, RSK-20 and
-Phase 8's [marks](../../design/trial/marks.md). Next: the first unticked item
-of *Work items*, by `/np-implement wp 0.1202`.
+Phase 8's [marks](../../design/trial/marks.md).
+
+**Delivered.** Today's workbench was built on Dockview's free package and measured beside Lumino's, from one commit and with the
+same scripts. Dockview met every mark but K4, where it fails three of the 55 criteria that Lumino passes, and it needs 12
+workarounds against 10, with 156 fewer lines of the project's own code. [The report](../../design/dock-trial/report.md) therefore
+recommends Lumino, and the author ruled that Lumino stays (RUL-0.1202-4). RSK-20 and ADR-004 say so. The trial's code has left
+the tree, and the report names the commit that holds it. `kit.cjs` keeps the marks it gained: K6 and the saved form.
+
+Live constraints for later packages: a switch of the dock, should one ever be ruled, is a package of its own (RUL-0.1202-2), and
+what Dockview gives and lacks is in [the knowledge base](../../../knowledge/07-software-stack/dockviews-free-package-as-a-dock.md).
+Open: five faults of today's workbench that the trial found, [REV-0.1202-1](../../project/review/REV-0.1202-1.md) to
+[REV-0.1202-5](../../project/review/REV-0.1202-5.md), each for a chore.
 
 The author's request to the planning command, on 30 December 2026: "the trial of Dockview in Lumino's place". The session
 that carries it was created from the author's session `session_01DnBK7bpqpiiJxY44jtcimk`, which quotes the author's words:
@@ -475,12 +485,18 @@ pictures are the states `layout-a`, `stack-700` and `settings` of `frame`, in li
   > item 8's numbers, before the report was written, once the author had skipped the second round. The author also asked for
   > an artifact on the key differences between the two docks, which the main session makes.
 
-- [ ] 11. The close (D2), once the artifact of RUL-0.1202-4 is made, because it needs both copies: RSK-20 says that Lumino
+- [x] 11. The close (D2), once the artifact of RUL-0.1202-4 is made, because it needs both copies: RSK-20 says that Lumino
   stays, and ADR-004's table of alternatives gains Dockview with its reason. The holds of RUL-p1150-22, RUL-0.1202-1,
   RUL-0.1202-3 and RUL-0.1202-4 follow; the report names the last commit that holds `spikes/wp0.1202/`; the words on the dock leave *Somebody else's* in
   `records/plans/current.md`, as WP0.1173's item 6 did with its own; a note in `knowledge/07-software-stack/` with its log
   entry; `changelog.d/wp0.1202.md`; `spikes/wp0.1202/` removed and `trial.sh clean` run first; done when completion
   criterion 4 holds and the code and review say so. **Executor:** main
+
+  > **Outcome — the trial's code has left the tree.** Before `trial.sh clean` ran, the Dockview copy's staged change hashed to the
+  > `8f10a795e3da…` of the report, and Lumino's copy held no change. The commit named in the report is the branch's head as
+  > pushed before the removal. A rebase gives the branch's commits other names, so the report also says how to find the folder
+  > in the history of `main`. RSK-20 now names the frame and the states files among the places that hold the dock's class
+  > names, as *Grounding* found.
 
 ### Verification
 

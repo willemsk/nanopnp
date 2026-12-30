@@ -47,7 +47,7 @@ Each open stream keeps its own page (§8.4.4).
 ## Somebody else's
 
 - **Verdicts at each design round** (AJ8;
-  RUL-P8.3-5); **whether shapes replace the sketcher** (BC14); **the dock, after Dockview's trial** (RUL-p1150-22).
+  RUL-P8.3-5); **whether shapes replace the sketcher** (BC14).
 - E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; rulings on a cycle (H6) or drift (I4).
 - **OPN-04**, the mutation list; the PlyAB files (OPN-03; RUL-P12.1-4); QR-10's observer (AW2); the pH
   series of PlyAB and FraC; the installers' certificates; the spikes repository's settings (REV-p1090-1).
